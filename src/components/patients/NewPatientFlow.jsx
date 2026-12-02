@@ -7,6 +7,7 @@ import {
 } from '@/components/patients/NewPatientReceipt';
 import { toast } from 'sonner';
 import { birthDateError } from '@/lib/clinicRules';
+import { syncPatientBalance } from '@/lib/treatmentDelete';
 import { findDuplicatePatient } from '@/lib/uzPhone';
 import { base44 } from '@/api/base44Client';
 import { QRCodeSVG } from 'qrcode.react';
@@ -1172,24 +1173,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       lastPlan = plan;
       allCreatedPlans.push(plan);
       const linkedContext = `Linked to Plan: ${plan.id}`;
+      if (planFinalPrice > 0) totalDebt += planFinalPrice;
 
-      // 2. Create single Payment (Debt) for the combined plan
-      if (planFinalPrice > 0) {
-        await base44.entities.Payment.create({
-          patient_id: patientRecord.id,
-          patient_name: patientRecord.full_name,
-          doctor_id: patientForm.main_treatment_provider || '',
-          type: 'Debt',
-          category: displayCategory,
-          amount: planFinalPrice,
-          method: '—',
-          date: today,
-          notes: linkedContext,
-        });
-        totalDebt += planFinalPrice;
-      }
-
-      // 3. Create single Payment (Income) for advance payment if set
+      // A plan is not a till payment. The charge stays on the plan row.
       if (isInstallment && installmentAdvance > 0) {
         await base44.entities.Payment.create({
           patient_id: patientRecord.id,
@@ -1204,28 +1190,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         });
       }
       
-      // 3. Bemor statistikasini yangilash
       if (totalDebt > 0 || installmentAdvance > 0) {
-        const allPays = await base44.entities.Payment.filter(
-          { patient_id: patientRecord.id }, 
-          '-date', 
-          500
-        );
-        const paid = allPays.filter(p => p.type?.toLowerCase() === 'income').reduce((s, p) => s + (p.amount || 0), 0);
-        const debt = allPays.filter(p => p.type?.toLowerCase() === 'debt').reduce((s, p) => s + (p.amount || 0), 0);
-        const refund = allPays.filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (p.amount || 0), 0);
-        // wizard-debt-discount-v1: the Debt row is already discounted; the step-2 "Avtomatik chegirma"
-        // row is bookkeeping (as in computePatientBalances). Its negative amount used to be added back,
-        // so total_debt was saved as the undiscounted subtotal.
-        const discount = allPays
-          .filter(p => p.type?.toLowerCase() === 'discount' && !isLinkedPlanInternal(p, 'discount'))
-          .reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-        
-        await base44.entities.Patient.update(patientRecord.id, {
-          total_paid: paid, 
-          total_debt: Math.max(0, debt - paid + refund - discount),
-        });
-        
+        await syncPatientBalance(patientRecord.id);
         toast.success(t('patients.wizard.planCreatedWithDebt', { amount: formatMoneyAmount(totalDebt) }));
       } else {
         toast.success(t('patients.wizard.planCreated'));

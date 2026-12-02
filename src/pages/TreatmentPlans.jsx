@@ -32,6 +32,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { deleteTreatmentPlan, planAllocatedPaid } from '@/lib/treatmentDelete';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
+import { canWrite } from '@/lib/staffRole';
 
 /**
  * TreatmentPlans Page - Professional Excel Spreadsheet View with Interactive Detail Modal
@@ -65,6 +66,7 @@ export default function TreatmentPlans() {
   const navigate = useNavigate();
   const { t, language } = useTranslation();
   const { user, isDoctor } = useAuth();
+  const allowWrite = canWrite(user);
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useRestorableState('search', '');
@@ -497,7 +499,8 @@ export default function TreatmentPlans() {
           
 
           <Button 
-            onClick={() => { setEditPlan(null); setModalOpen(true); }} 
+            onClick={() => { setEditPlan(null); setModalOpen(true); }}
+            hidden={!allowWrite} 
             className="bg-[#00D084] hover:bg-[#00B875] text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md shadow-[#00D084]/20 transition-all active:scale-95"
           >
             <Plus className="w-4 h-4" />

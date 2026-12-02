@@ -119,7 +119,11 @@ async function login(sb, body) {
   const password = String(body.password || '');
   if (!clinicId || !username || !password) return [400, { ok: false, error: 'missing_fields' }];
 
-  const { data: users, error } = await sb.from('users').select('*').ilike('clinic_id', likeId(clinicId)).limit(2000);
+  const { data: users, error } = await sb.from('users')
+    .select('*')
+    .ilike('clinic_id', likeId(clinicId))
+    .ilike('username', username)
+    .limit(5);
   if (error) return [500, { ok: false, error: 'db_error' }];
   let user = null;
   for (const u of users || []) {

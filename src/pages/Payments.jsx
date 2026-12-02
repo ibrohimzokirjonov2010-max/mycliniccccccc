@@ -31,10 +31,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency } from '@/lib/utils';
-import { paymentStamp, tashkentToday, formatClinicDate, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
+import { paymentStamp, tashkentToday, clinicDayKey, formatClinicDate, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { computePatientBalances, isListedPayment, unionPayments } from '@/lib/paymentDebt';
 import { patientBalance } from '@/lib/patientBalance';
+import { paymentPatientLabel } from '@/lib/paymentLabel';
+import { canWrite } from '@/lib/staffRole';
 import { useClinicId } from '@/hooks/useClinicId';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { getPlanPayRows, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices, stripHiddenTags } from '@/lib/paymentPlanServices';
@@ -170,6 +172,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isDoctor } = useAuth();
+  const allowWrite = canWrite(user);
   const clinicId = useClinicId();
   const { clinicName, clinicPhone, clinicAddress } = useClinic();
   const queryClient = useQueryClient();
@@ -197,6 +200,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   const loadingTimerRef = useRef(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [formError, setFormError] = useState('');
+  const [acceptAdvance, setAcceptAdvance] = useState(false);
   const [newPatientOpen, setNewPatientOpen] = useState(false);
 
   // Excel filter, sort & density states
@@ -502,11 +506,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     });
     const incomePays = filteredStats.filter(p => !p.type || p.type?.toLowerCase() === 'income');
     const listed = filteredStats.filter(isListedPayment);
-    const stampDay = (p) => String(p.date || '').slice(0, 10);
+    const stampDay = (p) => clinicDayKey(p.date || p.created_at);
     return {
       totalRevenue: incomePays.reduce((s, p) => s + (Number(p.amount) || 0), 0),
-      monthRevenue: incomePays.filter(p => (p.date || '').slice(0, 7) === today.slice(0, 7)).reduce((s, p) => s + (Number(p.amount) || 0), 0),
-      todayRevenue: incomePays.filter(p => (p.date || '').slice(0, 10) === today).reduce((s, p) => s + (Number(p.amount) || 0), 0),
+      monthRevenue: incomePays.filter(p => clinicDayKey(p.date || p.created_at).slice(0, 7) === today.slice(0, 7)).reduce((s, p) => s + (Number(p.amount) || 0), 0),
+      todayRevenue: incomePays.filter(p => stampDay(p) === today).reduce((s, p) => s + (Number(p.amount) || 0), 0),
       totalCount: filteredStats.length,
       listedCount: listed.length,
       todayCount: listed.filter(p => stampDay(p) === today).length,
@@ -899,9 +903,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     // Qarz yo'q bemorga Income to'lov bloklash — faqat yuklash tugagandan keyin tekshiramiz
     const isIncomeType = (form.type || 'Income').toLowerCase() === 'income';
     const currentAmount = Number(form.amount) || 0;
-    if (isIncomeType && !loadingDebt && realPatientDebt !== null) {
-      if (realPatientDebt === 0) {
-        setFormError(t('payments.formErrorNoDebt'));
+    if (isIncomeType && !loadingDebt && realPatientDebt !== null && !acceptAdvance) {
+      if (realPatientDebt <= 0) {
+        setFormError("Qarz yo'q. Avans sifatida qabul qilishni belgilang.");
         return;
       }
       if (currentAmount > realPatientDebt) {
@@ -958,7 +962,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       date: finalDate,
       created_at: nowISO,
       service_name: form.service_name || '',
-      notes: form.notes || '',
+      notes: [form.notes || '', acceptAdvance ? '[[advance]]' : ''].filter(Boolean).join('\n'),
       receipt_url: form.receipt_url || null,
       doctor_id: finalDoctorId,
       ...(paidServiceLines.length > 0 ? { paid_services: paidServiceLines } : {}),
@@ -1087,7 +1091,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
     } catch (error) {
       console.error('Payment Save error:', error);
-      setFormError(error.message || t('common.errorSave'));
+      const message = error.message || t('common.errorSave');
+      setFormError(message);
+      toast.error(message);
       setSaving(false);
     }
   };
@@ -2151,19 +2157,20 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         
         <div className="flex items-center gap-2">
 
-          <motion.button
+          {allowWrite && <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => {
               toast.dismiss('implant-incomplete-notification');
               setFormError('');
+              setAcceptAdvance(false);
               setModalOpen(true);
             }}
             className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-black uppercase tracking-wider shadow-md transition-all border-none"
           >
             <Plus className="w-4 h-4 text-[#1499AD]" />
             {t('payments.addNew')}
-          </motion.button>
+          </motion.button>}
         </div>
       </div>
 
@@ -2412,7 +2419,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                   }}
                                   className="font-extrabold text-slate-900 group-hover:text-[#1499AD] transition-colors truncate block hover:underline"
                                 >
-                                  {p.patient_name || 'Noma\'lum bemor'}
+                                  {paymentPatientLabel(p, patients) || (p.patient_id ? '—' : "Noma'lum bemor")}
                                 </span>
                                 {isInstallment && (
                                   <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black text-blue-600 bg-blue-50 border border-blue-100 shrink-0">
@@ -2708,6 +2715,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
               </button>
             </div>
           ) : null}
+
+          <label className="mx-4 mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <input type="checkbox" checked={acceptAdvance} onChange={(e) => setAcceptAdvance(e.target.checked)} />
+            Avans sifatida qabul qilish
+          </label>
 
           <div className="payment-add-body no-scrollbar">
              {/* Bemor + davolash rejalari / xizmatlar (faqat qoldig'i borlar) */}

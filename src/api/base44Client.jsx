@@ -15,6 +15,7 @@ import {
   resolveClinicPlan,
 } from '@/lib/clinicPlan';
 import { assertClinicNotExpired, isClinicExpired } from '@/lib/clinicExpiry';
+import { explainWriteError, isMissingTableError } from '@/lib/writeError';
 
 export { PLAN_FEATURES };
 
@@ -1026,15 +1027,7 @@ class HybridEntityLoader {
             throw error;
           }
           // Unique constraint violation (e.g. username already exists)
-          if (error.code === '23505') {
-            const detail = error.detail || error.message;
-            throw new Error(`23505 Ushbu ${this.entityName === 'User' ? 'login' : 'ma\'lumot'} allaqachon mavjud! (${detail})`);
-          }
-          // Check constraint violation
-          if (error.code === '23514') {
-            throw new Error(`23514 Check constraint failed: ${error.message}`);
-          }
-          throw new Error(`Supabase DB Error (${error.code}): ${error.message}`);
+          throw explainWriteError(error);
         }
         
         if (removedCols.length > 0) {
@@ -1057,37 +1050,11 @@ class HybridEntityLoader {
       } catch (error) {
         if (error?.code === 402) throw error;
         console.error(`Error creating ${this.entityName}:`, error);
-
-        if (missingColumnFromError(error) || error?.code === '42501') throw error;
-
-        // DO NOT silently fallback to localstorage if it's a known conflict or validation error
-        if (error.message && (error.message.includes('23505') || error.message.includes('23514'))) {
-           throw error; // Throw to UI
-        }
-
-        // Implant saves must reach Supabase. A local-only row disappears from the implant list.
-        if (this.entityName === 'Implant') {
-          throw new Error(error?.message || "Implant saqlanmadi. Ma'lumotlar bazaga yozilmadi.");
-        }
-        if (this.entityName === 'Case') {
-          throw new Error(error?.message || 'Keys serverga saqlanmadi.');
-        }
-
-        return this._localStorageCreate(incoming);
+        if (isMissingTableError(error)) return this._localStorageCreate(incoming);
+        throw error?.explained ? error : explainWriteError(error);
       }
     }
-    
-    // All retries failed - fall back to localStorage (implants must not pretend success)
-    console.error(`❌ [${this.entityName}] All retries failed. Using localStorage.`);
-    if (this.entityName === 'Implant') {
-      throw new Error("Implant saqlanmadi. Ma'lumotlar bazaga yozilmadi.");
-    }
-    if (this.entityName === 'Case') {
-      throw new Error('Keys serverga saqlanmadi.');
-    }
-    const fallbackRes = this._localStorageCreate(incoming);
-    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-    return this.entityName === 'User' ? sanitizeUser(fallbackRes) : fallbackRes;
+    throw new Error('Saqlanmadi');
   }
 
   async update(id, payload) {
@@ -1242,10 +1209,12 @@ class HybridEntityLoader {
       }
       throw new Error(`All retries failed for ${this.entityName} update`);
     } catch (error) {
-      if (error?.code === 402 || this.entityName === 'Implant') throw error;
-      const fallbackRes = this._localStorageUpdate(id, incoming);
-      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-      return this.entityName === 'User' ? sanitizeUser(fallbackRes) : fallbackRes;
+      if (error?.code === 402) throw error;
+      if (isMissingTableError(error)) {
+        const fallbackRes = this._localStorageUpdate(id, incoming);
+        return this.entityName === 'User' ? sanitizeUser(fallbackRes) : fallbackRes;
+      }
+      throw error?.explained ? error : explainWriteError(error);
     }
   }
 
@@ -1292,12 +1261,8 @@ class HybridEntityLoader {
     } catch (error) {
       if (error?.code === 402) throw error;
       console.error(`Error deleting ${this.entityName}:`, error);
-      if (error.code === '23503' || (error.message && error.message.includes('Bog\'langan'))) {
-        throw error;
-      }
-      const result = this._localStorageDelete(id);
-      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-      return result;
+      if (isMissingTableError(error)) return this._localStorageDelete(id);
+      throw error?.explained ? error : explainWriteError(error);
     }
   }
 
@@ -2601,7 +2566,8 @@ export const base44 = {
           id: user.id, 
           username: user.username,
           name: user.name, 
-          role: user.role, 
+          role: user.role,
+          staff_role: user.staff_role,
           clinic_id: user.clinic_id 
         } 
       };

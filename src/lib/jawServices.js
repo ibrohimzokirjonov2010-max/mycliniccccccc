@@ -118,8 +118,8 @@ function findNamed(services, name) {
 
 /**
  * Exact jaw-service price wins. Otherwise reuse the live braces fee
- * (keramik / 7 000 000) or "olinadigan protez". Babochka has no catalog
- * price until the clinic types one.
+ * (keramik / 7 000 000) or "olinadigan protez". Kapalak uses 600 000 / 550 000
+ * until the clinic types its own price.
  */
 export function priceForJawService(services, family, jaw) {
   const exact = findNamed(services, jawServiceName(family, jaw));
@@ -127,6 +127,7 @@ export function priceForJawService(services, family, jaw) {
   if (family === 'babochka') {
     const legacy = findNamed(services, `Babochka protez — ${jaw === 'lower' ? "pastki jag'" : "tepa jag'"}`);
     if (legacy && Number(legacy.price) > 0) return Number(legacy.price);
+    return jaw === 'lower' ? 550000 : 600000;
   }
   if (family === 'breket') {
     const keramik = (services || []).find((row) => /keramik\s+breket/i.test(row?.name || '') && Number(row.price) > 0);
@@ -233,6 +234,7 @@ export async function ensureJawCatalog(serviceEntity, existing) {
   for (const spec of jawCatalogSpecs(existing)) {
     const found = (existing || []).some((row) => normServiceName(row?.name) === normServiceName(spec.name));
     if (found) continue;
+    if (!(Number(spec.price) > 0)) continue;
     try {
       const row = await serviceEntity.create(spec);
       if (row && !row.error) created.push(row);

@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateWithWeekday, tashkentToday, weekdayName } from '@/lib/clinicTime';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { useAuth } from '@/lib/AuthContext';
+import { canWrite } from '@/lib/staffRole';
 import { appointmentMatchesDoctor } from '@/utils/doctorMatch';
 import { isCancelledStatus } from '@/utils/clinicMetrics';
 import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
@@ -47,6 +48,7 @@ const normalizeAppt = (a) => {
 export default function Appointments() {
   const { t, language } = useTranslation();
   const { user, isDoctor } = useAuth();
+  const allowWrite = canWrite(user);
   const clinicId = useClinicId();
   const location = useLocation();
   const navigate = useNavigate();
@@ -717,7 +719,7 @@ export default function Appointments() {
                           <div className="py-20 text-center">
                             <div className="w-16 h-16 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-slate-100 text-slate-200"><CalendarDays className="w-8 h-8" /></div>
                             <p className="text-slate-400 font-bold text-sm tracking-tight">{listPeriod === 'all' ? 'Navbat yo\'q' : listPeriod === 'upcoming' ? 'Kelgusi navbat yo\'q' : (isToday ? 'Bugun navbat yo\'q' : 'Ushbu kunda navbat yo\'q')}</p>
-                            <Button onClick={() => openNewAppt(viewDate, '', selectedDoctorId)} className="mt-4 bg-[#1499AD] text-white rounded-xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-[#1499AD]/20">+ Yangi Qabul</Button>
+                            {allowWrite && <Button onClick={() => openNewAppt(viewDate, '', selectedDoctorId)} className="mt-4 bg-[#1499AD] text-white rounded-xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-[#1499AD]/20">+ Yangi Qabul</Button>}
                           </div>
                         ) : (
                           <div>

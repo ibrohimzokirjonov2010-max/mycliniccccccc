@@ -5,8 +5,10 @@
  */
 
 export function uzLocalDigits(value) {
-  let digits = String(value ?? '').replace(/\D/g, '');
-  if (digits.startsWith('998') && digits.length > 9) digits = digits.slice(3);
+  const raw = String(value ?? '');
+  let digits = raw.replace(/\D/g, '');
+  const hasCountry = raw.includes('+') || digits.length > 9;
+  if (digits.startsWith('998') && hasCountry) digits = digits.slice(3);
   else if (digits.length > 9 && digits.startsWith('8')) digits = digits.replace(/^8+/, '');
   return digits.slice(0, 9);
 }

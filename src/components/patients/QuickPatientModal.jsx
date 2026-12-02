@@ -9,8 +9,6 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { applyPhoneMask, capitalizeName, capitalizeAsYouType, formatMoneyAmount, cn } from '@/lib/utils';
 import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
-import { isLinkedPlanInternal } from '@/lib/paymentDebt';
-
 /** Global open event: window.dispatchEvent(new Event(OPEN_QUICK_PATIENT_EVENT)) */
 export const OPEN_QUICK_PATIENT_EVENT = 'myclinic:open-tezkor';
 export const openQuickPatient = () => {
@@ -178,21 +176,8 @@ export default function QuickPatientModal() {
         if (!plan || plan.error) throw new Error(plan?.error || 'Reja yaratishda xatolik yuz berdi');
 
         if (planTotal > 0) {
-          await base44.entities.Payment.create({
-            patient_id: patient.id, patient_name: patient.full_name || fullName, doctor_id: doctorId,
-            type: 'Debt', category: displayCategory, amount: planTotal, method: '—', date: today,
-            notes: `Linked to Plan: ${plan.id}`,
-          });
-          const allPays = await base44.entities.Payment.filter({ patient_id: patient.id }, '-date', 500);
-          const sum = (type) => allPays.filter(p => p.type?.toLowerCase() === type).reduce((s, p) => s + (p.amount || 0), 0);
-          const discount = allPays
-            .filter(p => p.type?.toLowerCase() === 'discount' && !isLinkedPlanInternal(p, 'discount'))
-            .reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-          const paid = sum('income');
-          await base44.entities.Patient.update(patient.id, {
-            total_paid: paid,
-            total_debt: Math.max(0, sum('debt') - paid + sum('refund') - discount),
-          });
+          const { syncPatientBalance } = await import('@/lib/treatmentDelete');
+          await syncPatientBalance(patient.id);
         }
 
         // Same pending implant records as NewPatientFlow.

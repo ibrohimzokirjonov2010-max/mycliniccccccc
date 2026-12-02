@@ -98,6 +98,13 @@ export function tashkentToday() {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+/** YYYY-MM-DD in Asia/Tashkent. A date-only value stays that calendar day. */
+export function clinicDayKey(value) {
+  const p = clinicParts(value);
+  if (!p) return '';
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
 export function addDaysKey(key, delta) {
   const base = /^\d{4}-\d{2}-\d{2}$/.test(String(key || '')) ? key : tashkentToday();
   const [y, m, d] = base.split('-').map(Number);

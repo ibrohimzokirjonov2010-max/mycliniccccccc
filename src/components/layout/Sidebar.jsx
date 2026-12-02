@@ -13,6 +13,7 @@ import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isPageBlocked, isPageGranted } from '@/lib/pageAccess';
+import { canWrite, menuVisible, roleLabel } from '@/lib/staffRole';
 import { useClinicPlan } from '@/hooks/useFeature';
 import { isPathLocked } from '@/lib/clinicPlan';
 import { prefetchModuleData } from '@/utils/prefetcher';
@@ -70,7 +71,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { user, isAdmin, isDoctor, isViewer, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [currentClinic, setCurrentClinic] = useState({ name: 'Klinika', logo: null });
   const navRef = useRef(null);
   const [navCanScroll, setNavCanScroll] = useState(false);
@@ -104,31 +105,14 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
       return items.filter(item => ['/chairside', '/', '/patients', '/appointments'].includes(item.path));
     }
 
-    if (isDoctor) {
-      const doctorAllowedPaths = [
-        '/chairside',
-        '/patients',
-        '/appointments',
-        '/treatment-plans',
-        '/implants',
-        '/',
-        '/leads',
-        '/recall',
-        '/no-show',
-        '/treatment-tracking',
-        '/cases',
-        '/settings',
-      ];
-      items = items.filter(item => doctorAllowedPaths.includes(item.path) || isPageGranted(user, item.path));
-    }
-
-    if (!isAdmin && !isViewer) {
-      items = items.filter((item) => !['/permissions', '/audit', '/cash', '/reports'].includes(item.path) || isPageGranted(user, item.path));
-    }
-    items = items.filter(item => !isPageBlocked(user, item.path));
+    items = items.filter((item) => {
+      if (isPageBlocked(user, item.path)) return false;
+      if (isPageGranted(user, item.path)) return true;
+      return menuVisible(user, item.path);
+    });
 
     return items.map((item) => ({ ...item, locked: isPathLocked(plan, item.path) }));
-  }, [t, isDoctor, isAdmin, isViewer, user, plan]);
+  }, [t, user, plan]);
 
   useEffect(() => {
     updateNavScroll();
@@ -164,7 +148,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
       <nav ref={navRef} onScroll={updateNavScroll} className="flex-1 overflow-y-auto px-2.5 py-2">
         {!collapsed ? (
           <div className="border border-slate-200 lg:border-slate-700/80 rounded-xl overflow-hidden bg-slate-50 lg:bg-[#091122]/90 shadow-sm divide-y divide-slate-200 lg:divide-slate-700/70">
-            <button
+            {canWrite(user) && <button
               type="button"
               data-testid="sidebar-tezkor"
               onClick={() => { onMobileClose(); openQuickPatient(); }}
@@ -175,7 +159,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                 <span className="truncate">Tezkor</span>
               </div>
               <span className="text-[9px] font-black normal-case tracking-normal px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">Yangi</span>
-            </button>
+            </button>}
             {filteredMenuItems.map((item, index) => {
               const Icon = item.icon;
               const active = isActive(item.path);
@@ -226,14 +210,14 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
         ) : (
           /* Collapsed Mode - Grid Cells */
           <div className="space-y-1.5">
-            <button
+            {canWrite(user) && <button
               type="button"
               title="Tezkor"
               onClick={() => { onMobileClose(); openQuickPatient(); }}
               className="w-full flex items-center justify-center p-2.5 rounded-lg border transition-all duration-150 relative group bg-slate-100 lg:bg-slate-800/90 border-slate-300 lg:border-slate-700 text-amber-500 lg:text-amber-300 hover:border-[#1499AD] hover:bg-[#1499AD]/20"
             >
               <Zap className="w-4 h-4 transition-transform group-hover:scale-110" />
-            </button>
+            </button>}
             {filteredMenuItems.map((item, index) => {
               const Icon = item.icon;
               const active = isActive(item.path);
@@ -294,7 +278,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                 <p className="text-[13px] font-black text-slate-900 lg:text-white truncate tracking-tight leading-none uppercase">{displayUserName(user)}</p>
                 <div className="flex items-center gap-1.5 mt-1.5">
                   <span className="text-[10.5px] font-black text-[#1499AD] lg:text-emerald-300 tracking-wider uppercase bg-sky-100 lg:bg-emerald-500/20 px-2 py-0.5 rounded-md border border-sky-200 lg:border-emerald-500/30">
-                    {user?.role === 'doctor' ? 'Shifokor' : 'Admin'}
+                    {roleLabel(user)}
                   </span>
                 </div>
               </div>

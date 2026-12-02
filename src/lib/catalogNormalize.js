@@ -1,7 +1,7 @@
 /** Display names for the default catalog. Does not rename rows already stored for a clinic. */
 
 export function canonicalServiceName(name) {
-  const raw = String(name || '').trim();
+  const raw = String(name || '').trim().replace(/[\u2018\u2019\u02BB\u02BC]/g, "'");
   const key = raw.toLowerCase().replace(/['’ʻ`‘]/g, "'");
   if (/babochka|kapalak|butterfly/.test(key)) {
     return raw.replace(/babochka/ig, 'Kapalak');

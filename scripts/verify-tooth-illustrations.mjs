@@ -37,7 +37,7 @@ const cases = [
   ['Fotopolimer plomba (estetik)', 'TERAPIYA (ENDO + PLOMBA)', 'plomba'],
   ['Karies davolash (oddiy)', null, 'caries'],
   ['Implantat o\'rnatish', 'IMPLANTATSIYA', 'implant'],
-  ['Shtif qo’yish', null, 'shtift'],
+  ["Shtif qo'yish", null, 'shtift'],
   ['Breketlar (keramika)', 'ORTODONTIYA', 'breket'],
   ['Metallokeramika karonka', 'ORTOPEDIYA', 'metal-keramika'],
   ['Zirkon toj', null, 'sirkon'],

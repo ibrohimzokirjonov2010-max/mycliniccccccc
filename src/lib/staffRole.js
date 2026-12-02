@@ -29,11 +29,72 @@ export function isPayrollDoctor(user) {
   return effectiveRole(user) === 'doctor';
 }
 
-const DOCTOR_BLOCKED = new Set(['/services', '/inventory', '/payments', '/debts']);
+export const ROLE_LABEL = {
+  admin: 'Egasi',
+  doctor: 'Shifokor',
+  receptionist: 'Qabulxona',
+  viewer: 'Nazoratchi',
+};
+
+export function roleLabel(user) {
+  return ROLE_LABEL[effectiveRole(user)] || '—';
+}
+
+/** One matrix for the permissions page, the menu, and the route guard. */
+export const NAV_ACCESS = [
+  { label: 'Bemorlar', path: '/patients', roles: ['admin', 'doctor', 'receptionist', 'viewer'] },
+  { label: 'Uchrashuvlar', path: '/appointments', roles: ['admin', 'doctor', 'receptionist', 'viewer'] },
+  { label: 'Xizmatlar', path: '/services', roles: ['admin', 'receptionist'] },
+  { label: 'Ombor', path: '/inventory', roles: ['admin', 'receptionist'] },
+  { label: "To'lovlar", path: '/payments', roles: ['admin', 'receptionist'] },
+  { label: 'Qarzlar', path: '/debts', roles: ['admin', 'receptionist'] },
+  { label: 'Hisobot', path: '/reports', roles: ['admin', 'viewer'] },
+  { label: 'Xodimlar', path: '/staff', roles: ['admin'] },
+  { label: 'Xarajat', path: '/expenses', roles: ['admin'] },
+  { label: 'Ish haqi', path: '/payroll', roles: ['admin'] },
+  { label: 'Audit', path: '/audit', roles: ['admin', 'viewer'] },
+  { label: 'Kassa yopish', path: '/cash', roles: ['admin', 'viewer'] },
+  { label: 'Huquqlar', path: '/permissions', roles: ['admin', 'viewer'] },
+];
+
+const DOCTOR_EXTRA = new Set([
+  '/chairside', '/', '/patients', '/appointments', '/treatment-plans', '/implants',
+  '/leads', '/recall', '/no-show', '/treatment-tracking', '/cases', '/settings',
+]);
+const VIEWER_EXTRA = new Set(['/chairside', '/settings']);
+
+export function pathAllowedForRole(user, path) {
+  const clean = String(path || '').split('?')[0];
+  const role = effectiveRole(user);
+  const row = NAV_ACCESS.find((item) => clean === item.path || clean.startsWith(`${item.path}/`));
+  if (!row) return true;
+  return row.roles.includes(role);
+}
 
 export function doctorBlockedPath(path) {
+  return !pathAllowedForRole({ role: 'doctor' }, path);
+}
+
+export function canWrite(user) {
+  const role = effectiveRole(user);
+  return role === 'admin' || role === 'doctor' || role === 'receptionist';
+}
+
+export function menuVisible(user, path) {
   const clean = String(path || '').split('?')[0];
-  return DOCTOR_BLOCKED.has(clean);
+  const role = effectiveRole(user);
+  if (!pathAllowedForRole(user, path)) return false;
+  if (role === 'doctor') {
+    const listed = NAV_ACCESS.some((item) => clean === item.path || clean.startsWith(`${item.path}/`));
+    if (listed) return true;
+    return DOCTOR_EXTRA.has(clean);
+  }
+  if (role === 'viewer') {
+    const listed = NAV_ACCESS.some((item) => clean === item.path || clean.startsWith(`${item.path}/`));
+    if (listed) return true;
+    return VIEWER_EXTRA.has(clean);
+  }
+  return true;
 }
 
 export function homePathForRole(user) {

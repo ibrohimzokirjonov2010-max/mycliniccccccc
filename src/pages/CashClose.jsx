@@ -52,11 +52,14 @@ export default function CashClose() {
       });
       await load();
     } catch (err) {
-      setError(err?.message || 'Yopib bo\'lmadi');
+      const raw = String(err?.message || '');
+      setError(/23505|duplicate key|allaqachon mavjud/i.test(raw) ? 'Bu kun allaqachon yopilgan' : (raw || "Yopib bo'lmadi"));
     } finally {
       setBusy(false);
     }
   };
+
+  const closedDays = closes.filter((row) => row?.closed_at);
 
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4">
@@ -99,6 +102,16 @@ export default function CashClose() {
           ) : (
             <p className="mt-3 text-sm text-slate-500">Yopish faqat egasi uchun.</p>
           )}
+        </div>
+      )}
+      {closedDays.length > 0 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-black text-slate-800">Yopilgan kunlar</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {closedDays.map((row) => (
+              <li key={row.id || row.day}>{tashkentDay(row.day) || String(row.day).slice(0, 10)}</li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

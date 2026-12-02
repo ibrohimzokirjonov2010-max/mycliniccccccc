@@ -434,7 +434,7 @@ export default function Services() {
       if (therapyCount === 0 || rawList.length < 5) {
         for (const defaultSvc of DEFAULT_SERVICES_DATA) {
           const alreadyExists = rawList.some(s => s.name?.toLowerCase().trim() === defaultSvc.name?.toLowerCase().trim());
-          if (!alreadyExists) {
+          if (!alreadyExists && Number(defaultSvc.price) > 0) {
             try {
               const created = await base44.entities.Service.create({
                 ...defaultSvc,

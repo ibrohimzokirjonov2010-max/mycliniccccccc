@@ -55,17 +55,6 @@ export async function saveToothPlanLines({ patient, doctor, lines, total, comple
     installment_plan: null,
   });
   if (planTotal > 0 && plan?.id) {
-    await base44.entities.Payment.create({
-      patient_id: patient.id,
-      patient_name: patient.full_name || '',
-      doctor_id: doctor?.doctor_id || doctor?.id || '',
-      type: 'Debt',
-      category: `Reja: ${teeth.join(', ')}`,
-      amount: planTotal,
-      method: '—',
-      date: new Date().toISOString().split('T')[0],
-      notes: `Linked to Plan: ${plan.id}`,
-    });
     await syncPatientBalance(patient.id);
   }
   return { plan, duplicate: false, updated: false, name: plan?.name || planName };

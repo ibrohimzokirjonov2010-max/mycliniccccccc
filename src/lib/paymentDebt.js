@@ -83,7 +83,7 @@ export function computePatientBalances(payments, treatmentPlans = []) {
 
       if (type === 'income') {
         runningPaid += amount;
-        runningDebt = Math.max(0, runningDebt - amount);
+        runningDebt -= amount;
       } else if (type === 'debt') {
         if (totalPlansPrice === 0 || !linked) runningDebt += amount;
       } else if (type === 'discount') {
@@ -103,7 +103,7 @@ export function computePatientBalances(payments, treatmentPlans = []) {
     }
 
     totals[patientId] = {
-      currentDebt: Math.max(0, runningDebt),
+      currentDebt: runningDebt,
       totalPaid: runningPaid,
       totalDiscount: runningDiscount,
     };

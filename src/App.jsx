@@ -3,9 +3,9 @@ import { lazyWithRetry as lazy } from '@/utils/lazyWithRetry';
 import { Toaster } from 'sonner';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
-import { readPageAccess } from '@/lib/pageAccess';
+import { readPageAccess, isPageGranted } from '@/lib/pageAccess';
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useParams, Link } from 'react-router-dom';
-import { doctorBlockedPath } from '@/lib/staffRole';
+import { pathAllowedForRole } from '@/lib/staffRole';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { ClinicProvider } from '@/lib/ClinicContext';
@@ -185,11 +185,11 @@ const OversightRoute = memo(({ children }) => {
 });
 
 const ClinicRoute = memo(({ children }) => {
-  const { user, isDoctor, isLoadingAuth } = useAuth();
+  const { user, isLoadingAuth } = useAuth();
   const location = useLocation();
   if (isLoadingAuth) return null;
   if (!user) return <Navigate to="/login" replace />;
-  if (isDoctor && doctorBlockedPath(location.pathname)) return <Forbidden />;
+  if (!pathAllowedForRole(user, location.pathname) && !isPageGranted(user, location.pathname)) return <Forbidden />;
   return children;
 });
 

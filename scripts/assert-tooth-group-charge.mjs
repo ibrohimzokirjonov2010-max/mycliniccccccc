@@ -53,7 +53,7 @@ assert(bothJaws.services[1].price === 7000000, 'the lower jaw keeps its fee');
 const upperOnly = buildJawPlanLines('breket', 'upper', [{ name: 'Keramik breket tizimi', price: 7000000 }]);
 assert(upperOnly.length === 1 && jawPlanTotal(upperOnly) === 7000000, 'upper jaw is one fee');
 assert(buildJawPlanLines('babochka', 'upper', []).length === 1, 'babochka still makes one jaw line');
-assert(jawPlanTotal(buildJawPlanLines('babochka', 'both', [])) === 0, 'babochka has no catalog price');
+assert(jawPlanTotal(buildJawPlanLines('babochka', 'both', [])) === 1150000, 'kapalak has a catalog price');
 assert(jawPlanTotal(buildJawPlanLines('protez', 'upper', [{ name: 'olinadigan protez', price: 1200000 }])) === 1200000, 'full denture reuses olinadigan protez');
 const lowerLine = jawMarkForService(
   { service_name: "Breket — pastki jag'", tooth_number: "Pastki jag'" },

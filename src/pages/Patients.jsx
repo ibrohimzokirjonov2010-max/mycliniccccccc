@@ -28,7 +28,8 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency, formatDate, formatPhone } from '@/lib/utils';
-import { debtByPatient } from '@/lib/patientBalance';
+import { debtByPatient, paidByPatient } from '@/lib/patientBalance';
+import { canWrite } from '@/lib/staffRole';
 import { useClinicId } from '@/hooks/useClinicId';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
 
@@ -40,6 +41,7 @@ export default function Patients() {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const { user, isDoctor } = useAuth();
+  const allowWrite = canWrite(user);
   const clinicId = useClinicId();
   
   // Orqaga qaytganda qidiruv/filtr/saralash holati tiklanadi (useRestorableState)
@@ -159,7 +161,8 @@ export default function Patients() {
 
           const debtorCount = docPats.filter(p => (owed[p.id] ?? (Number(p.total_debt) || 0)) > 0).length;
           const totalDebt = docPats.reduce((sum, p) => sum + (owed[p.id] ?? (Number(p.total_debt) || 0)), 0);
-          const totalPaid = docPats.reduce((sum, p) => sum + (Number(p.total_paid) || 0), 0);
+          const paidBy = paidByPatient(docPats, pays || []);
+          const totalPaid = Object.values(paidBy).reduce((sum, n) => sum + n, 0);
 
           return {
             total: docPats.length,
@@ -168,6 +171,7 @@ export default function Patients() {
             debtors: debtorCount,
             debt: totalDebt,
             paid: totalPaid,
+            paidBy,
             owed,
           };
         }
@@ -186,7 +190,8 @@ export default function Patients() {
         const owed = debtByPatient(allPats, pays || [], plans || []);
         const debtorCount = allPats.filter(p => (owed[p.id] ?? (Number(p.total_debt) || 0)) > 0).length;
         const totalDebt = allPats.reduce((sum, p) => sum + (owed[p.id] ?? (Number(p.total_debt) || 0)), 0);
-        const totalPaid = allPats.reduce((sum, p) => sum + (Number(p.total_paid) || 0), 0);
+        const paidBy = paidByPatient(allPats, pays || []);
+        const totalPaid = Object.values(paidBy).reduce((sum, n) => sum + n, 0);
 
         return {
           total: total || 0,
@@ -195,6 +200,7 @@ export default function Patients() {
           debtors: debtorCount,
           debt: totalDebt,
           paid: totalPaid,
+          paidBy,
           owed,
         };
       } catch (err) {
@@ -510,7 +516,7 @@ export default function Patients() {
           </div>
         </motion.div>
 
-        <div className="flex items-center gap-2">
+        {allowWrite && <div className="flex items-center gap-2">
           {/* Tezkor (quick add) Button */}
           <motion.button
             whileHover={{ scale: 1.02 }}
@@ -532,7 +538,7 @@ export default function Patients() {
             <Plus className="w-4 h-4 text-[#1499AD]" />
             {t('patients.addNew') || "Yangi bemor"}
           </motion.button>
-        </div>
+        </div>}
       </div>
 
       {/* ─── Compact KPI Summary Cards ─────────────────────────────── */}
@@ -656,8 +662,8 @@ export default function Patients() {
                     ? "Qidiruv so'zi yoki tanlangan filtr bo'yicha bemorlar topilmadi."
                     : "Hali birorta bemor ro'yxatga olinmagan. Birinchi bemorni tizimga qo'shing."
                 }
-                actionText="+ Yangi bemor qo'shish"
-                onAction={() => setIsNewPatientModalOpen(true)}
+                actionText={allowWrite ? "+ Yangi bemor qo'shish" : undefined}
+                onAction={allowWrite ? () => setIsNewPatientModalOpen(true) : undefined}
                 secondaryActionText={(search || activeFilter !== 'all') ? "Filtrlarni tozalash" : undefined}
                 onSecondaryAction={() => { setSearch(''); setActiveFilter('all'); }}
               />
@@ -783,7 +789,7 @@ export default function Patients() {
                 <tbody className="divide-y divide-slate-200/70 text-xs">
                   {filteredPatients.map((p, idx) => {
                     const debtAmount = stats?.owed?.[p.id] ?? (Number(p.total_debt) || 0);
-                    const paidAmount = Number(p.total_paid) || 0;
+                    const paidAmount = stats?.paidBy ? (Number(stats.paidBy[p.id]) || 0) : null;
                     const isDebtor = debtAmount > 0;
                     const isCompact = density === 'compact';
 
@@ -876,7 +882,7 @@ export default function Patients() {
                         {/* Total Paid Cell */}
                         <td className={`text-right border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-3' : 'py-3 px-3.5'}`}>
                           <span className={`font-mono font-bold tabular-nums ${paidAmount > 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
-                            {formatCurrency(paidAmount)}
+                            {paidAmount == null ? '…' : formatCurrency(paidAmount)}
                           </span>
                         </td>
 
@@ -899,20 +905,20 @@ export default function Patients() {
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
-                            <button 
+                            {allowWrite && <button 
                               onClick={() => { setEditPatient(p); setModalOpen(true); }}
                               className="p-1 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition-all"
                               title={t('patients.editPatient') || "Tahrirlash"}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button 
+                            </button>}
+                            {allowWrite && <button 
                               onClick={() => setDeleteId(p.id)}
                               className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
                               title={t('patients.deletePatient') || "O'chirish"}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            </button>}
                           </div>
                         </td>
 

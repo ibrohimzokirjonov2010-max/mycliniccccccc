@@ -1,0 +1,5 @@
+-- Undoes nothing destructive from 20261203120000_qa_review_read_and_cash.sql.
+-- Grants are also given by 20261118120400 and 20261202190000. Revoking them
+-- here would bring back 42501 on clinics and appointments while those files
+-- stay applied. The cash-day function stays on the Asia/Tashkent calendar day.
+-- The appointments policy stays, because dropping it would hide every row.

@@ -111,8 +111,23 @@ export function patientBalance(patientId, payments = [], plans = []) {
     income,
     discounts,
     refunds,
-    debt: Math.max(0, charges + refunds - income - discounts),
+    // Advance (income above the bill) stays negative so the overpayment is visible.
+    debt: charges + refunds - income - discounts,
   };
+}
+
+/** Income per patient. The patients table total_paid column is not this figure. */
+export function paidByPatient(patients = [], payments = []) {
+  const map = {};
+  for (const row of patients || []) if (row?.id) map[String(row.id)] = 0;
+  for (const row of payments || []) {
+    if (!row?.patient_id) continue;
+    const type = String(row.type || '').trim().toLowerCase();
+    if (type !== 'income' && type !== '') continue;
+    const id = String(row.patient_id);
+    map[id] = (map[id] || 0) + Math.abs(Number(row.amount) || 0);
+  }
+  return map;
 }
 
 /** Map of patient id → remaining debt. Itemized charges win; a stored balance is kept only when nothing was loaded. */
