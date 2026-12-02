@@ -1013,8 +1013,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const existing = await base44.entities.Patient.list('-created_date', 300);
       const duplicate = findDuplicatePatient(existing, payload.phone, { exceptId: null });
       if (duplicate) {
-        toast.error("Bu telefon bilan bemor allaqachon bor");
-        return null;
+        toast.warning("Bu telefon bilan bemor allaqachon bor. Oilaviy raqam bo'lsa davom eting.");
       }
       const patient = await base44.entities.Patient.create(payload);
       if (patient?.error) {

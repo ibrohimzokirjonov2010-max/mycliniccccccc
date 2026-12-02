@@ -88,9 +88,14 @@ assert(!client.includes('removing and retry'), 'writes do not drop columns and r
 const sql = fs.readFileSync(new URL('../supabase/migrations/20261202190000_qa_review_columns_and_rules.sql', import.meta.url), 'utf8');
 assert(sql.includes('qa_appointments_clinic') && sql.includes('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.appointments'), 'appointments grant and policy');
 assert(sql.includes('ADD COLUMN IF NOT EXISTS card_number') && sql.includes('custom_category'), 'named columns');
+assert(!sql.includes('installment_plan'), 'existing jsonb installment_plan is left alone');
+assert(sql.includes("RAISE NOTICE 'duplicate_phone'") && !sql.includes("RAISE EXCEPTION 'duplicate_phone'"), 'shared phones are not rejected');
+assert(sql.includes('IS DISTINCT FROM OLD.birth_date') && sql.includes('IS NOT DISTINCT FROM OLD.price'), 'old rows stay updatable');
 const sql2 = fs.readFileSync(new URL('../supabase/migrations/20261202191000_qa_review_viewer_audit_cash.sql', import.meta.url), 'utf8');
 assert(sql2.includes('audit_log') && sql2.includes('cash_days') && sql2.includes('staff_role'), 'viewer audit cash');
-assert(!sql.includes('DROP ') && !sql2.includes('DROP '), 'forward migrations do not drop');
+assert(sql2.includes('NULLIF(btrim(p_doctor)') && sql2.includes('public.appointments') && sql2.includes('public.treatment_plans'), 'unassigned patients stay visible');
+assert(!sql2.includes('closed_at IS NULL'), 'a closed day can be reopened');
+assert(!sql.includes('DROP TABLE') && !sql.includes('DROP COLUMN') && !sql2.includes('DROP TABLE') && !sql2.includes('DROP COLUMN'), 'forward migrations do not drop data');
 
 if (failed) {
   console.error(`assert-qa-review: ${failed} failed`);

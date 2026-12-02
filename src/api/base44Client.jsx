@@ -1208,10 +1208,10 @@ class HybridEntityLoader {
         }
       }
 
-      let recordToUpdate = { 
-        ...cleanPayload, 
-        updated_date: new Date().toISOString() 
-      };
+      let recordToUpdate = { ...cleanPayload };
+      if (!['CashDay', 'AuditLog'].includes(this.entityName)) {
+        recordToUpdate.updated_date = new Date().toISOString();
+      }
 
       const removedCols = [];
       for (let attempt = 0; attempt < 50; attempt++) {

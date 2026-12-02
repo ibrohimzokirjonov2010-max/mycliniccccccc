@@ -50,6 +50,7 @@ const LegalDocs           = lazy(() => import('./pages/LegalDocs'));
 const Permissions         = lazy(() => import('./pages/AccessPages'));
 const AuditLog            = lazy(() => import('./pages/AccessPages').then((m) => ({ default: m.AuditLog })));
 const CashClose           = lazy(() => import('./pages/CashClose'));
+const StorePublicPage     = lazy(() => import('./pages/StorePublicPage'));
 
 // Clinical pages
 const MobilePatientsV2    = lazy(() => import('./pages/MobilePatientsV2'), 'chunk_mobile_patients');
@@ -244,6 +245,8 @@ const AuthenticatedApp = memo(() => {
           <Route path="/landing"  element={<Landing />} />
           <Route path="/oferta"     element={<LegalDocs doc="offer" />} />
           <Route path="/maxfiylik"  element={<LegalDocs doc="privacy" />} />
+          <Route path="/privacy"    element={<StorePublicPage page="privacy" />} />
+          <Route path="/delete-account" element={<StorePublicPage page="delete" />} />
           <Route path="/p/:slug"  element={<PublicClinicPage />} />
           <Route path="/super-admin"        element={<SuperAdmin />} />
           <Route path="/super-admin-portal" element={<SuperAdmin />} />

@@ -55,46 +55,87 @@ AS $$
   SELECT COALESCE(crm_private.effective_role(), '') IS DISTINCT FROM 'doctor';
 $$;
 
-CREATE OR REPLACE FUNCTION crm_private.can_see_patient(p_doctor text, p_provider text)
+DROP FUNCTION IF EXISTS crm_private.can_see_patient(text, text);
+
+CREATE OR REPLACE FUNCTION crm_private.can_see_patient(p_id text, p_doctor text, p_provider text)
 RETURNS boolean
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = crm_private, public
 AS $$
-  SELECT COALESCE(crm_private.effective_role(), '') IS DISTINCT FROM 'doctor'
-    OR p_doctor = crm_private.jwt_text('crm_user_id')
-    OR p_provider = crm_private.jwt_text('crm_user_id')
-    OR (
-      p_provider IS NOT NULL
-      AND p_provider <> ''
-      AND p_provider = (
-        SELECT COALESCE(NULLIF(u.full_name, ''), NULLIF(u.name, ''), '')
-        FROM public.users AS u
-        WHERE u.id = crm_private.jwt_text('crm_user_id')
-        LIMIT 1
+DECLARE
+  uid text;
+  uname text;
+  clinic text;
+BEGIN
+  IF COALESCE(crm_private.effective_role(), '') IS DISTINCT FROM 'doctor' THEN
+    RETURN true;
+  END IF;
+  uid := crm_private.jwt_text('crm_user_id');
+  clinic := crm_private.jwt_text('clinic_id');
+  SELECT COALESCE(NULLIF(btrim(u.full_name), ''), NULLIF(btrim(u.name), ''), '')
+    INTO uname
+  FROM public.users AS u
+  WHERE u.id = uid
+  LIMIT 1;
+  -- Unassigned rows stay visible. Only a patient tied to another doctor is hidden.
+  IF NULLIF(btrim(p_doctor), '') IS NULL AND NULLIF(btrim(p_provider), '') IS NULL THEN
+    RETURN true;
+  END IF;
+  IF NULLIF(btrim(p_doctor), '') = uid THEN
+    RETURN true;
+  END IF;
+  IF NULLIF(btrim(p_provider), '') = uid
+     OR (uname <> '' AND NULLIF(btrim(p_provider), '') = uname) THEN
+    RETURN true;
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM public.appointments AS visit
+    WHERE visit.patient_id = p_id
+      AND visit.clinic_id = clinic
+      AND (
+        visit.doctor_id = uid
+        OR (uname <> '' AND NULLIF(btrim(visit.doctor_name), '') = uname)
       )
-    );
+  ) THEN
+    RETURN true;
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM public.treatment_plans AS plan
+    WHERE plan.patient_id = p_id
+      AND plan.clinic_id = clinic
+      AND (
+        plan.doctor_id = uid
+        OR (uname <> '' AND NULLIF(btrim(plan.doctor_name), '') = uname)
+      )
+  ) THEN
+    RETURN true;
+  END IF;
+  RETURN false;
+END;
 $$;
 
 REVOKE ALL ON FUNCTION crm_private.jwt_text(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION crm_private.effective_role() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION crm_private.can_write() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION crm_private.not_doctor() FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION crm_private.can_see_patient(text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION crm_private.can_see_patient(text, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION crm_private.jwt_text(text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION crm_private.effective_role() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION crm_private.can_write() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION crm_private.not_doctor() TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION crm_private.can_see_patient(text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION crm_private.can_see_patient(text, text, text) TO authenticated, service_role;
 
 DO $$
 BEGIN
-  IF to_regclass('public.patients') IS NOT NULL
-     AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'patients' AND policyname = 'qa_patients_doctor_own') THEN
+  IF to_regclass('public.patients') IS NOT NULL THEN
+    DROP POLICY IF EXISTS qa_patients_doctor_own ON public.patients;
     CREATE POLICY qa_patients_doctor_own ON public.patients
       AS RESTRICTIVE FOR SELECT TO authenticated
-      USING ((SELECT crm_private.can_see_patient(doctor_id, main_treatment_provider)));
+      USING ((SELECT crm_private.can_see_patient(id, doctor_id, main_treatment_provider)));
   END IF;
 END;
 $$;
@@ -256,20 +297,21 @@ SECURITY DEFINER
 SET search_path = crm_private, public
 AS $$
 DECLARE
-  target date;
+  raw_day text;
   clinic text;
 BEGIN
   IF TG_OP = 'DELETE' THEN
     clinic := OLD.clinic_id;
-    target := COALESCE(OLD.date::date, CURRENT_DATE);
+    raw_day := left(OLD.date::text, 10);
   ELSE
     clinic := NEW.clinic_id;
-    target := COALESCE(NEW.date::date, CURRENT_DATE);
+    raw_day := left(NEW.date::text, 10);
   END IF;
-  IF EXISTS (
+  -- A missing date is not treated as today, so an open day stays writable.
+  IF raw_day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND EXISTS (
     SELECT 1 FROM public.cash_days AS closed
     WHERE closed.clinic_id = clinic
-      AND closed.day = target
+      AND closed.day = raw_day::date
       AND closed.closed_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'day_closed';
@@ -315,19 +357,17 @@ BEGIN
         AND (SELECT crm_private.effective_role()) = 'admin'
       );
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'cash_days' AND policyname = 'qa_cash_update') THEN
-    CREATE POLICY qa_cash_update ON public.cash_days
-      FOR UPDATE TO authenticated
-      USING (
-        clinic_id = (SELECT crm_private.jwt_text('clinic_id'))
-        AND closed_at IS NULL
-        AND (SELECT crm_private.effective_role()) = 'admin'
-      )
-      WITH CHECK (
-        clinic_id = (SELECT crm_private.jwt_text('clinic_id'))
-        AND (SELECT crm_private.effective_role()) = 'admin'
-      );
-  END IF;
+  DROP POLICY IF EXISTS qa_cash_update ON public.cash_days;
+  CREATE POLICY qa_cash_update ON public.cash_days
+    FOR UPDATE TO authenticated
+    USING (
+      clinic_id = (SELECT crm_private.jwt_text('clinic_id'))
+      AND (SELECT crm_private.effective_role()) = 'admin'
+    )
+    WITH CHECK (
+      clinic_id = (SELECT crm_private.jwt_text('clinic_id'))
+      AND (SELECT crm_private.effective_role()) = 'admin'
+    );
 END;
 $$;
 

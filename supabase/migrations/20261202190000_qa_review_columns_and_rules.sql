@@ -31,7 +31,6 @@ ALTER TABLE public.treatment_plans ADD COLUMN IF NOT EXISTS tooth_number TEXT;
 ALTER TABLE public.treatment_plans ADD COLUMN IF NOT EXISTS services JSONB;
 ALTER TABLE public.treatment_plans ADD COLUMN IF NOT EXISTS total_price NUMERIC(14,2) DEFAULT 0;
 ALTER TABLE public.treatment_plans ADD COLUMN IF NOT EXISTS paid_amount NUMERIC(14,2) DEFAULT 0;
-ALTER TABLE public.treatment_plans ADD COLUMN IF NOT EXISTS installment_plan TEXT;
 ALTER TABLE public.treatment_plans ADD COLUMN IF NOT EXISTS notes TEXT;
 ALTER TABLE public.treatment_plans ADD COLUMN IF NOT EXISTS start_date DATE;
 
@@ -112,20 +111,30 @@ SET search_path = crm_private, public
 AS $$
 DECLARE
   incoming text;
+  check_birth boolean := false;
+  check_phone boolean := false;
 BEGIN
-  IF NEW.birth_date IS NOT NULL AND NEW.birth_date > CURRENT_DATE THEN
+  IF TG_OP = 'INSERT' THEN
+    check_birth := true;
+    check_phone := true;
+  ELSE
+    check_birth := NEW.birth_date IS DISTINCT FROM OLD.birth_date;
+    check_phone := NEW.phone IS DISTINCT FROM OLD.phone;
+  END IF;
+  IF check_birth AND NEW.birth_date IS NOT NULL AND NEW.birth_date > CURRENT_DATE THEN
     RAISE EXCEPTION 'birth_in_future';
   END IF;
-  incoming := right(regexp_replace(COALESCE(NEW.phone, ''), '\D', '', 'g'), 9);
-  IF length(incoming) = 9 THEN
-    IF EXISTS (
+  -- Shared family numbers stay valid. The app only warns.
+  IF check_phone THEN
+    incoming := right(regexp_replace(COALESCE(NEW.phone, ''), '\D', '', 'g'), 9);
+    IF length(incoming) = 9 AND EXISTS (
       SELECT 1
       FROM public.patients AS existing
       WHERE existing.clinic_id = NEW.clinic_id
         AND existing.id IS DISTINCT FROM NEW.id
         AND right(regexp_replace(COALESCE(existing.phone, ''), '\D', '', 'g'), 9) = incoming
     ) THEN
-      RAISE EXCEPTION 'duplicate_phone';
+      RAISE NOTICE 'duplicate_phone';
     END IF;
   END IF;
   RETURN NEW;
@@ -138,10 +147,10 @@ LANGUAGE plpgsql
 SET search_path = crm_private, public
 AS $$
 BEGIN
-  IF TG_OP = 'INSERT' AND COALESCE(NEW.price, 0) <= 0 THEN
-    RAISE EXCEPTION 'price_zero';
+  IF TG_OP = 'UPDATE' AND NEW.price IS NOT DISTINCT FROM OLD.price THEN
+    RETURN NEW;
   END IF;
-  IF TG_OP = 'UPDATE' AND COALESCE(NEW.price, 0) <= 0 AND COALESCE(OLD.price, 0) > 0 THEN
+  IF COALESCE(NEW.price, 0) <= 0 THEN
     RAISE EXCEPTION 'price_zero';
   END IF;
   RETURN NEW;
@@ -157,21 +166,29 @@ DECLARE
   hour_text text;
   hour_num int;
 BEGIN
-  IF NOT crm_private.fdi_ok(NEW.tooth_number) THEN
-    RAISE EXCEPTION 'bad_tooth';
+  IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.tooth_number IS DISTINCT FROM OLD.tooth_number) THEN
+    IF NOT crm_private.fdi_ok(NEW.tooth_number) THEN
+      RAISE EXCEPTION 'bad_tooth';
+    END IF;
   END IF;
-  hour_text := split_part(COALESCE(NEW.time, ''), ':', 1);
-  IF hour_text ~ '^[0-9]+$' THEN
+  IF TG_OP = 'INSERT' THEN
+    hour_text := split_part(COALESCE(NEW.time, ''), ':', 1);
+  ELSIF NEW.time IS DISTINCT FROM OLD.time THEN
+    hour_text := split_part(COALESCE(NEW.time, ''), ':', 1);
+  END IF;
+  IF hour_text IS NOT NULL AND hour_text ~ '^[0-9]+$' THEN
     hour_num := hour_text::int;
     IF hour_num >= 23 OR hour_num = 0 THEN
       RAISE EXCEPTION 'outside_hours';
     END IF;
   END IF;
-  IF NEW.duration IS NULL OR NEW.duration <= 0 THEN
-    NEW.duration := 30;
-  END IF;
-  IF NEW.duration_minutes IS NULL OR NEW.duration_minutes <= 0 THEN
-    NEW.duration_minutes := NEW.duration;
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.duration IS NULL OR NEW.duration <= 0 THEN
+      NEW.duration := 30;
+    END IF;
+    IF NEW.duration_minutes IS NULL OR NEW.duration_minutes <= 0 THEN
+      NEW.duration_minutes := NEW.duration;
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -183,11 +200,22 @@ LANGUAGE plpgsql
 SET search_path = crm_private, public
 AS $$
 BEGIN
-  IF NOT crm_private.fdi_ok(NEW.tooth_number) THEN
-    RAISE EXCEPTION 'bad_tooth';
+  IF TG_OP = 'INSERT' THEN
+    IF NOT crm_private.fdi_ok(NEW.tooth_number) THEN
+      RAISE EXCEPTION 'bad_tooth';
+    END IF;
+  ELSIF NEW.tooth_number IS DISTINCT FROM OLD.tooth_number THEN
+    IF NOT crm_private.fdi_ok(NEW.tooth_number) THEN
+      RAISE EXCEPTION 'bad_tooth';
+    END IF;
   END IF;
-  IF lower(COALESCE(NEW.status, '')) IN ('completed', 'yakunlangan') THEN
-    IF NEW.services IS NULL OR btrim(NEW.services::text) IN ('', '[]', 'null') THEN
+  IF TG_OP = 'INSERT'
+     OR (
+       TG_OP = 'UPDATE'
+       AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.services IS DISTINCT FROM OLD.services)
+     ) THEN
+    IF lower(COALESCE(NEW.status, '')) IN ('completed', 'yakunlangan')
+       AND (NEW.services IS NULL OR btrim(NEW.services::text) IN ('', '[]', 'null')) THEN
       RAISE EXCEPTION 'empty_plan';
     END IF;
   END IF;

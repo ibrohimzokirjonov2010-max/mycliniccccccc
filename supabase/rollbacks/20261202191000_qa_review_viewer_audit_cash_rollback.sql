@@ -50,6 +50,7 @@ DROP TABLE IF EXISTS public.cash_days;
 DROP FUNCTION IF EXISTS crm_private.write_audit();
 DROP FUNCTION IF EXISTS crm_private.reject_closed_day();
 DROP FUNCTION IF EXISTS crm_private.can_see_patient(text, text);
+DROP FUNCTION IF EXISTS crm_private.can_see_patient(text, text, text);
 DROP FUNCTION IF EXISTS crm_private.not_doctor();
 DROP FUNCTION IF EXISTS crm_private.can_write();
 DROP FUNCTION IF EXISTS crm_private.effective_role();

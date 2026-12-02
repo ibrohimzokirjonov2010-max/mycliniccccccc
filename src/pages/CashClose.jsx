@@ -36,6 +36,7 @@ export default function CashClose() {
 
   const totals = useMemo(() => cashDayTotals(payments || [], day), [payments, day]);
   const closed = dayIsClosed(closes, day);
+  const closedRow = closes.find((row) => String(row?.day || '').slice(0, 10) === day && row?.closed_at);
 
   const closeDay = async () => {
     if (!canClose || closed) return;
@@ -73,7 +74,25 @@ export default function CashClose() {
           <p>Karta: <b>{formatCurrency(totals.card)}</b></p>
           <p className="mt-2">Jami: <b>{formatCurrency(totals.total)}</b></p>
           {closed ? (
-            <p className="mt-3 text-sm font-bold text-emerald-700">Bu kun yopilgan. To'lovni o'zgartirib bo'lmaydi.</p>
+            <div className="mt-3 space-y-2">
+              <p className="text-sm font-bold text-emerald-700">Bu kun yopilgan. Shu sanadagi to'lov o'zgarmaydi.</p>
+              {canClose && closedRow?.id && (
+                <button type="button" disabled={busy} onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  try {
+                    await base44.entities.CashDay.update(closedRow.id, { closed_at: null, closed_by: null });
+                    await load();
+                  } catch (err) {
+                    setError(err?.message || 'Ochib bo\'lmadi');
+                  } finally {
+                    setBusy(false);
+                  }
+                }} className="h-11 w-full rounded-xl border border-slate-300 font-bold text-slate-800 disabled:opacity-50">
+                  Kunni qayta ochish
+                </button>
+              )}
+            </div>
           ) : canClose ? (
             <button type="button" disabled={busy} onClick={closeDay} className="mt-3 h-11 w-full rounded-xl bg-slate-900 font-bold text-white disabled:opacity-50">
               Kunni yopish
