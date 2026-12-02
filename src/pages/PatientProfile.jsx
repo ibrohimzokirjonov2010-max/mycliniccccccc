@@ -2812,7 +2812,7 @@ export default function PatientProfile() {
               </span>
               </div>
               <p data-testid="patient-card-header-meta" className="text-[11px] font-semibold text-slate-500 truncate">
-                {(formatBirthDate(patient.birth_date) || (age != null ? `${age} yosh` : 'Tug'ilgan sana yo'q'))}
+                {(formatBirthDate(patient.birth_date) || (age != null ? `${age} yosh` : "Tug'ilgan sana yo'q"))}
                 {age != null && formatBirthDate(patient.birth_date) ? ` (${age} yosh)` : ''}
                 {' · '}
                 {patient.address || 'Manzil yo‘q'}
