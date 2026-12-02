@@ -257,7 +257,9 @@ async function doctorRegister(sb, b) {
   if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
   if (clinic.status !== 'Active') return [403, { ok: false, error: 'clinic_inactive' }];
   if (clinicExpired(clinic)) return [402, { ok: false, error: 'subscription_expired' }];
-  if (!planAllows(accessPlan(clinic), 'doctor_accounts')) return [403, { ok: false, error: 'plan_required' }];
+  const requested = str(b.role || 'doctor', 40).toLowerCase();
+  const role = requested === 'viewer' ? 'viewer' : 'doctor';
+  if (role === 'doctor' && !planAllows(accessPlan(clinic), 'doctor_accounts')) return [403, { ok: false, error: 'plan_required' }];
   const { data: staff, error: se } = await sb.from('users').select('id,username').eq('clinic_id', clinic.id).limit(2000);
   if (se) return [500, { ok: false, error: 'db_error' }];
   if ((staff || []).some((u) => String(u.username || '').toLowerCase().trim() === username.toLowerCase())) return [409, { ok: false, error: 'username_taken' }];
@@ -267,7 +269,7 @@ async function doctorRegister(sb, b) {
     clinic_id: clinic.id,
     username,
     password: await bcrypt.hash(password, 10),
-    role: 'doctor', // klient roli e'tiborsiz: o'zi ro'yxatdan o'tgan faqat shifokor bo'ladi
+    role,
     name,
     full_name: name,
     phone: str(b.phone, 40) || null,
@@ -275,7 +277,13 @@ async function doctorRegister(sb, b) {
     commission_rate: commission,
     created_at: new Date().toISOString(),
   };
-  const ins = await sb.from('users').insert(row);
+  if (role === 'viewer') row.staff_role = 'viewer';
+  let ins = await sb.from('users').insert(row);
+  if (ins.error && role === 'viewer' && /check|23514/i.test(`${ins.error.code || ''} ${ins.error.message || ''}`)) {
+    row.role = 'receptionist';
+    row.staff_role = 'viewer';
+    ins = await sb.from('users').insert(row);
+  }
   if (ins.error) return [ins.error.code === '23505' ? 409 : 500, { ok: false, error: ins.error.code === '23505' ? 'username_taken' : 'db_error' }];
   await notifyClinic(sb, clinic.id, clinic.name || clinic.id,
     `👨‍⚕️ <b>Yangi shifokor o'zi ro'yxatdan o'tdi:</b> ${esc(name)} (login: ${esc(username)}). Tanimasangiz, Xodimlar bo'limidan o'chiring.`);
@@ -402,7 +410,7 @@ async function saveStaff(sb, req, body) {
   const name = str(input.name || input.full_name || username, 120);
   const role = str(input.role || 'doctor', 40).toLowerCase();
   if (!clinicId || !username || !name) return [400, { ok: false, error: 'missing_fields' }];
-  if (!['admin', 'owner', 'doctor', 'receptionist'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
+  if (!['admin', 'owner', 'doctor', 'receptionist', 'viewer'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
   if ((role === 'admin' || role === 'owner') && !actor.admin && !actor.platform) return [403, { ok: false, error: 'forbidden' }];
   const password = input.password ? String(input.password) : '';
   if (password && passwordError(password)) return [400, { ok: false, error: 'weak_password' }];
@@ -434,12 +442,18 @@ async function saveStaff(sb, req, body) {
   if (typeof input.notes === 'string') record.notes = input.notes;
   if (input.base_salary != null && input.base_salary !== '') record.base_salary = Number(input.base_salary) || 0;
   if (password) record.password = await bcrypt.hash(password, 10);
+  if (role === 'viewer') record.staff_role = 'viewer';
 
   if (!existing) {
     record.id = requestedId || `user-${crypto.randomBytes(6).toString('hex')}`;
     record.created_at = new Date().toISOString();
     if (!password) return [400, { ok: false, error: 'weak_password' }];
-    const error = await writeUserRow(sb, record, null);
+    let error = await writeUserRow(sb, record, null);
+    if (error && role === 'viewer' && /check|23514/i.test(`${error.code || ''} ${error.message || ''}`)) {
+      record.role = 'receptionist';
+      record.staff_role = 'viewer';
+      error = await writeUserRow(sb, record, null);
+    }
     if (error) return [error.code === '23505' ? 409 : 500, { ok: false, error: error.code === '23505' ? 'username_taken' : 'db_error' }];
     return [200, { ok: true, user: sanitizeUser({ ...record, password: undefined }) }];
   }

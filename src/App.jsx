@@ -4,7 +4,8 @@ import { Toaster } from 'sonner';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
 import { readPageAccess } from '@/lib/pageAccess';
-import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useParams, Link } from 'react-router-dom';
+import { doctorBlockedPath } from '@/lib/staffRole';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { ClinicProvider } from '@/lib/ClinicContext';
@@ -46,6 +47,9 @@ const SuperAdmin          = lazy(() => import('./pages/SuperAdmin'));
 const Register            = lazy(() => import('./pages/Register'));
 const Landing             = lazy(() => import('./pages/Landing'), 'chunk_landing');
 const LegalDocs           = lazy(() => import('./pages/LegalDocs'));
+const Permissions         = lazy(() => import('./pages/AccessPages'));
+const AuditLog            = lazy(() => import('./pages/AccessPages').then((m) => ({ default: m.AuditLog })));
+const CashClose           = lazy(() => import('./pages/CashClose'));
 
 // Clinical pages
 const MobilePatientsV2    = lazy(() => import('./pages/MobilePatientsV2'), 'chunk_mobile_patients');
@@ -121,12 +125,24 @@ function ImplantPassportRedirect() {
 }
 
 // ─── Route guards ─────────────────────────────────────────────────────────────
+function Forbidden() {
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
+      <h1 className="text-2xl font-black text-slate-900">Ruxsat yo'q</h1>
+      <p className="max-w-sm text-sm text-slate-500">Bu bo'lim sizning rolingiz uchun yopiq.</p>
+      <Link to="/" className="text-sm font-bold text-teal-700">Bosh sahifa</Link>
+    </div>
+  );
+}
+
 const DashboardSwitcher = memo(() => {
-  const { user, isAdmin, isDoctor } = useAuth();
+  const { user, isAdmin, isDoctor, isReceptionist, isViewer } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
-  if (isAdmin)  return <Navigate to="/admin/dashboard" replace />;
+  if (isAdmin) return <Navigate to="/admin/dashboard" replace />;
   if (isDoctor) return <Navigate to="/doctor/dashboard" replace />;
-  return <Navigate to="/login" replace />;
+  if (isReceptionist) return <Navigate to="/appointments" replace />;
+  if (isViewer) return <Navigate to="/patients" replace />;
+  return <Forbidden />;
 });
 
 // ─── Landing ──────────────────────────────────────────────────────────────────
@@ -154,7 +170,25 @@ const AdminRoute = memo(({ children, pageKey }) => {
   if (isLoadingAuth) return null;
   // Admin-only pages open for staff the admin explicitly granted (Xodimlar → Kirish huquqlari)
   const granted = !!pageKey && readPageAccess(user)[pageKey] === true;
-  if (!user || (!isAdmin && !granted)) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isAdmin && !granted) return <Forbidden />;
+  return children;
+});
+
+const OversightRoute = memo(({ children }) => {
+  const { user, isAdmin, isViewer, isLoadingAuth } = useAuth();
+  if (isLoadingAuth) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isAdmin && !isViewer) return <Forbidden />;
+  return children;
+});
+
+const ClinicRoute = memo(({ children }) => {
+  const { user, isDoctor, isLoadingAuth } = useAuth();
+  const location = useLocation();
+  if (isLoadingAuth) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (isDoctor && doctorBlockedPath(location.pathname)) return <Forbidden />;
   return children;
 });
 
@@ -232,7 +266,7 @@ const AuthenticatedApp = memo(() => {
               <Route path="/payroll"
                 element={<PlanRoute feature="payroll"><AdminRoute>{M(<Payroll />, <MobilePayroll />)}</AdminRoute></PlanRoute>} />
               <Route path="/reports"
-                element={<PlanRoute feature="reports"><AdminRoute pageKey="reports">{M(<Reports />, <MobileReports />)}</AdminRoute></PlanRoute>} />
+                element={<PlanRoute feature="reports"><OversightRoute>{M(<Reports />, <MobileReports />)}</OversightRoute></PlanRoute>} />
               <Route path="/staff"
                 element={<PlanRoute feature="staff"><AdminRoute pageKey="staff">{M(<Staff />, <MobileStaff />)}</AdminRoute></PlanRoute>} />
 
@@ -250,15 +284,18 @@ const AuthenticatedApp = memo(() => {
               <Route path="/patients/:id"      element={M(<PatientProfile />, <MobilePatientProfile />)} />
               <Route path="/appointments"      element={M(<Appointments />, <MobileAppointmentsV2 />)} />
               <Route path="/leads"             element={<PlanRoute feature="leads">{M(<Leads />, <MobileLeadsV6 />)}</PlanRoute>} />
-              <Route path="/payments"          element={M(<Payments />, <MobilePaymentsV2 />)} />
-              <Route path="/services"          element={M(<Services />, <MobileServicesV2 />)} />
-              <Route path="/inventory"         element={<PlanRoute feature="inventory">{M(<Inventory />, <MobileInventoryV2 />)}</PlanRoute>} />
+              <Route path="/payments"          element={<ClinicRoute>{M(<Payments />, <MobilePaymentsV2 />)}</ClinicRoute>} />
+              <Route path="/services"          element={<ClinicRoute>{M(<Services />, <MobileServicesV2 />)}</ClinicRoute>} />
+              <Route path="/inventory"         element={<PlanRoute feature="inventory"><ClinicRoute>{M(<Inventory />, <MobileInventoryV2 />)}</ClinicRoute></PlanRoute>} />
               <Route path="/treatment-plans"   element={M(<TreatmentPlans />, <MobileTreatmentPlansV2 />)} />
               <Route path="/recall"            element={M(<RecallSystem />, <MobileRecall />)} />
               <Route path="/recalls"           element={M(<RecallSystem />, <MobileRecall />)} />
               <Route path="/no-show"           element={<PlanRoute feature="no_show"><NoShow /></PlanRoute>} />
               <Route path="/treatment-tracking" element={<PlanRoute feature="treatment_tracking"><TreatmentTracking /></PlanRoute>} />
-              <Route path="/debts"             element={M(<Debts />, <MobileDebts />)} />
+              <Route path="/debts"             element={<ClinicRoute>{M(<Debts />, <MobileDebts />)}</ClinicRoute>} />
+              <Route path="/permissions"      element={<OversightRoute><Permissions /></OversightRoute>} />
+              <Route path="/audit"            element={<OversightRoute><AuditLog /></OversightRoute>} />
+              <Route path="/cash"             element={<OversightRoute><CashClose /></OversightRoute>} />
               <Route path="/implants"
                 element={<PlanRoute feature="implants">{M(<Implants />, <MobileImplants />)}</PlanRoute>} />
               <Route path="/implants/:id"

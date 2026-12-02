@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { cashDayTotals, dayIsClosed } from '@/lib/cashDay';
+import { isClinicAdmin } from '@/lib/staffRole';
+import { formatCurrency } from '@/lib/utils';
+
+function todayKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+export default function CashClose() {
+  const { user } = useAuth();
+  const [day, setDay] = useState(todayKey);
+  const [payments, setPayments] = useState(null);
+  const [closes, setCloses] = useState([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const canClose = isClinicAdmin(user);
+
+  const load = async () => {
+    const [pays, days] = await Promise.all([
+      base44.entities.Payment.list('-date', 500),
+      base44.entities.CashDay.list('-day', 60),
+    ]);
+    setPayments(pays || []);
+    setCloses(days || []);
+  };
+
+  useEffect(() => {
+    let gone = false;
+    load().catch((err) => { if (!gone) setError(err?.message || 'Kassa yuklanmadi'); });
+    return () => { gone = true; };
+  }, []);
+
+  const totals = useMemo(() => cashDayTotals(payments || [], day), [payments, day]);
+  const closed = dayIsClosed(closes, day);
+
+  const closeDay = async () => {
+    if (!canClose || closed) return;
+    setBusy(true);
+    setError('');
+    try {
+      await base44.entities.CashDay.create({
+        clinic_id: user?.clinic_id,
+        day,
+        cash_total: totals.cash,
+        card_total: totals.card,
+        closed_at: new Date().toISOString(),
+        closed_by: user?.id || '',
+      });
+      await load();
+    } catch (err) {
+      setError(err?.message || 'Yopib bo\'lmadi');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-lg space-y-4 p-4">
+      <h1 className="text-xl font-black text-slate-900">Kunlik kassa</h1>
+      <label className="block text-sm font-semibold text-slate-600">
+        Kun
+        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3" />
+      </label>
+      {payments == null && !error && <div className="h-24 animate-pulse rounded-xl bg-slate-100" />}
+      {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {payments && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <p>Naqd: <b>{formatCurrency(totals.cash)}</b></p>
+          <p>Karta: <b>{formatCurrency(totals.card)}</b></p>
+          <p className="mt-2">Jami: <b>{formatCurrency(totals.total)}</b></p>
+          {closed ? (
+            <p className="mt-3 text-sm font-bold text-emerald-700">Bu kun yopilgan. To'lovni o'zgartirib bo'lmaydi.</p>
+          ) : canClose ? (
+            <button type="button" disabled={busy} onClick={closeDay} className="mt-3 h-11 w-full rounded-xl bg-slate-900 font-bold text-white disabled:opacity-50">
+              Kunni yopish
+            </button>
+          ) : (
+            <p className="mt-3 text-sm text-slate-500">Yopish faqat egasi uchun.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

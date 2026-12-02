@@ -39,7 +39,7 @@ export const testimonials = [
 export const faqs = [
   {
     q: "14 kunlik bepul sinov qanday ochiladi?",
-    a: "Ro'yxatdan o'tishda ism, parol va klinika yoki shifokor nomini qoldirasiz. Telefon yoki email bilan keyin kirasiz. Sinov darhol ochiladi va 14 kun CRM ishlaydi. Parol ochiq holda saqlanmaydi.",
+    a: "14 kun bepul. Ro'yxatdan o'tishda karta kerak. Sinov tugagach to'lov avtomatik yechiladi. Istalgan vaqt bekor qilish mumkin. Parol ochiq holda saqlanmaydi.",
   },
   {
     q: "Sinov tugagach nima bo'ladi?",

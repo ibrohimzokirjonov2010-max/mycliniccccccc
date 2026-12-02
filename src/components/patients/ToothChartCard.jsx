@@ -18,7 +18,7 @@ import { displayServiceName, formatDoctorName } from '@/lib/displayText';
 import { implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { toothGroupBilling, toothGroupCharge, withOncePricing } from '@/lib/toothPlanCharge';
 import { isPlanLocked, PLAN_LOCKED_ADD_PROMPT } from '@/lib/planLock';
-import { isLinkedPlanInternal } from '@/lib/paymentDebt';
+import { saveToothPlanLines } from '@/lib/planWrite';
 import { findCatalogService, parsePriceInput, PRICE_MISSING_LABEL } from '@/lib/quickAddPricing';
 import JawChoice from '@/components/patients/JawChoice';
 import {
@@ -56,7 +56,7 @@ const QUICK = [
   { id: 'endo', label: 'Endo', service: 'Kanal davolash' },
   { id: 'sirkon', label: 'Toj / sirkoniy', service: 'Sirkon toj' },
   { id: 'implant', label: 'Implant', service: 'Implant' },
-  { id: 'missing', label: 'Olib tashlash', service: 'Tish olish' },
+  { id: 'missing', label: "Tish sug'urish", service: "Tish sug'urish" },
   { id: 'breket', label: 'Breket', service: 'Breket', jaw: 'breket' },
   { id: 'protez', label: 'Protez', service: 'Protez', jaw: 'protez' },
   { id: 'babochka', label: 'Kapalak protez', service: 'Babochka protez', jaw: 'babochka' },
@@ -212,7 +212,7 @@ function toothTitle(fdi) {
   const side = q === 1 || q === 4 || q === 5 || q === 8 ? 'o‘ng' : 'chap';
   const raw = TOOTH_NAME[pos] || 'tish';
   const named = raw.charAt(0).toUpperCase() + raw.slice(1);
-  const title = /tish$/i.test(named) ? named : `${named} tish`;
+  const title = /tish/i.test(named) ? named : `${named} tish`;
   return `${title} · ${jaw} ${side}`;
 }
 
@@ -410,7 +410,14 @@ export default function ToothChartCard({
   const [selected, setSelected] = useState([]);
   const [active, setActive] = useState(null);
   const [surfaces, setSurfaces] = useState([]);
-  const [doctorOverride, setDoctorOverride] = useState('');
+  const doctorKey = `tooth-doctor:${patient?.id || ''}`;
+  const [doctorOverride, setDoctorOverride] = useState(() => {
+    try { return sessionStorage.getItem(`tooth-doctor:${patient?.id || ''}`) || ''; } catch { return ''; }
+  });
+  const rememberDoctor = (id) => {
+    setDoctorOverride(id || '');
+    try { sessionStorage.setItem(doctorKey, id || ''); } catch { /* ignore */ }
+  };
   const [groupAction, setGroupAction] = useState('breket');
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -623,23 +630,6 @@ export default function ToothChartCard({
     };
   };
 
-  const syncPatientBalance = async (patientId) => {
-    const allPays = await base44.entities.Payment.filter({ patient_id: patientId }, 'date', 5000);
-    const totalOf = (type) => (allPays || [])
-      .filter((p) => String(p.type || '').toLowerCase() === type)
-      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-    const totalDebts = totalOf('debt');
-    const totalIncomes = totalOf('income');
-    const totalRefunds = totalOf('refund');
-    // Plan-linked discount rows (wizard "Avtomatik chegirma") are already inside that plan's Debt row.
-    const totalDiscounts = (allPays || [])
-      .filter((p) => String(p.type || '').toLowerCase() === 'discount' && !isLinkedPlanInternal(p, 'discount'))
-      .reduce((sum, p) => sum + Math.abs(Number(p.amount) || 0), 0);
-    await base44.entities.Patient.update(patientId, {
-      total_paid: totalIncomes,
-      total_debt: Math.max(0, (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts)),
-    });
-  };
 
   const visibleJawTeeth = (scope) => {
     const child = dentition === 'child';
@@ -715,43 +705,24 @@ export default function ToothChartCard({
     const serviceNames = [...new Set(rows.map((row) => String(row.service_name || '').trim()).filter(Boolean))];
     const shownNames = serviceNames.slice(0, 2).join(', ') + (serviceNames.length > 2 ? ` +${serviceNames.length - 2} ta` : '');
     const planName = [shownNames || 'Davolash rejasi', toothLabel.length ? `· ${toothLabel.join(', ')}` : ''].filter(Boolean).join(' ');
-    const planTotal = Number(total) || 0;
     setBusy(true);
     try {
-      const plan = await base44.entities.TreatmentPlan.create({
-        name: planName,
-        patient_id: patient.id,
-        patient_name: patient.full_name || '',
-        doctor_id: doc.doctor_id,
-        doctor_name: doc.doctor_name || '',
-        status: opts.completed ? 'completed' : 'planned',
-        priority: 'medium',
-        tooth_number: toothLabel.join(', '),
-        services: rows,
-        total_price: planTotal,
-        discount_percent: 0,
-        discount_amount: 0,
-        notes: `Davolash rejasi: ${toothLabel.join(', ')}`,
-        installment_plan: null,
+      const saved = await saveToothPlanLines({
+        patient,
+        doctor: doc,
+        lines: rows,
+        total,
+        completed: Boolean(opts.completed),
       });
-      if (planTotal > 0 && plan?.id) {
-        await base44.entities.Payment.create({
-          patient_id: patient.id,
-          patient_name: patient.full_name || '',
-          doctor_id: doc.doctor_id,
-          type: 'Debt',
-          category: `Reja: ${toothLabel.join(', ')}`,
-          amount: planTotal,
-          method: '—',
-          date: new Date().toISOString().split('T')[0],
-          notes: `Linked to Plan: ${plan.id}`,
-        });
-        await syncPatientBalance(patient.id);
+      if (saved?.duplicate) {
+        toast.success('Bu xizmat allaqachon rejada');
+      } else {
+        if (opts.removeRecordId) {
+          try { await base44.entities.ToothRecord.delete(opts.removeRecordId); } catch (err) { console.error(err); }
+        }
+        const label = saved?.plan?.name || saved?.name || planName;
+        toast.success(opts.completed ? `Bajarildi: «${label}»` : (saved?.updated ? 'Reja yangilandi' : `Yangi reja yaratildi: «${label}»`));
       }
-      if (opts.removeRecordId) {
-        try { await base44.entities.ToothRecord.delete(opts.removeRecordId); } catch (err) { console.error(err); }
-      }
-      toast.success(opts.completed ? `Bajarildi: «${plan?.name || planName}»` : `Yangi reja yaratildi: «${plan?.name || planName}»`);
       setNoteOpen(false);
       setNoteText('');
       setJawPrompt(null);
@@ -1307,7 +1278,7 @@ export default function ToothChartCard({
               const [name, kind, billing] = map[groupAction];
               addToActivePlan(selected, name, kind, billing, { priceLabel: GROUP_PRICE_LABEL[groupAction] });
             }}
-            doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={setDoctorOverride}
+            doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={rememberDoctor}
             unitPrice={groupUnitPrice}
             jawPrompt={jawPrompt} jawServices={services}
             onJawChoose={(choice) => jawPrompt && applyJawChoice(jawPrompt.family, choice, jawPrompt.mode)}
@@ -1354,7 +1325,7 @@ export default function ToothChartCard({
             const [name, kind, billing] = map[groupAction];
             addToActivePlan(selected, name, kind, billing, { priceLabel: GROUP_PRICE_LABEL[groupAction] });
           }}
-          doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={setDoctorOverride}
+          doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={rememberDoctor}
           unitPrice={groupUnitPrice}
           jawPrompt={jawPrompt} jawServices={services}
           onJawChoose={(choice) => jawPrompt && applyJawChoice(jawPrompt.family, choice, jawPrompt.mode)}
@@ -1406,7 +1377,7 @@ export default function ToothChartCard({
               const [name, kind, billing] = map[groupAction];
               addToActivePlan(selected, name, kind, billing, { priceLabel: GROUP_PRICE_LABEL[groupAction] });
             }}
-            doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={setDoctorOverride}
+            doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={rememberDoctor}
             unitPrice={groupUnitPrice}
             jawPrompt={jawPrompt} jawServices={services}
             onJawChoose={(choice) => jawPrompt && applyJawChoice(jawPrompt.family, choice, jawPrompt.mode)}
@@ -1527,7 +1498,6 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
       className={cn('compact-hit flex w-full min-w-0 max-w-full flex-col', isUpper ? 'justify-end' : 'justify-start', dim && 'opacity-30')}
       style={{ '--fdi-len': fdiLengthWeight(fdi) }}
     >
-      {isUpper && <span className="tooth-fdi-num" aria-hidden="true">{fdi}</span>}
       <span
         className="tooth-face relative flex w-full max-w-full items-center justify-center overflow-hidden rounded-md"
         style={{
@@ -1547,6 +1517,7 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
             style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
           />
         )}
+        <span className={cn('tooth-fdi-num', isUpper ? 'is-upper' : 'is-lower')} aria-hidden="true">{fdi}</span>
         {tintKind && <CrownTint kind={tintKind} crownDown={crownDown} />}
         {hasSurfaceMarks && (
           <SurfaceDiagram
@@ -1568,7 +1539,6 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
           <X className="absolute h-5 w-5 text-slate-500" strokeWidth={2.5} />
         )}
       </span>
-      {!isUpper && <span className="tooth-fdi-num" aria-hidden="true">{fdi}</span>}
     </button>
   );
 }
@@ -1592,6 +1562,9 @@ function SidePanel(props) {
         className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2 font-semibold text-slate-900"
       >
         {!doctorId && <option value="">Shifokorni tanlang</option>}
+        {doctorId && !(doctorOptions || []).some((d) => String(d.id) === String(doctorId)) && (
+          <option value={doctorId}>{doctorName || 'Shifokor'}</option>
+        )}
         {(doctorOptions || []).map((d) => (
           <option key={d.id} value={d.id}>{clinicianDisplayName(d) || d.id}</option>
         ))}
@@ -1778,7 +1751,7 @@ function SidePanel(props) {
         {doctorSelect('border-t border-slate-100 px-4 pt-3 text-[13px] [&_select]:h-11 [&_select]:text-[14px]')}
         <div className="tooth-sheet-actions flex gap-3 border-t border-slate-100 bg-white px-4 py-3">
           <button type="button" disabled={busy} onClick={onAddToPlan} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 text-[14px] font-bold text-white disabled:opacity-60">
-            <Calendar className="h-5 w-5" /> Rejaga qo‘shish
+            <Calendar className="h-5 w-5" /> Rejaga qo'shish
           </button>
           <button type="button" disabled={busy} onClick={onNewRecord} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 disabled:opacity-60">
             <Plus className="h-5 w-5" /> Yangi yozuv
@@ -1974,7 +1947,7 @@ function SidePanel(props) {
         <div className="flex gap-2 border-t border-slate-100 bg-white p-3">
           <button type="button" onClick={onClose} className="h-9 flex-1 rounded-xl border border-slate-200 text-xs font-bold">Bekor qilish</button>
           <button type="button" disabled={busy} onClick={onGroup} className="inline-flex h-9 flex-[1.4] items-center justify-center gap-1 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-60">
-            <Plus className="h-3.5 w-3.5" /> Rejaga qo‘shish ({selected.length})
+            <Plus className="h-3.5 w-3.5" /> Rejaga qo'shish ({selected.length})
           </button>
         </div>
       )}
@@ -1982,7 +1955,7 @@ function SidePanel(props) {
       {active && !group && (
         <div className="tooth-sheet-actions flex gap-2 border-t border-slate-100 bg-white px-4 py-3">
           <button type="button" disabled={busy} onClick={onAddToPlan} className="h-9 flex-1 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-60">
-            Rejaga qo‘shish
+            Rejaga qo'shish
           </button>
           <button type="button" disabled={busy} onClick={onNewRecord} className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 disabled:opacity-60">
             <Plus className="h-3.5 w-3.5" /> Yangi yozuv

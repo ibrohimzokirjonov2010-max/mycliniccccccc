@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### QA 0212 — sxema, login, qarz, rol
+- **Sana:** 2026-12-02
+- **Tuzatilgan Fayllar:**
+  - [`supabase/migrations/20261202190000_qa_review_columns_and_rules.sql`](supabase/migrations/20261202190000_qa_review_columns_and_rules.sql)
+  - [`supabase/migrations/20261202191000_qa_review_viewer_audit_cash.sql`](supabase/migrations/20261202191000_qa_review_viewer_audit_cash.sql)
+  - [`src/lib/patientBalance.js`](src/lib/patientBalance.js)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+- **Muammo Tavsifi:** Ustun yo'qligi saqlashni sekinlashtirardi. Qabulxona kira olmasdi. Bitta tishga ikki reja ochilardi. Qarz har sahifada boshqacha edi.
+- **Sababi:** Yo'q ustun olib tashlanib qayta yozilardi. Login ikki tab rolni o'zi tekshirardi. Reja har bosishda yangidan yaratilardi.
+- **Qanday tuzatildi:** Ustunlar migratsiya faylida. Xato darhol chiqadi. Bitta qarz hisobi. Rol serverdan.
+- **Qaytalamaslik choralari:** `node scripts/assert-qa-review.mjs` o'tsin. Yo'q ustunni jim o'chirib qayta yozmang. Login tabini qaytarmang. `patient-y2ii8ynf2` ga yozmang.
+
 ### 🧾 QA — obuna, qarz, ro'yxat va xodim
 - **Sana:** 2026-11-18
 - **Tuzatilgan Fayllar:**

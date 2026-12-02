@@ -8,6 +8,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, matchStaff, roleLabel } from '@/utils/clinicMetrics';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 import ReportsDashboard from '@/pages/reports/ReportsDashboard';
+import { isPayrollDoctor } from '@/lib/staffRole';
 
 // Standard Uzbek Months
 const UZ_MONTHS = [
@@ -76,7 +77,7 @@ export default function Reports() {
         setPatients(pats || []);
         setAppointments(appts || []);
         setExpenses(exps || []);
-        setDoctors((users || []).filter(u => u.role === 'doctor' || u.role === 'admin' || u.specialty || u.name));
+        setDoctors((users || []).filter((u) => isPayrollDoctor(u)));
       } catch (err) {
         console.error("Report load error:", err);
       } finally {

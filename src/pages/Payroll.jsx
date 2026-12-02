@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/lib/AuthContext';
+import { isPayrollDoctor } from '@/lib/staffRole';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
@@ -282,12 +283,9 @@ export default function Payroll() {
       ]);
 
       const currentClinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
-      const doctorUsers = (users || []).filter(u => {
-        const role = String(u.role || '').toLowerCase();
-        const name = String(u.name || u.full_name || '').trim().toLowerCase();
-        if (role === 'admin' || role === 'receptionist' || name === 'demo admin' || name === 'administrator') return false;
-        const isDoctor = role === 'doctor' || (u.specialty && String(u.specialty).toLowerCase() !== 'receptionist');
-        return isDoctor && (u.clinic_id === currentClinicId || !u.clinic_id);
+      const doctorUsers = (users || []).filter((u) => {
+        if (!isPayrollDoctor(u)) return false;
+        return u.clinic_id === currentClinicId || !u.clinic_id;
       });
 
       const mergedDoctors = [...doctorUsers];

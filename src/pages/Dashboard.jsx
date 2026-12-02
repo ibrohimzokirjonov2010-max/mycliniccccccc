@@ -43,7 +43,7 @@ export default function Dashboard() {
   const { t } = useTranslation();
   const { user, isDoctor, isAdmin } = useAuth();
   
-  const { data, isPending, isFetching, isLoading, refetch } = useQuery({
+  const { data, isPending, isFetching, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['dashboard-stats', user?.id],
     queryFn: () => fetchDashboardStats(user, isDoctor, isAdmin),
     enabled: !!user?.id,
@@ -362,7 +362,10 @@ export default function Dashboard() {
           </div>
           
           <div className="divide-y divide-slate-50">
-            {recentActivity.length > 0 ? (
+            {isError && (
+              <p className="px-5 py-4 text-sm font-semibold text-rose-600">Yuklanmadi. {error?.message || 'Qayta urinib ko\'ring.'}</p>
+            )}
+            {!isError && recentActivity.length > 0 ? (
               recentActivity.map((item, index) => {
                 const isPayment = item.activityType === 'payment';
                 const patientName = item.patient_name

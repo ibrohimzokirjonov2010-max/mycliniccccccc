@@ -6,6 +6,8 @@ import {
   formatReceiptDate,
 } from '@/components/patients/NewPatientReceipt';
 import { toast } from 'sonner';
+import { birthDateError } from '@/lib/clinicRules';
+import { findDuplicatePatient } from '@/lib/uzPhone';
 import { base44 } from '@/api/base44Client';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -1003,6 +1005,17 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         notes: notesText
       };
 
+      const born = birthDateError(birthDate);
+      if (born) {
+        toast.error(born);
+        return null;
+      }
+      const existing = await base44.entities.Patient.list('-created_date', 300);
+      const duplicate = findDuplicatePatient(existing, payload.phone, { exceptId: null });
+      if (duplicate) {
+        toast.error("Bu telefon bilan bemor allaqachon bor");
+        return null;
+      }
       const patient = await base44.entities.Patient.create(payload);
       if (patient?.error) {
         setSavingError(patient.error);

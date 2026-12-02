@@ -19,7 +19,7 @@ export const HERO = {
     "Bemorlar, FDI tish xaritasi, davolash rejalari, uchrashuvlar setkasi, to'lovlar va qarzlar — hammasi telefon va kompyuteringizda. Telegram orqali bemorga avtomatik eslatma ketadi.",
   primaryCta: `${TRIAL_DAYS} kun bepul boshlash`,
   secondaryCta: "Imkoniyatlarni ko'rish",
-  perks: ["Kredit karta shart emas", "Telefonda to'liq ishlaydi", "O'zbek tilida"],
+  perks: ["14 kun bepul, karta kerak", "Sinovdan keyin avtomatik to'lov", "Istalgan vaqt bekor qilish"],
 };
 
 export const QUICK_FACTS = [
@@ -187,7 +187,7 @@ export const FAQ = {
   items: [
     {
       q: `${TRIAL_DAYS} kunlik bepul sinov qanday ishlaydi?`,
-      a: `"Ro'yxatdan o'tish" tugmasini bosing, klinika nomi, ID, login va parolni kiriting — tizimga kirasiz va ${TRIAL_DAYS} kun davomida sinab ko'rasiz. Kredit karta so'ralmaydi. Sinov tanlangan tarifda ochiladi.`,
+      a: `${TRIAL_DAYS} kun bepul. Ro'yxatdan o'tishda karta kerak. Sinov tugagach to'lov avtomatik yechiladi. Istalgan vaqt bekor qilish mumkin.`,
     },
     {
       q: "Sinov tugagach nima bo'ladi?",

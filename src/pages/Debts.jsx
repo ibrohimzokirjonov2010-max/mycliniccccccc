@@ -463,7 +463,7 @@ export default function Debts() {
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('debts.title') || "Qarzlar"}</h1>
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-              {language === 'ru' ? `• КОНТРОЛЬ ДЕБИТОРОВ: ${patients.length} ПАЦИЕНТОВ` : language === 'en' ? `• DEBTOR CONTROL: ${patients.length} PATIENTS` : `• Debitorlar Nazorati ${patients.length} Bemorlar`}
+              {language === 'ru' ? `• КОНТРОЛЬ ДЕБИТОРОВ: ${loading ? '…' : patients.length} ПАЦИЕНТОВ` : language === 'en' ? `• DEBTOR CONTROL: ${loading ? '…' : patients.length} PATIENTS` : `• Debitorlar Nazorati ${loading ? '…' : patients.length} Bemorlar`}
             </span>
           </div>
           <p className="text-[11px] font-semibold text-slate-400 mt-0.5">

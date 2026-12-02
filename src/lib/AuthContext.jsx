@@ -4,6 +4,9 @@ import { clearServerSession, supabase } from '@/api/supabaseClient';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser } from '@/utils/password';
 import { applyClinicSession, clearClinicSessionCache } from '@/lib/clinicPlan';
+import { effectiveRole } from '@/lib/staffRole';
+import { clearBrowserStorage } from '@/lib/sessionReset';
+import { queryClientInstance } from '@/lib/query-client';
 
 const AuthContext = createContext(null);
 
@@ -12,6 +15,8 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAdmin, setIsAdmin]             = useState(false);
   const [isDoctor, setIsDoctor]           = useState(false);
+  const [isReceptionist, setIsReceptionist] = useState(false);
+  const [isViewer, setIsViewer]           = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [token, setToken]                 = useState(null);
 
@@ -19,8 +24,11 @@ export const AuthProvider = ({ children }) => {
     const safeUser = sanitizeUser(userData);
     setUser(safeUser);
     setIsAuthenticated(true);
-    setIsAdmin(safeUser.role === 'admin');
-    setIsDoctor(safeUser.role === 'doctor');
+    const role = effectiveRole(safeUser);
+    setIsAdmin(role === 'admin');
+    setIsDoctor(role === 'doctor');
+    setIsReceptionist(role === 'receptionist');
+    setIsViewer(role === 'viewer');
     localStorage.removeItem('auth_token');
     localStorage.removeItem('token');
   }, []);
@@ -30,24 +38,15 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     setIsAdmin(false);
     setIsDoctor(false);
+    setIsReceptionist(false);
+    setIsViewer(false);
     setToken(null);
 
-    [
-      'auth_token',
-      'is_authenticated',
-      'user_id',
-      'user_name',
-      'user_role',
-      'clinic_id',
-      'current_clinic_id',
-      'clinic_plan',
-      'clinic_settings',
-      'is_super_admin',
-      'user_data'
-    ].forEach((key) => localStorage.removeItem(key));
+    clearBrowserStorage(localStorage);
+    try { clearBrowserStorage(sessionStorage); } catch { /* ignore */ }
+    try { queryClientInstance.clear(); } catch { /* ignore */ }
     clearClinicSessionCache();
     clearServerSession();
-    localStorage.removeItem('crm_auth_mode');
 
     window.location.href = '/login';
   }, []);
@@ -82,8 +81,11 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('user_data', JSON.stringify(safeUser));
         localStorage.setItem('user_id', safeUser.id);
         setIsAuthenticated(true);
-        setIsAdmin(safeUser.role === 'admin');
-        setIsDoctor(safeUser.role === 'doctor');
+        const role = effectiveRole(safeUser);
+        setIsAdmin(role === 'admin');
+        setIsDoctor(role === 'doctor');
+        setIsReceptionist(role === 'receptionist');
+        setIsViewer(role === 'viewer');
         const clinic = hintedClinic && hintedClinic.id === foundUser.clinic_id
           ? hintedClinic
           : await base44.clinic.getById(foundUser.clinic_id);
@@ -107,10 +109,12 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated,
     isAdmin,
     isDoctor,
+    isReceptionist,
+    isViewer,
     isLoadingAuth,
     setAuthData,
     logout,
-  }), [user, token, isAuthenticated, isAdmin, isDoctor, isLoadingAuth, setAuthData, logout]);
+  }), [user, token, isAuthenticated, isAdmin, isDoctor, isReceptionist, isViewer, isLoadingAuth, setAuthData, logout]);
 
   return (
     <AuthContext.Provider value={contextValue}>

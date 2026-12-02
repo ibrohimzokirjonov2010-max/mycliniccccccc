@@ -19,6 +19,7 @@ import { LANDING_PLANS, TRIAL_DAYS } from '@/config/landingPricing';
 import { CARD_BINDING_REQUIRED } from '@/config/cardBinding';
 import { attachCard, getBindingStatus, precheckCard } from '@/api/cardBindingClient';
 import CardBindingStep from '@/components/register/CardBindingStep';
+import { formatUzPhoneInput, uzLocalDigits } from '@/lib/uzPhone';
 
 const CYR = { а:'a',б:'b',в:'v',г:'g',ғ:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',қ:'q',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ў:'o',ф:'f',х:'x',ҳ:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya' };
 // Klinika nomidan havola (slug): lotin, kichik harf, defis.
@@ -31,15 +32,8 @@ export const slugifyClinic = (name = '') => String(name)
   .replace(/^-+|-+$/g, '')
   .slice(0, 40);
 const cleanSlugInput = (v = '') => String(v).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-');
-const formatUzPhone = (raw = '') => {
-  let d = String(raw).replace(/\D/g, '');
-  if (d.length <= 3 && '998'.startsWith(d)) return '+998';
-  if (d.startsWith('998')) d = d.slice(3);
-  d = d.slice(0, 9);
-  const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
-  return '+998' + (parts.length ? ' ' + parts.join(' ') : '');
-};
-const uzPhoneDigits = (v = '') => String(v).replace(/\D/g, '').replace(/^998/, '');
+const formatUzPhone = (raw = '') => formatUzPhoneInput(raw);
+const uzPhoneDigits = (v = '') => uzLocalDigits(v);
 
 export default function Register() {
   const navigate = useNavigate();
@@ -66,7 +60,9 @@ export default function Register() {
     clinicId: '',
     phone: '+998',
     username: '',
-    password: ''
+    password: '',
+    ownerName: '',
+    ownerEmail: '',
   });
   const [slugEdited, setSlugEdited] = useState(false);
 
@@ -89,6 +85,8 @@ export default function Register() {
     subscription_status: 'trialing',
     signup_source: fromLanding ? 'landing' : 'manual',
     phone: formatUzPhone(adminForm.phone),
+    owner_name: adminForm.ownerName,
+    owner_email: adminForm.ownerEmail,
     ...(provider ? { payment_provider: provider } : {}),
   });
 
@@ -117,7 +115,7 @@ export default function Register() {
       adminForm.clinicId = auto;
     }
     
-    if (!adminForm.clinicName || !adminForm.username || !adminForm.password) {
+    if (!adminForm.clinicName || !adminForm.ownerName || !adminForm.username || !adminForm.password) {
       setError('Iltimos, barcha maydonlarni to\'ldiring');
       return;
     }
@@ -225,6 +223,7 @@ export default function Register() {
           phone: doctorForm.phone,
           specialty: doctorForm.specialty,
           commission_rate: doctorForm.commission,
+          role: role === 'viewer' ? 'viewer' : 'doctor',
         },
       });
       if (status === 200 && data?.ok) {
@@ -272,7 +271,7 @@ export default function Register() {
 
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <MyClinicLogoImage variant="light" className="h-14 w-auto" />
-          {role !== 'doctor' && (
+          {role === 'admin' && (
             <span className="rounded-full bg-teal-50 px-3 py-1 text-[11px] font-bold text-teal-700">
               {TRIAL_DAYS} kunlik bepul sinov · {selectedPlan.name} tarifi
             </span>
@@ -297,7 +296,7 @@ export default function Register() {
                 <div className="w-11 h-11 sm:w-14 sm:h-14 bg-teal-600 rounded-xl sm:rounded-2xl flex items-center justify-center mb-3 sm:mb-6 shadow-lg shadow-teal-200 transition-transform group-hover:scale-110">
                   <Building2 className="w-5 h-5 sm:w-8 sm:h-8 text-white" />
                 </div>
-                <h3 className="text-sm sm:text-xl font-black text-slate-900 mb-1">Klinika Admin</h3>
+                <h3 className="text-sm sm:text-xl font-black text-slate-900 mb-1">Egasi</h3>
                 <p className="text-[10px] text-slate-400 font-bold leading-relaxed hidden sm:block">
                   Yangi klinika ochish va shifokorlarni boshqarish uchun
                 </p>
@@ -322,6 +321,14 @@ export default function Register() {
                 </p>
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setRole('viewer')}
+              className="mt-3 w-full rounded-2xl border border-slate-200 bg-white p-4 text-left"
+            >
+              <h3 className="text-sm font-black text-slate-900">Nazoratchi</h3>
+              <p className="text-[11px] font-semibold text-slate-400">Mavjud klinikani faqat ko'rish. Yozib bo'lmaydi.</p>
+            </button>
           </div>
         ) : (
           /* ── Form Card ── */
@@ -335,7 +342,7 @@ export default function Register() {
                 }
               </div>
               <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight sm:mt-4">
-                {role === 'admin' ? 'Klinikangizni 1 daqiqada ulang' : 'Shifokor Ro\'yxati'}
+                {role === 'admin' ? 'Klinikangizni 1 daqiqada ulang' : role === 'viewer' ? 'Nazoratchi' : 'Shifokor ro\'yxati'}
               </h2>
             </div>
 
@@ -375,6 +382,28 @@ export default function Register() {
                     onChange={e => { const v = e.target.value; setAdminForm(f => ({ ...f, clinicName: v, clinicId: slugEdited ? f.clinicId : slugifyClinic(v) })); }}
                     className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                   />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Egasi ismi</Label>
+                    <Input
+                      required
+                      placeholder="Ism familiya"
+                      value={adminForm.ownerName}
+                      onChange={(e) => setAdminForm({ ...adminForm, ownerName: e.target.value })}
+                      className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Email (ixtiyoriy)</Label>
+                    <Input
+                      type="email"
+                      placeholder="egasi@klinika.uz"
+                      value={adminForm.ownerEmail}
+                      onChange={(e) => setAdminForm({ ...adminForm, ownerEmail: e.target.value })}
+                      className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Telefon raqamingiz (yordam uchun)</Label>
@@ -417,7 +446,7 @@ export default function Register() {
                 </Button>
                 {!bindingWanted && (
                   <p className="text-center text-[11.5px] font-medium text-slate-500 leading-snug" data-testid="register-no-card">
-                    Karta so'ralmaydi. {TRIAL_DAYS} kundan keyin avtomatik pul yechilmaydi.
+                    {TRIAL_DAYS} kun bepul. Sinovdan keyin avtomatik to'lov. Istalgan vaqt bekor qilish mumkin.
                   </p>
                 )}
               </form>

@@ -1,7 +1,7 @@
 import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS } from './supabaseClient';
 import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
-import { missingColumnFromError, omitMissingColumn } from './missingColumn';
+import { missingColumnFromError } from './missingColumn';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
 import { patientGenderForDb } from '@/lib/patientGender';
@@ -19,21 +19,9 @@ import { assertClinicNotExpired, isClinicExpired } from '@/lib/clinicExpiry';
 export { PLAN_FEATURES };
 
 const absentColumns = new Map();
-const TABLES_WITHOUT_CREATED_AT = new Set([
-  'patients', 'treatment_plans', 'payments', 'appointments', 'services',
-  'inventory', 'expenses', 'recalls', 'implants', 'leads',
-]);
 
 function absentColumnSet(tableName) {
-  if (!absentColumns.has(tableName)) {
-    const seed = new Set();
-    if (TABLES_WITHOUT_CREATED_AT.has(tableName)) seed.add('created_at');
-    if (tableName === 'treatment_plans') {
-      seed.add('doctor_id');
-      seed.add('doctor_name');
-    }
-    absentColumns.set(tableName, seed);
-  }
+  if (!absentColumns.has(tableName)) absentColumns.set(tableName, new Set());
   return absentColumns.get(tableName);
 }
 
@@ -810,27 +798,7 @@ class HybridEntityLoader {
         query = query.order('created_date', { ascending: false });
       }
       
-      let { data, error } = await query.range(offset, offset + limit - 1);
-      if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('column') || error.message?.includes('does not exist'))) {
-        const missing = rememberAbsentColumn(tableName, error);
-        if (missing) localConditions[missing] = conditions[missing];
-        let retry = supabase.from(tableName).select(this._projection());
-        if (this.entityName !== 'BotConfig' || conditions.clinic_id) {
-          retry = retry.eq('clinic_id', clinicId);
-        }
-        Object.entries(conditions).forEach(([key, value]) => {
-          if (key !== 'clinic_id' && !absent.has(key)) retry = retry.eq(key, value);
-        });
-        const fallback = await retry.order('created_date', { ascending: false }).range(offset, offset + limit - 1);
-        if (fallback.error) {
-          const unordered = await retry.range(offset, offset + limit - 1);
-          data = unordered.data;
-          error = unordered.error;
-        } else {
-          data = fallback.data;
-          error = fallback.error;
-        }
-      }
+      const { data, error } = await query.range(offset, offset + limit - 1);
       if (error) throw error;
       
       // Enrich with decoding and local cache
@@ -997,7 +965,7 @@ class HybridEntityLoader {
     }
 
     // Determine timestamp column (User and Clinic tables typically use created_at)
-    const timestampCol = (this.entityName === 'User' || this.entityName === 'Clinic') ? 'created_at' : 'created_date';
+    const timestampCol = ['User', 'Clinic', 'AuditLog', 'CashDay'].includes(this.entityName) ? 'created_at' : 'created_date';
 
     // Sanitize numeric fields for implants to avoid 22P02 Postgres errors
     if (tableName === 'implants') {
@@ -1055,10 +1023,7 @@ class HybridEntityLoader {
               console.warn(`⚠️ [${this.entityName}] Protected column '${badCol}' missing or invalid in DB!`);
               throw error;
             }
-            console.warn(`⚠️ [${this.entityName}] Column '${badCol}' not in DB (Code: ${error.code}), removing and retry...`);
-            removedCols.push(badCol);
-            record = omitMissingColumn(record, badCol);
-            continue;
+            throw error;
           }
           // Unique constraint violation (e.g. username already exists)
           if (error.code === '23505') {
@@ -1093,16 +1058,7 @@ class HybridEntityLoader {
         if (error?.code === 402) throw error;
         console.error(`Error creating ${this.entityName}:`, error);
 
-        const badCol = missingColumnFromError(error);
-        if (badCol && !removedCols.includes(badCol)) {
-          const protectedCols = ['notes', 'clinic_id', 'id', 'recall_date', 'patient_id', 'password', 'role', 'username'];
-          if (!protectedCols.includes(badCol) && !this._userProtectedColumn(badCol)) {
-            console.warn(`⚠️ [${this.entityName}] Column '${badCol}' not in DB, removing and retry...`);
-            removedCols.push(badCol);
-            record = omitMissingColumn(record, badCol);
-            continue;
-          }
-        }
+        if (missingColumnFromError(error) || error?.code === '42501') throw error;
 
         // DO NOT silently fallback to localstorage if it's a known conflict or validation error
         if (error.message && (error.message.includes('23505') || error.message.includes('23514'))) {
@@ -1267,30 +1223,7 @@ class HybridEntityLoader {
             .select(this._projection())
             .single();
           
-          if (error) {
-            // PGRST204 or 42703: Column not found — remove it and retry
-            const badCol = missingColumnFromError(error);
-            if (badCol && !removedCols.includes(badCol)) {
-              const protectedCols = ['notes', 'tooth_data', 'password', 'role', 'username', 'clinic_id', 'id'];
-              if (this._userProtectedColumn(badCol)) throw error;
-              if (protectedCols.includes(badCol) && this.entityName === 'User') throw error;
-              if (protectedCols.includes(badCol) && badCol !== 'password' && badCol !== 'role' && badCol !== 'username' && badCol !== 'clinic_id' && badCol !== 'id') {
-                console.warn(`⚠️ [${this.entityName}] Protected column '${badCol}' NOT in DB. Using notes fallback.`);
-                removedCols.push(badCol);
-                recordToUpdate = omitMissingColumn(recordToUpdate, badCol);
-                continue;
-              }
-              console.warn(`⚠️ [${this.entityName}] Column '${badCol}' not in DB, removing and retry...`);
-              removedCols.push(badCol);
-              recordToUpdate = omitMissingColumn(recordToUpdate, badCol);
-              continue;
-            }
-            if (error.code === '23514') {
-              console.error(`❌ [${this.entityName}] Check constraint failed:`, error.message);
-              break;
-            }
-            throw error;
-          }
+          if (error) throw error;
           
           if (removedCols.length > 0) {
             console.log(`✅ Updated ${this.entityName} (removed: ${removedCols.join(', ')}):`, id);
@@ -1304,14 +1237,7 @@ class HybridEntityLoader {
           return this._enrich([{ ...data, id }])[0] || data;
         } catch (error) {
           console.error(`Error updating ${this.entityName} (attempt ${attempt}):`, error);
-          const badCol = missingColumnFromError(error);
-          if (badCol && !removedCols.includes(badCol) && !['notes', 'tooth_data'].includes(badCol)) {
-            removedCols.push(badCol);
-            recordToUpdate = omitMissingColumn(recordToUpdate, badCol);
-            continue;
-          }
-          if (this.entityName === 'Implant') throw error;
-          if (attempt === 49) throw error;
+          throw error;
         }
       }
       throw new Error(`All retries failed for ${this.entityName} update`);
@@ -1398,7 +1324,9 @@ class HybridEntityLoader {
       'Technician': 'technicians',
       'ServiceCategory': 'service_categories',
       'Case': 'cases',
-      'CaseCategory': 'case_categories'
+      'CaseCategory': 'case_categories',
+      'AuditLog': 'audit_log',
+      'CashDay': 'cash_days',
     };
     return mapping[this.entityName] || this.entityName.toLowerCase() + 's';
   }
@@ -1612,8 +1540,8 @@ export const DEFAULT_SERVICES_DATA = [
   { name: 'Fotopolimer plomba (estetik)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 250000, duration: 40, is_active: true },
   { name: 'Karies davolash (oddiy)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 200000, duration: 30, is_active: true },
   { name: 'Pulpotomiya', category: 'TERAPIYA (ENDO + PLOMBA)', price: 450000, duration: 60, is_active: true },
-  { name: 'Shtif qo’yish', category: 'TERAPIYA (ENDO + PLOMBA)', price: 200000, duration: 30, is_active: true },
-  { name: 'Rentgen (RVG)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 30000, duration: 10, is_active: true },
+  { name: "Shtif qo'yish", category: 'TERAPIYA (ENDO + PLOMBA)', price: 200000, duration: 30, is_active: true },
+  { name: 'Rentgen (RVG)', category: 'DIAGNOSTIKA', price: 30000, duration: 10, is_active: true },
   
   // RESTAVRATSIYA
   { name: 'Badiiy restavratsiya (1 ta tish)', category: 'RESTAVRATSIYA', price: 450000, duration: 60, is_active: true },
@@ -1623,14 +1551,12 @@ export const DEFAULT_SERVICES_DATA = [
   { name: 'Metallokeramika koronka', category: 'ORTOPEDIYA', price: 800000, duration: 60, is_active: true },
   { name: 'Sirkoniy koronka', category: 'ORTOPEDIYA', price: 1800000, duration: 60, is_active: true },
   { name: 'Vinir (keramika)', category: 'ORTOPEDIYA', price: 2500000, duration: 90, is_active: true },
-  { name: 'olinadigan protez', category: 'ORTOPEDIYA', price: 1200000, duration: 45, is_active: true },
-  { name: "Protez — tepa jag'", category: 'ORTOPEDIYA', price: 1200000, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Protez — pastki jag'", category: 'ORTOPEDIYA', price: 1200000, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Babochka protez — tepa jag'", category: 'ORTOPEDIYA', price: 0, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Babochka protez — pastki jag'", category: 'ORTOPEDIYA', price: 0, duration: 60, is_active: true, requires_tooth: false },
+  { name: 'Olinadigan protez', category: 'ORTOPEDIYA', price: 1200000, duration: 45, is_active: true },
+  { name: "Kapalak protez — tepa jag'", category: 'ORTOPEDIYA', price: 600000, duration: 60, is_active: true, requires_tooth: false },
+  { name: "Kapalak protez — pastki jag'", category: 'ORTOPEDIYA', price: 550000, duration: 60, is_active: true, requires_tooth: false },
 
   // XIRURGIYA
-  { name: 'Tish olish (oddiy)', category: 'XIRURGIYA', price: 150000, duration: 20, is_active: true },
+  { name: "Tish sug'urish (oddiy)", category: 'XIRURGIYA', price: 150000, duration: 20, is_active: true },
   { name: 'Donolik tishini olish', category: 'XIRURGIYA', price: 600000, duration: 45, is_active: true },
   { name: 'Implantat o\'rnatish', category: 'XIRURGIYA', price: 4000000, duration: 60, is_active: true },
   { name: 'Anesteziya', category: 'XIRURGIYA', price: 30000, duration: 10, is_active: true },
@@ -1638,8 +1564,8 @@ export const DEFAULT_SERVICES_DATA = [
   // ORTODONTIYA
   { name: 'Metall breket tizimi', category: 'ORTODONTIYA', price: 5000000, duration: 60, is_active: true },
   { name: 'Keramik breket tizimi', category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true },
-  { name: "Breket — tepa jag'", category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Breket — pastki jag'", category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true, requires_tooth: false },
+  { name: "Breket — tepa jag'", category: 'ORTODONTIYA', price: 3500000, duration: 60, is_active: true, requires_tooth: false },
+  { name: "Breket — pastki jag'", category: 'ORTODONTIYA', price: 3200000, duration: 60, is_active: true, requires_tooth: false },
   { name: 'Reteyner o\'rnatish', category: 'ORTODONTIYA', price: 400000, duration: 30, is_active: true },
 
   // GIGIENA VA PROFILAKTIKA
@@ -1983,7 +1909,9 @@ export const base44 = {
     BotConfig: new HybridEntityLoader('BotConfig'),
     TelegramBooking: new HybridEntityLoader('TelegramBooking'),
     Case: new HybridEntityLoader('Case'),
-    CaseCategory: new HybridEntityLoader('CaseCategory')
+    CaseCategory: new HybridEntityLoader('CaseCategory'),
+    AuditLog: new HybridEntityLoader('AuditLog'),
+    CashDay: new HybridEntityLoader('CashDay'),
   },
   
   get: async (path, options = {}) => {
@@ -2036,7 +1964,7 @@ export const base44 = {
       'email', 'doctor_name', 'payment_method', 'tariff', 'billing_status',
       'subscription_status', 'trial_ends_at', 'period_ends_at', 'access_unlocked',
       'license_key',
-      'owner_email', 'owner_phone', 'signup_source',
+      'owner_email', 'owner_phone', 'owner_name', 'signup_source',
       'payme_merchant_id', 'click_service_id', 'click_merchant_id',
       'webhook_status', 'last_webhook_at', 'payment_provider',
       'payment_ledger', 'billing_cycle', 'pending_order',
