@@ -297,21 +297,49 @@ SECURITY DEFINER
 SET search_path = crm_private, public
 AS $$
 DECLARE
-  raw_day text;
   clinic text;
+  target date;
+  kind text;
 BEGIN
   IF TG_OP = 'DELETE' THEN
     clinic := OLD.clinic_id;
-    raw_day := left(OLD.date::text, 10);
   ELSE
     clinic := NEW.clinic_id;
-    raw_day := left(NEW.date::text, 10);
   END IF;
+
+  SELECT c.data_type INTO kind
+  FROM information_schema.columns AS c
+  WHERE c.table_schema = 'public'
+    AND c.table_name = 'payments'
+    AND c.column_name = 'date';
+
+  -- cash_days.day is the Asia/Tashkent calendar date. A date column is already
+  -- that calendar day. timestamptz is converted in Tashkent, not the session zone.
   -- A missing date is not treated as today, so an open day stays writable.
-  IF raw_day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND EXISTS (
+  IF kind = 'date' THEN
+    IF TG_OP = 'DELETE' THEN
+      target := OLD.date;
+    ELSE
+      target := NEW.date;
+    END IF;
+  ELSIF kind = 'timestamp without time zone' THEN
+    IF TG_OP = 'DELETE' THEN
+      target := OLD.date::date;
+    ELSE
+      target := NEW.date::date;
+    END IF;
+  ELSE
+    IF TG_OP = 'DELETE' THEN
+      target := CASE WHEN OLD.date IS NULL THEN NULL ELSE (OLD.date AT TIME ZONE 'Asia/Tashkent')::date END;
+    ELSE
+      target := CASE WHEN NEW.date IS NULL THEN NULL ELSE (NEW.date AT TIME ZONE 'Asia/Tashkent')::date END;
+    END IF;
+  END IF;
+
+  IF target IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.cash_days AS closed
     WHERE closed.clinic_id = clinic
-      AND closed.day = raw_day::date
+      AND closed.day = target
       AND closed.closed_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'day_closed';

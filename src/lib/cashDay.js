@@ -1,7 +1,30 @@
 /** End-of-day till: cash and card totals, then the day is frozen. */
 
+/** Calendar day in Asia/Tashkent. A date-only value is already that day. */
+export function tashkentDay(value) {
+  if (value == null || value === '') return '';
+  if (value instanceof Date) {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tashkent',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(value);
+  }
+  const raw = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw.slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tashkent',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 function dayKey(value) {
-  return String(value || '').slice(0, 10);
+  return tashkentDay(value);
 }
 
 function isCard(method) {

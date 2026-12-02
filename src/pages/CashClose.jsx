@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { cashDayTotals, dayIsClosed } from '@/lib/cashDay';
+import { cashDayTotals, dayIsClosed, tashkentDay } from '@/lib/cashDay';
 import { isClinicAdmin } from '@/lib/staffRole';
 import { formatCurrency } from '@/lib/utils';
 
 function todayKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return tashkentDay(new Date());
 }
 
 export default function CashClose() {

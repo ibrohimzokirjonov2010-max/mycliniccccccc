@@ -28,10 +28,12 @@ ALTER TABLE public.patients DROP COLUMN IF EXISTS doctor_id;
 ALTER TABLE public.treatment_plans DROP COLUMN IF EXISTS discount_percent;
 ALTER TABLE public.treatment_plans DROP COLUMN IF EXISTS doctor_id;
 ALTER TABLE public.treatment_plans DROP COLUMN IF EXISTS doctor_name;
-ALTER TABLE public.treatment_plans DROP COLUMN IF EXISTS tooth_number;
+-- treatment_plans.tooth_number is in FIX_ALL_SUPABASE_NOW.sql, YANGI_BAZA_SCHEMA.sql,
+-- and SUPABASE_FULL_SETUP_PRO.sql. This migration did not introduce it.
 
 ALTER TABLE public.appointments DROP COLUMN IF EXISTS tooth_number;
-ALTER TABLE public.appointments DROP COLUMN IF EXISTS duration;
+-- appointments.duration INTEGER DEFAULT 30 is in those same schema files
+-- (and duration_minutes beside it). Do not drop it.
 
 ALTER TABLE public.payments DROP COLUMN IF EXISTS created_at;
 ALTER TABLE public.payments DROP COLUMN IF EXISTS receipt_url;

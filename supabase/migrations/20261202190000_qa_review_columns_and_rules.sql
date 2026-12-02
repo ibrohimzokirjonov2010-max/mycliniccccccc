@@ -224,6 +224,9 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION crm_private.fdi_ok(text) FROM PUBLIC, anon;
+-- Invoker triggers call fdi_ok as the session role. Without this grant, appointment
+-- and plan writes fail with 42501. GRANT is idempotent.
+GRANT EXECUTE ON FUNCTION crm_private.fdi_ok(text) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION crm_private.reject_bad_patient() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION crm_private.reject_bad_service() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION crm_private.reject_bad_appointment() FROM PUBLIC, anon, authenticated;
