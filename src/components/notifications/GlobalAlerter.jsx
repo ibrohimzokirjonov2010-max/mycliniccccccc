@@ -20,17 +20,18 @@ import { isAppointmentCalendarPath } from '@/lib/alertRoutes';
  * 3. Implants — bugungi reminder_date lar
  */
 export default function GlobalAlerter() {
-  const { user, isDoctor } = useAuth();
+  const { user, isDoctor, isAuthenticated } = useAuth();
   // 🔑 useRef — state emas! setAlertedIds → re-render → loop edi
   const alertedIdsRef = useRef(new Set());
   const timerRef = useRef(null);
 
   // Browser notification permission
   useEffect(() => {
+    if (!isAuthenticated) return;
     if (Notification && Notification.permission === 'default') {
       Notification.requestPermission();
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const checkAllAlerts = async () => {
     if (!user) return;

@@ -22,6 +22,7 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { applyPhoneMask, formatPhone } from '@/lib/utils';
 import TariffCard from '@/components/settings/TariffCard';
 import { normalizeWorkHours } from '@/lib/clinicHours';
+import { clinicIdentity } from '@/lib/publicBrand';
 
 const defaultSchedule = {
   1: { active: true, start: '09:00', end: '18:00' }, // Dushanba
@@ -71,7 +72,12 @@ export default function Settings() {
       const clinicId = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || 'default_clinic';
       
       const currentClinic = await base44.clinic.getCurrentClinic();
-      setClinic(currentClinic);
+      if (currentClinic) {
+        const identity = clinicIdentity(currentClinic);
+        setClinic({ ...currentClinic, name: identity.name, phone: identity.phone });
+      } else {
+        setClinic(currentClinic);
+      }
       
       const userId = authUser?.id || localStorage.getItem('user_id');
       if (userId) {

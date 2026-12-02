@@ -16,9 +16,10 @@ import { useAuth } from '@/lib/AuthContext';
 import { isScheduledOn } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
+import { durationMinutes } from '@/lib/clinicRules';
 import { appointmentStatusLabel } from '@/lib/appointmentStatus';
 
-const durations = [15, 30, 45, 60, 90, 120];
+const durations = [15, 30, 40, 45, 60, 90, 120];
 const appointmentStatuses = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'Cancelled', 'No-Show'];
 
 const normalizeToDateOnly = (dateStr) => {
@@ -459,7 +460,7 @@ export default function AppointmentModal({
       service_id: serviceId,
       service_name: selectedService?.name || '',
       price: selectedService?.price || 0,
-      duration: selectedService?.duration || prev.duration
+      duration: durationMinutes(selectedService?.duration || prev.duration)
     }));
   }, [services]);
 
@@ -1159,7 +1160,7 @@ export default function AppointmentModal({
               <div className="space-y-1">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.duration')} (min)</Label>
                 <Select 
-                  value={String(form.duration)} 
+                  value={String(durationMinutes(form.duration))} 
                   onValueChange={v => setForm(prev => ({ ...prev, duration: Number(v) }))}
                 >
                   <SelectTrigger className="h-10 rounded-xl border-slate-100 bg-slate-50 font-bold text-xs">

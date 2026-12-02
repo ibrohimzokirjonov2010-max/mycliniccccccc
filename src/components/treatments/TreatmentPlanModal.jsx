@@ -20,6 +20,7 @@ import { cn, getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLab
 import { getToothIllustrationSrc, pickIllustrationKindFromServices } from '@/utils/toothIllustration';
 import { paymentsForPlan } from '@/lib/treatmentDelete';
 import { isPlanLocked, PLAN_LOCKED_TOAST, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
+import { emptyPlanError, toothFieldError } from '@/lib/clinicRules';
 import JawChoice from '@/components/patients/JawChoice';
 import { ToothMarkerOverlay, ToothCountBadge, buildToothPlanMarkers, categoryColorOf, markerTitle, CATEGORY_DOT_COLORS } from './ToothPlanMarkers';
 import {
@@ -786,8 +787,20 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         }),
         ...jawRows.map(s => ({ ...s, tooth: s.tooth_number })),
       ];
+      const planError = emptyPlanError(allSvcs);
+      if (planError) {
+        toast.error(planError);
+        setSaving(false);
+        return;
+      }
       const jawLabels = jawRows.map(row => row.tooth_number).filter(Boolean);
       const scopeLabel = [...selectedTeeth.map(idToFdi), ...jawLabels].filter(Boolean).join(', ');
+      const toothError = toothFieldError(scopeLabel);
+      if (toothError) {
+        toast.error(toothError);
+        setSaving(false);
+        return;
+      }
       const effectiveInstallmentServiceKeys = isInstallment && installmentServiceKeys.length === 0
         ? allSelectedServices.map(s => s.key)
         : installmentServiceKeys;

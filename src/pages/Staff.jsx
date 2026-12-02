@@ -783,7 +783,7 @@ export default function Staff() {
                 <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Jami xodimlar', 'Всего сотрудников', 'Total staff')}</span>
                 <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 grid place-items-center"><Users className="w-4 h-4" /></span>
               </div>
-              <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{cards.length}</div>
+              <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{loading ? '…' : cards.length}</div>
               <div className="flex h-1.5 rounded overflow-hidden bg-slate-100 gap-0.5 mt-2.5">
                 {doctorCount > 0 && <i className="block h-full bg-blue-500" style={{ width: `${(doctorCount / splitTotal) * 100}%` }} />}
                 {adminCount > 0 && <i className="block h-full bg-amber-500" style={{ width: `${(adminCount / splitTotal) * 100}%` }} />}
@@ -1015,8 +1015,9 @@ export default function Staff() {
               {F({ icon: Shield, label: t('staff.role'), children: (
                 <select className={inp} value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}>
                   <option value="doctor">{t('staff.roles.doctor')}</option>
-                  <option value="admin">{t('staff.roles.admin')}</option>
+                  <option value="admin">Egasi</option>
                   <option value="receptionist">{t('staff.roles.receptionist')}</option>
+                  <option value="viewer">Nazoratchi</option>
                 </select>
               ) })}
               {F({ icon: Percent, label: t('staff.commission_rate'), children: <input type="number" inputMode="numeric" value={newStaff.commission} onChange={(e) => setNewStaff({ ...newStaff, commission: e.target.value })} onWheel={(e) => e.target.blur()} className={inp} /> })}
@@ -1061,8 +1062,9 @@ export default function Staff() {
               <Label>{t('staff.role')}</Label>
               <select className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm" value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}>
                 <option value="doctor">{t('staff.roles.doctor')}</option>
-                <option value="admin">{t('staff.roles.admin')}</option>
+                <option value="admin">Egasi</option>
                 <option value="receptionist">{t('staff.roles.receptionist')}</option>
+                <option value="viewer">Nazoratchi</option>
               </select>
             </div>
             <div className="space-y-2">
@@ -1142,8 +1144,9 @@ export default function Staff() {
                 <Label className="text-xs font-bold text-slate-600">{t('staff.role')}</Label>
                 <select id="staff-role-select" autoFocus={focusRole} aria-label={t('staff.role')} className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm" value={editStaffForm.role} onChange={(e) => setEditStaffForm({ ...editStaffForm, role: e.target.value })}>
                   <option value="doctor">{t('staff.roles.doctor')}</option>
-                  <option value="admin">{t('staff.roles.admin')}</option>
+                  <option value="admin">Egasi</option>
                   <option value="receptionist">{t('staff.roles.receptionist')}</option>
+                  <option value="viewer">Nazoratchi</option>
                 </select>
               </div>
               <div className="space-y-1.5">

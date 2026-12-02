@@ -1,8 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
-import { missingColumnFromError } from './missingColumn';
-
 export const USER_PUBLIC_COLUMNS = [
   'id', 'clinic_id', 'username', 'name', 'full_name', 'phone', 'specialty',
   'role', 'commission_rate', 'base_salary', 'notes', 'created_at', 'updated_date',
@@ -11,32 +9,10 @@ export const CLINIC_PUBLIC_COLUMNS = [
   'id', 'name', 'logo', 'expires_at', 'status', 'created_at',
   'monthly_fee', 'last_payment_date', 'plan',
 ];
-const USER_AUTH_COLUMNS = new Set(['id', 'password', 'clinic_id', 'role', 'username']);
-
 async function selectPublic(table, columns, build) {
-  let fields = [...columns];
-  let lastError = null;
-  for (let attempt = 0; attempt < 8; attempt++) {
-    let query = supabase.from(table).select(fields.join(','));
-    if (build) query = build(query);
-    const result = await query;
-    if (!result.error) return result;
-    lastError = result.error;
-    const missing = missingColumnFromError(result.error);
-    if (!missing || missing === 'password' || !fields.includes(missing)) break;
-    fields = fields.filter((field) => field !== missing);
-  }
-  return { data: null, error: lastError };
-}
-
-function rejectProtectedColumn(error) {
-  const missing = missingColumnFromError(error);
-  if (missing && USER_AUTH_COLUMNS.has(missing)) {
-    const err = new Error(`Majburiy ustun yo'q: ${missing}`);
-    err.code = error.code;
-    throw err;
-  }
-  return missing;
+  let query = supabase.from(table).select(columns.join(','));
+  if (build) query = build(query);
+  return query;
 }
 
 // Supabase configuration
@@ -207,41 +183,11 @@ function makeTable(tableName, orderField = 'created_date') {
       return data || [];
     },
     
-    // Core create with retry logic to handle missing columns automatically
-    // MAX_RETRIES: 50 dan 3 ga tushirildi — kechikishni 90s dan <1s ga kamaytiradi
     _createWithRetry: async function(payload) {
-      const MAX_RETRIES = 3;
-      let record = { ...payload };
-      let removedCols = [];
-      
-      for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from(tableName).insert([record]).select().single();
-        
-        if (error) {
-          // 42703 or PGRST204: Column not found — ustunni olib tashlash va qayta urinish
-          if ((error.code === '42703' || error.code === 'PGRST204') && error.message) {
-            const colMatch = error.message.match(/column "(\w+)"/) || error.message.match(/the '(\w+)' column/);
-            if (colMatch) {
-              const badCol = colMatch[1];
-              console.warn(`⚠️ [${tableName}] Column '${badCol}' missing in DB, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-              removedCols.push(badCol);
-              delete record[badCol];
-              // Serverni bloklamaslik uchun 300ms kutish
-              await new Promise(res => setTimeout(res, 300));
-              continue;
-            }
-          }
-          console.error(`❌ [${tableName}] Create error:`, error);
-          throw error;
-        }
-        
-        if (removedCols.length > 0) {
-          console.info(`✅ [${tableName}] Created after removing missing columns:`, removedCols.join(', '));
-        }
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-        return data;
-      }
-      throw new Error(`[${tableName}] Create failed after ${MAX_RETRIES} retries`);
+      const { data, error } = await supabase.from(tableName).insert([payload]).select().single();
+      if (error) throw error;
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
+      return data;
     },
 
     create: async function(record) {
@@ -249,36 +195,10 @@ function makeTable(tableName, orderField = 'created_date') {
     },
 
     update: async function(id, updates) {
-      const MAX_RETRIES = 3;
-      let record = { ...updates };
-      let removedCols = [];
-      
-      for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from(tableName).update(record).eq('id', id).select().single();
-        
-        if (error) {
-          if ((error.code === '42703' || error.code === 'PGRST204') && error.message) {
-            const colMatch = error.message.match(/column "(\w+)"/) || error.message.match(/the '(\w+)' column/);
-            if (colMatch) {
-              const badCol = colMatch[1];
-              console.warn(`⚠️ [${tableName}] Column '${badCol}' missing in DB on UPDATE, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-              removedCols.push(badCol);
-              delete record[badCol];
-              await new Promise(res => setTimeout(res, 300));
-              continue;
-            }
-          }
-          console.error(`❌ [${tableName}] Update error:`, error);
-          throw error;
-        }
-        
-        if (removedCols.length > 0) {
-          console.info(`✅ [${tableName}] Updated after removing missing columns:`, removedCols.join(', '));
-        }
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-        return data;
-      }
-      throw new Error(`[${tableName}] Update failed after ${MAX_RETRIES} retries`);
+      const { data, error } = await supabase.from(tableName).update(updates).eq('id', id).select().single();
+      if (error) throw error;
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
+      return data;
     },
 
     delete: async (id) => {
@@ -334,60 +254,27 @@ export const db = {
         ...clinic,
         created_at: clinic.created_at || new Date().toISOString()
       };
-      const MAX_RETRIES = 3;
       let record = { ...payload };
-      for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from('clinics').insert([record]).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
-        if (error) {
-          if ((error.code === '42703' || error.code === 'PGRST204') && error.message) {
-            const colMatch = error.message.match(/column "(\w+)"/) || error.message.match(/the '(\w+)' column/);
-            if (colMatch) {
-              const badCol = colMatch[1];
-              console.warn(`⚠️ clinics: Column '${badCol}' missing, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-              delete record[badCol];
-              await new Promise(res => setTimeout(res, 300));
-              continue;
-            }
-          }
-          if (softenRejectedPlan(record, error)) continue;
-          throw error;
-        }
-        return data;
+      let { data, error } = await supabase.from('clinics').insert([record]).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
+      if (error && softenRejectedPlan(record, error)) {
+        const again = await supabase.from('clinics').insert([record]).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
+        data = again.data;
+        error = again.error;
       }
-      throw new Error('Clinics creation failed after 3 retries');
+      if (error) throw error;
+      return data;
     },
 
     update: async (id, updates) => {
-      const MAX_RETRIES = 3;
       let record = { ...updates };
-      let removedCols = [];
-      
-      for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from('clinics').update(record).eq('id', id).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
-        
-        if (error) {
-          if ((error.code === '42703' || error.code === 'PGRST204') && error.message) {
-            const colMatch = error.message.match(/column "(\w+)"/) || error.message.match(/the '(\w+)' column/);
-            if (colMatch) {
-              const badCol = colMatch[1];
-              console.warn(`⚠️ clinics: Column '${badCol}' missing on update, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-              removedCols.push(badCol);
-              delete record[badCol];
-              await new Promise(res => setTimeout(res, 300));
-              continue;
-            }
-          }
-          if (softenRejectedPlan(record, error)) continue;
-          console.error('Error updating clinic:', error);
-          throw error;
-        }
-        
-        if (removedCols.length > 0) {
-           console.info(`✅ clinics: Updated after skipping: ${removedCols.join(', ')}`);
-        }
-        return data;
+      let { data, error } = await supabase.from('clinics').update(record).eq('id', id).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
+      if (error && softenRejectedPlan(record, error)) {
+        const again = await supabase.from('clinics').update(record).eq('id', id).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
+        data = again.data;
+        error = again.error;
       }
-      throw new Error('Clinics update failed after 3 retries');
+      if (error) throw error;
+      return data;
     },
 
     delete: async (id) => {
@@ -413,50 +300,23 @@ export const db = {
 
     create: async (user) => {
       if (user?.password) throw new Error('Parol faqat serverda saqlanadi');
-      const MAX_RETRIES = 3;
-      let record = {
+      const record = {
         ...user,
         created_at: user.created_at || new Date().toISOString()
       };
       delete record.password;
-
-      for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from('users').insert([record]).select('id,clinic_id,username,role,name').single();
-        if (error) {
-          const badCol = rejectProtectedColumn(error);
-          if (badCol) {
-            console.warn(`⚠️ users: Column '${badCol}' missing, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-            delete record[badCol];
-            await new Promise(res => setTimeout(res, 300));
-            continue;
-          }
-          throw error;
-        }
-        return sanitizeUser(data);
-      }
-      throw new Error('Users creation failed after 3 retries');
+      const { data, error } = await supabase.from('users').insert([record]).select('id,clinic_id,username,role,name').single();
+      if (error) throw error;
+      return sanitizeUser(data);
     },
 
     update: async (id, updates) => {
       if (updates?.password) throw new Error('Parol faqat serverda saqlanadi');
-      const MAX_RETRIES = 3;
-      let record = { ...updates };
+      const record = { ...updates };
       delete record.password;
-      for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from('users').update(record).eq('id', id).select('id,clinic_id,username,role,name').single();
-        if (error) {
-          const badCol = rejectProtectedColumn(error);
-          if (badCol) {
-            console.warn(`⚠️ users: Column '${badCol}' missing on update, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-            delete record[badCol];
-            await new Promise(res => setTimeout(res, 300));
-            continue;
-          }
-          throw error;
-        }
-        return sanitizeUser(data);
-      }
-      throw new Error('Users update failed after 3 retries');
+      const { data, error } = await supabase.from('users').update(record).eq('id', id).select('id,clinic_id,username,role,name').single();
+      if (error) throw error;
+      return sanitizeUser(data);
     },
 
     delete: async (id) => {

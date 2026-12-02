@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, CalendarDays, CalendarClock, UserPlus, CreditCard,
   Stethoscope, Package, BarChart3, ClipboardList, Bell, AlertTriangle,
   Activity, Wallet, Settings, ChevronLeft, ChevronRight, Zap, TrendingDown,
-  LogOut, Heart, Target, Camera, Lock, Wrench
+  LogOut, Heart, Target, Camera, Lock, Wrench, Shield, ScrollText, Banknote
 } from 'lucide-react';
 import { cn, displayUserName } from '@/lib/utils';
 import { base44 } from '@/api/base44Client';
@@ -43,6 +43,9 @@ const getMenuItems = (t) => [
   { path: '/inventory', label: t('navigation.inventory'), icon: Package, section: 'admin' },
   { path: '/technicians', label: t('navigation.technicians') || 'Laboratoriya', icon: Wrench, section: 'admin' },
   { path: '/reports', label: t('navigation.reports'), icon: BarChart3, section: 'admin' },
+  { path: '/permissions', label: 'Huquqlar', icon: Shield, section: 'admin' },
+  { path: '/audit', label: 'Audit', icon: ScrollText, section: 'admin' },
+  { path: '/cash', label: 'Kassa', icon: Banknote, section: 'admin' },
   { path: '/recall', label: t('navigation.recalls'), icon: Bell, section: 'admin' },
   { path: '/no-show', label: t('navigation.noShow'), icon: AlertTriangle, section: 'admin' },
   { path: '/treatment-tracking', label: t('navigation.treatmentTracking'), icon: Activity, section: 'admin' },
@@ -67,7 +70,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { user, isAdmin, isDoctor, logout } = useAuth();
+  const { user, isAdmin, isDoctor, isViewer, logout } = useAuth();
   const [currentClinic, setCurrentClinic] = useState({ name: 'Klinika', logo: null });
   const navRef = useRef(null);
   const [navCanScroll, setNavCanScroll] = useState(false);
@@ -108,8 +111,6 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
         '/appointments',
         '/treatment-plans',
         '/implants',
-        '/payments',
-        '/debts',
         '/',
         '/leads',
         '/recall',
@@ -121,10 +122,13 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
       items = items.filter(item => doctorAllowedPaths.includes(item.path) || isPageGranted(user, item.path));
     }
 
+    if (!isAdmin && !isViewer) {
+      items = items.filter((item) => !['/permissions', '/audit', '/cash', '/reports'].includes(item.path) || isPageGranted(user, item.path));
+    }
     items = items.filter(item => !isPageBlocked(user, item.path));
 
     return items.map((item) => ({ ...item, locked: isPathLocked(plan, item.path) }));
-  }, [t, isDoctor, user, plan]);
+  }, [t, isDoctor, isAdmin, isViewer, user, plan]);
 
   useEffect(() => {
     updateNavScroll();

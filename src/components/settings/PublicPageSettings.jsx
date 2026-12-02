@@ -8,6 +8,7 @@ import {
   Trash2, Building2
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { clinicPublicUrl, PUBLIC_HOST } from '@/lib/publicBrand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -334,7 +335,7 @@ export default function PublicPageSettings() {
   }, [clinicName, clinicLogo, slug, isPublished, description, address, workingHours, socialLinks, clinic?.id, t]);
 
   const copyLink = useCallback(() => {
-    const link = `https://shifocrm.uz/p/${slug}`;
+    const link = clinicPublicUrl(slug);
     navigator.clipboard.writeText(link);
     setCopied(true);
     toast.success(t('settings.publicPage.linkCopied') || 'Havola nusxalandi');
@@ -342,7 +343,7 @@ export default function PublicPageSettings() {
   }, [slug, t]);
 
   const qrImageUrl = useMemo(
-    () => `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(`https://shifocrm.uz/p/${slug}`)}`,
+    () => `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(clinicPublicUrl(slug))}`,
     [slug]
   );
 
@@ -474,7 +475,7 @@ export default function PublicPageSettings() {
               <div className="col-span-7 p-2 flex items-center">
                 <div className="flex items-center w-full border border-slate-200 rounded-lg overflow-hidden bg-white focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
                   <span className="px-2.5 py-1.5 bg-slate-100 text-slate-500 font-mono text-[11px] font-bold border-r border-slate-200 select-none">
-                    crm.uz/p/
+                    {PUBLIC_HOST}/p/
                   </span>
                   <input 
                     type="text"
@@ -721,7 +722,7 @@ export default function PublicPageSettings() {
                 {t('settings.publicPage.qrDesc') || "Bemorlar QR kodni skanerlash orqali klinikangiz haqida ma'lumot olishadi va online yozilishadi."}
               </p>
               <p className="font-mono text-[10px] text-indigo-600 font-bold">
-                https://shifocrm.uz/p/{slug || 'klinika'}
+                {clinicPublicUrl(slug || 'klinika')}
               </p>
             </div>
           </div>

@@ -18,6 +18,9 @@ import { applyClinicSession, resolveClinicPlan } from '@/lib/clinicPlan';
 import { clinicAccessClosed } from '@/lib/clinicExpiry';
 import { useAuth } from '@/lib/AuthContext';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
+import { homePathForRole } from '@/lib/staffRole';
+import { clearBrowserStorage } from '@/lib/sessionReset';
+import { queryClientInstance } from '@/lib/query-client';
 
 /**
  * Production-ready Login Page with Clinic ID + Username
@@ -44,7 +47,6 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [loginRole, setLoginRole] = useState('admin'); // 'admin' or 'doctor'
   const [form, setForm] = useState({
     clinicId: '',
     username: '',
@@ -120,7 +122,7 @@ export default function Login() {
         localStorage.setItem('has_completed_onboarding', 'true');
         if (setAuthData) setAuthData(user);
         toast.success('Xush kelibsiz!');
-        navigate(user.role === 'doctor' ? '/doctor/dashboard' : '/admin/dashboard');
+        navigate(homePathForRole(user));
       } catch {
         if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
       } finally {
@@ -145,35 +147,20 @@ export default function Login() {
     setLoading(true);
 
     try {
+      clearBrowserStorage(localStorage);
+      try { clearBrowserStorage(sessionStorage); } catch { /* ignore */ }
+      try { queryClientInstance.clear(); } catch { /* ignore */ }
       localStorage.setItem('crm_remember', form.rememberMe ? '1' : '0');
       const result = await base44.auth.login(form.clinicId, form.username, form.password);
 
       if (result.success) {
-        // Basic role validation if user wants to enforce it on UI
-        if (loginRole === 'admin' && result.user.role !== 'admin') {
-          setError('Sizda administrator huquqi yo\'q. Iltimos, "Shifokor" bo\'limidan kiring.');
-          setLoading(false);
-          return;
-        }
-        if (loginRole === 'doctor' && result.user.role !== 'doctor') {
-          setError('Siz administrator ekansiz. Iltimos, "Admin" bo\'limidan kiring.');
-          setLoading(false);
-          return;
-        }
-
         toast.success('Xush kelibsiz!');
         
         if (setAuthData) {
           setAuthData(result.user);
         }
 
-        setTimeout(() => {
-          if (result.user.role === 'admin') {
-            navigate('/admin/dashboard');
-          } else {
-            navigate('/doctor/dashboard');
-          }
-        }, 100);
+        setTimeout(() => navigate(homePathForRole(result.user)), 100);
       } else {
         setError(result.error || 'Kirishda xatolik yuzi berdi');
         toast.error(result.error);
@@ -601,25 +588,10 @@ export default function Login() {
             <MyClinicLogoImage variant="light" className="h-16 w-auto" />
           </motion.div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Kirish</h1>
-          <p className="text-slate-400 font-bold mt-1.5 uppercase text-[9px] tracking-[0.2em]">{loginRole === 'admin' ? 'Klinika egasi' : 'Shifokor / Xodim'}</p>
+          <p className="text-slate-400 font-bold mt-1.5 uppercase text-[9px] tracking-[0.2em]">Klinika hisobi</p>
         </div>
 
         <div className="bg-white rounded-[2rem] p-6 sm:p-8 shadow-2xl shadow-slate-200/60 border border-white relative overflow-hidden">
-          {/* Role Switcher Tabs */}
-          <div className="flex bg-slate-50 p-1 rounded-xl mb-6 relative z-10">
-            <button 
-              onClick={() => setLoginRole('admin')}
-              className={`flex-1 py-2 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all duration-200 ${loginRole === 'admin' ? 'bg-white shadow-md text-teal-600' : 'text-slate-400 hover:text-slate-600'}`}
-            >
-              Klinika egasi
-            </button>
-            <button 
-              onClick={() => setLoginRole('doctor')}
-              className={`flex-1 py-2 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all duration-200 ${loginRole === 'doctor' ? 'bg-white shadow-md text-teal-600' : 'text-slate-400 hover:text-slate-600'}`}
-            >
-              Shifokor
-            </button>
-          </div>
 
           <AnimatePresence mode="wait">
             {error && (

@@ -1,6 +1,7 @@
 import { base44 } from '@/api/base44Client';
 import { syncPatientBalance } from '@/lib/treatmentDelete';
 import { clinicianDisplayName } from '@/lib/treatingDoctor';
+import { findOpenPlanForTeeth, mergePlanLines } from '@/lib/planIdempotency';
 
 const PLAN_ID_RE = /\[\[plan_id:([^\]]+)\]\]/;
 
@@ -62,6 +63,19 @@ export async function createPlanFromAppointmentServices({
   const planTotal = rows.reduce((sum, r) => sum + (Number(r.price) || 0) * (Number(r.quantity) || 1), 0);
   const today = dateIso || new Date().toISOString();
   const docLabel = doctorName || clinicianDisplayName(doctor) || '';
+
+  const existing = await base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50);
+  const open = findOpenPlanForTeeth(existing, patientId, teethUsed);
+  if (open) {
+    const merged = mergePlanLines(open.services, rows);
+    if (merged.added === 0) return open;
+    const nextTotal = merged.services.reduce((sum, row) => sum + (Number(row.price) || 0) * (Number(row.quantity) || 1), 0);
+    return base44.entities.TreatmentPlan.update(open.id, {
+      services: merged.services,
+      total_price: nextTotal,
+      tooth_number: [...new Set([...teethUsed, ...String(open.tooth_number || '').split(/[^0-9]+/).filter(Boolean)])].join(', '),
+    });
+  }
 
   const plan = await base44.entities.TreatmentPlan.create({
     name: displayCategory,

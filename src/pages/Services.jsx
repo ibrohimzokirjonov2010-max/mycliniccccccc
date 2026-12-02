@@ -10,6 +10,9 @@ import {
 import { cn, cn as classNames } from '@/lib/utils';
 import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';
 import { ensureJawCatalog } from '@/lib/jawServices';
+import { collapseCatalog } from '@/lib/catalogNormalize';
+import { servicePriceError } from '@/lib/clinicRules';
+import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -471,7 +474,7 @@ export default function Services() {
           }
         }
       });
-      setServices(Array.from(seen.values()));
+      setServices(collapseCatalog(Array.from(seen.values())));
       setDbCategories(catData || []);
     } catch (error) {
       console.error('Failed to load services data:', error);
@@ -578,7 +581,10 @@ export default function Services() {
   }, [services, categoryOrder]);
 
   const handleSaveService = async () => {
-    if (!form.name || !form.price) return;
+    if (!form.name || servicePriceError(form.price)) {
+      toast.error(servicePriceError(form.price) || 'Xizmat nomini kiriting');
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -677,7 +683,7 @@ export default function Services() {
         {[
           { 
             label: t('services.stats.total') || "Jami Xizmatlar", 
-            value: `${stats.total} ta`, 
+            value: loading ? '…' : `${stats.total} ta`, 
             sub: "Ro'yxatdagi barcha xizmatlar",
             icon: ListFilter, 
             color: 'text-blue-600', 

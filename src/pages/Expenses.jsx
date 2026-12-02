@@ -370,7 +370,7 @@ export default function Expenses() {
       const rate = Number(p.commission_rate) || Number(staff?.commission_rate ?? staff?.commission ?? 0) || 0;
       return sum + (Number(p.amount) || 0) * (rate / 100);
     }, 0));
-    const totalExpense = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0) + salaryCommission;
+    const totalExpense = monthlyExpenses.reduce((sum, e) => sum + Math.abs(Number(e.amount) || 0), 0) + Math.abs(salaryCommission);
     const totalIncome = monthlyIncome.reduce((sum, p) => sum + (p.amount || 0), 0);
     const rawProfit = totalIncome - totalExpense;
     const profit = rawProfit === 0 ? 0 : rawProfit;
@@ -380,7 +380,7 @@ export default function Expenses() {
     allResolvedCategories.forEach(cat => {
       byCategory[cat.value] = monthlyExpenses
         .filter(e => e.category === cat.value)
-        .reduce((sum, e) => sum + (e.amount || 0), 0);
+        .reduce((sum, e) => sum + Math.abs(Number(e.amount) || 0), 0);
     });
     byCategory.salary = (byCategory.salary || 0) + salaryCommission;
     
@@ -390,7 +390,7 @@ export default function Expenses() {
   // Table summary formula metrics
   const expenseSummary = useMemo(() => {
     const totalCount = sortedDisplayExpenses.length;
-    const sumExpense = sortedDisplayExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const sumExpense = sortedDisplayExpenses.reduce((sum, e) => sum + Math.abs(Number(e.amount) || 0), 0);
     const avgExpense = totalCount > 0 ? Math.round(sumExpense / totalCount) : 0;
     return { totalCount, sumExpense, avgExpense };
   }, [sortedDisplayExpenses]);
@@ -607,7 +607,7 @@ export default function Expenses() {
             <div className={`text-xl font-black font-mono tracking-tight mt-1 tabular-nums ${
               totals.profit >= 0 ? 'text-emerald-700' : 'text-rose-700'
             }`}>
-              {totals.profit < 0 ? '-' : totals.profit > 0 ? '+' : ''}{formatCurrency(Math.abs(totals.profit) || 0)}
+              {totals.profit < 0 ? '-' : totals.profit > 0 ? '+' : ''}{formatCurrency(Math.abs(totals.profit))}
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
               {t('expenses.totalIncome')} − {t('expenses.totalExpense')}

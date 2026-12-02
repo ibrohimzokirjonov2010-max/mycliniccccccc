@@ -8,6 +8,7 @@ import {
   Clock, FileText, Info
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { clinicPublicUrl } from '@/lib/publicBrand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -89,23 +90,23 @@ export default function MobilePublicPage() {
 
   const copyLink = () => {
     if (!slug) return toast.error('Avval slug kiriting');
-    const link = `https://shifocrm.uz/p/${slug}`;
+    const link = `${clinicPublicUrl(slug)}`;
     navigator.clipboard.writeText(link);
     toast.success('Havola nusxalandi');
   };
 
   const openPage = () => {
     if (!slug) return toast.error('Avval slug kiriting');
-    window.open(`https://shifocrm.uz/p/${slug}`, '_blank');
+    window.open(`${clinicPublicUrl(slug)}`, '_blank');
   };
 
   const shareViaTelegram = () => {
-    const text = `Sizni ${clinic?.name || 'klinika'}mizga taklif qilamiz! Manzil: ${address}. Online yozilish uchun havola: https://shifocrm.uz/p/${slug}`;
-    window.open(`https://t.me/share/url?url=https://shifocrm.uz/p/${slug}&text=${encodeURIComponent(text)}`, '_blank');
+    const text = `Sizni ${clinic?.name || 'klinika'}mizga taklif qilamiz! Manzil: ${address}. Online yozilish uchun havola: ${clinicPublicUrl(slug)}`;
+    window.open(`https://t.me/share/url?url=${clinicPublicUrl(slug)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const shareViaWhatsApp = () => {
-    const text = `Sizni ${clinic?.name || 'klinika'}mizga taklif qilamiz! Online yozilish uchun havola: https://shifocrm.uz/p/${slug}`;
+    const text = `Sizni ${clinic?.name || 'klinika'}mizga taklif qilamiz! Online yozilish uchun havola: ${clinicPublicUrl(slug)}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -115,7 +116,7 @@ export default function MobilePublicPage() {
         await navigator.share({
           title: clinic?.name || 'Klinikamiz',
           text: 'Online yozilish va ma\'lumotlar uchun havola',
-          url: `https://shifocrm.uz/p/${slug}`,
+          url: `${clinicPublicUrl(slug)}`,
         });
       } catch (err) {
         console.error('Share failed:', err);
@@ -125,7 +126,7 @@ export default function MobilePublicPage() {
     }
   };
 
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(`https://shifocrm.uz/p/${slug}`)}`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(`${clinicPublicUrl(slug)}`)}`;
 
   if (loading) {
     return (
@@ -301,7 +302,7 @@ export default function MobilePublicPage() {
                 <Globe className="w-3 h-3" /> Havola manzili (slug)
               </label>
               <div className="relative group">
-                <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 font-bold">crm.uz/p/</div>
+                <div className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 font-bold">/p/</div>
                 <Input 
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}

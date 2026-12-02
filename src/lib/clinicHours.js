@@ -3,7 +3,7 @@
  * Standart: 08:00 – 00:00 (avvalgi xatti-harakat).
  */
 export const DEFAULT_WORK_START_HOUR = 8;
-export const DEFAULT_WORK_END_HOUR = 24;
+export const DEFAULT_WORK_END_HOUR = 20;
 
 export function normalizeWorkHours(start, end) {
   let s = Number.parseInt(start, 10);
@@ -14,11 +14,14 @@ export function normalizeWorkHours(start, end) {
   return { start: s, end: e };
 }
 
-/** Hourly slot labels from start to end (end exclusive; 24 keeps legacy 23:30 + 00:00). */
+/** Hourly slots inside work hours. 23:00 and 00:00 are never offered. */
 export function buildClinicTimeSlots(start, end) {
   const h = normalizeWorkHours(start, end);
+  const last = Math.min(h.end, 23);
   const slots = [];
-  for (let i = h.start; i < h.end; i += 1) slots.push(`${String(i).padStart(2, '0')}:00`);
-  if (h.end === 24) slots.push('23:30', '00:00');
+  for (let i = h.start; i < last; i += 1) {
+    if (i >= 23 || i === 0) continue;
+    slots.push(`${String(i).padStart(2, '0')}:00`);
+  }
   return slots;
 }

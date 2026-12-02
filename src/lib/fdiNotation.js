@@ -121,7 +121,7 @@ export function fdiPosition(fdi) {
 const FDI_WIDTH = { 1: 0.82, 2: 0.64, 3: 0.74, 4: 0.92, 5: 0.96, 6: 1.32, 7: 1.2, 8: 1.08 };
 
 /** Relative crown-root length. Canines longest. */
-const FDI_LENGTH = { 1: 0.9, 2: 0.8, 3: 1, 4: 0.86, 5: 0.84, 6: 0.82, 7: 0.8, 8: 0.76 };
+const FDI_LENGTH = { 1: 0.9, 2: 0.8, 3: 1, 4: 0.86, 5: 0.84, 6: 1.05, 7: 1.02, 8: 1.08 };
 
 export function fdiWidthWeight(fdi) {
   return FDI_WIDTH[fdiPosition(fdi)] || 1;

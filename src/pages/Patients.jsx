@@ -556,7 +556,7 @@ export default function Patients() {
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">{stat.label}</p>
               <div className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
-                {stat.value}
+                {isLoading && !stats ? <span className="inline-block h-4 w-16 animate-pulse rounded bg-slate-200" /> : stat.value}
               </div>
             </div>
           </motion.div>

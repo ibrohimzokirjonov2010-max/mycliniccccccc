@@ -30,7 +30,7 @@ export function jawLabel(jaw) {
 }
 
 export function jawFamilyTitle(family) {
-  if (family === 'babochka') return 'Babochka protez';
+  if (family === 'babochka') return 'Kapalak protez';
   if (family === 'protez') return 'Protez';
   return 'Breket';
 }
@@ -77,7 +77,7 @@ export function jawFamily(label) {
   const blob = normServiceName(label);
   if (!blob) return null;
   if (/ko'?prik|koprik|\bbridge\b|мост/.test(blob)) return null;
-  if (/babochka|butterfly|бабочк/.test(blob)) return 'babochka';
+  if (/babochka|kapalak|butterfly|бабочк/.test(blob)) return 'babochka';
   if (/breket|braces|bracket|брекет/.test(blob)) return 'breket';
   if (/protez|prosthes|протез/.test(blob) && !/karonka|koronka|sirkon|zirkon|metal|implant|vinir|\btoj\b/.test(blob)) {
     return 'protez';
@@ -124,6 +124,10 @@ function findNamed(services, name) {
 export function priceForJawService(services, family, jaw) {
   const exact = findNamed(services, jawServiceName(family, jaw));
   if (exact && Number(exact.price) > 0) return Number(exact.price);
+  if (family === 'babochka') {
+    const legacy = findNamed(services, `Babochka protez — ${jaw === 'lower' ? "pastki jag'" : "tepa jag'"}`);
+    if (legacy && Number(legacy.price) > 0) return Number(legacy.price);
+  }
   if (family === 'breket') {
     const keramik = (services || []).find((row) => /keramik\s+breket/i.test(row?.name || '') && Number(row.price) > 0);
     if (keramik) return Number(keramik.price);
