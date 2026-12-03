@@ -3,7 +3,7 @@ import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
 import { missingColumnFromError, omitMissingColumn } from './missingColumn';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
-import { sanitizeUser, sanitizeUsers } from '@/utils/password';
+import { sanitizeUser, sanitizeUsers, scrubTechNotes } from '@/utils/password';
 import { patientGenderForDb } from '@/lib/patientGender';
 import { markOncePricingDirty, normalizeOncePricedPlan, oncePricingChanged, staleEncodedOnceTotal } from '@/lib/toothPlanCharge';
 import {
@@ -320,7 +320,7 @@ class HybridEntityLoader {
       }
     });
     
-    if (Object.keys(techData).length === 0) return payload;
+    if (Object.keys(techData).length === 0) return this._finishUserNotes(payload);
     const userNotes = payload.notes || '';
     
     // Don't double-encode
@@ -329,19 +329,24 @@ class HybridEntityLoader {
       // User: merge the new tech fields into the block already in notes instead of dropping them
       // (otherwise e.g. a new workingHours is silently lost while the old one stays stored).
       const endIdx = userNotes.indexOf('[END_TECH]');
-      if (endIdx === -1) return payload;
+      if (endIdx === -1) return this._finishUserNotes(payload);
       try {
         const existing = JSON.parse(userNotes.substring(11, endIdx));
         const rest = userNotes.substring(endIdx + 10).replace(/^\n/, '');
         const mergedTech = '[TECH_DATA]' + JSON.stringify({ ...existing, ...techData }) + '[END_TECH]' + (rest ? '\n' + rest : '');
-        return { ...payload, notes: mergedTech };
+        return this._finishUserNotes({ ...payload, notes: mergedTech });
       } catch {
-        return payload;
+        return this._finishUserNotes(payload);
       }
     }
     
     const encoded = '[TECH_DATA]' + JSON.stringify(techData) + '[END_TECH]' + (userNotes ? '\n' + userNotes : '');
-    return { ...payload, notes: encoded };
+    return this._finishUserNotes({ ...payload, notes: encoded });
+  }
+
+  _finishUserNotes(payload) {
+    if (this.entityName !== 'User' || !payload || typeof payload.notes !== 'string') return payload;
+    return { ...payload, notes: scrubTechNotes(payload.notes) };
   }
 
   // Decode tech fields from notes when reading from Supabase
@@ -359,10 +364,11 @@ class HybridEntityLoader {
       const jsonStr = notes.substring(11, endIdx); // 11 = '[TECH_DATA]'.length
       const techData = JSON.parse(jsonStr);
       const userNotes = notes.substring(endIdx + 10).replace(/^\n/, ''); // 10 = '[END_TECH]'.length
-      const merged = { ...record, notes: userNotes };
+      const merged = { ...record, notes: this.entityName === 'User' ? scrubTechNotes(userNotes) : userNotes };
       
-      // Fill in missing fields from the encoded tech data
+      // Fill in missing fields from the encoded tech data. Never copy a password.
       Object.entries(techData).forEach(([k, v]) => {
+        if (k === 'password' || k === 'password_hash' || k === 'parol' || k === 'pwd') return;
         if (merged[k] == null || merged[k] === '') {
           if (k === 'images' && typeof v === 'string' && v.startsWith('{')) {
             try { merged[k] = JSON.parse(v); } catch { merged[k] = v; }
@@ -1655,10 +1661,11 @@ function scrubStoredSecrets() {
       if (!Array.isArray(rows)) continue;
       let changed = false;
       const next = rows.map((row) => {
-        if (!row || !Object.prototype.hasOwnProperty.call(row, 'password')) return row;
-        changed = true;
-        const { password, ...rest } = row;
-        return rest;
+        if (!row || typeof row !== 'object') return row;
+        const clean = sanitizeUser(row);
+        if (clean !== row && JSON.stringify(clean) !== JSON.stringify(row)) changed = true;
+        else if (row.password || (typeof row.notes === 'string' && row.notes.includes('"password"'))) changed = true;
+        return clean;
       });
       if (changed) localStorage.setItem(key, JSON.stringify(next));
     } catch { /* ignore */ }
@@ -2226,7 +2233,11 @@ export const base44 = {
         current.api_key = localStorage.getItem(localApiKeyKey);
       }
       if (!current.api_key) {
-        const generatedKey = 'sec_live_' + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10);
+        const bytes = new Uint8Array(18);
+        if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
+        else bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256); });
+        const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        const generatedKey = `whsec_${Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')}`;
         current.api_key = generatedKey;
         localStorage.setItem(localApiKeyKey, generatedKey);
         try {

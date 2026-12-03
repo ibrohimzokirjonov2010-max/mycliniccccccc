@@ -17,6 +17,7 @@ import { crmAuthApi, applyServerSession } from '@/api/supabaseClient';
 import { applyClinicSession, resolveClinicPlan } from '@/lib/clinicPlan';
 import { clinicAccessClosed } from '@/lib/clinicExpiry';
 import { useAuth } from '@/lib/AuthContext';
+import { pathAfterLogin } from '@/lib/authSession';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 
 /**
@@ -26,7 +27,7 @@ import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 export default function Login() {
   const navigate = useNavigate();
   const { t, changeLanguage } = useTranslation();
-  const { setAuthData } = useAuth();
+  const { setAuthData, isAuthenticated, isLoadingAuth, user } = useAuth();
   
   const [showOnboarding, setShowOnboarding] = useState(() => {
     if (window.location.hash.includes('handoff=')) return false;
@@ -133,20 +134,39 @@ export default function Login() {
     };
   }, [navigate, setAuthData]);
 
+  useEffect(() => {
+    if (isLoadingAuth || !isAuthenticated || !user) return;
+    navigate(pathAfterLogin(window.location.pathname, window.location.search, user.role), { replace: true });
+  }, [isAuthenticated, isLoadingAuth, navigate, user]);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
-    
-    if (!form.clinicId || !form.username || !form.password) {
+
+    const formEl = e.currentTarget;
+    const read = (name) => {
+      const node = formEl?.elements?.namedItem?.(name);
+      return node && 'value' in node ? String(node.value || '') : '';
+    };
+    const clinicId = String(form.clinicId || read('clinicId')).trim();
+    const username = String(form.username || read('username')).trim();
+    const password = String(form.password || read('password'));
+    const rememberNode = formEl?.querySelector?.('#remember');
+    const remember = form.rememberMe
+      || rememberNode?.getAttribute?.('data-state') === 'checked'
+      || rememberNode?.getAttribute?.('aria-checked') === 'true';
+
+    if (!clinicId || !username || !password) {
       setError('Iltimos, barcha maydonlarni to\'ldiring');
       return;
     }
 
     setLoading(true);
+    const watchdog = setTimeout(() => setLoading(false), 15000);
 
     try {
-      localStorage.setItem('crm_remember', form.rememberMe ? '1' : '0');
-      const result = await base44.auth.login(form.clinicId, form.username, form.password);
+      localStorage.setItem('crm_remember', remember ? '1' : '0');
+      const result = await base44.auth.login(clinicId, username, password);
 
       if (result.success) {
         // Basic role validation if user wants to enforce it on UI
@@ -167,13 +187,7 @@ export default function Login() {
           setAuthData(result.user);
         }
 
-        setTimeout(() => {
-          if (result.user.role === 'admin') {
-            navigate('/admin/dashboard');
-          } else {
-            navigate('/doctor/dashboard');
-          }
-        }, 100);
+        navigate(pathAfterLogin(window.location.pathname, window.location.search, result.user.role), { replace: true });
       } else {
         setError(result.error || 'Kirishda xatolik yuzi berdi');
         toast.error(result.error);
@@ -182,6 +196,7 @@ export default function Login() {
       console.error('Login error:', error);
       setError('Server bilan aloqa uzildi');
     } finally {
+      clearTimeout(watchdog);
       setLoading(false);
     }
   };
@@ -641,6 +656,8 @@ export default function Login() {
               <div className="relative group">
                 <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
+                  name="clinicId"
+                  autoComplete="organization"
                   placeholder="clinic-id" 
                   value={form.clinicId}
                   onChange={e => setForm({...form, clinicId: e.target.value})}
@@ -654,6 +671,8 @@ export default function Login() {
               <div className="relative group">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
+                  name="username"
+                  autoComplete="username"
                   placeholder="username" 
                   value={form.username}
                   onChange={e => setForm({...form, username: e.target.value})}
@@ -667,6 +686,8 @@ export default function Login() {
               <div className="relative group">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
+                  name="password"
+                  autoComplete="current-password"
                   type={showPassword ? "text" : "password"} 
                   placeholder="••••••••" 
                   value={form.password}

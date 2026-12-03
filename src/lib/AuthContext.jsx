@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { clearServerSession, supabase } from '@/api/supabaseClient';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser } from '@/utils/password';
+import { profileFromSession } from '@/lib/authSession';
 import { applyClinicSession, clearClinicSessionCache } from '@/lib/clinicPlan';
 
 const AuthContext = createContext(null);
@@ -53,41 +54,77 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    const applyProfile = (profile) => {
+      const safeUser = sanitizeUser(profile);
+      if (!safeUser?.id) return;
+      setUser(safeUser);
+      setIsAuthenticated(true);
+      setIsAdmin(safeUser.role === 'admin');
+      setIsDoctor(safeUser.role === 'doctor');
+      localStorage.setItem('user_data', JSON.stringify(safeUser));
+      localStorage.setItem('user_id', safeUser.id);
+      if (safeUser.role) localStorage.setItem('user_role', safeUser.role);
+      if (safeUser.clinic_id) {
+        localStorage.setItem('clinic_id', safeUser.clinic_id);
+        localStorage.setItem('current_clinic_id', safeUser.clinic_id);
+      }
+    };
+
     const initAuth = async () => {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('token');
       try {
-        const { data: userResult, error } = await supabase.auth.getUser();
-        const meta = userResult?.user?.app_metadata || {};
-        const userId = meta.crm_user_id || localStorage.getItem('user_id');
-        if (error || !userResult?.user || !userId) {
-          setIsLoadingAuth(false);
-          return;
+        const { data } = await supabase.auth.getSession();
+        const session = data?.session;
+        if (!session?.access_token) return;
+
+        let cached = null;
+        try { cached = JSON.parse(localStorage.getItem('user_data') || 'null'); } catch { cached = null; }
+        if (!cached?.id && localStorage.getItem('user_id')) {
+          cached = {
+            id: localStorage.getItem('user_id'),
+            role: localStorage.getItem('user_role') || 'staff',
+            clinic_id: localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '',
+            name: localStorage.getItem('user_name') || '',
+          };
         }
-        const { data: sessionData } = await supabase.auth.getSession();
-        setToken(sessionData?.session?.access_token || null);
-        const foundUser = await base44.auth.getUserById(userId);
-        if (!foundUser) {
-          setIsLoadingAuth(false);
-          return;
-        }
-        const safeUser = sanitizeUser(foundUser);
-        setUser(safeUser);
-        localStorage.setItem('user_data', JSON.stringify(safeUser));
-        localStorage.setItem('user_id', safeUser.id);
-        setIsAuthenticated(true);
-        setIsAdmin(safeUser.role === 'admin');
-        setIsDoctor(safeUser.role === 'doctor');
-        const clinic = await base44.clinic.getById(foundUser.clinic_id);
-        if (clinic) applyClinicSession(clinic);
-      } catch {
-        setIsAuthenticated(false);
-      } finally {
+        const profile = profileFromSession(session, cached);
+        if (!profile?.id) return;
+        if (cancelled) return;
+        applyProfile(profile);
+        setToken(session.access_token);
         setIsLoadingAuth(false);
+
+        try {
+          const foundUser = await base44.auth.getUserById(profile.id);
+          if (foundUser && !cancelled) {
+            const next = sanitizeUser(foundUser);
+            applyProfile({
+              ...profile,
+              ...next,
+              id: profile.id,
+              role: next.role || profile.role,
+              clinic_id: next.clinic_id || profile.clinic_id,
+            });
+          }
+          const clinicId = foundUser?.clinic_id || profile.clinic_id;
+          if (clinicId) {
+            const clinic = await base44.clinic.getById(clinicId);
+            if (clinic) applyClinicSession(clinic);
+          }
+        } catch {
+          /* a failed profile refresh must not send a signed-in user back to login */
+        }
+      } catch {
+        if (!cancelled) setIsAuthenticated(false);
+      } finally {
+        if (!cancelled) setIsLoadingAuth(false);
       }
     };
 
     initAuth();
+    return () => { cancelled = true; };
   }, []);
 
   // ─── Memoized context value ───────────────────────────────────────────────

@@ -13,6 +13,25 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🔐 P0 — xodim paroli, webhook, appointments 401, login sessiyasi
+- **Sana:** 2026-12-03
+- **Tuzatilgan Fayllar:**
+  - [`src/utils/password.js`](src/utils/password.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/lib/AuthContext.jsx`](src/lib/AuthContext.jsx)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`src/pages/Marketing.jsx`](src/pages/Marketing.jsx)
+  - [`src/pages/MobileMarketing.jsx`](src/pages/MobileMarketing.jsx)
+  - [`api/auth.js`](api/auth.js)
+  - [`api/webhooks/leads.js`](api/webhooks/leads.js)
+  - [`supabase/migrations/20261203190000_staff_password_lock.sql`](supabase/migrations/20261203190000_staff_password_lock.sql)
+  - [`supabase/migrations/20261203190100_appointments_authenticated_grant.sql`](supabase/migrations/20261203190100_appointments_authenticated_grant.sql)
+- **Muammo Tavsifi:** Settings xodimlar jadvali parolni ochiq qaytaradigan so'rovga tayanardi (`users.notes` ichidagi parol va `users.password`). Marketing avtomatlashtirish Supabase REST manzili va anon kalitni ko'rsatardi. Dashboard, xodimlar va davolash kuzatuvi `appointments` ni 401 bilan o'qiy olmardi. Login 200 dan keyin tugma aylanib qolardi, to'g'ridan-to'g'ri sahifa esa `/login` ga qaytardi.
+- **Sababi:** Parol yozuvlari ochiq jadvalda va eslatma blokida qolgan. Webhook to'g'ridan-to'g'ri PostgREST ga ulangan. `appointments` da `authenticated` uchun GRANT yo'q (anon olib tashlangan). Sessiya bitta omborda yozilib, ikkinchisidan o'qilardi; `navigator.locks` `setSession` ni ushlab turardi; `getUser()` tarmoq xatosi kirishni bekor qilardi.
+- **Qanday tuzatildi:** Parol hash `crm_private` da, ochiq ustun yopiq, eslatmadan parol olib tashlanadi. Lid webhook `/api/webhooks/leads` orqali klinika kaliti bilan tekshiriladi. `appointments` uchun `authenticated` GRANT va RLS saqlanadi. Sessiya ikkala ombordan o'qiladi, qulf aylanmaydi, sahifa `getSession` bilan ochiladi.
+- **Qaytalamaslik choralari:** `users.password` ni klientga qaytarmang va `select` ga qo'shmang. `notes` dagi `password` kalitini qayta yozmang. Marketingda `supabase.co/rest` yoki anon kalitni ko'rsatmang. `appointments` da RLS ni o'chirmang va anon ga GRANT bermang. `navigator.locks` ni qayta yoqmang. `getUser()` muvaffaqiyatsiz bo'lsa, mavjud sessiyani yo'qotmang. `/api/auth` javob shaklini (user, clinic, session) o'zgartirmang.
+
 ### 🔐 Phase 1 — parol va demo ma'lumot serverda
 - **Sana:** 2026-11-18
 - **Tuzatilgan Fayllar:**

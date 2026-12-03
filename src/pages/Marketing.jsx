@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   Target, TrendingUp, BarChart3, Users, Facebook, Instagram, Zap, DollarSign, RefreshCw, Workflow, Server,
-  Copy, CheckCircle, Search,
+  CheckCircle, Search,
   PieChart as PieChartIcon, Phone, MapPin, MessageCircle, Upload,
   Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, Eye
@@ -18,6 +18,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { supabase, db } from '@/api/supabaseClient';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
+import LeadWebhookCard from '@/components/marketing/LeadWebhookCard';
 import LeadSourceIcon from '@/components/ui/LeadSourceIcon';
 import { cn, formatPhone } from '@/lib/utils';
 import { formatClinicDateTime } from '@/lib/clinicTime';
@@ -64,9 +65,6 @@ export default function Marketing() {
   
   const fileInputRef = useRef(null);
 
-  // Credentials for Make.com
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
   const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
 
   const loadRealLeads = useCallback(async () => {
@@ -174,11 +172,6 @@ export default function Marketing() {
     await loadRealLeads();
     toast.success("Ma'lumotlar muvaffaqiyatli yangilandi!");
     setTimeout(() => setSyncing(false), 600);
-  };
-
-  const copyToClipboard = (text, label) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`${label} nusxalandi!`);
   };
 
   const handleFileUpload = async (e) => {
@@ -1273,25 +1266,7 @@ export default function Marketing() {
                   <p className="text-[10px] font-semibold text-slate-400">Make.com / Webhook Parametrlari</p>
                 </div>
               </div>
-              <div className="space-y-3">
-                {[
-                  { label: t('marketing.webhookUrl'), value: `${supabaseUrl}/rest/v1/leads`, id: 'url' },
-                  { label: t('marketing.apiKey'), value: supabaseAnonKey, id: 'key', mask: true },
-                  { label: t('marketing.clinicId'), value: clinicId, id: 'clinic' }
-                ].map((item) => (
-                  <div key={item.id}>
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-[10px] font-black uppercase text-slate-500">{item.label}</span>
-                      <button onClick={() => copyToClipboard(item.value, item.label)} className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1">
-                        <Copy className="w-3 h-3" /> Nusxa
-                      </button>
-                    </div>
-                    <div className="bg-slate-50 border border-slate-200 p-2.5 rounded-xl overflow-hidden font-mono text-xs text-slate-700">
-                      {item.mask ? `${item.value.substring(0, 45)}...` : item.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <LeadWebhookCard />
             </div>
 
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex gap-3 items-center">
