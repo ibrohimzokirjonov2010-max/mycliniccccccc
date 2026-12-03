@@ -4,12 +4,12 @@ import { CreditCard, X } from 'lucide-react';
 import { resolveClinicPlan } from '@/lib/clinicPlan';
 import { isCustomMonthly, LEGACY_FEES } from '@/utils/superAdminBilling';
 import {
-  daysUntilExpiry,
   formatExpiryDate,
   markTariffReminderShown,
   shouldShowTariffReminder,
   supportContacts,
 } from '@/lib/clinicExpiry';
+import { subscriptionEndRaw, subscriptionRemainingDays } from '@/lib/clinicFinance';
 
 function planTitle(clinic) {
   const plan = resolveClinicPlan(clinic);
@@ -37,7 +37,7 @@ export default function TariffReminder({ clinic }) {
   useBackClose(!!(open && clinic), () => setOpen(false));
   if (!open || !clinic) return null;
 
-  const days = daysUntilExpiry(clinic.expires_at);
+  const days = subscriptionRemainingDays(clinic);
   const contacts = supportContacts();
   const dayText = days === 0 ? 'bugun tugaydi' : `${days} kun qoldi`;
 
@@ -54,7 +54,7 @@ export default function TariffReminder({ clinic }) {
           </button>
         </div>
         <p className="mt-4 text-sm font-medium leading-relaxed text-slate-600">
-          {planTitle(clinic)} tarifi {formatExpiryDate(clinic.expires_at)} sanasida tugaydi. {dayText}.
+          {planTitle(clinic)} tarifi {formatExpiryDate(subscriptionEndRaw(clinic))} sanasida tugaydi. {dayText}.
         </p>
         <div className="mt-5 flex flex-col gap-2">
           <a

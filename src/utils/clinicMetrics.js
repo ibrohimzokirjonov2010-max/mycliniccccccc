@@ -1,5 +1,5 @@
 /** Shared formatters and appointment matching for Staff and Reports. */
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '../lib/utils.js';
 
 export function dateKey(value) {
   if (!value) return '';
@@ -99,9 +99,7 @@ export function userPhoto(user) {
   return user?.avatar_url || user?.photo_url || user?.photo || user?.avatar || user?.image || '';
 }
 
-export function isIncomePayment(p) {
-  return String(p?.type || '').toLowerCase() === 'income';
-}
+export { isIncomePayment, matchStaff } from '../lib/clinicFinance.js';
 
 export function isCompletedStatus(status) {
   const s = String(status || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -116,21 +114,6 @@ export function isCancelledStatus(status) {
 export function isInProgressStatus(status) {
   const s = String(status || '').toLowerCase();
   return s.includes('progress') || s === 'qabulda';
-}
-
-export function matchStaff(record, staff) {
-  if (!record || !staff?.length) return null;
-  if (record.doctor_id != null && record.doctor_id !== '') {
-    const found = staff.find((s) => String(s.id) === String(record.doctor_id));
-    if (found) return found;
-  }
-  const name = String(record.doctor_name || '').trim();
-  if (!name) return null;
-  return staff.find((d) => {
-    const n = String(d.name || d.full_name || '').trim();
-    if (!n || n.length < 2) return false;
-    return name === n || name.includes(n) || n.includes(name);
-  }) || null;
 }
 
 const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];

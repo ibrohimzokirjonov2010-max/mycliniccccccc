@@ -32,6 +32,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency } from '@/lib/utils';
 import { paymentStamp, tashkentToday, formatClinicDate, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
+import { paymentDayKey, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { computePatientBalances, isListedPayment, unionPayments } from '@/lib/paymentDebt';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
@@ -486,14 +487,14 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   }, [paymentsPageData, page]);
 
   // ── React Query: Stats (10 daqiqa kesh — sahifa ochilganda 1 marta yuklanadi) ─
-  const { data: statsData } = useQuery({
+  const { data: statsData, isLoading: statsLoading } = useQuery({
     queryKey: ['paymentStats', isDoctor, user?.id],
     queryFn: async () => {
       if (isDoctor && user?.id) {
-        const docPays = await base44.entities.Payment.filter({ doctor_id: user.id }, '-date', 500, 0).catch(() => []);
+        const docPays = await base44.entities.Payment.filter({ doctor_id: user.id }, '-date', 2000, 0).catch(() => []);
         return docPays || [];
       }
-      const allPays = await base44.entities.Payment.list('-date', 500, 0);
+      const allPays = await base44.entities.Payment.list('-date', 2000, 0);
       return allPays || [];
     },
     enabled: !!user && !embedded,
@@ -501,23 +502,24 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   });
 
   const stats = useMemo(() => {
-    if (!statsData) return { totalRevenue: 0, monthRevenue: 0, todayRevenue: 0, totalCount: 0, listedCount: null, todayCount: null, monthCount: null };
     const today = tashkentToday();
+    const month = today.slice(0, 7);
+    if (!statsData) return { totalRevenue: 0, monthRevenue: 0, todayRevenue: 0, totalCount: 0, listedCount: null, todayCount: null, monthCount: null, ready: false };
     const filteredStats = (statsData || []).filter(p => {
       if (isDoctor && user?.id && String(p.doctor_id) !== String(user.id)) return false;
       return true;
     });
     const incomePays = filteredStats.filter(p => !p.type || p.type?.toLowerCase() === 'income');
     const listed = filteredStats.filter(isListedPayment);
-    const stampDay = (p) => String(p.date || '').slice(0, 10);
     return {
       totalRevenue: incomePays.reduce((s, p) => s + (Number(p.amount) || 0), 0),
-      monthRevenue: incomePays.filter(p => (p.date || '').slice(0, 7) === today.slice(0, 7)).reduce((s, p) => s + (Number(p.amount) || 0), 0),
-      todayRevenue: incomePays.filter(p => (p.date || '').slice(0, 10) === today).reduce((s, p) => s + (Number(p.amount) || 0), 0),
+      monthRevenue: sumIncomeInMonth(incomePays, month),
+      todayRevenue: sumIncomeOnDay(incomePays, today),
       totalCount: filteredStats.length,
       listedCount: listed.length,
-      todayCount: listed.filter(p => stampDay(p) === today).length,
-      monthCount: listed.filter(p => stampDay(p).slice(0, 7) === today.slice(0, 7)).length,
+      todayCount: listed.filter(p => paymentDayKey(p) === today).length,
+      monthCount: listed.filter(p => paymentMonthKey(p) === month).length,
+      ready: true,
     };
   }, [statsData, isDoctor, user?.id]);
 
@@ -676,9 +678,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     const thisMonth = today.slice(0, 7);
 
     if (activeFilter === 'today') {
-      list = list.filter(p => (p.date || p.created_date || p.created_at || '').slice(0, 10) === today);
+      list = list.filter(p => paymentDayKey(p) === today);
     } else if (activeFilter === 'thisMonth') {
-      list = list.filter(p => (p.date || p.created_date || p.created_at || '').slice(0, 7) === thisMonth);
+      list = list.filter(p => paymentMonthKey(p) === thisMonth);
     } else if (activeFilter === 'hasDebt') {
       list = list.filter(p => {
         const pat = patients.find(pt => pt.id === p.patient_id);
@@ -2234,7 +2236,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                 <span className="text-[8px] font-bold text-slate-300 uppercase">{stat.detail}</span>
               </div>
               <div className="text-base font-extrabold text-slate-900 tracking-tight truncate mt-0.5">
-                {stat.value}
+                {(statsLoading && !stats.ready) ? <span className="inline-block h-5 w-20 rounded bg-slate-200 animate-pulse" /> : stat.value}
               </div>
             </div>
           </motion.div>

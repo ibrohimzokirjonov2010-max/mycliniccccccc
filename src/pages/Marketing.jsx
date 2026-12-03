@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { supabase, db } from '@/api/supabaseClient';
+import { base44 } from '@/api/base44Client';
+import { unifiedAdSpend } from '@/lib/clinicFinance';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
 import LeadWebhookCard from '@/components/marketing/LeadWebhookCard';
@@ -32,6 +34,7 @@ export default function Marketing() {
 
   // Data States
   const [leads, setLeads] = useState([]);
+  const [adExpenses, setAdExpenses] = useState([]);
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -80,7 +83,11 @@ export default function Marketing() {
         query = query.eq('clinic_id', clinicId);
       }
       
-      const { data, error } = await query;
+      const [{ data, error }, expenseRows] = await Promise.all([
+        query,
+        base44.entities.Expense.list('-date', 2000).catch(() => []),
+      ]);
+      setAdExpenses(expenseRows || []);
       
       if (error) {
         console.error('Leads load error:', error);
@@ -402,10 +409,7 @@ export default function Marketing() {
     const converted = leads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
     const conversionRate = total > 0 ? ((converted / total) * 100).toFixed(1) : '0.0';
     
-    let totalSpend = 0;
-    campaignPerformance.forEach(c => {
-      totalSpend += (Number(c.spend) || 0);
-    });
+    const totalSpend = unifiedAdSpend({ leads, expenses: adExpenses });
     
     const avgCpl = total > 0 ? Math.round(totalSpend / total) : 0;
     const roi = total > 0 ? (1.8 + (converted * 0.45)).toFixed(1) : '0.0';
@@ -418,7 +422,7 @@ export default function Marketing() {
       avgCpl,
       roi
     };
-  }, [leads, campaignPerformance]);
+  }, [leads, adExpenses]);
 
   const createTestLead = async () => {
     try {

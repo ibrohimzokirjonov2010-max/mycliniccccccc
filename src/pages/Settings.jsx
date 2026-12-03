@@ -69,24 +69,23 @@ export default function Settings() {
   const load = async () => {
     try {
       const clinicId = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || 'default_clinic';
-      
-      const currentClinic = await base44.clinic.getCurrentClinic();
-      setClinic(currentClinic);
-      
       const userId = authUser?.id || localStorage.getItem('user_id');
-      if (userId) {
-        const foundUser = await base44.auth.getUserById(userId);
-        if (foundUser) {
-          setCurrentUser(foundUser);
-          setMyProfileForm({
-            name: foundUser.name || foundUser.full_name || '',
-            phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
-            password: '',
-            confirmPassword: ''
-          });
-          setMySchedule(foundUser.workingHours || defaultSchedule);
-        }
-      } else {
+      const [currentClinic, foundUser, allUsers] = await Promise.all([
+        base44.clinic.getCurrentClinic(),
+        userId ? base44.auth.getUserById(userId).catch(() => null) : Promise.resolve(null),
+        isAdmin ? base44.auth.getUsers(clinicId).catch(() => []) : Promise.resolve([]),
+      ]);
+      setClinic(currentClinic);
+      if (foundUser) {
+        setCurrentUser(foundUser);
+        setMyProfileForm({
+          name: foundUser.name || foundUser.full_name || '',
+          phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
+          password: '',
+          confirmPassword: ''
+        });
+        setMySchedule(foundUser.workingHours || defaultSchedule);
+      } else if (!userId) {
         const userName = localStorage.getItem('user_name') || 'Admin';
         setCurrentUser({ 
           full_name: userName, 
@@ -94,12 +93,7 @@ export default function Settings() {
           role: isAdmin ? 'admin' : 'doctor'
         });
       }
-      
-      // Faqat admin barcha boshqa shifokorlar va xodimlarni yuklay oladi
-      if (isAdmin) {
-        const allUsers = await base44.auth.getUsers(clinicId);
-        setUsers(allUsers || []);
-      }
+      if (isAdmin) setUsers(allUsers || []);
     } catch (error) {
       console.error('Settings load error:', error);
     } finally {
@@ -379,6 +373,14 @@ export default function Settings() {
         </Button>
       </div>
 
+      {loading ? (
+        <div className="space-y-3" aria-busy="true">
+          <div className="h-28 rounded-2xl bg-slate-100 animate-pulse" />
+          <div className="h-12 rounded-xl bg-slate-100 animate-pulse" />
+          <div className="h-72 rounded-2xl bg-slate-100 animate-pulse" />
+        </div>
+      ) : (
+      <>
       <TariffCard />
 
       <Tabs defaultValue="profile" className="space-y-5">
@@ -1275,6 +1277,8 @@ export default function Settings() {
         </TabsContent>
 
       </Tabs>
+      </>
+      )}
 
     </div>
   );

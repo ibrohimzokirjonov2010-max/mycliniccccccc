@@ -13,6 +13,7 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';
 import { cn, formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
+import { sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { computePatientBalances, unionPayments, isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { Input } from '@/components/ui/input';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
@@ -160,8 +161,8 @@ export default function MobilePaymentsV2() {
     try {
       const today = tashkentToday();
       const allPays = isDoctor && user?.id
-        ? await base44.entities.Payment.filter({ doctor_id: user.id }, '-date', 500, 0).catch(() => [])
-        : await base44.entities.Payment.list('-date', 500, 0);
+        ? await base44.entities.Payment.filter({ doctor_id: user.id }, '-date', 2000, 0).catch(() => [])
+        : await base44.entities.Payment.list('-date', 2000, 0);
       const filteredStats = (allPays || []).filter(p => {
         if (isDoctor && user?.id && String(p.doctor_id) !== String(user.id)) return false;
         return true;
@@ -169,12 +170,8 @@ export default function MobilePaymentsV2() {
       const incomePays = filteredStats.filter(p => !p.type || p.type?.toLowerCase() === 'income');
 
       const totalRevenue = incomePays.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      const monthRevenue = incomePays
-        .filter(p => (p.date || '').slice(0, 7) === today.slice(0, 7))
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      const todayRevenue = incomePays
-        .filter(p => (p.date || '').slice(0, 10) === today)
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const monthRevenue = sumIncomeInMonth(incomePays, today.slice(0, 7));
+      const todayRevenue = sumIncomeOnDay(incomePays, today);
 
       setStats({ totalRevenue, monthRevenue, todayRevenue });
     } catch (err) {

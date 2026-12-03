@@ -3,6 +3,7 @@ import { CreditCard } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { FEATURE_LABELS, PLAN_FEATURES, resolveClinicPlan } from '@/lib/clinicPlan';
 import { displayMonthlyFee, isCustomMonthly } from '@/utils/superAdminBilling';
+import { subscriptionRemainingDays } from '@/lib/clinicFinance';
 
 function formatSoom(value) {
   const amount = Math.round(Number(value) || 0);
@@ -16,14 +17,6 @@ function formatExpiry(value) {
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
   return `${day}.${month}.${date.getFullYear()}`;
-}
-
-function daysLeft(value) {
-  if (!value) return null;
-  const end = new Date(value);
-  if (Number.isNaN(end.getTime())) return null;
-  end.setHours(23, 59, 59, 999);
-  return Math.ceil((end.getTime() - Date.now()) / 86400000);
 }
 
 export default function TariffCard() {
@@ -46,7 +39,7 @@ export default function TariffCard() {
   const custom = isCustomMonthly({ ...clinic, plan });
   const fee = custom ? Number(clinic.monthly_fee) : displayMonthlyFee({ ...clinic, plan });
   const planTitle = custom ? 'Maxsus' : (plan === 'basic' ? 'BASIC' : plan === 'premium' ? 'PREMIUM' : 'PRO');
-  const remaining = daysLeft(clinic.expires_at);
+  const remaining = subscriptionRemainingDays(clinic);
   const sections = (PLAN_FEATURES[plan] || []).map((key) => FEATURE_LABELS[key] || key);
 
   return (

@@ -28,6 +28,7 @@ import { QUERY_KEYS } from '@/lib/queryKeys';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
 import { PAGE_ACCESS, PAGE_KEY_BY_LABEL, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
+import { commissionShare, earnsCommission } from '@/lib/clinicFinance';
 import { formatClinicDateWithWeekday } from '@/lib/clinicTime';
 import { buildStaffDay, appointmentStatusText } from '@/lib/staffDay';
 import {
@@ -278,11 +279,13 @@ export default function Staff() {
 
     payments.forEach((p) => {
       if (!isIncomePayment(p)) return;
-      const row = bump(p);
+      const staff = matchStaff(p, users);
+      const row = staff ? byId.get(String(staff.id)) : null;
       if (!row) return;
       row.revenue += Number(p.amount) || 0;
       row.paymentCount = (row.paymentCount || 0) + 1;
       if (p.patient_id) row.patientIds.add(p.patient_id);
+      if (earnsCommission(staff)) row.shareValue = (row.shareValue || 0) + commissionShare(p, staff);
     });
 
     appointments.forEach((a) => {
@@ -306,7 +309,7 @@ export default function Staff() {
       row.todayAppts.sort((a, b) => (timeToMinutes(a.time) || 0) - (timeToMinutes(b.time) || 0));
       row.patients = row.patientIds.size;
       row.completion = row.appointments ? Math.round((row.completed / row.appointments) * 100) : 0;
-      row.share = Math.round(row.revenue * (row.commission / 100));
+      row.share = Math.round(row.shareValue || 0);
       row.avgCheck = row.paymentCount > 0 ? Math.round(row.revenue / row.paymentCount) : 0;
 
       const busy = row.todayAppts.some((a) => {

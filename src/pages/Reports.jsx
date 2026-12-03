@@ -4,7 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { dateKey, fmtMoney, isIncomePayment, matchStaff, roleLabel } from '@/utils/clinicMetrics';
+import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
+import { sumCommission } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 import ReportsDashboard from '@/pages/reports/ReportsDashboard';
 
@@ -136,11 +137,7 @@ export default function Reports() {
   const filteredExpenses = useMemo(() => expenses.filter(e => filterByPeriod(e.date)), [expenses, filterByPeriod]);
 
   // Shifokor ulushi (komissiya) — Xodimlar / Ish haqi bilan bir xil qoida
-  const commissionOf = useCallback((list) => list.filter(isIncomePayment).reduce((sum, p) => {
-    const staff = matchStaff(p, doctors);
-    const rate = Number(p.commission_rate) || Number(staff?.commission_rate ?? staff?.commission ?? 0) || 0;
-    return sum + (Number(p.amount) || 0) * (rate / 100);
-  }, 0), [doctors]);
+  const commissionOf = useCallback((list) => sumCommission(list, doctors), [doctors]);
 
   // Overall Financial Stats
   const stats = useMemo(() => {

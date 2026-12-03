@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
+import { isIncomePayment } from '@/utils/clinicMetrics';
+import { bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
 import { BackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
@@ -266,6 +267,7 @@ export default function Expenses() {
   const [expenses, setExpenses] = useState([]);
   const [payments, setPayments] = useState([]);
   const [staffUsers, setStaffUsers] = useState([]);
+  const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   
   // Filter states
@@ -292,14 +294,16 @@ export default function Expenses() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [exps, pays, users] = await Promise.all([
+      const [exps, pays, users, leadRows] = await Promise.all([
         base44.entities.Expense?.list('-date', 5000) || Promise.resolve([]),
         base44.entities.Payment.list('-date', 5000),
-        base44.entities.User.list('name', 200).catch(() => [])
+        base44.entities.User.list('name', 200).catch(() => []),
+        base44.entities.Lead.list('-created_date', 2000).catch(() => []),
       ]);
       setExpenses(exps);
       setPayments((pays || []).filter(isIncomePayment));
       setStaffUsers(users || []);
+      setLeads(leadRows || []);
     } catch (error) {
       console.error('Failed to load expenses:', error);
     } finally {
@@ -364,18 +368,16 @@ export default function Expenses() {
 
   // Calculate totals
   const totals = useMemo(() => {
-    // Shifokor ulushi (komissiya) ham xarajat hisoblanadi — Ish haqi sahifasi bilan bir xil
-    const salaryCommission = Math.round(monthlyIncome.reduce((sum, p) => {
-      const staff = matchStaff(p, staffUsers);
-      const rate = Number(p.commission_rate) || Number(staff?.commission_rate ?? staff?.commission ?? 0) || 0;
-      return sum + (Number(p.amount) || 0) * (rate / 100);
-    }, 0));
-    const totalExpense = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0) + salaryCommission;
+    // Shifokor ulushi — Xodimlar va Ish haqi bilan bitta hisob.
+    const salaryCommission = sumCommission(monthlyIncome, staffUsers);
+    const adSpend = unifiedAdSpend({ leads, expenses: monthlyExpenses });
+    const bookedAds = bookedAdSpend(monthlyExpenses);
+    const extraAd = Math.max(0, adSpend - bookedAds);
+    const totalExpense = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0) + salaryCommission + extraAd;
     const totalIncome = monthlyIncome.reduce((sum, p) => sum + (p.amount || 0), 0);
     const rawProfit = totalIncome - totalExpense;
     const profit = rawProfit === 0 ? 0 : rawProfit;
-    
-    // Category totals
+
     const byCategory = {};
     allResolvedCategories.forEach(cat => {
       byCategory[cat.value] = monthlyExpenses
@@ -383,9 +385,36 @@ export default function Expenses() {
         .reduce((sum, e) => sum + (e.amount || 0), 0);
     });
     byCategory.salary = (byCategory.salary || 0) + salaryCommission;
-    
-    return { totalExpense, totalIncome, profit, byCategory, salaryCommission };
-  }, [monthlyExpenses, monthlyIncome, allResolvedCategories, staffUsers]);
+    byCategory.marketing = Math.max(byCategory.marketing || 0, adSpend);
+
+    return { totalExpense, totalIncome, profit, byCategory, salaryCommission, extraAd, adSpend };
+  }, [monthlyExpenses, monthlyIncome, allResolvedCategories, staffUsers, leads]);
+
+  const ledgerRows = useMemo(() => {
+    const rows = [...sortedDisplayExpenses];
+    const monthLabel = selectedMonth && selectedMonth !== 'all' ? `${selectedMonth}-01` : '';
+    if (totals.salaryCommission > 0 && (selectedCategory === 'all' || selectedCategory === 'salary')) {
+      rows.unshift({
+        id: 'payroll-commission',
+        description: 'Shifokor ulushi (ish haqi)',
+        category: 'salary',
+        amount: totals.salaryCommission,
+        date: monthLabel,
+        synthetic: true,
+      });
+    }
+    if (totals.extraAd > 0 && (selectedCategory === 'all' || selectedCategory === 'marketing')) {
+      rows.unshift({
+        id: 'marketing-ad-spend',
+        description: 'Reklama (marketing)',
+        category: 'marketing',
+        amount: totals.extraAd,
+        date: monthLabel,
+        synthetic: true,
+      });
+    }
+    return rows;
+  }, [sortedDisplayExpenses, totals.salaryCommission, totals.extraAd, selectedCategory, selectedMonth]);
 
   // Table summary formula metrics
   const expenseSummary = useMemo(() => {
@@ -607,7 +636,7 @@ export default function Expenses() {
             <div className={`text-xl font-black font-mono tracking-tight mt-1 tabular-nums ${
               totals.profit >= 0 ? 'text-emerald-700' : 'text-rose-700'
             }`}>
-              {totals.profit < 0 ? '-' : totals.profit > 0 ? '+' : ''}{formatCurrency(Math.abs(totals.profit) || 0)}
+              {loading ? <span className="inline-block h-6 w-28 rounded bg-slate-200 animate-pulse" /> : <>{totals.profit < 0 ? '-' : totals.profit > 0 ? '+' : ''}{formatCurrency(Math.abs(totals.profit) || 0)}</>}
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
               {t('expenses.totalIncome')} − {t('expenses.totalExpense')}
@@ -632,7 +661,7 @@ export default function Expenses() {
               {t('expenses.totalIncome') || "Umumiy Daromad"}
             </span>
             <div className="text-xl font-black font-mono tracking-tight text-emerald-600 mt-1 tabular-nums">
-              {formatCurrency(totals.totalIncome)}
+              {loading ? <span className="inline-block h-6 w-28 rounded bg-slate-200 animate-pulse" /> : formatCurrency(totals.totalIncome)}
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
               {t('payments.income') || "Klinika kirimlari"}
@@ -655,7 +684,7 @@ export default function Expenses() {
               {t('expenses.totalExpense') || "Umumiy Xarajat"}
             </span>
             <div className="text-xl font-black font-mono tracking-tight text-rose-600 mt-1 tabular-nums">
-              -{formatCurrency(totals.totalExpense)}
+              {loading ? <span className="inline-block h-6 w-28 rounded bg-slate-200 animate-pulse" /> : <>-{formatCurrency(totals.totalExpense)}</>}
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
               {monthlyExpenses.length} ta xarajat ro'yxati
@@ -793,7 +822,7 @@ export default function Expenses() {
                     <p className={`text-[12px] font-black font-mono tracking-tight tabular-nums ${
                       hasExpense ? 'text-current' : 'text-slate-400 font-semibold'
                     }`}>
-                      {hasExpense ? formatCurrency(amount).replace(" so'm", "") : '0'}
+                      {loading ? <span className="inline-block h-3.5 w-12 rounded bg-slate-200 animate-pulse" /> : hasExpense ? formatCurrency(amount).replace(" so'm", "") : '0'}
                     </p>
                     {!hasExpense && (
                       <span className="text-[8px] font-bold uppercase text-slate-400 bg-slate-200/60 px-1 py-0.5 rounded group-hover:bg-slate-200">
@@ -990,8 +1019,16 @@ export default function Expenses() {
 
             {/* ─── Excel Table Body ────────────────── */}
             <tbody className="divide-y divide-slate-200/70 text-xs">
-              {sortedDisplayExpenses.length > 0 ? (
-                sortedDisplayExpenses.map((e, idx) => {
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="py-16 px-4">
+                    <div className="space-y-2">
+                      {[0, 1, 2, 3].map((row) => <div key={row} className="h-10 rounded-lg bg-slate-100 animate-pulse" />)}
+                    </div>
+                  </td>
+                </tr>
+              ) : ledgerRows.length > 0 ? (
+                ledgerRows.map((e, idx) => {
                   const category = allResolvedCategories.find(c => c.value === e.category);
                   const displayCategory = category?.label || e.custom_category || e.category || 'Xarajat';
                   const IconComponent = category?.icon || Tag;
@@ -1003,7 +1040,7 @@ export default function Expenses() {
                       className={`group hover:bg-[#1499AD]/10 hover:shadow-xs transition-colors cursor-pointer ${
                         idx % 2 === 1 ? 'bg-slate-50/30' : 'bg-white'
                       }`}
-                      onClick={() => openEdit(e)}
+                      onClick={() => { if (!e.synthetic) openEdit(e); }}
                     >
                       {/* № Cell */}
                       <td className={`text-center font-mono font-bold text-slate-400 border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-2 px-2' : 'py-3 px-2.5'}`}>
@@ -1067,20 +1104,20 @@ export default function Expenses() {
                       {/* Actions Cell */}
                       <td className={`text-center whitespace-nowrap ${isCompact ? 'py-1 px-1.5' : 'py-2 px-2'}`}>
                         <div className="flex items-center justify-center gap-1" onClick={(ev) => ev.stopPropagation()}>
-                          <button 
+                          {!e.synthetic && <button 
                             onClick={() => openEdit(e)}
                             className="p-1 rounded-lg text-slate-400 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all"
                             title="Xarajatni tahrirlash"
                           >
                             <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button 
+                          </button>}
+                          {!e.synthetic && <button 
                             onClick={() => handleDelete(e.id)}
                             className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
                             title="Xarajatni o'chirish"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </button>}
                         </div>
                       </td>
 

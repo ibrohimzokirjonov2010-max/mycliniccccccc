@@ -109,5 +109,16 @@ export function computePatientBalances(payments, treatmentPlans = []) {
     };
   }
 
+  // A treatment plan with no payment rows is still money owed. The loop above
+  // only visits patients who already have a payment, so those plans were dropped.
+  for (const [patientId, planTotal] of Object.entries(plansByPatient)) {
+    if (totals[patientId]) continue;
+    totals[patientId] = {
+      currentDebt: Math.max(0, planTotal),
+      totalPaid: 0,
+      totalDiscount: 0,
+    };
+  }
+
   return { balances, totals };
 }

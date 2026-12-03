@@ -93,8 +93,9 @@ export function formatClinicDateWithWeekday(value, lang = 'uz') {
   return `${p.day}.${p.month}.${p.year}, ${weekdayName(value, lang)}`;
 }
 
-export function tashkentToday() {
-  const p = partsOf(new Date());
+export function tashkentToday(now = new Date()) {
+  const clock = now instanceof Date ? now : new Date(now);
+  const p = partsOf(Number.isNaN(clock.getTime()) ? new Date() : clock);
   return `${p.year}-${p.month}-${p.day}`;
 }
 

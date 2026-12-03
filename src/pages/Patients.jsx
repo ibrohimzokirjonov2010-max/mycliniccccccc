@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
+import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
 
 // Clean single-line phone number formatter (e.g. +998 90 123 45 67)
 const formatPhoneSingleLine = (phone) => {
@@ -141,63 +142,36 @@ export default function Patients() {
     staleTime: 30000,
   });
 
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['patients-stats', isDoctor, user?.id],
     enabled: !!user,
     queryFn: async () => {
       try {
+        const [allPatsRaw, appts, plans, pays] = await Promise.all([
+          base44.entities.Patient.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
+          base44.entities.Appointment.list('-date', 1000).catch(() => []),
+          base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
+          base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT).catch(() => []),
+        ]);
+        let allPats = allPatsRaw || [];
         if (isDoctor && user?.id) {
-          const allPats = await base44.entities.Patient.list('-created_date', 500).catch(() => []);
-          const docPats = (allPats || []).filter(p =>
+          allPats = allPats.filter(p =>
             String(p.main_treatment_provider) === String(user.id) ||
             String(p.main_treatment_provider) === String(user.name) ||
             String(p.created_by_id) === String(user.id)
           );
-
-          const [appts, plans] = await Promise.all([
-            base44.entities.Appointment.list('-date', 1000).catch(() => []),
-            base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []),
-          ]);
-          const visitIndex = buildVisitIndex(appts, plans);
-          const newCount = docPats.filter((p) => isNewPatient(p, visitIndex)).length;
-
-          const activeCount = docPats.filter(isActiveTreatmentPatient).length;
-
-          const debtorCount = docPats.filter(p => (Number(p.total_debt) || 0) > 0).length;
-          const totalDebt = docPats.reduce((sum, p) => sum + (Number(p.total_debt) || 0), 0);
-          const totalPaid = docPats.reduce((sum, p) => sum + (Number(p.total_paid) || 0), 0);
-
-          return {
-            total: docPats.length,
-            new: newCount,
-            active: activeCount,
-            debtors: debtorCount,
-            debt: totalDebt,
-            paid: totalPaid
-          };
         }
-
-        const [allPatsRaw, appts, plans] = await Promise.all([
-          base44.entities.Patient.list('-created_date', 500).catch(() => []),
-          base44.entities.Appointment.list('-date', 1000).catch(() => []),
-          base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []),
-        ]);
-        const allPats = allPatsRaw || [];
-        const total = allPats.length || (await base44.entities.Patient.count().catch(() => 0));
         const visitIndex = buildVisitIndex(appts, plans);
-        const newCount = allPats.filter((p) => isNewPatient(p, visitIndex)).length;
-        const activeCount = allPats.filter(isActiveTreatmentPatient).length;
-        const debtorCount = allPats.filter(p => (Number(p.total_debt) || 0) > 0).length;
-        const totalDebt = allPats.reduce((sum, p) => sum + (Number(p.total_debt) || 0), 0);
-        const totalPaid = allPats.reduce((sum, p) => sum + (Number(p.total_paid) || 0), 0);
-
+        const debt = summarizeClinicDebt(allPats, pays, plans);
+        const totalPaid = allPats.reduce((sum, p) => sum + Math.max(0, Number(p.total_paid) || 0), 0);
+        const total = allPats.length || (isDoctor ? 0 : await base44.entities.Patient.count().catch(() => 0));
         return {
           total: total || 0,
-          new: newCount,
-          active: activeCount,
-          debtors: debtorCount,
-          debt: totalDebt,
-          paid: totalPaid
+          new: allPats.filter((p) => isNewPatient(p, visitIndex)).length,
+          active: allPats.filter(isActiveTreatmentPatient).length,
+          debtors: debt.debtorCount,
+          debt: debt.totalDebt,
+          paid: totalPaid,
         };
       } catch (err) {
         console.error('Failed to fetch patient stats:', err);
@@ -554,7 +528,7 @@ export default function Patients() {
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">{stat.label}</p>
               <div className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
-                {stat.value}
+                {statsLoading && !stats ? <span className="inline-block h-5 w-16 rounded bg-slate-200 animate-pulse" /> : stat.value}
               </div>
             </div>
           </motion.div>
