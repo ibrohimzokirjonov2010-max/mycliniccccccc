@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo, s
 import uz from './translations/uz.json';
 import ru from './translations/ru.json';
 import en from './translations/en.json';
+import { lookupTranslation } from './lookup';
 
 const translations = { uz, ru, en };
 
@@ -14,28 +15,8 @@ export const LanguageProvider = ({ children }) => {
 
   // t() function depends on language so components always get correct translations
   const t = useCallback((key, params, fallback) => {
-    const dict = translations[language] || translations['uz'];
-    const keys = key.split('.');
-    let value = dict;
-    for (const k of keys) {
-      value = value?.[k];
-      if (value === undefined) break;
-    }
-    const defaultVal = typeof params === 'string' ? params : fallback;
-    let result = value !== undefined ? value : (defaultVal !== undefined ? defaultVal : key);
-    // SAFETY GUARD: if result is an object (not a primitive), return the key string
-    // This prevents "Objects are not valid as React child" crashes when a translation
-    // key points to a nested object instead of a leaf string.
-    if (result !== null && typeof result === 'object' && !Array.isArray(result)) {
-      return defaultVal || key;
-    }
-    // String interpolation: t('key', { name: 'Ali' }) → "Salom {{name}}" → "Salom Ali"
-    if (params && typeof params === 'object' && typeof result === 'string') {
-      Object.entries(params).forEach(([k, v]) => {
-        result = result.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
-      });
-    }
-    return result;
+    const dict = translations[language] || translations.uz;
+    return lookupTranslation(dict, key, params, fallback);
   }, [language]);
 
   // startTransition = til o'zgarishi LOW-PRIORITY deb belgilanadi

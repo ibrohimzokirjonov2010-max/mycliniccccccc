@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Drawn signature. Reports a PNG data URL. Does not persist by itself.
  */
-export default function SignaturePad({ label, value = '', onChange, hint = 'Shu yerga imzo chizing' }) {
+export default function SignaturePad({ label, value = '', onChange, hint }) {
+  const { t } = useTranslation();
+  const hintText = hint || t('consent.hint', 'Shu yerga imzo chizing');
   const canvasRef = useRef(null);
   const drawing = useRef(false);
 
@@ -75,7 +78,7 @@ export default function SignaturePad({ label, value = '', onChange, hint = 'Shu 
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{label}</span>
         <button type="button" onClick={clear} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">
-          Tozalash
+          {t('consent.clear', 'Tozalash')}
         </button>
       </div>
       <canvas
@@ -89,7 +92,7 @@ export default function SignaturePad({ label, value = '', onChange, hint = 'Shu 
         onPointerUp={end}
         onPointerLeave={end}
       />
-      <p className="text-[10px] text-slate-400">{hint}</p>
+        <p className="text-[10px] text-slate-400">{hintText}</p>
     </div>
   );
 }

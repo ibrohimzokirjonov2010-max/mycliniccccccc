@@ -136,7 +136,7 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
 
 export default function PublicPageSettings() {
   const { t } = useTranslation();
-  const { refresh: refreshClinic } = useClinic?.() || {};
+  const { refresh: refreshClinic } = useClinic();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [clinic, setClinic] = useState(null);
@@ -345,14 +345,6 @@ export default function PublicPageSettings() {
     () => `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(`https://shifocrm.uz/p/${slug}`)}`,
     [slug]
   );
-
-  if (loading) {
-    return (
-      <div className="h-64 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-[#1499AD] rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -658,7 +650,7 @@ export default function PublicPageSettings() {
             <div className="flex items-center gap-2">
               <Button 
                 onClick={handleSave}
-                disabled={saving}
+                disabled={saving || loading}
                 className="h-9 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs px-5 shadow-sm flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />

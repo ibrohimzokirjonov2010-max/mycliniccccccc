@@ -13,6 +13,40 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Kelmaganlar — `so'muzs` va tarjima kaliti
+- **Sana:** 2026-12-03
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/NoShow.jsx`](src/pages/NoShow.jsx)
+  - [`src/lib/currencyLabel.js`](src/lib/currencyLabel.js)
+  - [`src/lib/utils.js`](src/lib/utils.js)
+- **Muammo Tavsifi:** `/no-show` da `recall.makeCall` va `recall.sendSms` kalitlari chiqardi. Summa `so'm` dan keyin yana `uzs` qo'shilib `so'muzs` bo'lib ko'rindi.
+- **Sababi:** Kalit lug'atda yo'q edi, `t()` esa kalit matnini qaytargani uchun `||` zaxirasi ishlamadi. Jadval katagida `formatCurrency` allaqachon `so'm` yozardi va yonida alohida `uzs` turardi.
+- **Qanday tuzatildi:** Kalitlar qo'shildi va zaxira ikkinchi argumentga o'tkazildi. Valyuta yordamchisi takroriy qo'shimchani yig'adi. `uzs` yorlig'i olib tashlandi.
+- **Qaytalamaslik choralari:** `formatCurrency` natijasiga `uzs` yoki `so'm` ni yana yopishtirmang. `t('kalit') || matn` o'rniga `t('kalit', matn)` yozing. `node --test src/lib/currencyLabel.test.js` o'tsin.
+
+### Sozlamalar — bo'sh tab va til ro'yxati
+- **Sana:** 2026-12-03
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/components/settings/PublicPageSettings.jsx`](src/components/settings/PublicPageSettings.jsx)
+  - [`src/components/settings/WebsiteIntegrationSettings.jsx`](src/components/settings/WebsiteIntegrationSettings.jsx)
+- **Muammo Tavsifi:** `Klinika sahifasi` va `Sayt bilan bog'lash` tablari bo'sh ko'rindi. Til sozlamasi faqat joriy o'zbekcha nomini ko'rsatardi.
+- **Sababi:** Radix `TabsContent` bolalarni faqat Presence `present` bo'lganda chizadi va bu ikki panel butun tanasini yuklash aylanasiga almashtirardi. Til tanlovi yopiq menyuda edi.
+- **Qanday tuzatildi:** Faol panel oddiy shart bilan chiziladi. Forma ma'lumot kelishini kutmasdan ochiladi. Til kartalari o'zbek, rus va ingliz tillarini ochiq ro'yxatda ko'rsatadi.
+- **Qaytalamaslik choralari:** Bu ikki panelni yana `TabsContent` ichiga qaytarmang va butun panelni spinner bilan almashtirmang.
+
+### Premium filial va bemor roziligi
+- **Sana:** 2026-12-03
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/clinicPlan.js`](src/lib/clinicPlan.js)
+  - [`src/components/patients/PatientConsentPanel.jsx`](src/components/patients/PatientConsentPanel.jsx)
+  - [`supabase/migrations/20261203190000_patient_consents_and_branches.sql`](supabase/migrations/20261203190000_patient_consents_and_branches.sql)
+- **Muammo Tavsifi:** Bemor kartasida elektron rozilik tabi yo'q edi. Premium PRO bilan bir xil ko'rinardi, filial boshqaruvi yo'q edi.
+- **Sababi:** Rozilik faqat chairside asbobida, bitta yozuv sifatida, notes ichida edi. `PLAN_FEATURES.premium` `PRO_FEATURES` ning o'zi edi.
+- **Qanday tuzatildi:** Bemor kartasiga rozilik tabi, imzo maydoni va tarix qo'shildi. Premiumga `branches` qo'shildi. Jadval yo'q bo'lsa notes yoki shu qurilma saqlaydi.
+- **Qaytalamaslik choralari:** `branches` ni PRO yoki BASIC ro'yxatiga qo'shmang. Rozilikni tish kartasidagi tezkor tugma orqali qarzga aylantirmang. Production bazasiga shu migratsiyani qo'lda yozmang. `patient-y2ii8ynf2` ga yozmang.
+
+
 ### 🔐 Phase 1 — parol va demo ma'lumot serverda
 - **Sana:** 2026-11-18
 - **Tuzatilgan Fayllar:**

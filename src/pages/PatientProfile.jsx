@@ -49,6 +49,7 @@ import ExcelPaymentsView from '../components/patients/ExcelPaymentsView';
 import ExcelNotesView from '../components/patients/ExcelNotesView';
 import ExcelImplantsView from '../components/patients/ExcelImplantsView';
 import ExcelPhotosView from '../components/patients/ExcelPhotosView';
+import PatientConsentPanel from '../components/patients/PatientConsentPanel';
 import { exportPatientToExcel } from '@/lib/patientExcelExport';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
@@ -3150,6 +3151,7 @@ export default function PatientProfile() {
               { id: 'appointments', label: "Uchrashuvlar",       icon: Calendar,        iconColor: "text-blue-600", count: (appointments || []).length },
               { id: 'payments',     label: "To'lovlar",          icon: CreditCard,      iconColor: "text-emerald-600", count: (payments || []).filter(p => { const t = (p.type || 'Income').toLowerCase(); return t !== 'debt' && t !== 'discount' && !(p.notes || '').toLowerCase().includes('linked to plan'); }).length },
               { id: 'notes',        label: "Izohlar",         icon: FileText,        iconColor: "text-amber-600" },
+              { id: 'consent',      label: t('consent.tab', 'Rozilik'), icon: FileText, iconColor: "text-teal-600" },
               ...(canImplants ? [{ id: 'implants', label: "Implantlar", icon: ImplantIcon, iconColor: "text-purple-600", count: countImplantTeeth(implants) }] : []),
               { id: 'photos',       label: "Rentgen va rasmlar",  icon: XrayIcon,        iconColor: "text-cyan-600", count: (xrays || []).length },
             ].map(tabItem => {
@@ -3262,6 +3264,12 @@ export default function PatientProfile() {
               patient={patient}
               patientId={id}
             />
+          )}
+        </TabsContent>
+
+        <TabsContent value="consent" className="outline-none space-y-4">
+          {activeTab === 'consent' && patient && (
+            <PatientConsentPanel patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
           )}
         </TabsContent>
 

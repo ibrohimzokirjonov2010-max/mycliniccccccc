@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { formatClinicMoney, formatMoneyDigits } from './currencyLabel';
 import {
   formatClinicDate,
   formatClinicDateTime,
@@ -41,21 +42,17 @@ export const isIframe = typeof window !== 'undefined' && window.self !== window.
  */
 /** Digits grouped with a regular space: 5000000 → "5 000 000". */
 export function formatMoneyAmount(amount) {
-  if (amount === null || amount === undefined || amount === '' || Number.isNaN(Number(amount))) return '—';
-  const n = Math.round(Number(amount));
-  const sign = n < 0 ? '-' : '';
-  const grouped = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${sign}${grouped}`;
+  const grouped = formatMoneyDigits(amount);
+  return grouped == null ? '—' : grouped;
 }
 
 /**
  * One clinic money format, on every screen: "5 000 000 so'm".
  * The separator is a normal space, and there is a space before so'm.
+ * A duplicated suffix such as "so'muzs" is collapsed to a single "so'm".
  */
 export function formatCurrency(amount, currency = "so'm") {
-  const grouped = formatMoneyAmount(amount);
-  if (grouped === '—') return grouped;
-  return currency ? `${grouped} ${currency}` : grouped;
+  return formatClinicMoney(amount, currency);
 }
 
 /**

@@ -7,15 +7,16 @@ import { Label } from '@/components/ui/label';
 import { 
   Settings as SettingsIcon, User, Plus, Trash2, 
   Globe, ImagePlus, Layout as LayoutIcon, ShieldCheck,
-  Users, Languages, Clock, KeyRound, Phone, CheckCircle2,
-  Camera, Table, Lock, Check, Sparkles, LogOut, Armchair
+  Users, Languages, Clock, KeyRound, Phone,   CheckCircle2,
+  Camera, Table, Lock, Check, Sparkles, LogOut, Armchair, Building2
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PublicPageSettings from '@/components/settings/PublicPageSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
+import BranchSettings from '@/components/settings/BranchSettings';
+import SettingsPanelBoundary from '@/components/settings/SettingsPanelBoundary';
 import { useAuth } from '@/lib/AuthContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
@@ -40,7 +41,8 @@ const hourOptions = [
 ];
 
 export default function Settings() {
-  const { t } = useTranslation();
+  const { t, language, changeLanguage, availableLanguages } = useTranslation();
+  const [settingsTab, setSettingsTab] = useState('profile');
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
   const { refresh: refreshClinic } = useClinic();
   
@@ -381,7 +383,7 @@ export default function Settings() {
 
       <TariffCard />
 
-      <Tabs defaultValue="profile" className="space-y-5">
+      <Tabs value={settingsTab} onValueChange={setSettingsTab} className="space-y-5">
         
         {/* Sheet Tabs Bar */}
         <TabsList className="bg-slate-200/80 p-1 rounded-xl border border-slate-300 inline-flex flex-wrap h-auto gap-1 w-full justify-start">
@@ -400,7 +402,15 @@ export default function Settings() {
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
               >
                 <LayoutIcon className="w-3.5 h-3.5 text-emerald-600" /> 
-                {t('settings.tabs.publicPage') || "Klinika sahifasi"}
+                {t('settings.tabs.publicPage', 'Klinika sahifasi')}
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="branches"
+                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+              >
+                <Building2 className="w-3.5 h-3.5 text-teal-700" />
+                {t('settings.tabs.branches', 'Filiallar')}
               </TabsTrigger>
 
               <TabsTrigger 
@@ -441,14 +451,29 @@ export default function Settings() {
         {isAdmin && (
           <>
             {/* TAB 1: WEBSITE INTEGRATION */}
-            <TabsContent value="website-integration">
-               <WebsiteIntegrationSettings />
-            </TabsContent>
+            {settingsTab === 'website-integration' && (
+              <div className="mt-2 outline-none" data-testid="settings-panel-website">
+                <SettingsPanelBoundary title={t('settings.tabs.websiteIntegration', "Sayt bilan bog'lash")}>
+                  <WebsiteIntegrationSettings />
+                </SettingsPanelBoundary>
+              </div>
+            )}
 
-            {/* TAB 2: PUBLIC PAGE SETTINGS */}
-            <TabsContent value="public-page">
-               <PublicPageSettings />
-            </TabsContent>
+            {settingsTab === 'public-page' && (
+              <div className="mt-2 outline-none" data-testid="settings-panel-public">
+                <SettingsPanelBoundary title={t('settings.tabs.publicPage', 'Klinika sahifasi')}>
+                  <PublicPageSettings />
+                </SettingsPanelBoundary>
+              </div>
+            )}
+
+            {settingsTab === 'branches' && (
+              <div className="mt-2 outline-none" data-testid="settings-panel-branches">
+                <SettingsPanelBoundary title={t('settings.tabs.branches', 'Filiallar')}>
+                  <BranchSettings />
+                </SettingsPanelBoundary>
+              </div>
+            )}
 
             {/* TAB 3: CLINIC SETTINGS (GENERAL) */}
             <TabsContent value="general" className="max-w-3xl space-y-6">
@@ -1267,8 +1292,29 @@ export default function Settings() {
               <label className="text-[10px] uppercase font-black text-slate-500 tracking-wider block font-mono">
                 {t('settings.selectLanguage') || "Tizim tilini tanlang"}
               </label>
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <LanguageSwitcher />
+              <p className="text-xs font-medium text-slate-500">{t('settings.languageHint', 'Tanlov saqlanadi va butun CRM shu tilda ochiladi.')}</p>
+              <div className="grid gap-2" data-testid="settings-language-list">
+                {availableLanguages.map((lang) => {
+                  const selected = language === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => changeLanguage(lang.code)}
+                      aria-pressed={selected}
+                      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition ${selected ? 'border-sky-500 bg-sky-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="text-xl" aria-hidden>{lang.flag}</span>
+                        <span>
+                          <span className="block text-sm font-black text-slate-900">{lang.nativeName}</span>
+                          <span className="block text-[11px] font-medium text-slate-500">{lang.name}</span>
+                        </span>
+                      </span>
+                      {selected && <Check className="h-4 w-4 text-sky-700" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -26,6 +26,7 @@ import ErrorBoundary from './ErrorBoundary';
 import { Suspense, memo } from 'react';
 import { ImplantIcon } from '@/components/ui/Icons';
 import BackButton from '@/components/ui/BackButton';
+import BranchSwitcher from '@/components/layout/BranchSwitcher';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { displayUserName } from '@/lib/utils';
 
@@ -274,7 +275,7 @@ export default function NativeMobileLayout({ children }) {
             )}
             <div className={showBack ? 'hidden' : 'flex flex-col min-w-0'}>
               <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-[1.15] truncate">{currentClinic?.name || 'Klinika'}</span>
-              <span className="text-[8px] font-black text-[#1499AD] uppercase tracking-widest opacity-60 leading-tight truncate">{t('navigation.systemName')}</span>
+              <BranchSwitcher compact />
             </div>
           </div>
           
