@@ -23,6 +23,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
+import { commissionRateOf, earnsCommission, paymentMonthKey } from '@/lib/clinicFinance';
 
 // Standard Uzbek Months
 const UZ_MONTHS = [
@@ -165,7 +166,7 @@ export default function Payroll() {
   const [loading, setLoading] = useState(true);
   
   // Filter states
-  const [selectedMonth, setSelectedMonth] = useRestorableState('selectedMonth', `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`);
+  const [selectedMonth, setSelectedMonth] = useRestorableState('selectedMonth', 'all');
   const [selectedDoctor, setSelectedDoctor] = useRestorableState('selectedDoctor', 'all');
   const [activeTypeFilter, setActiveTypeFilter] = useRestorableState('activeTypeFilter', 'all'); // 'all' | 'percentage' | 'fixed'
   const [searchQuery, setSearchQuery] = useRestorableState('searchQuery', '');
@@ -280,11 +281,8 @@ export default function Payroll() {
 
       const currentClinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
       const doctorUsers = (users || []).filter(u => {
-        const role = String(u.role || '').toLowerCase();
-        const name = String(u.name || u.full_name || '').trim().toLowerCase();
-        if (role === 'admin' || role === 'receptionist' || name === 'demo admin' || name === 'administrator') return false;
-        const isDoctor = role === 'doctor' || (u.specialty && String(u.specialty).toLowerCase() !== 'receptionist');
-        return isDoctor && (u.clinic_id === currentClinicId || !u.clinic_id);
+        if (!earnsCommission(u)) return false;
+        return !u.clinic_id || u.clinic_id === currentClinicId;
       });
 
       const mergedDoctors = [...doctorUsers];
@@ -427,6 +425,9 @@ export default function Payroll() {
    * Get month range for filtering
    */
   const getMonthRange = useCallback((monthStr) => {
+    if (!monthStr || monthStr === 'all') {
+      return { startDate: new Date(2000, 0, 1, 0, 0, 0, 0), endDate: new Date(2099, 11, 31, 23, 59, 59, 999) };
+    }
     const [year, month] = monthStr.split('-').map(Number);
     const startDate = new Date(year, month - 1, 1, 0, 0, 0, 0);
     const endDate = new Date(year, month, 0, 23, 59, 59, 999);
@@ -477,13 +478,11 @@ export default function Payroll() {
 
     const baseSalary = Number(doctorObj?.base_salary || 0);
     const isFixed = doctorObj?.salary_type === 'fixed' || (baseSalary > 0 && !doctorObj?.commission_rate);
-    const doctorDefaultCommissionRate = Number(doctorObj?.commission_rate || doctorObj?.commission || 30);
-
     // Helper to calculate total for any payments subset
     const computeSubset = (list, mode) => {
       const rev = list.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
       const comm = list.reduce((sum, p) => {
-        const rate = p.commission_rate || doctorDefaultCommissionRate;
+        const rate = commissionRateOf(p, doctorObj);
         return sum + ((Number(p.amount) || 0) * (rate / 100));
       }, 0);
       let sal = comm;
@@ -507,10 +506,9 @@ export default function Payroll() {
       return time >= startOfWeek.getTime() && time <= endOfWeek.getTime();
     });
 
-    const monthlyPayments = allDoctorIncomePayments.filter(p => {
-      const time = parsePaymentDate(p).getTime();
-      return time >= startOfMonth.getTime() && time <= endOfMonth.getTime();
-    });
+    const monthlyPayments = selectedMonth === 'all'
+      ? allDoctorIncomePayments
+      : allDoctorIncomePayments.filter((p) => paymentMonthKey(p) === selectedMonth);
 
     const yearlyPayments = allDoctorIncomePayments.filter(p => {
       const time = parsePaymentDate(p).getTime();
@@ -568,7 +566,7 @@ export default function Payroll() {
 
     // Service Breakdown in active period
     const earnings = sortedActivePayments.reduce((acc, pay) => {
-      const commissionRate = pay.commission_rate || doctorDefaultCommissionRate;
+      const commissionRate = commissionRateOf(pay, doctorObj);
       const commission = (Number(pay.amount) || 0) * (commissionRate / 100);
       const category = pay.service_name || pay.category || 'Davolash';
       
@@ -707,7 +705,7 @@ export default function Payroll() {
    * Month options generator with explicit localized month names and numerical code
    */
   const monthOptions = useMemo(() => {
-    const options = [];
+    const options = [{ value: 'all', label: language === 'ru' ? 'Все' : language === 'en' ? 'All' : 'Barchasi' }];
     const today = new Date();
     const RU_MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
     const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -924,7 +922,7 @@ export default function Payroll() {
                 {s.label}
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-                {s.isNumber ? (
+                {loading ? <span className="inline-block h-6 w-24 rounded bg-slate-200 animate-pulse" /> : s.isNumber ? (
                   <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span></span>
                 ) : (
                   <span>{Number(s.value).toLocaleString('ru-RU')} <span className="text-[10px] font-bold text-slate-400">so'm</span></span>

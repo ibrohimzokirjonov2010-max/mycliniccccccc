@@ -13,6 +13,27 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📊 P1 — sahifalar orasidagi raqamlar va yuklanish
+- **Sana:** 2026-12-03
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/clinicFinance.js`](src/lib/clinicFinance.js)
+  - [`src/lib/clinicFinance.test.js`](src/lib/clinicFinance.test.js)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/pages/Patients.jsx`](src/pages/Patients.jsx)
+  - [`src/pages/Debts.jsx`](src/pages/Debts.jsx)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/pages/Expenses.jsx`](src/pages/Expenses.jsx)
+  - [`src/pages/Dashboard.jsx`](src/pages/Dashboard.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/Marketing.jsx`](src/pages/Marketing.jsx)
+  - [`src/pages/Services.jsx`](src/pages/Services.jsx)
+  - [`src/components/settings/TariffCard.jsx`](src/components/settings/TariffCard.jsx)
+- **Muammo Tavsifi:** Bir xil klinika raqami turli sahifalarda turlicha chiqardi (qarz, ish haqi, qabullar, joriy oy, reklama, bo'limlar, obuna kunlari). Ma'lumot kelguncha KPI `0` yoki bo'sh holat ko'rsatardi.
+- **Sababi:** Har sahifa o'z limitida, o'z sana maydonida va o'z status filtrida yig'ardi. Manfiy `total_debt`, admin komissiyasini tashlab yuborish, `p.date` ni `YYYY-MM` deb kesish, va `monotone` grafik shu nomuvofiqlikni berardi.
+- **Qanday tuzatildi:** `clinicFinance.js` bitta hisob. Sahifalar shu funksiyani chaqiradi. Yuklanishda skeleton, nol tushum tekis chiziq, o'q `mln`.
+- **Qaytalamaslik choralari:** Qarz, komissiya, oy kesimi, reklama va obuna kunini sahifa ichida qayta yig'mang. `node --test src/lib/clinicFinance.test.js` o'tsin. `patient-y2ii8ynf2` ga yozmang.
+
 ### 🔐 P0 — xodim paroli, webhook, appointments 401, login sessiyasi
 - **Sana:** 2026-12-03
 - **Tuzatilgan Fayllar:**

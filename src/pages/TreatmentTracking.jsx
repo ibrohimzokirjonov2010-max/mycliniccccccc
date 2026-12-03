@@ -472,7 +472,7 @@ export default function TreatmentTracking() {
                 {s.label}
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-                {s.isPercent ? (
+                {loading ? <span className="inline-block h-6 w-16 rounded bg-slate-200 animate-pulse" /> : s.isPercent ? (
                   <span>{s.value}%</span>
                 ) : (
                   <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span></span>
@@ -772,7 +772,9 @@ export default function TreatmentTracking() {
 
             {/* ─── Excel Table Body ────────────────── */}
             <tbody className="divide-y divide-slate-200/70 text-xs">
-              {sortedPlans.length > 0 ? (
+              {loading ? (
+                <tr><td colSpan={8} className="py-16 px-4"><div className="space-y-2">{[0, 1, 2, 3].map((row) => <div key={row} className="h-10 rounded-lg bg-slate-100 animate-pulse" />)}</div></td></tr>
+              ) : sortedPlans.length > 0 ? (
                 sortedPlans.map((p, idx) => {
                   const isCompact = density === 'compact';
                   const st = normalizeStatus(p.status);

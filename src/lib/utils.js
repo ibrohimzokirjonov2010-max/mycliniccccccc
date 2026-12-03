@@ -5,7 +5,7 @@ import {
   formatClinicDateTime,
   formatClinicDateWithWeekday,
   displayDoctorName,
-} from '@/lib/clinicTime';
+} from './clinicTime.js';
 
 export { displayDoctorName };
 
