@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { passwordError } from '../src/lib/passwordPolicy.js';
+import { sanitizeUser as toPublicUser, scrubTechNotes } from '../src/utils/password.js';
 import { decodeExt, encodeExt } from './_lib/clinicExt.js';
 import { accessPlan, normalizePlan, planAllows, planPrice } from './_lib/plans.js';
 import { botToken } from './_lib/telegram.js';
@@ -48,9 +49,7 @@ async function checkPassword(plain, stored) {
 }
 
 function sanitizeUser(u) {
-  if (!u) return u;
-  const { password, ...rest } = u;
-  return rest;
+  return toPublicUser(u);
 }
 
 function safeClinic(row, { full = false } = {}) {
@@ -424,7 +423,7 @@ async function saveStaff(sb, req, body) {
     specialty: str(input.specialty, 80) || null,
     commission_rate: Math.min(100, Math.max(0, Number(input.commission_rate) || 0)),
   };
-  if (typeof input.notes === 'string') record.notes = input.notes;
+  if (typeof input.notes === 'string') record.notes = scrubTechNotes(input.notes);
   if (input.base_salary != null && input.base_salary !== '') record.base_salary = Number(input.base_salary) || 0;
   if (password) record.password = await bcrypt.hash(password, 10);
 

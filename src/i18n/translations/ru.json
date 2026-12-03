@@ -253,7 +253,7 @@
     "audienceByAge": "Аудитория по возрасту",
     "leadsBadge": "Лиды: {count} заявок",
     "webhookUrl": "Адрес вебхука",
-    "apiKey": "Ключ API",
+    "apiKey": "Ключ вебхука",
     "clinicId": "Идентификатор клиники",
     "testingTool": "Проверка рекламы Facebook",
     "sync": "Обновить",

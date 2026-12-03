@@ -2464,7 +2464,7 @@
     "audienceByAge": "Audience by age",
     "leadsBadge": "Leads: {count} requests",
     "webhookUrl": "Webhook address",
-    "apiKey": "API key",
+    "apiKey": "Webhook key",
     "clinicId": "Clinic identifier",
     "testingTool": "Facebook ad test",
     "sync": "Sync",

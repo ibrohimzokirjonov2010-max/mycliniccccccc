@@ -5,6 +5,7 @@ import {
   Server, ZapOff, CheckCircle, ArrowUpRight, Phone, MessageCircle
 } from 'lucide-react';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
+import LeadWebhookCard from '@/components/marketing/LeadWebhookCard';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   AreaChart, Area, ResponsiveContainer,
@@ -27,9 +28,6 @@ export default function MobileMarketing() {
   const [activeSegment, setActiveSegment] = useState('leads'); // leads as default to solve user issue
   const [selectedLead, setSelectedLead] = useState(null);
 
-  // Credentials for Make.com
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
   const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
 
   useEffect(() => {
@@ -498,23 +496,7 @@ export default function MobileMarketing() {
                      </div>
                   </div>
 
-                  {[
-                     { label: t('marketing.webhookUrl'), value: `${supabaseUrl}/rest/v1/leads`, id: 'url' },
-                     { label: t('marketing.apiKey'), value: supabaseAnonKey, id: 'key', mask: true },
-                     { label: t('marketing.clinicId'), value: clinicId, id: 'clinic' }
-                  ].map((item) => (
-                     <div key={item.id} className="space-y-1">
-                        <div className="flex justify-between items-center px-1">
-                           <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest">{item.label}</span>
-                           <button onClick={() => navigator.clipboard.writeText(item.value)} className="p-1 px-1.5 bg-indigo-50 text-indigo-600 rounded-md text-[8px] font-black uppercase">Nusxa</button>
-                        </div>
-                        <div className="bg-slate-50 border border-slate-100 p-2.5 rounded-xl">
-                           <code className="text-[10px] font-mono text-slate-500 block truncate leading-none">
-                              {item.mask ? `${item.value.substring(0, 20)}...` : item.value}
-                           </code>
-                        </div>
-                     </div>
-                  ))}
+                  <LeadWebhookCard />
                </div>
 
                <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl flex gap-3">
