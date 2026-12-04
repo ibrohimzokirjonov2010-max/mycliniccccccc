@@ -49,16 +49,27 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 // Create Supabase client
+function rememberOn() {
+  try { return window.localStorage.getItem('crm_remember') === '1'; } catch { return false; }
+}
+
 const authStorage = {
   getItem(key) {
     if (typeof window === 'undefined') return null;
-    const remember = window.localStorage.getItem('crm_remember') === '1';
-    return (remember ? window.localStorage : window.sessionStorage).getItem(key);
+    try {
+      const primary = rememberOn() ? window.localStorage : window.sessionStorage;
+      const secondary = rememberOn() ? window.sessionStorage : window.localStorage;
+      return primary.getItem(key) || secondary.getItem(key);
+    } catch {
+      return null;
+    }
   },
   setItem(key, value) {
     if (typeof window === 'undefined') return;
-    const remember = window.localStorage.getItem('crm_remember') === '1';
-    (remember ? window.localStorage : window.sessionStorage).setItem(key, value);
+    const primary = rememberOn() ? window.localStorage : window.sessionStorage;
+    const secondary = rememberOn() ? window.sessionStorage : window.localStorage;
+    primary.setItem(key, value);
+    if (key === 'myclinic-crm-auth') secondary.removeItem(key);
   },
   removeItem(key) {
     if (typeof window === 'undefined') return;
@@ -67,6 +78,12 @@ const authStorage = {
   },
 };
 
+// navigator.locks is not re-entrant. A session refresh on page load can hold
+// the lock while login's setSession waits, and the wait never settles.
+async function authLock(_name, _acquireTimeout, fn) {
+  return fn();
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey || 'missing-anon-key', {
   auth: {
     persistSession: true,
@@ -74,6 +91,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey || 'missing-an
     detectSessionInUrl: false,
     storageKey: 'myclinic-crm-auth',
     storage: authStorage,
+    lock: authLock,
   },
 });
 
@@ -114,9 +132,20 @@ export async function crmAuthApi(action, { method = 'POST', body, query, auth = 
 export async function applyServerSession(session) {
   if (!session?.access_token || !session?.refresh_token) return false;
   authStorage.removeItem('myclinic-crm-auth');
-  const { error } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
-  if (error) { console.warn('[auth] setSession failed:', error.message); return false; }
-  return true;
+  try {
+    const result = await Promise.race([
+      supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('session_timeout')), 12000)),
+    ]);
+    if (result?.error) {
+      console.warn('[auth] setSession failed:', result.error.message);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.warn('[auth] setSession failed:', error?.message || error);
+    return false;
+  }
 }
 
 export async function clearServerSession() {

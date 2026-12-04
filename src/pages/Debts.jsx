@@ -21,6 +21,7 @@ import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { motion } from 'framer-motion';
 import { formatPhone, cn } from '@/lib/utils';
 import { computePatientBalances } from '@/lib/paymentDebt';
+import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
@@ -76,9 +77,10 @@ export default function Debts() {
     async function load() {
       try {
         setLoading(true);
-        const [allPatientsRaw, allPayments] = await Promise.all([
-          base44.entities.Patient.list('-created_date', 200),
-          base44.entities.Payment.list('-created_date', 500),
+        const [allPatientsRaw, allPayments, allPlans] = await Promise.all([
+          base44.entities.Patient.list('-created_date', FINANCE_LIST_LIMIT),
+          base44.entities.Payment.list('-created_date', FINANCE_LIST_LIMIT),
+          base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
         ]);
 
         const allPatients = isDoctor && user?.id
@@ -89,35 +91,19 @@ export default function Debts() {
             )
           : (allPatientsRaw || []);
 
-        const debtMap = {};
-        for (const pay of allPayments) {
+        const lastByPatient = {};
+        for (const pay of allPayments || []) {
           const pid = pay.patient_id;
-          if (!pid) continue;
-          if (!debtMap[pid]) debtMap[pid] = { debt: 0, paid: 0, refund: 0, discount: 0, last_date: pay.created_date || pay.created_at || pay.date };
-          const type = (pay.type || '').toLowerCase();
-          if (type === 'debt') {
-              debtMap[pid].debt += (pay.amount || 0);
-              const dt = pay.created_date || pay.created_at || pay.date;
-              if (dt && new Date(dt) > new Date(debtMap[pid].last_date)) {
-                  debtMap[pid].last_date = dt;
-              }
-          }
-          if (type === 'income') debtMap[pid].paid += (pay.amount || 0);
-          if (type === 'refund') debtMap[pid].refund += (pay.amount || 0);
-          if (type === 'discount') debtMap[pid].discount += Math.abs(pay.amount || 0);
+          const dt = pay.created_date || pay.created_at || pay.date;
+          if (!pid || !dt) continue;
+          if (!lastByPatient[pid] || String(dt) > String(lastByPatient[pid])) lastByPatient[pid] = dt;
         }
 
-        const enriched = allPatients
-          .map(p => {
-            const d = debtMap[p.id];
-            const realDebt = p.total_debt || 0;
-            const realPaid = p.total_paid || 0;
-            return { ...p, real_debt: realDebt, real_paid: realPaid, last_update: d?.last_date };
-          })
-          .filter(p => p.real_debt > 0)
-          .sort((a, b) => b.real_debt - a.real_debt);
-
-        setPatients(enriched);
+        const summary = summarizeClinicDebt(allPatients, allPayments, allPlans);
+        setPatients(summary.rows.map((patient) => ({
+          ...patient,
+          last_update: lastByPatient[patient.id],
+        })));
       } catch (err) {
         console.error(err);
         toast.error(t('common.error') || "Xatolik yuz berdi");
@@ -533,7 +519,7 @@ export default function Debts() {
                 {s.label}
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-                {s.isCurrency ? (
+                {loading ? <span className="inline-block h-6 w-24 rounded bg-slate-200 animate-pulse" /> : s.isCurrency ? (
                   <span>{Number(s.value).toLocaleString('ru-RU')} <span className="text-[10px] font-bold text-slate-400">so'm</span></span>
                 ) : (
                   <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'nafar'}</span></span>
@@ -714,7 +700,15 @@ export default function Debts() {
 
             {/* ─── Excel Table Body ────────────────── */}
             <tbody className="divide-y divide-slate-200/70 text-xs">
-              {sortedPatients.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="py-16 px-4">
+                    <div className="space-y-2">
+                      {[0, 1, 2, 3].map((row) => <div key={row} className="h-10 rounded-lg bg-slate-100 animate-pulse" />)}
+                    </div>
+                  </td>
+                </tr>
+              ) : sortedPatients.length > 0 ? (
                 sortedPatients.map((p, idx) => {
                   const isCompact = density === 'compact';
                   const share = Math.round((p.real_paid / (p.real_debt + p.real_paid)) * 100 || 0);

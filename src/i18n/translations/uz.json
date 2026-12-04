@@ -287,7 +287,7 @@
     "audienceByAge": "Yosh bo'yicha auditoriya",
     "leadsBadge": "Lidlar: {count} ta ariza",
     "webhookUrl": "Webhook manzili",
-    "apiKey": "API kaliti",
+    "apiKey": "Webhook kaliti",
     "clinicId": "Klinika identifikatori",
     "testingTool": "Facebook reklama sinovi",
     "sync": "Yangilash",

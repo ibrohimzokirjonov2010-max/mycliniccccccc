@@ -10,6 +10,7 @@ import {
 import { cn, cn as classNames } from '@/lib/utils';
 import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';
 import { ensureJawCatalog } from '@/lib/jawServices';
+import { serviceCategoryList } from '@/lib/clinicFinance';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -494,14 +495,18 @@ export default function Services() {
     } else {
       order = [...DEFAULT_CATEGORIES];
     }
-    const merged = new Set(order.map(c => normalizeCategory(c)));
-    DEFAULT_CATEGORIES.forEach(cat => merged.add(normalizeCategory(cat)));
-    (dbCategories || []).forEach(c => c.name && merged.add(normalizeCategory(c.name)));
-    (services || []).forEach(s => {
-      const cat = getServiceCategory(s);
-      if (cat) merged.add(normalizeCategory(cat));
-    });
-    setCategoryOrder(Array.from(merged));
+    const named = (value) => {
+      const raw = String(value || '').trim();
+      if (!raw) return '';
+      return normalizeCategory(raw);
+    };
+    setCategoryOrder(serviceCategoryList({
+      order,
+      defaults: DEFAULT_CATEGORIES,
+      dbCategories,
+      services: (services || []).map((service) => ({ ...service, category: getServiceCategory(service) })),
+      normalize: named,
+    }));
   }, [dbCategories, services]);
 
   const handleReorder = (newOrder) => {
@@ -728,7 +733,7 @@ export default function Services() {
                 {stat.label}
               </p>
               <p className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate font-mono">
-                {stat.value}
+                {loading ? <span className="inline-block h-5 w-16 rounded bg-slate-200 animate-pulse" /> : stat.value}
               </p>
               <p className="text-[10px] font-medium text-slate-400 truncate mt-0.5">
                 {stat.sub}
@@ -754,7 +759,7 @@ export default function Services() {
                     {t('services.sidebar.categories') || "Bo'limlar"}
                   </h3>
                   <span className="text-[9.5px] font-medium text-slate-400">
-                    {categoryOrder.length} ta bo'lim
+                    {loading ? <span className="inline-block h-3 w-14 rounded bg-slate-200 animate-pulse" /> : `${categoryOrder.length} ta bo'lim`}
                   </span>
                 </div>
               </div>

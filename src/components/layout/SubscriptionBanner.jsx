@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, CreditCard, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
+import { subscriptionRemainingDays } from '@/lib/clinicFinance';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -25,13 +26,10 @@ export default function SubscriptionBanner() {
         const currentClinicId = localStorage.getItem('current_clinic_id');
         const currentClinic = clinics.find(c => c.id === currentClinicId);
 
-        if (currentClinic && currentClinic.expires_at) {
+        if (currentClinic && (currentClinic.expires_at || currentClinic.trial_ends_at || currentClinic.period_ends_at)) {
           setClinic(currentClinic);
-          const expiryDate = new Date(currentClinic.expires_at);
-          const today = new Date();
-          const diffTime = expiryDate - today;
-          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
+          const diffDays = subscriptionRemainingDays(currentClinic);
+          if (diffDays == null) return;
           setDaysLeft(diffDays);
 
           if (diffDays <= 0) {

@@ -655,7 +655,7 @@ export default function Implants() {
                 {s.label}
               </span>
               <div className="text-[13px] sm:text-sm font-black font-mono tracking-tight text-slate-900 leading-tight break-words">
-                {s.value}
+                {loading ? <span className="inline-block h-4 w-16 rounded bg-slate-200 animate-pulse" /> : s.value}
               </div>
               <p className="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug break-words">{s.sub}</p>
             </div>
@@ -984,7 +984,9 @@ export default function Implants() {
 
               {/* ─── Excel Table Body ────────────────── */}
               <tbody className="divide-y divide-slate-200/70 text-xs">
-                {sortedImplants.length > 0 ? (
+                {loading ? (
+                  <tr><td colSpan={7} className="py-16 px-4"><div className="space-y-2">{[0, 1, 2, 3].map((row) => <div key={row} className="h-10 rounded-lg bg-slate-100 animate-pulse" />)}</div></td></tr>
+                ) : sortedImplants.length > 0 ? (
                   sortedImplants.map((i, idx) => {
                     const isCompact = density === 'compact';
                     const teethList = implantRecordFdis(i);

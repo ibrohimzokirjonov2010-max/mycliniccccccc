@@ -40,12 +40,51 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Tuzatilgan Fayllar:**
   - [`src/lib/clinicPlan.js`](src/lib/clinicPlan.js)
   - [`src/components/patients/PatientConsentPanel.jsx`](src/components/patients/PatientConsentPanel.jsx)
-  - [`supabase/migrations/20261203190000_patient_consents_and_branches.sql`](supabase/migrations/20261203190000_patient_consents_and_branches.sql)
+  - [`supabase/migrations/20261203190200_patient_consents_and_branches.sql`](supabase/migrations/20261203190200_patient_consents_and_branches.sql)
 - **Muammo Tavsifi:** Bemor kartasida elektron rozilik tabi yo'q edi. Premium PRO bilan bir xil ko'rinardi, filial boshqaruvi yo'q edi.
 - **Sababi:** Rozilik faqat chairside asbobida, bitta yozuv sifatida, notes ichida edi. `PLAN_FEATURES.premium` `PRO_FEATURES` ning o'zi edi.
 - **Qanday tuzatildi:** Bemor kartasiga rozilik tabi, imzo maydoni va tarix qo'shildi. Premiumga `branches` qo'shildi. Jadval yo'q bo'lsa notes yoki shu qurilma saqlaydi.
 - **Qaytalamaslik choralari:** `branches` ni PRO yoki BASIC ro'yxatiga qo'shmang. Rozilikni tish kartasidagi tezkor tugma orqali qarzga aylantirmang. Production bazasiga shu migratsiyani qo'lda yozmang. `patient-y2ii8ynf2` ga yozmang.
 
+### 📊 P1 — sahifalar orasidagi raqamlar va yuklanish
+- **Sana:** 2026-12-03
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/clinicFinance.js`](src/lib/clinicFinance.js)
+  - [`src/lib/clinicFinance.test.js`](src/lib/clinicFinance.test.js)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/pages/Patients.jsx`](src/pages/Patients.jsx)
+  - [`src/pages/Debts.jsx`](src/pages/Debts.jsx)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/pages/Expenses.jsx`](src/pages/Expenses.jsx)
+  - [`src/pages/Dashboard.jsx`](src/pages/Dashboard.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/Marketing.jsx`](src/pages/Marketing.jsx)
+  - [`src/pages/Services.jsx`](src/pages/Services.jsx)
+  - [`src/components/settings/TariffCard.jsx`](src/components/settings/TariffCard.jsx)
+- **Muammo Tavsifi:** Bir xil klinika raqami turli sahifalarda turlicha chiqardi (qarz, ish haqi, qabullar, joriy oy, reklama, bo'limlar, obuna kunlari). Ma'lumot kelguncha KPI `0` yoki bo'sh holat ko'rsatardi.
+- **Sababi:** Har sahifa o'z limitida, o'z sana maydonida va o'z status filtrida yig'ardi. Manfiy `total_debt`, admin komissiyasini tashlab yuborish, `p.date` ni `YYYY-MM` deb kesish, va `monotone` grafik shu nomuvofiqlikni berardi.
+- **Qanday tuzatildi:** `clinicFinance.js` bitta hisob. Sahifalar shu funksiyani chaqiradi. Yuklanishda skeleton, nol tushum tekis chiziq, o'q `mln`.
+- **Qaytalamaslik choralari:** Qarz, komissiya, oy kesimi, reklama va obuna kunini sahifa ichida qayta yig'mang. `node --test src/lib/clinicFinance.test.js` o'tsin. `patient-y2ii8ynf2` ga yozmang.
+
+### 🔐 P0 — xodim paroli, webhook, appointments 401, login sessiyasi
+- **Sana:** 2026-12-03
+- **Tuzatilgan Fayllar:**
+  - [`src/utils/password.js`](src/utils/password.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/lib/AuthContext.jsx`](src/lib/AuthContext.jsx)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`src/pages/Marketing.jsx`](src/pages/Marketing.jsx)
+  - [`src/pages/MobileMarketing.jsx`](src/pages/MobileMarketing.jsx)
+  - [`api/auth.js`](api/auth.js)
+  - [`api/webhooks/leads.js`](api/webhooks/leads.js)
+  - [`supabase/migrations/20261203190000_staff_password_lock.sql`](supabase/migrations/20261203190000_staff_password_lock.sql)
+  - [`supabase/migrations/20261203190100_appointments_authenticated_grant.sql`](supabase/migrations/20261203190100_appointments_authenticated_grant.sql)
+- **Muammo Tavsifi:** Settings xodimlar jadvali parolni ochiq qaytaradigan so'rovga tayanardi (`users.notes` ichidagi parol va `users.password`). Marketing avtomatlashtirish Supabase REST manzili va anon kalitni ko'rsatardi. Dashboard, xodimlar va davolash kuzatuvi `appointments` ni 401 bilan o'qiy olmardi. Login 200 dan keyin tugma aylanib qolardi, to'g'ridan-to'g'ri sahifa esa `/login` ga qaytardi.
+- **Sababi:** Parol yozuvlari ochiq jadvalda va eslatma blokida qolgan. Webhook to'g'ridan-to'g'ri PostgREST ga ulangan. `appointments` da `authenticated` uchun GRANT yo'q (anon olib tashlangan). Sessiya bitta omborda yozilib, ikkinchisidan o'qilardi; `navigator.locks` `setSession` ni ushlab turardi; `getUser()` tarmoq xatosi kirishni bekor qilardi.
+- **Qanday tuzatildi:** Parol hash `crm_private` da, ochiq ustun yopiq, eslatmadan parol olib tashlanadi. Lid webhook `/api/webhooks/leads` orqali klinika kaliti bilan tekshiriladi. `appointments` uchun `authenticated` GRANT va RLS saqlanadi. Sessiya ikkala ombordan o'qiladi, qulf aylanmaydi, sahifa `getSession` bilan ochiladi.
+- **Qaytalamaslik choralari:** `users.password` ni klientga qaytarmang va `select` ga qo'shmang. `notes` dagi `password` kalitini qayta yozmang. Marketingda `supabase.co/rest` yoki anon kalitni ko'rsatmang. `appointments` da RLS ni o'chirmang va anon ga GRANT bermang. `navigator.locks` ni qayta yoqmang. `getUser()` muvaffaqiyatsiz bo'lsa, mavjud sessiyani yo'qotmang. `/api/auth` javob shaklini (user, clinic, session) o'zgartirmang.
 
 ### 🔐 Phase 1 — parol va demo ma'lumot serverda
 - **Sana:** 2026-11-18

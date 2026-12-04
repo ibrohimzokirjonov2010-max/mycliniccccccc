@@ -1,0 +1,340 @@
+/**
+ * One calculation for numbers that several CRM pages used to invent separately.
+ * Patients/debts, payroll/expenses/staff, payments "this month", the dashboard
+ * chart, marketing vs reklama, service departments, and subscription days.
+ */
+import { computePatientBalances } from './paymentDebt.js';
+import { dateKeyOf, tashkentToday } from './clinicTime.js';
+
+export function isIncomePayment(payment) {
+  return String(payment?.type || '').toLowerCase() === 'income';
+}
+
+export function matchStaff(record, staff) {
+  if (!record || !staff?.length) return null;
+  if (record.doctor_id != null && record.doctor_id !== '') {
+    const found = staff.find((person) => String(person.id) === String(record.doctor_id));
+    if (found) return found;
+  }
+  const name = String(record.doctor_name || '').trim();
+  if (!name) return null;
+  return staff.find((person) => {
+    const label = String(person.name || person.full_name || '').trim();
+    if (!label || label.length < 2) return false;
+    return name === label || name.includes(label) || label.includes(name);
+  }) || null;
+}
+
+export const FINANCE_LIST_LIMIT = 2000;
+
+const REMOVED_PATIENT = new Set([
+  'archived', 'archive', 'arxiv', 'deleted', 'removed', "o'chirilgan", 'ochirilgan',
+]);
+
+export function isRemovedPatient(patient) {
+  if (!patient) return true;
+  if (patient.deleted_at || patient.is_deleted || patient.archived || patient.is_archived) return true;
+  const status = String(patient.status || '').trim().toLowerCase();
+  return REMOVED_PATIENT.has(status);
+}
+
+/**
+ * Outstanding clinic debt.
+ * Prefer the plan + payment balance. Fall back to the stored total_debt only
+ * when that patient has neither. Negative stored balances (overpayments) are
+ * not receivables, and archived/deleted patients are not on the book.
+ */
+export function summarizeClinicDebt(patients, payments, plans) {
+  const { totals } = computePatientBalances(payments, plans);
+  const rows = [];
+  let totalDebt = 0;
+  let totalPaid = 0;
+
+  for (const patient of patients || []) {
+    if (!patient?.id || isRemovedPatient(patient)) continue;
+    const computed = totals[patient.id];
+    const debt = computed
+      ? Math.max(0, Number(computed.currentDebt) || 0)
+      : Math.max(0, Number(patient.total_debt) || 0);
+    const paid = computed
+      ? Math.max(0, Number(computed.totalPaid) || 0)
+      : Math.max(0, Number(patient.total_paid) || 0);
+    if (debt <= 0) continue;
+    totalDebt += debt;
+    totalPaid += paid;
+    rows.push({
+      ...patient,
+      real_debt: debt,
+      real_paid: paid,
+      total_debt: debt,
+      total_paid: paid,
+    });
+  }
+
+  rows.sort((a, b) => b.real_debt - a.real_debt);
+  return { totalDebt, totalPaid, debtorCount: rows.length, rows };
+}
+
+/** Payment's own rate when it is set; otherwise the staff rate. Never invent 30%. */
+export function commissionRateOf(payment, staff) {
+  const fromPayment = Number(payment?.commission_rate);
+  if (Number.isFinite(fromPayment) && fromPayment > 0) return fromPayment;
+  const fromStaff = Number(staff?.commission_rate ?? staff?.commission);
+  if (Number.isFinite(fromStaff) && fromStaff > 0) return fromStaff;
+  return 0;
+}
+
+export function commissionShare(payment, staff) {
+  if (!isIncomePayment(payment)) return 0;
+  const amount = Number(payment?.amount) || 0;
+  if (amount <= 0) return 0;
+  return amount * (commissionRateOf(payment, staff) / 100);
+}
+
+export function sumCommission(payments, staffList) {
+  let total = 0;
+  for (const payment of payments || []) {
+    if (!isIncomePayment(payment)) continue;
+    const staff = matchStaff(payment, staffList);
+    if (staff && !earnsCommission(staff)) continue;
+    total += commissionShare(payment, staff);
+  }
+  return Math.round(total);
+}
+
+/** Doctors, and admins who actually treat, earn a share. Reception does not. */
+export function earnsCommission(user) {
+  if (!user) return false;
+  const role = String(user.role || '').toLowerCase();
+  if (role === 'receptionist') return false;
+  const name = String(user.name || user.full_name || '').trim().toLowerCase();
+  if (name === 'demo admin' || name === 'administrator') return false;
+  if (role === 'doctor' || role === 'admin') return true;
+  const rate = Number(user.commission_rate ?? user.commission ?? 0);
+  if (rate > 0) return true;
+  const specialty = String(user.specialty || '').trim().toLowerCase();
+  return Boolean(specialty && specialty !== 'receptionist');
+}
+
+/** Calendar day in Asia/Tashkent. `date` wins; created_at is only a fallback. */
+export function paymentDayKey(payment) {
+  if (!payment) return '';
+  return dateKeyOf(payment.date) || dateKeyOf(payment.created_at) || dateKeyOf(payment.created_date) || '';
+}
+
+export function paymentMonthKey(payment) {
+  return paymentDayKey(payment).slice(0, 7);
+}
+
+export function sumIncomeInMonth(payments, monthKey) {
+  if (!monthKey) return 0;
+  let total = 0;
+  for (const payment of payments || []) {
+    const type = String(payment?.type || 'income').toLowerCase();
+    if (type !== 'income') continue;
+    if (paymentMonthKey(payment) !== monthKey) continue;
+    total += Number(payment.amount) || 0;
+  }
+  return total;
+}
+
+export function sumIncomeOnDay(payments, dayKey) {
+  if (!dayKey) return 0;
+  let total = 0;
+  for (const payment of payments || []) {
+    const type = String(payment?.type || 'income').toLowerCase();
+    if (type !== 'income') continue;
+    if (paymentDayKey(payment) !== dayKey) continue;
+    total += Number(payment.amount) || 0;
+  }
+  return total;
+}
+
+export function currentClinicMonth(now = new Date()) {
+  return tashkentToday(now).slice(0, 7);
+}
+
+const AD_CATEGORIES = new Set(['marketing', 'reklama', 'ads', 'advertising', 'ad']);
+
+export function isAdExpense(expense) {
+  const category = String(expense?.category || '').trim().toLowerCase();
+  if (AD_CATEGORIES.has(category)) return true;
+  const text = `${expense?.custom_category || ''} ${expense?.description || ''}`.toLowerCase();
+  return /reklama|marketing/.test(text);
+}
+
+export function bookedAdSpend(expenses) {
+  return (expenses || []).reduce((sum, expense) => (
+    sum + (isAdExpense(expense) ? Number(expense.amount) || 0 : 0)
+  ), 0);
+}
+
+function platformOfSource(source) {
+  const name = String(source || '').toLowerCase();
+  if (name.includes('instagram') || name.includes('insta')) return 'Instagram';
+  if (name.includes('google') || name.includes('site') || name.includes('sayt')) return 'Google';
+  if (name.includes('telegram') || name.includes('tg')) return 'Telegram';
+  if (name.includes('import') || name.includes('csv')) return 'CSV Import';
+  return 'Facebook';
+}
+
+/** Same CPL model the marketing board used, with no demo campaigns when there are no leads. */
+export function estimatedLeadAdSpend(leads) {
+  const counts = {};
+  for (const lead of leads || []) {
+    const source = lead?.source || 'Facebook Ads';
+    counts[source] = (counts[source] || 0) + 1;
+  }
+  const entries = Object.entries(counts);
+  let total = 0;
+  entries.forEach(([name, count], idx) => {
+    const platform = platformOfSource(name);
+    let baseCpl = 32000;
+    if (platform === 'Instagram') baseCpl = 28000;
+    else if (platform === 'Google') baseCpl = 45000;
+    else if (platform === 'Telegram') baseCpl = 18000;
+    else if (platform === 'Facebook') baseCpl = 25000;
+    else baseCpl = 0;
+    if (platform === 'CSV Import') {
+      return;
+    }
+    const variation = ((idx * 7) % 15) - 7;
+    const cpl = Math.round(baseCpl * (1 + variation / 100));
+    total += count * cpl;
+  });
+  return total;
+}
+
+/**
+ * Booked reklama expenses win. When none are booked, the marketing board's
+ * lead spend is the figure both pages show, so Reklama is not stuck at 0.
+ */
+export function unifiedAdSpend({ leads, expenses } = {}) {
+  const booked = bookedAdSpend(expenses);
+  if (booked > 0) return booked;
+  return estimatedLeadAdSpend(leads);
+}
+
+export function appointmentBucket(status) {
+  const lower = String(status || '').trim().toLowerCase();
+  if (['completed', 'done', 'bajarilgan', 'bajarildi', 'yakunlangan'].includes(lower)) return 'completed';
+  if (lower === 'cancelled' || lower === 'canceled' || lower === 'bekor' || lower === 'bekor qilingan') return 'cancelled';
+  if (lower.includes('no_show') || lower.includes('no-show') || lower.includes('noshow') || lower.includes('kelmagan')) return 'no_show';
+  if (lower.includes('progress') || lower === 'qabulda' || lower === 'jarayonda') return 'in_progress';
+  if (lower.includes('wait') || lower === 'kutilmoqda') return 'waiting';
+  return 'scheduled';
+}
+
+export function summarizeAppointments(appointments) {
+  const buckets = {
+    completed: 0,
+    scheduled: 0,
+    in_progress: 0,
+    cancelled: 0,
+    no_show: 0,
+    waiting: 0,
+  };
+  for (const row of appointments || []) {
+    buckets[appointmentBucket(row?.status)] += 1;
+  }
+  return { buckets, total: (appointments || []).length };
+}
+
+/** One unit for the whole axis. "ming" was clipping to "min" in a narrow tick. */
+export function formatRevenueAxis(value, seriesMax = 0) {
+  const n = Number(value) || 0;
+  const max = Math.max(Math.abs(n), Number(seriesMax) || 0);
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (max >= 1_000_000) {
+    const mln = abs / 1_000_000;
+    const text = mln >= 10 ? String(Math.round(mln)) : mln.toFixed(1).replace(/\.0$/, '');
+    return `${sign}${text} mln`;
+  }
+  if (max >= 1000) return `${sign}${Math.round(abs / 1000)} ming`;
+  return String(Math.round(n));
+}
+
+/** Zero revenue stays on the baseline. An empty series must not invent a million scale. */
+export function revenueAxisDomain(values) {
+  const max = Math.max(0, ...(values || []).map((value) => Number(value) || 0));
+  if (max <= 0) return [0, 1];
+  return [0, max];
+}
+
+/** Paid expiry wins. Trial is only used when no expiry was stored, so two countdowns cannot disagree. */
+export function subscriptionEndRaw(clinic) {
+  if (!clinic) return '';
+  return clinic.expires_at || clinic.period_ends_at || clinic.trial_ends_at || '';
+}
+
+export function subscriptionRemainingDays(clinic, now = new Date()) {
+  const raw = subscriptionEndRaw(clinic);
+  if (!raw) return null;
+  const match = String(raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let end;
+  if (match) {
+    end = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  } else {
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return null;
+    end = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((end.getTime() - today.getTime()) / 86400000);
+}
+
+/**
+ * Departments the sidebar actually lists.
+ * Blank names, inactive rows, and unused default placeholders are left out.
+ * The same array feeds the KPI, so "11 bo'lim" cannot sit next to a list of 10.
+ */
+export function serviceCategoryList({
+  order = [],
+  defaults = [],
+  dbCategories = [],
+  services = [],
+  normalize = (value) => String(value || '').trim(),
+} = {}) {
+  const norm = (value) => {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    return String(normalize(raw) || '').trim();
+  };
+  const defaultKeys = new Set(defaults.map((item) => norm(item).toLowerCase()).filter(Boolean));
+  const serviceKeys = new Set();
+  for (const service of services || []) {
+    const name = norm(service?.category);
+    if (name) serviceKeys.add(name.toLowerCase());
+  }
+  const savedKeys = new Set();
+  for (const row of dbCategories || []) {
+    if (!row || row.is_active === false || row.archived || row.is_archived) continue;
+    const name = norm(row.name);
+    if (name) savedKeys.add(name.toLowerCase());
+  }
+
+  const seen = new Set();
+  const names = [];
+  const consider = (value, fromSavedOrder) => {
+    const name = norm(value);
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (seen.has(key)) return;
+    const hasServices = serviceKeys.has(key);
+    const saved = savedKeys.has(key);
+    const userMade = fromSavedOrder && !defaultKeys.has(key);
+    if (!hasServices && !saved && !userMade) return;
+    seen.add(key);
+    names.push(name);
+  };
+
+  for (const item of order || []) consider(item, true);
+  for (const item of defaults || []) consider(item, false);
+  for (const row of dbCategories || []) {
+    if (row?.is_active === false || row?.archived) continue;
+    consider(row?.name, false);
+  }
+  for (const service of services || []) consider(service?.category, false);
+  return names;
+}

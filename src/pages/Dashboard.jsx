@@ -18,7 +18,8 @@ import { motion } from 'framer-motion';
 import { fetchDashboardStats } from '../utils/dashboardUtils';
 import { getTashkentDate } from '@/lib/telegramReminderService';
 import { formatCurrency, getTreatmentTypeLabel } from '@/lib/utils';
-import { addDaysKey, dateKeyOf, formatAxisAmount, formatClinicDate, formatClinicDateTime, tashkentToday, weekdayName } from '@/lib/clinicTime';
+import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateTime, tashkentToday, weekdayName } from '@/lib/clinicTime';
+import { formatRevenueAxis, revenueAxisDomain, summarizeAppointments } from '@/lib/clinicFinance';
 import { formatDoctorName } from '@/lib/displayText';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -90,24 +91,29 @@ export default function Dashboard() {
     });
   }, [payments]);
 
+  const appointmentSummary = useMemo(() => summarizeAppointments(appointments), [appointments]);
+
   const appointmentDistribution = useMemo(() => {
-    const statuses = ['Completed', 'Scheduled', 'In Progress', 'Cancelled', 'No-Show'];
-    const colors = ['#10b981', '#3b82f6', '#1499AD', '#ef4444', '#f59e0b'];
-    return statuses.map((status, i) => ({
-      name: status === 'Completed' ? t('appointments.completed') : 
-            status === 'Scheduled' ? t('appointments.scheduled') : 
-            status === 'In Progress' ? (t('appointments.inProgress') || 'Qabulda') :
-            status === 'Cancelled' ? t('appointments.cancelled') : t('appointments.noShow'),
-      value: appointments.filter(a => {
-        const lower = a.status?.toLowerCase() || '';
-        if (status === 'No-Show') return lower === 'no-show' || lower === 'noshow' || lower === 'no_show';
-        if (status === 'In Progress') return lower === 'in progress' || lower === 'in_progress' || lower === 'qabulda' || lower === 'jarayonda';
-        if (status === 'Scheduled') return lower === 'scheduled' || lower === 'planned';
-        return lower === status.toLowerCase();
-      }).length,
-      color: colors[i]
-    })).filter(d => d.value > 0);
-  }, [appointments, t]);
+    const labels = {
+      completed: t('appointments.completed'),
+      scheduled: t('appointments.scheduled'),
+      in_progress: t('appointments.inProgress') || 'Qabulda',
+      waiting: t('appointments.waiting') || 'Kutilmoqda',
+      cancelled: t('appointments.cancelled'),
+      no_show: t('appointments.noShow'),
+    };
+    const colors = {
+      completed: '#10b981',
+      scheduled: '#3b82f6',
+      in_progress: '#1499AD',
+      waiting: '#f59e0b',
+      cancelled: '#ef4444',
+      no_show: '#94a3b8',
+    };
+    return Object.entries(appointmentSummary.buckets)
+      .filter(([, value]) => value > 0)
+      .map(([key, value]) => ({ name: labels[key], value, color: colors[key] }));
+  }, [appointmentSummary, t]);
 
   const recentActivity = useMemo(() => {
     const activity = [
@@ -254,10 +260,9 @@ export default function Dashboard() {
                     axisLine={false} 
                     tickLine={false} 
                     tick={{ fontSize: 10, fontWeight: 900, fill: '#64748B' }}
-                    tickFormatter={(v) => formatAxisAmount(v)}
-                    width={56}
-                    dx={-10}
-                    domain={[0, (max) => (max > 0 ? max : 1000000)]}
+                    tickFormatter={(v) => formatRevenueAxis(v, revenueAxisDomain(weeklyRevenueData.map((row) => row.revenue))[1])}
+                    width={72}
+                    domain={revenueAxisDomain(weeklyRevenueData.map((row) => row.revenue))}
                     allowDecimals={false}
                   />
                   <Tooltip 
@@ -267,13 +272,14 @@ export default function Dashboard() {
                     formatter={(v) => [formatCurrency(v), t('payments.income')]}
                   />
                   <Area 
-                    type="monotone" 
+                    type="linear" 
                     dataKey="revenue" 
                     stroke="#1499AD" 
                     strokeWidth={4}
                     fillOpacity={1} 
                     fill="url(#colorRev)" 
-                    animationDuration={1500}
+                    baseValue={0}
+                    animationDuration={400}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -289,7 +295,7 @@ export default function Dashboard() {
         >
           <div className="mb-4">
             <h3 className="text-lg font-[900] text-slate-900 uppercase tracking-tight">{t('dashboard.appointmentStats')}</h3>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1.5">Kunlik holat</p>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1.5">Barcha qabullar</p>
           </div>
           
           <div className="h-[220px] relative">
@@ -318,7 +324,7 @@ export default function Dashboard() {
                 </ResponsiveContainer>
                 
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-4xl font-[900] text-slate-900">{appointmentDistribution.reduce((sum, item) => sum + item.value, 0)}</span>
+                  <span className="text-4xl font-[900] text-slate-900">{appointmentSummary.total}</span>
                   <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('appointments.title')}</span>
                 </div>
               </>

@@ -1,4 +1,4 @@
--- Rollback for 20261203190000_patient_consents_and_branches.sql
+-- Rollback for 20261203190200_patient_consents_and_branches.sql
 -- Drops only the tables added by that migration.
 
 drop policy if exists clinic_branches_delete on public.clinic_branches;

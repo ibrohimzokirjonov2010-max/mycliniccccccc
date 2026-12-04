@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   Target, TrendingUp, BarChart3, Users, Facebook, Instagram, Zap, DollarSign, RefreshCw, Workflow, Server,
-  Copy, CheckCircle, Search,
+  CheckCircle, Search,
   PieChart as PieChartIcon, Phone, MapPin, MessageCircle, Upload,
   Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, Eye
@@ -16,8 +16,11 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { supabase, db } from '@/api/supabaseClient';
+import { base44 } from '@/api/base44Client';
+import { unifiedAdSpend } from '@/lib/clinicFinance';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
+import LeadWebhookCard from '@/components/marketing/LeadWebhookCard';
 import LeadSourceIcon from '@/components/ui/LeadSourceIcon';
 import { cn, formatPhone } from '@/lib/utils';
 import { formatClinicDateTime } from '@/lib/clinicTime';
@@ -31,6 +34,7 @@ export default function Marketing() {
 
   // Data States
   const [leads, setLeads] = useState([]);
+  const [adExpenses, setAdExpenses] = useState([]);
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -64,9 +68,6 @@ export default function Marketing() {
   
   const fileInputRef = useRef(null);
 
-  // Credentials for Make.com
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
   const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
 
   const loadRealLeads = useCallback(async () => {
@@ -82,7 +83,11 @@ export default function Marketing() {
         query = query.eq('clinic_id', clinicId);
       }
       
-      const { data, error } = await query;
+      const [{ data, error }, expenseRows] = await Promise.all([
+        query,
+        base44.entities.Expense.list('-date', 2000).catch(() => []),
+      ]);
+      setAdExpenses(expenseRows || []);
       
       if (error) {
         console.error('Leads load error:', error);
@@ -174,11 +179,6 @@ export default function Marketing() {
     await loadRealLeads();
     toast.success("Ma'lumotlar muvaffaqiyatli yangilandi!");
     setTimeout(() => setSyncing(false), 600);
-  };
-
-  const copyToClipboard = (text, label) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`${label} nusxalandi!`);
   };
 
   const handleFileUpload = async (e) => {
@@ -409,10 +409,7 @@ export default function Marketing() {
     const converted = leads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
     const conversionRate = total > 0 ? ((converted / total) * 100).toFixed(1) : '0.0';
     
-    let totalSpend = 0;
-    campaignPerformance.forEach(c => {
-      totalSpend += (Number(c.spend) || 0);
-    });
+    const totalSpend = unifiedAdSpend({ leads, expenses: adExpenses });
     
     const avgCpl = total > 0 ? Math.round(totalSpend / total) : 0;
     const roi = total > 0 ? (1.8 + (converted * 0.45)).toFixed(1) : '0.0';
@@ -425,7 +422,7 @@ export default function Marketing() {
       avgCpl,
       roi
     };
-  }, [leads, campaignPerformance]);
+  }, [leads, adExpenses]);
 
   const createTestLead = async () => {
     try {
@@ -1273,25 +1270,7 @@ export default function Marketing() {
                   <p className="text-[10px] font-semibold text-slate-400">Make.com / Webhook Parametrlari</p>
                 </div>
               </div>
-              <div className="space-y-3">
-                {[
-                  { label: t('marketing.webhookUrl'), value: `${supabaseUrl}/rest/v1/leads`, id: 'url' },
-                  { label: t('marketing.apiKey'), value: supabaseAnonKey, id: 'key', mask: true },
-                  { label: t('marketing.clinicId'), value: clinicId, id: 'clinic' }
-                ].map((item) => (
-                  <div key={item.id}>
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-[10px] font-black uppercase text-slate-500">{item.label}</span>
-                      <button onClick={() => copyToClipboard(item.value, item.label)} className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1">
-                        <Copy className="w-3 h-3" /> Nusxa
-                      </button>
-                    </div>
-                    <div className="bg-slate-50 border border-slate-200 p-2.5 rounded-xl overflow-hidden font-mono text-xs text-slate-700">
-                      {item.mask ? `${item.value.substring(0, 45)}...` : item.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <LeadWebhookCard />
             </div>
 
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex gap-3 items-center">

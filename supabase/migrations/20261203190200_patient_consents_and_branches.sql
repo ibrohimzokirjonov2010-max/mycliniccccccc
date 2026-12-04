@@ -1,5 +1,5 @@
 -- Patient consent archive and premium clinic branches.
--- Reversible: supabase/rollbacks/20261203190000_patient_consents_and_branches_rollback.sql
+-- Reversible: supabase/rollbacks/20261203190200_patient_consents_and_branches_rollback.sql
 -- Apply after 20261118120400_phase1_plan_rls.sql (crm_private.jwt_clinic_id, current_plan, is_clinic_admin).
 -- Does not update or delete existing rows.
 
