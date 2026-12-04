@@ -18,7 +18,7 @@ const PRO_FEATURES = [
 export const PLAN_FEATURES = {
   basic: BASIC_FEATURES,
   pro: PRO_FEATURES,
-  premium: PRO_FEATURES,
+  premium: [...PRO_FEATURES, 'branches'],
 };
 
 export const FEATURE_LABELS = {
@@ -43,6 +43,7 @@ export const FEATURE_LABELS = {
   marketing: 'Marketing',
   cases: 'Davolash natijalari',
   doctor_accounts: 'Shifokor hisobi',
+  branches: 'Filiallar',
 };
 
 export const PRO_EXTRA_LABELS = [

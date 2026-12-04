@@ -245,7 +245,38 @@
     "systemName": "Stomatologiya tizimi",
     "cases": "Davolash natijalari",
     "staff": "Xodimlar",
-    "chairsideToday": "Bugungi navbat"
+    "chairsideToday": "Bugungi navbat",
+    "quick": "Tezkor",
+    "manage": "Boshqaruv"
+  },
+  "consent": {
+    "tab": "Rozilik",
+    "title": "Elektron rozilik",
+    "subtitle": "Shablon, imzo va saqlangan roziliklar",
+    "new": "Yangi rozilik",
+    "history": "Imzolangan roziliklar",
+    "emptyHistory": "Hali imzolangan rozilik yo'q",
+    "saved": "Rozilik bemor kartasiga saqlandi",
+    "savedLocal": "Rozilik bemor kartasida saqlandi. Arxiv jadvali ulanmaguncha tarix shu yozuv ichida turadi.",
+    "saveError": "Rozilikni saqlashda xatolik",
+    "needDate": "Sana kk.oo.yyyy ko'rinishida bo'lsin",
+    "needSignatures": "Bemor va shifokor imzosi kerak",
+    "patient": "Bemor",
+    "doctor": "Shifokor",
+    "date": "Sana",
+    "born": "Tug'ilgan",
+    "patientSign": "Bemor imzosi",
+    "doctorSign": "Shifokor imzosi",
+    "note": "Qo'shimcha izoh",
+    "notePlaceholder": "Qo'shimcha shart yoki izoh",
+    "save": "Bemor kartasiga saqlash",
+    "clear": "Tozalash",
+    "hint": "Shu yerga imzo chizing",
+    "missing": "Imzo kiritilmagan",
+    "dateLabel": "Sana (kk.oo.yyyy)",
+    "todayButton": "Bugungi sanani qo'yish",
+    "heading": "Ongli rozilik",
+    "viewing": "Saqlangan nusxa"
   },
   "marketing": {
     "title": "Marketing Markazi",
@@ -842,7 +873,8 @@
       "clinicSettings": "Klinika sozlamalari",
       "staff": "Xodimlar",
       "myProfile": "Mening profilim",
-      "language": "Til sozlamalari"
+      "language": "Til sozlamalari",
+      "branches": "Filiallar"
     },
     "clinic": {
       "clinicLogo": "Klinika Logotipi",
@@ -973,6 +1005,26 @@
     },
     "language": "Til",
     "selectLanguage": "Tilni tanlang",
+    "languageHint": "Tanlov saqlanadi va butun CRM shu tilda ochiladi.",
+    "branches": {
+      "title": "Filiallar",
+      "hint": "Premium klinikada bir nechta filialni ko'rish, qo'shish va almashtirish mumkin.",
+      "upgradeTitle": "Filiallar Premium tarifida",
+      "upgradeBody": "PRO va BASIC da klinika bitta manzilda ishlaydi. Filial qo'shish va ular orasida almashish uchun tarifni Premium qiling.",
+      "name": "Filial nomi",
+      "address": "Manzil",
+      "phone": "Telefon",
+      "add": "Filial qo'shish",
+      "primary": "Asosiy",
+      "active": "Joriy",
+      "switch": "Shu filialga o'tish",
+      "empty": "Hali filial qo'shilmagan",
+      "savedLocal": "Filial shu qurilmada saqlandi. Server jadvali ulanmaguncha boshqa qurilmalarda ko'rinmaydi.",
+      "saved": "Filial saqlandi",
+      "switched": "Filial almashtirildi",
+      "nameRequired": "Filial nomini kiriting",
+      "current": "Joriy filial"
+    },
     "uzbek": "O'zbek",
     "russian": "Rus",
     "english": "Ingliz",
@@ -1120,7 +1172,9 @@
     "reminderDateCol": "Eslatma Sanasi",
     "priorityCol": "Muhimlik darajasi",
     "treatmentReasonCol": "Davolash Turi / Izoh",
-    "statusCol": "Holat"
+    "statusCol": "Holat",
+    "makeCall": "Qo'ng'iroq qilish",
+    "sendSms": "SMS yuborish"
   },
   "noShow": {
     "title": "Kelmaganlar",
@@ -1146,7 +1200,21 @@
       "service": "Xizmat",
       "lost": "Yo'qotilgan",
       "actions": "Amallar"
-    }
+    },
+    "statusBadge": "Kelmagan",
+    "periods": {
+      "all": "Hammasi",
+      "week": "Bu hafta",
+      "month": "Bu oy",
+      "overdue": "Muddat o'tgan"
+    },
+    "callAction": "Qo'ng'iroq qilish",
+    "rebook": "Qayta yozish",
+    "today": "bugun",
+    "daysAgo": "{count} kun oldin",
+    "noMore": "Boshqa kelmagan uchrashuvlar yo'q",
+    "emptyMobile": "Kelmagan uchrashuvlar yo'q",
+    "emptyMobileHint": "Hozircha kelmagan bemorlar ro'yxati bo'sh"
   },
   "expenses": {
     "title": "Xarajatlar hisobi",

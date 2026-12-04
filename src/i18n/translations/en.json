@@ -243,7 +243,38 @@
     "systemName": "Dental system",
     "cases": "My Cases",
     "staff": "Staff",
-    "chairsideToday": "Today's queue"
+    "chairsideToday": "Today's queue",
+    "quick": "Quick",
+    "manage": "Management"
+  },
+  "consent": {
+    "tab": "Consent",
+    "title": "Electronic consent",
+    "subtitle": "Template, signature, and saved consents",
+    "new": "New consent",
+    "history": "Signed consents",
+    "emptyHistory": "No signed consents yet",
+    "saved": "Consent saved on the patient card",
+    "savedLocal": "Consent saved on the patient card. Until the archive table is connected, the history stays inside this record.",
+    "saveError": "Could not save the consent",
+    "needDate": "Use the date format dd.mm.yyyy",
+    "needSignatures": "Patient and doctor signatures are required",
+    "patient": "Patient",
+    "doctor": "Doctor",
+    "date": "Date",
+    "born": "Date of birth",
+    "patientSign": "Patient signature",
+    "doctorSign": "Doctor signature",
+    "note": "Extra note",
+    "notePlaceholder": "Extra term or note",
+    "save": "Save to the patient card",
+    "clear": "Clear",
+    "hint": "Sign here",
+    "missing": "No signature yet",
+    "dateLabel": "Date (dd.mm.yyyy)",
+    "todayButton": "Use today's date",
+    "heading": "Informed consent",
+    "viewing": "Saved copy"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -737,7 +768,8 @@
       "clinicSettings": "Clinic Settings",
       "staff": "Staff",
       "myProfile": "My Profile",
-      "language": "Language Settings"
+      "language": "Language Settings",
+      "branches": "Branches"
     },
     "clinic": {
       "clinicLogo": "Clinic Logo",
@@ -868,6 +900,26 @@
     },
     "language": "Language",
     "selectLanguage": "Select Language",
+    "languageHint": "The choice is saved and the whole CRM opens in this language.",
+    "branches": {
+      "title": "Branches",
+      "hint": "Premium clinics can view, add, and switch branches.",
+      "upgradeTitle": "Branches are a Premium feature",
+      "upgradeBody": "PRO and BASIC run as one clinic address. Upgrade to Premium to add branches and switch between them.",
+      "name": "Branch name",
+      "address": "Address",
+      "phone": "Phone",
+      "add": "Add branch",
+      "primary": "Primary",
+      "active": "Current",
+      "switch": "Switch to this branch",
+      "empty": "No branches yet",
+      "savedLocal": "The branch is saved on this device. It will not appear on other devices until the server table is connected.",
+      "saved": "Branch saved",
+      "switched": "Branch switched",
+      "nameRequired": "Enter a branch name",
+      "current": "Current branch"
+    },
     "uzbek": "Uzbek",
     "russian": "Russian",
     "english": "English",
@@ -1015,7 +1067,9 @@
     "reminderDateCol": "Reminder Date",
     "priorityCol": "Priority",
     "treatmentReasonCol": "Treatment Type / Reason",
-    "statusCol": "Status"
+    "statusCol": "Status",
+    "makeCall": "Call",
+    "sendSms": "Send SMS"
   },
   "noShow": {
     "title": "No-Show Control",
@@ -1041,7 +1095,21 @@
       "service": "Service",
       "lost": "Lost",
       "actions": "Actions"
-    }
+    },
+    "statusBadge": "No-show",
+    "periods": {
+      "all": "All",
+      "week": "This week",
+      "month": "This month",
+      "overdue": "Overdue"
+    },
+    "callAction": "Call",
+    "rebook": "Rebook",
+    "today": "today",
+    "daysAgo": "{count} days ago",
+    "noMore": "No more missed visits",
+    "emptyMobile": "No missed visits",
+    "emptyMobileHint": "The missed-visit list is empty"
   },
   "expenses": {
     "title": "Expense Tracking",

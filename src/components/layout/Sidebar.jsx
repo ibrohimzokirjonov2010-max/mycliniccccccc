@@ -168,7 +168,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
             >
               <div className="flex items-center gap-3 min-w-0">
                 <Zap className="w-4 h-4 flex-shrink-0 text-amber-500 lg:text-amber-300 transition-transform duration-200 group-hover:scale-110" />
-                <span className="truncate">Tezkor</span>
+                <span className="truncate">{t('navigation.quick', 'Tezkor')}</span>
               </div>
               <span className="text-[9px] font-black normal-case tracking-normal px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">Yangi</span>
             </button>
@@ -184,7 +184,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                   {showAdminDivider && (
                     <div className="px-3.5 py-2 bg-slate-100/80 lg:bg-slate-900/60">
                       <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400 lg:text-slate-500">
-                        Boshqaruv
+                        {t('navigation.manage', 'Boshqaruv')}
                       </p>
                     </div>
                   )}

@@ -122,6 +122,23 @@ export function parseClinicalChart(notes = '') {
   return { entries: Array.isArray(data.entries) ? data.entries : [] };
 }
 
+function historyForStorage(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 20).map((row) => ({
+    id: row?.id || '',
+    date: row?.date || null,
+    date_display: row?.date_display || '',
+    template_id: row?.template_id || 'general',
+    template_title: row?.template_title || '',
+    text: row?.text || '',
+    note: row?.note || '',
+    patient_signature: row?.patient_signature || '',
+    doctor_signature: row?.doctor_signature || '',
+    doctor_name: row?.doctor_name || '',
+    created_at: row?.created_at || row?.updated_at || null,
+  })).filter((row) => row.id || row.patient_signature || row.text);
+}
+
 export function emptyConsent() {
   return {
     given: false,
@@ -133,6 +150,9 @@ export function emptyConsent() {
     note: '',
     patient_signature: '',
     doctor_signature: '',
+    doctor_name: '',
+    id: '',
+    history: [],
     updated_at: null,
   };
 }
@@ -152,6 +172,9 @@ export function parseConsent(notes = '') {
     note: data.note || '',
     patient_signature: data.patient_signature || '',
     doctor_signature: data.doctor_signature || '',
+    doctor_name: data.doctor_name || '',
+    id: data.id || '',
+    history: historyForStorage(data.history),
     updated_at: data.updated_at || null,
   };
 }
@@ -179,6 +202,9 @@ export function buildNotesWithClinical(notes, clinical, consent) {
     note: consent?.note || '',
     patient_signature: consent?.patient_signature || '',
     doctor_signature: consent?.doctor_signature || '',
+    doctor_name: consent?.doctor_name || '',
+    id: consent?.id || '',
+    history: historyForStorage(consent?.history),
     updated_at: consent?.updated_at || new Date().toISOString(),
   })}[/CONSENT_V1]`);
   return parts.join('\n\n');

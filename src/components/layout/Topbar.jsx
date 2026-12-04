@@ -15,6 +15,7 @@ import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useAuth } from '@/lib/AuthContext';
 import { useClinic } from '@/lib/ClinicContext';
 import BackButton from '@/components/ui/BackButton';
+import BranchSwitcher from '@/components/layout/BranchSwitcher';
 import { canGoBackInApp } from '@/hooks/useBack';
 
 // Bosh sahifalar va o'z "Orqaga" tugmasi bor ichki sahifalar
@@ -108,6 +109,7 @@ export default function Topbar({ onMenuClick, sidebarCollapsed }) {
         <h1 className="text-lg font-semibold text-foreground hidden sm:block">
           {clinicName}
         </h1>
+        <BranchSwitcher />
       </div>
 
       {/* Right Section - Notifications, Language & User */}

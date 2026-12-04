@@ -21,44 +21,7 @@ export default function WebsiteIntegrationSettings() {
   const [activeTab, setActiveTab] = useState('status'); // 'status' | 'credentials' | 'docs' | 'logs'
 
   // Mock live incoming website bookings log for professional presentation
-  const [websiteLogs, setWebsiteLogs] = useState([
-    {
-      id: 'APT-98214',
-      patient_name: 'Jasur Rahimov',
-      patient_phone: '+998 90 123 45 67',
-      service_name: 'Tish implantatsiyasi',
-      doctor_name: 'Dr. Khamidov Shakhboz',
-      date: '2026-08-10',
-      time: '10:00',
-      status: 'Muvaffaqiyatli',
-      code: 200,
-      timestamp: 'Bugun, 14:05',
-    },
-    {
-      id: 'APT-98215',
-      patient_name: 'Madina Umarova',
-      patient_phone: '+998 93 456 78 90',
-      service_name: 'Kavitet davolash va plomba',
-      doctor_name: 'Dr. Alisherov Otabek',
-      date: '2026-08-10',
-      time: '14:30',
-      status: 'Muvaffaqiyatli',
-      code: 200,
-      timestamp: 'Bugun, 12:40',
-    },
-    {
-      id: 'APT-98216',
-      patient_name: 'Sardor Karimov',
-      patient_phone: '+998 97 888 11 22',
-      service_name: 'Tishlarni oqartirish (Zoom)',
-      doctor_name: 'Dr. Khamidov Shakhboz',
-      date: '2026-08-11',
-      time: '11:00',
-      status: 'Muvaffaqiyatli',
-      code: 200,
-      timestamp: 'Kecha, 18:15',
-    },
-  ]);
+  const [websiteLogs, setWebsiteLogs] = useState([]);
 
   const clinicId = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || 'shifo_clinic_102';
   const apiBaseUrl = window.location.origin.includes('localhost') 
@@ -111,6 +74,7 @@ export default function WebsiteIntegrationSettings() {
   };
 
   const handleRegenerateApiKey = async () => {
+    if (!clinic?.id) return;
     if (!window.confirm(t('settings.integration.credentials.confirmRegenerate') || "Yangi API Key yaratmoqchimisiz? Eski API Key ishlamay qoladi!")) {
       return;
     }
@@ -215,15 +179,7 @@ export default function WebsiteIntegrationSettings() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="h-64 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-[#1499AD] rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  const apiKey = clinic?.api_key || 'sec_live_xyz12345';
+  const apiKey = clinic?.api_key || '';
 
   return (
     <div className="space-y-5 max-w-5xl">
@@ -331,7 +287,7 @@ export default function WebsiteIntegrationSettings() {
                 <span className="text-[10px] font-black uppercase tracking-wider font-mono">Onlayn Bronlar</span>
                 <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
               </div>
-              <p className="text-base font-black text-slate-900">28 ta Bemor</p>
+              <p className="text-base font-black text-slate-900">{websiteLogs.length} ta</p>
               <p className="text-[11px] text-slate-500 font-medium">Shablon sayt orqali</p>
             </div>
 
@@ -389,7 +345,7 @@ export default function WebsiteIntegrationSettings() {
               </div>
               <div className="p-3.5 space-y-1">
                 <p className="text-[10px] uppercase font-black text-slate-400 font-mono">So'nggi Ariza</p>
-                <p className="text-xs font-bold text-slate-700">Bugun, 14:05 (Jasur Rahimov)</p>
+                <p className="text-xs font-bold text-slate-700">{websiteLogs[0] ? `${websiteLogs[0].patient_name} · ${websiteLogs[0].date} ${websiteLogs[0].time}` : '—'}</p>
               </div>
             </div>
           </div>
@@ -492,6 +448,11 @@ export default function WebsiteIntegrationSettings() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
+                {websiteLogs.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-8 px-3 text-center text-slate-400">{loading ? t('common.loading', 'Yuklanmoqda...') : t('common.noData', "Ma'lumot yo'q")}</td>
+                  </tr>
+                )}
                 {websiteLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-2.5 px-3 font-mono font-bold text-indigo-600 border-r border-slate-200">{log.id}</td>

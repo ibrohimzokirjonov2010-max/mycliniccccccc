@@ -17,6 +17,7 @@ import {
   Stethoscope, Receipt, X, Send, Copy, MapPin, ShieldCheck, Smile, Droplet, StickyNote, Check, Camera, Activity, SlidersHorizontal, ArrowUpDown, Bell, User, Image as ImageIcon, ChevronDown
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import PatientConsentPanel from '@/components/patients/PatientConsentPanel';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { toast } from 'sonner';
 import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
@@ -515,6 +516,7 @@ export default function MobilePatientProfile() {
     { id: 'tarix',    label: t('patientProfile.tabs.historyShort', 'Tarix') },
     { id: 'payments', label: t('patientProfile.tabs.payShort', "To'lov") },
     ...(canImplants ? [{ id: 'implant', label: t('patientProfile.tabs.implantShort', 'Implant') }] : []),
+    { id: 'consent', label: t('consent.tab', 'Rozilik') },
   ]), [t, canImplants]);
 
   /* ── avatar ── */
@@ -1571,6 +1573,10 @@ export default function MobilePatientProfile() {
               </div>
               );
             })()}
+
+            {activeTab === 'consent' && patient && (
+              <PatientConsentPanel patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
+            )}
 
             {activeTab === 'implant' && (
               <div className="space-y-3">

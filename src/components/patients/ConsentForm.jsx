@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, FileText, Loader2, Printer } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslation } from '@/i18n/LanguageContext';
 import {
   CONSENT_TEMPLATES,
   consentTemplateText,
@@ -27,6 +28,7 @@ export default function ConsentForm({
   language = 'uz',
   doctorName = '',
 }) {
+  const { t } = useTranslation();
   const printRef = useRef(null);
   const [printing, setPrinting] = useState(false);
   const templateId = consent?.template_id || 'general';
@@ -75,7 +77,7 @@ export default function ConsentForm({
       pdf.save(`rozilik-${safeName}.pdf`);
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? 'PDF не создан' : 'PDF yaratilmadi');
+      toast.error(t('consent.saveError', 'PDF yaratilmadi'));
     } finally {
       setPrinting(false);
     }
@@ -105,39 +107,39 @@ export default function ConsentForm({
         <div className="flex items-start gap-2">
           <FileText className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
           <div className="min-w-0">
-            <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Ongli rozilik</p>
+            <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">{t('consent.heading')}</p>
             <h4 className="text-sm font-black text-slate-900">{title}</h4>
           </div>
         </div>
         <p className="text-xs font-medium leading-relaxed text-slate-700">{body}</p>
         <div className="grid gap-1 text-[11px] text-slate-600 sm:grid-cols-2">
-          <p><span className="font-black text-slate-800">Bemor:</span> {patientName || '—'}</p>
-          <p><span className="font-black text-slate-800">Shifokor:</span> {doctor || '—'}</p>
-          <p><span className="font-black text-slate-800">Sana:</span> {dateDisplay || '—'}</p>
-          <p><span className="font-black text-slate-800">Tug'ilgan:</span> {patient?.birth_date || '—'}</p>
+          <p><span className="font-black text-slate-800">{t('consent.patient')}:</span> {patientName || '—'}</p>
+          <p><span className="font-black text-slate-800">{t('consent.doctor')}:</span> {doctor || '—'}</p>
+          <p><span className="font-black text-slate-800">{t('consent.date')}:</span> {dateDisplay || '—'}</p>
+          <p><span className="font-black text-slate-800">{t('consent.born')}:</span> {patient?.birth_date || '—'}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-slate-500">Bemor imzosi</p>
+            <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-slate-500">{t('consent.patientSign')}</p>
             {consent?.patient_signature ? (
-              <img src={consent.patient_signature} alt="Bemor imzosi" className="h-20 w-full rounded-lg border border-slate-200 bg-white object-contain" />
+              <img src={consent.patient_signature} alt={t('consent.patientSign')} className="h-20 w-full rounded-lg border border-slate-200 bg-white object-contain" />
             ) : (
-              <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-400">Imzo kiritilmagan</div>
+              <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-400">{t('consent.missing')}</div>
             )}
           </div>
           <div>
-            <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-slate-500">Shifokor imzosi</p>
+            <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-slate-500">{t('consent.doctorSign')}</p>
             {consent?.doctor_signature ? (
-              <img src={consent.doctor_signature} alt="Shifokor imzosi" className="h-20 w-full rounded-lg border border-slate-200 bg-white object-contain" />
+              <img src={consent.doctor_signature} alt={t('consent.doctorSign')} className="h-20 w-full rounded-lg border border-slate-200 bg-white object-contain" />
             ) : (
-              <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-400">Imzo kiritilmagan</div>
+              <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-400">{t('consent.missing')}</div>
             )}
           </div>
         </div>
       </div>
 
       <label className="block space-y-1">
-        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">Sana (kk.oo.yyyy)</span>
+        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{t('consent.dateLabel')}</span>
         <input
           inputMode="numeric"
           placeholder="kk.oo.yyyy"
@@ -153,31 +155,31 @@ export default function ConsentForm({
           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold focus:border-teal-500 focus:outline-none"
         />
         {dateDisplay && !iso && (
-          <span className="text-[10px] font-bold text-rose-600">Sana kk.oo.yyyy ko'rinishida bo'lsin</span>
+          <span className="text-[10px] font-bold text-rose-600">{t('consent.needDate')}</span>
         )}
       </label>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <SignaturePad
-          label="Bemor imzosi"
+          label={t('consent.patientSign')}
           value={consent?.patient_signature || ''}
           onChange={(patient_signature) => onChange?.({ ...consent, patient_signature })}
         />
         <SignaturePad
-          label="Shifokor imzosi"
+          label={t('consent.doctorSign')}
           value={consent?.doctor_signature || ''}
           onChange={(doctor_signature) => onChange?.({ ...consent, doctor_signature })}
         />
       </div>
 
       <label className="block space-y-1">
-        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">Qo'shimcha izoh</span>
+        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{t('consent.note')}</span>
         <textarea
           rows={2}
           value={consent?.note || ''}
           onChange={(event) => onChange?.({ ...consent, note: event.target.value })}
           className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-          placeholder="Qo'shimcha shart yoki izoh"
+          placeholder={t('consent.notePlaceholder')}
         />
       </label>
 
@@ -189,7 +191,7 @@ export default function ConsentForm({
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-black text-white disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-          Bemor kartasiga saqlash
+          {t('consent.save')}
         </button>
         <button
           type="button"
@@ -205,7 +207,7 @@ export default function ConsentForm({
       {consent?.given && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-800">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-          Saqlangan rozilik{dateDisplay ? ` · ${dateDisplay}` : ''}{title ? ` · ${title}` : ''}
+          {t('consent.viewing')}{dateDisplay ? ` · ${dateDisplay}` : ''}{title ? ` · ${title}` : ''}
         </div>
       )}
 
@@ -215,7 +217,7 @@ export default function ConsentForm({
           className="text-[11px] font-bold text-teal-700"
           onClick={() => onChange?.({ ...consent, date_display: todayDisplay(), date: toIsoDate(todayDisplay()) })}
         >
-          Bugungi sanani qo'yish
+          {t('consent.todayButton')}
         </button>
       )}
     </div>
