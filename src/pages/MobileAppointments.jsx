@@ -56,12 +56,12 @@ export default function MobileAppointments() {
     
     try {
       await base44.entities.Appointment.delete(id);
-      await loadAppointments();
+      await loadData();
     } catch (error) {
       console.error('Failed to delete appointment:', error);
       alert("O'chirishda xatolik yuz berdi");
     }
-  }, [loadAppointments]);
+  }, [loadData]);
 
   // Get week days
   const getWeekDays = () => {
@@ -196,7 +196,7 @@ export default function MobileAppointments() {
   );
 
   return (
-    <PullToRefresh onRefresh={loadAppointments}>
+    <PullToRefresh onRefresh={loadData}>
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
         <div className="bg-white border-b border-gray-200 sticky top-0 z-10">

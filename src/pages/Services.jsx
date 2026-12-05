@@ -12,6 +12,7 @@ import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';
 import { ensureJawCatalog } from '@/lib/jawServices';
 import { serviceCategoryList } from '@/lib/clinicFinance';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';

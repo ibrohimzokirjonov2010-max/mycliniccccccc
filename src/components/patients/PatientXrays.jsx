@@ -7,6 +7,7 @@ import { Plus, Image, Trash2, Loader2, ZoomIn } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import EmptyState from '../ui/EmptyState';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * PatientXrays Component
@@ -18,6 +19,7 @@ import EmptyState from '../ui/EmptyState';
  * @param {string} props.patientId - Patient ID
  */
 export default function PatientXrays({ patientId }) {
+  const { t } = useTranslation();
   const [xrays, setXrays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);

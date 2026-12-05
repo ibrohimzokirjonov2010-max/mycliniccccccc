@@ -1248,10 +1248,7 @@ export default function Payroll() {
                       <td className={`text-center whitespace-nowrap ${isCompact ? 'py-1 px-1.5' : 'py-2 px-2'}`}>
                         <div className="flex items-center justify-center gap-1.5" onClick={(ev) => ev.stopPropagation()}>
                           <Button 
-                            onClick={() => {
-                              setSelectedDoctorForPayment(doc);
-                              setPayModalOpen(true);
-                            }}
+                            onClick={() => setPayModalDoctor(doc)}
                             size="sm"
                             className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] gap-1 shadow-xs cursor-pointer active:scale-95"
                             title="Maosh to'lash"
