@@ -618,7 +618,7 @@ export default function Patients() {
                     : "Hali birorta bemor ro'yxatga olinmagan. Birinchi bemorni tizimga qo'shing."
                 }
                 actionText="+ Yangi bemor qo'shish"
-                onAction={() => setIsNewPatientModalOpen(true)}
+                onAction={() => setFlowOpen(true)}
                 secondaryActionText={(search || activeFilter !== 'all') ? "Filtrlarni tozalash" : undefined}
                 onSecondaryAction={() => { setSearch(''); setActiveFilter('all'); }}
               />

@@ -24,6 +24,7 @@ const ImplantGlyph = ({ className = '' }) => (
 import Paywall from '@/components/layout/Paywall';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { formatClinicDate } from '@/lib/clinicTime';
+import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { autoSyncImplantPlan, backfillImplantPlans } from '@/lib/implantPlan';

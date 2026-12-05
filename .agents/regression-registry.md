@@ -13,6 +13,23 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🚨 E'lon qilinmagan identifikatorlar — ReferenceError
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/PatientTreatments.jsx`](src/components/patients/PatientTreatments.jsx)
+  - [`src/components/patients/PatientXrays.jsx`](src/components/patients/PatientXrays.jsx)
+  - [`src/pages/MobileAppointments.jsx`](src/pages/MobileAppointments.jsx)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+  - [`src/pages/Patients.jsx`](src/pages/Patients.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/pages/Services.jsx`](src/pages/Services.jsx)
+  - [`scripts/assert-no-undef.mjs`](scripts/assert-no-undef.mjs)
+- **Muammo Tavsifi:** Bir nechta sahifa `Dialog is not defined` bilan bir xil sinfda yiqilardi: `base44`, `toast`, `t`, `loadAppointments`, `formatCurrency`, `jsPDF`, `setIsNewPatientModalOpen`, `setSelectedDoctorForPayment`, `setPayModalOpen` e'lon qilinmagan.
+- **Sababi:** Chaqiruv qolgan, import yoki mavjud holat o'zgaruvchisi olib tashlangan. Yangi nomdagi bo'sh funksiya qo'yilmagan.
+- **Qanday tuzatildi:** `base44` loyihaning `@/api/base44Client` mijozidan import qilindi. `toast` `sonner` dan, `t` `useTranslation` dan, `jsPDF` `jspdf` dan, `formatCurrency` `@/lib/utils` dan. Navbat yangilanishi mavjud `loadData`. Yangi bemor mavjud `setFlowOpen(true)`. Ish haqi oynasi mavjud `setPayModalDoctor(doc)`.
+- **Qaytalamaslik choralari:** `npm run assert:undef` (`node scripts/assert-no-undef.mjs`) pull request va `main` da o'tsin. Yo'qolgan nom o'rniga stub qo'ymang. `users` dan `select('*')` qilmang, `password` ni yozmang.
+
 ### 🚨 Jonli qayta test — Dialog, tarif, sessiya, qarz, vaqt, filial
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

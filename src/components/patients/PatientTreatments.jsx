@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
+import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { displayServiceName } from '@/lib/displayText';

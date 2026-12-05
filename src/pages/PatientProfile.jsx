@@ -16,6 +16,7 @@ import {
   FileText, User, MapPin, Cake, ExternalLink, Info, Search
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import jsPDF from 'jspdf';
 import { toast } from 'sonner';
 import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
