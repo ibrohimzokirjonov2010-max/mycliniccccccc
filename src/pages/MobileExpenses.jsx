@@ -11,6 +11,7 @@ import {
   ChevronLeft, X, Trash2, Pencil, Sparkles, Package, Coffee, Briefcase, Stethoscope, Gift, Tag, Utensils, Truck, Heart, Shield, Laptop, Check
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { tashkentToday } from '@/lib/clinicTime';
@@ -221,8 +222,8 @@ export default function MobileExpenses() {
     try {
       setLoading(true);
       const [exps, pays, users] = await Promise.all([
-        base44.entities.Expense?.list('-date', 5000) || Promise.resolve([]),
-        base44.entities.Payment.list('-date', 5000),
+        base44.entities.Expense?.list('-date', FINANCE_LIST_LIMIT) || Promise.resolve([]),
+        base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT),
         base44.entities.User.list('name', 200).catch(() => [])
       ]);
       setExpenses(exps);
@@ -392,7 +393,7 @@ export default function MobileExpenses() {
                 <div className="min-w-0 flex-1">
                    <p className="text-[8px] font-bold text-emerald-400 uppercase tracking-[0.25em] mb-1 truncate">Umumiy Balans</p>
                    <h2 className="text-xl font-black tracking-tight leading-none flex items-baseline truncate">
-                      {formatCurrency(profit).replace("so'm", "").trim()}
+                      {formatCurrency(profit)}
                       <span className="text-[10px] font-black text-emerald-400 ml-1.5 uppercase shrink-0">so'm</span>
                    </h2>
                 </div>
@@ -409,7 +410,7 @@ export default function MobileExpenses() {
                    </div>
                    <div className="min-w-0 flex-1">
                       <p className="text-[7px] font-bold text-white/50 uppercase tracking-widest leading-none mb-0.5">Kirim</p>
-                      <p className="text-[11px] font-black text-white truncate leading-none">{formatCurrency(totalIncome).replace("so'm", "")}</p>
+                      <p className="text-[11px] font-black text-white truncate leading-none">{formatCurrency(totalIncome)}</p>
                    </div>
                 </div>
                 <div className="bg-white/5 border border-white/10 rounded-xl p-2 flex items-center gap-2 min-w-0">
@@ -418,7 +419,7 @@ export default function MobileExpenses() {
                    </div>
                    <div className="min-w-0 flex-1">
                       <p className="text-[7px] font-bold text-white/50 uppercase tracking-widest leading-none mb-0.5">Chiqim</p>
-                      <p className="text-[11px] font-black text-rose-300 truncate leading-none">{formatCurrency(totalExpense).replace("so'm", "")}</p>
+                      <p className="text-[11px] font-black text-rose-300 truncate leading-none">{formatCurrency(totalExpense)}</p>
                    </div>
                 </div>
              </div>

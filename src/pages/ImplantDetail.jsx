@@ -27,7 +27,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
 import { syncImplantPlan, removeImplantPlan, backfillImplantPlans, autoSyncImplantPlan } from '@/lib/implantPlan';
 import { uploadImage } from '@/utils/imageUpload';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import ImplantForm from '../components/implants/ImplantForm';
 import ImplantWizardFactura from '../components/implants/ImplantWizardFactura';
@@ -167,7 +167,7 @@ export default function ImplantDetail() {
           backfillImplantPlans(uniqueRelated, { patients: pats || [] })
             .then((res) => {
               if (res?.created > 0) {
-                toast.success(`«Implantlar» rejasi va qarz yaratildi: ${Number(res.total).toLocaleString('uz-UZ')} so'm`);
+                toast.success(`«Implantlar» rejasi va qarz yaratildi: ${formatCurrency(Number(res.total))}`);
               }
             })
             .catch((planErr) => console.error('Implant plan backfill failed:', planErr));

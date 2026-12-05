@@ -17,6 +17,9 @@ import {
   resolveClinicPlan,
 } from '@/lib/clinicPlan';
 import { assertClinicNotExpired, isClinicExpired } from '@/lib/clinicExpiry';
+import { BRANCH_EVENT } from '@/lib/clinicBranches';
+import { BRANCH_SCOPED_ENTITIES, branchIdForWrite, branchScopeFromStorage, scopeRowsToBranch } from '@/lib/branchScope';
+import { sqlOrderColumn } from '@/lib/listOrder';
 
 export { PLAN_FEATURES };
 
@@ -517,16 +520,24 @@ class HybridEntityLoader {
     }
   }
 
+  _scoped(rows) {
+    if (!BRANCH_SCOPED_ENTITIES.has(this.entityName)) return rows;
+    const storage = typeof localStorage === 'undefined' ? null : localStorage;
+    return scopeRowsToBranch(rows, branchScopeFromStorage(storage));
+  }
+
   async list(orderBy = '-created_date', limit = 100, offset = 0) {
     await this._checkAccess();
-    if (!this.useSupabase) return this._localStorageList(orderBy, limit);
+    const storage = typeof localStorage === 'undefined' ? null : localStorage;
+    const branchKey = BRANCH_SCOPED_ENTITIES.has(this.entityName) ? JSON.stringify(branchScopeFromStorage(storage)) : '';
+    if (!this.useSupabase) return this._scoped(this._localStorageList(orderBy, limit));
 
     // Request deduplication cache - bir xil so'rov 5 sek ichida qayta Supabase ga bormaydi
-    const cacheKey = RequestCache.getKey(this.entityName, 'list', [orderBy, limit, offset]);
+    const cacheKey = RequestCache.getKey(this.entityName, 'list', [orderBy, limit, offset, branchKey]);
     const cached = RequestCache.get(cacheKey);
     if (cached) return cached;
 
-    const promise = this._doList(orderBy, limit, offset);
+    const promise = this._doList(orderBy, limit, offset).then((rows) => this._scoped(rows));
     return RequestCache.set(cacheKey, promise);
   }
 
@@ -552,9 +563,10 @@ class HybridEntityLoader {
       const rawOrder = orderBy.startsWith('-') ? orderBy.substring(1) : orderBy;
       const preferCreatedAt = this.entityName === 'User' || this.entityName === 'Clinic';
       const tableForOrder = this._getTableName();
-      let actualOrder = preferCreatedAt
+      const indexedDate = sqlOrderColumn(this.entityName, rawOrder);
+      let actualOrder = indexedDate || (preferCreatedAt
         ? 'created_at'
-        : (TECH_DATA_FIELDS.has(rawOrder) || absentColumnSet(tableForOrder).has(rawOrder) ? 'created_date' : rawOrder);
+        : (TECH_DATA_FIELDS.has(rawOrder) || absentColumnSet(tableForOrder).has(rawOrder) ? 'created_date' : rawOrder));
       if (absentColumnSet(tableForOrder).has(actualOrder)) {
         actualOrder = preferCreatedAt ? 'created_at' : 'created_date';
       }
@@ -747,7 +759,7 @@ class HybridEntityLoader {
         console.warn('Search query failed, falling back to basic list:', error);
         return this.list('-created_date', limit, offset);
       }
-      return this._enrich(data || []);
+      return this._scoped(this._enrich(data || []));
     } catch (e) {
       if (e?.code === 402) throw e;
       console.error('Search error:', e);
@@ -757,14 +769,16 @@ class HybridEntityLoader {
 
   async filter(conditions, orderBy = null, limit = 100, offset = 0) {
     await this._checkAccess();
-    if (!this.useSupabase) return this._localStorageFilter(conditions, orderBy, limit);
+    if (!this.useSupabase) return this._scoped(this._localStorageFilter(conditions, orderBy, limit));
     
     // Request deduplication cache - bir xil filter 5 sek ichida qayta Supabase ga bormaydi
-    const cacheKey = RequestCache.getKey(this.entityName, 'filter', [conditions, orderBy, limit, offset]);
+    const storage = typeof localStorage === 'undefined' ? null : localStorage;
+    const branchKey = BRANCH_SCOPED_ENTITIES.has(this.entityName) ? JSON.stringify(branchScopeFromStorage(storage)) : '';
+    const cacheKey = RequestCache.getKey(this.entityName, 'filter', [conditions, orderBy, limit, offset, branchKey]);
     const cached = RequestCache.get(cacheKey);
     if (cached) return cached;
 
-    const promise = this._doFilter(conditions, orderBy, limit, offset);
+    const promise = this._doFilter(conditions, orderBy, limit, offset).then((rows) => this._scoped(rows));
     return RequestCache.set(cacheKey, promise);
   }
 
@@ -935,6 +949,11 @@ class HybridEntityLoader {
     if (!this.useSupabase) {
       const created = this._localStorageCreate(incoming);
       return this.entityName === 'User' ? sanitizeUser(created) : created;
+    }
+
+    if (BRANCH_SCOPED_ENTITIES.has(this.entityName) && (incoming.branch_id == null || incoming.branch_id === '')) {
+      const branchId = branchIdForWrite(typeof localStorage === 'undefined' ? null : localStorage);
+      if (branchId) incoming.branch_id = branchId;
     }
     
     // Use clinic_id from payload if provided (Super Admin mode), otherwise fallback to session clinic
@@ -2681,3 +2700,7 @@ export const authenticatedCall = async (apiCall) => {
     return handleApiError(error);
   }
 };
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(BRANCH_EVENT, () => RequestCache.flush());
+}

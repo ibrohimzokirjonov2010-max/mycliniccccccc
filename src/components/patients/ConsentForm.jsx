@@ -6,6 +6,7 @@ import {
   CONSENT_TEMPLATES,
   consentTemplateText,
   consentTemplateTitle,
+  displayConsentTitle,
   maskDisplayDate,
   toIsoDate,
 } from '@/utils/clinicalChart';
@@ -34,7 +35,7 @@ export default function ConsentForm({
   const templateId = consent?.template_id || 'general';
   const dateDisplay = consent?.date_display || '';
   const body = consent?.text || consentTemplateText(templateId, language);
-  const title = consent?.template_title || consentTemplateTitle(templateId, language);
+  const title = displayConsentTitle(consent, language) || consentTemplateTitle(templateId, language);
   const patientName = patient?.full_name || '';
   const doctor = formatDoctorName(doctorName);
   const iso = useMemo(() => toIsoDate(dateDisplay), [dateDisplay]);

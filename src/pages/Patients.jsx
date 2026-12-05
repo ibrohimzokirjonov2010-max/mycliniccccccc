@@ -149,7 +149,7 @@ export default function Patients() {
       try {
         const [allPatsRaw, appts, plans, pays] = await Promise.all([
           base44.entities.Patient.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
-          base44.entities.Appointment.list('-date', 1000).catch(() => []),
+          base44.entities.Appointment.list('-date', FINANCE_LIST_LIMIT).catch(() => []),
           base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
           base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT).catch(() => []),
         ]);
@@ -172,6 +172,8 @@ export default function Patients() {
           debtors: debt.debtorCount,
           debt: debt.totalDebt,
           paid: totalPaid,
+          visitCompleted: [...(visitIndex.completed || [])],
+          visitLast: visitIndex.last || {},
         };
       } catch (err) {
         console.error('Failed to fetch patient stats:', err);
@@ -181,24 +183,10 @@ export default function Patients() {
     staleTime: 60 * 1000,
   });
 
-  const { data: visitIndex } = useQuery({
-    queryKey: ['patient-visit-index'],
-    enabled: !!user,
-    queryFn: async () => {
-      const [appts, plans] = await Promise.all([
-        base44.entities.Appointment.list('-date', 1000).catch(() => []),
-        base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []),
-      ]);
-      const index = buildVisitIndex(appts, plans);
-      return { completed: [...index.completed], last: index.last };
-    },
-    staleTime: 60 * 1000,
-  });
-
   const visits = useMemo(() => ({
-    completed: new Set(visitIndex?.completed || []),
-    last: visitIndex?.last || {},
-  }), [visitIndex]);
+    completed: new Set(stats?.visitCompleted || []),
+    last: stats?.visitLast || {},
+  }), [stats]);
 
   const [listExhausted, setListExhausted] = useState(false);
 

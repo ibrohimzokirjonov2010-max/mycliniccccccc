@@ -7,6 +7,7 @@ import {
   Activity, Scissors, Layers, TrendingUp, Syringe, Baby, CheckCircle2, Lock, SlidersHorizontal, FileText, ChevronRight, FilePlus2, ArrowRight
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { isPlanLocked, PLAN_LOCKED_BADGE, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
@@ -179,7 +180,7 @@ export default function MobileTreatmentPlansV2() {
       setLoading(true);
       const planFilter = isDoctor && user?.id ? { doctor_id: user.id } : {};
       const [pl, pa, se] = await Promise.all([
-        isDoctor && user?.id ? base44.entities.TreatmentPlan.filter(planFilter, '-created_date', 5000) : base44.entities.TreatmentPlan.list('-created_date', 5000),
+        isDoctor && user?.id ? base44.entities.TreatmentPlan.filter(planFilter, '-created_date', FINANCE_LIST_LIMIT) : base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT),
         base44.entities.Patient.list('-created_date', 50),
         base44.entities.Service.list('name', 500)
       ]);

@@ -26,7 +26,7 @@ import ImplantBrandsModal, { getOrSeedImplantBrands, calculateBrandStockStats } 
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { IMPLANT_STATUS_ORDER, implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
-import { cn, formatPhone } from '@/lib/utils';
+import { cn, formatPhone, formatCurrency } from '@/lib/utils';
 import { implantRecordFdis } from '@/lib/fdiNotation';
 import { implantCasePrice } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
@@ -254,7 +254,7 @@ export default function Implants() {
       backfillImplantPlans(filteredImps, { patients: pats || [] })
         .then((res) => {
           if (res?.created > 0) {
-            toast.success(`${res.created} ta implant uchun «Implantlar» rejasi va qarz yaratildi (${Number(res.total).toLocaleString('uz-UZ')} so'm)`);
+            toast.success(`${res.created} ta implant uchun «Implantlar» rejasi va qarz yaratildi (${formatCurrency(Number(res.total))})`);
           }
         })
         .catch((planErr) => console.error('Implant plan backfill failed:', planErr));

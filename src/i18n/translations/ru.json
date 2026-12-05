@@ -213,7 +213,14 @@
     "debtSum": "Задолженность",
     "duration": "Длительность",
     "deleteConfirm": "Вы действительно хотите удалить?",
-    "refresh": "Обновить"
+    "refresh": "Обновить",
+    "addNew": "Добавить",
+    "automatic": "Автоматически",
+    "confirmDelete": "Подтвердить удаление?",
+    "deleted": "Удалено",
+    "errorLoading": "Ошибка загрузки",
+    "optional": "Необязательно",
+    "selected": "Выбрано"
   },
   "clinic": {
     "description": "Современный стоматологический центр и высококачественные услуги.",
@@ -591,7 +598,16 @@
     "statusNew": "Новый",
     "paid": "Оплачено",
     "debt": "Задолженность",
-    "advance": "Аванс"
+    "advance": "Аванс",
+    "appointmentDate": "Дата приёма",
+    "treatmentType": "Вид лечения",
+    "teeth": {
+      "ll": "Нижняя левая",
+      "lr": "Нижняя правая",
+      "tooth": "Зуб",
+      "ul": "Верхняя левая",
+      "ur": "Верхняя правая"
+    }
   },
   "appointments": {
     "title": "Приемы",
@@ -902,7 +918,9 @@
       "passwordLabel": "Пароль: {pass}",
       "noDoctorsYet": "Врачи еще не добавлены",
       "errorMinPassword": "Пароль должен состоять минимум из 8 символов!",
-      "successAddDoctor": "Врач успешно добавлен!"
+      "successAddDoctor": "Врач успешно добавлен!",
+      "confirmDeleteDoctor": "Удалить врача?",
+      "errorEnterName": "Введите имя"
     },
     "publicPage": {
       "title": "Настройки публичной страницы",
@@ -1023,7 +1041,11 @@
       "saved": "Филиал сохранён",
       "switched": "Филиал переключён",
       "nameRequired": "Введите название филиала",
-      "current": "Текущий филиал"
+      "current": "Текущий филиал",
+      "edit": "Изменить",
+      "saveEdit": "Сохранить",
+      "updated": "Филиал обновлён",
+      "all": "Все филиалы"
     },
     "uzbek": "Узбекский",
     "russian": "Русский",
@@ -1035,7 +1057,22 @@
     "clinicAddress": "Адрес клиники",
     "clinicPhone": "Телефон клиники",
     "workingHours": "Часы работы",
-    "saveSettings": "Сохранить настройки"
+    "saveSettings": "Сохранить настройки",
+    "roles": {
+      "title": "Роли и доступ",
+      "hint": "Врач не видит оплаты и долги, пока администратор не включит страницу здесь.",
+      "pages": "Страницы"
+    },
+    "access": {
+      "patients": "Пациенты",
+      "debts": "Долги",
+      "inventory": "Склад",
+      "payments": "Оплаты",
+      "appointments": "Приёмы",
+      "reports": "Отчёты",
+      "expenses": "Расходы",
+      "staff": "Сотрудники"
+    }
   },
   "treatmentPlan": {
     "title": "Планы лечения",
@@ -2042,7 +2079,8 @@
     "active": "Активен",
     "noStaff": "Сотрудники не найдены",
     "passwordUnchanged": "•••••••• (пустое = без изменений)",
-    "passwordHint": "Если оставить пустым, пароль не изменится"
+    "passwordHint": "Если оставить пустым, пароль не изменится",
+    "usernameTaken": "Этот логин занят"
   },
   "reports": {
     "netProfit": "ЧИСТАЯ ПРИБЫЛЬ",
@@ -2137,7 +2175,9 @@
       "chart": "Карта",
       "planShort": "План",
       "payShort": "Оплата",
-      "noteShort": "Заметка"
+      "noteShort": "Заметка",
+      "historyShort": "История",
+      "implantShort": "Имплант"
     },
     "mobile": {
       "payAction": "Оплата",
@@ -2176,7 +2216,8 @@
       "completed": "Вылечен",
       "planTag": "План",
       "emptyImplants": "??? ?????????",
-      "openImplants": "? ?????????"
+      "openImplants": "? ?????????",
+      "addImplant": "Добавить имплант"
     },
     "planFilters": {
       "all": "Все этапы",
@@ -2588,7 +2629,14 @@
     "viewTable": "Таблица",
     "visitDate": "Дата визита",
     "source": "Источник",
-    "status": "Статус",
+    "status": {
+      "all": "Все",
+      "contacted": "Связались",
+      "converted": "Стал пациентом",
+      "lost": "Потерян",
+      "new": "Новый",
+      "qualified": "Заинтересован"
+    },
     "notesPlaceholder": "Дополнительная информация...",
     "fbFormResponses": "Ответы формы Facebook Ads",
     "actionConvertToPatient": "В пациента",
@@ -2635,7 +2683,22 @@
     "noLeadsDesc": "Добавьте новый лид или загрузите CSV",
     "addFirstLead": "Добавить первый лид",
     "deleteConfirmTitle": "Удалить лид",
-    "deleteConfirmDesc": "Вы действительно хотите удалить этот лид? Это действие необратимо."
+    "deleteConfirmDesc": "Вы действительно хотите удалить этот лид? Это действие необратимо.",
+    "addNew": "Новый лид",
+    "noLeads": "Лиды не найдены",
+    "search": "Поиск",
+    "form": {
+      "name": "Имя",
+      "notes": "Заметка",
+      "phone": "Телефон",
+      "source": "Источник",
+      "status": "Статус"
+    },
+    "stats": {
+      "conversion": "Конверсия",
+      "new": "Новые",
+      "total": "Всего"
+    }
   },
   "cases": {
     "title": "Клинические Кейсы",
@@ -2688,5 +2751,24 @@
     "debt": "Долг",
     "doctor": "Врач",
     "openProfile": "Профиль"
+  },
+  "patientXrays": {
+    "emptyTitle": "Нет снимков",
+    "emptyDesc": "Рентген или RVG ещё не загружены"
+  },
+  "treatmentPlans": {
+    "deleteError": "Не удалось удалить план",
+    "deleteSuccess": "План удалён"
+  },
+  "clinical": {
+    "title": "Диагноз и рецепт",
+    "hint": "Запись сохраняется в карте пациента и видна при повторном открытии.",
+    "diagnosis": "Диагноз",
+    "prescription": "Рецепт",
+    "save": "Сохранить",
+    "empty": "Диагноза и рецепта пока нет",
+    "saved": "Диагноз и рецепт сохранены",
+    "needText": "Напишите диагноз или рецепт",
+    "saveError": "Не удалось сохранить"
   }
 }

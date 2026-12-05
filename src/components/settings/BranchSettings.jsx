@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, Check, Crown, Plus } from 'lucide-react';
+import { Building2, Check, Crown, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,8 +8,9 @@ import { useClinicBranches } from '@/hooks/useClinicBranches';
 
 export default function BranchSettings() {
   const { t } = useTranslation();
-  const { allowed, branches, active, missingTable, switchTo, create } = useClinicBranches();
+  const { allowed, branches, active, missingTable, switchTo, create, update } = useClinicBranches();
   const [form, setForm] = useState({ name: '', address: '', phone: '' });
+  const [editingId, setEditingId] = useState('');
   const [saving, setSaving] = useState(false);
 
   const add = async () => {
@@ -28,6 +29,26 @@ export default function BranchSettings() {
       toast.success(result.missingTable
         ? t('settings.branches.savedLocal', 'Filial shu qurilmada saqlandi')
         : t('settings.branches.saved', 'Filial saqlandi'));
+    } catch (error) {
+      toast.error(error?.message || t('common.errorSave', 'Saqlashda xatolik'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveEdit = async () => {
+    if (!form.name.trim()) {
+      toast.error(t('settings.branches.nameRequired', 'Filial nomini kiriting'));
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await update(editingId, form);
+      setEditingId('');
+      setForm({ name: '', address: '', phone: '' });
+      toast.success(result.missingTable
+        ? t('settings.branches.savedLocal', 'Filial shu qurilmada saqlandi')
+        : t('settings.branches.updated', 'Filial yangilandi'));
     } catch (error) {
       toast.error(error?.message || t('common.errorSave', 'Saqlashda xatolik'));
     } finally {
@@ -97,10 +118,16 @@ export default function BranchSettings() {
             aria-label={t('settings.branches.phone')}
             className="h-10"
           />
-          <Button type="button" onClick={add} disabled={saving} className="h-10 bg-slate-900 text-white">
-            <Plus className="mr-1.5 h-4 w-4" />
-            {t('settings.branches.add')}
-          </Button>
+          {editingId ? (
+            <Button type="button" onClick={saveEdit} disabled={saving} className="h-10 bg-slate-900 text-white">
+              {t('settings.branches.saveEdit', 'Saqlash')}
+            </Button>
+          ) : (
+            <Button type="button" onClick={add} disabled={saving} className="h-10 bg-slate-900 text-white">
+              <Plus className="mr-1.5 h-4 w-4" />
+              {t('settings.branches.add')}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -119,6 +146,19 @@ export default function BranchSettings() {
                 </p>
                 <p className="truncate text-xs text-slate-500">{[branch.address, branch.phone].filter(Boolean).join(' · ') || '—'}</p>
               </div>
+              <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9"
+                onClick={() => {
+                  setEditingId(branch.id);
+                  setForm({ name: branch.name || '', address: branch.address || '', phone: branch.phone || '' });
+                }}
+              >
+                <Pencil className="mr-1.5 h-4 w-4" />
+                {t('settings.branches.edit', 'Tahrirlash')}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -132,6 +172,7 @@ export default function BranchSettings() {
                 {current ? <Check className="mr-1.5 h-4 w-4" /> : null}
                 {current ? t('settings.branches.active') : t('settings.branches.switch')}
               </Button>
+              </div>
             </div>
           );
         })}

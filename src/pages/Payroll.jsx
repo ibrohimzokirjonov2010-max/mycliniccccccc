@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { formatCurrency } from '@/lib/utils';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   DollarSign, Users, TrendingUp, Calendar, 
@@ -23,7 +24,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
-import { commissionRateOf, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, commissionRateOf, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
 
 // Standard Uzbek Months
 const UZ_MONTHS = [
@@ -276,7 +277,7 @@ export default function Payroll() {
       setLoading(true);
       const [users, pays] = await Promise.all([
         base44.entities.User.list('name', 100),
-        base44.entities.Payment.list('-date', 5000)
+        base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT)
       ]);
 
       const currentClinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
@@ -846,19 +847,19 @@ export default function Payroll() {
             </tr>
             <tr>
               <th>Umumiy daromad (Tushum):</th>
-              <td>${Number(doc.totalRevenue || 0).toLocaleString('ru-RU')} so'm</td>
+              <td>${formatCurrency(Number(doc.totalRevenue || 0))}</td>
             </tr>
             <tr>
               <th>Shifokor ulushi (Maosh):</th>
-              <td>${Number(doc.totalSalary || 0).toLocaleString('ru-RU')} so'm</td>
+              <td>${formatCurrency(Number(doc.totalSalary || 0))}</td>
             </tr>
-            ${Number(payForm.bonus || 0) > 0 ? `<tr><th>Bonus / Mukofot:</th><td style="color:#059669">+${Number(payForm.bonus).toLocaleString('ru-RU')} so'm</td></tr>` : ''}
-            ${Number(payForm.deduction || 0) > 0 ? `<tr><th>Ushlab qolingan:</th><td style="color:#dc2626">-${Number(payForm.deduction).toLocaleString('ru-RU')} so'm</td></tr>` : ''}
+            ${Number(payForm.bonus || 0) > 0 ? `<tr><th>Bonus / Mukofot:</th><td style="color:#059669">+${formatCurrency(Number(payForm.bonus))}</td></tr>` : ''}
+            ${Number(payForm.deduction || 0) > 0 ? `<tr><th>Ushlab qolingan:</th><td style="color:#dc2626">-${formatCurrency(Number(payForm.deduction))}</td></tr>` : ''}
           </table>
 
           <div class="total-box">
             <div style="font-size:12px; font-weight:bold; text-transform:uppercase; color:#475569;">To'lanishi kerak bo'lgan yakuniy summa:</div>
-            <div class="total-amount">${finalSalary.toLocaleString('ru-RU')} so'm</div>
+            <div class="total-amount">${formatCurrency(finalSalary)}</div>
           </div>
 
           <div class="footer">
@@ -930,7 +931,7 @@ export default function Payroll() {
                 {loading ? <span className="inline-block h-6 w-24 rounded bg-slate-200 animate-pulse" /> : s.isNumber ? (
                   <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span></span>
                 ) : (
-                  <span>{Number(s.value).toLocaleString('ru-RU')} <span className="text-[10px] font-bold text-slate-400">so'm</span></span>
+                  <span>{formatCurrency(Number(s.value))}</span>
                 )}
               </div>
               <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
@@ -1335,7 +1336,7 @@ export default function Payroll() {
                         {activeDetailDoctor.name || activeDetailDoctor.full_name} — {language === 'ru' ? 'Детализация зарплаты и пациентов' : 'Maosh & Bemorlar Tafsiloti'}
                       </DialogTitle>
                       <p className="text-[11px] font-bold text-slate-400">
-                        {activeDetailDoctor.specialty || 'Stomatolog'} • {activeDetailDoctor.salary_type === 'fixed' ? `Oylik: ${Number(activeDetailDoctor.base_salary).toLocaleString('ru-RU')} so'm` : `${activeDetailDoctor.commission_rate || 30}% foizda`}
+                        {activeDetailDoctor.specialty || 'Stomatolog'} • {activeDetailDoctor.salary_type === 'fixed' ? `Oylik: ${formatCurrency(Number(activeDetailDoctor.base_salary))}` : `${activeDetailDoctor.commission_rate || 30}% foizda`}
                       </p>
                     </div>
                   </div>
@@ -1394,7 +1395,7 @@ export default function Payroll() {
                     >
                       <p className="text-[9.5px] font-black uppercase tracking-wider opacity-75">{p.label}</p>
                       <p className="text-xs font-black font-mono mt-0.5">
-                        {p.value != null ? `${Number(p.value).toLocaleString('ru-RU')} so'm` : (language === 'ru' ? 'Выбрать' : 'Tanlash')}
+                        {p.value != null ? `${formatCurrency(Number(p.value))}` : (language === 'ru' ? 'Выбрать' : 'Tanlash')}
                       </p>
                     </button>
                   );
@@ -1575,10 +1576,10 @@ export default function Payroll() {
                                   </div>
                                 </td>
                                 <td className="px-3 py-2 text-right border-r border-slate-200/70 font-bold text-slate-800">
-                                  {Number(p.amount || 0).toLocaleString('ru-RU')} so'm
+                                  {formatCurrency(Number(p.amount || 0))}
                                 </td>
                                 <td className="px-3 py-2 text-right font-black text-emerald-600">
-                                  {Number(share || 0).toLocaleString('ru-RU')} so'm
+                                  {formatCurrency(Number(share || 0))}
                                 </td>
                               </tr>
                             );
@@ -1619,13 +1620,13 @@ export default function Payroll() {
                                 <span className="bg-slate-100 px-1.5 py-0.2 rounded text-[11px] font-bold">{earning.count} ta</span>
                               </td>
                               <td className="px-3 py-2 text-right border-r border-slate-200/70 text-slate-700 font-bold">
-                                {Number(earning.totalRevenue || 0).toLocaleString('ru-RU')} so'm
+                                {formatCurrency(Number(earning.totalRevenue || 0))}
                               </td>
                               <td className="px-2 py-2 text-center border-r border-slate-200/70 font-sans">
                                 <span className="bg-emerald-50 text-emerald-700 font-bold px-1.5 py-0.2 rounded text-[10px]">{earning.commissionRate}%</span>
                               </td>
                               <td className="px-3 py-2 text-right font-black text-emerald-600">
-                                {Number(earning.totalCommission || 0).toLocaleString('ru-RU')} so'm
+                                {formatCurrency(Number(earning.totalCommission || 0))}
                               </td>
                             </tr>
                           ))
@@ -1649,10 +1650,10 @@ export default function Payroll() {
                     Tanlangan davr bo'yicha hisoblangan maosh:
                   </span>
                   <div className="text-xl font-black font-mono text-emerald-700">
-                    {Number(activeDetailDoctor.totalSalary || 0).toLocaleString('ru-RU')} <span className="text-xs">so'm</span>
+                    {formatCurrency(Number(activeDetailDoctor.totalSalary || 0))}
                   </div>
                   <p className="text-[11px] font-bold text-slate-500">
-                    Bemorlar: <strong className="text-blue-700 font-mono">{activeDetailDoctor.patientCount} ta</strong> • Klinikaga tushum: <strong className="text-slate-800 font-mono">{Number(activeDetailDoctor.totalRevenue || 0).toLocaleString('ru-RU')} so'm</strong>
+                    Bemorlar: <strong className="text-blue-700 font-mono">{activeDetailDoctor.patientCount} ta</strong> • Klinikaga tushum: <strong className="text-slate-800 font-mono">{formatCurrency(Number(activeDetailDoctor.totalRevenue || 0))}</strong>
                   </p>
                 </div>
 
@@ -1695,11 +1696,11 @@ export default function Payroll() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-bold">Umumiy Daromad:</span>
-                  <span className="font-mono font-bold text-slate-800">{Number(payModalDoctor.totalRevenue || 0).toLocaleString('ru-RU')} so'm</span>
+                  <span className="font-mono font-bold text-slate-800">{formatCurrency(Number(payModalDoctor.totalRevenue || 0))}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-bold">Shifokor ulushi (Maosh):</span>
-                  <span className="font-mono font-bold text-emerald-700">{Number(payModalDoctor.totalSalary || 0).toLocaleString('ru-RU')} so'm</span>
+                  <span className="font-mono font-bold text-emerald-700">{formatCurrency(Number(payModalDoctor.totalSalary || 0))}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-bold">Davr:</span>
@@ -1764,7 +1765,7 @@ export default function Payroll() {
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
                 <span className="text-[10px] font-black uppercase text-emerald-800">Yakuniy to'lanadigan summa:</span>
                 <div className="text-xl font-black font-mono text-emerald-700 mt-0.5">
-                  {(Number(payModalDoctor.totalSalary || 0) + Number(payForm.bonus || 0) - Number(payForm.deduction || 0)).toLocaleString('ru-RU')} so'm
+                  {formatCurrency((Number(payModalDoctor.totalSalary || 0) + Number(payForm.bonus || 0) - Number(payForm.deduction || 0)))}
                 </div>
               </div>
 

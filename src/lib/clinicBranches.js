@@ -88,6 +88,7 @@ export function writeActiveBranchId(storage, id) {
 }
 
 export function resolveActiveBranch(branches, activeId) {
+  if (activeId === 'all') return { id: 'all', name: '', is_all: true, is_primary: false };
   return (branches || []).find((row) => row.id === activeId)
     || (branches || []).find((row) => row.is_primary)
     || (branches || [])[0]

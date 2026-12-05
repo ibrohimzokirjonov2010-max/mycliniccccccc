@@ -97,7 +97,11 @@ export const AuthProvider = ({ children }) => {
         setIsLoadingAuth(false);
 
         try {
-          const foundUser = await base44.auth.getUserById(profile.id);
+          const knownClinic = profile.clinic_id;
+          const [foundUser, firstClinic] = await Promise.all([
+            base44.auth.getUserById(profile.id),
+            knownClinic ? base44.clinic.getById(knownClinic) : Promise.resolve(null),
+          ]);
           if (foundUser && !cancelled) {
             const next = sanitizeUser(foundUser);
             applyProfile({
@@ -108,11 +112,11 @@ export const AuthProvider = ({ children }) => {
               clinic_id: next.clinic_id || profile.clinic_id,
             });
           }
-          const clinicId = foundUser?.clinic_id || profile.clinic_id;
-          if (clinicId) {
-            const clinic = await base44.clinic.getById(clinicId);
-            if (clinic) applyClinicSession(clinic);
-          }
+          const clinicId = foundUser?.clinic_id || knownClinic;
+          const clinic = clinicId && clinicId !== knownClinic
+            ? await base44.clinic.getById(clinicId)
+            : firstClinic;
+          if (clinic) applyClinicSession(clinic);
         } catch {
           /* a failed profile refresh must not send a signed-in user back to login */
         }

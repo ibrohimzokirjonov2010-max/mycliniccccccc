@@ -39,7 +39,7 @@ import {
   isQtyStepperService,
 } from './implantFactura';
 import { buildLinkedServiceModel, persistedServicesList } from './linkedImplantServices';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { syncImplantPlan } from '@/lib/implantPlan';
 import { IMPLANT_PLAN_DEFAULT_NAME, findPlanForImplant, implantPlanName, implantPlanTotal, isPlanOptedOut, setPlanOptOut } from '@/lib/implantPlanModel';
@@ -1244,7 +1244,7 @@ export default function ImplantForm({
           );
           setPlanOptOut(savedId, false);
           if (planResult.action === 'created') {
-            toast.success(`«${planResult.plan?.name || planName}» rejasi yaratildi: ${Number(planResult.total).toLocaleString('uz-UZ')} so'm qarz`);
+            toast.success(`«${planResult.plan?.name || planName}» rejasi yaratildi: ${formatCurrency(Number(planResult.total))} qarz`);
           }
         }
       } catch (planErr) {

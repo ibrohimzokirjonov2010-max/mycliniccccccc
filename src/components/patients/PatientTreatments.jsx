@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, memo } from 'react';
+import { formatCurrency } from '@/lib/utils';
 import StatusBadge from '../ui/StatusBadge';
 import EmptyState from '../ui/EmptyState';
 import { 
@@ -115,7 +116,7 @@ const formatDate = (value, language, { withTime = false } = {}) => {
   return `${dateStr}, ${hours}:${minutes}`;
 };
 
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('ru-RU')} so'm`;
+const formatMoney = (value) => `${formatCurrency(Number(value || 0))}`;
 
 function PlanLockIcon({ plan, className = '' }) {
   if (!isPlanLocked(plan)) return null;

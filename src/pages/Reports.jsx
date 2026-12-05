@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
-import { bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 import ReportsDashboard from '@/pages/reports/ReportsDashboard';
 
@@ -63,10 +63,10 @@ export default function Reports() {
       try {
         setLoading(true);
         const [pays, pats, appts, exps, users, leadRows] = await Promise.all([
-          base44.entities.Payment.list('-date', 5000),
-          base44.entities.Patient.list('-created_date', 5000),
-          base44.entities.Appointment.list('-date', 5000),
-          base44.entities.Expense.list('-date', 5000),
+          base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT),
+          base44.entities.Patient.list('-created_date', FINANCE_LIST_LIMIT),
+          base44.entities.Appointment.list('-date', FINANCE_LIST_LIMIT),
+          base44.entities.Expense.list('-date', FINANCE_LIST_LIMIT),
           base44.entities.User.list('name', 100),
           base44.entities.Lead.list('-created_date', 2000).catch(() => []),
         ]);

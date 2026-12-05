@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { BRANCH_EVENT } from '@/lib/clinicBranches';
 
 /**
  * TanStack Query Client Configuration
@@ -43,5 +44,11 @@ export const queryClientInstance = new QueryClient({
     },
   },
 });
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(BRANCH_EVENT, () => {
+    queryClientInstance.invalidateQueries();
+  });
+}
 
 export default queryClientInstance;

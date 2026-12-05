@@ -77,6 +77,14 @@ export function consentTemplateText(id, language = 'uz') {
   return row.text[language] || row.text.uz;
 }
 
+/** A stored title that is still an i18n key is shown in the active language. */
+export function displayConsentTitle(entry, language = 'uz') {
+  const title = String(entry?.template_title || '').trim();
+  const looksLikeKey = /^[a-z0-9_.]+$/i.test(title) && title.includes('.');
+  if (title && !looksLikeKey) return title;
+  return consentTemplateTitle(entry?.template_id || 'general', language);
+}
+
 export function toDisplayDate(value) {
   if (!value) return '';
   const raw = String(value).trim();
@@ -214,6 +222,7 @@ export function createClinicalEntry(partial = {}) {
   return {
     id: `clin-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     diagnosis: partial.diagnosis || '',
+    prescription: partial.prescription || '',
     code: partial.code || '',
     procedure: partial.procedure || '',
     materials: partial.materials || '',

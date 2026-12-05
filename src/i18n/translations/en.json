@@ -211,7 +211,14 @@
     "debtSum": "Debt",
     "duration": "Duration",
     "deleteConfirm": "Are you sure you want to delete?",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "addNew": "Add new",
+    "automatic": "Automatic",
+    "confirmDelete": "Confirm delete?",
+    "deleted": "Deleted",
+    "errorLoading": "Could not load",
+    "optional": "Optional",
+    "selected": "Selected"
   },
   "clinic": {
     "description": "Modern dental clinic offering high-quality stomatology services.",
@@ -486,7 +493,16 @@
     "statusNew": "New",
     "paid": "Paid",
     "debt": "Debt",
-    "advance": "Advance"
+    "advance": "Advance",
+    "appointmentDate": "Appointment date",
+    "treatmentType": "Treatment type",
+    "teeth": {
+      "ll": "Lower left",
+      "lr": "Lower right",
+      "tooth": "Tooth",
+      "ul": "Upper left",
+      "ur": "Upper right"
+    }
   },
   "appointments": {
     "title": "Appointments",
@@ -797,7 +813,9 @@
       "passwordLabel": "Password: {pass}",
       "noDoctorsYet": "No doctors added yet",
       "errorMinPassword": "Password must be at least 8 characters long!",
-      "successAddDoctor": "Doctor successfully added!"
+      "successAddDoctor": "Doctor successfully added!",
+      "confirmDeleteDoctor": "Delete this doctor?",
+      "errorEnterName": "Enter a name"
     },
     "publicPage": {
       "title": "Public Page Settings",
@@ -918,7 +936,11 @@
       "saved": "Branch saved",
       "switched": "Branch switched",
       "nameRequired": "Enter a branch name",
-      "current": "Current branch"
+      "current": "Current branch",
+      "edit": "Edit",
+      "saveEdit": "Save",
+      "updated": "Branch updated",
+      "all": "All branches"
     },
     "uzbek": "Uzbek",
     "russian": "Russian",
@@ -930,7 +952,22 @@
     "clinicAddress": "Clinic Address",
     "clinicPhone": "Clinic Phone",
     "workingHours": "Working Hours",
-    "saveSettings": "Save Settings"
+    "saveSettings": "Save Settings",
+    "roles": {
+      "title": "Roles and access",
+      "hint": "A doctor does not see payments or debts unless an admin turns that page on here.",
+      "pages": "Pages"
+    },
+    "access": {
+      "patients": "Patients",
+      "debts": "Debts",
+      "inventory": "Inventory",
+      "payments": "Payments",
+      "appointments": "Appointments",
+      "reports": "Reports",
+      "expenses": "Expenses",
+      "staff": "Staff"
+    }
   },
   "treatmentPlan": {
     "title": "Treatment Plans",
@@ -1765,7 +1802,8 @@
     "active": "Active",
     "noStaff": "No staff found",
     "passwordUnchanged": "•••••••• (leave blank to keep)",
-    "passwordHint": "Leave empty to keep the current password"
+    "passwordHint": "Leave empty to keep the current password",
+    "usernameTaken": "This username is taken"
   },
   "leads": {
     "title": "Leads",
@@ -1781,7 +1819,15 @@
     "viewTable": "Table",
     "visitDate": "Visit Date",
     "source": "Source",
-    "status": "Status",
+    "statusLabel": "Status",
+    "status": {
+      "all": "All",
+      "contacted": "Contacted",
+      "converted": "Converted",
+      "lost": "Lost",
+      "new": "New",
+      "qualified": "Qualified"
+    },
     "notesPlaceholder": "Additional information...",
     "fbFormResponses": "Facebook Form Responses",
     "actionConvertToPatient": "Convert to Patient",
@@ -1828,7 +1874,22 @@
     "noLeadsDesc": "Add a new lead or import CSV",
     "addFirstLead": "Add first lead",
     "deleteConfirmTitle": "Delete Lead",
-    "deleteConfirmDesc": "Are you sure you want to delete this lead? This action cannot be undone."
+    "deleteConfirmDesc": "Are you sure you want to delete this lead? This action cannot be undone.",
+    "addNew": "Add lead",
+    "noLeads": "No leads",
+    "search": "Search",
+    "form": {
+      "name": "Name",
+      "notes": "Notes",
+      "phone": "Phone",
+      "source": "Source",
+      "status": "Status"
+    },
+    "stats": {
+      "conversion": "Conversion",
+      "new": "New",
+      "total": "Total"
+    }
   },
   "reports": {
     "netProfit": "NET PROFIT",
@@ -1903,7 +1964,8 @@
     "payBtn": "Pay",
     "detailsBtn": "Details",
     "fixedBadge": "Salary",
-    "patientsCount": "{count} patients"
+    "patientsCount": "{count} patients",
+    "commissionCol": "Commission %"
   },
   "patientProfile": {
     "treatmentPlanSingular": "Treatment Plan",
@@ -1922,7 +1984,9 @@
       "chart": "Chart",
       "planShort": "Plan",
       "payShort": "Pay",
-      "noteShort": "Notes"
+      "noteShort": "Notes",
+      "historyShort": "History",
+      "implantShort": "Implant"
     },
     "mobile": {
       "payAction": "Payment",
@@ -1961,7 +2025,8 @@
       "completed": "Treated",
       "planTag": "Plan",
       "emptyImplants": "No implants",
-      "openImplants": "Open implants"
+      "openImplants": "Open implants",
+      "addImplant": "Add implant"
     },
     "planFilters": {
       "all": "All Stages",
@@ -2677,5 +2742,24 @@
     "debt": "Debt",
     "doctor": "Doctor",
     "openProfile": "Profile"
+  },
+  "patientXrays": {
+    "emptyTitle": "No images",
+    "emptyDesc": "No X-ray or RVG has been uploaded"
+  },
+  "treatmentPlans": {
+    "deleteError": "Could not delete the plan",
+    "deleteSuccess": "Plan deleted"
+  },
+  "clinical": {
+    "title": "Diagnosis and prescription",
+    "hint": "The note is saved on the patient card and shown when the card is opened again.",
+    "diagnosis": "Diagnosis",
+    "prescription": "Prescription",
+    "save": "Save",
+    "empty": "No diagnosis or prescription yet",
+    "saved": "Diagnosis and prescription saved",
+    "needText": "Enter a diagnosis or a prescription",
+    "saveError": "Could not save"
   }
 }

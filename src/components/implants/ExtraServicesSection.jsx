@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { getOrSeedExtraServices, DEFAULT_EXTRA_SERVICES } from './ExtraServicesManagerModal';
 
@@ -365,7 +365,7 @@ export default function ExtraServicesSection({
                       <DollarSign className="w-3.5 h-3.5 text-emerald-600" /> Xizmat Narxi (so'm) *
                     </Label>
                     <span className="text-xs font-mono font-black text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
-                      {(Number(formData.price) || 0).toLocaleString('ru-RU')} so'm
+                      {formatCurrency((Number(formData.price) || 0))}
                     </span>
                   </div>
 

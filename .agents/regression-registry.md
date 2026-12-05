@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🏥 P2 — filial, lavozim, rozilik matni, pul formati, tashxis, sahifa tezligi
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/branchScope.js`](src/lib/branchScope.js)
+  - [`src/lib/listOrder.js`](src/lib/listOrder.js)
+  - [`src/components/settings/BranchSettings.jsx`](src/components/settings/BranchSettings.jsx)
+  - [`src/components/settings/StaffRolesPanel.jsx`](src/components/settings/StaffRolesPanel.jsx)
+  - [`src/components/patients/ClinicalChartSection.jsx`](src/components/patients/ClinicalChartSection.jsx)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`supabase/migrations/20261205120000_branch_scope_and_list_indexes.sql`](supabase/migrations/20261205120000_branch_scope_and_list_indexes.sql)
+- **Muammo Tavsifi:** Filialni tahrirlab bo'lmasdi va tanlangan filial boshqa sahifalardagi ro'yxatlarni filtrlamasdi. Sozlamalarda lavozim va sahifa huquqini tahrirlash yo'q edi. Rozilik va boshqa ekranlarda tarjima kaliti matn o'rnida chiqardi. Summalar turli ajratgich va «so'm» bilan yozilardi. Bemor kartasidagi tashxis varag'i bo'sh edi. Sahifalar bir nechta 5000 qatorlik ro'yxatni ketma-ket so'rar, to'lovlar esa indeksdagi `date` o'rniga `created_date` bo'yicha tartiblanardi.
+- **Sababi:** Filial faqat localStorage da turardi, so'rovlar `branch_id` siz edi. Huquqlar xodimlar sahifasida qisman edi, sozlamada emas. `t()` massivni kalit sifatida qaytarardi va bir qancha kalitlar uch tilda ham yo'q edi. Ekranlar `toLocaleString` ni alohida chaqirardi. Tashxis varag'i `hideTabBar` da yashirin bo'sh blok edi. `date` texnik maydon deb hisoblanib, SQL tartibi import vaqtiga tushardi.
+- **Qanday tuzatildi:** Administrator filialni tahrirlaydi. «Barcha filiallar» hammasi, tanlangan filial faqat o'z qatorlari va asosiy filialda branch_id si yo'q eski qatorlar. Shifokor filial almashmaydi. Sozlamada lavozim va sahifa huquqi saqlanadi, parol yozilmaydi, shifokor to'lov/qarz cheklovi o'zgarishsiz. Yetishmayotgan kalitlar uz/ru/en da qo'shildi, massiv kalitlar qaytadi. Summalar `formatCurrency` orqali «1 234 567 so'm». Tashxis va retsept bemor yozuvida saqlanadi. Ro'yxatlar 2000 chegarasida bir xil keshni ulashadi, to'lov/qabul/xarajat `date` bo'yicha indeksdan o'qiladi. Klinika va profil sessiyasi parallel yuklanadi.
+- **Qaytalamaslik choralari:** `users` dan `select('*')` qilmang va `password` ni yozmang. Shifokorga filial filtrini qo'llamang. To'lov tartibini yana `created_date` ga qaytarmang. Pulni `toLocaleString(...) + so'm` qilib yozmang. `node --test src/lib/p2Fixes.test.js` o'tsin. `20261205120000` migratsiyasini prodga o'zi qo'llamang.
+
 ### 📊 P1 — sana, xarajat, ish haqi, kvitansiya, bemor, xodim, tish, avans, formalar
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

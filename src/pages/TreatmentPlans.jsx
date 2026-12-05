@@ -13,6 +13,7 @@ import {
   Check, Layers, ExternalLink, Printer, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { formatDoctorName } from '@/lib/displayText';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -112,10 +113,10 @@ export default function TreatmentPlans() {
     queryKey: ['treatmentPlans', isDoctor, user?.id],
     queryFn: async () => {
       if (isDoctor && user?.id) {
-        const docPlans = await base44.entities.TreatmentPlan.filter({ doctor_id: user.id }, '-created_date', 5000).catch(() => []);
+        const docPlans = await base44.entities.TreatmentPlan.filter({ doctor_id: user.id }, '-created_date', FINANCE_LIST_LIMIT).catch(() => []);
         return docPlans || [];
       }
-      return await base44.entities.TreatmentPlan.list('-created_date', 5000);
+      return await base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT);
     },
     staleTime: 3 * 60 * 1000,
   });
@@ -565,7 +566,7 @@ export default function TreatmentPlans() {
                 {s.isNumber ? (
                   <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span></span>
                 ) : (
-                  <span>{Number(s.value).toLocaleString('ru-RU')} <span className="text-[10px] font-bold text-slate-400">so'm</span></span>
+                  <span>{formatCurrency(Number(s.value))}</span>
                 )}
               </div>
               <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
@@ -1057,7 +1058,7 @@ export default function TreatmentPlans() {
                       {language === 'ru' ? 'ОБЩАЯ СТОИМОСТЬ:' : 'Jami Qiymati:'}
                     </span>
                     <span className="text-base font-black font-mono text-emerald-700">
-                      {Number(activeDetailPlan.total_price || 0).toLocaleString('ru-RU')} so'm
+                      {formatCurrency(Number(activeDetailPlan.total_price || 0))}
                     </span>
                   </div>
                 </div>
@@ -1201,7 +1202,7 @@ export default function TreatmentPlans() {
 
                               {/* Price */}
                               <td className="px-3 py-2 text-right font-bold text-slate-800">
-                                {Number(srv.price || 0).toLocaleString('ru-RU')} so'm
+                                {formatCurrency(Number(srv.price || 0))}
                               </td>
                             </tr>
                           );

@@ -14,6 +14,8 @@ import {
   writeActiveBranchId,
   writeStoredBranches,
 } from '@/lib/clinicBranches';
+import { PRIMARY_BRANCH_KEY, replaceBranch } from '@/lib/branchScope';
+import { branchPhoneError } from '@/lib/staffValidation';
 
 async function fetchRows(clinicId) {
   const { data, error } = await supabase
@@ -47,6 +49,12 @@ export function useClinicBranches() {
       const loaded = await loadBranches({ clinic, storage: localStorage, fetchRows });
       setBranches(loaded.branches);
       setMissingTable(loaded.missingTable);
+      const primary = loaded.branches.find((row) => row.is_primary);
+      if (primary?.id) localStorage.setItem(PRIMARY_BRANCH_KEY, String(primary.id));
+      if (!readActiveBranchId(localStorage) && primary?.id) {
+        writeActiveBranchId(localStorage, primary.id);
+        window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id: primary.id } }));
+      }
       setActiveId(readActiveBranchId(localStorage));
     } catch (error) {
       console.error('[branches] load', error);
@@ -100,6 +108,39 @@ export function useClinicBranches() {
     return { missingTable: false, id: data?.id ? String(data.id) : created.id };
   }, [branches, clinicId, clinicName, clinicAddress, clinicPhone]);
 
+  const update = useCallback(async (id, draft) => {
+    const phoneError = branchPhoneError(draft?.phone);
+    if (phoneError) {
+      const error = new Error(phoneError);
+      error.code = 'phone';
+      throw error;
+    }
+    const next = replaceBranch(branches, id, draft, clinicId);
+    const row = next.find((item) => String(item.id) === String(id));
+    const { error } = await supabase.from('clinic_branches').update({
+      name: row.name,
+      address: row.address,
+      phone: row.phone,
+    }).eq('id', id).eq('clinic_id', clinicId);
+    if (error) {
+      if (!isMissingRelationError(error)) throw error;
+      writeStoredBranches(localStorage, clinicId, next);
+      setBranches(next);
+      setMissingTable(true);
+      return { missingTable: true };
+    }
+    const loaded = await loadBranches({
+      clinic: { id: clinicId, name: clinicName, address: clinicAddress, phone: clinicPhone },
+      storage: localStorage,
+      fetchRows,
+    });
+    writeStoredBranches(localStorage, clinicId, loaded.branches);
+    setBranches(loaded.branches);
+    const primary = loaded.branches.find((item) => item.is_primary);
+    if (primary?.id) localStorage.setItem(PRIMARY_BRANCH_KEY, String(primary.id));
+    return { missingTable: false };
+  }, [branches, clinicId, clinicName, clinicAddress, clinicPhone]);
+
   return {
     allowed,
     plan,
@@ -109,5 +150,6 @@ export function useClinicBranches() {
     missingTable,
     switchTo,
     create,
+    update,
   };
 }

@@ -4,6 +4,7 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { localizePlanName } from '@/lib/planNameLabel';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { base44 } from '@/api/base44Client';
+import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { useAuth } from '@/lib/AuthContext';
 import { 
   CheckCircle2, Clock, 
@@ -18,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { formatDoctorName } from '@/lib/displayText';
 import { toast } from 'sonner';
 
@@ -63,15 +64,15 @@ export default function TreatmentTracking() {
     try {
       let data;
       if (isDoctor && user?.id) {
-        data = await base44.entities.TreatmentPlan.filter({ doctor_id: user.id }, '-created_date', 5000).catch(async () => {
-          const allPlans = await base44.entities.TreatmentPlan.list('-created_date', 5000);
+        data = await base44.entities.TreatmentPlan.filter({ doctor_id: user.id }, '-created_date', FINANCE_LIST_LIMIT).catch(async () => {
+          const allPlans = await base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT);
           return (allPlans || []).filter(p =>
             String(p.doctor_id) === String(user.id) ||
             String(p.doctor_name || '').toLowerCase() === String(user.name || '').toLowerCase()
           );
         });
       } else {
-        data = await base44.entities.TreatmentPlan.list('-created_date', 5000);
+        data = await base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT);
       }
       setPlans(data || []);
     } catch (err) {
@@ -996,7 +997,7 @@ export default function TreatmentTracking() {
                   <div className="text-right">
                     <span className="text-[10px] font-black uppercase text-slate-400 block">{language === 'ru' ? 'ОБЩАЯ СТОИМОСТЬ:' : 'Jami Qiymati:'}</span>
                     <span className="text-sm font-black font-mono text-emerald-700">
-                      {Number(activeDetailPlan.total_price || 0).toLocaleString('ru-RU')} so'm
+                      {formatCurrency(Number(activeDetailPlan.total_price || 0))}
                     </span>
                   </div>
                 </div>
@@ -1140,7 +1141,7 @@ export default function TreatmentTracking() {
 
                               {/* Price */}
                               <td className="px-3 py-2 text-right font-bold text-slate-800">
-                                {Number(srv.price || 0).toLocaleString('ru-RU')} so'm
+                                {formatCurrency(Number(srv.price || 0))}
                               </td>
                             </tr>
                           );

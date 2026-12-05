@@ -6,6 +6,9 @@ export function lookupTranslation(dict, key, params, fallback) {
     value = value?.[part];
     if (value === undefined) break;
   }
+  if (params && typeof params === 'object' && params.returnObjects === true && value != null && typeof value === 'object') {
+    return value;
+  }
   const defaultVal = typeof params === 'string' ? params : fallback;
   let result;
   if (typeof value === 'string' || typeof value === 'number') {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { isIncomePayment } from '@/utils/clinicMetrics';
-import { bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
 import { BackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
@@ -295,8 +295,8 @@ export default function Expenses() {
     try {
       setLoading(true);
       const [exps, pays, users, leadRows] = await Promise.all([
-        base44.entities.Expense?.list('-date', 5000) || Promise.resolve([]),
-        base44.entities.Payment.list('-date', 5000),
+        base44.entities.Expense?.list('-date', FINANCE_LIST_LIMIT) || Promise.resolve([]),
+        base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT),
         base44.entities.User.list('name', 200).catch(() => []),
         base44.entities.Lead.list('-created_date', 2000).catch(() => []),
       ]);
