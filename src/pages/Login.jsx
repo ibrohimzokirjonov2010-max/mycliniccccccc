@@ -14,6 +14,8 @@ import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { base44 } from '@/api/base44Client';
 import { crmAuthApi, applyServerSession } from '@/api/supabaseClient';
+import { acceptServerLogin } from '@/lib/acceptServerLogin';
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 import { applyClinicSession, resolveClinicPlan } from '@/lib/clinicPlan';
 import { clinicAccessClosed } from '@/lib/clinicExpiry';
 import { useAuth } from '@/lib/AuthContext';
@@ -653,6 +655,20 @@ export default function Login() {
           </AnimatePresence>
           
           <form onSubmit={handleLogin} className="space-y-4">
+            <GoogleAuthButton
+              mode="signin"
+              onLinked={async (payload) => {
+                const accepted = await acceptServerLogin(payload);
+                if (!accepted.success) {
+                  setError('Sessiya ochilmadi');
+                  return;
+                }
+                if (setAuthData) setAuthData(accepted.user);
+                toast.success('Xush kelibsiz!');
+                navigate(pathAfterLogin('/', '', accepted.user.role), { replace: true });
+              }}
+              onComplete={() => navigate('/register?google=1')}
+            />
             <div className="space-y-1.5">
               <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">Klinika ID</Label>
               <div className="relative group">

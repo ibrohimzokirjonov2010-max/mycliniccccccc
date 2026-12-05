@@ -750,7 +750,21 @@
     "enterPassword": "Enter password",
     "noAccount": "Don't have an account?",
     "contactUs": "Contact us",
-    "success": "Successfully logged in!"
+    "success": "Successfully logged in!",
+    "googleSignUp": "Sign up with Google",
+    "googleSignIn": "Sign in with Google",
+    "googleFinish": "Finish your account",
+    "googleName": "Name",
+    "googlePhone": "Phone",
+    "googleClinic": "Clinic name",
+    "googleClinicId": "Clinic ID",
+    "googleConfirm": "Confirm and sign in",
+    "googlePhoneError": "Use the phone format +998 XX XXX XX XX",
+    "googleNameError": "Enter your name",
+    "googleClinicError": "Enter the clinic name and ID",
+    "googleClinicTaken": "That clinic ID is taken",
+    "googlePhoneTaken": "That phone is already used",
+    "googleFailed": "Google sign-in failed"
   },
   "superAdmin": {
     "title": "Super Admin",

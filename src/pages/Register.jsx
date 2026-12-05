@@ -12,6 +12,9 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { crmAuthApi } from '@/api/supabaseClient';
+import { acceptServerLogin } from '@/lib/acceptServerLogin';
+import GoogleAuthButton, { readGooglePending, clearGooglePending } from '@/components/auth/GoogleAuthButton';
+import GoogleSignupFinish from '@/components/auth/GoogleSignupFinish';
 import { useAuth } from '@/lib/AuthContext';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 import { normalizeClinicBilling } from '@/utils/superAdminBilling';
@@ -49,7 +52,7 @@ export default function Register() {
   // Landing'dan tanlangan tarif (basic | pro | premium). Bo'lmasa — mavjud standart: basic.
   const planParam = String(searchParams.get('plan') || '').toLowerCase();
   const selectedPlan = LANDING_PLANS.find((p) => p.id === planParam) || LANDING_PLANS[0];
-  const [role, setRole] = useState(fromLanding ? 'admin' : null); // 'admin' or 'doctor'
+  const [googlePending, setGooglePending] = useState(() => readGooglePending());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // Karta biriktirish qadami (VITE_CARD_BINDING_REQUIRED yoki ?card_demo=1). Default: o'chiq.
@@ -279,12 +282,25 @@ export default function Register() {
           )}
         </div>
 
-        {!role ? (
+        {!role && !googlePending ? (
           /* ── Role Selector ── */
           <div className="text-center">
             <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight mb-1.5 sm:mb-4">
               Ro'yxatdan o'tish
             </h1>
+            <div className="mb-6">
+              <GoogleAuthButton
+                mode="signup"
+                onLinked={async (payload) => {
+                  const accepted = await acceptServerLogin(payload);
+                  if (!accepted.success) { setError('Sessiya ochilmadi'); return; }
+                  clearGooglePending();
+                  setAuthData(accepted.user);
+                  navigate('/');
+                }}
+                onComplete={(pending) => { setRole('admin'); setGooglePending(pending); }}
+              />
+            </div>
             <p className="text-slate-400 font-medium text-sm mb-6 sm:mb-10">
               Tizimda kim sifatida davom etasiz?
             </p>
@@ -364,6 +380,18 @@ export default function Register() {
                   setStep('form'); setCardError('');
                 }}
                 onComplete={handleCardComplete}
+              />
+            ) : googlePending ? (
+              <GoogleSignupFinish
+                pending={googlePending}
+                plan={selectedPlan.id}
+                onDone={async (payload) => {
+                  const accepted = await acceptServerLogin(payload);
+                  if (!accepted.success) { setError('Sessiya ochilmadi'); return; }
+                  clearGooglePending();
+                  setAuthData(accepted.user);
+                  navigate('/');
+                }}
               />
             ) : role === 'admin' ? (
               <form onSubmit={handleAdminRegister} className="space-y-3">

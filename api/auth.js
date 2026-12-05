@@ -10,7 +10,7 @@ import { clinicExpired } from './_lib/payments.js';
 import { mintSession } from './_lib/crmSession.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
-import { deleteAccount } from './_lib/deleteAccount.js';
+import { googleFinish, googleSignIn } from './_lib/googleAuth.js';
 
 /**
  * Klinika foydalanuvchilari uchun server auth + RLS yoqilganda kerak bo'ladigan ochiq (public) amallar.
@@ -450,7 +450,7 @@ async function saveStaff(sb, req, body) {
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
   const isGet = ['clinic-available', 'public-clinic', 'public-slots'].includes(action);
-  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5 };
+  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) return;
   const sb = supabaseAdmin();
   if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
@@ -466,6 +466,8 @@ export default async function handler(req, res) {
     else if (action === 'change-password') out = await changePassword(sb, req, bodyOf(req));
     else if (action === 'save-staff') out = await saveStaff(sb, req, bodyOf(req));
     else if (action === 'delete-account') out = await deleteAccount(sb, req, bodyOf(req));
+    else if (action === 'google-auth') out = await googleSignIn(sb, bodyOf(req));
+    else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register });
     else if (action === 'clinic-available') {
       const id = str(req.query?.id, 60);
       const { data } = await sb.from('clinics').select('id').ilike('id', likeId(id)).limit(1);
