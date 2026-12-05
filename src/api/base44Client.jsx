@@ -2502,24 +2502,26 @@ export const base44 = {
       const plainPassword = newUser.password;
       delete newUser.password;
 
-      // ALWAYS save to localStorage first (guaranteed fallback for login)
-      try {
-        const existing = JSON.parse(localStorage.getItem('system_users') || '[]');
-        const alreadyExists = existing.find(u => u.username === newUser.username && u.clinic_id === newUser.clinic_id);
-        if (!alreadyExists) {
-          existing.push(newUser);
-          localStorage.setItem('system_users', JSON.stringify(existing));
-          console.log('✅ User saved to localStorage:', newUser.username);
+      const rememberLocal = (row) => {
+        try {
+          const existing = JSON.parse(localStorage.getItem('system_users') || '[]');
+          const alreadyExists = existing.find(u => u.id === row.id || (u.username === row.username && u.clinic_id === row.clinic_id));
+          if (!alreadyExists) {
+            existing.push(row);
+            localStorage.setItem('system_users', JSON.stringify(existing));
+          }
+        } catch (e) {
+          console.error('localStorage save failed:', e);
         }
-      } catch (e) {
-        console.error('localStorage save failed:', e);
-      }
+      };
 
       if (import.meta.env.VITE_SUPABASE_URL) {
         const saved = await base44.entities.User.create({ ...newUser, password: plainPassword });
+        rememberLocal(sanitizeUser(saved || newUser));
         return sanitizeUser(saved || newUser);
       }
 
+      rememberLocal(newUser);
       return sanitizeUser(newUser);
     },
 

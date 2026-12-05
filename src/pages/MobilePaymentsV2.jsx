@@ -721,16 +721,9 @@ export default function MobilePaymentsV2() {
           currentDebt = net < 0 ? Math.abs(net) : 0;
         }
 
-        if (formData.type === 'Income') {
-          if (currentDebt <= 0) {
-            setFormError(t('payments.formErrorNoDebt'));
-            return;
-          }
-
-          if (parsedAmount > currentDebt) {
-            setFormError(t('payments.formErrorOverDebt', { amount: currentDebt.toLocaleString() }));
-            return;
-          }
+        if (formData.type === 'Income' && currentDebt > 0 && parsedAmount > currentDebt) {
+          setFormError(t('payments.formErrorOverDebt', { amount: currentDebt.toLocaleString() }));
+          return;
         }
 
         // Calculate new paid/debt values for patient update

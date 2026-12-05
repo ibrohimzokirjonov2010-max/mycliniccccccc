@@ -17,6 +17,10 @@ export default function BranchSettings() {
       toast.error(t('settings.branches.nameRequired', 'Filial nomini kiriting'));
       return;
     }
+    if (/[a-z]/i.test(form.phone || '')) {
+      toast.error('Filial telefoni faqat raqamlardan iborat bo‘lishi kerak');
+      return;
+    }
     setSaving(true);
     try {
       const result = await create(form);

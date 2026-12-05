@@ -7,6 +7,7 @@ import {
 } from '@/components/patients/NewPatientReceipt';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { canonicalPhone, findNameDuplicates, findPhoneDuplicates } from '@/lib/phoneNumber';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   bootstrapTelegramBotConfig,
@@ -969,6 +970,14 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     }
     if (!validatePatientFields()) return null;
     try {
+      const existingPatients = await base44.entities.Patient.list('-created_date', 2000).catch(() => []);
+      const phoneHits = findPhoneDuplicates(existingPatients, normalizedPatientPhone);
+      const nameHits = findNameDuplicates(existingPatients, normalizedPatientName);
+      if (phoneHits.length || nameHits.length) {
+        const names = [...phoneHits, ...nameHits].map((row) => row.full_name).filter(Boolean).slice(0, 4).join(', ');
+        const proceed = confirm(`Shu telefon yoki ism bilan bemor bor: ${names || 'mavjud kartochka'}. Yangi kartochka ochilsinmi? Birlashtirilmaydi.`);
+        if (!proceed) return null;
+      }
       const birthDate = (patientForm.birth_year && patientForm.birth_month && patientForm.birth_day)
         ? `${patientForm.birth_year}-${String(patientForm.birth_month).padStart(2, '0')}-${String(patientForm.birth_day).padStart(2, '0')}`
         : '';
@@ -986,7 +995,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         last_name: normalizedLastName,
         full_name: normalizedPatientName,
         status: patientForm.status || 'New',
-        phone: normalizedPatientPhone,
+        phone: canonicalPhone(normalizedPatientPhone) || normalizedPatientPhone,
         phone_secondary: (patientForm.phone_secondary || '').replace(/\D/g, ''),
         email: patientForm.email || '',
         address: patientForm.address || '',
@@ -1408,14 +1417,13 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
    * Close dialog with confirmation if dirty
    */
   const handleClose = useCallback(() => {
-    if (step === 1 && (patientForm.full_name || patientForm.phone)) {
-      if (!confirm(t('patients.wizard.closeConfirm'))) {
-        return;
-      }
+    const dirty = step > 1 || patientForm.full_name || patientForm.phone || patientForm.address;
+    if (dirty && !confirm(t('patients.wizard.closeConfirm') || 'Saqlanmagan ma\'lumot yo\'qoladi. Yopilsinmi?')) {
+      return;
     }
     setStep(1);
     onClose();
-  }, [onClose, step, patientForm.full_name, patientForm.phone]);
+  }, [onClose, step, patientForm.full_name, patientForm.phone, patientForm.address, t]);
 
   const handleApplyDiscount = useCallback(async (val, mode = 'pct') => {
     try {
@@ -1585,9 +1593,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           "md:!h-[min(900px,calc(100dvh-32px))] md:!max-h-[calc(100dvh-32px)] md:!min-h-0"
         )}
         data-new-patient-shell={step === 2 ? "reja-notebook-fluid-v1" : "default"}
-        onPointerDownOutside={(e) => { if (receiptOpen) e.preventDefault(); }}
+        onPointerDownOutside={(e) => { e.preventDefault(); }}
         onFocusOutside={(e) => { if (receiptOpen) e.preventDefault(); }}
-        onInteractOutside={(e) => { if (receiptOpen) e.preventDefault(); }}
+        onInteractOutside={(e) => { e.preventDefault(); if (!receiptOpen) handleClose(); }}
         onEscapeKeyDown={(e) => {
           if (!receiptOpen) return;
           e.preventDefault();

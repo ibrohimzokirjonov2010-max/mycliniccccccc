@@ -13,6 +13,30 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📊 P1 — sana, xarajat, ish haqi, kvitansiya, bemor, xodim, tish, avans, formalar
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/clinicTime.js`](src/lib/clinicTime.js)
+  - [`src/lib/clinicFinance.js`](src/lib/clinicFinance.js)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/phoneNumber.js`](src/lib/phoneNumber.js)
+  - [`src/lib/staffValidation.js`](src/lib/staffValidation.js)
+  - [`src/lib/toothServiceMatch.js`](src/lib/toothServiceMatch.js)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/Expenses.jsx`](src/pages/Expenses.jsx)
+  - [`src/pages/Reports.jsx`](src/pages/Reports.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/QuickPatientModal.jsx`](src/components/patients/QuickPatientModal.jsx)
+  - [`src/components/treatments/TreatmentPlanModal.jsx`](src/components/treatments/TreatmentPlanModal.jsx)
+  - [`supabase/migrations/20261205110000_staff_field_checks.sql`](supabase/migrations/20261205110000_staff_field_checks.sql)
+- **Muammo Tavsifi:** Dashboard va «Shu oy» 0, to'lovlar esa 02.12.2026 23:54 ko'rinardi. Hisobot va xarajat farqi sanasiz reklama qatori edi. Ish haqi klinikadan kam. Qisman to'lovdan keyin kvitansiya eski qarzni ko'rsatardi. Telefonlar turli formatda, dublikat ogohlantirilmasdi. Xodim saqlanmasa ham qator qolardi. Sut tishi xizmati doimiy tishga jim yozilardi. Qarzi yo'q bemorga oldindan to'lov bloklanardi. Forma tashqarisiga bosilsa ma'lumot yo'qolardi.
+- **Sababi:** Ekran `created_at` (import vaqti) ni, hisob esa `payments.date` ni o'qigan. Hisobot sanasiz xarajatni va reklama taxminini tashlab yuborgan. Ish haqi faqat ro'yxatdagi shifokorlar tushumini qo'shgan. Kvitansiya yangi to'lovni ro'yxatga kiritmasdan qarzni hisoblagan. `addUser` serverdan oldin localStorage ga yozgan. Qarz 0 bo'lsa Income rad etilgan.
+- **Qanday tuzatildi:** Barcha oynalar `date` ni asosiy kun deb oladi. Qidiruv klientda ham filtrlanadi, sana bo'yicha tartib shu kunga qarab. Hisobot va xarajat bir xil reklama qoidasini ishlatadi, sanasiz qator tahrirlanadi. Ish haqi biriktirilmagan va ro'yxatdan tashqari summani ko'rsatadi. Kvitansiya shu to'lovni qo'shib qolgan qarzni hisoblaydi. Telefon `+998 XX XXX XX XX`, dublikatda tasdiq, avtomatik birlashtirish yo'q. Xodim tekshiruvdan o'tmasa yozilmaydi. Sut/doimiy tish mos kelmasa ogohlantirish. Qarz 0 bo'lsa to'lov kredit bo'ladi. Yopish tasdiq so'raydi.
+- **Qaytalamaslik choralari:** To'lov kunini `created_at` dan boshlamang. Hisobot va xarajat xarajat yig'indisini alohida yozmang. `node --test src/lib/p1Fixes.test.js src/lib/clinicFinance.test.js` o'tsin. Bemorlarni avtomatik birlashtirmang. `users.password` ni klientga qaytarmang.
+
 ### 🐞 Xizmatlar — `X is not defined` va xato keyingi sahifada qolishi
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

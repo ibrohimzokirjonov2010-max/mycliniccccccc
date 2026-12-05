@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
-import { sumCommission } from '@/lib/clinicFinance';
+import { bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 import ReportsDashboard from '@/pages/reports/ReportsDashboard';
 
@@ -24,6 +24,7 @@ export default function Reports() {
   const [, setPatients] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [expenses, setExpenses] = useState([]);
+  const [leads, setLeads] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -61,17 +62,19 @@ export default function Reports() {
     async function load() {
       try {
         setLoading(true);
-        const [pays, pats, appts, exps, users] = await Promise.all([
+        const [pays, pats, appts, exps, users, leadRows] = await Promise.all([
           base44.entities.Payment.list('-date', 5000),
           base44.entities.Patient.list('-created_date', 5000),
           base44.entities.Appointment.list('-date', 5000),
           base44.entities.Expense.list('-date', 5000),
           base44.entities.User.list('name', 100),
+          base44.entities.Lead.list('-created_date', 2000).catch(() => []),
         ]);
         setPayments(pays || []);
         setPatients(pats || []);
         setAppointments(appts || []);
         setExpenses(exps || []);
+        setLeads(leadRows || []);
         setDoctors((users || []).filter(u => u.role === 'doctor' || u.role === 'admin' || u.specialty || u.name));
       } catch (err) {
         console.error("Report load error:", err);
@@ -117,7 +120,7 @@ export default function Reports() {
   const currentYearStr = String(now.getFullYear());
 
   const filterByPeriod = useCallback((itemDate) => {
-    if (!itemDate) return false;
+    if (!itemDate) return period === 'all';
     if (period === 'all') return true;
     const d = dateKey(itemDate);
     if (period === 'this_month') return d.startsWith(currentMonthStr);
@@ -144,13 +147,20 @@ export default function Reports() {
     const incomePayments = filteredPayments.filter(isIncomePayment);
     const totalIncome = incomePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     const salaryTotal = Math.round(commissionOf(incomePayments));
-    const totalExpense = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0) + salaryTotal;
+    const booked = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    let extraAd = 0;
+    try {
+      if (localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') !== '1') {
+        extraAd = Math.max(0, unifiedAdSpend({ leads, expenses: filteredExpenses }) - bookedAdSpend(filteredExpenses));
+      }
+    } catch { /* ignore */ }
+    const totalExpense = booked + salaryTotal + extraAd;
     const netProfit = totalIncome - totalExpense;
     const completedAppts = filteredAppointments.filter(a => (a.status || '').toLowerCase() === 'completed').length;
     // O'rtacha to'lov = tushum / to'lovlar soni
     const avgCheck = incomePayments.length > 0 ? Math.round(totalIncome / incomePayments.length) : 0;
     return { totalIncome, totalExpense, salaryTotal, netProfit, completedAppts, avgCheck };
-  }, [filteredPayments, filteredExpenses, filteredAppointments, commissionOf]);
+  }, [filteredPayments, filteredExpenses, filteredAppointments, commissionOf, leads]);
 
   // ═════════════════════════════════════════════════════════════════════════
   // 1. DOCTORS LEADERBOARD DATA & EXCEL SORTING
