@@ -1,4 +1,4 @@
--- Rollback for 20261205150000_branch_create_rules.sql
+-- Rollback for 20261205170000_branch_create_rules.sql
 -- Restores the letter-only phone trigger. Does not rewrite or delete branch rows.
 -- Re-grants TRUNCATE, REFERENCES, and TRIGGER, which widens table access again.
 

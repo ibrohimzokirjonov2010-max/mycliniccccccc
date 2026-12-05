@@ -4,7 +4,7 @@
 -- or actually changed, so an existing letter phone such as 'abc' can still be
 -- edited for other fields. Names are unique per clinic, case-insensitive.
 -- Does not update or delete existing rows. No branch count limit.
--- Rollback: supabase/rollbacks/20261205150000_branch_create_rules_rollback.sql
+-- Rollback: supabase/rollbacks/20261205170000_branch_create_rules_rollback.sql
 -- Apply after 20261205140000_google_identities.sql.
 
 CREATE OR REPLACE FUNCTION crm_private.validate_clinic_branch()
