@@ -531,6 +531,11 @@ export default function Register() {
             Yordam: Telegram
           </a>
         </p>
+        <p className="mt-2 flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-400">
+          <Link to="/privacy" className="hover:text-teal-600">Maxfiylik siyosati</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terms" className="hover:text-teal-600">Foydalanish shartlari</Link>
+        </p>
       </motion.div>
     </div>
   );

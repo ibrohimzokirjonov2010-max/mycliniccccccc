@@ -766,6 +766,11 @@ export default function Login() {
               Ro'yxatdan o'tish (14 kun bepul)
             </Link>
           </p>
+          <p className="mt-3 flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-400">
+            <Link to="/privacy" className="hover:text-teal-600">Maxfiylik siyosati</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms" className="hover:text-teal-600">Foydalanish shartlari</Link>
+          </p>
           <div className="flex items-center justify-center gap-6 pt-6 mt-6 border-t border-slate-200/50">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-teal-500" />
