@@ -152,10 +152,10 @@ const LandingGate = memo(() => {
 });
 
 const AdminRoute = memo(({ children, pageKey }) => {
-  const { user, isLoadingAuth } = useAuth();
-  if (isLoadingAuth) return null;
+  const { user, isLoadingAuth, isAuthenticated } = useAuth();
+  if (isLoadingAuth || (isAuthenticated && !user)) return null;
   const decision = accessDecision({ user, pageKey });
-  if (decision === 'login') return <Navigate to="/login" replace />;
+  if (decision === 'login') return isAuthenticated ? null : <Navigate to="/login" replace />;
   if (decision === 'denied') return <NoAccess />;
   return children;
 });

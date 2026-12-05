@@ -95,9 +95,18 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey || 'missing-an
   },
 });
 
+export async function readAuthSession() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token ? data.session : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function serverAccessToken() {
-  const { data } = await supabase.auth.getSession();
-  return data?.session?.access_token || '';
+  const session = await readAuthSession();
+  return session?.access_token || '';
 }
 
 // ============================================================

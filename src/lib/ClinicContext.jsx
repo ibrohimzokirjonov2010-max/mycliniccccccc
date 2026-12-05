@@ -9,6 +9,7 @@
  */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
+import { readAuthSession } from '@/api/supabaseClient';
 import { CLINIC_SESSION_EVENT } from '@/lib/clinicPlan';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 
@@ -55,6 +56,11 @@ export function ClinicProvider({ children }) {
         clinicSubtitle: '',
         isLoading: false,
       });
+      return;
+    }
+    const session = await readAuthSession();
+    if (!session) {
+      setClinicData((prev) => ({ ...prev, isLoading: false }));
       return;
     }
     try {
