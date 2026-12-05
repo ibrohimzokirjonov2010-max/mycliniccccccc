@@ -1,4 +1,4 @@
-import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS } from './supabaseClient';
+import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS, readAuthSession } from './supabaseClient';
 import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
 import { missingColumnFromError, missingColumnMustSurface, omitMissingColumn, surfacedMissingColumnError } from './missingColumn';
@@ -543,6 +543,10 @@ class HybridEntityLoader {
   }
 
   async _doList(orderBy = '-created_date', limit = 100, offset = 0) {
+    if (this.entityName !== 'BotConfig' && this.entityName !== 'ImplantBrand') {
+      const session = await readAuthSession();
+      if (!session) return [];
+    }
     if (this.entityName === 'Case') {
       return listServerCases(this._getClinicId());
     }
@@ -698,7 +702,14 @@ class HybridEntityLoader {
           const mockUsers = mockUsersRaw ? JSON.parse(mockUsersRaw) : [];
           
           [...sysUsers, ...mockUsers].forEach(lu => {
-            if (String(lu.clinic_id) === String(clinicId) && !merged.find(mu => mu.id === lu.id)) {
+            const username = String(lu.username || '').trim().toLowerCase();
+            const label = String(lu.name || lu.full_name || '').trim().toLowerCase();
+            const exists = merged.some((mu) => (
+              String(mu.id) === String(lu.id)
+              || (username && String(mu.username || '').trim().toLowerCase() === username)
+              || (label && String(mu.name || mu.full_name || '').trim().toLowerCase() === label)
+            ));
+            if (String(lu.clinic_id) === String(clinicId) && !exists) {
               merged.push(sanitizeUser(lu));
             }
           });
@@ -784,6 +795,10 @@ class HybridEntityLoader {
   }
 
   async _doFilter(conditions, orderBy = null, limit = 100, offset = 0) {
+    if (this.entityName !== 'BotConfig' && this.entityName !== 'Case') {
+      const session = await readAuthSession();
+      if (!session) return [];
+    }
     if (this.entityName === 'Case') {
       const rows = await listServerCases(conditions.clinic_id || this._getClinicId());
       return rows.filter((row) => Object.entries(conditions).every(([key, value]) => {
