@@ -15,7 +15,15 @@ export function staffFieldErrors(form, { requirePassword = true } = {}) {
 }
 
 export function branchPhoneError(phone) {
-  if (!phone) return '';
-  if (/[a-z]/i.test(String(phone))) return 'Filial telefoni faqat raqamlardan iborat bo‘lishi kerak';
+  const raw = String(phone || '').trim();
+  if (!raw) return '';
+  const compact = raw.replace(/[\s()-]/g, '');
+  const digits = raw.replace(/\D/g, '');
+  const normalized = /^\+998\d{9}$/.test(compact)
+    ? compact
+    : (digits.length === 9
+      ? `+998${digits}`
+      : (digits.length === 12 && digits.startsWith('998') ? `+${digits}` : compact));
+  if (!/^\+998\d{9}$/.test(normalized)) return 'Telefon +998 va 9 ta raqam bo‘lishi kerak';
   return '';
 }

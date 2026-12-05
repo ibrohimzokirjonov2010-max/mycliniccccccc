@@ -28,6 +28,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Clinic id siz token qayta chiqariladi (Auth yozuvidagi claim bilan). So'rov token dagi clinic id ni ishlatadi. Bo'sh yoki xato o'qish tarifni basic ga tushirmaydi. Sessiya haqiqatan yo'q bo'lsa login ochiladi. Server qatori o'qilmasa modul ochilmaydi.
 - **Qaytalamaslik choralari:** `node --test src/lib/planAccess.test.js` o'tsin. `clinic_plan` ni bo'sh `clinics` javobidan basic qilib yozmang. Gated ma'lumotni localStorage tarifiga qarab ochmang. `20261205150000` ni prodga o'zi qo'llamang; hook ni Authentication → Hooks dan yoqing.
 
+### 🏥 Filial yaratish — placeholder, ghost, telefon va administrator
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/clinicBranches.js`](src/lib/clinicBranches.js)
+  - [`src/hooks/useClinicBranches.js`](src/hooks/useClinicBranches.js)
+  - [`src/components/layout/BranchSwitcher.jsx`](src/components/layout/BranchSwitcher.jsx)
+  - [`src/components/layout/BranchCreateDialog.jsx`](src/components/layout/BranchCreateDialog.jsx)
+  - [`src/components/settings/BranchSettings.jsx`](src/components/settings/BranchSettings.jsx)
+  - [`supabase/migrations/20261205150000_branch_create_rules.sql`](supabase/migrations/20261205150000_branch_create_rules.sql)
+- **Muammo Tavsifi:** Sarlavhadagi filial tanlovi oddiy ro'yxat edi va yangi filial qo'shmaydi. Birinchi haqiqiy filial asosiy bo'lmaydi, chunki `primary-` kartochka hisobga olinadi. `local-` arvoh filiallar server ro'yxatiga qo'shilib qoladi. Yaratish telefonni tekshirmaydi va yangi filialga o'tmaydi. Premiumdagi har qanday shifokor bo'lmagan xodim yaratishni ko'radi, RLS esa faqat admin/owner ga ruxsat beradi.
+- **Sababi:** `addBranch` bo'sh emas, placeholder borligiga qaradi. `loadBranches` local va remote ni farqlamay birlashtiradi. `branchesAllowed` shifokorni chiqarib, qolganlarini qoldiradi.
+- **Qanday tuzatildi:** Menyuning pastida «+ Filial qo'shish» faqat Premium admin/owner da. Nom va manzil majburiy, telefon bo'sh yoki +998 va 9 raqam. Muvaffaqiyatda aktiv filial yangilanadi. Placeholder birinchi haqiqiy filialni asosiy qiladi. Server jadvali bor bo'lsa `local-` va `primary-` arvohlar tushadi. Trigger xuddi shu qoidalarni bazada ushlaydi va mavjud harfli telefonni o'zgartirmaydi.
+- **Qaytalamaslik choralari:** `branchesAllowed` ni yana «shifokor emas» qilib qo'ymang. `primary-` qatorni haqiqiy filial deb sanamang. `local-` ni server ro'yxatiga qaytarmang. Telefonni faqat harflar bo'yicha tekshirmang. `node --test src/lib/clinicBranches.test.js` o'tsin. `20261205150000` migratsiyasini prodga o'zi qo'llamang.
+
 ### 🚨 E'lon qilinmagan identifikatorlar — ReferenceError
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**
