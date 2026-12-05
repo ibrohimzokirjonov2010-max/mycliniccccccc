@@ -1262,14 +1262,14 @@ export default function ImplantForm({
           for (const fdi of fdiNumbers) {
             const mode = cleanedToothMap[fdi]?.extraction;
             if (!mode || absentAlready(fdi)) continue;
+            const doctorNote = form.doctor ? ` Shifokor: ${form.doctor}.` : '';
             await base44.entities.ToothRecord.create({
               patient_id: form.patient_id,
               clinic_id: user?.clinic_id || localStorage.getItem('current_clinic_id') || 'default_clinic',
               tooth_number: fdi,
               condition: 'Missing tooth',
               treatment: 'Tish olingan',
-              notes: `Implant uchun tish olindi${mode === 'free' ? " (to'lovsiz)" : ''}`,
-              ...(form.doctor ? { doctor: form.doctor } : {}),
+              notes: `Implant uchun tish olindi${mode === 'free' ? " (to'lovsiz)" : ''}.${doctorNote}`,
             });
           }
         }

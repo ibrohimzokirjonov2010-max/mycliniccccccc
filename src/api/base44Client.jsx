@@ -2,7 +2,8 @@ import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_
 import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
 import { missingColumnFromError, missingColumnMustSurface, omitMissingColumn, surfacedMissingColumnError } from './missingColumn';
-import { normalizeImplantRead, prepareImplantWrite } from '@/lib/implantRecord';
+import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
+import { prepareToothRecordWrite } from '@/lib/toothRecord';
 import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
 import { sanitizeUser, sanitizeUsers, scrubTechNotes } from '@/utils/password';
@@ -1025,6 +1026,7 @@ class HybridEntityLoader {
     }
 
     if (tableName === 'implants') cleanPayload = prepareImplantWrite(cleanPayload);
+    if (this.entityName === 'ToothRecord') cleanPayload = prepareToothRecordWrite(cleanPayload);
     if (tableName === 'inventory') cleanPayload = prepareInventoryWrite(cleanPayload);
 
     // NOTES-ENCODING: pack ALL tech fields into notes for guaranteed Supabase persistence
@@ -1045,6 +1047,8 @@ class HybridEntityLoader {
         cleanPayload.tooth_data = { ...(cleanPayload.tooth_data || {}), ...backupData };
       }
     }
+
+    if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
     let record = {
       id: cleanPayload.id || this.entityName.toLowerCase() + '-' + Math.random().toString(36).substring(2, 11),
@@ -1258,6 +1262,7 @@ class HybridEntityLoader {
       }
 
       if (tableName === 'implants') cleanPayload = prepareImplantWrite(cleanPayload);
+      if (this.entityName === 'ToothRecord') cleanPayload = prepareToothRecordWrite(cleanPayload);
       if (tableName === 'inventory') cleanPayload = prepareInventoryWrite(cleanPayload);
 
       // NOTES-ENCODING: pack ALL tech fields into notes for guaranteed Supabase persistence
@@ -1278,6 +1283,8 @@ class HybridEntityLoader {
           cleanPayload.tooth_data = { ...(cleanPayload.tooth_data || {}), ...backupData };
         }
       }
+
+      if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
       let recordToUpdate = { 
         ...cleanPayload, 
