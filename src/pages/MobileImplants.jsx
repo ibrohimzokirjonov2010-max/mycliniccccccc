@@ -483,6 +483,7 @@ export default function MobileImplants() {
 
   // ── Load Data ──
   const load = useCallback(async () => {
+    if (!hasImplantsAccess) return;
     try {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
       if (!hasLoadedInitial.current) {
@@ -522,13 +523,14 @@ export default function MobileImplants() {
       setBrands(brnds || []);
       hasLoadedInitial.current = true;
     } catch (err) {
+      if (err?.code === 'session_expired' || err?.code === 403) return;
       console.error('Failed to load implants:', err);
       toast.error('Implantlarni yuklashda xatolik');
     } finally {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
       setLoading(false);
     }
-  }, [isDoctor, user?.id]);
+  }, [hasImplantsAccess, isDoctor, user?.id]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -609,7 +611,7 @@ export default function MobileImplants() {
   };
 
   // ── Paywall ──
-  if (!hasImplantsAccess) return <Paywall featureName="Implantlar" />;
+  if (!hasImplantsAccess) return <Paywall featureName="implants" />;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { clinicSessionAction, pickStoredSession } from '@/lib/authSession';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
 import { missingColumnFromError } from './missingColumn';
@@ -57,9 +58,12 @@ const authStorage = {
   getItem(key) {
     if (typeof window === 'undefined') return null;
     try {
-      const primary = rememberOn() ? window.localStorage : window.sessionStorage;
-      const secondary = rememberOn() ? window.sessionStorage : window.localStorage;
-      return primary.getItem(key) || secondary.getItem(key);
+      const local = window.localStorage.getItem(key);
+      const session = window.sessionStorage.getItem(key);
+      if (key !== 'myclinic-crm-auth') return local || session;
+      const primary = rememberOn() ? local : session;
+      const secondary = rememberOn() ? session : local;
+      return pickStoredSession(primary, secondary);
     } catch {
       return null;
     }
@@ -101,6 +105,55 @@ export async function readAuthSession() {
     return data?.session?.access_token ? data.session : null;
   } catch {
     return null;
+  }
+}
+
+let reissueInFlight = null;
+
+function markedIn() {
+  try { return window.localStorage.getItem('is_authenticated') === 'true'; } catch { return false; }
+}
+
+async function abandonExpiredSession() {
+  await clearServerSession();
+  if (typeof window === 'undefined' || !markedIn()) return;
+  window.dispatchEvent(new CustomEvent('shifo:session-expired'));
+}
+
+/**
+ * A phone often resumes with an access token that has no app_metadata.clinic_id.
+ * PostgREST still accepts that token, and clinics RLS (id = jwt_clinic_id())
+ * returns no row. Re-mint from the Auth user record, which still has the claim.
+ * A token the server rejects is a dead session: the app goes to login.
+ */
+export async function ensureClinicSession() {
+  const session = await readAuthSession();
+  const gate = clinicSessionAction(session);
+  if (gate.action === 'read') return session;
+  if (gate.action === 'login') {
+    if (markedIn()) await abandonExpiredSession();
+    return null;
+  }
+  if (reissueInFlight) return reissueInFlight;
+  reissueInFlight = (async () => {
+    const { status, data } = await crmAuthApi('reissue', { auth: true });
+    if (status === 402 || status === 403) return null;
+    if (status !== 200 || !data?.session?.access_token) {
+      await abandonExpiredSession();
+      return null;
+    }
+    const applied = await applyServerSession(data.session);
+    const next = applied ? await readAuthSession() : null;
+    if (clinicSessionAction(next).action !== 'read') {
+      await abandonExpiredSession();
+      return null;
+    }
+    return next;
+  })();
+  try {
+    return await reissueInFlight;
+  } finally {
+    reissueInFlight = null;
   }
 }
 

@@ -1,4 +1,5 @@
-import { readAuthSession, supabase } from '@/api/supabaseClient';
+import { ensureClinicSession, supabase } from '@/api/supabaseClient';
+import { clinicIdFromAccessToken } from '@/lib/authSession';
 
 const EXPIRY_CACHE = new Map();
 const SUPPORT_URL = 'https://t.me/dentist_shaxin';
@@ -75,12 +76,13 @@ export function invalidateClinicExpiry(clinicId) {
 }
 
 export async function loadClinicAccess(clinicId) {
-  const id = String(clinicId || '').trim();
+  const session = await ensureClinicSession();
+  const claim = clinicIdFromAccessToken(session?.access_token);
+  const id = String(claim || clinicId || '').trim();
   if (!id) return { clinic: null, missing: true };
   const key = id.toLowerCase();
   const hit = EXPIRY_CACHE.get(key);
   if (hit && Date.now() - hit.at < 5000) return { clinic: hit.clinic };
-  const session = await readAuthSession();
   if (!session) return { clinic: null, missing: true };
   const { data, error } = await supabase
     .from('clinics')

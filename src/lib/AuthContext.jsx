@@ -1,10 +1,10 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { clearServerSession, supabase } from '@/api/supabaseClient';
+import { clearServerSession, ensureClinicSession } from '@/api/supabaseClient';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser } from '@/utils/password';
 import { profileFromSession } from '@/lib/authSession';
-import { applyClinicSession, clearClinicSessionCache } from '@/lib/clinicPlan';
+import { applyClinicSession, clearClinicSessionCache, readClinicPlan } from '@/lib/clinicPlan';
 
 const AuthContext = createContext(null);
 
@@ -75,8 +75,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('token');
       try {
-        const { data } = await supabase.auth.getSession();
-        const session = data?.session;
+        const session = await ensureClinicSession();
         if (!session?.access_token) return;
 
         let cached = null;
@@ -94,7 +93,12 @@ export const AuthProvider = ({ children }) => {
         if (cancelled) return;
         applyProfile(profile);
         setToken(session.access_token);
-        setIsLoadingAuth(false);
+        // Keep the loading screen up until the clinic tariff is applied when
+        // localStorage has no plan yet. Otherwise PlanRoute treats a missing
+        // clinic_plan as basic and shows a paywall on the first paint.
+        if (readClinicPlan() !== 'basic' || localStorage.getItem('clinic_plan')) {
+          setIsLoadingAuth(false);
+        }
 
         try {
           const knownClinic = profile.clinic_id;
@@ -128,8 +132,13 @@ export const AuthProvider = ({ children }) => {
     };
 
     initAuth();
-    return () => { cancelled = true; };
-  }, []);
+    const onExpired = () => logout();
+    window.addEventListener('shifo:session-expired', onExpired);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('shifo:session-expired', onExpired);
+    };
+  }, [logout]);
 
   // ─── Memoized context value ───────────────────────────────────────────────
   // Critical fix: without useMemo, every AuthProvider render creates a new

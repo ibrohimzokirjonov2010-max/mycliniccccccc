@@ -1,25 +1,31 @@
-import { readAuthSession, supabase } from '@/api/supabaseClient';
+import { ensureClinicSession, supabase } from '@/api/supabaseClient';
+import { clinicIdFromAccessToken } from '@/lib/authSession';
 import { assertClinicNotExpired } from '@/lib/clinicExpiry';
+import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
+import {
+  PLAN_FEATURES,
+  decodeClinicExtras,
+  isPathLocked as pathLocked,
+  normalizePlan,
+  planAfterServerFetch,
+  planAllows,
+  planFromStorage,
+  planRequiredFor,
+  resolveClinicPlan,
+} from '@/lib/planAccess';
+
+export {
+  PLAN_FEATURES,
+  decodeClinicExtras,
+  normalizePlan,
+  planAfterServerFetch,
+  planAllows,
+  planFromStorage,
+  planRequiredFor,
+  resolveClinicPlan,
+};
 
 export const CLINIC_SESSION_EVENT = 'shifo:clinic-session';
-
-const BASIC_FEATURES = [
-  'patients', 'appointments', 'payments', 'recalls', 'settings',
-  'services', 'treatment_plans', 'debts',
-];
-
-const PRO_FEATURES = [
-  ...BASIC_FEATURES,
-  'leads', 'expenses', 'payroll', 'inventory', 'reports',
-  'no_show', 'treatment_tracking', 'technicians', 'staff',
-  'implants', 'marketing', 'cases', 'doctor_accounts',
-];
-
-export const PLAN_FEATURES = {
-  basic: BASIC_FEATURES,
-  pro: PRO_FEATURES,
-  premium: [...PRO_FEATURES, 'branches'],
-};
 
 export const FEATURE_LABELS = {
   patients: 'Bemorlar',
@@ -72,55 +78,12 @@ export const PATH_FEATURES = {
 
 const SERVER_PLAN_CACHE = new Map();
 
-export function normalizePlan(value) {
-  const raw = String(value || '').trim().toLowerCase();
-  if (raw === 'premium' || raw === 'klinika') return 'premium';
-  if (raw === 'pro') return 'pro';
-  if (raw === 'basic' || raw === 'start') return 'basic';
-  return '';
-}
-
-export function decodeClinicExtras(clinic) {
-  if (!clinic || typeof clinic.logo !== 'string' || !clinic.logo.startsWith('[EXT]')) return clinic;
-  const end = clinic.logo.indexOf('[/EXT]');
-  if (end < 5) return clinic;
-  try {
-    const extra = JSON.parse(clinic.logo.slice(5, end));
-    return { ...clinic, ...extra };
-  } catch {
-    return clinic;
-  }
-}
-
-/** Tariff in the logo wins when the plan column cannot store PREMIUM. */
-export function resolveClinicPlan(clinic) {
-  const decoded = decodeClinicExtras(clinic);
-  const tariff = normalizePlan(decoded?.tariff);
-  const column = normalizePlan(decoded?.plan);
-  if (tariff) return tariff;
-  if (column) return column;
-  return 'basic';
-}
-
-export function planAllows(plan, feature) {
-  const features = PLAN_FEATURES[plan] || PLAN_FEATURES.basic;
-  return features.includes(feature);
-}
-
-export function planRequiredFor(feature) {
-  if (planAllows('basic', feature)) return 'basic';
-  if (planAllows('pro', feature)) return 'pro';
-  return 'premium';
-}
-
 export function isPathLocked(plan, path) {
-  const feature = PATH_FEATURES[path];
-  if (!feature) return false;
-  return !planAllows(plan, feature);
+  return pathLocked(plan, path, PATH_FEATURES);
 }
 
 export function readClinicPlan() {
-  return normalizePlan(localStorage.getItem('clinic_plan')) || 'basic';
+  return planFromStorage((key) => localStorage.getItem(key));
 }
 
 export function subscribeClinicPlan(listener) {
@@ -165,19 +128,37 @@ export function applyClinicSession(clinic) {
   return plan;
 }
 
+function sessionExpired() {
+  const error = new Error('session_expired');
+  error.code = 'session_expired';
+  return error;
+}
+
 export async function fetchServerPlan(clinicId) {
-  const id = String(clinicId || localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '').trim();
-  if (!id) return 'basic';
+  const requested = String(clinicId || localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '').trim();
+  const session = await ensureClinicSession();
+  if (!session?.access_token) throw sessionExpired();
+  const claim = clinicIdFromAccessToken(session.access_token);
+  const id = claim || requested;
+  if (!id) return readClinicPlan();
   const key = id.toLowerCase();
   const hit = SERVER_PLAN_CACHE.get(key);
   if (hit && Date.now() - hit.at < 15000) return hit.plan;
 
-  const session = await readAuthSession();
-  if (!session) return readClinicPlan();
   const { data, error } = await supabase.from('clinics').select('id,plan,logo').eq('id', id).maybeSingle();
-  const plan = !error && data ? resolveClinicPlan(data) : 'basic';
+  const status = Number(error?.status || error?.code || 0);
+  const message = String(error?.message || '').toLowerCase();
+  if (status === 401 || message.includes('jwt') || message.includes('session')) throw sessionExpired();
+  if (error || !data) {
+    // The row was not readable. Keep the stored tariff and refuse to grant from it.
+    const denied = new Error('clinic_unreadable');
+    denied.code = 'clinic_unreadable';
+    throw denied;
+  }
+  const plan = planAfterServerFetch(data, null, readClinicPlan());
   SERVER_PLAN_CACHE.set(key, { plan, at: Date.now() });
-
+  localStorage.setItem('clinic_id', data.id);
+  localStorage.setItem('current_clinic_id', data.id);
   const current = localStorage.getItem('clinic_plan');
   if (current !== plan) {
     localStorage.setItem('clinic_plan', plan);

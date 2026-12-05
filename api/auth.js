@@ -290,6 +290,21 @@ async function doctorRegister(sb, b) {
   return [200, { ok: true, user_id: row.id }];
 }
 
+async function reissueSession(sb, req) {
+  const actor = await actorFrom(req, sb);
+  if (!actor?.userId || !actor.clinicId || actor.platform) return [401, { ok: false, error: 'unauthorized' }];
+  const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(actor.clinicId)).limit(1).maybeSingle();
+  const blocked = clinicSignInBlock(clinic);
+  if (blocked) return blocked;
+  const session = await mintSession(sb, {
+    key: `user:${actor.userId}`,
+    clinicId: clinic.id,
+    role: String(actor.role || 'staff'),
+    userId: actor.userId,
+  });
+  return [200, { ok: true, session }];
+}
+
 async function handoff(sb, b) {
   const landing = String(process.env.LANDING_URL || process.env.VITE_LANDING_URL || '').trim().replace(/\/$/, '');
   const token = str(b.token, 4000);
@@ -448,7 +463,7 @@ async function saveStaff(sb, req, body) {
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
   const isGet = ['clinic-available', 'public-clinic', 'public-slots'].includes(action);
-  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5 };
+  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) return;
   const sb = supabaseAdmin();
   if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
@@ -461,6 +476,7 @@ export default async function handler(req, res) {
     else if (action === 'public-book') out = await publicBook(sb, bodyOf(req));
     else if (action === 'doctor-register') out = await doctorRegister(sb, bodyOf(req));
     else if (action === 'handoff') out = await handoff(sb, bodyOf(req));
+    else if (action === 'reissue') out = await reissueSession(sb, req);
     else if (action === 'change-password') out = await changePassword(sb, req, bodyOf(req));
     else if (action === 'save-staff') out = await saveStaff(sb, req, bodyOf(req));
     else if (action === 'delete-account') out = await deleteAccount(sb, req, bodyOf(req));

@@ -39,6 +39,57 @@ export function claimsFromAccessToken(token) {
   }
 }
 
+function parseStoredSession(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.access_token) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Phone tabs keep the Supabase session in sessionStorage unless "remember" is on.
+ * iOS drops that store when it discards the tab, and the other store can still
+ * hold an older access token with no app_metadata.clinic_id. RLS then matches
+ * no clinic row. Prefer the copy whose token still carries the clinic claim.
+ */
+export function pickStoredSession(primaryRaw, secondaryRaw) {
+  const primary = parseStoredSession(primaryRaw);
+  const secondary = parseStoredSession(secondaryRaw);
+  if (primary && !secondary) return primaryRaw;
+  if (secondary && !primary) return secondaryRaw;
+  if (!primary && !secondary) return null;
+  const primaryClinic = clinicIdFromAccessToken(primary.access_token);
+  const secondaryClinic = clinicIdFromAccessToken(secondary.access_token);
+  if (primaryClinic && !secondaryClinic) return primaryRaw;
+  if (secondaryClinic && !primaryClinic) return secondaryRaw;
+  const primaryExp = Number(primary.expires_at) || 0;
+  const secondaryExp = Number(secondary.expires_at) || 0;
+  return secondaryExp > primaryExp ? secondaryRaw : primaryRaw;
+}
+
+/** Clinic id baked into the access token. Empty when RLS jwt_clinic_id() would be null. */
+export function clinicIdFromAccessToken(token) {
+  return String(claimsFromAccessToken(token)?.clinic_id || '').trim();
+}
+
+/**
+ * login — there is no access token, so the app must open the login screen.
+ * reissue — a token exists but has no clinic claim, so clinics SELECT returns no row.
+ * read — query clinics.id with this claim. Do not use a different id from localStorage.
+ */
+export function clinicSessionAction(session) {
+  if (!session?.access_token) return { action: 'login' };
+  const claims = claimsFromAccessToken(session.access_token);
+  if (claims?.role === 'superadmin') return { action: 'read', clinicId: String(claims.clinic_id || '').trim() };
+  const clinicId = String(claims?.clinic_id || '').trim();
+  if (clinicId) return { action: 'read', clinicId };
+  return { action: 'reissue' };
+}
+
 export function profileFromSession(session, cached) {
   const claims = claimsFromAccessToken(session?.access_token);
   const cache = cached && typeof cached === 'object' ? cached : null;
