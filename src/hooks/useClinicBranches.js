@@ -6,10 +6,14 @@ import { useClinic } from '@/lib/ClinicContext';
 import {
   BRANCH_EVENT,
   addBranch,
+  branchDraftErrors,
+  branchSwitcherAllowed,
   branchesAllowed,
   isMissingRelationError,
   loadBranches,
+  normalizeBranchPhone,
   readActiveBranchId,
+  rememberCreatedBranch,
   resolveActiveBranch,
   writeActiveBranchId,
   writeStoredBranches,
@@ -31,7 +35,9 @@ export function useClinicBranches() {
   const plan = useClinicPlan();
   const { user } = useAuth();
   const { clinicName, clinicAddress, clinicPhone } = useClinic();
-  const allowed = branchesAllowed(plan, user?.role);
+  const canManage = branchesAllowed(plan, user?.role);
+  const canSwitch = branchSwitcherAllowed(plan, user?.role);
+  const allowed = canManage;
   const clinicId = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '';
   const clinic = { id: clinicId, name: clinicName, address: clinicAddress, phone: clinicPhone };
   const [branches, setBranches] = useState([]);
@@ -40,7 +46,7 @@ export function useClinicBranches() {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    if (!allowed || !clinicId) {
+    if (!canSwitch || !clinicId) {
       setBranches([]);
       setLoading(false);
       return;
@@ -63,7 +69,7 @@ export function useClinicBranches() {
     } finally {
       setLoading(false);
     }
-  }, [allowed, clinicId, clinicName, clinicAddress, clinicPhone]);
+  }, [canSwitch, clinicId, clinicName, clinicAddress, clinicPhone]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -83,7 +89,20 @@ export function useClinicBranches() {
   }, []);
 
   const create = useCallback(async (draft) => {
-    const next = addBranch(branches, draft, clinicId);
+    const fields = branchDraftErrors(draft, { branches });
+    if (Object.keys(fields).length) {
+      const error = new Error(fields.name || fields.address || fields.phone);
+      error.code = 'validation';
+      error.fields = fields;
+      throw error;
+    }
+    const normalized = {
+      ...draft,
+      name: String(draft?.name || '').trim(),
+      address: String(draft?.address || '').trim(),
+      phone: normalizeBranchPhone(draft?.phone),
+    };
+    const next = addBranch(branches, normalized, clinicId);
     const created = next.find((row) => !branches.some((prev) => prev.id === row.id));
     if (!created) return { missingTable: false };
     const { data, error } = await supabase.from('clinic_branches').insert({
@@ -98,7 +117,10 @@ export function useClinicBranches() {
       writeStoredBranches(localStorage, clinicId, next);
       setBranches(next);
       setMissingTable(true);
-      return { missingTable: true };
+      const localId = rememberCreatedBranch(localStorage, { id: created.id, isPrimary: created.is_primary });
+      setActiveId(localId);
+      window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id: localId } }));
+      return { missingTable: true, id: localId };
     }
     const loaded = await loadBranches({
       clinic: { id: clinicId, name: clinicName, address: clinicAddress, phone: clinicPhone },
@@ -108,18 +130,41 @@ export function useClinicBranches() {
     writeStoredBranches(localStorage, clinicId, loaded.branches);
     setBranches(loaded.branches);
     setMissingTable(false);
-    window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id: data?.id ? String(data.id) : created.id } }));
-    return { missingTable: false, id: data?.id ? String(data.id) : created.id };
+    const newId = data?.id ? String(data.id) : created.id;
+    const primary = loaded.branches.find((row) => row.is_primary);
+    rememberCreatedBranch(localStorage, {
+      id: newId,
+      isPrimary: created.is_primary || String(primary?.id) === String(newId),
+    });
+    if (primary?.id && String(primary.id) !== String(newId)) {
+      localStorage.setItem(PRIMARY_BRANCH_KEY, String(primary.id));
+    }
+    setActiveId(String(newId));
+    window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id: newId } }));
+    return { missingTable: false, id: String(newId) };
   }, [branches, clinicId, clinicName, clinicAddress, clinicPhone]);
 
   const update = useCallback(async (id, draft) => {
-    const phoneError = branchPhoneError(draft?.phone);
+    const fields = branchDraftErrors(draft, { branches, ignoreId: id });
+    if (Object.keys(fields).length) {
+      const error = new Error(fields.name || fields.address || fields.phone);
+      error.code = fields.phone ? 'phone' : 'validation';
+      error.fields = fields;
+      throw error;
+    }
+    const normalized = {
+      ...draft,
+      name: String(draft?.name || '').trim(),
+      address: String(draft?.address || '').trim(),
+      phone: normalizeBranchPhone(draft?.phone),
+    };
+    const phoneError = branchPhoneError(normalized.phone);
     if (phoneError) {
       const error = new Error(phoneError);
       error.code = 'phone';
       throw error;
     }
-    const next = replaceBranch(branches, id, draft, clinicId);
+    const next = replaceBranch(branches, id, normalized, clinicId);
     const row = next.find((item) => String(item.id) === String(id));
     const { error } = await supabase.from('clinic_branches').update({
       name: row.name,
@@ -148,6 +193,8 @@ export function useClinicBranches() {
 
   return {
     allowed,
+    canManage,
+    canSwitch,
     plan,
     branches,
     active: resolveActiveBranch(branches, activeId),

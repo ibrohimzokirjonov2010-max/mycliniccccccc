@@ -1013,7 +1013,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         main_treatment_provider: patientForm.main_treatment_provider || '',
         card_number: patientForm.card_number || '',
         registration_date: patientForm.registration_date || '',
-        notes: notesText
+        notes: notesText,
+        ...(prefillData?.branch_id != null && String(prefillData.branch_id) !== ''
+          ? { branch_id: prefillData.branch_id }
+          : {}),
       };
 
       const patient = await base44.entities.Patient.create(payload);

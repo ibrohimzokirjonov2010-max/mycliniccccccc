@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/api/supabaseClient';
 import { assertServerFeature } from '@/lib/clinicPlan';
+import { branchIdForWrite, inheritedBranchId } from '@/lib/branchScope';
 
 export default function LeadQuickView({ lead, isOpen, onClose }) {
   useBackClose(!!isOpen, onClose);
@@ -24,6 +25,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
     try {
        await assertServerFeature('marketing');
        const userClinic = lead.clinic_id || localStorage.getItem('clinicId') || 'ava-dent';
+       const branchId = inheritedBranchId(lead.branch_id, branchIdForWrite(localStorage));
        
        // 1. Insert to patients table
        const { error: patientError } = await supabase.from('patients').insert({
@@ -31,6 +33,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
          phone: lead.phone,
          clinic_id: userClinic,
          status: 'Active',
+         ...(branchId ? { branch_id: branchId } : {}),
          notes: `Ushbu bemor Avto-Generatsiya orqali Marketing (Facebook/Instagram) bo'limidan o'tkazildi. Asl Lead ID: ${lead.id}`
        });
        
@@ -263,7 +266,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                        await supabase.from('leads').update({ status: 'converted' }).eq('id', lead.id);
                     } catch(e) { console.error(e); }
                     onClose();
-                    navigate('/patients', { state: { openAddModal: true, leadData: { full_name: lead.name, phone: lead.phone, source: lead.source || lead.ad_name || 'Instagram/Facebook Ads', lead_id: lead.id } } });
+                    navigate('/patients', { state: { openAddModal: true, leadData: { full_name: lead.name, phone: lead.phone, source: lead.source || lead.ad_name || 'Instagram/Facebook Ads', lead_id: lead.id, branch_id: inheritedBranchId(lead.branch_id, branchIdForWrite(localStorage)) } } });
                   }}
                   className="px-4 h-11 bg-white border border-emerald-300 text-emerald-600 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all hover:bg-emerald-50 hover:-translate-y-0.5"
                 >

@@ -1,38 +1,84 @@
-import { Building2 } from 'lucide-react';
+import { useState } from 'react';
+import { Building2, Check, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinicBranches } from '@/hooks/useClinicBranches';
+import BranchCreateDialog from '@/components/layout/BranchCreateDialog';
 
 export default function BranchSwitcher({ compact = false }) {
   const { t } = useTranslation();
-  const { allowed, branches, active, switchTo } = useClinicBranches();
-  if (!allowed || !branches.length) return null;
+  const { canSwitch, canManage, branches, active, switchTo, create } = useClinicBranches();
+  const [createOpen, setCreateOpen] = useState(false);
+  if (!canSwitch || !branches.length) return null;
+
+  const pick = (id) => {
+    switchTo(id);
+    toast.success(t('settings.branches.switched', 'Filial almashtirildi'));
+  };
+
+  const currentName = active?.is_all
+    ? t('settings.branches.all', 'Barcha filiallar')
+    : (active?.name || t('settings.branches.current', 'Joriy filial'));
 
   return (
-    <label
-      className={compact
-        ? 'inline-flex min-w-0 items-center gap-1.5'
-        : 'inline-flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1'}
-      data-testid="branch-switcher"
-    >
-      <span className="shrink-0 rounded-md bg-[#0b3550] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
-        Premium
-      </span>
-      <Building2 className="h-3.5 w-3.5 shrink-0 text-[#1499AD]" />
-      <select
-        aria-label={t('settings.branches.current', 'Joriy filial')}
-        value={active?.is_all ? 'all' : (active?.id || '')}
-        onChange={(event) => {
-          switchTo(event.target.value);
-          toast.success(t('settings.branches.switched', 'Filial almashtirildi'));
-        }}
-        className="max-w-[9.5rem] truncate bg-transparent text-xs font-bold text-slate-800 outline-none sm:max-w-[14rem]"
-      >
-        <option value="all">{t('settings.branches.all', 'Barcha filiallar')}</option>
-        {branches.map((branch) => (
-          <option key={branch.id} value={branch.id}>{branch.name}</option>
-        ))}
-      </select>
-    </label>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={t('settings.branches.current', 'Joriy filial')}
+            data-testid="branch-switcher"
+            className={compact
+              ? 'inline-flex min-w-0 max-w-[11rem] items-center gap-1.5 rounded-lg text-left'
+              : 'inline-flex min-w-0 max-w-[16rem] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-left'}
+          >
+            <span className="shrink-0 rounded-md bg-[#0b3550] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
+              Premium
+            </span>
+            <Building2 className="h-3.5 w-3.5 shrink-0 text-[#1499AD]" />
+            <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">{currentName}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-64">
+          <DropdownMenuItem onSelect={() => pick('all')} data-testid="branch-option-all">
+            <Check className={active?.is_all ? 'text-[#1499AD]' : 'opacity-0'} />
+            <span className="truncate">{t('settings.branches.all', 'Barcha filiallar')}</span>
+          </DropdownMenuItem>
+          {branches.map((branch) => {
+            const selected = !active?.is_all && String(branch.id) === String(active?.id);
+            return (
+              <DropdownMenuItem key={branch.id} onSelect={() => pick(branch.id)} data-testid={`branch-option-${branch.id}`}>
+                <Check className={selected ? 'text-[#1499AD]' : 'opacity-0'} />
+                <span className="truncate">{branch.name}</span>
+              </DropdownMenuItem>
+            );
+          })}
+          {canManage && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setCreateOpen(true)} data-testid="branch-add">
+                <span>{t('settings.branches.addMenu', "+ Filial qo'shish")}</span>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {canManage && (
+        <BranchCreateDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onCreate={create}
+          branches={branches}
+        />
+      )}
+    </>
   );
 }

@@ -4,9 +4,87 @@ export const BRANCH_STORAGE_PREFIX = 'clinic_branches_v1:';
 export const ACTIVE_BRANCH_KEY = 'clinic_branch_id';
 export const BRANCH_EVENT = 'shifo:clinic-branch';
 
+function normalizedRole(role) {
+  return String(role || '').trim().toLowerCase();
+}
+
+/** Who may insert a branch. Matches clinic_branches RLS: premium and admin or owner. */
 export function branchesAllowed(plan, role) {
-  if (role === 'doctor') return false;
+  const normalized = normalizedRole(role);
+  return plan === 'premium' && (normalized === 'admin' || normalized === 'owner');
+}
+
+/** Who may see the switcher. Doctors stay on the whole clinic; other premium roles can switch. */
+export function branchSwitcherAllowed(plan, role) {
+  if (normalizedRole(role) === 'doctor') return false;
   return plan === 'premium';
+}
+
+export function isPlaceholderBranch(branch) {
+  return String(branch?.id || '').startsWith('primary-');
+}
+
+export function isGhostBranch(branch) {
+  const id = String(branch?.id || '');
+  return id.startsWith('local-') || id.startsWith('primary-');
+}
+
+/** A `primary-…` row is the unsaved clinic card, not a branch that already occupies the primary slot. */
+export function countsAsExistingBranch(branch) {
+  return !!branch && !isPlaceholderBranch(branch);
+}
+
+const BRANCH_PHONE_RE = /^\+998\d{9}$/;
+
+/** Store +998 and 9 digits. Spaced `+998 XX XXX XX XX` is accepted. */
+export function normalizeBranchPhone(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw) return '';
+  const compact = raw.replace(/[\s()-]/g, '');
+  if (BRANCH_PHONE_RE.test(compact)) return compact;
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 9) return `+998${digits}`;
+  if (digits.length === 12 && digits.startsWith('998')) return `+${digits}`;
+  return compact;
+}
+
+export function branchNameTaken(branches, name, ignoreId) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return false;
+  return (branches || []).some((row) => {
+    if (!row || isPlaceholderBranch(row)) return false;
+    if (ignoreId && String(row.id) === String(ignoreId)) return false;
+    return String(row.name || '').trim().toLowerCase() === key;
+  });
+}
+
+export function branchDraftErrors(draft, { branches, ignoreId } = {}) {
+  const errors = {};
+  if (!String(draft?.name || '').trim()) errors.name = 'name';
+  if (!String(draft?.address || '').trim()) errors.address = 'address';
+  const phone = String(draft?.phone || '').trim();
+  if (phone && !BRANCH_PHONE_RE.test(normalizeBranchPhone(phone))) errors.phone = 'phone';
+  if (!errors.name && branchNameTaken(branches, draft?.name, ignoreId)) errors.name = 'duplicate';
+  return errors;
+}
+
+export function branchSaveErrorCode(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  if (error?.fields?.name === 'duplicate' || code === '23505' || /duplicate key/i.test(message)) return 'duplicate';
+  if (code === '42501' || code === 'PGRST301' || /row-level security|permission denied/i.test(message)) return 'rejected';
+  if (error?.fields?.phone || /phone/i.test(message)) return 'phone';
+  if (error?.fields?.address || /address/i.test(message)) return 'address';
+  if (error?.fields?.name || /name/i.test(message)) return 'name';
+  return 'unknown';
+}
+
+export function rememberCreatedBranch(storage, { id, isPrimary } = {}) {
+  if (!storage || id == null || id === '') return '';
+  const next = String(id);
+  writeActiveBranchId(storage, next);
+  if (isPrimary) storage.setItem('clinic_primary_branch_id', next);
+  return next;
 }
 
 export function branchStorageKey(clinicId) {
@@ -100,7 +178,7 @@ export function addBranch(branches, draft, clinicId) {
     ...draft,
     id: draft?.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     clinic_id: clinicId,
-    is_primary: !(branches || []).length,
+    is_primary: !(branches || []).some(countsAsExistingBranch),
     created_at: new Date().toISOString(),
   }, clinicId);
   if (!row) {
@@ -123,7 +201,8 @@ export async function loadBranches({ clinic, storage, fetchRows }) {
       missingTable = true;
     }
   }
-  const local = readStoredBranches(storage, clinicId);
+  let local = readStoredBranches(storage, clinicId);
+  if (!missingTable) local = local.filter((row) => !isGhostBranch(row));
   let branches = mergeBranchLists([local, remote]);
   if (!branches.length) branches = seedPrimaryBranch(clinic);
   return { branches, missingTable };

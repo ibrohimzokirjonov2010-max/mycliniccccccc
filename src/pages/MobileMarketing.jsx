@@ -14,6 +14,8 @@ import {
 import { Card } from '@/components/ui/card';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { supabase } from '@/api/supabaseClient';
+import { base44 } from '@/api/base44Client';
+import { BRANCH_EVENT } from '@/lib/clinicBranches';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import { formatClinicDate } from '@/lib/clinicTime';
 
@@ -32,6 +34,8 @@ export default function MobileMarketing() {
 
   useEffect(() => {
     loadLeads();
+    const onBranch = () => loadLeads();
+    window.addEventListener(BRANCH_EVENT, onBranch);
 
     // Supabase Real-time Sync with unique channel name to avoid collisions
     const channelId = `marketing_mobile_${clinicId}_${Date.now()}`;
@@ -52,6 +56,7 @@ export default function MobileMarketing() {
       });
 
     return () => {
+      window.removeEventListener(BRANCH_EVENT, onBranch);
       supabase.removeChannel(channel);
     };
   }, [clinicId]);
@@ -60,13 +65,7 @@ export default function MobileMarketing() {
     setLoading(true);
     try {
       await assertServerFeature('marketing');
-      const { data, error } = await supabase
-        .from('leads')
-        .select('*')
-        .eq('clinic_id', clinicId) // 🔒 Security & Sync Filter
-        .order('created_date', { ascending: false })
-        .limit(40);
-      
+      const data = await base44.entities.Lead.list('-created_date', 40);
       if (data) {
         setLeads(data);
         generateChartData(data);

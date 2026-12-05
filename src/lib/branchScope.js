@@ -3,15 +3,25 @@
 export const ALL_BRANCHES_ID = 'all';
 export const PRIMARY_BRANCH_KEY = 'clinic_primary_branch_id';
 
-export const BRANCH_SCOPED_ENTITIES = new Set([
-  'Patient',
-  'Appointment',
-  'Payment',
-  'Expense',
-  'TreatmentPlan',
-  'Debt',
-  'Lead',
-]);
+/** Entity name → table that stores branch_id. Users, xrays, and tooth records stay clinic-wide. */
+export const BRANCH_SCOPED_TABLES = {
+  Patient: 'patients',
+  Appointment: 'appointments',
+  Payment: 'payments',
+  Expense: 'expenses',
+  TreatmentPlan: 'treatment_plans',
+  Debt: 'debts',
+  Lead: 'leads',
+  Implant: 'implants',
+  Inventory: 'inventory',
+  Recall: 'recalls',
+  Technician: 'technicians',
+  TechnicianJob: 'technician_jobs',
+};
+
+export const BRANCH_SCOPED_ENTITIES = new Set(Object.keys(BRANCH_SCOPED_TABLES));
+
+export const PATIENT_BRANCH_ENTITIES = new Set(['Payment', 'Appointment', 'TreatmentPlan']);
 
 export function branchScopeFromStorage(storage) {
   if (!storage || storage.getItem('user_role') === 'doctor') return { mode: 'all' };
@@ -31,6 +41,26 @@ export function scopeRowsToBranch(rows, scope) {
     if (!id) return scope.active === scope.primary;
     return id === scope.active;
   });
+}
+
+/**
+ * PostgREST `or` clause for the active branch.
+ * Null branch_id rows stay visible only on the primary branch.
+ * An empty string means the query stays unfiltered (all branches, or a doctor).
+ */
+export function branchQueryOr(scope) {
+  if (!scope || scope.mode !== 'branch') return '';
+  const id = String(scope.active || '');
+  if (!/^\d+$/.test(id)) return '';
+  const onPrimary = id === String(scope.primary || '');
+  return onPrimary ? `branch_id.eq.${id},branch_id.is.null` : `branch_id.eq.${id}`;
+}
+
+/** A patient branch wins over the branch currently selected in the header. */
+export function inheritedBranchId(patientBranchId, fallback) {
+  if (patientBranchId != null && String(patientBranchId) !== '') return String(patientBranchId);
+  if (fallback != null && String(fallback) !== '') return String(fallback);
+  return '';
 }
 
 /** Stamp a real numeric branch id. Local placeholder ids are not written. */
