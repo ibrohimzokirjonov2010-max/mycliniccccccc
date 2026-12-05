@@ -29,7 +29,7 @@ import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
 import { PAGE_ACCESS, PAGE_KEY_BY_LABEL, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
-import { commissionShare, earnsCommission } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, commissionShare, earnsCommission } from '@/lib/clinicFinance';
 import { formatClinicDateWithWeekday } from '@/lib/clinicTime';
 import { buildStaffDay, appointmentStatusText } from '@/lib/staffDay';
 import {
@@ -201,9 +201,9 @@ export default function Staff() {
       setLoading(true);
       const [allUsers, pays, appts, planList] = await Promise.all([
         base44.entities.User.list('name', 100),
-        base44.entities.Payment.list('-date', 5000),
+        base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT),
         base44.entities.Appointment.list('-date', 500),
-        base44.entities.TreatmentPlan.list('-created_date', 5000).catch(() => []),
+        base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
       ]);
       setUsers(allUsers || []);
       setPayments(pays || []);

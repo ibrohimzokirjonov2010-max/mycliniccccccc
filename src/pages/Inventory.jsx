@@ -18,7 +18,7 @@ import {
   AlertDialogDescription, AlertDialogTitle
 } from '@/components/ui/alert-dialog';
 import { motion } from 'framer-motion';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
@@ -441,7 +441,7 @@ export default function Inventory() {
                     {s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span>
                   </span>
                 ) : (
-                  <span>{Number(s.value).toLocaleString('ru-RU')} <span className="text-[10px] font-bold text-slate-400">so'm</span></span>
+                  <span>{formatCurrency(Number(s.value))}</span>
                 )}
               </div>
               <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
@@ -1042,7 +1042,7 @@ export default function Inventory() {
                 <div className="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
                   <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">{language === 'ru' ? 'Общая расчётная стоимость:' : 'Jami Hisoblangan Qiymat:'}</span>
                   <span className="font-mono font-black text-emerald-700 text-sm">
-                    {((Number(form.quantity) || 0) * (Number(form.price_per_unit) || 0)).toLocaleString('ru-RU')} so'm
+                    {formatCurrency(((Number(form.quantity) || 0) * (Number(form.price_per_unit) || 0)))}
                   </span>
                 </div>
               </div>

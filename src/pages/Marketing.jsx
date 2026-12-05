@@ -22,7 +22,7 @@ import { assertServerFeature } from '@/lib/clinicPlan';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
 import LeadWebhookCard from '@/components/marketing/LeadWebhookCard';
 import LeadSourceIcon from '@/components/ui/LeadSourceIcon';
-import { cn, formatPhone } from '@/lib/utils';
+import { cn, formatPhone, formatCurrency } from '@/lib/utils';
 import { formatClinicDateTime } from '@/lib/clinicTime';
 import { toast } from 'sonner';
 
@@ -685,7 +685,7 @@ export default function Marketing() {
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
                 {s.isCurrency ? (
-                  <span>{Number(s.value).toLocaleString('ru-RU')} <span className="text-[10px] font-bold text-slate-400">so'm</span></span>
+                  <span>{formatCurrency(Number(s.value))}</span>
                 ) : s.isPercent ? (
                   <span>{s.value}%</span>
                 ) : (
@@ -1104,13 +1104,13 @@ export default function Marketing() {
                       </span>
                     </td>
                     <td className="text-right border-r border-slate-200/70 py-2.5 px-3.5 font-mono font-bold text-slate-900">
-                      {Number(c.spend).toLocaleString('ru-RU')} <span className="text-[10px] text-slate-400">so'm</span>
+                      {formatCurrency(Number(c.spend))}
                     </td>
                     <td className="text-center border-r border-slate-200/70 py-2.5 px-3 font-mono font-black text-indigo-600">
                       {c.leads} ta
                     </td>
                     <td className="text-right border-r border-slate-200/70 py-2.5 px-3.5 font-mono font-bold text-blue-600">
-                      {Number(c.cpl).toLocaleString('ru-RU')} <span className="text-[10px] text-slate-400">so'm</span>
+                      {formatCurrency(Number(c.cpl))}
                     </td>
                     <td className="text-center border-r border-slate-200/70 py-2.5 px-3">
                       <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -1128,7 +1128,7 @@ export default function Marketing() {
 
           <div className="bg-slate-100/90 border-t border-slate-200/90 px-4 py-2.5 flex items-center justify-between text-xs">
             <span className="font-bold text-slate-600">{language === 'ru' ? 'Всего активных кампаний: ' : 'Jami faol kampaniyalar: '}<strong className="text-slate-900 font-mono">{campaignPerformance.length}</strong> {language === 'ru' ? '' : 'ta'}</span>
-            <span className="font-mono font-black text-indigo-700">{language === 'ru' ? 'Σ ОБЩИЙ БЮДЖЕТ:' : 'Σ Umumiy Byudjet:'} {stats.totalSpend.toLocaleString('ru-RU')} so'm</span>
+            <span className="font-mono font-black text-indigo-700">{language === 'ru' ? 'Σ ОБЩИЙ БЮДЖЕТ:' : 'Σ Umumiy Byudjet:'} {formatCurrency(stats.totalSpend)}</span>
           </div>
         </motion.div>
       )}

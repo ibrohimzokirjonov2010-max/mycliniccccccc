@@ -21,13 +21,14 @@ export default function BranchSwitcher({ compact = false }) {
       <Building2 className="h-3.5 w-3.5 shrink-0 text-[#1499AD]" />
       <select
         aria-label={t('settings.branches.current', 'Joriy filial')}
-        value={active?.id || ''}
+        value={active?.is_all ? 'all' : (active?.id || '')}
         onChange={(event) => {
           switchTo(event.target.value);
           toast.success(t('settings.branches.switched', 'Filial almashtirildi'));
         }}
         className="max-w-[9.5rem] truncate bg-transparent text-xs font-bold text-slate-800 outline-none sm:max-w-[14rem]"
       >
+        <option value="all">{t('settings.branches.all', 'Barcha filiallar')}</option>
         {branches.map((branch) => (
           <option key={branch.id} value={branch.id}>{branch.name}</option>
         ))}

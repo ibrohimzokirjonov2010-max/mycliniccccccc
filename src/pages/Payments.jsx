@@ -1186,7 +1186,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     const oldAmount = Number(sp.amount) || 0;
     const changes = [];
     // The edit form shows the absolute amount, so compare against it (an expense is stored negative).
-    if (newAmount !== Math.abs(oldAmount)) changes.push(`summa: ${Math.abs(oldAmount).toLocaleString('ru-RU')} → ${newAmount.toLocaleString('ru-RU')} so'm`);
+    if (newAmount !== Math.abs(oldAmount)) changes.push(`summa: ${Math.abs(oldAmount).toLocaleString('ru-RU')} → ${formatCurrency(newAmount)}`);
     if ((values.method || '') !== (sp.method || '')) changes.push(`usul: ${getPaymentMethodLabel(sp.method, t)} → ${getPaymentMethodLabel(values.method, t)}`);
     if ((values.notes || '') !== (stripHiddenTags(sp.notes) || '')) changes.push('izoh');
     if (changes.length === 0) {

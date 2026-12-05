@@ -19,6 +19,7 @@ import {
 import { cn } from '@/lib/utils';
 import { resolveDoctorLabel } from '@/lib/displayText';
 import ConsentForm from './ConsentForm';
+import ClinicalChartSection from './ClinicalChartSection';
 
 const TEAL = '#14b8a6';
 
@@ -240,7 +241,11 @@ export default function ChairsideClinicalTools({
   };
 
   if (tashxisOnly && hideTabBar) {
-    return <div id="chairside-clinical-tools" className="hidden" />;
+    return (
+      <div id="chairside-clinical-tools">
+        <ClinicalChartSection patient={patient} selectedTooth={selectedTooth} onUpdated={onPatientUpdated} />
+      </div>
+    );
   }
 
   return (

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PatientConsentPanel from '@/components/patients/PatientConsentPanel';
+import ClinicalChartSection from '@/components/patients/ClinicalChartSection';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { toast } from 'sonner';
 import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
@@ -1575,7 +1576,10 @@ export default function MobilePatientProfile() {
             })()}
 
             {activeTab === 'consent' && patient && (
-              <PatientConsentPanel patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
+              <div className="space-y-3">
+                <ClinicalChartSection patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
+                <PatientConsentPanel patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
+              </div>
             )}
 
             {activeTab === 'implant' && (

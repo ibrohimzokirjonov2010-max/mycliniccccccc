@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { motion } from 'framer-motion';
-import { formatPhone, cn } from '@/lib/utils';
+import { formatPhone, cn, formatCurrency } from '@/lib/utils';
 import { computePatientBalances } from '@/lib/paymentDebt';
 import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
 import { useNavigate } from 'react-router-dom';
@@ -520,7 +520,7 @@ export default function Debts() {
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
                 {loading ? <span className="inline-block h-6 w-24 rounded bg-slate-200 animate-pulse" /> : s.isCurrency ? (
-                  <span>{Number(s.value).toLocaleString('ru-RU')} <span className="text-[10px] font-bold text-slate-400">so'm</span></span>
+                  <span>{formatCurrency(Number(s.value))}</span>
                 ) : (
                   <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'nafar'}</span></span>
                 )}
@@ -1117,7 +1117,7 @@ export default function Debts() {
                                             </span>
                                           </td>
                                           <td className="px-3.5 py-2 text-right font-mono font-black text-slate-900 text-xs">
-                                            {Number(srv.price || 0).toLocaleString('ru-RU')} <span className="text-[10px] font-sans font-bold text-slate-400">{language === 'ru' ? 'UZS' : "so'm"}</span>
+                                            {formatCurrency(Number(srv.price || 0))}
                                           </td>
                                         </tr>
                                       );
@@ -1142,7 +1142,7 @@ export default function Debts() {
                                                 {language === 'ru' ? 'Сумма без скидки:' : language === 'en' ? 'Original total:' : 'Chegirmasiz summa:'}
                                               </td>
                                               <td className="px-3.5 py-1.5 text-right font-mono line-through text-[11px] text-slate-400">
-                                                {servicesTotal.toLocaleString('ru-RU')} <span className="text-[9px] font-sans font-bold text-slate-400">{language === 'ru' ? 'UZS' : "so'm"}</span>
+                                                {formatCurrency(servicesTotal)}
                                               </td>
                                             </tr>
                                           )}
@@ -1152,7 +1152,7 @@ export default function Debts() {
                                                 {language === 'ru' ? 'Скидка:' : language === 'en' ? 'Discount:' : 'Chegirma:'} {effectiveDiscountPct > 0 ? `(${effectiveDiscountPct}%)` : ''}
                                               </td>
                                               <td className="px-3.5 py-1.5 text-right font-mono text-[11px]">
-                                                -{effectiveDiscountAmt.toLocaleString('ru-RU')} <span className="text-[9px] font-sans font-bold text-rose-500">{language === 'ru' ? 'UZS' : "so'm"}</span>
+                                                -{formatCurrency(effectiveDiscountAmt)}
                                               </td>
                                             </tr>
                                           )}
@@ -1164,7 +1164,7 @@ export default function Debts() {
                                               }
                                             </td>
                                             <td className="px-3.5 py-2 text-right font-mono text-emerald-700 text-xs">
-                                              {discountedPrice.toLocaleString('ru-RU')} <span className="text-[10px] font-sans font-bold text-slate-500">{language === 'ru' ? 'UZS' : "so'm"}</span>
+                                              {formatCurrency(discountedPrice)}
                                             </td>
                                           </tr>
                                         </>
@@ -1210,7 +1210,7 @@ export default function Debts() {
                                 </span>
                               </div>
                               <span className="font-black text-emerald-600 text-sm">
-                                +{Number(h.amount || 0).toLocaleString('ru-RU')} so'm
+                                +{formatCurrency(Number(h.amount || 0))}
                               </span>
                             </div>
                           ))

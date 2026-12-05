@@ -213,7 +213,14 @@
     "debtSum": "Qarzdorlik",
     "duration": "Davomiyligi",
     "deleteConfirm": "Haqiqatan ham o'chirmoqchimisiz?",
-    "refresh": "Yangilash"
+    "refresh": "Yangilash",
+    "addNew": "Yangi qo'shish",
+    "automatic": "Avtomatik",
+    "confirmDelete": "O'chirishni tasdiqlaysizmi?",
+    "deleted": "O'chirildi",
+    "errorLoading": "Yuklashda xatolik",
+    "optional": "Ixtiyoriy",
+    "selected": "Tanlangan"
   },
   "clinic": {
     "description": "Zamonaviy dental markaz va yuqori sifatli stomatologiya xizmatlari.",
@@ -591,7 +598,16 @@
     "statusNew": "Yangi",
     "paid": "To'langan",
     "debt": "Qarzdorlik",
-    "advance": "Avans"
+    "advance": "Avans",
+    "appointmentDate": "Qabul sanasi",
+    "treatmentType": "Davolash turi",
+    "teeth": {
+      "ll": "Pastki chap",
+      "lr": "Pastki o'ng",
+      "tooth": "Tish",
+      "ul": "Yuqori chap",
+      "ur": "Yuqori o'ng"
+    }
   },
   "appointments": {
     "title": "Uchrashuvlar",
@@ -902,7 +918,9 @@
       "passwordLabel": "Parol: {pass}",
       "noDoctorsYet": "Hali shifokorlar qo'shilmagan",
       "errorMinPassword": "Parol kamida 8 ta belgidan iborat bo'lishi kerak!",
-      "successAddDoctor": "Shifokor muvaffaqiyatli qo'shildi!"
+      "successAddDoctor": "Shifokor muvaffaqiyatli qo'shildi!",
+      "confirmDeleteDoctor": "Shifokorni o'chirishni tasdiqlaysizmi?",
+      "errorEnterName": "Ismni kiriting"
     },
     "publicPage": {
       "title": "Klinika sahifasi sozlamalari",
@@ -1023,7 +1041,11 @@
       "saved": "Filial saqlandi",
       "switched": "Filial almashtirildi",
       "nameRequired": "Filial nomini kiriting",
-      "current": "Joriy filial"
+      "current": "Joriy filial",
+      "edit": "Tahrirlash",
+      "saveEdit": "Saqlash",
+      "updated": "Filial yangilandi",
+      "all": "Barcha filiallar"
     },
     "uzbek": "O'zbek",
     "russian": "Rus",
@@ -1035,7 +1057,22 @@
     "clinicAddress": "Klinika manzili",
     "clinicPhone": "Klinika telefoni",
     "workingHours": "Ish vaqti",
-    "saveSettings": "Sozlamalarni saqlash"
+    "saveSettings": "Sozlamalarni saqlash",
+    "roles": {
+      "title": "Lavozim va huquqlar",
+      "hint": "Shifokor to‘lov va qarz sahifasini ochiq ko‘rmaydi. Shu yerda yoqilsa, faqat shu xodim uchun ochiladi.",
+      "pages": "Sahifalar"
+    },
+    "access": {
+      "patients": "Bemorlar",
+      "debts": "Qarzlar",
+      "inventory": "Ombor",
+      "payments": "To'lovlar",
+      "appointments": "Qabullar",
+      "reports": "Hisobotlar",
+      "expenses": "Xarajatlar",
+      "staff": "Xodimlar"
+    }
   },
   "treatmentPlan": {
     "title": "Davolash rejalari",
@@ -1874,7 +1911,8 @@
     "active": "Faol",
     "noStaff": "Xodimlar topilmadi",
     "passwordUnchanged": "•••••••• (bo'sh = o'zgarmaydi)",
-    "passwordHint": "Bo'sh qoldirsangiz, parol o'zgarmaydi"
+    "passwordHint": "Bo'sh qoldirsangiz, parol o'zgarmaydi",
+    "usernameTaken": "Bu login band"
   },
   "payroll": {
     "title": "Ish haqi",
@@ -1935,7 +1973,14 @@
     "viewTable": "Jadval",
     "visitDate": "Tashrif sanasi",
     "source": "Manba",
-    "status": "Status",
+    "status": {
+      "all": "Barchasi",
+      "contacted": "Bog'lanildi",
+      "converted": "Bemorga aylandi",
+      "lost": "Yo'qotildi",
+      "new": "Yangi",
+      "qualified": "Qiziqdi"
+    },
     "notesPlaceholder": "Qo'shimcha ma'lumotlar...",
     "fbFormResponses": "Facebook Form Javoblari",
     "actionConvertToPatient": "Bemorga O'tkazish",
@@ -1982,7 +2027,22 @@
     "noLeadsDesc": "Yangi lid qo'shing yoki fayldan yuklang",
     "addFirstLead": "Birinchi lidni qo'shish",
     "deleteConfirmTitle": "Lidni o'chirish",
-    "deleteConfirmDesc": "Haqiqatan ham bu lidni o'chirmoqchimisiz? Ushbu amalni qaytarib bo'lmaydi."
+    "deleteConfirmDesc": "Haqiqatan ham bu lidni o'chirmoqchimisiz? Ushbu amalni qaytarib bo'lmaydi.",
+    "addNew": "Yangi lid qo'shish",
+    "noLeads": "Lidlar topilmadi",
+    "search": "Qidirish",
+    "form": {
+      "name": "Ism",
+      "notes": "Izoh",
+      "phone": "Telefon",
+      "source": "Manba",
+      "status": "Holat"
+    },
+    "stats": {
+      "conversion": "Konversiya",
+      "new": "Yangi",
+      "total": "Jami"
+    }
   },
   "reports": {
     "netProfit": "SOF FOYDA",
@@ -2032,7 +2092,9 @@
       "chart": "Xarita",
       "planShort": "Reja",
       "payShort": "To'lov",
-      "noteShort": "Eslatma"
+      "noteShort": "Eslatma",
+      "historyShort": "Tarix",
+      "implantShort": "Implant"
     },
     "mobile": {
       "payAction": "To'lov",
@@ -2071,7 +2133,8 @@
       "completed": "Davolangan",
       "planTag": "Reja",
       "emptyImplants": "Implantlar yo'q",
-      "openImplants": "Implantlarga o'tish"
+      "openImplants": "Implantlarga o'tish",
+      "addImplant": "Implant qo'shish"
     },
     "planFilters": {
       "all": "Barcha bosqichlar",
@@ -2684,5 +2747,24 @@
     "debt": "Qarz",
     "doctor": "Shifokor",
     "openProfile": "Profil"
+  },
+  "patientXrays": {
+    "emptyTitle": "Rentgen yo‘q",
+    "emptyDesc": "Hali rentgen yoki RVG yuklanmagan"
+  },
+  "treatmentPlans": {
+    "deleteError": "Rejani o'chirib bo'lmadi",
+    "deleteSuccess": "Reja o'chirildi"
+  },
+  "clinical": {
+    "title": "Tashxis va retsept",
+    "hint": "Yozuv bemor kartasida saqlanadi va qayta ochilganda ko‘rinadi.",
+    "diagnosis": "Tashxis",
+    "prescription": "Retsept",
+    "save": "Saqlash",
+    "empty": "Hali tashxis yoki retsept yo‘q",
+    "saved": "Tashxis va retsept saqlandi",
+    "needText": "Tashxis yoki retsept yozing",
+    "saveError": "Saqlashda xatolik"
   }
 }

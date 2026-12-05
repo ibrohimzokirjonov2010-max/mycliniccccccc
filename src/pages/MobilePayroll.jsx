@@ -9,6 +9,7 @@ import {
   CalendarDays, Wallet, PieChart, ClipboardList
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { compressImage } from '@/utils/imageUpload';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency } from '@/lib/utils';
@@ -201,7 +202,7 @@ export default function MobilePayroll() {
       setLoading(true);
       const [users, pays] = await Promise.all([
         base44.entities.User.list('name', 100),
-        base44.entities.Payment.list('-date', 5000)
+        base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT)
       ]);
 
       const currentClinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
@@ -666,14 +667,14 @@ export default function MobilePayroll() {
             <tr><th>Shifokor:</th><td><strong>${doc.name || doc.full_name}</strong></td></tr>
             <tr><th>Mutaxassislik:</th><td>${doc.specialty || 'Stomatolog'}</td></tr>
             <tr><th>Bemorlar soni:</th><td>${doc.patientCount || doc.treatments} ta bemor</td></tr>
-            <tr><th>Umumiy tushum:</th><td>${Number(doc.totalRevenue || 0).toLocaleString('ru-RU')} so'm</td></tr>
-            <tr><th>Hisoblangan ulush:</th><td>${Number(doc.totalSalary || 0).toLocaleString('ru-RU')} so'm</td></tr>
-            ${Number(payForm.bonus || 0) > 0 ? `<tr><th>Bonus:</th><td style="color:#059669">+${Number(payForm.bonus).toLocaleString('ru-RU')} so'm</td></tr>` : ''}
-            ${Number(payForm.deduction || 0) > 0 ? `<tr><th>Ushlab qolingan:</th><td style="color:#dc2626">-${Number(payForm.deduction).toLocaleString('ru-RU')} so'm</td></tr>` : ''}
+            <tr><th>Umumiy tushum:</th><td>${formatCurrency(Number(doc.totalRevenue || 0))}</td></tr>
+            <tr><th>Hisoblangan ulush:</th><td>${formatCurrency(Number(doc.totalSalary || 0))}</td></tr>
+            ${Number(payForm.bonus || 0) > 0 ? `<tr><th>Bonus:</th><td style="color:#059669">+${formatCurrency(Number(payForm.bonus))}</td></tr>` : ''}
+            ${Number(payForm.deduction || 0) > 0 ? `<tr><th>Ushlab qolingan:</th><td style="color:#dc2626">-${formatCurrency(Number(payForm.deduction))}</td></tr>` : ''}
           </table>
           <div class="total-box">
             <div style="font-size:11px;font-weight:bold;color:#475569;">YAKUNIY TO'LANADIGAN SUMMA:</div>
-            <div class="total-amount">${finalSalary.toLocaleString('ru-RU')} so'm</div>
+            <div class="total-amount">${formatCurrency(finalSalary)}</div>
           </div>
           <div class="footer">
             <div>Hisobchi: ___________</div>
@@ -1170,7 +1171,7 @@ export default function MobilePayroll() {
                                 {p.patient_name || p.patient_full_name || 'Bemor'}
                               </span>
                               <span className="font-mono font-black text-emerald-600 text-xs shrink-0">
-                                +{Number(share || 0).toLocaleString('ru-RU')} so'm
+                                +{formatCurrency(Number(share || 0))}
                               </span>
                             </div>
                             <div className="flex items-center justify-between text-[10px] text-slate-500 font-medium">
@@ -1178,7 +1179,7 @@ export default function MobilePayroll() {
                               <span className="font-mono text-slate-400">{formatDateTime(paymentDate)}</span>
                             </div>
                             <div className="flex items-center justify-between text-[9px] text-slate-400 border-t border-slate-200/60 pt-1 mt-1">
-                              <span>Jami tushum: <strong>{Number(p.amount || 0).toLocaleString('ru-RU')} so'm</strong></span>
+                              <span>Jami tushum: <strong>{formatCurrency(Number(p.amount || 0))}</strong></span>
                               <span>Stavka: <strong>{rate}%</strong></span>
                             </div>
                           </div>

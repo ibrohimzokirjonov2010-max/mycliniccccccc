@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PublicPageSettings from '@/components/settings/PublicPageSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
 import BranchSettings from '@/components/settings/BranchSettings';
+import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
 import SettingsPanelBoundary from '@/components/settings/SettingsPanelBoundary';
 import { useAuth } from '@/lib/AuthContext';
 import { useClinic } from '@/lib/ClinicContext';
@@ -698,7 +699,8 @@ export default function Settings() {
 
             {/* TAB 4: STAFF SETTINGS (XODIMLAR) */}
             <TabsContent value="staff" className="space-y-6">
-              
+              <StaffRolesPanel users={users} currentUserId={authUser?.id} onChanged={load} />
+
               {/* Part 1: Add Doctor Form */}
               <div className="border border-slate-300 rounded-2xl bg-white shadow-sm overflow-hidden">
                 <div className="bg-slate-100 border-b border-slate-300 px-4 py-3 flex items-center justify-between">

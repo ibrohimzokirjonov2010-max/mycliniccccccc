@@ -7,7 +7,7 @@ import {
   BarChart3, Settings2, CheckCircle2, ChevronRight, Pencil, Check, GripVertical,
   Eye, ArrowUp, ArrowDown, ArrowUpDown, X
 } from 'lucide-react';
-import { cn, cn as classNames } from '@/lib/utils';
+import { cn, cn as classNames, formatCurrency } from '@/lib/utils';
 import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';
 import { ensureJawCatalog } from '@/lib/jawServices';
 import { serviceCategoryList } from '@/lib/clinicFinance';
@@ -702,7 +702,7 @@ export default function Services() {
           },
           { 
             label: t('services.stats.avgPrice') || "O'rtacha Narx", 
-            value: `${(Math.round(stats.avgPrice / 1000) * 1000).toLocaleString('ru-RU')} so'm`, 
+            value: `${formatCurrency((Math.round(stats.avgPrice / 1000) * 1000))}`, 
             sub: "Har bir xizmat bo'yicha",
             icon: DollarSign, 
             color: 'text-amber-600', 
@@ -1313,7 +1313,7 @@ export default function Services() {
                 <div className="flex items-center gap-2">
                   <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">O'RTACHA NARX:</span>
                   <strong className="text-slate-900 font-mono text-sm font-black bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs">
-                    {Number(Math.round((filtered.reduce((sum, s) => sum + (Number(s.price) || 0), 0) / (filtered.length || 1)) / 1000) * 1000).toLocaleString('ru-RU')} so'm
+                    {formatCurrency(Number(Math.round((filtered.reduce((sum, s) => sum + (Number(s.price) || 0), 0) / (filtered.length || 1)) / 1000) * 1000))}
                   </strong>
                 </div>
               </div>

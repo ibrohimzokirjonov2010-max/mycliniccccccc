@@ -12,7 +12,7 @@ import {
   persistSignedConsent,
   visibleConsentHistory,
 } from '@/lib/patientConsent';
-import { parseConsent, toIsoDate } from '@/utils/clinicalChart';
+import { displayConsentTitle, parseConsent, toIsoDate } from '@/utils/clinicalChart';
 import ConsentForm from './ConsentForm';
 
 function clinicId() {
@@ -180,7 +180,7 @@ export default function PatientConsentPanel({ patient, onUpdated }) {
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-white"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-black text-slate-900">{entry.template_title || entry.template_id}</span>
+                    <span className="block truncate text-sm font-black text-slate-900">{displayConsentTitle(entry, language)}</span>
                     <span className="block text-[11px] font-medium text-slate-500">{entry.date_display || entry.created_at?.slice(0, 10)} · {entry.doctor_name || '—'}</span>
                   </span>
                   {entry.patient_signature ? (

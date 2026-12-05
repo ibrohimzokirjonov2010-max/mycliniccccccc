@@ -3,7 +3,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { 
   Search, FileSpreadsheet, Edit3, Activity, ShieldCheck, ClipboardList
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import ProfessionalOdontogram from './ProfessionalOdontogram';
 import { Tooth, ImplantIcon, CrownIcon } from '@/components/ui/Icons';
 
@@ -396,7 +396,7 @@ function ExcelDentalChartView({
 
                       {/* 4. Narxi */}
                       <td className="border-r border-slate-200 text-right font-mono font-bold text-slate-900 py-2 px-3">
-                        {item.price > 0 ? `${item.price.toLocaleString('ru-RU')} so'm` : '—'}
+                        {item.price > 0 ? `${formatCurrency(item.price)}` : '—'}
                       </td>
 
                       {/* 5. Izoh */}

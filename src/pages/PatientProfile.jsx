@@ -50,6 +50,7 @@ import ExcelNotesView from '../components/patients/ExcelNotesView';
 import ExcelImplantsView from '../components/patients/ExcelImplantsView';
 import ExcelPhotosView from '../components/patients/ExcelPhotosView';
 import PatientConsentPanel from '../components/patients/PatientConsentPanel';
+import ClinicalChartSection from '../components/patients/ClinicalChartSection';
 import { exportPatientToExcel } from '@/lib/patientExcelExport';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
@@ -1292,7 +1293,7 @@ export default function PatientProfile() {
         backfillImplantPlans(implantsRes, { patients: rawPatient ? [rawPatient] : [] })
           .then((res) => {
             if (res?.created > 0) {
-              toast.success(`«Implantlar» rejasi va qarz yaratildi: ${Number(res.total).toLocaleString('uz-UZ')} so'm`);
+              toast.success(`«Implantlar» rejasi va qarz yaratildi: ${formatCurrency(Number(res.total))}`);
               load();
             }
           })
@@ -3260,10 +3261,13 @@ export default function PatientProfile() {
         {/* ══ 5. ESLATMALAR (EXCEL CLINICAL & MEDICAL NOTES) ══ */}
         <TabsContent value="notes" className="outline-none space-y-4">
           {activeTab === 'notes' && (
-            <ExcelNotesView
-              patient={patient}
-              patientId={id}
-            />
+            <>
+              <ClinicalChartSection patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
+              <ExcelNotesView
+                patient={patient}
+                patientId={id}
+              />
+            </>
           )}
         </TabsContent>
 
