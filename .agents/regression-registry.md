@@ -36,11 +36,11 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
   - [`src/pages/Marketing.jsx`](src/pages/Marketing.jsx)
   - [`src/pages/MobileMarketing.jsx`](src/pages/MobileMarketing.jsx)
   - [`src/components/marketing/LeadQuickView.jsx`](src/components/marketing/LeadQuickView.jsx)
-  - [`supabase/migrations/20261205160000_branch_row_ownership.sql`](supabase/migrations/20261205160000_branch_row_ownership.sql)
+  - [`supabase/migrations/20261205180000_branch_row_ownership.sql`](supabase/migrations/20261205180000_branch_row_ownership.sql)
 - **Muammo Tavsifi:** Tanlangan filial ro'yxati avval 100 ta qatorni olib, keyin brauzerda filtrlar edi. Kichik filial ko'rinmasdi. `count()` filialni hisoblamasdi. Marketing lidlari to'g'ridan-to'g'ri so'ralardi. Lid bemorga o'tganda `branch_id` yozilmasdi. Yangi to'lov bemorning filiali o'rniga hozirgi filialni olardi. Implant, ombor, eslatma va texnik jadvallarida `branch_id` yo'q edi.
 - **Sababi:** Filtr `limit` dan keyin qo'llanardi. Ba'zi sahifalar `base44` klientidan tashqari so'rov yuborardi.
 - **Qanday tuzatildi:** Filial tanlanganda so'rov limitdan oldin `branch_id` bo'yicha cheklanadi. `branch_id` bo'sh qatorlar faqat asosiy filialda qoladi. «Barcha filiallar» va shifokor filtrlanmaydi. To'lov, qabul va davolash rejasi bemorning filialini oladi, agar bemorda filial bo'lsa. Implant, ombor, eslatma, texnik va texnik ishlar ham filialga yoziladi. Xodimlar, rentgen va tish yozuvi klinika bo'yicha qoladi.
-- **Qaytalamaslik choralari:** `BRANCH_SCOPED_ENTITIES` dagi har bir jadval migratsiyada `branch_id` ga ega bo'lsin. `users`, `xrays`, `tooth_records` ga `branch_id` qo'shmang. Shifokorga filial filtrini qo'llamang. `count()` ni filtrsiz qoldirmang. `node --test src/lib/branchScope.test.js src/lib/p2Fixes.test.js` o'tsin. `20261205160000` migratsiyasini prodga o'zi qo'llamang.
+- **Qaytalamaslik choralari:** `BRANCH_SCOPED_ENTITIES` dagi har bir jadval migratsiyada `branch_id` ga ega bo'lsin. `users`, `xrays`, `tooth_records` ga `branch_id` qo'shmang. Shifokorga filial filtrini qo'llamang. `count()` ni filtrsiz qoldirmang. `node --test src/lib/branchScope.test.js src/lib/p2Fixes.test.js` o'tsin. `20261205180000` migratsiyasini prodga o'zi qo'llamang.
 
 ### 🏥 Filial yaratish — placeholder, ghost, telefon va administrator
 - **Sana:** 2026-12-05

@@ -4,8 +4,8 @@
 -- trigger, not a foreign key, so rows already stored are not checked or rewritten.
 -- Users, x-rays, and tooth records stay clinic-wide.
 -- Does not update or delete existing rows.
--- Rollback: supabase/rollbacks/20261205160000_branch_row_ownership_rollback.sql
--- Apply after 20261205150000_branch_create_rules.sql.
+-- Rollback: supabase/rollbacks/20261205180000_branch_row_ownership_rollback.sql
+-- Apply after 20261205170000_branch_create_rules.sql.
 
 DO $add_branch_columns$
 BEGIN

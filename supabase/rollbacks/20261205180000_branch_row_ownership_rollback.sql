@@ -1,4 +1,4 @@
--- Rollback for 20261205160000_branch_row_ownership.sql
+-- Rollback for 20261205180000_branch_row_ownership.sql
 -- Drops the same-clinic trigger and the branch_id columns added for
 -- implants, inventory, recalls, technicians, and technician jobs.
 -- Does not drop branch_id from patients, appointments, payments, expenses,
