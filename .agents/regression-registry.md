@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📱 Telefonda Premium klinika PRO to'sig'ini ko'rsatishi
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/planAccess.js`](src/lib/planAccess.js)
+  - [`src/lib/authSession.js`](src/lib/authSession.js)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/lib/clinicPlan.js`](src/lib/clinicPlan.js)
+  - [`api/auth.js`](api/auth.js)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`supabase/migrations/20261205150000_jwt_clinic_claim.sql`](supabase/migrations/20261205150000_jwt_clinic_claim.sql)
+- **Muammo Tavsifi:** `default_clinic` tarifi premium va muddati 2030 bo'lsa ham telefonda `/implants` PRO to'sig'ini va «Implantlarni yuklashda xatolik» ni chiqardi. Kompyuterda shu klinika ochilardi.
+- **Sababi:** Telefon yorlig'i yashiringanda access token eskiradi va yangilanadi. Yangi token yoki ikkinchi omborda qolgan eski token `app_metadata.clinic_id` siz bo'lsa, `jwt_clinic_id()` bo'sh qoladi va `clinics` qatori qaytmaydi. Bo'sh javob `clinic_plan=basic` qilib yozilardi.
+- **Qanday tuzatildi:** Clinic id siz token qayta chiqariladi (Auth yozuvidagi claim bilan). So'rov token dagi clinic id ni ishlatadi. Bo'sh yoki xato o'qish tarifni basic ga tushirmaydi. Sessiya haqiqatan yo'q bo'lsa login ochiladi. Server qatori o'qilmasa modul ochilmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/planAccess.test.js` o'tsin. `clinic_plan` ni bo'sh `clinics` javobidan basic qilib yozmang. Gated ma'lumotni localStorage tarifiga qarab ochmang. `20261205150000` ni prodga o'zi qo'llamang; hook ni Authentication → Hooks dan yoqing.
+
 ### 🚨 E'lon qilinmagan identifikatorlar — ReferenceError
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

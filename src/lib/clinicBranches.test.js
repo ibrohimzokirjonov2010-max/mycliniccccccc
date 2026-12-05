@@ -24,7 +24,7 @@ test('branches are premium only', () => {
   assert.equal(branchesAllowed('premium', 'doctor'), false);
   assert.equal(branchesAllowed('pro'), false);
   assert.equal(branchesAllowed('basic'), false);
-  const plan = readFileSync(new URL('./clinicPlan.js', import.meta.url), 'utf8');
+  const plan = readFileSync(new URL('./planAccess.js', import.meta.url), 'utf8');
   assert.match(plan, /premium:\s*\[\.\.\.PRO_FEATURES,\s*'branches'\]/);
   const basicBlock = plan.slice(plan.indexOf('const BASIC_FEATURES'), plan.indexOf('const PRO_FEATURES'));
   const proBlock = plan.slice(plan.indexOf('const PRO_FEATURES'), plan.indexOf('export const PLAN_FEATURES'));
