@@ -1,10 +1,9 @@
 import { useState, useMemo } from 'react';
 import { APPOINTMENT_STATUS_BADGE_CLASS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
-import { 
-  FileSpreadsheet, Search, Printer, 
+import { Search, Printer, 
   ArrowUpDown, ArrowUp, ArrowDown, CreditCard, 
   Calendar, ClipboardList, Activity, User, 
-  ShieldCheck, Table as TableIcon, LayoutGrid, X, FileText
+  ShieldCheck, X, FileText
 } from 'lucide-react';
 import { cn, formatPhone, formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';

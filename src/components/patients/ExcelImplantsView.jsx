@@ -2,12 +2,11 @@ import { useState, useMemo, memo } from 'react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { 
   Search, ExternalLink, User, CheckCircle2,
-  XCircle, Clock, Plus
+  XCircle, Clock
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { ImplantIcon } from '@/components/ui/Icons';
-import EmptyState from '../ui/EmptyState';
 import { implantRecordFdis } from '@/lib/fdiNotation';
 import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { formatDoctorName, formatTableDate } from '@/lib/displayText';

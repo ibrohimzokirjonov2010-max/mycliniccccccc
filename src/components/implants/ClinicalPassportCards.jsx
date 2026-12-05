@@ -1,8 +1,7 @@
 ﻿import React, { useRef, useState } from 'react';
 import {
   Camera, FileText, Download, CheckCircle2,
-  Calendar, UserRound, Layers, Target, Hash,
-  Tag, Clock, AlertCircle, Plus, Check, Lightbulb, Activity, Loader2
+  Calendar, UserRound, Layers, Target, Hash, Clock, Plus, Check, Lightbulb, Activity, Loader2
 } from 'lucide-react';
 import { cn  } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
@@ -10,7 +9,6 @@ import { ImplantIcon } from '@/components/ui/Icons';
 import {
   normalizeLifecycleStatus,
   SHORT_STATUS_LABEL,
-  LIFECYCLE_COLORS,
 } from './ClinicalStepper';
 import DentalArchFdi from './DentalArchFdi';
 import { implantRecordFdis, toImplantFdi } from '@/lib/fdiNotation';

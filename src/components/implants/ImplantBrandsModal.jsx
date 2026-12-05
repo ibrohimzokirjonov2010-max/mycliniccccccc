@@ -3,8 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { 
-  Plus, Layers, Package, Trash2, Edit2, Check, X, 
-  TrendingUp, AlertCircle, ShieldCheck, RefreshCw, Box
+  Plus, Trash2, Edit2, Check, X, Box
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';

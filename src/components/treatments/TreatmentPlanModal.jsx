@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { 
   ClipboardList, Check, ArrowLeft, ArrowRight, Lock, 
   X, UserCircle2, CheckCircle2, Printer, 
-  Search, Download, MessageCircle, Wallet
+  Search, Download, Wallet
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProfessionalOdontogram from '../patients/ProfessionalOdontogram';

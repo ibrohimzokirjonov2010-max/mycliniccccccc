@@ -4,7 +4,7 @@ import {
   Plus, Search, Stethoscope, Edit2, Trash2, Clock, 
   Activity, Scissors, Layers, Baby, Syringe, 
   Sparkles, Filter, TrendingUp, DollarSign, ListFilter,
-  BarChart3, Settings2, CheckCircle2, ChevronRight, Pencil, Check, GripVertical,
+  BarChart3, Settings2, CheckCircle2, ChevronRight, Pencil, Check,
   Eye, ArrowUp, ArrowDown, ArrowUpDown, X
 } from 'lucide-react';
 import { cn, cn as classNames, formatCurrency } from '@/lib/utils';
@@ -25,8 +25,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Reorder } from 'framer-motion';
 import {
-  DndContext,
-  closestCenter,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
@@ -34,9 +32,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import {
-  SortableContext,
   sortableKeyboardCoordinates,
-  rectSortingStrategy,
   useSortable,
   arrayMove,
 } from '@dnd-kit/sortable';

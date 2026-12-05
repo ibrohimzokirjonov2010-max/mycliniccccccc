@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
-  Plus, Search, Stethoscope, Trash2, Clock, 
+  Plus, Search, Stethoscope, Trash2, 
   Activity, Scissors, Layers, Baby, 
   ShieldCheck, Syringe, Sparkles, TrendingUp,
-  Pencil, Settings2, Check, ArrowLeft, X, MoreVertical, FileText, Coins
+  Pencil, Settings2, Check, X, MoreVertical
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { base44 } from '@/api/base44Client';
@@ -15,8 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { motion, AnimatePresence, Reorder } from 'framer-motion';
+import { Reorder } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const ALLOWED_CATEGORIES = [

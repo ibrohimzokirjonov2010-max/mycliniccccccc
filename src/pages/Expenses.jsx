@@ -4,10 +4,10 @@ import { FINANCE_LIST_LIMIT, bookedAdSpend, sumCommission, unifiedAdSpend } from
 import { BackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
-  Plus, TrendingDown, TrendingUp, DollarSign, Banknote, Wallet, Calendar, 
+  Plus, TrendingDown, TrendingUp, Banknote, Wallet, Calendar, 
   Filter, PieChart, Building2, Zap, ShoppingCart, Wrench, Trash2, Pencil,
   Sparkles, Package, Coffee, Briefcase, Stethoscope, Car, Gift, Tag, Activity, Utensils, Truck, Shield, Laptop, Check, X,
-  ArrowUp, ArrowDown, ArrowUpDown, Table as TableIcon, LayoutGrid, Search, FileSpreadsheet, Receipt,
+  ArrowUp, ArrowDown, ArrowUpDown, Search, Receipt,
   Archive, RotateCcw, FolderArchive
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';

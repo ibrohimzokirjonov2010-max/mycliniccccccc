@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, CalendarDays, CalendarClock, UserPlus, CreditCard,
   Stethoscope, Package, BarChart3, ClipboardList, Bell, AlertTriangle,
   Activity, Wallet, Settings, ChevronLeft, ChevronRight, Zap, TrendingDown,
-  LogOut, Heart, Target, Camera, Lock, Wrench
+  LogOut, Target, Camera, Lock, Wrench
 } from 'lucide-react';
 import { cn, displayUserName } from '@/lib/utils';
 import { base44 } from '@/api/base44Client';

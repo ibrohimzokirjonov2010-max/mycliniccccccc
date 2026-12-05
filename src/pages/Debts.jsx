@@ -12,7 +12,6 @@ import {
   AlertCircle, X,
   Receipt,
   Stethoscope,
-  Table as TableIcon, LayoutGrid, FileSpreadsheet,
   ArrowUp, ArrowDown, ArrowUpDown, FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

@@ -105,6 +105,7 @@ function foreignKeyBlock(error) {
 
 /** Removes the CRM row and its password hash. A foreign-key failure removes neither. */
 async function removeLoginRow(sb, userId) {
+  try { await sb.rpc('crm_google_identity_unlink', { p_user_id: userId }); } catch { /* identity table may not be applied yet */ }
   if (typeof sb.rpc === 'function') {
     const rpc = await sb.rpc('crm_account_delete_login', { p_user_id: userId });
     if (!rpc?.error) return null;

@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Bell, Phone, CheckCircle2,
-  Plus, Search, ArrowLeft, Clock,
+  Plus, Search, Clock,
   ChevronRight, Sparkles, Activity,
-  Stethoscope, Heart, ArrowUpRight, CalendarDays, CalendarCheck, SlidersHorizontal, MoreVertical, X
+  Stethoscope, Heart, CalendarDays, CalendarCheck, SlidersHorizontal, MoreVertical, X
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';

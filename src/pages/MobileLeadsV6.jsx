@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion } from 'framer-motion';
 import { 
-  Plus, Search, MoreVertical, Phone, MessageCircle, ChevronRight, 
+  Plus, Search, Phone, ChevronRight, 
   CheckCircle2,
-  SlidersHorizontal, Settings2, Palette, Copy, UserPlus, X, Calendar, FileText, MessageSquareText
+  SlidersHorizontal, Palette, UserPlus, X, Calendar, FileText, MessageSquareText
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -23,7 +23,6 @@ import {
 import { toast } from 'sonner';
 import { supabase } from '@/api/supabaseClient';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
-import LeadSourceIcon from '@/components/ui/LeadSourceIcon';
 import { formatPhone } from '@/lib/utils';
 
 // Relative time formatting helper (Uzbek language)

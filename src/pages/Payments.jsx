@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   Plus, Search, TrendingUp, Wallet, Calendar, Receipt, X, Trash2, 
   Download, Clock, PlusCircle, Phone, FileText, Printer, 
-  Camera, Eye, Loader2, FileSpreadsheet, Table as TableIcon, LayoutGrid,
+  Camera, Eye, Loader2, Table as TableIcon,
   ArrowUp, ArrowDown, ArrowUpDown, Copy, Check, ChevronDown, Pencil
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -33,7 +33,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency  } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
-import { paymentStamp, tashkentToday, formatClinicDate, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
+import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
 import { paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';

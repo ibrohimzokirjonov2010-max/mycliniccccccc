@@ -3,7 +3,7 @@ import { BackClose } from '@/hooks/useBackClose';
 import { useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  MapPin, Clock, Phone, Send, 
+  MapPin, Clock, Phone, 
   Instagram, ChevronRight, Calendar, CheckCircle2,
   X, ChevronLeft, Star,
   ShieldCheck, AlertCircle, Sparkles, ExternalLink

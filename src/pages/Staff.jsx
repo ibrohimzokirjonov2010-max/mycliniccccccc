@@ -1,12 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useBackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Users, UserPlus, Trash2, Shield, Search, Pencil, Phone, Send,
-  Calendar, Download, LayoutGrid, List, ChevronDown, ChevronRight,
+  Calendar, Download, LayoutGrid, List, ChevronRight,
   Award, KeyRound, X, UserCheck, Percent, ShieldCheck,
   SlidersHorizontal, MoreHorizontal, Settings as SettingsIcon, CreditCard, Database, Bell, LogOut,
 } from 'lucide-react';

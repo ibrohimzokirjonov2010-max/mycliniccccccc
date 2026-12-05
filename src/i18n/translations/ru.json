@@ -855,7 +855,21 @@
     "enterPassword": "Введите пароль",
     "noAccount": "Нет аккаунта?",
     "contactUs": "Свяжитесь с нами",
-    "success": "Вы успешно вошли в систему!"
+    "success": "Вы успешно вошли в систему!",
+    "googleSignUp": "Регистрация через Google",
+    "googleSignIn": "Войти через Google",
+    "googleFinish": "Завершите аккаунт",
+    "googleName": "Имя",
+    "googlePhone": "Телефон",
+    "googleClinic": "Название клиники",
+    "googleClinicId": "ID клиники",
+    "googleConfirm": "Подтвердить и войти",
+    "googlePhoneError": "Телефон в формате +998 XX XXX XX XX",
+    "googleNameError": "Введите имя",
+    "googleClinicError": "Введите название и ID клиники",
+    "googleClinicTaken": "Этот ID клиники занят",
+    "googlePhoneTaken": "Этот телефон уже используется",
+    "googleFailed": "Не удалось войти через Google"
   },
   "superAdmin": {
     "title": "Супер Админ",

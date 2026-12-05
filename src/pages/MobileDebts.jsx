@@ -5,8 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Wallet, Search, Phone, MessageSquare, User, 
   ChevronRight, ArrowLeft, TrendingUp, AlertCircle,
-  Copy, Check, CreditCard, X, Clock, Calendar,
-  FileText, Receipt, Stethoscope, Eye
+  Copy, Check, CreditCard, X, Clock, Receipt
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -18,7 +17,6 @@ import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { format } from 'date-fns';
 
 // Telefon raqamini chiroyli formatlash
 const formatPhone = (phone) => {

@@ -855,7 +855,21 @@
     "enterPassword": "Parolni kiriting",
     "noAccount": "Hisobingiz yo'qmi?",
     "contactUs": "Biz bilan bog'laning",
-    "success": "Tizimga muvaffaqiyatli kirdingiz!"
+    "success": "Tizimga muvaffaqiyatli kirdingiz!",
+    "googleSignUp": "Google orqali ro'yxatdan o'tish",
+    "googleSignIn": "Google orqali kirish",
+    "googleFinish": "Hisobni yakunlash",
+    "googleName": "Ism",
+    "googlePhone": "Telefon",
+    "googleClinic": "Klinika nomi",
+    "googleClinicId": "Klinika ID",
+    "googleConfirm": "Tasdiqlash va kirish",
+    "googlePhoneError": "Telefon +998 XX XXX XX XX ko'rinishida bo'lsin",
+    "googleNameError": "Ismni kiriting",
+    "googleClinicError": "Klinika nomi va ID ni kiriting",
+    "googleClinicTaken": "Bu klinika ID band",
+    "googlePhoneTaken": "Bu telefon band",
+    "googleFailed": "Google orqali kirib bo'lmadi"
   },
   "superAdmin": {
     "title": "Super Admin",

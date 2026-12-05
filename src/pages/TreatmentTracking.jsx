@@ -8,8 +8,7 @@ import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { useAuth } from '@/lib/AuthContext';
 import { 
   CheckCircle2, Clock, 
-  Target, TrendingUp, Search,
-  Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
+  Target, TrendingUp, Search, X,
   ArrowUp, ArrowDown, ArrowUpDown, User, Layers, Check, ExternalLink,
   ChevronRight as TtChevron,
   Smile as TtTooth,

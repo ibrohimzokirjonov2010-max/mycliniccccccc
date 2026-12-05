@@ -4,16 +4,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
-  Plus, Layers, Trash2, Edit2, Check, X, 
-  Search, Sparkles, DollarSign, Tag, RefreshCw,
-  CheckCircle2, ArrowUpDown, ChevronRight, FileText, UserCheck, Stethoscope,
-  Phone, Eye, Calendar, User
+  Plus, Layers, Trash2, Edit2, X, 
+  Search, Sparkles, DollarSign,
+  Phone, User
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn, formatCurrency } from '@/lib/utils';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { getOrSeedExtraServices, DEFAULT_EXTRA_SERVICES } from './ExtraServicesManagerModal';
+import { getOrSeedExtraServices } from './ExtraServicesManagerModal';
 
 const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa'];
 const QUICK_PRICES = [100000, 200000, 300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000];

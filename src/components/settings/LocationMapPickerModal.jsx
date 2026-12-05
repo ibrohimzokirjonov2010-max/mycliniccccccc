@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useBackClose } from '@/hooks/useBackClose';
 import { 
   MapPin, Search, Navigation, Check, X, 
-  Loader2, ExternalLink, Compass, AlertCircle
+  Loader2, ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

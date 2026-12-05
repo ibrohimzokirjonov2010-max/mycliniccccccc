@@ -4,14 +4,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowUpRight, ArrowDownRight, Wallet, TrendingUp, TrendingDown,
-  Plus, Search, FileText, Stethoscope, X, User, Clock, Calendar,
-  Check, CreditCard, AlertTriangle, Receipt, Camera, ImagePlus, Eye, Trash2, Download, Loader2, CalendarDays, ChevronRight
+  Plus, Search, FileText, Stethoscope, X, User, Clock, Calendar, Receipt, Eye, Download, CalendarDays, ChevronRight
 } from 'lucide-react';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { base44 } from '@/api/base44Client';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';
-import { cn, formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
+import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
 import { sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { computePatientBalances, unionPayments, isLinkedPlanInternal } from '@/lib/paymentDebt';

@@ -6,7 +6,6 @@ import {
   XCircle, AlertTriangle, Clock, Pencil
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import EmptyState from '../ui/EmptyState';
 import { APPOINTMENT_STATUS_BADGE_CLASS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 
 function ExcelAppointmentsView({

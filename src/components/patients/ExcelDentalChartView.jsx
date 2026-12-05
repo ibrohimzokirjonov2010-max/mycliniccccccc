@@ -1,7 +1,7 @@
-import { useState, useMemo, memo, useCallback } from 'react';
+import { useState, useMemo, memo } from 'react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { 
-  Search, FileSpreadsheet, Edit3, Activity, ShieldCheck, ClipboardList
+  Search, ShieldCheck, ClipboardList
 } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
 import ProfessionalOdontogram from './ProfessionalOdontogram';

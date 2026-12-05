@@ -3,8 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Lock, User, Building2, Eye, EyeOff, 
-  ArrowRight, Loader2,
-  ShieldCheck, AlertCircle
+  ArrowRight, Loader2, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +13,8 @@ import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { base44 } from '@/api/base44Client';
 import { crmAuthApi, applyServerSession } from '@/api/supabaseClient';
+import { acceptServerLogin } from '@/lib/acceptServerLogin';
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 import { applyClinicSession, resolveClinicPlan } from '@/lib/clinicPlan';
 import { clinicAccessClosed } from '@/lib/clinicExpiry';
 import { useAuth } from '@/lib/AuthContext';
@@ -653,6 +654,20 @@ export default function Login() {
           </AnimatePresence>
           
           <form onSubmit={handleLogin} className="space-y-4">
+            <GoogleAuthButton
+              mode="signin"
+              onLinked={async (payload) => {
+                const accepted = await acceptServerLogin(payload);
+                if (!accepted.success) {
+                  setError('Sessiya ochilmadi');
+                  return;
+                }
+                if (setAuthData) setAuthData(accepted.user);
+                toast.success('Xush kelibsiz!');
+                navigate(pathAfterLogin('/', '', accepted.user.role), { replace: true });
+              }}
+              onComplete={() => navigate('/register?google=1')}
+            />
             <div className="space-y-1.5">
               <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">Klinika ID</Label>
               <div className="relative group">
@@ -750,6 +765,11 @@ export default function Login() {
             >
               Ro'yxatdan o'tish (14 kun bepul)
             </Link>
+          </p>
+          <p className="mt-3 flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-400">
+            <Link to="/privacy" className="hover:text-teal-600">Maxfiylik siyosati</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms" className="hover:text-teal-600">Foydalanish shartlari</Link>
           </p>
           <div className="flex items-center justify-center gap-6 pt-6 mt-6 border-t border-slate-200/50">
             <div className="flex items-center gap-2">

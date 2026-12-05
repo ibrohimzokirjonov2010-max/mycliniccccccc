@@ -3,19 +3,30 @@ import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 
 /**
  * Public store pages. /maxfiylik stays the short card-binding notice.
- * /privacy and /delete-account are the URLs required by the app stores.
+ * /privacy, /terms and /delete-account are public URLs (app stores and Google OAuth branding).
  */
 const COPY = {
   uz: {
     privacyTitle: 'Maxfiylik siyosati',
     deleteTitle: 'Hisobni o‘chirish',
+    termsTitle: 'Foydalanish shartlari',
     privacy: [
-      ['Ilova', 'My Clinic — stomatologiya klinikalari xodimlari uchun CRM. Hisobni klinika administratori veb-ilovada ochadi. Mobil ilova yangi hisob yaratmaydi.'],
-      ['Qanday ma’lumot', 'Klinika ID, login va sessiya; xodimning ismi va telefoni; bemor ismi, telefoni, qabul va to‘lov yozuvlari. Parol qurilmada saqlanmaydi. Sessiya qurilmaning himoyalangan xotirasida turadi.'],
-      ['Maqsad', 'Ma’lumot faqat klinika ishini yuritish uchun ishlatiladi. Reklama uchun yig‘ilmaydi va sotilmaydi.'],
-      ['Karta', 'Mobil ilova karta raqami va CVV ni so‘ramaydi. Obuna to‘lovi veb-ilova va to‘lov provayderi orqali o‘tadi.'],
-      ['Saqlash', 'Ma’lumot klinikaning server hisobida saqlanadi va uzatishda HTTPS bilan himoyalanadi.'],
-      ['Aloqa', 'Savollar: https://t.me/dentist_shaxin'],
+      ['Xizmat', 'MyClinic — stomatologiya klinikalari uchun CRM tizimi (https://app-shahobidin-4.vercel.app).'],
+      ['Qanday ma’lumot yig‘iladi', 'Google orqali kirishda: ism, email manzil va Google hisobining identifikatori (profil rasmi saqlanmaydi). Ro‘yxatdan o‘tishda: telefon raqami, klinika nomi va klinika ID. Parol bilan kirishda: login va parolning shifrlangan (hash) ko‘rinishi. CRM ichida klinika kiritgan bemor, qabul va to‘lov yozuvlari.'],
+      ['Nima uchun ishlatiladi', 'Ma’lumot faqat hisob ochish, tizimga kirish va CRM ishlashi uchun ishlatiladi. Reklama uchun ishlatilmaydi.'],
+      ['Uchinchi tomonlar', 'Ma’lumot sotilmaydi va uchinchi tomonlarga berilmaydi. Faqat xizmatni ishlatish uchun hosting va ma’lumotlar bazasi provayderlari (Vercel, Supabase) orqali o‘tadi va saqlanadi. Google faqat kirishni tasdiqlaydi.'],
+      ['Klinika va bemor ma’lumotlari', 'CRM ga kiritilgan bemor va klinika ma’lumotlari klinikaga tegishli. Ularga faqat shu klinikaning xodimlari kira oladi.'],
+      ['Mobil ilova', 'Mobil ilova karta raqami va CVV ni so‘ramaydi. Sessiya qurilmaning himoyalangan xotirasida turadi, parol qurilmada saqlanmaydi.'],
+      ['O‘chirish', 'Hisob va ma’lumotni o‘chirish uchun klinika administratoriga yoki MyClinic qo‘llab-quvvatlashiga murojaat qiling. Hisobni o‘chirish tartibi: /delete-account'],
+      ['Aloqa', 'ibrohimzokirjonov686@gmail.com'],
+    ],
+    terms: [
+      ['Xizmat', 'MyClinic stomatologiya klinikalariga CRM tizimini «mavjud holicha» (as is) taqdim etadi. Uzluksiz ishlashiga va biror natijaga kafolat berilmaydi.'],
+      ['Hisob uchun javobgarlik', 'Foydalanuvchi o‘z hisobi, parol va Google hisobining xavfsizligi uchun javobgar. Klinika administratori o‘z xodimlarining kirish huquqini boshqaradi.'],
+      ['Ruxsat etilgan foydalanish', 'Tizimdan qonunga zid maqsadda, boshqa klinika ma’lumotlariga ruxsatsiz kirish uchun yoki xizmat ishini buzish uchun foydalanish mumkin emas. Bemor ma’lumotlarini qonun talablariga rioya qilgan holda kiritish klinikaning mas’uliyati.'],
+      ['Ma’lumotlar', 'Ma’lumot qanday ishlatilishi Maxfiylik siyosatida yozilgan: /privacy'],
+      ['O‘zgartirish', 'MyClinic shartlarni yangilashi mumkin. Yangi shartlar shu sahifada e’lon qilinadi; xizmatdan foydalanishni davom ettirish yangilangan shartlarni qabul qilishni bildiradi.'],
+      ['Aloqa', 'ibrohimzokirjonov686@gmail.com'],
     ],
     deletion: [
       ['Ilovaning ichida', 'Hisob bo‘limida «Hisobni o‘chirish» ni bosing va tasdiqlash oynasida «O‘chirish» ni tanlang. Parol so‘ralmaydi.'],
@@ -27,13 +38,24 @@ const COPY = {
   ru: {
     privacyTitle: 'Политика конфиденциальности',
     deleteTitle: 'Удаление аккаунта',
+    termsTitle: 'Условия использования',
     privacy: [
-      ['Приложение', 'My Clinic — CRM для сотрудников стоматологических клиник. Учётную запись создаёт администратор в веб-версии. Мобильное приложение новые аккаунты не регистрирует.'],
-      ['Какие данные', 'ID клиники, логин и сессия; имя и телефон сотрудника; имя и телефон пациента, записи о приёмах и оплатах. Пароль на устройстве не хранится. Сессия лежит в защищённом хранилище устройства.'],
-      ['Цель', 'Данные используются только для работы клиники. Они не собираются для рекламы и не продаются.'],
-      ['Карта', 'Мобильное приложение не запрашивает номер карты и CVV. Оплата подписки проходит через веб-приложение и платёжного провайдера.'],
-      ['Хранение', 'Данные хранятся на сервере клиники и передаются по HTTPS.'],
-      ['Контакт', 'Вопросы: https://t.me/dentist_shaxin'],
+      ['Сервис', 'MyClinic — CRM-система для стоматологических клиник (https://app-shahobidin-4.vercel.app).'],
+      ['Какие данные', 'При входе через Google: имя, email и идентификатор аккаунта Google (фото профиля не сохраняется). При регистрации: телефон, название и ID клиники. При входе по паролю: логин и хеш пароля. Внутри CRM: записи о пациентах, приёмах и оплатах, которые вносит клиника.'],
+      ['Для чего', 'Данные используются только для создания аккаунта, входа и работы CRM. Для рекламы они не используются.'],
+      ['Третьи лица', 'Данные не продаются и не передаются третьим лицам. Они проходят и хранятся только у провайдеров хостинга и базы данных (Vercel, Supabase). Google лишь подтверждает вход.'],
+      ['Данные клиники и пациентов', 'Данные пациентов и клиники принадлежат клинике. Доступ к ним есть только у сотрудников этой клиники.'],
+      ['Мобильное приложение', 'Мобильное приложение не запрашивает номер карты и CVV. Сессия лежит в защищённом хранилище устройства, пароль на устройстве не хранится.'],
+      ['Удаление', 'Чтобы удалить аккаунт или данные, обратитесь к администратору клиники или в поддержку MyClinic. Порядок удаления аккаунта: /delete-account'],
+      ['Контакт', 'ibrohimzokirjonov686@gmail.com'],
+    ],
+    terms: [
+      ['Сервис', 'MyClinic предоставляет CRM стоматологическим клиникам «как есть» (as is). Бесперебойная работа и конкретный результат не гарантируются.'],
+      ['Ответственность за аккаунт', 'Пользователь отвечает за безопасность своего аккаунта, пароля и аккаунта Google. Администратор клиники управляет доступом своих сотрудников.'],
+      ['Допустимое использование', 'Нельзя использовать систему в противоправных целях, для несанкционированного доступа к данным других клиник и для нарушения работы сервиса. Внесение данных пациентов в соответствии с законом — ответственность клиники.'],
+      ['Данные', 'Как используются данные — в Политике конфиденциальности: /privacy'],
+      ['Изменения', 'MyClinic может обновлять условия. Новые условия публикуются на этой странице; продолжение использования означает согласие с ними.'],
+      ['Контакт', 'ibrohimzokirjonov686@gmail.com'],
     ],
     deletion: [
       ['В приложении', 'Откройте «Аккаунт» → «Удалить аккаунт» и подтвердите в окне. Пароль не запрашивается.'],
@@ -45,13 +67,24 @@ const COPY = {
   en: {
     privacyTitle: 'Privacy policy',
     deleteTitle: 'Delete your account',
+    termsTitle: 'Terms of use',
     privacy: [
-      ['The app', 'My Clinic is a CRM for dental clinic staff. An administrator creates the account in the web app. The mobile app does not register new accounts.'],
-      ['Data', 'Clinic ID, username, and session; staff name and phone; patient name, phone, visits, and payments. The password is not stored on the device. The session stays in the device secure store.'],
-      ['Purpose', 'Data is used only to run the clinic. It is not collected for advertising and it is not sold.'],
-      ['Cards', 'The mobile app does not ask for a card number or CVV. Subscription billing goes through the web app and the payment provider.'],
-      ['Storage', 'Data is stored on the clinic server and sent over HTTPS.'],
-      ['Contact', 'Questions: https://t.me/dentist_shaxin'],
+      ['Service', 'MyClinic is a CRM for dental clinics (https://app-shahobidin-4.vercel.app).'],
+      ['Data collected', 'With Google sign-in: name, email, and the Google account identifier (the profile picture is not stored). At registration: phone number, clinic name, and clinic ID. With password sign-in: username and a hash of the password. Inside the CRM: patient, visit, and payment records the clinic enters.'],
+      ['Use', 'Data is used only to create the account, sign in, and run the CRM. It is not used for advertising.'],
+      ['Third parties', 'Data is not sold or shared with third parties. It passes through and is stored only with the hosting and database providers (Vercel, Supabase). Google only confirms the sign-in.'],
+      ['Clinic and patient data', 'Patient and clinic data belongs to the clinic. Only that clinic’s staff can access it.'],
+      ['Mobile app', 'The mobile app does not ask for a card number or CVV. The session stays in the device secure store and the password is not stored on the device.'],
+      ['Deletion', 'To delete an account or data, contact the clinic administrator or MyClinic support. Account deletion steps: /delete-account'],
+      ['Contact', 'ibrohimzokirjonov686@gmail.com'],
+    ],
+    terms: [
+      ['Service', 'MyClinic provides the CRM to dental clinics “as is”. Uninterrupted operation or any particular result is not guaranteed.'],
+      ['Account responsibility', 'Users are responsible for the security of their account, password, and Google account. The clinic administrator manages access for the clinic’s staff.'],
+      ['Acceptable use', 'The system must not be used for unlawful purposes, to access another clinic’s data without permission, or to disrupt the service. Entering patient data in line with the law is the clinic’s responsibility.'],
+      ['Data', 'How data is used is described in the Privacy policy: /privacy'],
+      ['Changes', 'MyClinic may update these terms. New terms are published on this page; continuing to use the service means accepting them.'],
+      ['Contact', 'ibrohimzokirjonov686@gmail.com'],
     ],
     deletion: [
       ['In the app', 'Open Account, tap Delete account, and confirm in the dialog. No password is asked.'],
@@ -72,8 +105,9 @@ export default function StorePublicPage({ page = 'privacy' }) {
   const [lang, setLang] = useState('uz');
   const copy = COPY[lang] || COPY.uz;
   const isDelete = page === 'delete';
-  const title = isDelete ? copy.deleteTitle : copy.privacyTitle;
-  const sections = isDelete ? copy.deletion : copy.privacy;
+  const isTerms = page === 'terms';
+  const title = isDelete ? copy.deleteTitle : isTerms ? copy.termsTitle : copy.privacyTitle;
+  const sections = isDelete ? copy.deletion : isTerms ? copy.terms : copy.privacy;
 
   useEffect(() => {
     const prev = document.title;

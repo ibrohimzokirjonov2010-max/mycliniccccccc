@@ -5,7 +5,7 @@ import StatusBadge from '../ui/StatusBadge';
 import EmptyState from '../ui/EmptyState';
 import { 
   ClipboardList, Calendar, CheckCircle2, Stethoscope, 
-  ChevronRight, ListTodo, ActivitySquare, Percent, Pencil, Save, X, FileText, Printer, Plus, Lock
+  ChevronRight, ListTodo, ActivitySquare, Percent, Pencil, Save, X, FileText, Plus, Lock
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';

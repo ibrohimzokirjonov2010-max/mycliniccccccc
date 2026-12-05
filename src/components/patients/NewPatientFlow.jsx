@@ -21,7 +21,7 @@ import AllergyChips from '@/components/patients/AllergyChips';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle2, User, ClipboardList, ArrowLeft, Printer, X, Check, MessageCircle, Copy, Share2, Calendar, QrCode, Phone, AlertTriangle, Search, Camera, Stethoscope, FileText, ChevronDown, ChevronLeft, ChevronRight, ArrowRight, SlidersHorizontal, Plus, Trash2, Receipt, UserPlus, Send, Pencil } from 'lucide-react';
+import { CheckCircle2, User, ClipboardList, ArrowLeft, Printer, X, Check, MessageCircle, Copy, Share2, Calendar, QrCode, Phone, AlertTriangle, Search, Camera, FileText, ChevronDown, ChevronLeft, ChevronRight, ArrowRight, SlidersHorizontal, Plus, Trash2, Receipt, UserPlus, Send, Pencil } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { applyPhoneMask, cn, capitalizeName, validateAddress, capitalizeAsYouType, formatCurrency, formatMoneyAmount } from '@/lib/utils';
 import { getPatientDoctorRequiredError } from '@/lib/patientDoctorValidation';

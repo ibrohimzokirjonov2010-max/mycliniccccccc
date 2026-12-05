@@ -37,6 +37,17 @@ export function clinicExpired(clinic, today = tashkentToday()) {
 }
 
 /**
+ * Parol va Google kirish bir xil darvozadan o'tadi.
+ * null — kirish mumkin. Aks holda [status, body].
+ */
+export function clinicSignInBlock(clinic) {
+  if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
+  if (clinic.status !== 'Active') return [403, { ok: false, error: 'clinic_inactive' }];
+  if (clinicExpired(clinic)) return [402, { ok: false, error: 'subscription_expired' }];
+  return null;
+}
+
+/**
  * To'lov muvaffaqiyatli: muddatni max(bugun, expires_at) + N oyga uzaytiradi, ledger'ga yozadi.
  * Klinika jadvali sxemasi o'zgarmaydi (qo'shimcha maydonlar logo [EXT] ichida).
  */

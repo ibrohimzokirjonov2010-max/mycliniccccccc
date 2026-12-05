@@ -1,13 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
-  X, Check, Plus, Stethoscope, User, Calendar, 
-  Sparkles, Layers, Search, DollarSign, Tag, FileText, ChevronRight
+  X, Check, Plus, User, 
+  Sparkles, Tag, FileText
 } from 'lucide-react';
 import { 
   CrownIcon, FormerIcon, AbutmentIcon, BoneGraftIcon, 

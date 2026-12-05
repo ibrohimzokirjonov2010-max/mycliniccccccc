@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { 
-  Globe, Copy, ExternalLink, Send, 
-  MessageCircle, Instagram, MapPin, 
+  Globe, Copy, ExternalLink, Send, Instagram, MapPin, 
   Clock, Download, AlertCircle,
   Smartphone, Monitor, CheckCircle2,
   Table, Sparkles, Check, ImagePlus,
