@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, memo } from 'react';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency  } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import StatusBadge from '../ui/StatusBadge';
 import EmptyState from '../ui/EmptyState';
 import { 
@@ -397,13 +398,13 @@ function PatientTreatments({
             {showRemainingAsPrimary ? t('patientTreatments.remainingDebt') : t('patientTreatments.totalValue')}
           </p>
           <p className="text-xl sm:text-2xl font-black text-amber-700 leading-tight">
-            {(showRemainingAsPrimary ? totalRemainingValue : totalValue).toLocaleString()} <span className="text-[10px] font-bold opacity-50">{t('common.currency')}</span>
+            {formatMoneyDigits((showRemainingAsPrimary ? totalRemainingValue : totalValue))} <span className="text-[10px] font-bold opacity-50">{t('common.currency')}</span>
           </p>
         </div>
         <div className="bg-rose-50 border border-rose-100 rounded-2xl p-3 sm:p-5 shadow-sm transition-transform hover:scale-[1.02]">
           <p className="text-[9px] sm:text-[11px] uppercase tracking-wider font-black text-rose-600 mb-0.5 sm:mb-1">{t('patientTreatments.discounts')}</p>
           <p className="text-xl sm:text-2xl font-black text-rose-700 leading-tight">
-            {discAmount.toLocaleString()} <span className="text-[10px] font-bold opacity-50">{t('common.currency')}</span>
+            {formatMoneyDigits(discAmount)} <span className="text-[10px] font-bold opacity-50">{t('common.currency')}</span>
           </p>
           {discPercent > 0 && (
             <p className="text-[9px] font-black text-rose-500 uppercase mt-1">
@@ -455,7 +456,7 @@ function PatientTreatments({
                       <div className="mt-1.5">
                         <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-100 px-2 py-0.5 text-[9px] font-black text-rose-600">
                           <Percent className="w-2.5 h-2.5" />
-                          {t('patientTreatments.discountPercent', { percent: effectiveDiscountPct })} — {effectiveDiscountAmt.toLocaleString()} {t('common.currency')}
+                          {t('patientTreatments.discountPercent', { percent: effectiveDiscountPct })} — {formatCurrency(effectiveDiscountAmt)}
                         </span>
                       </div>
                     )}
@@ -569,7 +570,7 @@ function PatientTreatments({
                         return (
                           <span className="inline-flex items-center gap-1 text-[9px] font-black text-rose-500 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded uppercase">
                             <Percent className="w-2.5 h-2.5" />
-                            {t('patientTreatments.discounts')}: -{finalDiscountAmt.toLocaleString()} ({finalDiscountPct}%)
+                            {t('patientTreatments.discounts')}: -{formatMoneyDigits(finalDiscountAmt)} ({finalDiscountPct}%)
                           </span>
                         );
                       }
@@ -623,29 +624,29 @@ function PatientTreatments({
                           <>
                             {effectiveDiscountAmt > 100 && (
                               <p className="text-[10px] font-bold text-slate-300 line-through mb-0.5">
-                                {originalPrice.toLocaleString()}
+                                {formatMoneyDigits(originalPrice)}
                               </p>
                             )}
                             
                             <p className="text-base font-black text-slate-900 tracking-tighter">
-                              {(showRemainingAsPrimary ? remainingAmount : currentPrice).toLocaleString()} <span className="text-[10px] font-bold opacity-30">{t('common.currency')}</span>
+                              {formatMoneyDigits((showRemainingAsPrimary ? remainingAmount : currentPrice))} <span className="text-[10px] font-bold opacity-30">{t('common.currency')}</span>
                             </p>
 
                             {showRemainingAsPrimary && (
                               <p className="text-[10px] font-bold text-slate-400 mt-0.5">
-                                {t('patientTreatments.planTotal')}: {currentPrice.toLocaleString()} {t('common.currency')}
+                                {t('patientTreatments.planTotal')}: {formatCurrency(currentPrice)}
                               </p>
                             )}
 
                             {remainingAmount > 0 && (
                                <div className="flex flex-col items-end gap-1 mt-1">
                                  <p className="text-[10px] font-black text-rose-500 uppercase tracking-tighter bg-rose-50 inline-block px-2 py-0.5 rounded border border-rose-100/50">
-                                   {t('patientTreatments.debt')}: {remainingAmount.toLocaleString()}
+                                   {t('patientTreatments.debt')}: {formatMoneyDigits(remainingAmount)}
                                  </p>
                                  {plan.installment_plan && (
                                    <div className="flex items-center gap-1 text-[9px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 uppercase tracking-tighter shadow-sm">
                                       <Calendar className="w-2.5 h-2.5" />
-                                      {t('patientTreatments.monthlyInstallment', { months: plan.installment_plan.months, amount: Math.round(plan.installment_plan.monthly_amount).toLocaleString() })}
+                                      {t('patientTreatments.monthlyInstallment', { months: plan.installment_plan.months, amount: formatMoneyDigits(Math.round(plan.installment_plan.monthly_amount)) })}
                                    </div>
                                  )}
                                </div>
@@ -655,7 +656,7 @@ function PatientTreatments({
                               <div className="mt-1.5 flex items-center gap-1.5 px-2 py-0.5 bg-emerald-50 border border-emerald-100/50 rounded-md shadow-sm">
                                 <Percent className="w-2.5 h-2.5 text-emerald-600" />
                                 <span className="text-[10px] font-black text-emerald-700 uppercase tracking-tighter">
-                                  {t('patientTreatments.discountPercent', { percent: effectiveDiscountPct })} — {effectiveDiscountAmt.toLocaleString()} {t('common.currency')}
+                                  {t('patientTreatments.discountPercent', { percent: effectiveDiscountPct })} — {formatCurrency(effectiveDiscountAmt)}
                                 </span>
                               </div>
                             )}
@@ -784,22 +785,22 @@ function PatientTreatments({
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                           <div className="space-y-1">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">{t('patientTreatments.originalPrice')}</p>
-                            <p className="text-[13px] sm:text-base font-black text-white">{servicesTotal.toLocaleString()} {t('common.currency')}</p>
+                            <p className="text-[13px] sm:text-base font-black text-white">{formatCurrency(servicesTotal)}</p>
                           </div>
                           <div className="space-y-1">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">{t('patientTreatments.discounts')}</p>
                             <p className="text-[13px] sm:text-base font-black text-rose-400">
-                              {finalDiscountAmt > 0 ? `-${finalDiscountAmt.toLocaleString()} ${t('common.currency')} (${finalDiscountPct}%)` : '—'}
+                              {finalDiscountAmt > 0 ? `-${formatMoneyDigits(finalDiscountAmt)} ${t('common.currency')} (${finalDiscountPct}%)` : '—'}
                             </p>
                           </div>
                           <div className="space-y-1">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">{t('patientTreatments.details.totalPaid')}</p>
-                            <p className="text-[13px] sm:text-base font-black text-emerald-400">{paid.toLocaleString()} {t('common.currency')}</p>
+                            <p className="text-[13px] sm:text-base font-black text-emerald-400">{formatCurrency(paid)}</p>
                           </div>
                           <div className="space-y-1">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">{t('patientTreatments.details.remainingAmount')}</p>
                             <p className={`text-[13px] sm:text-base font-black ${remaining > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                              {remaining > 0 ? `${remaining.toLocaleString()} ${t('common.currency')}` : t('patientTreatments.details.fullyPaid')}
+                              {remaining > 0 ? `${formatMoneyDigits(remaining)} ${t('common.currency')}` : t('patientTreatments.details.fullyPaid')}
                             </p>
                           </div>
                         </div>
@@ -837,7 +838,7 @@ function PatientTreatments({
                                            {formatDate(d, language)}
                                         </td>
                                         <td className="px-3 sm:px-4 py-2 text-[10px] sm:text-[11px] font-black text-slate-900 text-right whitespace-nowrap">
-                                           {Math.round(selectedPlan.installment_plan.monthly_amount).toLocaleString()} {t('common.currency')}
+                                           {formatCurrency(Math.round(selectedPlan.installment_plan.monthly_amount))}
                                         </td>
                                      </tr>
                                   );
@@ -951,7 +952,7 @@ function PatientTreatments({
                                    {/* Narxi */}
                                    <td className="px-4 py-3 text-right">
                                      <span className="text-xs font-black text-slate-900 whitespace-nowrap">
-                                       {service.price ? `${service.price.toLocaleString()}` : '—'}
+                                       {service.price ? `${formatMoneyDigits(service.price)}` : '—'}
                                        <span className="text-[9px] text-slate-300 ml-0.5">{t('common.currency')}</span>
                                      </span>
                                    </td>
@@ -994,8 +995,7 @@ function PatientTreatments({
                                </td>
                                <td className="px-4 py-2.5 text-right">
                                  <span className="text-sm font-black text-emerald-700">
-                                   {(isEditingServices ? editedServices : selectedPlan.services)
-                                     .reduce((sum, s) => sum + (Number(s.price) || 0), 0).toLocaleString()}
+                                   {formatMoneyDigits((isEditingServices ? editedServices : selectedPlan.services).reduce((sum, s) => sum + (Number(s.price) || 0), 0))}
                                    <span className="text-[9px] text-slate-300 ml-0.5">{t('common.currency')}</span>
                                  </span>
                                </td>

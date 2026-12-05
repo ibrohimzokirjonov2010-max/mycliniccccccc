@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🚨 Jonli qayta test — Dialog, tarif, sessiya, qarz, vaqt, filial
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/components/treatments/TreatmentPlanModal.jsx`](src/components/treatments/TreatmentPlanModal.jsx)
+  - [`scripts/assert-jsx-defined.mjs`](scripts/assert-jsx-defined.mjs)
+  - [`src/lib/implantRecord.js`](src/lib/implantRecord.js)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/clinicTime.js`](src/lib/clinicTime.js)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`supabase/migrations/20261205130000_clinic_and_appointment_grants.sql`](supabase/migrations/20261205130000_clinic_and_appointment_grants.sql)
+- **Muammo Tavsifi:** Bemor kartasi va davolash rejalari `Dialog is not defined` bilan yiqilardi. Implant yozuvi bazada yo'q ustunlarni yuborardi. Shifokor sozlamasida tarif kartasi chiqardi. Hisobot login formasini bir zum ko'rsatardi. Har yuklanishda klinika 401 va qabullar 42501 berardi. To'lov oynasi va bemorlar ro'yxati turli qarz ko'rsatardi. 17:15 lik to'lov 05:00 ko'rinardi. Filial manzili qayta yuklanganda yo'qolardi.
+- **Sababi:** `TreatmentPlanModal` Dialog ni import qilmagan. `factura`, `extra_service_prices`, `hizmat_turi` va `tooth_records.doctor` jadvallarda yo'q. Tarif kartasi rol tekshirmasdan chizilgan. Sessiya tiklanishidan oldin `clinics` va `appointments` so'ralgan, anon da SELECT yo'q. To'lov oynasi reja summasini o'zi qayta hisoblagan. Sana ustuniga faqat kun yozilgan, yarim tun UTC Toshkentda 05:00. Filial ro'yxatida lokal kesh serverni yenggan.
+- **Qanday tuzatildi:** Dialog import qilindi va butun `src` uchun JSX tekshiruvi qo'shildi. Yo'q ustunlar notes ichida qoladi. Tarif kartasi faqat admin. Klinika va ro'yxat so'rovlari sessiyani kutadi. Qarz bitta `debtForPatient`. To'lov vaqti to'liq saqlanadi, yarim tun esa soatsiz. Filialda server qatori yutadi va yangi filial darhol sarlavhaga tushadi.
+- **Qaytalamaslik choralari:** `node scripts/assert-jsx-defined.mjs` va `node --test src/lib/liveRetest.test.js` o'tsin. `users` dan `select('*')` qilmang, `password` ni yozmang. Sessiyasiz `clinics` yoki `appointments` so'ramang. Qarzni sahifada qayta yig'mang. To'lov kunini `created_at` dan boshlamang.
+
 ### 🏥 P2 — filial, lavozim, rozilik matni, pul formati, tashxis, sahifa tezligi
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

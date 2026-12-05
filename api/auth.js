@@ -151,6 +151,12 @@ async function register(sb, body) {
     return [400, { ok: false, error: 'invalid_payload' }];
   }
   if (passwordError(a.password)) return [400, { ok: false, error: 'weak_password' }];
+  const username = str(a.username, 80).toLowerCase();
+  if (username === 'admin' || username === 'root' || username === 'administrator') {
+    return [409, { ok: false, error: 'username_taken' }];
+  }
+  const { data: sameName } = await sb.from('users').select('id').ilike('username', username).limit(1);
+  if (sameName && sameName.length) return [409, { ok: false, error: 'username_taken' }];
   const { data: taken } = await sb.from('clinics').select('id').ilike('id', likeId(id)).limit(1);
   if (taken && taken.length) return [409, { ok: false, error: 'clinic_taken' }];
 
@@ -185,7 +191,7 @@ async function register(sb, body) {
   const userRow = {
     id: str(a.id, 60) || `user-${Math.random().toString(36).slice(2, 11)}`,
     clinic_id: id,
-    username: str(a.username, 80),
+    username: username,
     password: passHash,
     role: 'admin',
     name: str(a.name || a.username, 120),

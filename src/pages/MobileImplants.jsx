@@ -216,7 +216,7 @@ const ImplantCard = ({ implant, onStatusChange, onNavigate, today }) => {
           {/* Price Tag Badge */}
           <div className="flex flex-col items-end shrink-0">
             <span className="font-mono font-black text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-              {priceVal.toLocaleString()} so'm
+              {formatCurrency(priceVal)}
             </span>
           </div>
         </div>

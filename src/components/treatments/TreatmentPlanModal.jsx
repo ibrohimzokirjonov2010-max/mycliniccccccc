@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { toothServiceMismatch } from '@/lib/toothServiceMatch';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
@@ -16,7 +17,8 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import ProfessionalOdontogram from '../patients/ProfessionalOdontogram';
 import PatientSelect from '../patients/PatientSelect';
-import { cn, getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, formatPhone } from '@/lib/utils';
+import { cn, getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, formatPhone  , formatCurrency } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { getToothIllustrationSrc, pickIllustrationKindFromServices } from '@/utils/toothIllustration';
 import { paymentsForPlan } from '@/lib/treatmentDelete';
 import { isPlanLocked, PLAN_LOCKED_TOAST, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
@@ -165,7 +167,7 @@ const CategoryAccordion = ({ title, services, activeTooth, toothData, toggleServ
                 )}
               >
                 <span className="text-[11px] font-bold uppercase truncate mr-2 flex-1">{svc.name}</span>
-                <span className="text-[11px] font-black text-emerald-600 shrink-0">{(svc.price || 0).toLocaleString()} {t('common.currency') || "so'm"}</span>
+                <span className="text-[11px] font-black text-emerald-600 shrink-0">{formatCurrency(svc.price || 0)}</span>
               </button>
             );
           })}
@@ -1038,18 +1040,24 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
 
   const currentPlanTitle = savedPlanData?.name || plan?.name || formatDepartmentPlanName(currentAllServices, selectedTeeth) || 'Davolash rejasi';
 
+  function requestPlanClose() {}
+
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={(next) => {
+      if (next) return;
+      if (requestPlanClose.lock) return;
+      requestPlanClose.lock = true;
+      try {
+        if ((selectedTeeth.length || Object.keys(toothData || {}).length) && !confirm("Saqlanmagan reja yo'qoladi. Yopilsinmi?")) return;
+        onClose();
+      } finally {
+        setTimeout(() => { requestPlanClose.lock = false; }, 0);
+      }
+    }}>
       <DialogContent
         className="!p-0 w-[95vw] sm:w-[94vw] md:w-[92vw] max-w-6xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden rounded-[2.5rem] border-0 shadow-2xl bg-white gap-0 !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]"
         onPointerDownOutside={(e) => e.preventDefault()}
-        onInteractOutside={(e) => {
-          e.preventDefault();
-          if (selectedTeeth.length || Object.keys(toothData || {}).length) {
-            if (!confirm("Saqlanmagan reja yo'qoladi. Yopilsinmi?")) return;
-          }
-          onClose();
-        }}
+        onInteractOutside={(e) => e.preventDefault()}
       >
         
         {/* Gradient Header */}
@@ -1425,7 +1433,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                     </span>
                                   </div>
                                   <span className="text-[11px] font-bold text-slate-700 tabular-nums whitespace-nowrap shrink-0">
-                                    {(s.price || 0).toLocaleString()} so'm
+                                    {formatCurrency((s.price || 0))}
                                   </span>
                                   <button
                                     type="button"
@@ -1446,12 +1454,12 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                             {t('odontogram.tableHeaders.total') || 'JAMI'}
                           </span>
                           <span className="text-xl font-black text-[#1499AD] tabular-nums leading-tight" data-testid="plan-modal-total">
-                            {finalTotal.toLocaleString()}
+                            {formatMoneyDigits(finalTotal)}
                           </span>
                           {discount > 0 ? (
                             <span className="text-[10px] font-bold text-rose-500 tabular-nums whitespace-nowrap">
-                              <span className="line-through text-slate-400 mr-1">{rawTotal.toLocaleString()}</span>
-                              -{discount}% ({discountAmount.toLocaleString()})
+                              <span className="line-through text-slate-400 mr-1">{formatMoneyDigits(rawTotal)}</span>
+                              -{discount}% ({formatMoneyDigits(discountAmount)})
                             </span>
                           ) : (
                             <span className="text-[10px] font-bold text-[#1499AD]/80">so'm</span>
@@ -1558,7 +1566,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                       <span className="text-[10px] font-bold text-slate-700 uppercase tracking-tight truncate block sm:inline">{s.service_name}</span>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
-                                      <span className="text-[10px] font-black text-emerald-600">{(s.price || 0).toLocaleString()} so'm</span>
+                                      <span className="text-[10px] font-black text-emerald-600">{formatCurrency((s.price || 0))}</span>
                                       <button 
                                         type="button"
                                         onClick={() => toggleService(s.toothId, { id: s.service_id, name: s.service_name, price: s.price })}
@@ -1687,7 +1695,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                   
                                   <div className="flex items-center gap-2 shrink-0">
                                     <span className="text-xs font-extrabold text-slate-900 whitespace-nowrap">
-                                      {(svc.price || 0).toLocaleString()} so'm
+                                      {formatCurrency((svc.price || 0))}
                                     </span>
                                     {isAdded && (
                                       <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 animate-in zoom-in-50 duration-150">
@@ -1711,12 +1719,12 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                               </span>
                               <div className="flex items-center gap-1 mt-1">
                                 <span className="text-lg font-black text-slate-900 tabular-nums">
-                                  {finalTotal.toLocaleString()}
+                                  {formatMoneyDigits(finalTotal)}
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-bold">so'm</span>
                                 {discount > 0 && (
                                   <span className="text-[10px] text-slate-400 line-through ml-1 font-medium tabular-nums">
-                                    {rawTotal.toLocaleString()}
+                                    {formatMoneyDigits(rawTotal)}
                                   </span>
                                 )}
                               </div>
@@ -1903,7 +1911,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                                         <td className="py-2.5 px-3 text-center">
                                                             <span className="text-[#0284c7] font-semibold">{getServiceStatusLabel(s.status || 'planned', language)}</span>
                                                         </td>
-                                                        <td className="py-2.5 px-3 text-right font-bold text-slate-900">{(s.price || 0).toLocaleString()} so'm</td>
+                                                        <td className="py-2.5 px-3 text-right font-bold text-slate-900">{formatCurrency((s.price || 0))}</td>
                                                     </tr>
                                                 ));
                                             })}
@@ -1912,7 +1920,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                                     {language === 'ru' ? 'Стоимость плана лечения без скидки' : language === 'en' ? 'Treatment plan price without discount' : 'Davolash rejasining chegirmasiz narxi'}
                                                 </td>
                                                 <td className="py-2.5 px-3 text-right text-xs font-bold text-slate-900 font-mono">
-                                                    {rawTotal.toLocaleString()} so'm
+                                                    {formatCurrency(rawTotal)}
                                                 </td>
                                             </tr>
                                             <tr className="border-t border-slate-200 bg-slate-50/90 font-black">
@@ -1921,13 +1929,13 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                                         <span>{language === 'ru' ? 'Стоимость со скидкой' : language === 'en' ? 'Discounted price' : 'Chegirmali narxi'}</span>
                                                         {discount > 0 && (
                                                             <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100/80 border border-emerald-300 px-1.5 py-0.5 rounded">
-                                                                -{discount}% ({discountAmount.toLocaleString()} so'm)
+                                                                -{discount}% ({formatCurrency(discountAmount)})
                                                             </span>
                                                         )}
                                                     </div>
                                                 </td>
                                                 <td className="py-2.5 px-3 text-right text-xs font-black text-slate-900 font-mono">
-                                                    {finalTotal.toLocaleString()} so'm
+                                                    {formatCurrency(finalTotal)}
                                                 </td>
                                             </tr>
                                             <tr className="border-t border-slate-200 bg-[#dcfce7] text-[#166534] font-black">
@@ -1935,7 +1943,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                                     {language === 'ru' ? 'Всего оплачено' : language === 'en' ? 'Total Paid' : "Jami to'langan"}
                                                 </td>
                                                 <td className="py-2.5 px-3 text-right text-xs font-black text-[#166534] font-mono">
-                                                    {((isInstallment && Number(installmentAdvance) > 0) ? Number(installmentAdvance) : 0).toLocaleString()} so'm
+                                                    {formatCurrency(((isInstallment && Number(installmentAdvance) > 0) ? Number(installmentAdvance) : 0))}
                                                 </td>
                                             </tr>
                                             <tr className={`border-t border-slate-200 font-black ${((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal) > 0 ? "bg-[#ffe4e6] text-[#9f1239]" : "bg-emerald-50/60 text-emerald-800"}`}>
@@ -1945,7 +1953,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                                         : (language === 'ru' ? 'Задолженность отсутствует' : language === 'en' ? 'No debt' : "Qarz yo'q (To'liq to'langan)")}
                                                 </td>
                                                 <td className={`py-2.5 px-3 text-right text-xs font-black font-mono ${((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal) > 0 ? 'text-[#9f1239]' : 'text-emerald-800'}`}>
-                                                    {((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal).toLocaleString()} so'm
+                                                    {formatCurrency(((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal))}
                                                 </td>
                                             </tr>
                                         </tbody>
@@ -1972,7 +1980,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                                     <td className="py-2.5 px-3 text-slate-700">{installmentStartDate}</td>
                                                     <td className="py-2.5 px-3 font-bold text-slate-900">{language === 'ru' ? 'Первоначальный взнос' : language === 'en' ? 'Advance payment' : "Boshlang'ich to'lov"}</td>
                                                     <td className="py-2.5 px-3 text-center"><span className="text-[#16a34a] font-bold">{language === 'ru' ? 'Оплачено' : language === 'en' ? 'Paid' : "To'langan"}</span></td>
-                                                    <td className="py-2.5 px-3 text-right font-bold text-slate-900">{Number(installmentAdvance).toLocaleString()} so'm</td>
+                                                    <td className="py-2.5 px-3 text-right font-bold text-slate-900">{formatCurrency(Number(installmentAdvance))}</td>
                                                 </tr>
                                             ) : (
                                                 <tr>
@@ -1984,14 +1992,14 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                             )}
                                             <tr className="bg-[#dcfce7] text-[#166534]">
                                                 <td colSpan="3" className="py-2.5 px-3 font-black text-sm text-[#166534]">{language === 'ru' ? 'Всего оплачено' : language === 'en' ? 'Total Paid' : "To'langan jami"}</td>
-                                                <td className="py-2.5 px-3 text-right font-black text-sm text-[#166534]">{((isInstallment && Number(installmentAdvance) > 0) ? Number(installmentAdvance) : 0).toLocaleString()} so'm</td>
+                                                <td className="py-2.5 px-3 text-right font-black text-sm text-[#166534]">{formatCurrency(((isInstallment && Number(installmentAdvance) > 0) ? Number(installmentAdvance) : 0))}</td>
                                             </tr>
                                             <tr className={((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal) > 0 ? "bg-[#ffe4e6] text-[#9f1239]" : "bg-[#f8fafc] text-slate-700"}>
                                                 <td colSpan="3" className={`py-2.5 px-3 font-black text-sm ${((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal) > 0 ? 'text-[#9f1239]' : 'text-slate-700'}`}>
                                                     {language === 'ru' ? 'Общая задолженность' : language === 'en' ? 'Total Debt' : "Jami qarzdorlik"}
                                                 </td>
                                                 <td className={`py-2.5 px-3 text-right font-black text-sm ${((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal) > 0 ? 'text-[#9f1239]' : 'text-slate-700'}`}>
-                                                    {((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal).toLocaleString()} so'm
+                                                    {formatCurrency(((isInstallment && Number(installmentAdvance) > 0) ? Math.max(0, finalTotal - Number(installmentAdvance)) : finalTotal))}
                                                 </td>
                                             </tr>
                                         </tbody>
@@ -2019,7 +2027,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                                     return (
                                                         <tr key={idx}>
                                                             <td className="py-2 px-3 text-slate-700">{d.toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' })}</td>
-                                                            <td className="py-2 px-3 text-right font-bold text-slate-900">{monthlyAmt.toLocaleString()} so'm</td>
+                                                            <td className="py-2 px-3 text-right font-bold text-slate-900">{formatCurrency(monthlyAmt)}</td>
                                                         </tr>
                                                     );
                                                 })}

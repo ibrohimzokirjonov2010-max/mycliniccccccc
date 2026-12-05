@@ -68,10 +68,13 @@ export function useClinicBranches() {
   useEffect(() => { refresh(); }, [refresh]);
 
   useEffect(() => {
-    const onChange = () => setActiveId(readActiveBranchId(localStorage));
+    const onChange = () => {
+      setActiveId(readActiveBranchId(localStorage));
+      refresh();
+    };
     window.addEventListener(BRANCH_EVENT, onChange);
     return () => window.removeEventListener(BRANCH_EVENT, onChange);
-  }, []);
+  }, [refresh]);
 
   const switchTo = useCallback((id) => {
     writeActiveBranchId(localStorage, id);
@@ -105,6 +108,7 @@ export function useClinicBranches() {
     writeStoredBranches(localStorage, clinicId, loaded.branches);
     setBranches(loaded.branches);
     setMissingTable(false);
+    window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id: data?.id ? String(data.id) : created.id } }));
     return { missingTable: false, id: data?.id ? String(data.id) : created.id };
   }, [branches, clinicId, clinicName, clinicAddress, clinicPhone]);
 
@@ -138,6 +142,7 @@ export function useClinicBranches() {
     setBranches(loaded.branches);
     const primary = loaded.branches.find((item) => item.is_primary);
     if (primary?.id) localStorage.setItem(PRIMARY_BRANCH_KEY, String(primary.id));
+    window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id } }));
     return { missingTable: false };
   }, [branches, clinicId, clinicName, clinicAddress, clinicPhone]);
 

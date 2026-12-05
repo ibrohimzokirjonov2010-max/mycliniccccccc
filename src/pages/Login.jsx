@@ -591,6 +591,8 @@ export default function Login() {
     );
   }
 
+  if (!isLoadingAuth && isAuthenticated && user) return null;
+
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden font-sans">
       {/* Ambient background glow effects */}
@@ -714,7 +716,11 @@ export default function Login() {
                 />
                 <label htmlFor="remember" className="text-xs font-bold text-slate-500 cursor-pointer select-none">Eslab qolish</label>
               </div>
-              <button type="button" className="text-xs font-bold text-teal-600 hover:underline decoration-2 underline-offset-4 tracking-tight">
+              <button
+                type="button"
+                className="text-xs font-bold text-teal-600 hover:underline decoration-2 underline-offset-4 tracking-tight"
+                onClick={() => toast.info("Parolni shu yerda tiklab bo'lmaydi. Klinika administratoriga murojaat qiling.")}
+              >
                 Parolni unutdingizmi?
               </button>
             </div>

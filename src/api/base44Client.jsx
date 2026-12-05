@@ -1,8 +1,9 @@
-import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS } from './supabaseClient';
+import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS, readAuthSession } from './supabaseClient';
 import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
 import { missingColumnFromError, missingColumnMustSurface, omitMissingColumn, surfacedMissingColumnError } from './missingColumn';
-import { normalizeImplantRead, prepareImplantWrite } from '@/lib/implantRecord';
+import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
+import { prepareToothRecordWrite } from '@/lib/toothRecord';
 import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
 import { sanitizeUser, sanitizeUsers, scrubTechNotes } from '@/utils/password';
@@ -542,6 +543,10 @@ class HybridEntityLoader {
   }
 
   async _doList(orderBy = '-created_date', limit = 100, offset = 0) {
+    if (this.entityName !== 'BotConfig' && this.entityName !== 'ImplantBrand') {
+      const session = await readAuthSession();
+      if (!session) return [];
+    }
     if (this.entityName === 'Case') {
       return listServerCases(this._getClinicId());
     }
@@ -697,7 +702,14 @@ class HybridEntityLoader {
           const mockUsers = mockUsersRaw ? JSON.parse(mockUsersRaw) : [];
           
           [...sysUsers, ...mockUsers].forEach(lu => {
-            if (String(lu.clinic_id) === String(clinicId) && !merged.find(mu => mu.id === lu.id)) {
+            const username = String(lu.username || '').trim().toLowerCase();
+            const label = String(lu.name || lu.full_name || '').trim().toLowerCase();
+            const exists = merged.some((mu) => (
+              String(mu.id) === String(lu.id)
+              || (username && String(mu.username || '').trim().toLowerCase() === username)
+              || (label && String(mu.name || mu.full_name || '').trim().toLowerCase() === label)
+            ));
+            if (String(lu.clinic_id) === String(clinicId) && !exists) {
               merged.push(sanitizeUser(lu));
             }
           });
@@ -783,6 +795,10 @@ class HybridEntityLoader {
   }
 
   async _doFilter(conditions, orderBy = null, limit = 100, offset = 0) {
+    if (this.entityName !== 'BotConfig' && this.entityName !== 'Case') {
+      const session = await readAuthSession();
+      if (!session) return [];
+    }
     if (this.entityName === 'Case') {
       const rows = await listServerCases(conditions.clinic_id || this._getClinicId());
       return rows.filter((row) => Object.entries(conditions).every(([key, value]) => {
@@ -1025,6 +1041,7 @@ class HybridEntityLoader {
     }
 
     if (tableName === 'implants') cleanPayload = prepareImplantWrite(cleanPayload);
+    if (this.entityName === 'ToothRecord') cleanPayload = prepareToothRecordWrite(cleanPayload);
     if (tableName === 'inventory') cleanPayload = prepareInventoryWrite(cleanPayload);
 
     // NOTES-ENCODING: pack ALL tech fields into notes for guaranteed Supabase persistence
@@ -1045,6 +1062,8 @@ class HybridEntityLoader {
         cleanPayload.tooth_data = { ...(cleanPayload.tooth_data || {}), ...backupData };
       }
     }
+
+    if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
     let record = {
       id: cleanPayload.id || this.entityName.toLowerCase() + '-' + Math.random().toString(36).substring(2, 11),
@@ -1258,6 +1277,7 @@ class HybridEntityLoader {
       }
 
       if (tableName === 'implants') cleanPayload = prepareImplantWrite(cleanPayload);
+      if (this.entityName === 'ToothRecord') cleanPayload = prepareToothRecordWrite(cleanPayload);
       if (tableName === 'inventory') cleanPayload = prepareInventoryWrite(cleanPayload);
 
       // NOTES-ENCODING: pack ALL tech fields into notes for guaranteed Supabase persistence
@@ -1278,6 +1298,8 @@ class HybridEntityLoader {
           cleanPayload.tooth_data = { ...(cleanPayload.tooth_data || {}), ...backupData };
         }
       }
+
+      if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
       let recordToUpdate = { 
         ...cleanPayload, 

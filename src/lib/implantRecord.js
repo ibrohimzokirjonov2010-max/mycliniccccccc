@@ -17,12 +17,23 @@ export function canonicalImplantPrice(record) {
   return null;
 }
 
+/** Columns the live implants table does not have. They stay in notes, never in the insert body. */
+export const IMPLANT_GHOST_COLUMNS = ['factura', 'extra_service_prices', 'hizmat_turi', 'narxi'];
+
 /** Write `price` only. A legacy `narxi` is copied in, then removed so PostgREST never sees that column. */
 export function prepareImplantWrite(record) {
   const next = { ...(record || {}) };
+  if (!next.service_name && next.hizmat_turi) next.service_name = next.hizmat_turi;
   const price = canonicalImplantPrice(next);
   if (price != null) next.price = price;
   delete next.narxi;
+  return next;
+}
+
+/** Call after notes are encoded. The values remain inside notes; the body no longer names missing columns. */
+export function stripImplantGhostColumns(record) {
+  const next = { ...(record || {}) };
+  for (const column of IMPLANT_GHOST_COLUMNS) delete next[column];
   return next;
 }
 

@@ -26,7 +26,8 @@ import ImplantBrandsModal, { getOrSeedImplantBrands, calculateBrandStockStats } 
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { IMPLANT_STATUS_ORDER, implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
-import { cn, formatPhone, formatCurrency } from '@/lib/utils';
+import { cn, formatPhone, formatCurrency  } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { implantRecordFdis } from '@/lib/fdiNotation';
 import { implantCasePrice } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
@@ -609,7 +610,7 @@ export default function Implants() {
           },
           { 
             label: language === 'ru' ? "ОБЩАЯ СТОИМОСТЬ" : language === 'en' ? "TOTAL VALUE" : "JAMI QIYMAT (SUMMA)", 
-            value: `${totalRevenue.toLocaleString()} ${language === 'ru' ? 'UZS' : "so'm"}`, 
+            value: `${formatMoneyDigits(totalRevenue)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
             sub: language === 'ru' ? "Общая выручка клиники" : "Klinika umumiy tushumi", 
             icon: ClinicalRevenueIcon, 
             color: "text-emerald-600", 
@@ -619,7 +620,7 @@ export default function Implants() {
           { 
             label: language === 'ru' ? "ИМПЛАНТЫ" : language === 'en' ? "IMPLANTS" : "IMPLANTLAR", 
             value: `${serviceStats.implantCount} ${language === 'ru' ? '' : 'ta'}`, 
-            sub: `${serviceStats.implantSum.toLocaleString()} ${language === 'ru' ? 'UZS' : "so'm"}`, 
+            sub: `${formatMoneyDigits(serviceStats.implantSum)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
             icon: ImplantIcon, 
             color: "text-teal-600", 
             bg: "bg-teal-50 border-teal-100" 
@@ -627,7 +628,7 @@ export default function Implants() {
           { 
             label: language === 'ru' ? "ФОРМИРОВАТЕЛИ" : language === 'en' ? "HEALING ABUTMENTS" : "FORMIKLAR", 
             value: `${serviceStats.formikCount} ${language === 'ru' ? '' : 'ta'}`, 
-            sub: `${serviceStats.formikSum.toLocaleString()} ${language === 'ru' ? 'UZS' : "so'm"}`, 
+            sub: `${formatMoneyDigits(serviceStats.formikSum)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
             icon: FormerIcon, 
             color: "text-amber-600", 
             bg: "bg-amber-50 border-amber-100" 
@@ -635,7 +636,7 @@ export default function Implants() {
           { 
             label: language === 'ru' ? "ДОП. УСЛУГИ" : language === 'en' ? "EXTRA SERVICES" : "QO'SHIMCHA XIZMATLAR", 
             value: `${serviceStats.extraCount} ${language === 'ru' ? '' : 'ta'}`, 
-            sub: `${serviceStats.extraSum.toLocaleString()} ${language === 'ru' ? 'UZS' : "so'm"}`, 
+            sub: `${formatMoneyDigits(serviceStats.extraSum)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
             icon: Sparkles, 
             color: "text-indigo-600", 
             bg: "bg-indigo-50 border-indigo-100" 
@@ -1106,7 +1107,7 @@ export default function Implants() {
 
                         {/* 4. NARXI Cell */}
                         <td className={`text-right border-r border-slate-200/70 font-mono font-black text-emerald-700 bg-emerald-50/20 text-[11px] leading-tight break-words ${isCompact ? 'py-1.5 px-2' : 'py-2.5 px-2'}`}>
-                          {priceVal.toLocaleString()} <span className="text-[10px] font-bold text-emerald-600/80 uppercase">{language === 'ru' ? 'UZS' : "so'm"}</span>
+                          {formatMoneyDigits(priceVal)} <span className="text-[10px] font-bold text-emerald-600/80 uppercase">{language === 'ru' ? 'UZS' : "so'm"}</span>
                         </td>
 
                         {/* 5. QO'YILGAN SANA Cell */}

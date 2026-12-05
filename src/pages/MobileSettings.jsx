@@ -394,7 +394,7 @@ export default function MobileSettings() {
       </div>
 
       <div className="p-4 pt-3 space-y-3">
-        <TariffCard />
+        {isAdmin && <TariffCard />}
         {/* User Profile Card */}
         <motion.div 
           initial={{ opacity: 0, y: 10 }}

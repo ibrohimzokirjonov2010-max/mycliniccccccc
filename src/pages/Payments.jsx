@@ -31,12 +31,13 @@ import { motion } from 'framer-motion';
 import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
-import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency } from '@/lib/utils';
+import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency  } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { paymentStamp, tashkentToday, formatClinicDate, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
 import { paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
-import { computePatientBalances, isListedPayment, unionPayments } from '@/lib/paymentDebt';
+import { computePatientBalances, debtForPatient, isListedPayment, unionPayments } from '@/lib/paymentDebt';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { getPlanPayRows, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices, stripHiddenTags } from '@/lib/paymentPlanServices';
 import { toast } from 'sonner';
@@ -587,22 +588,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50).catch(() => [])
       ]);
       setPatientPlans(plans || []);
-      const totalPlansPrice = (plans || []).reduce((sum, pl) => sum + (Number(pl.total_price) || 0), 0);
-
-      const totalIncomes = (pays || []).filter(p => p.type?.toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalDebts = (pays || []).filter(p => p.type?.toLowerCase() === 'debt').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalRefunds = (pays || []).filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalDiscounts = (pays || []).filter(p => p.type?.toLowerCase() === 'discount').reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-
-      let calcDebt = 0;
-      if (totalPlansPrice > 0) {
-        calcDebt = Math.max(0, (totalPlansPrice + totalRefunds) - (totalIncomes + totalDiscounts));
-      } else if (totalDebts > 0) {
-        calcDebt = Math.max(0, (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts));
-      } else {
-        calcDebt = Math.max(0, (patient?.total_debt || 0));
-      }
-      setRealPatientDebt(calcDebt);
+      setRealPatientDebt(debtForPatient(pays, plans, patientId));
     } catch {
       setRealPatientDebt(patient?.total_debt ?? 0);
     } finally {
@@ -926,7 +912,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     const currentAmount = Number(form.amount) || 0;
     const isPrepayment = isIncomeType && !loadingDebt && realPatientDebt === 0;
     if (isIncomeType && !loadingDebt && realPatientDebt !== null && !isPrepayment && currentAmount > realPatientDebt) {
-      setFormError(t('payments.formErrorOverDebt', { amount: realPatientDebt.toLocaleString() }));
+      setFormError(t('payments.formErrorOverDebt', { amount: formatMoneyDigits(realPatientDebt) }));
       return;
     }
     setSaving(true);
@@ -950,8 +936,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     try {
       const parsed = parseDisplayDateTime(form.created_at);
       if (parsed) {
-        const [dd, mm, yyyy] = formatClinicDate(parsed).split('.');
-        finalDate = `${yyyy}-${mm}-${dd}`;
+        finalDate = parsed;
       } else {
         finalDate = form.date || tashkentToday();
       }
@@ -2049,21 +2034,8 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             base44.entities.Payment.filter({ patient_id: form.patient_id }, 'date', 5000),
             base44.entities.TreatmentPlan.filter({ patient_id: form.patient_id }, '-created_date', 100)
           ]);
-          const totalIncomes = (allPays || []).filter(p => p.type?.toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-          const totalDiscounts = (allPays || []).filter(p => p.type?.toLowerCase() === 'discount').reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-          const totalRefunds = (allPays || []).filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-          const totalPlansPrice = (allPlans || []).reduce((sum, plan) => sum + (Number(plan.total_price) || 0), 0);
-
-          // Agar rejalar bo'lsa: qarz = rejaJami (chegirmasi chegirilgan) - to'langan
-          // Agar reja yo'q bo'lsa: qarz = 0 (faqat debt-type to'lovlarga qaraladi)
-          let realDebt = 0;
-          if (totalPlansPrice > 0) {
-            const netBalance = totalIncomes - totalPlansPrice;
-            realDebt = netBalance < 0 ? Math.abs(netBalance) : 0;
-          } else {
-            const totalDebts = (allPays || []).filter(p => p.type?.toLowerCase() === 'debt').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-            realDebt = Math.max(0, (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts));
-          }
+          const realDebt = debtForPatient(allPays, allPlans, form.patient_id);
+          const totalIncomes = (allPays || []).filter(p => String(p.type || '').toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
 
           // Summa avtomatik to'ldirilmaydi: reja/xizmat tanlanganda yoki qo'lda kiritiladi
           setRealPatientDebt(realDebt);
@@ -3083,12 +3055,15 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                             )}
                             {/* Ogohlantirish — qarz yo'q bemorga Income to'lov */}
                             {noDebtWarning && (
-                              <div className="mx-2 flex items-start gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl">
-                                <span className="text-amber-500 text-sm mt-0.5">⚠️</span>
-                                <div>
-                                  <p className="text-[10px] font-black text-amber-700 uppercase tracking-wider">Diqqat!</p>
-                                  <p className="text-[10px] font-bold text-amber-600">Bu bemorning qarzi yo'q. Kirim to'lov qilish mumkin emas.</p>
-                                </div>
+                              <div className="mx-2 flex items-start justify-between gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl">
+                                <p className="text-[10px] font-bold text-emerald-700">Qarz yo'q. Bu summa oldindan to'lov bo'lib saqlanadi.</p>
+                                <button
+                                  type="button"
+                                  className="shrink-0 rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-black text-white"
+                                  onClick={() => setForm((prev) => ({ ...prev, type: 'Income', category: "Oldindan to'lov" }))}
+                                >
+                                  Oldindan to'lov
+                                </button>
                               </div>
                             )}
                           </div>
@@ -3535,13 +3510,13 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                             <td className="px-2.5 py-1.5 font-bold text-slate-800 border-r border-slate-200">{line.plan_name || '—'}</td>
                             <td className="px-2 py-1.5 text-center font-mono font-bold text-slate-600 border-r border-slate-200">{line.tooth || '—'}</td>
                             <td className="px-2.5 py-1.5 font-semibold text-slate-700 border-r border-slate-200">{line.service_name || t('payments.wholePlan')}</td>
-                            <td className="px-2.5 py-1.5 text-right font-mono font-black text-emerald-700">{line.amount.toLocaleString()}</td>
+                            <td className="px-2.5 py-1.5 text-right font-mono font-black text-emerald-700">{formatMoneyDigits(line.amount)}</td>
                           </tr>
                         ))}
                         {paidServicesOther > 0 && (
                           <tr className="bg-slate-50/70">
                             <td colSpan={3} className="px-2.5 py-1.5 font-bold text-slate-500 border-r border-slate-200">{t('payments.otherPlansAmount')}</td>
-                            <td className="px-2.5 py-1.5 text-right font-mono font-bold text-slate-600">{paidServicesOther.toLocaleString()}</td>
+                            <td className="px-2.5 py-1.5 text-right font-mono font-bold text-slate-600">{formatMoneyDigits(paidServicesOther)}</td>
                           </tr>
                         )}
                       </tbody>
@@ -3681,7 +3656,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                     {hMethod}
                                   </td>
                                   <td className={`py-1.5 px-2 text-right font-black ${isExp ? 'text-rose-600' : 'text-emerald-600'}`}>
-                                    {isExp ? '-' : '+'}{hAmt.toLocaleString()}
+                                    {isExp ? '-' : '+'}{formatMoneyDigits(hAmt)}
                                   </td>
                                 </tr>
                               );
@@ -3872,9 +3847,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                           return (
                             <tr key={plan.id} className={i % 2 === 0 ? 'bg-slate-50/50' : 'bg-white'}>
                               <td className="px-3 py-2 text-[11px] font-bold text-slate-800">{plan.name}</td>
-                              <td className="px-3 py-2 text-right text-[11px] font-black text-slate-900">{(plan.total_price || 0).toLocaleString()}</td>
-                              <td className="px-3 py-2 text-right text-[11px] font-black text-emerald-600">{(plan.paid_amount || 0).toLocaleString()}</td>
-                              <td className="px-3 py-2 text-right text-[11px] font-black text-rose-500">{remaining > 0 ? remaining.toLocaleString() : '✓'}</td>
+                              <td className="px-3 py-2 text-right text-[11px] font-black text-slate-900">{formatMoneyDigits((plan.total_price || 0))}</td>
+                              <td className="px-3 py-2 text-right text-[11px] font-black text-emerald-600">{formatMoneyDigits((plan.paid_amount || 0))}</td>
+                              <td className="px-3 py-2 text-right text-[11px] font-black text-rose-500">{remaining > 0 ? formatMoneyDigits(remaining) : '✓'}</td>
                             </tr>
                           );
                         })}

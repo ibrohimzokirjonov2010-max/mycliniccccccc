@@ -4,7 +4,8 @@ import {
   Calendar, UserRound, Layers, Target, Hash,
   Tag, Clock, AlertCircle, Plus, Check, Lightbulb, Activity, Loader2
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn  } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { ImplantIcon } from '@/components/ui/Icons';
 import {
   normalizeLifecycleStatus,
@@ -775,7 +776,7 @@ export function LinkedServicesCard({
                 <td className="px-2 py-2 align-top border border-slate-200 font-mono text-slate-500 whitespace-nowrap">{serviceDateLabel(svc.date)}</td>
                 <td className="px-2 py-2 align-top border border-slate-200 text-right whitespace-nowrap">
                   <span className="font-mono font-black text-slate-800">
-                    {(Number(svc.price) || 0).toLocaleString()} <span className="text-[10px] font-bold text-slate-400">so&apos;m</span>
+                    {formatMoneyDigits((Number(svc.price) || 0))} <span className="text-[10px] font-bold text-slate-400">so&apos;m</span>
                   </span>
                 </td>
                 <td className="px-2 py-2 align-top border border-slate-200 whitespace-nowrap">

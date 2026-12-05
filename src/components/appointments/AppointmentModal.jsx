@@ -15,6 +15,7 @@ import { createPlanFromAppointmentServices, withPlanIdInNotes } from '@/lib/appo
 import { useAuth } from '@/lib/AuthContext';
 import { isScheduledOn } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
+import { bookingTimeWarning } from '@/lib/bookingHours';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { appointmentStatusLabel } from '@/lib/appointmentStatus';
 
@@ -625,6 +626,15 @@ export default function AppointmentModal({
       const errMsg = "Iltimos, uchrashuv vaqtini kiriting";
       setError(errMsg);
       toast.error(errMsg);
+      return;
+    }
+
+    const selectedDoctor = doctors.find((doc) => String(doc.id) === String(form.doctor_id));
+    const hoursWarning = bookingTimeWarning(selectedDoctor?.workingHours, form.date, form.time);
+    if (hoursWarning) {
+      setShowValidation(true);
+      setError(hoursWarning);
+      toast.error(hoursWarning);
       return;
     }
 

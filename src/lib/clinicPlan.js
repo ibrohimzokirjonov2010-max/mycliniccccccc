@@ -1,4 +1,4 @@
-import { supabase } from '@/api/supabaseClient';
+import { readAuthSession, supabase } from '@/api/supabaseClient';
 import { assertClinicNotExpired } from '@/lib/clinicExpiry';
 
 export const CLINIC_SESSION_EVENT = 'shifo:clinic-session';
@@ -172,6 +172,8 @@ export async function fetchServerPlan(clinicId) {
   const hit = SERVER_PLAN_CACHE.get(key);
   if (hit && Date.now() - hit.at < 15000) return hit.plan;
 
+  const session = await readAuthSession();
+  if (!session) return readClinicPlan();
   const { data, error } = await supabase.from('clinics').select('id,plan,logo').eq('id', id).maybeSingle();
   const plan = !error && data ? resolveClinicPlan(data) : 'basic';
   SERVER_PLAN_CACHE.set(key, { plan, at: Date.now() });

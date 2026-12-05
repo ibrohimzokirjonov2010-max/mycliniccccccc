@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { tashkentToday } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
@@ -714,10 +715,10 @@ export default function Expenses() {
               {t('expenses.totalExpense') || "Umumiy Xarajat"}
             </span>
             <div className="text-xl font-black font-mono tracking-tight text-rose-600 mt-1 tabular-nums">
-              {loading ? <span className="inline-block h-6 w-28 rounded bg-slate-200 animate-pulse" /> : <>-{formatCurrency(totals.totalExpense)}</>}
+              {loading ? <span className="inline-block h-6 w-28 rounded bg-slate-200 animate-pulse" /> : formatCurrency(totals.totalExpense)}
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
-              {monthlyExpenses.length} ta xarajat ro'yxati
+              {ledgerRows.length} ta xarajat ro'yxati
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shadow-xs shrink-0">
@@ -852,7 +853,7 @@ export default function Expenses() {
                     <p className={`text-[12px] font-black font-mono tracking-tight tabular-nums ${
                       hasExpense ? 'text-current' : 'text-slate-400 font-semibold'
                     }`}>
-                      {loading ? <span className="inline-block h-3.5 w-12 rounded bg-slate-200 animate-pulse" /> : hasExpense ? formatCurrency(amount).replace(" so'm", "") : '0'}
+                      {loading ? <span className="inline-block h-3.5 w-12 rounded bg-slate-200 animate-pulse" /> : hasExpense ? formatMoneyDigits(amount) : '0'}
                     </p>
                     {!hasExpense && (
                       <span className="text-[8px] font-bold uppercase text-slate-400 bg-slate-200/60 px-1 py-0.5 rounded group-hover:bg-slate-200">

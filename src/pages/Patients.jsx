@@ -172,6 +172,7 @@ export default function Patients() {
           debtors: debt.debtorCount,
           debt: debt.totalDebt,
           paid: totalPaid,
+          debtById: debt.byPatient || {},
           visitCompleted: [...(visitIndex.completed || [])],
           visitLast: visitIndex.last || {},
         };
@@ -742,7 +743,9 @@ export default function Patients() {
                 {/* ─── Excel Table Body ────────────────── */}
                 <tbody className="divide-y divide-slate-200/70 text-xs">
                   {filteredPatients.map((p, idx) => {
-                    const debtAmount = Number(p.total_debt) || 0;
+                    const debtAmount = stats?.debtById && Object.prototype.hasOwnProperty.call(stats.debtById, p.id)
+                      ? Number(stats.debtById[p.id]) || 0
+                      : (Number(p.total_debt) || 0);
                     const paidAmount = Number(p.total_paid) || 0;
                     const isDebtor = debtAmount > 0;
                     const isCompact = density === 'compact';

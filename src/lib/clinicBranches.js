@@ -124,7 +124,7 @@ export async function loadBranches({ clinic, storage, fetchRows }) {
     }
   }
   const local = readStoredBranches(storage, clinicId);
-  let branches = mergeBranchLists([remote, local]);
+  let branches = mergeBranchLists([local, remote]);
   if (!branches.length) branches = seedPrimaryBranch(clinic);
   return { branches, missingTable };
 }

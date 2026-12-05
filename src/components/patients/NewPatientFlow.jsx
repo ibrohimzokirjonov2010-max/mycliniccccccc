@@ -974,7 +974,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const phoneHits = findPhoneDuplicates(existingPatients, normalizedPatientPhone);
       const nameHits = findNameDuplicates(existingPatients, normalizedPatientName);
       if (phoneHits.length || nameHits.length) {
-        const names = [...phoneHits, ...nameHits].map((row) => row.full_name).filter(Boolean).slice(0, 4).join(', ');
+        const names = [...new Map([...phoneHits, ...nameHits].map((row) => [row.id, row])).values()]
+          .map((row) => row.full_name)
+          .filter(Boolean)
+          .slice(0, 4)
+          .join(', ');
         const proceed = confirm(`Shu telefon yoki ism bilan bemor bor: ${names || 'mavjud kartochka'}. Yangi kartochka ochilsinmi? Birlashtirilmaydi.`);
         if (!proceed) return null;
       }
@@ -1417,12 +1421,18 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
    * Close dialog with confirmation if dirty
    */
   const handleClose = useCallback(() => {
-    const dirty = step > 1 || patientForm.full_name || patientForm.phone || patientForm.address;
-    if (dirty && !confirm(t('patients.wizard.closeConfirm') || 'Saqlanmagan ma\'lumot yo\'qoladi. Yopilsinmi?')) {
-      return;
+    if (handleClose.lock) return;
+    handleClose.lock = true;
+    try {
+      const dirty = step > 1 || patientForm.full_name || patientForm.phone || patientForm.address;
+      if (dirty && !confirm(t('patients.wizard.closeConfirm') || 'Saqlanmagan ma\'lumot yo\'qoladi. Yopilsinmi?')) {
+        return;
+      }
+      setStep(1);
+      onClose();
+    } finally {
+      setTimeout(() => { handleClose.lock = false; }, 0);
     }
-    setStep(1);
-    onClose();
   }, [onClose, step, patientForm.full_name, patientForm.phone, patientForm.address, t]);
 
   const handleApplyDiscount = useCallback(async (val, mode = 'pct') => {
@@ -1595,7 +1605,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         data-new-patient-shell={step === 2 ? "reja-notebook-fluid-v1" : "default"}
         onPointerDownOutside={(e) => { e.preventDefault(); }}
         onFocusOutside={(e) => { if (receiptOpen) e.preventDefault(); }}
-        onInteractOutside={(e) => { e.preventDefault(); if (!receiptOpen) handleClose(); }}
+        onInteractOutside={(e) => { e.preventDefault(); }}
         onEscapeKeyDown={(e) => {
           if (!receiptOpen) return;
           e.preventDefault();

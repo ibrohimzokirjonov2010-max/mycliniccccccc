@@ -384,7 +384,7 @@ export default function Settings() {
         </div>
       ) : (
       <>
-      <TariffCard />
+      {isAdmin && <TariffCard />}
 
       <Tabs value={settingsTab} onValueChange={setSettingsTab} className="space-y-5">
         
