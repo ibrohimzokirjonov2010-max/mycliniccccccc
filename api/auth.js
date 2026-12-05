@@ -10,6 +10,7 @@ import { clinicExpired } from './_lib/payments.js';
 import { mintSession } from './_lib/crmSession.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
+import { deleteAccount } from './_lib/deleteAccount.js';
 import { googleFinish, googleSignIn } from './_lib/googleAuth.js';
 
 /**

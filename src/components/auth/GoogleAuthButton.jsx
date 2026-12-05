@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { crmAuthApi } from '@/api/supabaseClient';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { resolveGoogleClientId } from '@/lib/googleClientId';
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+const CLIENT_ID = resolveGoogleClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 const PENDING_KEY = 'shifo_google_pending';
 
 function nonce() {

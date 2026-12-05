@@ -11,6 +11,7 @@ import {
   usernameFromGoogleEmail,
 } from '../../src/lib/googleSignup.js';
 import { phoneKey as phoneKeyOf } from '../../src/lib/phoneNumber.js';
+import { resolveGoogleClientId } from '../../src/lib/googleClientId.js';
 
 const USER_COLS = 'id,clinic_id,username,name,full_name,phone,role,notes,login_disabled,specialty';
 
@@ -19,7 +20,7 @@ function secret() {
 }
 
 function clientId() {
-  return process.env.GOOGLE_CLIENT_ID || '';
+  return resolveGoogleClientId(process.env.GOOGLE_CLIENT_ID);
 }
 
 async function phoneTaken(sb, phone) {

@@ -52,6 +52,7 @@ export default function Register() {
   // Landing'dan tanlangan tarif (basic | pro | premium). Bo'lmasa — mavjud standart: basic.
   const planParam = String(searchParams.get('plan') || '').toLowerCase();
   const selectedPlan = LANDING_PLANS.find((p) => p.id === planParam) || LANDING_PLANS[0];
+  const [role, setRole] = useState(fromLanding ? 'admin' : null); // 'admin' or 'doctor'
   const [googlePending, setGooglePending] = useState(() => readGooglePending());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
