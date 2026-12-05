@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/api/supabaseClient';
 import { useClinicPlan } from '@/hooks/useFeature';
 import { useClinic } from '@/lib/ClinicContext';
@@ -26,8 +27,9 @@ async function fetchRows(clinicId) {
 
 export function useClinicBranches() {
   const plan = useClinicPlan();
+  const { user } = useAuth();
   const { clinicName, clinicAddress, clinicPhone } = useClinic();
-  const allowed = branchesAllowed(plan);
+  const allowed = branchesAllowed(plan, user?.role);
   const clinicId = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '';
   const clinic = { id: clinicId, name: clinicName, address: clinicAddress, phone: clinicPhone };
   const [branches, setBranches] = useState([]);

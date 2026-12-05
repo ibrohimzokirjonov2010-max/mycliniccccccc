@@ -12,7 +12,8 @@ import { cn, displayUserName } from '@/lib/utils';
 import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
-import { isPageBlocked, isPageGranted } from '@/lib/pageAccess';
+import { isPageBlocked } from '@/lib/pageAccess';
+import { doctorMaySeeNav } from '@/lib/roleNav';
 import { useClinicPlan } from '@/hooks/useFeature';
 import { isPathLocked } from '@/lib/clinicPlan';
 import { prefetchModuleData } from '@/utils/prefetcher';
@@ -102,23 +103,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
     }
 
     if (isDoctor) {
-      const doctorAllowedPaths = [
-        '/chairside',
-        '/patients',
-        '/appointments',
-        '/treatment-plans',
-        '/implants',
-        '/payments',
-        '/debts',
-        '/',
-        '/leads',
-        '/recall',
-        '/no-show',
-        '/treatment-tracking',
-        '/cases',
-        '/settings',
-      ];
-      items = items.filter(item => doctorAllowedPaths.includes(item.path) || isPageGranted(user, item.path));
+      items = items.filter(item => doctorMaySeeNav(user, item.path));
     }
 
     items = items.filter(item => !isPageBlocked(user, item.path));

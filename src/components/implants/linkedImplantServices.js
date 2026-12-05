@@ -16,6 +16,7 @@ import {
 } from './implantFactura.js';
 import { getServiceLabel, looksLikeI18nKey, normalizeServiceId } from './implantWizardLabels.js';
 import { toImplantFdi, uniqueImplantToothKeys } from '../../lib/fdiNotation.js';
+import { canonicalImplantPrice } from '../../lib/implantRecord.js';
 
 const CROWN_RE = /crown|karonka|koronka|zirkon|zircon|keramika|e-?max|vinir|veneer/i;
 
@@ -300,7 +301,8 @@ export function caseServicesGrandTotal(modelOrRows) {
 export function implantCasePrice(implant) {
   const total = caseServicesGrandTotal(buildLinkedServiceModel(implant));
   if (total > 0) return total;
-  return readPrice(implant?.price) ?? readPrice(implant?.narxi) ?? 0;
+  const stored = canonicalImplantPrice(implant);
+  return stored == null ? 0 : stored;
 }
 
 /** Non-primary rows to store on the implant so the link exists after the next save. */

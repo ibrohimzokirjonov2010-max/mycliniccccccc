@@ -171,7 +171,7 @@ export function addDays(date, days) {
   return d;
 }
 
-/** Role access mirrors route guards: reports, staff, expenses and payroll are admin-only. */
+/** Role access mirrors route guards: payments, debts, reports, staff, expenses and payroll are closed for a doctor unless an admin grants the page. */
 export const ROLE_ACCESS = {
   admin: [
     ['Bemorlar', true],
@@ -185,8 +185,8 @@ export const ROLE_ACCESS = {
   ],
   doctor: [
     ['Bemorlar', true],
-    ["To'lovlar", true],
-    ['Qarzlar', true],
+    ["To'lovlar", false],
+    ['Qarzlar', false],
     ['Qabullar', true],
     ['Hisobotlar', false],
     ['Xarajatlar', false],

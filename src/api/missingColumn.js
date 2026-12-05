@@ -24,6 +24,39 @@ export function missingColumnFromError(error) {
   return null;
 }
 
+/**
+ * Columns that must not be stripped after PGRST204.
+ * Dropping them saved the row and lost the value (implant price, stock price).
+ */
+const NEVER_DROP = {
+  Implant: new Set([
+    'price',
+    'narxi',
+    'service_name',
+    'service_custom',
+    'services_list',
+    'tooth_data_map',
+    'incomplete_data',
+    'needs_fill',
+  ]),
+  Inventory: new Set(['price', 'price_per_unit']),
+};
+
+export function missingColumnMustSurface(entityName, column) {
+  const guarded = NEVER_DROP[entityName];
+  return !!column && !!guarded && guarded.has(column);
+}
+
+export function surfacedMissingColumnError(entityName, column) {
+  const label = entityName === 'Inventory' ? 'Ombor' : 'Implant';
+  const error = new Error(
+    `${label} saqlanmadi: «${column}» ustuni bazada yo'q. Maydon tashlab yuborilmadi.`,
+  );
+  error.code = 'PGRST204';
+  error.column = column;
+  return error;
+}
+
 /** Drop a missing column. Swap created_date ↔ created_at so either schema still stamps the row. */
 export function omitMissingColumn(record, column) {
   const next = { ...(record || {}) };

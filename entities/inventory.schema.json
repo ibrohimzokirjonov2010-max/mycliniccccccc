@@ -73,7 +73,7 @@
     "price_per_unit": {
       "type": "number",
       "title": "Price per Unit",
-      "description": "Cost per unit in local currency",
+      "description": "Cost per unit. Stored in the inventory.price column. The client maps price_per_unit onto price and reads it back under both names.",
       "default": 0,
       "minimum": 0
     },
