@@ -25,6 +25,7 @@ import { useFeature } from '@/hooks/useFeature';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { cn } from '@/lib/utils';
 import { QUERY_KEYS } from '@/lib/queryKeys';
+import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
 import { PAGE_ACCESS, PAGE_KEY_BY_LABEL, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
@@ -187,6 +188,7 @@ export default function Staff() {
   const [newStaff, setNewStaff] = useState({
     full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30,
   });
+  const [staffErrors, setStaffErrors] = useState({});
   const [editingStaff, setEditingStaff] = useState(null);
   const [editStaffForm, setEditStaffForm] = useState({
     full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30,
@@ -414,16 +416,15 @@ export default function Staff() {
 
   const handleAddStaff = async (e) => {
     e.preventDefault();
-    if (!newStaff.full_name || !newStaff.username || !newStaff.password) {
-      toast.error(t('staff.fillAll'));
-      return;
-    }
+    const errors = staffFieldErrors(newStaff, { requirePassword: true });
+    setStaffErrors(errors);
+    if (Object.keys(errors).length) return;
     try {
       const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
       const cleanUsername = newStaff.username.toLowerCase().replace(/\s+/g, '');
       const existing = users.find((u) => (u.username || '').toLowerCase() === cleanUsername);
       if (existing) {
-        toast.error(t('staff.usernameTaken'));
+        setStaffErrors({ username: t('staff.usernameTaken') || 'Bu login band' });
         return;
       }
       await base44.auth.addUser({
@@ -434,11 +435,12 @@ export default function Staff() {
         phone: newStaff.phone,
         specialty: newStaff.specialty,
         role: newStaff.role,
-        commission_rate: Number(newStaff.commission || 30),
+        commission_rate: Number(newStaff.commission || 0),
         clinic_id: clinicId,
       });
       toast.success(t('staff.addSuccessDetail'));
       setIsModalOpen(false);
+      setStaffErrors({});
       setCredentialsModal({
         name: newStaff.full_name,
         clinicId,
@@ -446,10 +448,12 @@ export default function Staff() {
         password: newStaff.password,
       });
       setNewStaff({ full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30 });
-      loadData();
+      await loadData();
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.doctors });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (error) {
       console.error('Add staff error:', error);
-      toast.error(error.message || t('common.error'));
+      setStaffErrors({ form: error.message || t('common.error') });
     }
   };
 
@@ -1008,6 +1012,11 @@ export default function Staff() {
             <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Yopish" className="w-11 h-11 rounded-full bg-slate-100 text-slate-600 grid place-items-center shrink-0"><X className="w-5 h-5" /></button>
           </div>
           <form onSubmit={handleAddStaff} className="space-y-3.5 pt-2">
+            {Object.values(staffErrors).length > 0 && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-700" data-testid="staff-errors">
+                {Object.values(staffErrors).map((msg) => <p key={msg}>{msg}</p>)}
+              </div>
+            )}
             {F({ icon: Users, label: t('staff.full_name'), children: <input placeholder="Dr. Alisher Toshmatov" value={newStaff.full_name} onChange={(e) => setNewStaff({ ...newStaff, full_name: e.target.value })} className={inp} /> })}
             <div className="grid grid-cols-2 gap-3">
               {F({ icon: Phone, label: t('staff.phone'), children: <input type="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value })} className={inp} /> })}
@@ -1034,6 +1043,11 @@ export default function Staff() {
           <DialogTitle className="text-xl font-black tracking-tight">{t('staff.addNew')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleAddStaff} className="space-y-4 py-4">
+          {Object.values(staffErrors).length > 0 && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+              {Object.values(staffErrors).map((msg) => <p key={msg}>{msg}</p>)}
+            </div>
+          )}
           <div className="space-y-2">
             <Label>{t('staff.full_name')}</Label>
             <Input placeholder="Dr. Alisher Toshmatov" value={newStaff.full_name} onChange={(e) => setNewStaff({ ...newStaff, full_name: e.target.value })} className="rounded-xl" />

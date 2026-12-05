@@ -1,5 +1,5 @@
 import { base44 } from '@/api/base44Client';
-import { dateKeyOf, tashkentToday, addDaysKey } from '@/lib/clinicTime';
+import { dateKeyOf, paymentBusinessValue, tashkentToday, addDaysKey } from '@/lib/clinicTime';
 
 /** Local calendar YYYY-MM-DD — same rules as ChairsideToday queue. */
 export function toDateOnly(value) {
@@ -23,7 +23,7 @@ function isIncomePayment(p) {
 }
 
 function paymentDate(p) {
-  return toDateOnly(p?.date || p?.created_date || p?.created_at);
+  return dateKeyOf(paymentBusinessValue(p)) || toDateOnly(paymentBusinessValue(p));
 }
 
 /** Calendar day of an appointment in Asia/Tashkent (handles date-only, ISO with offset, dd.mm.yyyy). */

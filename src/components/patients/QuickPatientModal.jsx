@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, X, Check, Plus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { canonicalPhone, findNameDuplicates, findPhoneDuplicates } from '@/lib/phoneNumber';
 import { useAuth } from '@/lib/AuthContext';
 import { applyPhoneMask, capitalizeName, capitalizeAsYouType, formatMoneyAmount, cn } from '@/lib/utils';
 import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
@@ -145,13 +146,19 @@ export default function QuickPatientModal() {
     if (phoneDigits.length < 12) { toast.error("Telefon raqamini to'liq kiriting"); return; }
     if (!doctorId) { toast.error('Shifokorni tanlash majburiy'); return; }
     if (withPlan && planRows.length === 0) { toast.error('Tish va xizmat tanlang'); return; }
+    const fullName = `${lName} ${fName}`.trim();
+    const existing = await base44.entities.Patient.list('-created_date', 2000).catch(() => []);
+    const phoneHits = findPhoneDuplicates(existing, phone);
+    const nameHits = findNameDuplicates(existing, fullName);
+    if (phoneHits.length || nameHits.length) {
+      const names = [...phoneHits, ...nameHits].map((row) => row.full_name).filter(Boolean).slice(0, 4).join(', ');
+      if (!confirm(`Shu telefon yoki ism bilan bemor bor: ${names || 'mavjud kartochka'}. Yangi kartochka ochilsinmi? Birlashtirilmaydi.`)) return;
+    }
     setSaving(true);
     try {
-      const fullName = `${lName} ${fName}`.trim();
-      // Same payload shape as NewPatientFlow.persistPatient (clinic_id is set by the API client).
       const patient = await base44.entities.Patient.create({
         photo_url: '', first_name: fName, last_name: lName, full_name: fullName,
-        status: 'New', phone: phoneDigits, phone_secondary: '', email: '', address: '',
+        status: 'New', phone: canonicalPhone(phone) || phoneDigits, phone_secondary: '', email: '', address: '',
         birth_date: '', important_info: '', comment: '', payer: '', discount_percent: 0,
         contact: '', main_treatment_provider: doctorId, card_number: '',
         registration_date: todayDisplayDate(), notes: '',

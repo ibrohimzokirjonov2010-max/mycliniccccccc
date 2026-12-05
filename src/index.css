@@ -259,7 +259,7 @@
   max-width: 100%;
 }
 .odonto-scroll {
-  overflow-x: hidden;
+  overflow-x: auto;
   overflow-y: hidden;
   width: 100%;
   max-width: 100%;

@@ -23,7 +23,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
-import { commissionRateOf, earnsCommission, paymentMonthKey } from '@/lib/clinicFinance';
+import { commissionRateOf, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
 
 // Standard Uzbek Months
 const UZ_MONTHS = [
@@ -698,6 +698,11 @@ export default function Payroll() {
     });
   }, [sortedPayrollData]);
 
+  const incomeSplit = useMemo(
+    () => reconcileClinicIncome(payments, doctors, doctors),
+    [payments, doctors],
+  );
+
   /**
    * Month options generator with explicit Uzbek month names
    */
@@ -905,7 +910,7 @@ export default function Payroll() {
       {/* ─── Top Financial Dashboard KPI Grid ───────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: t('payroll.totalRevenue') || (language === 'ru' ? "ОБЩИЙ ДОХОД" : "UMUMIY DAROMAD"), value: totals.totalRevenue, icon: DollarSign, color: "text-blue-600", bg: "bg-blue-50 border-blue-100", countText: t('payroll.clinicReceipts') || (language === 'ru' ? "Поступления клиники" : "Klinikaga tushum") },
+          { label: t('payroll.totalRevenue') || (language === 'ru' ? "ОБЩИЙ ДОХОД" : "UMUMIY DAROMAD"), value: incomeSplit.clinic, icon: DollarSign, color: "text-blue-600", bg: "bg-blue-50 border-blue-100", countText: `Biriktirilgan ${Number(incomeSplit.assigned).toLocaleString('ru-RU')} · Biriktirilmagan ${Number(incomeSplit.unassigned).toLocaleString('ru-RU')} · Ro'yxatdan tashqari ${Number(incomeSplit.outside).toLocaleString('ru-RU')}` },
           { label: t('payroll.doctorsShare') || (language === 'ru' ? "ДОЛЯ ВРАЧЕЙ" : "SHIFOKORLAR ULUSHI"), value: totals.totalCommission, icon: TrendingUp, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-100", countText: t('payroll.commissionSum') || (language === 'ru' ? "Сумма комиссии" : "Komissiya summasi") },
           { label: t('payroll.totalSalary') || (language === 'ru' ? "ОБЩАЯ ЗАРПЛАТА" : "JAMI MAOSH"), value: totals.totalSalary, icon: Users, color: "text-purple-600", bg: "bg-purple-50 border-purple-100", countText: t('payroll.expenseSheet') || (language === 'ru' ? "Ведомость расходов" : "Chiqim ro'yxati") },
           { label: t('payroll.patientCount') || (language === 'ru' ? "КОЛИЧЕСТВО ПАЦИЕНТОВ" : "BEMORLAR SONI"), value: totals.totalPatients, icon: Calendar, color: "text-slate-800", bg: "bg-slate-50 border-slate-200", isNumber: true, countText: t('payroll.totalTreated') || (language === 'ru' ? "Всего принято" : "Jami qabul qilingan") },

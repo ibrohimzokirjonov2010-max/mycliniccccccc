@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { buildToothHistory } from '@/lib/toothHistory';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { toothServiceMismatch } from '@/lib/toothServiceMatch';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -677,6 +677,9 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       return;
     }
 
+    const mismatch = targets.map((tId) => toothServiceMismatch(svc.name || svc.service_name, idToFdi(tId))).find(Boolean);
+    if (mismatch) toast.warning(mismatch);
+
     if (svc.requires_tooth && Array.isArray(svc.tooth_numbers) && svc.tooth_numbers.length > 0) {
       const allowedNums = svc.tooth_numbers.map(Number);
       const invalidTargets = targets.filter(tId => !allowedNums.includes(Number(idToFdi(tId))));
@@ -1037,7 +1040,17 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="!p-0 w-[95vw] sm:w-[94vw] md:w-[92vw] max-w-6xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden rounded-[2.5rem] border-0 shadow-2xl bg-white gap-0 !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]">
+      <DialogContent
+        className="!p-0 w-[95vw] sm:w-[94vw] md:w-[92vw] max-w-6xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden rounded-[2.5rem] border-0 shadow-2xl bg-white gap-0 !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => {
+          e.preventDefault();
+          if (selectedTeeth.length || Object.keys(toothData || {}).length) {
+            if (!confirm("Saqlanmagan reja yo'qoladi. Yopilsinmi?")) return;
+          }
+          onClose();
+        }}
+      >
         
         {/* Gradient Header */}
         <div className="bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem] text-white no-print">

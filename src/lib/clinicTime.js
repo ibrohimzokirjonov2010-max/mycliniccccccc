@@ -116,20 +116,27 @@ function hasClock(value) {
   return /[T ]\d{2}:\d{2}/.test(String(value || ''));
 }
 
-/** One instant for a payment: a real timestamp, never a date-only field turned into 05:00. */
+/**
+ * The day the money belongs to. `date` is the business day.
+ * created_at / created_date are only the import or insert clock (often one
+ * shared placeholder) and must not replace a real `date`.
+ */
+export function paymentBusinessValue(payment) {
+  if (!payment) return '';
+  if (payment.date) return payment.date;
+  return payment.created_date || payment.created_at || '';
+}
+
+/** One instant for a payment: the business date, with its clock when it has one. */
 export function paymentStamp(payment) {
   if (!payment) return { date: '—', time: '', dateTime: '—' };
-  const timed = [payment.created_at, payment.created_date, payment.updated_at].find((v) => v && hasClock(v));
-  if (timed) {
-    return {
-      date: formatClinicDate(timed),
-      time: formatClinicTime(timed),
-      dateTime: formatClinicDateTime(timed),
-    };
-  }
-  const day = payment.date || payment.created_date || payment.created_at;
-  const date = day ? formatClinicDate(day) : '—';
-  return { date, time: '', dateTime: date };
+  const business = paymentBusinessValue(payment);
+  if (!business) return { date: '—', time: '', dateTime: '—' };
+  return {
+    date: formatClinicDate(business),
+    time: formatClinicTime(business),
+    dateTime: formatClinicDateTime(business),
+  };
 }
 
 /** Wall-clock text "dd.mm.yyyy" or "dd.mm.yyyy HH:mm" in Tashkent → UTC ISO. */

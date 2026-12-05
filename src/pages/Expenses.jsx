@@ -372,7 +372,10 @@ export default function Expenses() {
     const salaryCommission = sumCommission(monthlyIncome, staffUsers);
     const adSpend = unifiedAdSpend({ leads, expenses: monthlyExpenses });
     const bookedAds = bookedAdSpend(monthlyExpenses);
-    const extraAd = Math.max(0, adSpend - bookedAds);
+    let extraAd = Math.max(0, adSpend - bookedAds);
+    try {
+      if (localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') === '1') extraAd = 0;
+    } catch { /* ignore */ }
     const totalExpense = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0) + salaryCommission + extraAd;
     const totalIncome = monthlyIncome.reduce((sum, p) => sum + (p.amount || 0), 0);
     const rawProfit = totalIncome - totalExpense;
@@ -404,6 +407,11 @@ export default function Expenses() {
       });
     }
     if (totals.extraAd > 0 && (selectedCategory === 'all' || selectedCategory === 'marketing')) {
+      try {
+        if (localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') === '1') {
+          return rows;
+        }
+      } catch { /* ignore */ }
       rows.unshift({
         id: 'marketing-ad-spend',
         description: 'Reklama (marketing)',
@@ -426,7 +434,10 @@ export default function Expenses() {
 
   // Handle save
   const handleSave = useCallback(async () => {
-    if (!form.amount || !form.date) return;
+    if (!form.amount || Number(form.amount) <= 0) {
+      toast.error('Summani kiriting');
+      return;
+    }
     
     const catToUse = form.category || (activeCategories[0]?.value || 'utilities');
     setSaving(true);
@@ -464,6 +475,12 @@ export default function Expenses() {
 
   // Handle delete
   const handleDelete = useCallback(async (id) => {
+    if (id === 'marketing-ad-spend') {
+      try { localStorage.setItem('clinic_hide_estimate_marketing-ad-spend', '1'); } catch { /* ignore */ }
+      toast.success("Reklama hisobi yopildi");
+      await loadData();
+      return;
+    }
     if (!confirm(t('common.confirmDelete', "Haqiqatan ham o'chirmoqchimisiz?"))) return;
     try {
       await base44.entities.Expense.delete(id);
@@ -477,6 +494,19 @@ export default function Expenses() {
 
   // Open edit modal
   const openEdit = useCallback((expense) => {
+    if (expense?.synthetic) {
+      setEditingExpense(null);
+      setForm({
+        category: expense.category || 'marketing',
+        custom_category: '',
+        amount: expense.amount,
+        description: expense.description || '',
+        date: tashkentToday(),
+        receipt_url: '',
+      });
+      setModalOpen(true);
+      return;
+    }
     setEditingExpense(expense);
     setForm({
       category: expense.category || activeCategories[0]?.value || 'utilities',
@@ -577,9 +607,9 @@ export default function Expenses() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('expenses.title') || "Xarajatlar hisobi"}</h1>
-            {sortedDisplayExpenses.length > 0 && (
+            {ledgerRows.length > 0 && (
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-              • Moliya {sortedDisplayExpenses.length} jami
+              • {ledgerRows.length} ta
             </span>
             )}
           </div>
@@ -1480,7 +1510,7 @@ export default function Expenses() {
               </Button>
               <Button 
                 onClick={handleSave} 
-                disabled={saving || !form.amount || !form.date}
+                disabled={saving || !form.amount || Number(String(form.amount).replace(/\s/g, '')) <= 0}
                 className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white rounded-xl px-8 font-black uppercase text-xs tracking-widest border-none"
               >
                 {saving ? t('common.save') + '...' : t('common.save')}

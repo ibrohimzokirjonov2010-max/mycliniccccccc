@@ -116,10 +116,10 @@ export function earnsCommission(user) {
   return Boolean(specialty && specialty !== 'receptionist');
 }
 
-/** Calendar day in Asia/Tashkent. `date` wins; created_at is only a fallback. */
+/** Calendar day in Asia/Tashkent. Business `date` wins; created_* is only a fallback. */
 export function paymentDayKey(payment) {
   if (!payment) return '';
-  return dateKeyOf(payment.date) || dateKeyOf(payment.created_at) || dateKeyOf(payment.created_date) || '';
+  return dateKeyOf(payment.date) || dateKeyOf(payment.created_date) || dateKeyOf(payment.created_at) || '';
 }
 
 export function paymentMonthKey(payment) {
@@ -136,6 +136,62 @@ export function sumIncomeInMonth(payments, monthKey) {
     total += Number(payment.amount) || 0;
   }
   return total;
+}
+
+/** Client search. Server search falls back to the full list when a column is missing. */
+export function paymentMatchesSearch(payment, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  const hay = [
+    payment?.patient_name,
+    payment?.category,
+    payment?.service_name,
+    payment?.notes,
+    payment?.method,
+    payment?.doctor_name,
+    payment?.amount,
+  ].join(' ').toLowerCase();
+  return hay.includes(q);
+}
+
+/**
+ * Clinic income split the payroll page must show.
+ * Assigned = matched to someone on the payroll list.
+ * Unassigned = no doctor id and no name match.
+ * Outside = matched to a person who is not on that list (reception, inactive).
+ */
+export function reconcileClinicIncome(payments, payrollStaff, allStaff) {
+  const onPayroll = new Set((payrollStaff || []).map((person) => String(person.id)));
+  const directory = allStaff?.length ? allStaff : payrollStaff;
+  let clinic = 0;
+  let assigned = 0;
+  let unassigned = 0;
+  let outside = 0;
+  for (const payment of payments || []) {
+    if (!isIncomePayment(payment)) continue;
+    const amount = Number(payment.amount) || 0;
+    clinic += amount;
+    const match = matchStaff(payment, directory);
+    if (!match) unassigned += amount;
+    else if (onPayroll.has(String(match.id))) assigned += amount;
+    else outside += amount;
+  }
+  return {
+    clinic: Math.round(clinic),
+    assigned: Math.round(assigned),
+    unassigned: Math.round(unassigned),
+    outside: Math.round(outside),
+  };
+}
+
+/** A missing date counts only in the all-time view. A real month never invents one. */
+export function expenseInPeriod(expense, period, monthKey) {
+  const raw = expense?.date || '';
+  const key = dateKeyOf(raw);
+  if (!key) return period === 'all';
+  if (period === 'all') return true;
+  if (period === 'month') return key.slice(0, 7) === monthKey;
+  return true;
 }
 
 export function sumIncomeOnDay(payments, dayKey) {

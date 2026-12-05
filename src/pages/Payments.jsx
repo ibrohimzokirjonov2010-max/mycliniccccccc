@@ -33,7 +33,8 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency } from '@/lib/utils';
 import { paymentStamp, tashkentToday, formatClinicDate, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
-import { paymentDayKey, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
+import { paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
+import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { computePatientBalances, isListedPayment, unionPayments } from '@/lib/paymentDebt';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
@@ -421,15 +422,15 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       if (isDoctor && user?.id) {
         const pays = await base44.entities.Payment.filter({ doctor_id: user.id }, '-date', PAGE_SIZE, offset).catch(() => []);
         if (debouncedSearch) {
-          const q = debouncedSearch.toLowerCase();
-          return (pays || []).filter(p => p.patient_name?.toLowerCase().includes(q) || p.service_name?.toLowerCase().includes(q));
+          return (pays || []).filter((row) => paymentMatchesSearch(row, debouncedSearch));
         }
         return pays || [];
       }
       const pays = debouncedSearch
         ? await base44.entities.Payment.search(debouncedSearch, PAGE_SIZE, offset)
         : await base44.entities.Payment.list('-date', PAGE_SIZE, offset);
-      return pays || [];
+      const rows = pays || [];
+      return debouncedSearch ? rows.filter((row) => paymentMatchesSearch(row, debouncedSearch)) : rows;
     },
     enabled: !!user && !embedded,
     staleTime: 3 * 60 * 1000,
@@ -655,8 +656,8 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         return !isLinkedPlanInternal;
       })
       .sort((a, b) => {
-        const ta = a.created_date || a.created_at || a.date || '';
-        const tb = b.created_date || b.created_at || b.date || '';
+        const ta = dateKeyOf(paymentBusinessValue(a));
+        const tb = dateKeyOf(paymentBusinessValue(b));
         return tb.localeCompare(ta);
       });
   })();
@@ -723,10 +724,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           valB = (doctors.find(d => d.id === b.doctor_id)?.name || '').toLowerCase();
           return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
         case 'date':
-        default:
-          valA = new Date(a.created_date || a.created_at || a.date || 0).getTime();
-          valB = new Date(b.created_date || b.created_at || b.date || 0).getTime();
-          return sortOrder === 'asc' ? valA - valB : valB - valA;
+        default: {
+          const ka = dateKeyOf(paymentBusinessValue(a));
+          const kb = dateKeyOf(paymentBusinessValue(b));
+          return sortOrder === 'asc' ? ka.localeCompare(kb) : kb.localeCompare(ka);
+        }
       }
     });
 
@@ -922,15 +924,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     // Qarz yo'q bemorga Income to'lov bloklash — faqat yuklash tugagandan keyin tekshiramiz
     const isIncomeType = (form.type || 'Income').toLowerCase() === 'income';
     const currentAmount = Number(form.amount) || 0;
-    if (isIncomeType && !loadingDebt && realPatientDebt !== null) {
-      if (realPatientDebt === 0) {
-        setFormError(t('payments.formErrorNoDebt'));
-        return;
-      }
-      if (currentAmount > realPatientDebt) {
-        setFormError(t('payments.formErrorOverDebt', { amount: realPatientDebt.toLocaleString() }));
-        return;
-      }
+    const isPrepayment = isIncomeType && !loadingDebt && realPatientDebt === 0;
+    if (isIncomeType && !loadingDebt && realPatientDebt !== null && !isPrepayment && currentAmount > realPatientDebt) {
+      setFormError(t('payments.formErrorOverDebt', { amount: realPatientDebt.toLocaleString() }));
+      return;
     }
     setSaving(true);
 
@@ -975,7 +972,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       patient_id: savedPatientId,
       patient_name: form.patient_name,
       type: savedType,
-      category: finalCategory,
+      category: isPrepayment && finalCategory === 'Treatment' ? "Oldindan to'lov" : finalCategory,
       amount: savedAmount,
       method: form.method || 'Cash',
       date: finalDate,
@@ -1350,37 +1347,16 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         discountPercent = originalPrice > 0 ? Math.round((discountAmount / originalPrice) * 100) : 0;
       }
 
-      // 2. Running balance — shu to'lov paytidagi qoldiq qarz
-      const sorted = [...paysList].sort((a, b) => {
-        const ta = a.created_date || a.created_at || (a.date ? a.date + 'T00:00:00' : '');
-        const tb = b.created_date || b.created_at || (b.date ? b.date + 'T00:00:00' : '');
-        return ta.localeCompare(tb);
-      });
-
-      const totalPlansPrice = plansList.reduce((sum, pl) => sum + (Number(pl.total_price) || 0), 0);
-      const totalDebts = paysList.filter(pay => pay.type?.toLowerCase() === 'debt').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
-      const initialObligation = totalPlansPrice > 0 ? totalPlansPrice : totalDebts;
-
-      let cumIncomes = 0;
-      let cumDiscounts = 0;
-      let cumRefunds = 0;
-      let cumDebts = 0;
-
-      for (const pay of sorted) {
-        const type = (pay.type || 'income').toLowerCase();
-        const amt = Math.abs(Number(pay.amount) || 0);
-        if (type === 'income') cumIncomes += amt;
-        else if (type === 'refund') cumRefunds += amt;
-        else if (type === 'discount' && totalPlansPrice === 0) cumDiscounts += amt;
-        else if (type === 'debt' && totalPlansPrice === 0) cumDebts += amt;
-        if (pay.id === p.id) break; // shu to'lovgacha
-      }
-
-      const debtAtThisTime = Math.max(0, (initialObligation + cumRefunds + cumDebts) - (cumIncomes + cumDiscounts));
+      // Qoldiq shu to'lovning o'zini ham ichiga oladi. Ro'yxat kechiksa ham kvitansiya eski qarzni ko'rsatmaydi.
+      const rowsForBalance = unionPayments(paysList, [p]);
+      const { balances } = computePatientBalances(rowsForBalance, plansList);
+      const debtAtThisTime = balances[p.id]?.debtAtTime ?? 0;
       setSelectedPaymentDebt(debtAtThisTime);
 
       // 3. Bemorning barcha to'lov va rejalaridan umumiy real-time hisob-kitob
-      const totalIncomes = paysList.filter(pay => pay.type?.toLowerCase() === 'income').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
+      const totalPlansPrice = plansList.reduce((sum, pl) => sum + (Number(pl.total_price) || 0), 0);
+      const totalDebts = paysList.filter(pay => pay.type?.toLowerCase() === 'debt').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
+      const totalIncomes = rowsForBalance.filter(pay => pay.type?.toLowerCase() === 'income').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
       const totalDiscounts = paysList.filter(pay => pay.type?.toLowerCase() === 'discount').reduce((s, pay) => s + Math.abs(Number(pay.amount) || 0), 0);
       const totalRefunds = paysList.filter(pay => pay.type?.toLowerCase() === 'refund').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
 
@@ -3259,14 +3235,15 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
               disabled={saving || !form.amount || Number(form.amount) === 0 || !form.patient_id || (
                 !loadingDebt &&
                 realPatientDebt !== null &&
+                realPatientDebt > 0 &&
                 form.patient_id &&
                 (form.type || 'Income').toLowerCase() === 'income' &&
-                (realPatientDebt === 0 || Number(form.amount) > realPatientDebt)
+                Number(form.amount) > realPatientDebt
               )}
               className="payment-add-footer-cta"
               data-payment-cta-guard="amount-gt-zero"
             >
-              {saving ? t('common.loading') : t('payments.submitPay')}
+              {saving ? t('common.loading') : (realPatientDebt === 0 ? "Oldindan to'lov" : t('payments.submitPay'))}
             </button>
           </div>
         </DialogContent>
