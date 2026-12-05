@@ -19,7 +19,7 @@ import {
 } from '@/lib/clinicPlan';
 import { assertClinicNotExpired, isClinicExpired } from '@/lib/clinicExpiry';
 import { BRANCH_EVENT } from '@/lib/clinicBranches';
-import { BRANCH_SCOPED_ENTITIES, branchIdForWrite, branchScopeFromStorage, scopeRowsToBranch } from '@/lib/branchScope';
+import { BRANCH_SCOPED_ENTITIES, PATIENT_BRANCH_ENTITIES, branchIdForWrite, branchQueryOr, branchScopeFromStorage, inheritedBranchId, scopeRowsToBranch } from '@/lib/branchScope';
 import { sqlOrderColumn } from '@/lib/listOrder';
 
 export { PLAN_FEATURES };
@@ -507,17 +507,28 @@ class HybridEntityLoader {
     if (!this.useSupabase) return (await this.list()).length;
     try {
       const clinicId = this._getClinicId();
-      let query = supabase.from(this._getTableName()).select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId);
-      Object.entries(conditions).forEach(([k, v]) => {
-        if (v != null) query = query.eq(k, v);
-      });
-      const { count, error } = await query;
+      const buildCount = () => {
+        let query = supabase.from(this._getTableName()).select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId);
+        Object.entries(conditions).forEach(([k, v]) => {
+          if (v != null) query = query.eq(k, v);
+        });
+        return this._scopeQuery(query);
+      };
+      let { count, error } = await buildCount();
+      if (error && /branch_id/i.test(String(error.message || ''))) {
+        rememberAbsentColumn(this._getTableName(), error);
+        let retry = supabase.from(this._getTableName()).select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId);
+        Object.entries(conditions).forEach(([k, v]) => {
+          if (v != null) retry = retry.eq(k, v);
+        });
+        ({ count, error } = await retry);
+      }
       if (error) throw error;
       return count || 0;
     } catch (error) {
       if (error?.code === 402) throw error;
       console.error(`Error counting ${this.entityName}:`, error);
-      return (await this._localStorageFilter(conditions)).length;
+      return this._scoped(await this._localStorageFilter(conditions)).length;
     }
   }
 
@@ -525,6 +536,14 @@ class HybridEntityLoader {
     if (!BRANCH_SCOPED_ENTITIES.has(this.entityName)) return rows;
     const storage = typeof localStorage === 'undefined' ? null : localStorage;
     return scopeRowsToBranch(rows, branchScopeFromStorage(storage));
+  }
+
+  _scopeQuery(query) {
+    if (!query || !BRANCH_SCOPED_ENTITIES.has(this.entityName)) return query;
+    if (absentColumnSet(this._getTableName()).has('branch_id')) return query;
+    const storage = typeof localStorage === 'undefined' ? null : localStorage;
+    const clause = branchQueryOr(branchScopeFromStorage(storage));
+    return clause ? query.or(clause) : query;
   }
 
   async list(orderBy = '-created_date', limit = 100, offset = 0) {
@@ -599,9 +618,18 @@ class HybridEntityLoader {
           err.message?.includes('does not exist')
         ));
 
-      let { data, error } = await buildBaseQuery()
+      let { data, error } = await this._scopeQuery(buildBaseQuery())
         .order(actualOrder, { ascending })
         .range(offset, offset + limit - 1);
+
+      if (isMissingColumnError(error) && /branch_id/i.test(String(error?.message || ''))) {
+        rememberAbsentColumn(tableName, error);
+        const droppedBranch = await buildBaseQuery()
+          .order(actualOrder, { ascending })
+          .range(offset, offset + limit - 1);
+        data = droppedBranch.data;
+        error = droppedBranch.error;
+      }
 
       // Align to the real schema: implants (and similar tables) use created_date, not created_at.
       if (isMissingColumnError(error)) {
@@ -609,17 +637,17 @@ class HybridEntityLoader {
         const altOrder = actualOrder === 'created_at' ? 'created_date' : (absentColumnSet(tableName).has('created_at') ? null : 'created_date');
         console.warn(`[${this.entityName}] Column '${actualOrder}' not found, retrying with ${altOrder || 'no order'}`);
         if (!altOrder) {
-          const fallbackRes2 = await buildBaseQuery().range(offset, offset + limit - 1);
+          const fallbackRes2 = await this._scopeQuery(buildBaseQuery()).range(offset, offset + limit - 1);
           data = fallbackRes2.data;
           error = fallbackRes2.error;
         } else {
-        const fallbackRes = await buildBaseQuery()
+        const fallbackRes = await this._scopeQuery(buildBaseQuery())
           .order(altOrder, { ascending: false })
           .range(offset, offset + limit - 1);
 
         if (fallbackRes.error) {
           console.warn(`[${this.entityName}] Timestamp columns missing, retrying without ordering`);
-          const fallbackRes2 = await buildBaseQuery().range(offset, offset + limit - 1);
+          const fallbackRes2 = await this._scopeQuery(buildBaseQuery()).range(offset, offset + limit - 1);
           data = fallbackRes2.data;
           error = fallbackRes2.error;
         } else {
@@ -758,11 +786,11 @@ class HybridEntityLoader {
       // but notes almost always exists as the bucket for everything else
       const orFilter = searchFields.map(f => `${f}.ilike.%${queryStr}%`).join(',');
 
-      let query = supabase
+      let query = this._scopeQuery(supabase
         .from(tableName)
         .select(this._projection())
         .eq('clinic_id', clinicId)
-        .or(orFilter)
+        .or(orFilter))
         .order('id', { ascending: false })
         .range(offset, offset + limit - 1);
 
@@ -835,8 +863,21 @@ class HybridEntityLoader {
       } else if (orderBy) {
         query = query.order('created_date', { ascending: false });
       }
-      
+
+      query = this._scopeQuery(query);
       let { data, error } = await query.range(offset, offset + limit - 1);
+      if (error && /branch_id/i.test(String(error?.message || '')) && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('column') || error.message?.includes('does not exist'))) {
+        rememberAbsentColumn(tableName, error);
+        let retry = supabase.from(tableName).select(this._projection());
+        if (this.entityName !== 'BotConfig' || conditions.clinic_id) retry = retry.eq('clinic_id', clinicId);
+        Object.entries(conditions).forEach(([key, value]) => {
+          if (key !== 'clinic_id' && !absent.has(key)) retry = retry.eq(key, value);
+        });
+        if (orderBy) retry = retry.order(absent.has(safeOrder) ? 'created_date' : safeOrder, { ascending: !String(orderBy).startsWith('-') });
+        const dropped = await retry.range(offset, offset + limit - 1);
+        data = dropped.data;
+        error = dropped.error;
+      }
       if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('column') || error.message?.includes('does not exist'))) {
         const missing = rememberAbsentColumn(tableName, error);
         if (missing) localConditions[missing] = conditions[missing];
@@ -970,6 +1011,21 @@ class HybridEntityLoader {
     if (BRANCH_SCOPED_ENTITIES.has(this.entityName) && (incoming.branch_id == null || incoming.branch_id === '')) {
       const branchId = branchIdForWrite(typeof localStorage === 'undefined' ? null : localStorage);
       if (branchId) incoming.branch_id = branchId;
+    }
+    if (PATIENT_BRANCH_ENTITIES.has(this.entityName) && incoming.patient_id) {
+      try {
+        const { data: patientRow, error: patientError } = await supabase
+          .from('patients')
+          .select('branch_id')
+          .eq('id', incoming.patient_id)
+          .maybeSingle();
+        if (!patientError) {
+          const inherited = inheritedBranchId(patientRow?.branch_id, incoming.branch_id);
+          if (inherited) incoming.branch_id = inherited;
+        }
+      } catch (err) {
+        console.warn('Failed to inherit patient branch:', err);
+      }
     }
     
     // Use clinic_id from payload if provided (Super Admin mode), otherwise fallback to session clinic

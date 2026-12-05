@@ -5,7 +5,9 @@ import { lookupTranslation } from '../i18n/lookup.js';
 import {
   ALL_BRANCHES_ID,
   branchIdForWrite,
+  branchQueryOr,
   branchScopeFromStorage,
+  inheritedBranchId,
   replaceBranch,
   scopeRowsToBranch,
 } from './branchScope.js';
@@ -35,6 +37,21 @@ test('a chosen branch hides other branches and keeps unassigned rows on the prim
   assert.equal(scopeRowsToBranch(rows, everyone).length, 3);
   const implied = branchScopeFromStorage(memoryStorage({ clinic_primary_branch_id: '2', user_role: 'admin' }));
   assert.deepEqual(scopeRowsToBranch(rows, implied).map((row) => row.id), ['a', 'c']);
+});
+
+test('the server filter keeps unassigned rows only on the primary branch', () => {
+  const primary = branchScopeFromStorage(memoryStorage({ clinic_branch_id: '2', clinic_primary_branch_id: '2', user_role: 'admin' }));
+  assert.equal(branchQueryOr(primary), 'branch_id.eq.2,branch_id.is.null');
+  const other = branchScopeFromStorage(memoryStorage({ clinic_branch_id: '9', clinic_primary_branch_id: '2', user_role: 'admin' }));
+  assert.equal(branchQueryOr(other), 'branch_id.eq.9');
+  const everyone = branchScopeFromStorage(memoryStorage({ clinic_branch_id: ALL_BRANCHES_ID, user_role: 'admin' }));
+  assert.equal(branchQueryOr(everyone), '');
+  const doctor = branchScopeFromStorage(memoryStorage({ clinic_branch_id: '9', clinic_primary_branch_id: '2', user_role: 'doctor' }));
+  assert.equal(branchQueryOr(doctor), '');
+  assert.equal(inheritedBranchId('9', '2'), '9');
+  assert.equal(inheritedBranchId(null, '2'), '2');
+  assert.equal(inheritedBranchId('', '2'), '2');
+  assert.equal(inheritedBranchId(undefined, ''), '');
 });
 
 test('doctors are not filtered or stamped with a branch', () => {

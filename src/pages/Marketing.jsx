@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useTranslation } from '@/i18n/LanguageContext';
 import { supabase, db } from '@/api/supabaseClient';
 import { base44 } from '@/api/base44Client';
+import { BRANCH_EVENT } from '@/lib/clinicBranches';
 import { unifiedAdSpend } from '@/lib/clinicFinance';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
@@ -73,27 +74,14 @@ export default function Marketing() {
     setLoading(true);
     try {
       await assertServerFeature('marketing');
-      let query = supabase
-        .from('leads')
-        .select('*')
-        .order('created_date', { ascending: false });
-      
-      if (clinicId) {
-        query = query.eq('clinic_id', clinicId);
-      }
-      
-      const [{ data, error }, expenseRows] = await Promise.all([
-        query,
+      const [leadRows, expenseRows] = await Promise.all([
+        base44.entities.Lead.list('-created_date', 2000),
         base44.entities.Expense.list('-date', 2000).catch(() => []),
       ]);
       setAdExpenses(expenseRows || []);
-      
-      if (error) {
-        console.error('Leads load error:', error);
-      }
-      
-      if (data) {
-        const parsedLeads = data.map(lead => {
+
+      if (leadRows) {
+        const parsedLeads = leadRows.map(lead => {
           let formData = {};
           try {
             formData = typeof lead.form_data === 'string' 
@@ -121,6 +109,8 @@ export default function Marketing() {
 
   useEffect(() => {
     loadRealLeads();
+    const onBranch = () => loadRealLeads();
+    window.addEventListener(BRANCH_EVENT, onBranch);
 
     const channelName = `marketing_admin_${clinicId}_${Date.now()}`;
     const channel = supabase
@@ -136,6 +126,7 @@ export default function Marketing() {
       .subscribe();
 
     return () => {
+      window.removeEventListener(BRANCH_EVENT, onBranch);
       supabase.removeChannel(channel);
     };
   }, [clinicId, loadRealLeads]);
