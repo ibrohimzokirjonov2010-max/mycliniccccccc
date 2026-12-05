@@ -4,7 +4,8 @@ export const BRANCH_STORAGE_PREFIX = 'clinic_branches_v1:';
 export const ACTIVE_BRANCH_KEY = 'clinic_branch_id';
 export const BRANCH_EVENT = 'shifo:clinic-branch';
 
-export function branchesAllowed(plan) {
+export function branchesAllowed(plan, role) {
+  if (role === 'doctor') return false;
   return plan === 'premium';
 }
 

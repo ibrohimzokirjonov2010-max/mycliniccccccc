@@ -5,7 +5,7 @@ import {
   Activity, Scissors, Layers, Baby, Syringe, 
   Sparkles, Filter, TrendingUp, DollarSign, ListFilter,
   BarChart3, Settings2, CheckCircle2, ChevronRight, Pencil, Check, GripVertical,
-  Eye, ArrowUp, ArrowDown, ArrowUpDown
+  Eye, ArrowUp, ArrowDown, ArrowUpDown, X
 } from 'lucide-react';
 import { cn, cn as classNames } from '@/lib/utils';
 import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';

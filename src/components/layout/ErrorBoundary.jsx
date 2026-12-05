@@ -1,12 +1,15 @@
 import { Component } from 'react';
+import { useLocation } from 'react-router-dom';
 import { RefreshCw, AlertTriangle, Loader2 } from 'lucide-react';
 import { isChunkLoadError } from '@/utils/lazyWithRetry';
+import { errorBoundaryShouldReset } from '@/lib/errorBoundaryReset';
 
 /**
  * ErrorBoundary - Catches errors in page components.
  * ChunkLoadError: soft-reloads once automatically (no manual Retry flash when possible).
+ * A new pathname clears the error and remounts the page. Retry does the same remount.
  */
-export default class ErrorBoundary extends Component {
+class PageErrorBoundary extends Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null, remountKey: 0, softReloading: false };
@@ -27,6 +30,12 @@ export default class ErrorBoundary extends Component {
     };
   }
 
+  componentDidUpdate(prevProps) {
+    if (errorBoundaryShouldReset(prevProps.resetKey, this.props.resetKey, this.state.hasError)) {
+      this.clearError();
+    }
+  }
+
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary] Page error caught:', error?.message, info?.componentStack?.slice(0, 200));
 
@@ -45,17 +54,21 @@ export default class ErrorBoundary extends Component {
     }
   }
 
-  handleRetry = () => {
-    if (isChunkLoadError(this.state.error)) {
-      window.location.reload();
-      return;
-    }
+  clearError = () => {
     this.setState((s) => ({
       hasError: false,
       error: null,
       softReloading: false,
       remountKey: s.remountKey + 1,
     }));
+  };
+
+  handleRetry = () => {
+    if (isChunkLoadError(this.state.error)) {
+      window.location.reload();
+      return;
+    }
+    this.clearError();
   };
 
   render() {
@@ -104,4 +117,9 @@ export default class ErrorBoundary extends Component {
       </div>
     );
   }
+}
+
+export default function ErrorBoundary(props) {
+  const { pathname } = useLocation();
+  return <PageErrorBoundary {...props} resetKey={props.resetKey ?? pathname} />;
 }

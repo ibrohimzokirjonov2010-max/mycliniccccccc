@@ -13,6 +13,59 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🐞 Xizmatlar — `X is not defined` va xato keyingi sahifada qolishi
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Services.jsx`](src/pages/Services.jsx)
+  - [`src/components/layout/ErrorBoundary.jsx`](src/components/layout/ErrorBoundary.jsx)
+- **Muammo Tavsifi:** `/services` «SAHIFA XATOSI – X is not defined» chiqardi. «Qayta urinish» sahifani qayta chizmasdi. Xato `/staff`, `/inventory`, `/expenses` ga o'tganda ham qolardi, to hard reload qilinmaguncha.
+- **Sababi:** Qidiruvni tozalash tugmasi `lucide-react` dagi `X` ni chaqiradi, import yo'q edi. ErrorBoundary holati marshrut almashganda tozalanmasdi, shu sababli keyingi sahifa ham shu xato ekranida qolardi.
+- **Qanday tuzatildi:** `X` import qilindi. Chegara `pathname` o'zgaganda xatoni yopadi va bolalarni yangi kalit bilan qayta chizadi. «Qayta urinish» ham shu qayta chizishni chaqiradi.
+- **Qaytalamaslik choralari:** JSX da ishlatilgan har bir ikonka fayl boshida import qilingan bo'lsin. ErrorBoundary ni yo'l kalitisiz qoldirmang. `no-undef` ni yangi sahifada o'tkazing. `Payments.jsx` dagi `TreatmentPlanInvoice`, `InventoryEnhanced.jsx` dagi `Save` va `TelegramBot.jsx` dagi `Zap` ham import qilingan bo'lsin.
+
+### 🔐 Shifokor — klinika moliyasi, filial va ruxsat sahifasi
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/roleNav.js`](src/lib/roleNav.js)
+  - [`src/App.jsx`](src/App.jsx)
+  - [`src/components/layout/Sidebar.jsx`](src/components/layout/Sidebar.jsx)
+  - [`src/components/layout/NativeMobileLayout.jsx`](src/components/layout/NativeMobileLayout.jsx)
+  - [`src/components/layout/NoAccess.jsx`](src/components/layout/NoAccess.jsx)
+  - [`src/lib/clinicBranches.js`](src/lib/clinicBranches.js)
+  - [`src/hooks/useClinicBranches.js`](src/hooks/useClinicBranches.js)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/utils/clinicMetrics.js`](src/utils/clinicMetrics.js)
+  - [`supabase/migrations/20261205100100_doctor_own_rows_and_clinic_select.sql`](supabase/migrations/20261205100100_doctor_own_rows_and_clinic_select.sql)
+- **Muammo Tavsifi:** Shifokor To'lovlar, Qarzlar va filial almashtirgichni ochardi. `/payments` butun klinika ko'rinishida edi. `/expenses`, `/reports`, `/staff` shifokorni login sahifasiga qaytarardi. `/settings` `401 permission denied for table clinics` berardi.
+- **Sababi:** Menyu shifokorga moliyani ochiq qilgan. To'lov RLS siyosatlari PERMISSIVE bo'lib, bir-biriga QO'SHILARDI, shuning uchun `qa_debts_no_doctor` hech narsani yopmagan. AdminRoute ruxsatsiz foydalanuvchini login ga yuborgan. `clinics` da `authenticated` jadval SELECT orqali `password` ni ham o'qiy olardi, shifokor so'rovi esa o'z klinikasi qatori bilan cheklanmagan holda rad etilishi mumkin edi.
+- **Qanday tuzatildi:** Shifokor menyusida To'lovlar, Qarzlar va filial almashtirgich yo'q. Bu URL lar «Ruxsat yo'q» sahifasini ko'rsatadi, login ga emas. Administrator sahifani ochib qo'ysa, `crm_doctor_own_payments` RESTRICTIVE siyosati faqat shu shifokorning `doctor_id` yoki `doctor_name` qatorlarini qoldiradi. Klinika SELECT i `password` siz, faqat `crm_private.jwt_clinic_id()` qatori. Sessiyasiz keep-alive `clinics` ni so'ramaydi.
+- **Qaytalamaslik choralari:** Shifokorni faqat menyudan yashirmang — `payments` va `debts` da RESTRICTIVE siyosat tursin. `crm_clinics_select` ni `jwt_clinic_id` siz qayta yozmang. `clinics.password` ga `authenticated` SELECT bermang. Ruxsatsiz sahifani `/login` ga yubormang.
+
+### 📦 Ombor — `price_per_unit` ustuni yo'q, narx 0
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/inventoryPrice.js`](src/lib/inventoryPrice.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/api/missingColumn.js`](src/api/missingColumn.js)
+- **Muammo Tavsifi:** Ombor `400 PGRST204 Could not find the 'price_per_unit' column of 'inventory'` qaytarardi. Material narxi va ombor qiymati 0 chiqardi.
+- **Sababi:** Jadvalda narx `price` ustunida. Ekran `price_per_unit` yuboradi va o'qiydi. Ustun topilmasa klient uni olib tashlab qayta yozardi, shuning uchun narx saqlanmasdi.
+- **Qanday tuzatildi:** Yozishda `price_per_unit` `price` ga ko'chiriladi va ustun nomi yuborilmaydi. O'qishda ikkala nom ham shu `price` ni ko'rsatadi. `price` yoki `price_per_unit` tushib qolsa, qator jim yozilmaydi — xato chiqadi.
+- **Qaytalamaslik choralari:** `inventory` ga `price_per_unit` degan ikkinchi narx ustunini qo'shmang. Ekran narxini to'g'ridan-to'g'ri PostgREST ga shu nom bilan yubormang.
+
+### 🦷 Implant pasporti — narx va xizmat ustunlari tushib ketishi
+- **Sana:** 2026-12-05
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/implantRecord.js`](src/lib/implantRecord.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/api/missingColumn.js`](src/api/missingColumn.js)
+  - [`src/components/implants/implantFactura.js`](src/components/implants/implantFactura.js)
+  - [`src/components/implants/linkedImplantServices.js`](src/components/implants/linkedImplantServices.js)
+  - [`supabase/migrations/20261205100000_implant_passport_columns.sql`](supabase/migrations/20261205100000_implant_passport_columns.sql)
+- **Muammo Tavsifi:** Implantni saqlash `400 PGRST204` bilan yiqilardi: `incomplete_data`, `narxi`, `needs_fill`, `price`, `service_custom`, `service_name`, `services_list`, `tooth_data_map` yo'q edi. Klient ularni olib tashlab qayta urinar, narx va xizmat yo'qolardi. Oynalar turli narx ko'rsatardi.
+- **Sababi:** Jadvalda bu ustunlar yo'q edi. `narxi` va `price` bitta ma'no. `cost` da eski narx qolgan. Qayta urinish biznes maydonini jim tashlab yuborardi.
+- **Qanday tuzatildi:** Kanonic ustun `price`. `narxi` alohida ustun emas, yozishda `price` ga tushadi. Qolgan maydonlar qo'shildi, bo'sh bo'lsa eslatma va `cost` dan ko'chiriladi, qatorlar o'chirilmaydi. Ro'yxat va faktura bitta `canonicalImplantPrice` ni o'qiydi. Shu maydonlar yo'q bo'lsa, saqlash xato qaytaradi.
+- **Qaytalamaslik choralari:** `implants.narxi` ustunini qo'shmang. Implant yozuvini PGRST204 da `price`, `service_name`, `services_list`, `tooth_data_map` ni olib tashlamang. Narxni oynalar bo'yicha qayta hisoblamang — `canonicalImplantPrice`.
+
 ### Kelmaganlar — `so'muzs` va tarjima kaliti
 - **Sana:** 2026-12-03
 - **Tuzatilgan Fayllar:**

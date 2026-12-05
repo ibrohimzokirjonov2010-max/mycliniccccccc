@@ -20,6 +20,8 @@ function memoryStorage(seed = {}) {
 
 test('branches are premium only', () => {
   assert.equal(branchesAllowed('premium'), true);
+  assert.equal(branchesAllowed('premium', 'admin'), true);
+  assert.equal(branchesAllowed('premium', 'doctor'), false);
   assert.equal(branchesAllowed('pro'), false);
   assert.equal(branchesAllowed('basic'), false);
   const plan = readFileSync(new URL('./clinicPlan.js', import.meta.url), 'utf8');

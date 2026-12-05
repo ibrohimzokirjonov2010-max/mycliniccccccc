@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { isPageBlocked, isPageGranted } from '@/lib/pageAccess';
+import { isPageBlocked } from '@/lib/pageAccess';
+import { doctorMaySeeNav } from '@/lib/roleNav';
 import { CLINIC_SESSION_EVENT, isPathLocked } from '@/lib/clinicPlan';
 import { useClinicPlan } from '@/hooks/useFeature';
 import { useClinic } from '@/lib/ClinicContext';
@@ -194,14 +195,7 @@ export default function NativeMobileLayout({ children }) {
     
     // Role based filtering
     if (isDoctor) {
-      const doctorAllowedPaths = [
-        '/chairside', '/patients', '/appointments', '/treatment-plans',
-        '/implants', '/payments', '/debts', '/',
-        '/leads', '/recall', '/recalls',
-        '/no-show', '/treatment-tracking',
-        '/cases', '/settings'
-      ];
-      items = items.filter(item => doctorAllowedPaths.includes(item.path) || isPageGranted(user, item.path));
+      items = items.filter(item => doctorMaySeeNav(user, item.path));
     }
 
     items = items.filter(item => !isPageBlocked(user, item.path));
@@ -221,14 +215,14 @@ export default function NativeMobileLayout({ children }) {
     { path: '/patients', icon: Users, label: t('navigation.patients'), color: '#1499AD' },
     { path: '/appointments', icon: Calendar, label: t('appointments.calendar'), color: '#1499AD' },
     { path: '/payments', icon: Wallet, label: t('navigation.payments'), color: '#1499AD' },
-  ].filter((tab) => !isPageBlocked(user, tab.path)), [t, user]);
+  ].filter((tab) => doctorMaySeeNav(user, tab.path) && !isPageBlocked(user, tab.path)), [t, user]);
 
   const quickActions = useMemo(() => [
     { path: '/patients', icon: Users, label: t('patients.addNew'), color: '#3b82f6', state: { openAddModal: true } },
     { path: '/appointments', icon: Calendar, label: t('appointments.addNew'), color: '#f59e0b', state: { openAddModal: true } },
     { path: '/payments', icon: Wallet, label: t('payments.income'), color: '#10b981', state: { openAddModal: true } },
     { path: '/payroll', icon: UserPlus, label: t('payroll.addDoctor'), color: '#00D084', state: { openAddDoctor: true } },
-  ], [t]);
+  ].filter((action) => doctorMaySeeNav(user, action.path) && !isPageBlocked(user, action.path)), [t, user]);
 
   // Page transition variants — 120fps optimized (GPU-only transform)
   const pageVariants = {

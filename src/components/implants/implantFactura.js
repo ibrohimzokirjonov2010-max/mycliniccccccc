@@ -2,6 +2,7 @@
 
 import { getServiceLabel, normalizeServiceId, looksLikeI18nKey } from './implantWizardLabels.js';
 import { toImplantFdi } from '../../lib/fdiNotation.js';
+import { canonicalImplantPrice } from '../../lib/implantRecord.js';
 
 export const IMPLANT_WIZARD_FACTURA_MARKER = 'implant-step3-factura-overlay-v2-0d9488';
 
@@ -161,7 +162,8 @@ export function implantToothPrice(record, fdi, { key, teethCount, factura } = {}
   let price = readPriceValue(entry?.price);
   const count = teethCount != null ? teethCount : 1;
   if (price == null && count <= 1) {
-    price = readPriceValue(record?.price) ?? readPriceValue(record?.narxi) ?? 1500000;
+    const stored = canonicalImplantPrice(record);
+    price = stored == null ? 1500000 : stored;
   }
   if (price == null) price = savedFacturaToothPrice(factura, fdi) ?? 0;
   return price;

@@ -3,7 +3,6 @@ import { lazyWithRetry as lazy } from '@/utils/lazyWithRetry';
 import { Toaster } from 'sonner';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
-import { readPageAccess } from '@/lib/pageAccess';
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { LanguageProvider } from '@/i18n/LanguageContext';
@@ -22,6 +21,8 @@ import TelegramReminderWorker from './components/notifications/TelegramReminderW
 import Paywall   from './components/layout/Paywall';
 import PageNotFound from './lib/PageNotFound';
 import ErrorBoundary from './components/layout/ErrorBoundary';
+import NoAccess from './components/layout/NoAccess';
+import { accessDecision } from '@/lib/roleNav';
 import { useFeature } from './hooks/useFeature';
 import { useIsMobile } from './hooks/useIsMobile';
 import { MyClinicLogoImage } from './components/ui/ShifoCrmLogo';
@@ -151,11 +152,11 @@ const LandingGate = memo(() => {
 });
 
 const AdminRoute = memo(({ children, pageKey }) => {
-  const { user, isAdmin, isLoadingAuth } = useAuth();
+  const { user, isLoadingAuth } = useAuth();
   if (isLoadingAuth) return null;
-  // Admin-only pages open for staff the admin explicitly granted (Xodimlar → Kirish huquqlari)
-  const granted = !!pageKey && readPageAccess(user)[pageKey] === true;
-  if (!user || (!isAdmin && !granted)) return <Navigate to="/login" replace />;
+  const decision = accessDecision({ user, pageKey });
+  if (decision === 'login') return <Navigate to="/login" replace />;
+  if (decision === 'denied') return <NoAccess />;
   return children;
 });
 
@@ -233,7 +234,7 @@ const AuthenticatedApp = memo(() => {
               <Route path="/expenses"
                 element={<PlanRoute feature="expenses"><AdminRoute pageKey="expenses">{M(<Expenses />, <MobileExpenses />)}</AdminRoute></PlanRoute>} />
               <Route path="/payroll"
-                element={<PlanRoute feature="payroll"><AdminRoute>{M(<Payroll />, <MobilePayroll />)}</AdminRoute></PlanRoute>} />
+                element={<PlanRoute feature="payroll"><AdminRoute pageKey="payroll">{M(<Payroll />, <MobilePayroll />)}</AdminRoute></PlanRoute>} />
               <Route path="/reports"
                 element={<PlanRoute feature="reports"><AdminRoute pageKey="reports">{M(<Reports />, <MobileReports />)}</AdminRoute></PlanRoute>} />
               <Route path="/staff"
@@ -253,7 +254,8 @@ const AuthenticatedApp = memo(() => {
               <Route path="/patients/:id"      element={M(<PatientProfile />, <MobilePatientProfile />)} />
               <Route path="/appointments"      element={M(<Appointments />, <MobileAppointmentsV2 />)} />
               <Route path="/leads"             element={<PlanRoute feature="leads">{M(<Leads />, <MobileLeadsV6 />)}</PlanRoute>} />
-              <Route path="/payments"          element={M(<Payments />, <MobilePaymentsV2 />)} />
+              <Route path="/payments"
+                element={<AdminRoute pageKey="payments">{M(<Payments />, <MobilePaymentsV2 />)}</AdminRoute>} />
               <Route path="/services"          element={M(<Services />, <MobileServicesV2 />)} />
               <Route path="/inventory"         element={<PlanRoute feature="inventory">{M(<Inventory />, <MobileInventoryV2 />)}</PlanRoute>} />
               <Route path="/treatment-plans"   element={M(<TreatmentPlans />, <MobileTreatmentPlansV2 />)} />
@@ -261,7 +263,8 @@ const AuthenticatedApp = memo(() => {
               <Route path="/recalls"           element={M(<RecallSystem />, <MobileRecall />)} />
               <Route path="/no-show"           element={<PlanRoute feature="no_show"><NoShow /></PlanRoute>} />
               <Route path="/treatment-tracking" element={<PlanRoute feature="treatment_tracking"><TreatmentTracking /></PlanRoute>} />
-              <Route path="/debts"             element={M(<Debts />, <MobileDebts />)} />
+              <Route path="/debts"
+                element={<AdminRoute pageKey="debts">{M(<Debts />, <MobileDebts />)}</AdminRoute>} />
               <Route path="/implants"
                 element={<PlanRoute feature="implants">{M(<Implants />, <MobileImplants />)}</PlanRoute>} />
               <Route path="/implants/:id"

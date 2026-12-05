@@ -48,7 +48,8 @@ import {
   Download,
   Box,
   ArrowUpDown,
-  Bell
+  Bell,
+  Save
 } from 'lucide-react';
 
 /**

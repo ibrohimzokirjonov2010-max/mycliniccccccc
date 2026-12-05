@@ -569,6 +569,10 @@ if (typeof window !== 'undefined' && supabaseUrl) {
   setTimeout(() => {
     const keepAlive = async () => {
       try {
+        const { data: { session } } = await supabase.auth.getSession();
+        // anon has no SELECT on clinics. Ping only with the signed-in session,
+        // which can read its own clinic row (id) under RLS.
+        if (!session) return;
         await supabase.from('clinics').select('id').limit(1);
         console.debug('🏓 [Supabase] Keep-alive ping yuborildi');
       } catch {

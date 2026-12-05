@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PaymentPatientPlans from '@/components/payments/PaymentPatientPlans';
+import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { supabase } from '@/api/supabaseClient';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';

@@ -24,7 +24,7 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import {
   Bot, MessageSquare, Calendar, Settings, Send, TrendingUp, CheckCircle, XCircle,
-  RefreshCw, Copy, ExternalLink, Clock, User, Eye, Play, Pause, Save, Smartphone
+  RefreshCw, Copy, ExternalLink, Clock, User, Eye, Play, Pause, Save, Smartphone, Zap
 } from 'lucide-react';
 
 const DEFAULT_COMMANDS = [

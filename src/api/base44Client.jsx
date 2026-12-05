@@ -1,7 +1,9 @@
 import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS } from './supabaseClient';
 import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
-import { missingColumnFromError, omitMissingColumn } from './missingColumn';
+import { missingColumnFromError, missingColumnMustSurface, omitMissingColumn, surfacedMissingColumnError } from './missingColumn';
+import { normalizeImplantRead, prepareImplantWrite } from '@/lib/implantRecord';
+import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
 import { sanitizeUser, sanitizeUsers, scrubTechNotes } from '@/utils/password';
 import { patientGenderForDb } from '@/lib/patientGender';
@@ -417,6 +419,9 @@ class HybridEntityLoader {
           enriched = markOncePricingDirty(oncePriced);
         }
       }
+
+      if (this.entityName === 'Implant') enriched = normalizeImplantRead(enriched);
+      if (this.entityName === 'Inventory') enriched = normalizeInventoryRead(enriched);
 
       // 3. Entity-specific field normalization
       if (this.entityName === 'Case') {
@@ -1000,6 +1005,9 @@ class HybridEntityLoader {
       }
     }
 
+    if (tableName === 'implants') cleanPayload = prepareImplantWrite(cleanPayload);
+    if (tableName === 'inventory') cleanPayload = prepareInventoryWrite(cleanPayload);
+
     // NOTES-ENCODING: pack ALL tech fields into notes for guaranteed Supabase persistence
     // This solves the issue when columns are not yet in Supabase schema
     cleanPayload = this._encodeNotes(cleanPayload);
@@ -1042,6 +1050,9 @@ class HybridEntityLoader {
           const badCol = missingColumnFromError(error);
           if (badCol && !removedCols.includes(badCol)) {
             const protectedCols = ['notes', 'clinic_id', 'id', 'recall_date', 'patient_id', 'password', 'role', 'username'];
+            if (missingColumnMustSurface(this.entityName, badCol)) {
+              throw surfacedMissingColumnError(this.entityName, badCol);
+            }
             if (protectedCols.includes(badCol) || this._userProtectedColumn(badCol)) {
               console.warn(`⚠️ [${this.entityName}] Protected column '${badCol}' missing or invalid in DB!`);
               throw error;
@@ -1086,6 +1097,9 @@ class HybridEntityLoader {
 
         const badCol = missingColumnFromError(error);
         if (badCol && !removedCols.includes(badCol)) {
+          if (missingColumnMustSurface(this.entityName, badCol)) {
+            throw surfacedMissingColumnError(this.entityName, badCol);
+          }
           const protectedCols = ['notes', 'clinic_id', 'id', 'recall_date', 'patient_id', 'password', 'role', 'username'];
           if (!protectedCols.includes(badCol) && !this._userProtectedColumn(badCol)) {
             console.warn(`⚠️ [${this.entityName}] Column '${badCol}' not in DB, removing and retry...`);
@@ -1224,6 +1238,9 @@ class HybridEntityLoader {
         }
       }
 
+      if (tableName === 'implants') cleanPayload = prepareImplantWrite(cleanPayload);
+      if (tableName === 'inventory') cleanPayload = prepareInventoryWrite(cleanPayload);
+
       // NOTES-ENCODING: pack ALL tech fields into notes for guaranteed Supabase persistence
       // This is CRITICAL for fields like doctor_id and commission_rate
       cleanPayload = this._encodeNotes(cleanPayload);
@@ -1262,6 +1279,9 @@ class HybridEntityLoader {
             // PGRST204 or 42703: Column not found — remove it and retry
             const badCol = missingColumnFromError(error);
             if (badCol && !removedCols.includes(badCol)) {
+              if (missingColumnMustSurface(this.entityName, badCol)) {
+                throw surfacedMissingColumnError(this.entityName, badCol);
+              }
               const protectedCols = ['notes', 'tooth_data', 'password', 'role', 'username', 'clinic_id', 'id'];
               if (this._userProtectedColumn(badCol)) throw error;
               if (protectedCols.includes(badCol) && this.entityName === 'User') throw error;
@@ -1296,6 +1316,9 @@ class HybridEntityLoader {
         } catch (error) {
           console.error(`Error updating ${this.entityName} (attempt ${attempt}):`, error);
           const badCol = missingColumnFromError(error);
+          if (missingColumnMustSurface(this.entityName, badCol)) {
+            throw surfacedMissingColumnError(this.entityName, badCol);
+          }
           if (badCol && !removedCols.includes(badCol) && !['notes', 'tooth_data'].includes(badCol)) {
             removedCols.push(badCol);
             recordToUpdate = omitMissingColumn(recordToUpdate, badCol);
@@ -1307,7 +1330,7 @@ class HybridEntityLoader {
       }
       throw new Error(`All retries failed for ${this.entityName} update`);
     } catch (error) {
-      if (error?.code === 402 || this.entityName === 'Implant') throw error;
+      if (error?.code === 402 || this.entityName === 'Implant' || missingColumnMustSurface(this.entityName, error?.column)) throw error;
       const fallbackRes = this._localStorageUpdate(id, incoming);
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
       return this.entityName === 'User' ? sanitizeUser(fallbackRes) : fallbackRes;

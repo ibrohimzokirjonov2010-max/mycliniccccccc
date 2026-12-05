@@ -228,6 +228,39 @@
       "description": "General notes about the implant",
       "maxLength": 5000
     },
+    "price": {
+      "type": "number",
+      "title": "Narxi",
+      "description": "Canonical implant price. The client field narxi is written here and is not a separate column. Legacy cost is only a fallback when price is empty.",
+      "minimum": 0
+    },
+    "service_name": {
+      "type": "string",
+      "title": "Xizmat",
+      "maxLength": 255
+    },
+    "service_custom": {
+      "type": "string",
+      "title": "Xizmat (boshqa)",
+      "maxLength": 255
+    },
+    "services_list": {
+      "type": "array",
+      "title": "Xizmatlar",
+      "items": { "type": "object" }
+    },
+    "tooth_data_map": {
+      "type": "object",
+      "title": "Tish ma'lumotlari"
+    },
+    "incomplete_data": {
+      "type": "boolean",
+      "title": "To'ldirilmagan"
+    },
+    "needs_fill": {
+      "type": "boolean",
+      "title": "To'ldirish kerak"
+    },
     "audit_log": {
       "type": "array",
       "title": "Audit log",
