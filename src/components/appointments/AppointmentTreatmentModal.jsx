@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { 
   Loader2, CheckCircle2, Circle, Activity, ChevronRight, ChevronLeft, 
-  Camera, Package, Search, Plus, Minus, Layers, DollarSign, Sparkles, AlertCircle, Lock
+  Camera, Package, Search, Plus, Minus, DollarSign, Sparkles, Lock
 } from 'lucide-react';
 import { isPlanLocked, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
 import { toast } from 'sonner';

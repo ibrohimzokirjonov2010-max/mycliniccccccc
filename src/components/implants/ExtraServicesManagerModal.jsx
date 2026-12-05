@@ -5,17 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
-  Plus, Layers, Trash2, Edit2, Check, X, 
-  Search, Sparkles, DollarSign, Tag, RefreshCw,
-  CheckCircle2, ArrowUpDown, ChevronRight, FileText
+  Plus, Layers, Trash2, Edit2, X, 
+  Search, Sparkles, DollarSign
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { 
-  CrownIcon, FormerIcon, AbutmentIcon, BoneGraftIcon, 
-  SinusLiftIcon, DentalSurgicalIcon 
-} from '@/components/ui/Icons';
+
 import { useTranslation } from '@/i18n/LanguageContext';
 
 export const DEFAULT_EXTRA_SERVICES = [

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useBackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Search, Image as ImageIcon, Sparkles, X, ChevronRight, ChevronLeft, ArrowLeft, Pen, Trash2, AlertCircle, Plus, UserRound, Stethoscope, LayoutGrid, AlignLeft, Info } from 'lucide-react';
+import { Camera, Search, Image as ImageIcon, Sparkles, X, ChevronRight, ChevronLeft, Pen, Trash2, AlertCircle, Plus, UserRound, Stethoscope, LayoutGrid, AlignLeft, Info } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useNavigate } from 'react-router-dom';

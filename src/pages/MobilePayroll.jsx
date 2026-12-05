@@ -3,9 +3,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   DollarSign, Users, TrendingUp, Calendar, 
-  Plus, Search, Trash2, Edit2, Shield, Percent,
-  Camera, Upload, Download, Eye, Printer, X,
-  Receipt, Layers, ChevronDown, ChevronRight, Activity, Check, Copy,
+  Plus, Search, Percent,
+  Camera, Upload, Download, Eye, Printer,
+  Receipt, Layers, ChevronDown, Activity, Check, Copy,
   CalendarDays, Wallet, PieChart, ClipboardList
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -14,7 +14,7 @@ import { compressImage } from '@/utils/imageUpload';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';

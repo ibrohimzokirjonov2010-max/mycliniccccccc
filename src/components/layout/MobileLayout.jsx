@@ -4,8 +4,7 @@ import {
   LayoutDashboard, Users, Calendar, CalendarClock, DollarSign,
   Package, Phone, ClipboardList, Bell, Settings,
   Menu, Plus, Stethoscope,
-  Wallet, CreditCard, AlertTriangle, Activity, 
-  FileText, BarChart3, Briefcase, Globe, Wrench, Lock
+  Wallet, CreditCard, AlertTriangle, Activity, BarChart3, Briefcase, Globe, Wrench, Lock
 } from 'lucide-react';
 import { Tooth, ImplantIcon } from '@/components/ui/Icons';
 import { Button } from '@/components/ui/button';

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackClose } from '@/hooks/useBackClose';
 import { useNavigate } from 'react-router-dom';
-import { Clock, Wallet, FlaskConical, X, ChevronRight, MoreHorizontal, Phone, Calendar, Stethoscope, CreditCard, FileText, History, Receipt, Edit3, UserCircle, Camera, Upload } from 'lucide-react';
+import { Clock, Wallet, X, ChevronRight, Phone, Calendar, Stethoscope, CreditCard, FileText, History, Receipt, Edit3, UserCircle, Camera } from 'lucide-react';
 import { cn, formatDateWithWeekday } from '@/lib/utils';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { base44 } from '@/api/base44Client';

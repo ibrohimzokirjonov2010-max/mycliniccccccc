@@ -1,18 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { 
-  User, Globe, LogOut, 
+import { Globe, LogOut, 
   Building2, Users, Bell,
-  Clock, CheckCircle2, ChevronDown, ChevronUp, Layout as LayoutIcon,
-  Trash2, KeyRound, Phone, X, ShieldCheck, Camera, ImagePlus, ChevronRight
+  Clock, CheckCircle2, Layout as LayoutIcon,
+  Trash2, KeyRound, Camera, ImagePlus, ChevronRight
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';

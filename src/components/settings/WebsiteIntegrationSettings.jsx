@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
-  Key, Copy, RefreshCw, Check, Code, Shield, Globe, Terminal, Play, CheckCircle2, Info, Activity, CheckCircle, ArrowUpRight, Zap,
-  Database, UserCheck, Clock, Link2, Table, FileSpreadsheet
+  Key, Copy, RefreshCw, Check, Code, Shield, Globe, Terminal, Play, CheckCircle2, Activity, CheckCircle, ArrowUpRight, Zap,
+  Database, UserCheck, Clock
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';

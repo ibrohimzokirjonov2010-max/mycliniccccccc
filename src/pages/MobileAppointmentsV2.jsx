@@ -3,13 +3,12 @@ import { profileState } from '@/hooks/useBack';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRestorableState, useRestorableDate } from '@/hooks/useRestorableState';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, User, Phone, ChevronLeft, ChevronRight,
-  Plus, CheckCircle2, XCircle, Clock4, Pencil, UserSquare, MessageCircle, Search, MoreVertical, Send, Play, ChevronDown, SlidersHorizontal
+import { Clock, User, ChevronLeft, ChevronRight,
+  Plus, CheckCircle2, XCircle, Clock4, Search, ChevronDown, SlidersHorizontal
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
-import { formatCurrency } from '@/lib/utils';
 import AppointmentModal from '@/components/appointments/AppointmentModal';
 import AppointmentTreatmentModal from '@/components/appointments/AppointmentTreatmentModal';
 import AppointmentConfirmationBadge from '@/components/appointments/AppointmentConfirmationBadge';

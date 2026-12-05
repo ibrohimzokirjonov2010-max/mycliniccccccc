@@ -11,10 +11,9 @@ import { useAuth } from '@/lib/AuthContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { useFeature } from '@/hooks/useFeature';
 import {
-  ArrowLeft, Phone, Calendar, ChevronLeft, MoreHorizontal, Pencil, ShieldAlert, AlertCircle, Wallet, CalendarDays, FilePlus2, Eye, Play, CreditCard, ClipboardList, Plus, Lock, Search,
-  AlertTriangle, FileText,
-  CheckCircle2, Clock, XCircle, ChevronRight,
-  Stethoscope, Receipt, X, Send, Copy, MapPin, ShieldCheck, Smile, Droplet, StickyNote, Check, Camera, Activity, SlidersHorizontal, ArrowUpDown, Bell, User, Image as ImageIcon, ChevronDown
+  ArrowLeft, Phone, Calendar, ChevronLeft, MoreHorizontal, ShieldAlert, AlertCircle, Wallet, CalendarDays, FilePlus2, Eye, Play, CreditCard, ClipboardList, Plus, Lock, Search,
+  AlertTriangle, FileText, XCircle, ChevronRight,
+  Stethoscope, Receipt, X, Send, Copy, MapPin, ShieldCheck, Smile, Droplet, StickyNote, Check, Camera, Activity, SlidersHorizontal, ArrowUpDown, Bell, User, Image as ImageIcon
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PatientConsentPanel from '@/components/patients/PatientConsentPanel';

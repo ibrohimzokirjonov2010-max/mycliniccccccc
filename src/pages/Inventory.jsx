@@ -3,7 +3,7 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   Plus, Search, Package, Edit2, Trash2, AlertOctagon, 
   CircleDollarSign, Layers, FolderPlus,
-  ArrowUp, ArrowDown, ArrowUpDown, Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
+  ArrowUp, ArrowDown, ArrowUpDown, X,
   AlertTriangle, CheckCircle2, ShoppingBag
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';

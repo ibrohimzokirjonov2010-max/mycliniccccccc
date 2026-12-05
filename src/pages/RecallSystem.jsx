@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, Search, Bell, Send, MessageCircle, Smartphone, Settings, 
   Loader2, CheckCircle2, XCircle, Phone,
-  Clock, CheckSquare, Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
+  Clock, CheckSquare, X,
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, User
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';

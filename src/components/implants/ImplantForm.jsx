@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Plus, FileText, X, Check, ArrowLeft, ArrowRight,
-  Search, Image as ImageIcon, Printer, Pencil, CalendarDays, Smile, UserRound, Trash2, Bell, Paperclip,
+  Search, Image as ImageIcon, Printer, Pencil, CalendarDays, UserRound, Trash2, Bell, Paperclip,
 } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Tooth } from '@/components/ui/Icons';
@@ -42,7 +42,7 @@ import { buildLinkedServiceModel, persistedServicesList } from './linkedImplantS
 import { cn, formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { syncImplantPlan } from '@/lib/implantPlan';
-import { IMPLANT_PLAN_DEFAULT_NAME, findPlanForImplant, implantPlanName, implantPlanTotal, isPlanOptedOut, setPlanOptOut } from '@/lib/implantPlanModel';
+import { IMPLANT_PLAN_DEFAULT_NAME, findPlanForImplant, implantPlanTotal, isPlanOptedOut, setPlanOptOut } from '@/lib/implantPlanModel';
 import { matchIllustrationKind } from '@/utils/toothIllustration';
 import {
   clinicianDisplayName,

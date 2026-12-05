@@ -1,7 +1,7 @@
 import { useState, useMemo, memo } from 'react';
 import StatusBadge from '../ui/StatusBadge';
 import EmptyState from '../ui/EmptyState';
-import { CreditCard, TrendingUp, TrendingDown, Wallet, Printer, Receipt, Eye, X, Download } from 'lucide-react';
+import { CreditCard, TrendingUp, TrendingDown, Wallet, Printer, Receipt, X, Download } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useTranslation } from '@/i18n/LanguageContext';
 

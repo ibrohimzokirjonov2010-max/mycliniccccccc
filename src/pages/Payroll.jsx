@@ -4,9 +4,8 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   DollarSign, Users, TrendingUp, Calendar, 
   Plus, Search, Trash2,
-  Shield, Percent,
-  Camera, Upload, ArrowUp, ArrowDown, ArrowUpDown,
-  Table as TableIcon, LayoutGrid, FileSpreadsheet, Eye, Printer, X,
+  Shield,
+  Camera, Upload, ArrowUp, ArrowDown, ArrowUpDown, Eye, Printer, X,
   Receipt, Layers
 } from 'lucide-react';
 import { motion } from 'framer-motion';

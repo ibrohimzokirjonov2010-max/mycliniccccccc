@@ -3,11 +3,9 @@ import { profileState } from '@/hooks/useBack';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useNavigate } from 'react-router-dom';
 import {
-  Plus, Search, CheckCircle2, 
-  TrendingUp, Bell, Target, Phone,
-  Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
-  ArrowUp, ArrowDown, ArrowUpDown, Trash2, User, MessageCircle,
-  Package, Layers, Eye, Receipt, Sparkles, Calendar, Check, Edit2
+  Plus, Search, Phone,
+  Table as TableIcon, X,
+  ArrowUp, ArrowDown, ArrowUpDown, Trash2, User, Layers, Eye, Sparkles, Edit2
 } from 'lucide-react';
 import { 
   Tooth, ImplantIcon, CrownIcon, FormerIcon, AbutmentIcon, 
@@ -17,7 +15,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import ImplantForm from '../components/implants/ImplantForm';
 import ExtraServiceModal from '../components/implants/ExtraServiceModal';
 import ExtraServicesManagerModal, { getOrSeedExtraServices } from '../components/implants/ExtraServicesManagerModal';

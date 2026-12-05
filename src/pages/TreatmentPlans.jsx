@@ -8,7 +8,7 @@ import { QUERY_KEYS } from '@/lib/queryKeys';
 import { 
   Plus, Search, ClipboardList, FileDown, 
   Edit2, Clock, Lock,
-  TrendingUp, Trash2, Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
+  TrendingUp, Trash2, X,
   ArrowUp, ArrowDown, ArrowUpDown, CheckCircle2, FileText, User,
   Check, Layers, ExternalLink, Printer, ChevronLeft, ChevronRight
 } from 'lucide-react';

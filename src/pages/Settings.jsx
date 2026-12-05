@@ -3,12 +3,11 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
-import { Label } from '@/components/ui/label';
 import { 
   Settings as SettingsIcon, User, Plus, Trash2, 
   Globe, ImagePlus, Layout as LayoutIcon, ShieldCheck,
   Users, Languages, Clock, KeyRound, Phone,   CheckCircle2,
-  Camera, Table, Lock, Check, Sparkles, LogOut, Armchair, Building2
+  Camera, Table, Lock, Check, LogOut, Armchair, Building2
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';

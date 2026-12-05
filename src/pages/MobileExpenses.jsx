@@ -8,16 +8,16 @@ import {
   MoreHorizontal, ShoppingCart, Car, Wrench, 
   Zap, Building2, ChevronRight, Activity,
   Filter, FileText, ArrowUpRight, ArrowDownRight,
-  ChevronLeft, X, Trash2, Pencil, Sparkles, Package, Coffee, Briefcase, Stethoscope, Gift, Tag, Utensils, Truck, Heart, Shield, Laptop, Check
+  ChevronLeft, X, Trash2, Pencil, Sparkles, Package, Coffee, Briefcase, Stethoscope, Gift, Tag, Utensils, Truck, Shield, Laptop, Check
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import PullToRefresh from '@/components/ui/PullToRefresh';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import { tashkentToday } from '@/lib/clinicTime';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';

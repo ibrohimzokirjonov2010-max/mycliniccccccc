@@ -5,12 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus, Search, Activity, AlertTriangle, CheckCircle2,
-  ChevronRight, TrendingUp, Bell, Target, Phone, Calendar,
-  Layers, MessageCircle, Zap, X, Filter, SlidersHorizontal,
-  Award, Clock, ArrowUpRight, RefreshCw, FileEdit, Sparkles
+  ChevronRight, TrendingUp, Bell, Target, Phone, Calendar, MessageCircle, X, SlidersHorizontal, Clock, ArrowUpRight, Sparkles
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import ImplantForm, { EXTRA_SERVICES } from '@/components/implants/ImplantForm';
 import ExtraServiceModal from '@/components/implants/ExtraServiceModal';
@@ -35,8 +32,7 @@ import { implantCasePrice } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
 import { 
   ImplantIcon, CrownIcon, FormerIcon, AbutmentIcon, 
-  BoneGraftIcon, SinusLiftIcon, DentalSurgicalIcon, 
-  BrandStockIcon, KiritishTalabIcon, ClinicalControlIcon 
+  BoneGraftIcon, SinusLiftIcon, DentalSurgicalIcon, KiritishTalabIcon 
 } from '@/components/ui/Icons';
 
 // ─── Constants ────────────────────────────────────────────────────────────────

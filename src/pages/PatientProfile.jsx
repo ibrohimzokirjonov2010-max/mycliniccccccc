@@ -10,15 +10,15 @@ import { useClinic } from '@/lib/ClinicContext';
 import { useFeature } from '@/hooks/useFeature';
 import {
   ArrowLeft, Phone, Calendar, DollarSign, ClipboardList,
-  Plus, MessageSquare, FileDown, AlertTriangle, Clock, Activity,
+  Plus, MessageSquare, AlertTriangle, Clock, Activity,
   CheckCircle2, XCircle, Shield, Image,
-  Copy, Check, X, Wallet, CreditCard, Camera, Printer, FileSpreadsheet,
-  FileText, User, MapPin, Cake, ExternalLink, Share2, Info, ArrowUpRight, Search
+  Copy, Check, X, Wallet, CreditCard, Camera, Printer,
+  FileText, User, MapPin, Cake, ExternalLink, Info, Search
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
-import { cn, resolveDoctorId } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { resolveTreatingDoctor } from '@/lib/treatingDoctor';
 import { computePatientBalances } from '@/lib/paymentDebt';
 import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
@@ -41,7 +41,6 @@ import PatientAppointments from '../components/patients/PatientAppointments';
 import PatientPayments from '../components/patients/PatientPayments';
 import PatientTreatments from '../components/patients/PatientTreatments';
 import PatientXraysOdontogram from '../components/patients/PatientXraysOdontogram';
-import PatientExcelView from '../components/patients/PatientExcelView';
 import ToothChartCard from '../components/patients/ToothChartCard';
 import ExcelTreatmentsView from '../components/patients/ExcelTreatmentsView';
 import ExcelAppointmentsView from '../components/patients/ExcelAppointmentsView';
@@ -51,7 +50,6 @@ import ExcelImplantsView from '../components/patients/ExcelImplantsView';
 import ExcelPhotosView from '../components/patients/ExcelPhotosView';
 import PatientConsentPanel from '../components/patients/PatientConsentPanel';
 import ClinicalChartSection from '../components/patients/ClinicalChartSection';
-import { exportPatientToExcel } from '@/lib/patientExcelExport';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
 import { isPlanLocked } from '../lib/planLock';

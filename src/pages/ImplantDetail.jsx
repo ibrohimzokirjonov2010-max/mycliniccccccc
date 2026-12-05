@@ -4,15 +4,14 @@ import { profileState } from '@/hooks/useBack';
 import BackButton from '@/components/ui/BackButton';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  ArrowLeft, Edit2, Trash2, Printer, Plus, AlertTriangle,
-  Clock, FileText, Camera, Activity, Phone,
+  ArrowLeft, Edit2, Printer, Plus, AlertTriangle,
+  Clock, FileText, Activity, Phone,
   Building2, Layers, Settings2, Hash, UserRound, CalendarDays,
-  BellRing, Receipt, Table as TableIcon,
-  FileSpreadsheet, Sparkles, Check, ExternalLink, Calendar, PlusCircle, Send, ChevronRight as ChevronRightIcon
+  BellRing, Receipt, Sparkles, Check, ExternalLink, Send, ChevronRight as ChevronRightIcon
 } from 'lucide-react';
 import { 
   Tooth, ImplantIcon, CrownIcon, FormerIcon, AbutmentIcon, 
-  BoneGraftIcon, SinusLiftIcon, DentalSurgicalIcon, BrandStockIcon,
+  BoneGraftIcon, SinusLiftIcon, DentalSurgicalIcon,
   ClinicalRevenueIcon 
 } from '@/components/ui/Icons';
 import { base44 } from '@/api/base44Client';
@@ -42,14 +41,12 @@ import {
 import ClinicalStepper, {
   CLINICAL_STEPS,
   getStatusRank,
-  LIFECYCLE_COLORS,
   normalizeLifecycleStatus,
   SHORT_STATUS_LABEL,
 } from '../components/implants/ClinicalStepper';
 import {
   PassportSpecsCard,
   formatImplantSize,
-  MiniFdiChart,
   StageMediaRail,
   ClinicalTimeline,
   LinkedServicesCard,

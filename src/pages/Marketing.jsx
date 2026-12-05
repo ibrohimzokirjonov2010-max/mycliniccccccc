@@ -1,10 +1,9 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
-  Target, TrendingUp, BarChart3, Users, Facebook, Instagram, Zap, DollarSign, RefreshCw, Workflow, Server,
+  Target, TrendingUp, BarChart3, Users, Facebook, Zap, DollarSign, RefreshCw, Workflow, Server,
   CheckCircle, Search,
-  PieChart as PieChartIcon, Phone, MapPin, MessageCircle, Upload,
-  Table as TableIcon, LayoutGrid, FileSpreadsheet, X,
+  PieChart as PieChartIcon, Phone, MapPin, MessageCircle, Upload, X,
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, Eye
 } from 'lucide-react';
 import { motion } from 'framer-motion';

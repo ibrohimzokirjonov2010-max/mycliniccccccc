@@ -8,7 +8,6 @@ import {
   User, Calendar, Phone, ChevronRight, Users, SlidersHorizontal, Send, Wallet, AlarmClock, BadgeCheck
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency, capitalizeName, formatDate, formatPhone } from '@/lib/utils';
 import { patientMatchesDoctorFilter } from '@/utils/doctorMatch';

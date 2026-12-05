@@ -19,17 +19,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useTranslation } from '@/i18n/LanguageContext';
 import LeadQuickView from '../components/marketing/LeadQuickView';
 import LeadNotesModal, { parseLeadNotes } from '../components/marketing/LeadNotesModal';
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
-  Search, Phone, Edit2, Trash2, MessageCircle, TrendingUp, Target, 
-  Calendar, UserPlus, Filter, Zap, Upload, Bell, Download, 
-  FileSpreadsheet, Instagram, Send, Facebook, Globe, Copy, Check,
-  ExternalLink, UserCheck, CheckCircle2, MoreHorizontal, LayoutGrid, Table,
+  Search, Phone, Edit2, Trash2, TrendingUp, Target, 
+  Calendar, UserPlus, Zap, Upload, Bell, 
+  FileSpreadsheet, Instagram, Send, Facebook, Globe, Copy, LayoutGrid,
   MessageSquare, Plus
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';

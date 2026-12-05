@@ -3,8 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Lock, User, Building2, Eye, EyeOff, 
-  ArrowRight, Loader2,
-  ShieldCheck, AlertCircle
+  ArrowRight, Loader2, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

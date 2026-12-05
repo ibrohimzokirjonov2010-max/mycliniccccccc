@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft, Phone, Calendar, Plus, Camera, Copy, Mail, Wallet, AlertTriangle, Pencil
+  ArrowLeft, Phone, Calendar, Plus, Camera, Copy, Mail, Wallet, Pencil
 } from 'lucide-react';
 import { cn, formatCurrency, formatPhone } from '@/lib/utils';
 import { patientGenderLabel } from '@/lib/patientGender';

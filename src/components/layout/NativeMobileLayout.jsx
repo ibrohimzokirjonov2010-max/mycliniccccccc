@@ -3,8 +3,7 @@ import { BackClose } from '@/hooks/useBackClose';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Home, Users, Calendar, CalendarClock, Wallet, Menu,
-  ChevronLeft, ChevronRight, Bell, Plus, X, LogOut,
+  Home, Users, Calendar, CalendarClock, Wallet, Menu, ChevronRight, Bell, Plus, X, LogOut,
   Stethoscope, Package, BarChart3, ClipboardList,
   AlertTriangle, Activity, Settings, Zap, UserPlus,
   TrendingDown, Wrench, Target, Camera, Lock
