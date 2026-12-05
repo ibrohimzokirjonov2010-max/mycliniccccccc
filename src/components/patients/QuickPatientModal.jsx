@@ -151,7 +151,11 @@ export default function QuickPatientModal() {
     const phoneHits = findPhoneDuplicates(existing, phone);
     const nameHits = findNameDuplicates(existing, fullName);
     if (phoneHits.length || nameHits.length) {
-      const names = [...phoneHits, ...nameHits].map((row) => row.full_name).filter(Boolean).slice(0, 4).join(', ');
+      const names = [...new Map([...phoneHits, ...nameHits].map((row) => [row.id, row])).values()]
+        .map((row) => row.full_name)
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(', ');
       if (!confirm(`Shu telefon yoki ism bilan bemor bor: ${names || 'mavjud kartochka'}. Yangi kartochka ochilsinmi? Birlashtirilmaydi.`)) return;
     }
     setSaving(true);
