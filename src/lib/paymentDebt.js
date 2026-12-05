@@ -124,3 +124,8 @@ export function computePatientBalances(payments, treatmentPlans = []) {
 
   return { balances, totals };
 }
+
+export function debtForPatient(payments, plans, patientId) {
+  const { totals } = computePatientBalances(payments, plans);
+  return Math.max(0, Number(totals?.[patientId]?.currentDebt) || 0);
+}

@@ -47,6 +47,7 @@ export function isRemovedPatient(patient) {
 export function summarizeClinicDebt(patients, payments, plans) {
   const { totals } = computePatientBalances(payments, plans);
   const rows = [];
+  const byPatient = {};
   let totalDebt = 0;
   let totalPaid = 0;
 
@@ -59,6 +60,7 @@ export function summarizeClinicDebt(patients, payments, plans) {
     const paid = computed
       ? Math.max(0, Number(computed.totalPaid) || 0)
       : Math.max(0, Number(patient.total_paid) || 0);
+    byPatient[patient.id] = debt;
     if (debt <= 0) continue;
     totalDebt += debt;
     totalPaid += paid;
@@ -72,7 +74,7 @@ export function summarizeClinicDebt(patients, payments, plans) {
   }
 
   rows.sort((a, b) => b.real_debt - a.real_debt);
-  return { totalDebt, totalPaid, debtorCount: rows.length, rows };
+  return { totalDebt, totalPaid, debtorCount: rows.length, rows, byPatient };
 }
 
 /** Payment's own rate when it is set; otherwise the staff rate. Never invent 30%. */
