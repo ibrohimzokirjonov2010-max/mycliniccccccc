@@ -18,7 +18,7 @@ import { motion } from 'framer-motion';
 import { fetchDashboardStats } from '../utils/dashboardUtils';
 import { getTashkentDate } from '@/lib/telegramReminderService';
 import { formatCurrency, getTreatmentTypeLabel } from '@/lib/utils';
-import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateTime, tashkentToday, weekdayName } from '@/lib/clinicTime';
+import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateTime, paymentBusinessValue, tashkentToday, weekdayName } from '@/lib/clinicTime';
 import { formatRevenueAxis, revenueAxisDomain, summarizeAppointments } from '@/lib/clinicFinance';
 import { formatDoctorName } from '@/lib/displayText';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -81,8 +81,7 @@ export default function Dashboard() {
       const dateStr = addDaysKey(mondayKey, i);
       const dayRevenue = payments
         .filter(p => {
-          const timed = [p.created_at, p.created_date].find((v) => v && /[T ]\d{2}:\d{2}/.test(String(v)));
-          const pDate = dateKeyOf(timed || p.date || p.created_date || p.created_at);
+          const pDate = dateKeyOf(paymentBusinessValue(p));
           const pType = String(p.type || 'Income').toLowerCase();
           return pDate === dateStr && pType === 'income';
         })

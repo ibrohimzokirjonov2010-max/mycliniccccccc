@@ -370,7 +370,7 @@ export default function ReportsDashboard({
                     <ComposedChart data={financeChartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EEF1F5" />
                       <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                      <YAxis tickFormatter={(v) => (phone ? String(formatChartYAxis(v)).replace(/\s+/g, '') : formatChartYAxis(v))} tick={{ fontSize: phone ? 10 : 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={phone ? 36 : 46} />
+                      <YAxis domain={[0, Math.max(1, ...financeChartData.map((row) => Math.max(Number(row.income) || 0, Number(row.expense) || 0, Number(row.net) || 0)))]} tickFormatter={(v) => (phone ? String(formatChartYAxis(v)).replace(/\s+/g, '') : formatChartYAxis(v))} tick={{ fontSize: phone ? 10 : 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={phone ? 36 : 46} />
                       <Tooltip content={<MoneyTip />} />
                       <Bar dataKey="income" name={tx(language, 'Kirim', 'Доход', 'Income')} fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={26} />
                       <Bar dataKey="expense" name={tx(language, 'Chiqim', 'Расход', 'Expense')} fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={26} />
