@@ -6,7 +6,7 @@ import { decodeExt, encodeExt } from './_lib/clinicExt.js';
 import { accessPlan, normalizePlan, planAllows, planPrice } from './_lib/plans.js';
 import { botToken } from './_lib/telegram.js';
 import { bodyOf, guard, send } from './_lib/http.js';
-import { clinicExpired } from './_lib/payments.js';
+import { clinicSignInBlock } from './_lib/payments.js';
 import { mintSession } from './_lib/crmSession.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
@@ -136,9 +136,8 @@ async function login(sb, body) {
   }
 
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(user.clinic_id)).limit(1).maybeSingle();
-  if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
-  if (clinic.status !== 'Active') return [403, { ok: false, error: 'clinic_inactive' }];
-  if (clinicExpired(clinic)) return [402, { ok: false, error: 'subscription_expired' }];
+  const blocked = clinicSignInBlock(clinic);
+  if (blocked) return blocked;
 
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });
   return [200, { ok: true, user: sanitizeUser(user), clinic: safeClinic(clinic, { full: true }), session }];
@@ -264,9 +263,8 @@ async function doctorRegister(sb, b) {
   if (!/^[A-Za-z0-9._@-]{3,60}$/.test(username)) return [400, { ok: false, error: 'bad_username' }];
   if (passwordError(password)) return [400, { ok: false, error: 'weak_password' }];
   const { data: clinic } = await sb.from('clinics').select('id,name,status,expires_at,plan,logo').ilike('id', likeId(clinicId)).limit(1).maybeSingle();
-  if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
-  if (clinic.status !== 'Active') return [403, { ok: false, error: 'clinic_inactive' }];
-  if (clinicExpired(clinic)) return [402, { ok: false, error: 'subscription_expired' }];
+  const blocked = clinicSignInBlock(clinic);
+  if (blocked) return blocked;
   if (!planAllows(accessPlan(clinic), 'doctor_accounts')) return [403, { ok: false, error: 'plan_required' }];
   const { data: staff, error: se } = await sb.from('users').select('id,username').eq('clinic_id', clinic.id).limit(2000);
   if (se) return [500, { ok: false, error: 'db_error' }];
@@ -310,9 +308,8 @@ async function handoff(sb, b) {
   if (!user || norm(user.clinic_id) !== norm(data.user.clinic_id)) return [401, { ok: false, error: 'handoff_user_mismatch' }];
   if (accountLoginBlocked(user)) return [403, { ok: false, error: 'account_disabled' }];
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(user.clinic_id)).limit(1).maybeSingle();
-  if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
-  if (clinic.status !== 'Active') return [403, { ok: false, error: 'clinic_inactive' }];
-  if (clinicExpired(clinic)) return [402, { ok: false, error: 'subscription_expired' }];
+  const blocked = clinicSignInBlock(clinic);
+  if (blocked) return blocked;
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });
   return [200, { ok: true, user: sanitizeUser(user), clinic: safeClinic(clinic, { full: true }), session }];
 }

@@ -12,6 +12,7 @@ import {
 } from '../../src/lib/googleSignup.js';
 import { phoneKey as phoneKeyOf } from '../../src/lib/phoneNumber.js';
 import { resolveGoogleClientId } from '../../src/lib/googleClientId.js';
+import { clinicSignInBlock } from './payments.js';
 
 const USER_COLS = 'id,clinic_id,username,name,full_name,phone,role,notes,login_disabled,specialty';
 
@@ -60,8 +61,8 @@ export async function googleSignIn(sb, body, deps = {}) {
     if (error || !user) return [404, { ok: false, error: 'user_not_found' }];
     if (user.login_disabled) return [403, { ok: false, error: 'account_disabled' }];
     const { data: clinic } = await sb.from('clinics').select('id,name,status,expires_at,monthly_fee,last_payment_date,plan,logo').eq('id', user.clinic_id).maybeSingle();
-    if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
-    if (clinic.status !== 'Active') return [403, { ok: false, error: 'clinic_inactive' }];
+    const blocked = clinicSignInBlock(clinic);
+    if (blocked) return blocked;
     const session = await issue(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'admin'), userId: user.id });
     return [200, { ok: true, linked: true, user, clinic, session }];
   }

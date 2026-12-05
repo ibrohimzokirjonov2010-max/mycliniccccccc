@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import test from 'node:test';
 import { verifyGoogleIdToken } from '../../api/_lib/googleToken.js';
 import { googleFinish, googleSignIn } from '../../api/_lib/googleAuth.js';
+import { clinicSignInBlock } from '../../api/_lib/payments.js';
 import { readGoogleProof, signGoogleProof } from '../../api/_lib/googleProof.js';
 import {
   googleLoginDecision,
@@ -188,4 +189,51 @@ test('a linked Google account logs in and an unknown one is sent to completion',
   }, { credential: fresh, nonce: 'nonce-new' }, { verify });
   assert.equal(complete[1].linked, false);
   assert.equal(readGoogleProof('secret', complete[1].proof, now).sub, 'sub-new');
+});
+
+test('Google sign-in uses the same clinic gate as password login', async () => {
+  process.env.GOOGLE_CLIENT_ID = 'client-id';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'secret';
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = publicKey.export({ format: 'jwk' });
+  jwk.kid = 'clinic-key';
+  const user = { id: 'user-9', clinic_id: 'grand', role: 'admin', name: 'Malika', login_disabled: false };
+  const signIn = (clinic, sub) => {
+    const now = Date.now();
+    const credential = tokenFor(privateKey, {
+      aud: 'client-id',
+      iss: 'https://accounts.google.com',
+      exp: Math.floor(now / 1000) + 300,
+      iat: Math.floor(now / 1000),
+      email: 'owner@gmail.com',
+      email_verified: true,
+      sub,
+      name: 'Malika',
+      nonce: sub,
+    }, 'clinic-key');
+    return googleSignIn({
+      rpc: async () => ({ data: user.id, error: null }),
+      from(table) {
+        const row = table === 'clinics' ? clinic : user;
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: row, error: null }),
+        };
+      },
+    }, { credential, nonce: sub }, {
+      verify: (token, opts) => verifyGoogleIdToken(token, { ...opts, now, fetchJwks: async () => ({ keys: [jwk] }) }),
+      mint: async () => ({ access_token: 'tok', refresh_token: 'ref' }),
+    });
+  };
+
+  const expired = { id: 'grand', status: 'Active', expires_at: '2000-01-01' };
+  const inactive = { id: 'grand', status: 'Inactive', expires_at: '2099-01-01' };
+  const open = { id: 'grand', status: 'Active', expires_at: '2099-01-01' };
+  assert.deepEqual(await signIn(expired, 'sub-expired'), clinicSignInBlock(expired));
+  assert.deepEqual(await signIn(inactive, 'sub-inactive'), clinicSignInBlock(inactive));
+  const ok = await signIn(open, 'sub-open');
+  assert.equal(clinicSignInBlock(open), null);
+  assert.equal(ok[0], 200);
+  assert.equal(ok[1].linked, true);
 });
