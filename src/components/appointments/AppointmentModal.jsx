@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { isScheduledOn } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
 import { bookingTimeWarning, canBookSlot, parseWorkingHours, SCHEDULE_OVERRIDE_MARK, scheduleSlotKind } from '@/lib/bookingHours';
+import { ledgerForPatient } from '@/lib/paymentDebt';
 import { isClinicManager } from '@/lib/leadAccess';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -553,23 +554,14 @@ export default function AppointmentModal({
    */
   const updatePatientFinancials = async (patientId, appointmentDate) => {
     try {
-      // total_debt = barcha Debt to'lovlar - barcha Income to'lovlar (to'g'ri hisob)
-      const allPatientPayments = await base44.entities.Payment.filter({ patient_id: patientId }, 'date', 5000);
-      let computedDebt = 0;
-      let computedPaid = 0;
-      (allPatientPayments || []).forEach(p => {
-        const type = (p.type || 'Income').toLowerCase();
-        const amt = Number(p.amount) || 0;
-        if (type === 'debt') computedDebt += amt;
-        else if (type === 'income') computedPaid += amt;
-        else if (type === 'discount') computedDebt = Math.max(0, computedDebt - amt);
-      });
-      // Yangi appointment narxini ham qo'shamiz (hali DB ga yozilmagan)
-      const addedDebt = Number(form.price) || 0;
-      const finalDebt = Math.max(0, computedDebt + addedDebt - computedPaid);
-
+      const [allPatientPayments, plans] = await Promise.all([
+        base44.entities.Payment.filter({ patient_id: patientId }, 'date', 5000),
+        base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 100).catch(() => []),
+      ]);
+      const ledger = ledgerForPatient(allPatientPayments, plans, patientId);
       await base44.entities.Patient.update(patientId, {
-        total_debt: finalDebt,
+        total_debt: ledger.debt,
+        total_paid: ledger.paid,
         last_visit: appointmentDate,
       });
     } catch (error) {
@@ -641,10 +633,12 @@ export default function AppointmentModal({
 
     const selectedDoctor = doctors.find((doc) => String(doc.id) === String(form.doctor_id));
     const manager = isClinicManager(user);
+    const clinicWindow = { start: workStartHour, end: workEndHour };
     const decision = canBookSlot({
       workingHours: selectedDoctor?.workingHours,
       date: form.date,
       time: form.time,
+      clinic: clinicWindow,
       isManager: manager,
       override: scheduleOverride || forcedOverride,
     });
@@ -1012,7 +1006,7 @@ export default function AppointmentModal({
 
             {(() => {
               const selDoc = doctors.find((d) => String(d.id) === String(form.doctor_id));
-              const hoursWarning = bookingTimeWarning(selDoc?.workingHours, form.date, form.time);
+              const hoursWarning = bookingTimeWarning(selDoc?.workingHours, form.date, form.time, { start: workStartHour, end: workEndHour });
               const dayOff = selDoc && isDoctorOffOn(selDoc, form.date);
               if (!hoursWarning && !dayOff) return null;
               const manager = isClinicManager(user);
@@ -1056,7 +1050,7 @@ export default function AppointmentModal({
                     const slotStart = getEffectiveMinutes(slotTime);
                     const isSelected = form.time === slotTime;
                     const slotDoctor = doctors.find((d) => String(d.id) === String(form.doctor_id));
-                    const offSchedule = scheduleSlotKind(slotDoctor?.workingHours, form.date, slotTime) !== 'ok';
+                    const offSchedule = scheduleSlotKind(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour }) !== 'ok';
 
                     // Band slotlar faqat tanlangan shifokor uchun hisoblanadi (shifokor tanlanmasa — hammasi bo'sh).
                     const busyAppt = form.doctor_id && appointmentsToUse?.find(a => {
@@ -1082,7 +1076,7 @@ export default function AppointmentModal({
                           title={busyAppt ? `${t('appointments.legendBusy') || 'Band'}: ${busyPatName} (${busyAppt.service_name || t('appointments.defaultService') || 'Maslahat'})` : undefined}
                           onClick={() => {
                             if (offSchedule && !isClinicManager(user)) {
-                              const msg = bookingTimeWarning(slotDoctor?.workingHours, form.date, slotTime);
+                              const msg = bookingTimeWarning(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour });
                               toast.error(msg || 'Bu vaqt ish jadvalidan tashqarida');
                               setError(msg);
                               return;

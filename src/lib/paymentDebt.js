@@ -199,6 +199,30 @@ export function ledgerForPatient(payments, plans, patientId) {
   };
 }
 
+/** Receipt after save: the same ledger, including the row just written. */
+export function receiptLedger(payments, plans, patientId, savedPayment) {
+  return ledgerForPatient(unionPayments(payments, savedPayment ? [savedPayment] : []), plans, patientId);
+}
+
+/**
+ * One row per plan. Paid and debt come from the same allocation as the card.
+ * A plan that is not accepted yet (appointment still planned) stays on screen
+ * with debt 0 so it cannot inflate the plans-tab total.
+ */
+export function planLedgerRows(plans, payments) {
+  const priced = withOncePricing(plans || []);
+  const { rows } = acceptedPlanBalances(priced, payments);
+  const byId = new Map(rows.map((row) => [String(row.plan.id), row]));
+  return priced.map((plan) => {
+    const accepted = isAcceptedPlan(plan);
+    const hit = byId.get(String(plan.id));
+    const total = Number(plan.total_price) || 0;
+    const paid = accepted && hit ? hit.paid : 0;
+    const debt = accepted && hit ? hit.remaining : 0;
+    return { plan, accepted, total, paid, debt };
+  });
+}
+
 /**
  * Per-plan remaining under the same rule. Unallocated deposits are left out,
  * so a plan tab cannot show the gross prices as QARZ.

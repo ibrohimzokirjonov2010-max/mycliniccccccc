@@ -23,7 +23,8 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { cn } from '@/lib/utils';
+import { applyPhoneMask, cn, formatPhone } from '@/lib/utils';
+import { formatClinicDate } from '@/lib/clinicTime';
 import { PageFrame, PageHeader } from '@/components/layout/PageHeader';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -421,7 +422,7 @@ export default function Technicians() {
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-rose-400" />
-                      {job.deadline || 'Muddat yo‘q'}
+                      {job.deadline ? formatClinicDate(job.deadline) : 'Muddat yo‘q'}
                     </span>
                     {job.cost != null && job.cost !== '' && (
                       <span className="text-emerald-700 font-bold ml-auto">
@@ -540,7 +541,7 @@ export default function Technicians() {
                   <div className="pt-3 border-t border-slate-50 flex items-center justify-between">
                      <p className="text-slate-500 font-semibold text-sm flex items-center gap-2">
                         <Phone className="w-4 h-4 text-emerald-500" />
-                        {tech.phone}
+                        {formatPhone(tech.phone)}
                      </p>
                   </div>
                 </div>
@@ -1063,7 +1064,7 @@ Sizni kutib qolamiz! 🏥`;
             </div>
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Telefon</Label>
-               <Input placeholder="+998" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.phone} onChange={e => setTechForm({...techForm, phone: e.target.value})} />
+               <Input placeholder="+998 90 123 45 67" inputMode="tel" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.phone} onChange={e => setTechForm({...techForm, phone: applyPhoneMask(e.target.value)})} />
             </div>
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Ixtisosligi</Label>

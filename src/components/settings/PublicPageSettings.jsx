@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { addressesMatchName, visibleClinicAddress } from '@/lib/clinicAddress';
+import { formatClinicHoursLabel, parseHoursText, resolveClinicHours } from '@/lib/clinicHours';
 import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
 import { useClinic } from '@/lib/ClinicContext';
 import LocationMapPickerModal from './LocationMapPickerModal';
@@ -98,7 +99,7 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
                     <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
                     <div>
                       <p className="text-[9px] text-slate-400 font-bold uppercase">{t('settings.publicPage.workingHours') || "Ish vaqti"}</p>
-                      <p className="text-[11px] font-bold text-slate-800">{workingHours || 'Du-Sha: 09:00 - 18:00'}</p>
+                      <p className="text-[11px] font-bold text-slate-800">{workingHours || formatClinicHoursLabel(9, 18)}</p>
                     </div>
                   </div>
 
@@ -250,7 +251,7 @@ export default function PublicPageSettings() {
           setDescription(data.description || '');
           setAddress(visibleClinicAddress(data));
           setAddressWasName(addressesMatchName(data.address, data.name));
-          setWorkingHours(data.working_hours || '');
+          setWorkingHours(resolveClinicHours(data).label);
           setSocialLinks({
             telegram: data.telegram_link || '',
             instagram: data.instagram_link || '',
@@ -309,6 +310,8 @@ export default function PublicPageSettings() {
     setSaving(true);
     try {
       const clinicId = clinic?.id || localStorage.getItem('current_clinic_id') || 'default_clinic';
+      const parsedHours = parseHoursText(workingHours) || resolveClinicHours(clinic);
+      const hoursLabel = formatClinicHoursLabel(parsedHours.start, parsedHours.end);
       const updatePayload = {
         id: clinicId,
         name: clinicName?.trim() || clinic?.name || 'Klinika',
@@ -317,13 +320,16 @@ export default function PublicPageSettings() {
         is_public: isPublished,
         description: description?.trim() || '',
         address: addressWasName && !address?.trim() ? (clinic?.address || '') : (address?.trim() || ''),
-        working_hours: workingHours?.trim() || '',
+        working_hours: hoursLabel,
+        calendar_start_hour: parsedHours.start,
+        calendar_end_hour: parsedHours.end,
         telegram_link: socialLinks.telegram?.trim() || '',
         instagram_link: socialLinks.instagram?.trim() || '',
         yandex_map_link: socialLinks.yandexMap?.trim() || ''
       };
 
       await base44.clinic.updateClinic(clinicId, updatePayload);
+      setWorkingHours(hoursLabel);
       setClinic(prev => ({ ...(prev || {}), ...updatePayload }));
       if (refreshClinic) await refreshClinic();
       toast.success("Klinika ma'lumotlari va sahifa sozlamalari muvaffaqiyatli saqlandi!");

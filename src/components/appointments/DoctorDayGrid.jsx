@@ -13,8 +13,8 @@ import AppointmentConfirmationBadge from './AppointmentConfirmationBadge';
 import { APPOINTMENT_STATUS_CARD_CLASS, QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
+import { appointmentWall } from '@/lib/appointmentWall';
 import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
-import { isTestStaff } from '@/lib/doctorScope';
 import { isTestName } from '@/lib/testRecords';
 import { useClinic } from '@/lib/ClinicContext';
 
@@ -508,7 +508,7 @@ export default function DoctorDayGrid({
 }) {
   const { t } = useTranslation();
   const { workStartHour, workEndHour } = useClinic();
-  const visibleDoctors = useMemo(() => (doctors || []).filter((doc) => !isTestStaff(doc)), [doctors]);
+  const visibleDoctors = useMemo(() => (doctors || []).filter(Boolean), [doctors]);
   const gridRef = useRef(null);
   const { sendTest, loadingId } = useTestReminder();
 
@@ -597,7 +597,7 @@ export default function DoctorDayGrid({
     visibleDoctors.forEach(doc => {
       data[doc.id] = {};
       const docAppts = appointments.filter(a => {
-        if (String(a.date).split('T')[0] !== selectedDate) return false;
+        if (appointmentWall(a.date, a.time).day !== selectedDate) return false;
         if (a.status === 'Cancelled') return false;
         const matchId = a.doctor_id && String(a.doctor_id) === String(doc.id);
         const matchName = a.doctor_name && doc.name && a.doctor_name.toLowerCase().trim() === doc.name.toLowerCase().trim();
@@ -619,20 +619,17 @@ export default function DoctorDayGrid({
     return counts;
   }, [visibleDoctors, gridData]);
 
+  const clinicWindow = useMemo(() => ({ start: workStartHour, end: workEndHour }), [workStartHour, workEndHour]);
+
   const displayTimeSlots = useMemo(() => {
     const wide = buildClinicTimeSlots(workStartHour, workEndHour);
     const fromDoctors = slotsForDoctors(visibleDoctors, selectedDate, wide);
-    const clinicSlots = fromDoctors.length && fromDoctors.length < wide.length
-      ? fromDoctors
-      : buildClinicTimeSlots(workStartHour, Math.min(Number(workEndHour) || 18, 18));
+    const clinicSlots = fromDoctors.length ? fromDoctors : wide;
     const slotSet = new Set(clinicSlots);
 
-    // 2. Dynamic slots for any appointment scheduled on this day
     appointments.forEach(a => {
-      if (String(a.date).split('T')[0] === selectedDate && a.time && a.status !== 'Cancelled') {
-        const t = a.time.slice(0, 5);
-        slotSet.add(t);
-      }
+      const wall = appointmentWall(a.date, a.time);
+      if (wall.day === selectedDate && wall.time && a.status !== 'Cancelled') slotSet.add(wall.time);
     });
 
     // 3. Chronological clinic sort: 08:00 -> 23:00 -> 23:30 -> 00:00
@@ -797,7 +794,7 @@ export default function DoctorDayGrid({
                   const palette = DOCTOR_PALETTES[docIdx % DOCTOR_PALETTES.length];
                   const appointment = gridData[doc.id]?.[time];
                   const isEvenCol = docIdx % 2 === 0;
-                  const offSchedule = !appointment && scheduleSlotKind(doc.workingHours, selectedDate, time) !== 'ok';
+                  const offSchedule = !appointment && scheduleSlotKind(doc.workingHours, selectedDate, time, clinicWindow) !== 'ok';
 
                   return (
                     <div

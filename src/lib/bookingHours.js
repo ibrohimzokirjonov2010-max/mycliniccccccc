@@ -1,6 +1,7 @@
 /** Doctor schedule check that does not pull the app formatter, so node tests can import it. */
 
 import { appointmentWall } from './appointmentWall.js';
+import { normalizeWorkHours } from './clinicHours.js';
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
@@ -36,7 +37,7 @@ function dayRow(workingHours, jsDay) {
   return hours[jsDay] || hours[String(jsDay)] || hours[DAY_NAMES[jsDay]] || null;
 }
 
-export function bookingTimeWarning(workingHours, dateStr, timeStr) {
+function doctorScheduleWarning(workingHours, dateStr, timeStr) {
   const wall = appointmentWall(dateStr, timeStr);
   if (!wall.day) return '';
   const hours = parseWorkingHours(workingHours);
@@ -58,9 +59,41 @@ export function bookingTimeWarning(workingHours, dateStr, timeStr) {
   return '';
 }
 
+/** Clinic window: Sunday closed, Mon–Sat start–end. No stored hours means 09:00–18:00. */
+export function clinicScheduleWarning(clinic, dateStr, timeStr) {
+  if (!clinic) return '';
+  const hours = normalizeWorkHours(clinic.start, clinic.end);
+  const wall = appointmentWall(dateStr, timeStr);
+  if (!wall.day) return '';
+  const day = new Date(`${wall.day}T12:00:00Z`).getUTCDay();
+  if (day === 0) return 'Klinika yakshanba yopiq. Du–Sha kunlarini tanlang.';
+  if (!wall.time) return '';
+  const slot = minutes(wall.time);
+  const start = hours.start * 60;
+  const end = hours.end * 60;
+  if (slot == null) return '';
+  if (slot < start || slot >= end) {
+    const endLabel = hours.end === 24 ? '00:00' : `${String(hours.end).padStart(2, '0')}:00`;
+    return `Klinika ish vaqti ${String(hours.start).padStart(2, '0')}:00–${endLabel}. ${wall.time} bu oraliqda emas.`;
+  }
+  return '';
+}
+
+/**
+ * Doctor schedule AND clinic hours. A missing doctor schedule does not
+ * fall open: the clinic window still applies when `clinic` is passed.
+ */
+export function bookingTimeWarning(workingHours, dateStr, timeStr, clinic) {
+  const doctor = doctorScheduleWarning(workingHours, dateStr, timeStr);
+  if (doctor && /dam/.test(doctor)) return doctor;
+  const house = clinicScheduleWarning(clinic, dateStr, timeStr);
+  if (house && /yopiq/.test(house)) return house;
+  return doctor || house;
+}
+
 /**
  * Hours the doctors on screen actually work that day.
- * No stored schedule keeps the clinic window (often 08:00–00:00).
+ * No stored doctor schedule keeps the clinic window passed in.
  * A booked time outside the window is added by the grid itself.
  */
 export function slotsForDoctors(doctors, dateStr, clinicSlots) {
@@ -87,15 +120,15 @@ export function slotsForDoctors(doctors, dateStr, clinicSlots) {
 }
 
 /** 'ok' | 'off' | 'outside'. Unknown schedule is 'ok' so clinics without hours keep booking. */
-export function scheduleSlotKind(workingHours, dateStr, timeStr) {
-  const warning = bookingTimeWarning(workingHours, dateStr, timeStr);
+export function scheduleSlotKind(workingHours, dateStr, timeStr, clinic) {
+  const warning = bookingTimeWarning(workingHours, dateStr, timeStr, clinic);
   if (!warning) return 'ok';
-  return /dam/.test(warning) ? 'off' : 'outside';
+  return /dam|yopiq/.test(warning) ? 'off' : 'outside';
 }
 
-export function canBookSlot({ workingHours, date, time, isManager = false, override = false } = {}) {
-  const warning = bookingTimeWarning(workingHours, date, time);
-  const kind = warning ? (/dam/.test(warning) ? 'off' : 'outside') : 'ok';
+export function canBookSlot({ workingHours, date, time, clinic, isManager = false, override = false } = {}) {
+  const warning = bookingTimeWarning(workingHours, date, time, clinic);
+  const kind = warning ? (/dam|yopiq/.test(warning) ? 'off' : 'outside') : 'ok';
   if (!warning) return { ok: true, kind, warning: '' };
   if (isManager && override) return { ok: true, kind, warning, override: true };
   return { ok: false, kind, warning };

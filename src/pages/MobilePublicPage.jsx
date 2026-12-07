@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
+import { formatClinicHoursLabel, parseHoursText, resolveClinicHours } from '@/lib/clinicHours';
 
 /**
  * Premium Mobile Public Page Settings
@@ -46,7 +47,7 @@ export default function MobilePublicPage() {
           setIsPublished(!!data.is_public);
           setDescription(data.description || '');
           setAddress(data.address || '');
-          setWorkingHours(data.working_hours || '');
+          setWorkingHours(resolveClinicHours(data).label);
           setSocialLinks({
             telegram: data.telegram_link || '',
             instagram: data.instagram_link || '',
@@ -70,16 +71,21 @@ export default function MobilePublicPage() {
     
     setSaving(true);
     try {
+      const parsedHours = parseHoursText(workingHours) || resolveClinicHours(clinic);
+      const hoursLabel = formatClinicHoursLabel(parsedHours.start, parsedHours.end);
       await base44.clinic.updateClinic(clinic.id, {
         slug: slug.toLowerCase().replace(/\s+/g, '-'),
         is_public: isPublished,
         description,
         address,
-        working_hours: workingHours,
+        working_hours: hoursLabel,
+        calendar_start_hour: parsedHours.start,
+        calendar_end_hour: parsedHours.end,
         telegram_link: socialLinks.telegram,
         instagram_link: socialLinks.instagram,
         whatsapp_link: socialLinks.whatsapp
       });
+      setWorkingHours(hoursLabel);
       toast.success('Professional sahifa sozlamalari saqlandi');
     } catch (err) {
       toast.error('Saqlashda xatolik yuz berdi');
