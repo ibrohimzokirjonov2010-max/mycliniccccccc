@@ -10,7 +10,7 @@ export const USER_PUBLIC_COLUMNS = [
 ];
 export const CLINIC_PUBLIC_COLUMNS = [
   'id', 'name', 'logo', 'expires_at', 'status', 'created_at',
-  'monthly_fee', 'last_payment_date', 'plan',
+  'monthly_fee', 'last_payment_date', 'plan', 'address',
 ];
 const USER_AUTH_COLUMNS = new Set(['id', 'password', 'clinic_id', 'role', 'username']);
 

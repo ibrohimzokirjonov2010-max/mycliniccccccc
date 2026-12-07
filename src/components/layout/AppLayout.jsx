@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { isPageBlocked, firstAllowedPath } from '@/lib/pageAccess';
 import Sidebar from './Sidebar';
 import QuickPatientModal from '@/components/patients/QuickPatientModal';
+import DuplicatePatientPromptHost from '@/components/patients/DuplicatePatientPromptHost';
 import Topbar from './Topbar';
 import NativeMobileLayout from './NativeMobileLayout';
 import AdBanner from './AdBanner';
@@ -236,6 +237,7 @@ export default function AppLayout() {
         <TariffReminder clinic={clinic} />
         {hold ? null : <GuardedOutlet />}
         <QuickPatientModal />
+        <DuplicatePatientPromptHost />
       </NativeMobileLayout>
     );
   }
@@ -274,6 +276,7 @@ export default function AppLayout() {
         <AdBanner />
       </div>
       <QuickPatientModal />
+      <DuplicatePatientPromptHost />
     </div>
   );
 }

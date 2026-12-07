@@ -12,6 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { addressesMatchName, visibleClinicAddress } from '@/lib/clinicAddress';
+import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
 import { useClinic } from '@/lib/ClinicContext';
 import LocationMapPickerModal from './LocationMapPickerModal';
 
@@ -145,6 +147,7 @@ export default function PublicPageSettings() {
   const [isPublished, setIsPublished] = useState(false);
   const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
+  const [addressWasName, setAddressWasName] = useState(false);
   const [workingHours, setWorkingHours] = useState('');
   const [socialLinks, setSocialLinks] = useState({
     telegram: '',
@@ -245,7 +248,8 @@ export default function PublicPageSettings() {
           setSlug(data.slug || '');
           setIsPublished(!!data.is_public);
           setDescription(data.description || '');
-          setAddress(data.address || '');
+          setAddress(visibleClinicAddress(data));
+          setAddressWasName(addressesMatchName(data.address, data.name));
           setWorkingHours(data.working_hours || '');
           setSocialLinks({
             telegram: data.telegram_link || '',
@@ -312,7 +316,7 @@ export default function PublicPageSettings() {
         slug: finalSlug,
         is_public: isPublished,
         description: description?.trim() || '',
-        address: address?.trim() || '',
+        address: addressWasName && !address?.trim() ? (clinic?.address || '') : (address?.trim() || ''),
         working_hours: workingHours?.trim() || '',
         telegram_link: socialLinks.telegram?.trim() || '',
         instagram_link: socialLinks.instagram?.trim() || '',
@@ -330,10 +334,10 @@ export default function PublicPageSettings() {
       setSaving(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicName, clinicLogo, slug, isPublished, description, address, workingHours, socialLinks, clinic?.id, t]);
+  }, [clinicName, clinicLogo, slug, isPublished, description, address, addressWasName, workingHours, socialLinks, clinic?.id, clinic?.address, clinic?.name, t]);
 
   const copyLink = useCallback(() => {
-    const link = `https://shifocrm.uz/p/${slug}`;
+    const link = publicPageUrl(slug);
     navigator.clipboard.writeText(link);
     setCopied(true);
     toast.success(t('settings.publicPage.linkCopied') || 'Havola nusxalandi');
@@ -341,7 +345,7 @@ export default function PublicPageSettings() {
   }, [slug, t]);
 
   const qrImageUrl = useMemo(
-    () => `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(`https://shifocrm.uz/p/${slug}`)}`,
+    () => `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(publicPageUrl(slug))}`,
     [slug]
   );
 
@@ -465,7 +469,7 @@ export default function PublicPageSettings() {
               <div className="col-span-7 p-2 flex items-center">
                 <div className="flex items-center w-full border border-slate-200 rounded-lg overflow-hidden bg-white focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
                   <span className="px-2.5 py-1.5 bg-slate-100 text-slate-500 font-mono text-[11px] font-bold border-r border-slate-200 select-none">
-                    crm.uz/p/
+                    {publicPagePrefix()}
                   </span>
                   <input 
                     type="text"
@@ -712,7 +716,7 @@ export default function PublicPageSettings() {
                 {t('settings.publicPage.qrDesc') || "Bemorlar QR kodni skanerlash orqali klinikangiz haqida ma'lumot olishadi va online yozilishadi."}
               </p>
               <p className="font-mono text-[10px] text-indigo-600 font-bold">
-                https://shifocrm.uz/p/{slug || 'klinika'}
+                {publicPageUrl(slug || 'klinika')}
               </p>
             </div>
           </div>

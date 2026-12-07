@@ -18,6 +18,7 @@ import BranchSettings from '@/components/settings/BranchSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
 import SettingsPanelBoundary from '@/components/settings/SettingsPanelBoundary';
 import { useAuth } from '@/lib/AuthContext';
+import { visibleClinicAddress } from '@/lib/clinicAddress';
 import { useClinic } from '@/lib/ClinicContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { applyPhoneMask, formatPhone } from '@/lib/utils';
@@ -50,6 +51,7 @@ export default function Settings() {
   const [users, setUsers] = useState([]);
   const [newStaff, setNewStaff] = useState({ full_name: '', specialty: 'Stomatolog', commission: 40, password: '' });
   const [clinic, setClinic] = useState(null);
+  const [addressDraft, setAddressDraft] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   
@@ -78,6 +80,7 @@ export default function Settings() {
         isAdmin ? base44.auth.getUsers(clinicId).catch(() => []) : Promise.resolve([]),
       ]);
       setClinic(currentClinic);
+      setAddressDraft(null);
       if (foundUser) {
         setCurrentUser(foundUser);
         setMyProfileForm({
@@ -113,6 +116,7 @@ export default function Settings() {
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
         chairs_count: Number.isFinite(chairs) && chairs > 0 ? chairs : 1,
+        ...(addressDraft !== null ? { address: addressDraft } : {}),
       };
       await base44.clinic.updateClinic(clinic.id, payload);
       setClinic(payload);
@@ -612,10 +616,10 @@ export default function Settings() {
                     </div>
                     <div className="col-span-7 p-2">
                       <Input 
-                        value={clinic?.address || ''} 
-                        onChange={e => setClinic({...clinic, address: e.target.value})}
+                        value={addressDraft !== null ? addressDraft : visibleClinicAddress(clinic)} 
+                        onChange={e => setAddressDraft(e.target.value)}
                         placeholder="Klinika manzili..." 
-                        className="h-9 text-xs border-slate-200 rounded-lg focus:border-indigo-500" 
+                        className="min-h-11 text-xs border-slate-200 rounded-lg focus:border-indigo-500" 
                       />
                     </div>
                   </div>

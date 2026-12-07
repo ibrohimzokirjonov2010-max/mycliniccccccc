@@ -11,6 +11,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import TelegramImageCropper from '@/components/ui/TelegramImageCropper';
 import { mediaStorage } from '@/utils/mediaStorage';
+import { PageFrame, PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 
 export default function Cases() {
   const { t, language } = useTranslation();
@@ -146,26 +147,23 @@ export default function Cases() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-900 p-4 sm:p-6 relative overflow-hidden">
+    <PageFrame className="relative overflow-hidden text-slate-900">
       {/* Background decorations */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#1499AD]/10 rounded-full blur-[120px] pointer-events-none -translate-y-1/2 translate-x-1/3" />
       <div className="absolute bottom-0 left-0 w-[350px] h-[350px] bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none translate-y-1/3 -translate-x-1/3" />
 
-      <div className="max-w-7xl mx-auto relative z-10">
+      <div className="relative z-10 w-full">
         
         {/* HEADER SECTION - Compact */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-              {t('cases.title') || "Klinik Keyslar"}
-            </h1>
-            <p className="text-slate-500 mt-0.5 font-bold text-xs uppercase tracking-wider opacity-60">{t('cases.subtitle') || "Bemorlarning oldin va keyingi davolash natijalari"}</p>
+            <PageHeader title={t('cases.title') || 'Klinik keyslar'} subtitle={t('cases.subtitle') || "Bemorlarning oldin va keyingi davolash natijalari"} icon={Camera} />
           </div>
 
           <Button 
             onClick={() => setIsModalOpen(true)}
             size="sm" 
-            className="bg-gradient-to-r from-[#1499AD] to-[#0E7A8A] hover:from-[#1acced] hover:to-[#1499AD] text-white shadow-md shadow-[#1499AD]/20 rounded-xl h-10 px-5 text-xs uppercase tracking-wider font-black shrink-0 flex items-center gap-2"
+            className="bg-gradient-to-r from-[#1499AD] to-[#0E7A8A] hover:from-[#1acced] hover:to-[#1499AD] text-white shadow-md shadow-[#1499AD]/20 rounded-xl min-h-11 px-5 text-xs uppercase tracking-wider font-black shrink-0 flex items-center gap-2"
           >
             <Camera className="w-4 h-4" />
             <span>{t('cases.addNewCase') || "Yangi Keys Qo'shish"}</span>
@@ -173,11 +171,11 @@ export default function Cases() {
         </div>
 
         {/* Memory Warning Alert Banner - Compact */}
-        <div className="mb-3 bg-rose-50/90 border border-rose-200/70 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-xs animate-in fade-in-50">
-          <div className="w-6 h-6 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+        <div className="mb-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex items-center gap-2.5">
+          <div className="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
             <AlertCircle className="w-3.5 h-3.5" />
           </div>
-          <p className="text-xs font-bold text-rose-600 tracking-tight">
+          <p className="text-xs font-semibold text-slate-600 tracking-tight">
             Rasm hajmi 2 MB dan oshmasin
           </p>
         </div>
@@ -223,10 +221,7 @@ export default function Cases() {
 
         {/* MASONRY GRID OF CASES */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4 bg-white/5 rounded-[2.5rem] border border-white/5 border-dashed">
-             <div className="w-12 h-12 border-4 border-[#1499AD]/20 border-t-[#1499AD] rounded-full animate-spin" />
-             <p className="text-slate-400 font-bold uppercase tracking-tight text-[10px]">{t('cases.loadingData') || "Ma'lumotlar bazadan yuklanmoqda..."}</p>
-          </div>
+          <PageSkeleton rows={4} />
         ) : (
           <>
             <div className="columns-1 md:columns-2 lg:columns-3 lg:gap-6 gap-4 space-y-4 lg:space-y-6">
@@ -324,7 +319,7 @@ export default function Cases() {
         onAdd={handleAddTag} 
       />
 
-    </div>
+    </PageFrame>
   );
 }
 
@@ -824,6 +819,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
     imageSrc: null,
     targetType: 'before' // 'before' | 'after'
   });
+  const [imageError, setImageError] = useState('');
  
   useEffect(() => {
     if(doctors.length > 0 && !selectedDoctor) setSelectedDoctor(doctors[0]);
@@ -834,6 +830,13 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
   const handleImageUpload = (e, type) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        setImageError('Rasm hajmi 2 MB dan oshmasin');
+        toast.error('Rasm hajmi 2 MB dan oshmasin');
+        e.target.value = '';
+        return;
+      }
+      setImageError('');
       const reader = new FileReader();
       reader.onloadend = async () => {
         const compressed = await compressImage(reader.result, 1400, 0.8);
@@ -929,12 +932,12 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
         </div>
 
         {/* Memory Warning Alert in Upload Modal - Compact */}
-        <div className="mb-3.5 bg-rose-50/90 border border-rose-200/70 rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-xs">
-          <div className="w-5 h-5 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+        <div className={`mb-3.5 rounded-xl px-3 py-1.5 flex items-center gap-2.5 ${imageError ? 'bg-rose-50 border border-rose-200' : 'bg-slate-50 border border-slate-200'}`}>
+          <div className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${imageError ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-500'}`}>
             <AlertCircle className="w-3 h-3" />
           </div>
-          <p className="text-xs font-bold text-rose-600 tracking-tight">
-            Rasm hajmi 2 MB dan oshmasin
+          <p className={`text-xs font-semibold tracking-tight ${imageError ? 'text-rose-600' : 'text-slate-600'}`}>
+            {imageError || 'Rasm hajmi 2 MB dan oshmasin'}
           </p>
         </div>
 

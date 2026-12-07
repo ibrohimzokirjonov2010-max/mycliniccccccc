@@ -8,6 +8,7 @@ import {
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { canonicalPhone, findNameDuplicates, findPhoneDuplicates } from '@/lib/phoneNumber';
+import { askDuplicatePatients } from '@/components/patients/DuplicatePatientPromptHost';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   bootstrapTelegramBotConfig,
@@ -974,12 +975,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const phoneHits = findPhoneDuplicates(existingPatients, normalizedPatientPhone);
       const nameHits = findNameDuplicates(existingPatients, normalizedPatientName);
       if (phoneHits.length || nameHits.length) {
-        const names = [...new Map([...phoneHits, ...nameHits].map((row) => [row.id, row])).values()]
-          .map((row) => row.full_name)
-          .filter(Boolean)
-          .slice(0, 4)
-          .join(', ');
-        const proceed = confirm(`Shu telefon yoki ism bilan bemor bor: ${names || 'mavjud kartochka'}. Yangi kartochka ochilsinmi? Birlashtirilmaydi.`);
+        const proceed = await askDuplicatePatients([...phoneHits, ...nameHits]);
         if (!proceed) return null;
       }
       const birthDate = (patientForm.birth_year && patientForm.birth_month && patientForm.birth_day)
@@ -2664,7 +2660,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                         <ChevronLeft className="w-5 h-5" />
                       </button>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-bold text-slate-500 uppercase truncate">Rejada: {allSelectedServices.length} ta xizmat</p>
+                        <p className="text-xs font-bold text-slate-500 uppercase whitespace-normal">Rejada: {allSelectedServices.length} ta xizmat</p>
                         <p className="text-[18px] font-extrabold text-slate-900 whitespace-nowrap tabular-nums">{formatCurrency(discountedGrandTotal)}</p>
                       </div>
                       <button type="button" onClick={handleSavePlan} disabled={saving || allSelectedServices.length === 0} data-testid="wizard-save-plan"

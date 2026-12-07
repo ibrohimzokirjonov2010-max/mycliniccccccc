@@ -23,6 +23,7 @@ import { formatRevenueAxis, revenueAxisDomain, summarizeAppointments } from '@/l
 import { formatDoctorName } from '@/lib/displayText';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
+import BranchComparisonCard from '@/components/dashboard/BranchComparisonCard';
 
 
 
@@ -166,7 +167,7 @@ export default function Dashboard() {
             <motion.button
               whileHover={{ scale: 1.05, y: -2 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-3 px-8 py-4 bg-slate-900 text-white rounded-2xl text-[11px] font-[900] uppercase tracking-widest shadow-2xl shadow-slate-900/20 transition-all border-none"
+              className="flex min-h-11 items-center gap-3 px-8 bg-slate-900 text-white rounded-2xl text-xs font-[900] uppercase tracking-widest shadow-2xl shadow-slate-900/20 transition-all border-none"
             >
               <CalendarDays className="w-4 h-4 text-[#1499AD]" />
               {t('appointments.addNew')}
@@ -174,6 +175,8 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
+
+      <BranchComparisonCard />
 
       {/* Stats Grid - Enhanced */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">

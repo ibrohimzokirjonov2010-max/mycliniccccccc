@@ -14,6 +14,7 @@ import {
 } from '@/lib/patientConsent';
 import { displayConsentTitle, parseConsent, toIsoDate } from '@/utils/clinicalChart';
 import ConsentForm from './ConsentForm';
+import { consentDoctorName } from '@/lib/consentDoctor';
 
 function clinicId() {
   return localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '';
@@ -41,7 +42,16 @@ export default function PatientConsentPanel({ patient, onUpdated }) {
   const [consent, setConsent] = useState(() => parseConsent(patient?.notes));
   const [saving, setSaving] = useState(false);
   const [viewingId, setViewingId] = useState('');
-  const doctorName = user?.full_name || user?.name || '';
+  const [doctors, setDoctors] = useState([]);
+  const doctorName = consentDoctorName({ patient, user, doctors });
+
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.User.list('name', 50).then((rows) => {
+      if (!cancelled) setDoctors(rows || []);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

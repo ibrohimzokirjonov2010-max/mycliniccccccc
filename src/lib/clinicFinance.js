@@ -5,6 +5,7 @@
  */
 import { computePatientBalances } from './paymentDebt.js';
 import { dateKeyOf, tashkentToday } from './clinicTime.js';
+import { excludeTestRecords } from './testRecords.js';
 
 export function isIncomePayment(payment) {
   return String(payment?.type || '').toLowerCase() === 'income';
@@ -222,7 +223,7 @@ export function isAdExpense(expense) {
 }
 
 export function bookedAdSpend(expenses) {
-  return (expenses || []).reduce((sum, expense) => (
+  return excludeTestRecords(expenses).reduce((sum, expense) => (
     sum + (isAdExpense(expense) ? Number(expense.amount) || 0 : 0)
   ), 0);
 }
@@ -239,7 +240,7 @@ function platformOfSource(source) {
 /** Same CPL model the marketing board used, with no demo campaigns when there are no leads. */
 export function estimatedLeadAdSpend(leads) {
   const counts = {};
-  for (const lead of leads || []) {
+  for (const lead of excludeTestRecords(leads)) {
     const source = lead?.source || 'Facebook Ads';
     counts[source] = (counts[source] || 0) + 1;
   }

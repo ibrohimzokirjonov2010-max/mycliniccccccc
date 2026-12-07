@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 07.12 audit — lid chip, eslatma, kelmaganlar, sozlama, statistika, 400px
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/leadStatus.js`](src/lib/leadStatus.js)
+  - [`src/lib/recallList.js`](src/lib/recallList.js)
+  - [`src/lib/testRecords.js`](src/lib/testRecords.js)
+  - [`src/lib/auditDec07.test.js`](src/lib/auditDec07.test.js)
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`supabase/migrations/20261207410000_stats_is_test.sql`](supabase/migrations/20261207410000_stats_is_test.sql)
+- **Muammo Tavsifi:** Lid status chiplari yig'indisi «Barchasi» dan kam edi. Eslatma bemorlari takrorlanardi va muddati o'tganlar belgilanmasdi. Kelmaganlar sanasi va telefoni xom edi. Klinika manzili nomi bilan aralashardi. TEST yozuvlar marketing statistikasini buzardi. 400px da tishlar 20px, tablar kesilardi, sarlavha va tugmalar ustma-ust tushardi.
+- **Sababi:** «Rad etildi» chipi yo'q edi. Eslatma sanasi `DD.MM` o'qilmasdi va saqlangan prioritet sanani yengardi. To'liq tish yoyi `min-width: 0` va `overflow-x: hidden` bilan siqilardi. Tablar `flex-1 truncate` va bir xil `top: 0` da yopishardi.
+- **Qanday tuzatildi:** Har bir status chipi qo'shildi. Eslatma bemorlari id bo'yicha, shifokor bo'yicha. Muddati o'tganlar birinchi. Sana va telefon umumiy formatda. `is_test` ustuni (NULL, backfill yo'q) va `TEST` prefiksi faqat statistikadan chiqariladi. 400px da har jag' 44px tish bilan gorizontal suriladi, tablar to'liq yozuv bilan sariqqa chiqadi, amallar 2x2.
+- **Qaytalamaslik choralari:** `node --test src/lib/auditDec07.test.js` o'tsin. TEST qatorlarni o'chirmang. To'liq tish yoyida `min-width: 0` va `overflow-x: hidden` ni qaytarmang. Tab matnini `truncate` qilmang. `20261207410000` ni prodga o'zi qo'llamang.
+
 ### 📱 Telefonda Premium klinika PRO to'sig'ini ko'rsatishi
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

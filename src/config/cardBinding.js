@@ -19,7 +19,7 @@ export function consentText({ amountText, dateText, trialDays = 14 }) {
   return `${trialDays} kunlik sinov tugagach (${dateText}) kartamdan har oy ${amountText} avtomatik yechilishiga roziman`;
 }
 
-export const LEGAL_LINKS = { privacy: '/maxfiylik', offer: '/oferta' };
+export const LEGAL_LINKS = { privacy: '/privacy', offer: '/oferta' };
 
 /** TEST REJIMda ishlatiladigan SMS-kod (faqat mock). */
 export const MOCK_SMS_CODE = '123456';

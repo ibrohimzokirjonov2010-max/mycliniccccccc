@@ -8,6 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { websiteActivity } from '@/lib/websiteSource';
+import { formatClinicDate } from '@/lib/clinicTime';
+import { formatPhone } from '@/lib/utils';
+import { PageSkeleton } from '@/components/layout/PageHeader';
 
 export default function WebsiteIntegrationSettings() {
   const { t } = useTranslation();
@@ -33,30 +37,27 @@ export default function WebsiteIntegrationSettings() {
       const data = await base44.clinic.getCurrentClinic();
       setClinic(data);
 
-      // Load real appointments from database
-      const allAppointments = await base44.entities.Appointment.filter({ clinic_id: clinicId });
-      if (allAppointments && allAppointments.length > 0) {
-        const webApts = allAppointments
-          .filter(a => a.source === 'website_template' || a.notes?.includes('vebsayt') || a.appointment_id)
-          .map(a => ({
-            id: a.appointment_id || a.id || `APT-${Math.floor(10000 + Math.random() * 90000)}`,
-            patient_name: a.patient_name || a.name || 'Bemor',
-            patient_phone: a.patient_phone || a.phone || '—',
-            service_name: a.service_type || a.service_name || 'Stomatologiya qabuli',
-            doctor_name: a.doctor_name || 'Dr. Khamidov Shakhboz',
-            date: a.date || a.appointment_date || '2026-08-10',
-            time: a.time || a.appointment_time || '10:00',
-            status: 'Muvaffaqiyatli',
-            code: 200,
-            timestamp: a.created_at ? new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Bugun',
-          }));
-        
-        if (webApts.length > 0) {
-          setWebsiteLogs(webApts);
-        }
-      }
+      const [allAppointments, allLeads] = await Promise.all([
+        base44.entities.Appointment.list('-date', 300).catch(() => []),
+        base44.entities.Lead.list('-created_date', 300).catch(() => []),
+      ]);
+      const activity = websiteActivity({ leads: allLeads || [], appointments: allAppointments || [] });
+      const logs = activity.logs.map((row) => ({
+        id: row.id,
+        patient_name: row.patient_name,
+        patient_phone: row.patient_phone ? formatPhone(row.patient_phone) : '—',
+        service_name: row.kind === 'lead' ? (row.source || 'Veb-sayt') : 'Onlayn bron',
+        doctor_name: '',
+        date: formatClinicDate(row.date),
+        time: row.time || '',
+        status: row.kind === 'lead' ? 'Lid' : 'Bron',
+        code: 200,
+        timestamp: row.date || '',
+      }));
+      setWebsiteLogs(logs);
     } catch (err) {
       console.error('Failed to load clinic integration data:', err);
+      toast.error("Sayt bilan bog'lanish ma'lumoti yuklanmadi");
     } finally {
       setLoading(false);
     }
@@ -181,8 +182,16 @@ export default function WebsiteIntegrationSettings() {
 
   const apiKey = clinic?.api_key || '';
 
+  if (loading) {
+    return (
+      <div className="w-full">
+        <PageSkeleton rows={4} />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-5 max-w-5xl">
+    <div className="w-full space-y-5">
       
       {/* Header Bar */}
       <div className="border border-slate-300 rounded-2xl bg-white shadow-sm p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -345,7 +354,7 @@ export default function WebsiteIntegrationSettings() {
               </div>
               <div className="p-3.5 space-y-1">
                 <p className="text-[10px] uppercase font-black text-slate-400 font-mono">So'nggi Ariza</p>
-                <p className="text-xs font-bold text-slate-700">{websiteLogs[0] ? `${websiteLogs[0].patient_name} · ${websiteLogs[0].date} ${websiteLogs[0].time}` : '—'}</p>
+                <p className="text-xs font-bold text-slate-700">{websiteLogs[0] ? `${websiteLogs[0].patient_name} · ${websiteLogs[0].date} ${websiteLogs[0].time}`.trim() : '—'}</p>
               </div>
             </div>
           </div>

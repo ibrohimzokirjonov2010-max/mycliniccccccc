@@ -18,6 +18,7 @@ import { supabase, db } from '@/api/supabaseClient';
 import { base44 } from '@/api/base44Client';
 import { BRANCH_EVENT } from '@/lib/clinicBranches';
 import { unifiedAdSpend } from '@/lib/clinicFinance';
+import { excludeTestRecords } from '@/lib/testRecords';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
 import LeadWebhookCard from '@/components/marketing/LeadWebhookCard';
@@ -35,6 +36,8 @@ export default function Marketing() {
   // Data States
   const [leads, setLeads] = useState([]);
   const [adExpenses, setAdExpenses] = useState([]);
+  const statLeads = useMemo(() => excludeTestRecords(leads), [leads]);
+  const statExpenses = useMemo(() => excludeTestRecords(adExpenses), [adExpenses]);
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -248,7 +251,7 @@ export default function Marketing() {
     let ageBuckets = { '18-24 yosh': 0, '25-34 yosh': 0, '35-50 yosh': 0, '50+ yosh': 0 };
     let locationsCount = {};
 
-    leads.forEach(l => {
+    statLeads.forEach(l => {
       if (!l.form_data) return;
       Object.entries(l.form_data).forEach(([key, val]) => {
          const k = key.toLowerCase();
@@ -318,12 +321,12 @@ export default function Marketing() {
     }
 
     return { audienceData: generatedAudience, locationData: generatedLocations };
-  }, [leads, language, t]);
+  }, [statLeads, language, t]);
 
   // ─── Dynamic Campaigns & Performance Calculation ───
   const campaignPerformance = useMemo(() => {
     const counts = {};
-    leads.forEach(l => {
+    statLeads.forEach(l => {
       const src = l.source || 'Facebook Ads';
       counts[src] = (counts[src] || 0) + 1;
     });
@@ -371,12 +374,12 @@ export default function Marketing() {
         trend: count > 3 ? '+14%' : '+4%'
       };
     });
-  }, [leads]);
+  }, [statLeads]);
 
   // ─── Dynamic Conversion Funnel Steps ───
   const funnelSteps = useMemo(() => {
-    const totalLeads = leads.length;
-    const convertedLeads = leads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
+    const totalLeads = statLeads.length;
+    const convertedLeads = statLeads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
     
     const views = totalLeads * 38;
     const clicks = totalLeads * 3;
@@ -391,15 +394,15 @@ export default function Marketing() {
       { label: 'Lidlar (Arizalar)', value: totalLeads.toLocaleString(), desc: 'Ro\'yxatdan o\'tganlar', percent: `${leadRate}%`, color: 'from-cyan-100 to-cyan-200' },
       { label: 'Bemorlar', value: convertedLeads.toLocaleString(), desc: 'Bemorga aylanganlar', percent: `${convRate}%`, color: 'from-emerald-100 to-emerald-200 font-bold' },
     ];
-  }, [leads]);
+  }, [statLeads]);
 
   // ─── Dynamic Top Analytics Cards Stats ───
   const stats = useMemo(() => {
-    const total = leads.length;
-    const converted = leads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
+    const total = statLeads.length;
+    const converted = statLeads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
     const conversionRate = total > 0 ? ((converted / total) * 100).toFixed(1) : '0.0';
     
-    const totalSpend = unifiedAdSpend({ leads, expenses: adExpenses });
+    const totalSpend = unifiedAdSpend({ leads: statLeads, expenses: statExpenses });
     
     const avgCpl = total > 0 ? Math.round(totalSpend / total) : 0;
     const roi = total > 0 ? (1.8 + (converted * 0.45)).toFixed(1) : '0.0';
@@ -412,7 +415,7 @@ export default function Marketing() {
       avgCpl,
       roi
     };
-  }, [leads, adExpenses]);
+  }, [statLeads, statExpenses]);
 
   const createTestLead = async () => {
     try {
