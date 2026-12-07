@@ -11,6 +11,7 @@ import { mintSession } from './_lib/crmSession.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
 import { deleteAccount } from './_lib/deleteAccount.js';
+import { findLoginCandidates } from './_lib/loginLookup.js';
 import { googleFinish, googleSignIn } from './_lib/googleAuth.js';
 
 /**
@@ -162,12 +163,7 @@ async function login(sb, body) {
   const password = String(body.password || '');
   if (!clinicId || !username || !password) return [400, { ok: false, error: 'missing_fields' }];
 
-  const safeName = username.replace(/[%_\\]/g, '');
-  const { data: users, error } = await sb.from('users')
-    .select('id,username,clinic_id,role,name,full_name,phone,password,avatar_url,photo_url,status,page_access,specialty,commission_rate,working_hours,email,is_active')
-    .ilike('clinic_id', likeId(clinicId))
-    .ilike('username', safeName)
-    .limit(5);
+  const { data: users, error } = await findLoginCandidates(sb, likeId(clinicId), username);
   if (error) return [500, { ok: false, error: 'db_error' }];
   let user = null;
   for (const u of users || []) {

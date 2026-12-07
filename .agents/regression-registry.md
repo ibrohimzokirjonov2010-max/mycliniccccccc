@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🔐 Login 500 va klinika manzili — 07.12 hotfix
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`api/_lib/loginLookup.js`](api/_lib/loginLookup.js)
+  - [`api/auth.js`](api/auth.js)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/api/missingColumn.js`](src/api/missingColumn.js)
+  - [`src/lib/telegramReminderService.js`](src/lib/telegramReminderService.js)
+  - [`supabase/migrations/20261207550000_clinic_address.sql`](supabase/migrations/20261207550000_clinic_address.sql)
+- **Muammo Tavsifi:** Har bir parol bilan kirish `500 db_error` qaytardi. `test_mob_dr` kabi login topilmadi. Sozlamalarni saqlash va Telegram eslatmasidagi klinika qatori `address` ustuni yo'qligi uchun yiqildi.
+- **Sababi:** Login `select` ro'yxati prod `users` da yo'q yetti ustunni so'radi (`avatar_url`, `photo_url`, `status`, `page_access`, `working_hours`, `email`, `is_active`) va PostgREST `42703` berdi. `safeName` `_` ni o'chirardi. `clinics.address` hech qachon yaratilmagan, lekin insert/update qaytuvchi `select` va telegram so'rovi shu ustunni so'radi. Body dan olib tashlash select ro'yxatini o'zgartirmasdi.
+- **Qanday tuzatildi:** Serverdagi login `select('*')` va `_` / `%` / `\` ni qochiradi. Parol javobga `sanitizeUser` dan keyin chiqmaydi. Klinika yozuvi va telegram qidiruvi yo'q ustunni select dan ham tashlab qayta urinib ko'radi. `clinics.address` migratsiyasi `20261207550000` (qo'llanmagan).
+- **Qaytalamaslik choralari:** `node --test src/lib/loginLookup.test.js src/api/missingColumn.test.js` o'tsin. Login qidiruvini yana aniq ustun ro'yxatiga almashtirmang — prod da yo'q ustun `42703` qaytaradi. Brauzer `users` dan `select('*')` qilmasin. `address` ni qaytuvchi select yoki telegram so'rovidan tushirib bo'lmaydigan qilib qaytarmang. `20261207550000` ni prodga o'zi qo'llamang.
+
 ### 📱 Mobil 2 — rozilik tabi, shifokor lidlari, bitta xarajat, 400px
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**
