@@ -1,5 +1,7 @@
 /** Doctor schedule check that does not pull the app formatter, so node tests can import it. */
 
+import { appointmentWall } from './appointmentWall.js';
+
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 function minutes(time) {
@@ -35,22 +37,23 @@ function dayRow(workingHours, jsDay) {
 }
 
 export function bookingTimeWarning(workingHours, dateStr, timeStr) {
-  if (!dateStr) return '';
+  const wall = appointmentWall(dateStr, timeStr);
+  if (!wall.day) return '';
   const hours = parseWorkingHours(workingHours);
-  const day = new Date(`${String(dateStr).slice(0, 10)}T12:00:00`).getDay();
+  const day = new Date(`${wall.day}T12:00:00Z`).getUTCDay();
   const row = dayRow(hours, day);
   const hasSchedule = !!(hours && Object.keys(hours).length > 0);
   const known = row ? ('active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : !!(row.start || row.end))) : null;
   if (known === false || (known == null && hasSchedule && (day === 0 || day === 6))) {
     return 'Shifokor bu kuni dam oladi. Boshqa kunni tanlang.';
   }
-  if (!timeStr || !row?.start || !row?.end) return '';
-  const slot = minutes(timeStr);
+  if (!wall.time || !row?.start || !row?.end) return '';
+  const slot = minutes(wall.time);
   const start = minutes(row.start);
   const end = minutes(row.end);
   if (slot == null || start == null || end == null) return '';
   if (slot < start || slot >= end) {
-    return `Ish vaqti ${String(row.start).slice(0, 5)}–${String(row.end).slice(0, 5)}. ${String(timeStr).slice(0, 5)} bu oraliqda emas.`;
+    return `Ish vaqti ${String(row.start).slice(0, 5)}–${String(row.end).slice(0, 5)}. ${wall.time} bu oraliqda emas.`;
   }
   return '';
 }
@@ -64,7 +67,7 @@ export function slotsForDoctors(doctors, dateStr, clinicSlots) {
   const windows = (doctors || []).map((doc) => {
     const hours = parseWorkingHours(doc?.workingHours || doc?.working_hours);
     if (!hours || !dateStr) return null;
-    const day = new Date(`${String(dateStr).slice(0, 10)}T12:00:00`).getDay();
+    const day = new Date(`${appointmentWall(dateStr, '').day || String(dateStr).slice(0, 10)}T12:00:00Z`).getUTCDay();
     const row = dayRow(hours, day);
     if (!row?.start || !row?.end) return null;
     const open = 'active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : true);

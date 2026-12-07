@@ -1182,10 +1182,16 @@ export default function PatientProfile() {
   const load = async () => {
     try {
       // ── PHASE 1: Critical data — renders the header & plans immediately ──
-      const [patientRes, plansRes, paymentsRes] = await Promise.all([
+      const phase = Promise.all([
         base44.entities.Patient.filter({ id }),
         base44.entities.TreatmentPlan.filter({ patient_id: id }, '-created_date', 50),
-        base44.entities.Payment.filter({ patient_id: id }, '-date', 5000),
+        base44.entities.Payment.filter({ patient_id: id }, '-date', 300),
+      ]);
+      const [patientRes, plansRes, paymentsRes] = await Promise.race([
+        phase,
+        new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('patient-card-timeout')), 12000);
+        }),
       ]);
 
       // Apply capitalization on patient

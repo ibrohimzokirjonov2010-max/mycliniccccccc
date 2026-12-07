@@ -1,6 +1,7 @@
+import { clinicApiKey } from '../_lib/clinicSecrets.js';
 import { decodeExt } from '../_lib/clinicExt.js';
 import { bodyOf, send } from '../_lib/http.js';
-import { webhookDecision } from '../_lib/leadWebhook.js';
+import { readWebhookSecret, webhookDecision } from '../_lib/leadWebhook.js';
 import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
 
 /**
@@ -28,14 +29,19 @@ function likeId(id) {
   return String(id || '').toLowerCase().trim().replace(/[%\\]/g, '').replace(/[-_]/g, '_');
 }
 
-async function findClinic(sb, clinicId) {
+async function findClinic(sb, clinicId, presentedKey) {
   const id = String(clinicId || '').trim().slice(0, 80);
   if (!id) return null;
   const { data } = await sb.from('clinics').select('id,logo,plan,status').ilike('id', likeId(id)).limit(1);
   const row = data && data[0];
   if (!row) return null;
   const { ext } = decodeExt(row.logo);
-  return { id: row.id, status: row.status, plan: row.plan, logo: row.logo, api_key: ext.api_key || '', ext };
+  const api_key = await clinicApiKey(sb, {
+    clinicId: row.id,
+    logoApiKey: ext.api_key || '',
+    presentedKey,
+  });
+  return { id: row.id, status: row.status, plan: row.plan, logo: row.logo, api_key, ext };
 }
 
 function missingColumn(error) {
@@ -79,7 +85,7 @@ export default async function handler(req, res) {
   if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
   try {
     const body = bodyOf(req);
-    const clinic = await findClinic(sb, body.clinic_id);
+    const clinic = await findClinic(sb, body.clinic_id, readWebhookSecret(req.headers));
     const decision = webhookDecision({ clinic, headers: req.headers, body });
     if (decision.status !== 200) return send(res, decision.status, { ok: false, error: decision.error });
     const id = await insertLead(sb, decision.row);

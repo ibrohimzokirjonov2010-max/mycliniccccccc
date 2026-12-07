@@ -1232,7 +1232,7 @@ function PhoneStaffRow({ card, rank, language, presenceLabel, onOpen }) {
     <article className="bg-white border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3 min-w-0" data-testid="staff-row">
       <button type="button" onClick={onOpen} className="shrink-0"><Avatar user={card.user} size={46} className="rounded-full" /></button>
       <button type="button" onClick={onOpen} className="flex-1 min-w-0 text-left">
-        <div className="font-bold text-[16px] text-slate-900 truncate leading-tight">{formatDoctorName(card.name)}</div>
+        <div className="font-bold text-[16px] text-slate-900 whitespace-normal break-words leading-tight">{formatDoctorName(card.name)}</div>
         <div className="text-[13px] text-slate-500 truncate"><span className="font-mono">@{card.username || '—'}</span>{card.phone ? ` · ${card.phone}` : ''}</div>
         <div className="flex flex-wrap gap-1.5 mt-1.5">
           <RoleBadge role={card.role} language={language} />
@@ -1242,7 +1242,7 @@ function PhoneStaffRow({ card, rank, language, presenceLabel, onOpen }) {
         </div>
       </button>
       <div className="flex items-center gap-2 shrink-0">
-        <span className={cn('inline-flex items-center gap-1.5 text-[13px] font-semibold', inactive ? 'text-slate-400' : 'text-emerald-600')}>
+        <span className={cn('inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap', inactive ? 'text-slate-400' : 'text-emerald-600')}>
           <span className={cn('w-2 h-2 rounded-full', inactive ? 'bg-slate-300' : 'bg-emerald-500')} />
           {inactive ? tx(language, 'Nofaol', 'Неактивен', 'Inactive') : tx(language, 'Faol', 'Активен', 'Active')}
         </span>

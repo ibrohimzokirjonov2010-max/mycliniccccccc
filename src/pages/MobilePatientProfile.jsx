@@ -244,19 +244,13 @@ export default function MobilePatientProfile() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const [patRes, plansRes, paysRes, apptRes, usersRes, toothRes, implantRes, servicesRes, allPatRes] = await Promise.all([
+      // The card was waiting on this whole batch, including Patient.list (doctor
+      // visibility checks every row) and User.list, so the skeleton never cleared.
+      const [patRes, plansRes, paysRes, apptRes] = await Promise.all([
         base44.entities.Patient.filter({ id }),
         base44.entities.TreatmentPlan.filter({ patient_id: id }, '-created_date', 50),
         base44.entities.Payment.filter({ patient_id: id }, '-date', 200),
         base44.entities.Appointment.filter({ patient_id: id }, '-date', 30),
-        base44.entities.User.list('name', 100).catch(() => []),
-        base44.entities.ToothRecord.filter({ patient_id: id }, '-created_date', 100).catch(() => []),
-        (canImplants
-          ? base44.entities.Implant.filter({ patient_id: id }, '-placement_date', 50)
-          : Promise.resolve([])
-        ).catch(() => []),
-        base44.entities.Service.list('name', 200).catch(() => []),
-        base44.entities.Patient.list('full_name', 200).catch(() => []),
       ]);
       const raw = patRes[0] || null;
       if (raw && raw.full_name) raw.full_name = capitalizeName(raw.full_name);
@@ -272,13 +266,24 @@ export default function MobilePatientProfile() {
           }).catch((err) => console.error('[once-pricing]', err));
         });
       }
+      setAppointments(apptRes || []);
       setPayments((paysRes || []).filter(p => {
         const tp = (p.type || '').toLowerCase();
         const n = (p.notes || '').toLowerCase();
         if ((tp === 'debt' || tp === 'discount') && (p.plan_id || n.includes('linked to plan') || n.includes('avtomatik chegirma'))) return false;
         return ['income', 'expense', 'refund', 'discount'].includes(tp);
       }));
-      setAppointments(apptRes || []);
+      setLoading(false);
+      const [usersRes, toothRes, implantRes, servicesRes, allPatRes] = await Promise.all([
+        base44.entities.User.list('name', 100).catch(() => []),
+        base44.entities.ToothRecord.filter({ patient_id: id }, '-created_date', 100).catch(() => []),
+        (canImplants
+          ? base44.entities.Implant.filter({ patient_id: id }, '-created_date', 50)
+          : Promise.resolve([])
+        ).catch(() => []),
+        base44.entities.Service.list('name', 200).catch(() => []),
+        base44.entities.Patient.list('full_name', 200).catch(() => []),
+      ]);
       const docs = (usersRes || []).filter(u => ['doctor', 'admin'].includes((u.role || '').toLowerCase()));
       setDoctors(docs.length > 0 ? docs : (usersRes || []));
       setToothRecords(toothRes || []);

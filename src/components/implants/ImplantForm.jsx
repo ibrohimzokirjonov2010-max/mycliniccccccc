@@ -20,6 +20,8 @@ import ImplantWizardFactura from './ImplantWizardFactura';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { useAuth } from '@/lib/AuthContext';
+import { tashkentToday } from '@/lib/clinicTime';
+import { clinicianName, doctorsForImplantForm } from '@/lib/doctorScope';
 import { useClinic } from '@/lib/ClinicContext';
 import { getOrSeedExtraServices, DEFAULT_EXTRA_SERVICES } from './ExtraServicesManagerModal';
 import { DEFAULT_IMPLANT_BRANDS, listImplantBrandsReadOnly } from './ImplantBrandsModal';
@@ -121,7 +123,7 @@ function addMonths(date, months) {
 }
 
 function getToday() {
-  return new Date().toISOString().split('T')[0];
+  return tashkentToday();
 }
 
 export function toFdi(toothId) {
@@ -314,6 +316,9 @@ export default function ImplantForm({
   });
 
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!open) setSaving(false);
+  }, [open]);
   const [step, setStep] = useState(1);
   const [newPatientOpen, setNewPatientOpen] = useState(false);
   const isPhoneWizard = useIsMobile(768);
@@ -387,15 +392,15 @@ export default function ImplantForm({
             }
           });
         }
-        setDoctors(docList);
+        setDoctors(doctorsForImplantForm(docList, user));
       } catch (err) {
         console.error('Failed to load clinic doctors:', err);
         const local = JSON.parse(localStorage.getItem('system_users') || '[]');
-        setDoctors(local);
+        setDoctors(doctorsForImplantForm(local, user));
       }
     };
     loadClinicDoctors();
-  }, [open]);
+  }, [open, user]);
 
   const resetForm = useCallback(() => {
     setForm({
@@ -1178,6 +1183,7 @@ export default function ImplantForm({
         implant_type: finalImplantType,
         service_name: mergedService,
         hizmat_turi: mergedService,
+        doctor_id: (doctors || []).find((person) => clinicianName(person) === String(form.doctor || '').trim())?.id || user?.id || '',
         price: finalPrice,
         narxi: finalPrice,
         extra_services: mergedExtraIds,
@@ -1256,6 +1262,7 @@ export default function ImplantForm({
         console.warn('Could not mark extracted tooth in chart:', chartErr);
       }
 
+      setSaving(false);
       onSaved();
       onClose();
     } catch (error) {
@@ -1294,6 +1301,7 @@ export default function ImplantForm({
     ? (resolvedFirma === 'Boshqa' ? (resolvedCustom || tw('other', 'Boshqa')) : resolvedFirma)
     : '';
   const brandChosen = Boolean(resolvedFirma && (resolvedFirma !== 'Boshqa' || resolvedCustom));
+  const facturaHasTotal = (doc) => (Number(doc?.grandTotal) || 0) > 0;
   const implantUnitPrice = !brandChosen
     ? 0
     : (primaryTooth.price != null && primaryTooth.price !== ''
@@ -1784,7 +1792,7 @@ export default function ImplantForm({
               {selectedFdis.length ? ` · ${selectedFdis.length} ${tw('implantUnit', 'implant')}` : ''}
               {facturaDoc.date ? ` · ${toDMY(facturaDoc.date)}` : ''}
             </span>
-            {brandChosen ? (
+            {brandChosen || facturaHasTotal(facturaDoc) ? (
               <span className="implant-wizard-factura-teaser-stages">
                 1-bosqich {formatSom(facturaDoc.stage1Total)} · 2-bosqich {formatSom(facturaDoc.stage2Total)}
               </span>
@@ -1792,7 +1800,7 @@ export default function ImplantForm({
           </span>
           <span className="implant-wizard-factura-teaser-meta">
             <strong>
-              {brandChosen ? formatSom(facturaDoc.grandTotal) : '—'}
+              {brandChosen || facturaHasTotal(facturaDoc) ? formatSom(facturaDoc.grandTotal) : '—'}
               <span> so&apos;m</span>
             </strong>
             <em><Printer className="w-4 h-4 md:hidden" />{tw('getInvoice', 'Faktura olish')}</em>
@@ -1934,7 +1942,7 @@ export default function ImplantForm({
       <div className="implant-wizard-footer-total">
         <span className="implant-wizard-footer-total-label">{tw('total', 'Jami:')}</span>
         <strong className="implant-wizard-footer-total-amount">
-          {brandChosen ? formatSom(facturaDoc.grandTotal) : '—'}
+          {brandChosen || facturaHasTotal(facturaDoc) ? formatSom(facturaDoc.grandTotal) : '—'}
           <span className="implant-wizard-footer-currency"> so&apos;m</span>
         </strong>
       </div>

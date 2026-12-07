@@ -27,6 +27,7 @@ import { formatClinicDate } from '@/lib/clinicTime';
 import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
+import { doctorSeesClinicalRow } from '@/lib/doctorScope';
 import { autoSyncImplantPlan, backfillImplantPlans } from '@/lib/implantPlan';
 import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { implantUnitPrice } from '@/components/implants/linkedImplantServices';
@@ -490,22 +491,18 @@ export default function MobileImplants() {
         loadingTimerRef.current = setTimeout(() => setLoading(true), 150);
       }
       const [imps, pats] = await Promise.all([
-        base44.entities.Implant.list('-placement_date', 300),
+        base44.entities.Implant.list('-created_date', 300),
         base44.entities.Patient.list('full_name', 100),
       ]);
       // Doktor bo'lsa faqat o'z bemorlarining implantlarini ko'rsin
       let filteredImps = imps || [];
       if (isDoctor && user?.id) {
-        const myPatients = (pats || []).filter(p =>
-          String(p.main_treatment_provider) === String(user.id) ||
-          String(p.main_treatment_provider) === String(user.name) ||
-          String(p.created_by_id) === String(user.id)
-        );
-        const myPatientIds = new Set(myPatients.map(p => String(p.id)));
-        filteredImps = filteredImps.filter(i =>
-          myPatientIds.has(String(i.patient_id)) ||
-          String(i.doctor_id) === String(user.id)
-        );
+        const patientById = new Map((pats || []).map((patient) => [String(patient.id), patient]));
+        filteredImps = filteredImps.filter((implant) => doctorSeesClinicalRow(
+          implant,
+          user,
+          patientById.get(String(implant.patient_id)),
+        ));
       }
       setImplants(filteredImps);
       setPatients(pats || []);

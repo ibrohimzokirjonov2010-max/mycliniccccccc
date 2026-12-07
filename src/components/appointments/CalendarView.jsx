@@ -3,11 +3,9 @@ import { Clock, AlertCircle } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 import { AppointmentQuickView } from './DoctorDayGrid';
-
-const timeSlots = Array.from({ length: 16 }, (_, i) => {
-  const h = 8 + i; // 08:00 - 23:00
-  return `${String(h).padStart(2, '0')}:00`;
-});
+import { tashkentToday } from '@/lib/clinicTime';
+import { slotsForDoctors } from '@/lib/bookingHours';
+import { buildClinicTimeSlots } from '@/lib/clinicHours';
 
 const statusStyles = {
   Scheduled: { bg: 'bg-blue-50', border: 'border-blue-200', pill: 'bg-[#1499AD]', text: 'text-[#1499AD]' },
@@ -22,7 +20,7 @@ const statusStyles = {
 /**
  * Premium Calendar View
  */
-export default function CalendarView({ appointments = [], onSlotClick, onEditClick, currentDate: propDate, onDateChange }) {
+export default function CalendarView({ appointments = [], doctors = [], onSlotClick, onEditClick, currentDate: propDate, onDateChange }) {
   const { t } = useTranslation();
   
   // Use prop if available, otherwise fallback to today
@@ -93,10 +91,11 @@ export default function CalendarView({ appointments = [], onSlotClick, onEditCli
     });
   }, [currentDate]);
 
-  const todayStr = useMemo(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }, []);
+  const todayStr = tashkentToday();
+  const timeSlots = useMemo(
+    () => slotsForDoctors(doctors, todayStr, buildClinicTimeSlots(8, 18)),
+    [doctors, todayStr],
+  );
 
   const apptsByDate = useMemo(() => {
     const normalize = (d) => {

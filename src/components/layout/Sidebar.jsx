@@ -101,6 +101,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
   }, []);
 
   const handleLogout = () => {
+    if (!window.confirm('Chiqishni tasdiqlaysizmi?')) return;
     logout();
   };
   

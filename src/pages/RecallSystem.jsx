@@ -30,6 +30,7 @@ import { tashkentToday } from '@/lib/clinicTime';
 import { formatClinicDate } from '@/lib/clinicTime';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { toast } from 'sonner';
+import { doctorSeesClinicalRow } from '@/lib/doctorScope';
 import { recallDateKey, recallIsOverdue, recallPatientOptions, recallPriority } from '@/lib/recallList';
 import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 
@@ -186,14 +187,16 @@ export default function RecallSystem() {
     setLoading(true);
     try {
       const [recallList, pats, history] = await Promise.all([
-        isDoctor && user?.id
-          ? base44.entities.Recall.filter({ doctor_id: user.id }, '-created_date', 100).catch(() => [])
-          : base44.entities.Recall.list('-created_date', 100),
+        base44.entities.Recall.list('-created_date', 200),
         base44.entities.Patient.list('full_name', 200).catch(() => []),
         base44.entities.NotificationHistory?.list('-sent_at', 100).catch(() => []) || [],
       ]);
+      const patientById = new Map((pats || []).map((patient) => [String(patient.id), patient]));
+      const visibleRecalls = (isDoctor && user?.id)
+        ? (recallList || []).filter((recall) => doctorSeesClinicalRow(recall, user, patientById.get(String(recall.patient_id))))
+        : (recallList || []);
       
-      const enrichedRecalls = (recallList || []).map(recall => ({
+      const enrichedRecalls = visibleRecalls.map(recall => ({
         ...recall,
         priority: calculatePriority(recall),
         lastAction: getLastAction(recall, history),
@@ -209,7 +212,7 @@ export default function RecallSystem() {
     } finally {
       setLoading(false);
     }
-  }, [isDoctor, user?.id]);
+  }, [isDoctor, user]);
 
   /**
    * Status Normalizer - prevents Radix Select case mismatch
@@ -319,11 +322,11 @@ export default function RecallSystem() {
         return rDate >= today && rDate <= nextWeek && r.status !== 'Completed';
       });
     } else if (activeTab === 'pending') {
-      result = result.filter(r => (r.status || 'Pending') === 'Pending');
+      result = result.filter(r => normalizeRecallStatus(r.status) === 'Pending');
     } else if (activeTab === 'contacted') {
-      result = result.filter(r => r.status === 'Contacted');
+      result = result.filter(r => normalizeRecallStatus(r.status) === 'Contacted');
     } else if (activeTab === 'completed') {
-      result = result.filter(r => r.status === 'Completed');
+      result = result.filter(r => normalizeRecallStatus(r.status) === 'Completed');
     }
 
     // Sorting
@@ -507,7 +510,8 @@ export default function RecallSystem() {
         patient_phone: patient?.phone || form.phone,
         phone: patient?.phone || form.phone,
         telegram_chat_id: patient?.telegram_chat_id || form.telegram_chat_id,
-        doctor_id: user?.id || null,
+        doctor_id: user?.id || (typeof localStorage !== 'undefined' ? localStorage.getItem('user_id') : '') || null,
+        doctor_name: user?.name || user?.full_name || '',
       };
       
       await base44.entities.Recall.create(recallData);
@@ -767,10 +771,10 @@ export default function RecallSystem() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: i * 0.03 }}
-            className="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs flex items-center justify-between relative overflow-hidden"
+            className="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs flex items-center justify-between relative"
           >
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
+              <span className="text-[11px] font-black uppercase tracking-wide text-slate-400 block mb-0.5 whitespace-normal leading-tight">
                 {s.label}
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
