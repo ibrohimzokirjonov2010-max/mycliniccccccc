@@ -106,6 +106,7 @@ export default function Appointments() {
   // 🗄️ patients — 5 daqiqa kesh
   const { data: patients = [] } = useQuery({
     queryKey: ['patients', isDoctor, user?.id],
+    enabled: modalOpen,
     queryFn: async () => {
       if (isDoctor && user?.id) {
         const allPats = await base44.entities.Patient.list('-created_date', 500).catch(() => []);
@@ -123,6 +124,7 @@ export default function Appointments() {
   // 🗄️ services — 10 daqiqa kesh (deyarli o'zgarmaydi)
   const { data: rawServices = [] } = useQuery({
     queryKey: QUERY_KEYS.services,
+    enabled: modalOpen,
     queryFn: () => base44.entities.Service.filter({ is_active: true }, 'name', 100),
     staleTime: 10 * 60 * 1000,
   });

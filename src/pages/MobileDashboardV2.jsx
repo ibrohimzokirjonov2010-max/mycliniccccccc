@@ -37,17 +37,17 @@ export default function MobileDashboardV2() {
   const navigate = useNavigate();
   const { user, isDoctor } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [debtLoading, setDebtLoading] = useState(true);
   const [data, setData] = useState(null);
   const [debt, setDebt] = useState({ count: 0, total: 0 });
 
   const loadData = useCallback(async () => {
     if (!user) return;
     try {
-      const [d, pats] = await Promise.all([
-        fetchDashboardStats(user, isDoctor, false),
-        base44.entities.Patient.list('full_name', 1000).catch(() => []),
-      ]);
+      const d = await fetchDashboardStats(user, isDoctor, false);
       setData(d);
+      setLoading(false);
+      const pats = await base44.entities.Patient.list('full_name', 1000).catch(() => []);
       let list = pats || [];
       if (isDoctor && user?.id) {
         list = list.filter((p) => [String(user.id), String(user.name)].includes(String(p.main_treatment_provider)) || String(p.created_by_id) === String(user.id));
@@ -58,6 +58,7 @@ export default function MobileDashboardV2() {
       console.error('Failed to load dashboard data:', e);
     } finally {
       setLoading(false);
+      setDebtLoading(false);
     }
   }, [user, isDoctor]);
 
@@ -167,7 +168,7 @@ export default function MobileDashboardV2() {
             <ChevronRight className="w-4 h-4 text-slate-400 absolute right-2 top-3" />
             <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center"><Users className="w-[18px] h-[18px]" /></span>
             <p className="text-[11px] font-bold text-slate-500 uppercase mt-2 leading-tight">Qarzdorlar</p>
-            <p className="text-[22px] font-extrabold text-slate-900 leading-tight mt-1">{loading ? '…' : debt.count}</p>
+            <p className="text-[22px] font-extrabold text-slate-900 leading-tight mt-1">{debtLoading ? '…' : debt.count}</p>
             <p className="text-[11px] text-slate-500 leading-tight break-words">{formatCurrency(debt.total)}</p>
           </button>
         </div>

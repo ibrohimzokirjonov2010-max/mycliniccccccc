@@ -99,14 +99,15 @@ export default function MobilePatientsV2() {
       } else {
         data = await base44.entities.Patient.list('-created_date', 500);
       }
+      setPatients(data || []);
+      setTotalCount((data || []).length);
+      hasLoadedInitial.current = true;
+      setLoading(false);
       const [appts, plans] = await Promise.all([
         base44.entities.Appointment.list('-date', 1000).catch(() => []),
         base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []),
       ]);
       setVisitIndex(buildVisitIndex(appts, plans));
-      setPatients(data || []);
-      setTotalCount((data || []).length);
-      hasLoadedInitial.current = true;
     } catch (error) {
       console.error('Failed to load patients:', error);
       toast.error('Bemorlarni yuklashda xatolik');

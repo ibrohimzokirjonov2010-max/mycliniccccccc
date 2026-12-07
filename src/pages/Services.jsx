@@ -425,6 +425,9 @@ export default function Services() {
         ...s,
         category: getServiceCategory(s)
       }));
+      setServices(rawList);
+      setDbCategories(catData || []);
+      setLoading(false);
 
       // Check if TERAPIYA or other categories are missing or if total list is low
       const therapyCount = rawList.filter(s => normalizeCategory(getServiceCategory(s)) === 'TERAPIYA (ENDO + PLOMBA)').length;

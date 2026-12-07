@@ -138,19 +138,7 @@ export default function MobileAppointmentsV2() {
           setLoading(true);
         }, 150);
       }
-      const [apps, rawPats, servs, users] = await Promise.all([
-        base44.entities.Appointment.list('-date', 500),
-        base44.entities.Patient.list(isDoctor ? '-created_date' : 'full_name', isDoctor ? 500 : 50),   // ⚡ tez yuklash
-        base44.entities.Service.list('name', 100),
-        base44.entities.User.list('name', 50)
-      ]);
-      const pats = isDoctor && user?.id
-        ? (rawPats || []).filter(p =>
-            String(p.main_treatment_provider) === String(user.id) ||
-            String(p.main_treatment_provider) === String(user.name) ||
-            String(p.created_by_id) === String(user.id)
-          )
-        : (rawPats || []);
+      const apps = await base44.entities.Appointment.list('-date', 500);
       const normalizedApps = apps.map(a => {
         let tStr = a.time || '08:00';
         const parts = tStr.split(':');
@@ -175,6 +163,20 @@ export default function MobileAppointmentsV2() {
         return { ...a, time: tStr, date: dStr };
       });
       setAppointments(normalizedApps);
+      if (isDoctor && user?.id) setSelectedDoctorId(user.id);
+      setLoading(false);
+      const [rawPats, servs, users] = await Promise.all([
+        base44.entities.Patient.list(isDoctor ? '-created_date' : 'full_name', isDoctor ? 500 : 50),
+        base44.entities.Service.list('name', 100),
+        base44.entities.User.list('name', 50),
+      ]);
+      const pats = isDoctor && user?.id
+        ? (rawPats || []).filter(p =>
+            String(p.main_treatment_provider) === String(user.id) ||
+            String(p.main_treatment_provider) === String(user.name) ||
+            String(p.created_by_id) === String(user.id)
+          )
+        : (rawPats || []);
       setPatients(pats);
       setServices(servs);
       const filteredDocs = isDoctor && user?.id

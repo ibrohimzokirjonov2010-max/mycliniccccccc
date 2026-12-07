@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { clearServerSession, ensureClinicSession } from '@/api/supabaseClient';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser } from '@/utils/password';
-import { profileFromSession } from '@/lib/authSession';
+import { loginPathFor, profileFromSession } from '@/lib/authSession';
 import { applyClinicSession, clearClinicSessionCache, readClinicPlan } from '@/lib/clinicPlan';
 
 const AuthContext = createContext(null);
@@ -50,7 +50,7 @@ export const AuthProvider = ({ children }) => {
     clearServerSession();
     localStorage.removeItem('crm_auth_mode');
 
-    window.location.href = '/login';
+    window.location.href = loginPathFor(window.location.pathname, window.location.search);
   }, []);
 
   useEffect(() => {

@@ -151,7 +151,7 @@ export default function Patients() {
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['patients-stats', isDoctor, user?.id],
-    enabled: !!user,
+    enabled: !!user && !isLoading,
     queryFn: async () => {
       try {
         const [allPatsRaw, appts, plans, pays] = await Promise.all([
