@@ -2,12 +2,13 @@ import { base44 } from '@/api/base44Client';
 import { dateKeyOf, paymentBusinessValue, tashkentToday, addDaysKey } from '@/lib/clinicTime';
 import { previousWeekRevenue, weeklyRevenueSeries } from '@/lib/clinicFinance';
 
-/** Local calendar YYYY-MM-DD — same rules as ChairsideToday queue. */
+/** Calendar YYYY-MM-DD in Asia/Tashkent. A clock is not the UTC date prefix. */
 export function toDateOnly(value) {
   if (!value) return '';
   const raw = String(value);
-  if (raw.includes('T')) return raw.split('T')[0];
-  if (raw.includes(' ')) return raw.split(' ')[0];
+  if (/[T ]\d{2}:\d{2}/.test(raw) || /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    return dateKeyOf(raw) || raw.slice(0, 10);
+  }
   if (raw.includes('.')) {
     const parts = raw.split('.');
     if (parts.length === 3) {

@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
+import { doctorSeesClinicalRow } from '@/lib/doctorScope';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { toast } from 'sonner';
@@ -72,13 +73,10 @@ export default function MobileRecall() {
       ]);
       
       // Doktor bo'lsa faqat o'ziga tayinlangan eslashmalarni ko'rsin
+      const patientById = new Map((patientsData || []).map((patient) => [String(patient.id), patient]));
       let filteredRecalls = recallsData || [];
       if (isDoctor && user?.id) {
-        filteredRecalls = filteredRecalls.filter(r =>
-          String(r.doctor_id) === String(user.id) ||
-          String(r.created_by_id) === String(user.id) ||
-          String(r.doctor_name || '').toLowerCase() === String(user.name || '').toLowerCase()
-        );
+        filteredRecalls = filteredRecalls.filter((recall) => doctorSeesClinicalRow(recall, user, patientById.get(String(recall.patient_id))));
       }
       
       setRecalls(filteredRecalls);
@@ -89,7 +87,7 @@ export default function MobileRecall() {
     } finally {
       setLoading(false);
     }
-  }, [isDoctor, user?.id]);
+  }, [isDoctor, user]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -117,6 +115,8 @@ export default function MobileRecall() {
         recall_date: newRecall.recall_date,
         notes: newRecall.notes,
         status: 'pending',
+        doctor_id: user?.id || null,
+        doctor_name: user?.name || user?.full_name || '',
         created_date: new Date().toISOString()
       };
       

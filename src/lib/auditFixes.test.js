@@ -44,14 +44,29 @@ test('saturday 12.12.2026 and 19:00 are outside a Mon–Fri 09:00–18:00 schedu
   assert.equal(override.ok, true);
   assert.equal(override.override, true);
   assert.equal(canBookSlot({ workingHours: weekday, date: '2026-12-07', time: '10:00' }).ok, true);
+  // Date-only rows are midnight UTC. 02:00 stays Friday, not 05:00 and not Thursday.
+  assert.equal(scheduleSlotKind(weekday, '2026-12-11T00:00:00.000Z', '02:00'), 'outside');
+  assert.equal(scheduleSlotKind(weekday, '2026-12-11T00:00:00.000Z', '10:00'), 'ok');
+  // 21:00 UTC Friday is 02:00 Saturday in Tashkent, a day off.
+  assert.equal(scheduleSlotKind(weekday, '2026-12-11T21:00:00.000Z', '02:00'), 'off');
+  assert.equal(scheduleSlotKind(weekday, '2026-12-11T21:00:00.000Z', ''), 'off');
 });
 
-test('lead phones reject abc and 12, and mask a full Uzbek number', () => {
+test('lead phones reject abc and 12, keep +998 as the default, and allow E.164', () => {
   assert.match(leadPhoneError('abc'), /raqam/);
   assert.match(leadPhoneError('12'), /\+998/);
   assert.equal(leadPhoneError('+998 90 123 45 67'), '');
+  assert.equal(leadPhoneError('+1 202 555 0123'), '');
+  assert.equal(leadPhoneError('+442079460958'), '');
+  assert.match(leadPhoneError('0123456789'), /\+998/);
+  assert.equal(maskLeadPhone(''), '+998 ');
   assert.equal(maskLeadPhone('901234567'), '+998 90 123 45 67');
+  assert.equal(maskLeadPhone('+'), '+');
+  assert.equal(maskLeadPhone('+12025550123'), '+12025550123');
   assert.equal(normalizeLeadPhone('998901234567'), '+998 90 123 45 67');
+  assert.equal(normalizeLeadPhone('+1 202 555 0123'), '+12025550123');
+  assert.equal(normalizeLeadPhone('abc'), '');
+  assert.equal(normalizeLeadPhone('12'), '');
 });
 
 test('only owner and admin can delete a lead', () => {

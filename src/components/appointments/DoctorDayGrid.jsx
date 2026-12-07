@@ -13,6 +13,9 @@ import AppointmentConfirmationBadge from './AppointmentConfirmationBadge';
 import { APPOINTMENT_STATUS_CARD_CLASS, QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
+import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
+import { isTestStaff } from '@/lib/doctorScope';
+import { isTestName } from '@/lib/testRecords';
 import { useClinic } from '@/lib/ClinicContext';
 
 
@@ -399,7 +402,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             )}
           </div>
           {/* Doktor */}
-          {a.doctor_name && (
+          {a.doctor_name && !isTestName(a.doctor_name) && (
             <div className="flex items-center gap-2.5">
               <Stethoscope className="w-3.5 h-3.5 text-[#1499AD] shrink-0" />
               <span className="text-[12px] font-semibold text-slate-700">{a.doctor_name}</span>
@@ -505,6 +508,7 @@ export default function DoctorDayGrid({
 }) {
   const { t } = useTranslation();
   const { workStartHour, workEndHour } = useClinic();
+  const visibleDoctors = useMemo(() => (doctors || []).filter((doc) => !isTestStaff(doc)), [doctors]);
   const gridRef = useRef(null);
   const { sendTest, loadingId } = useTestReminder();
 
@@ -586,11 +590,11 @@ export default function DoctorDayGrid({
     return () => window.removeEventListener('test-reminder-sent', handler);
   }, []);
   
-  const selectedDate = viewDate || new Date().toISOString().split('T')[0];
+  const selectedDate = /^\d{4}-\d{2}-\d{2}/.test(String(viewDate || '')) ? String(viewDate).slice(0, 10) : tashkentToday();
 
   const gridData = useMemo(() => {
     const data = {};
-    doctors.forEach(doc => {
+    visibleDoctors.forEach(doc => {
       data[doc.id] = {};
       const docAppts = appointments.filter(a => {
         if (String(a.date).split('T')[0] !== selectedDate) return false;
@@ -605,18 +609,22 @@ export default function DoctorDayGrid({
       });
     });
     return data;
-  }, [appointments, doctors, selectedDate]);
+  }, [appointments, visibleDoctors, selectedDate]);
 
   const doctorApptCounts = useMemo(() => {
     const counts = {};
-    doctors.forEach(doc => {
+    visibleDoctors.forEach(doc => {
       counts[doc.id] = Object.keys(gridData[doc.id] || {}).length;
     });
     return counts;
-  }, [doctors, gridData]);
+  }, [visibleDoctors, gridData]);
 
   const displayTimeSlots = useMemo(() => {
-    const clinicSlots = slotsForDoctors(doctors, selectedDate, buildClinicTimeSlots(workStartHour, workEndHour));
+    const wide = buildClinicTimeSlots(workStartHour, workEndHour);
+    const fromDoctors = slotsForDoctors(visibleDoctors, selectedDate, wide);
+    const clinicSlots = fromDoctors.length && fromDoctors.length < wide.length
+      ? fromDoctors
+      : buildClinicTimeSlots(workStartHour, Math.min(Number(workEndHour) || 18, 18));
     const slotSet = new Set(clinicSlots);
 
     // 2. Dynamic slots for any appointment scheduled on this day
@@ -629,7 +637,7 @@ export default function DoctorDayGrid({
 
     // 3. Chronological clinic sort: 08:00 -> 23:00 -> 23:30 -> 00:00
     return Array.from(slotSet).sort((a, b) => getClinicTimeWeight(a) - getClinicTimeWeight(b));
-  }, [appointments, doctors, selectedDate, workStartHour, workEndHour]);
+  }, [appointments, visibleDoctors, selectedDate, workStartHour, workEndHour]);
 
   const isTodayView = selectedDate === tashkentDateKey();
   // Slot that contains "now" and the fraction of an hour inside it.
@@ -642,9 +650,7 @@ export default function DoctorDayGrid({
   }, [isTodayView, nowHM, displayTimeSlots]);
 
   const changeDate = (offset) => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() + offset);
-    onViewDateChange?.(d.toISOString().split('T')[0]);
+    onViewDateChange?.(addDaysKey(selectedDate, offset));
   };
 
   const handleAppointmentClick = (e, appointment) => {
@@ -693,7 +699,7 @@ export default function DoctorDayGrid({
       <div ref={gridRef} data-testid="doctor-day-grid-scroll" className="flex-1 overflow-auto doc-grid-scroll scroll-smooth bg-white" style={gridMaxH ? { maxHeight: gridMaxH } : undefined}>
         <div 
           className="grid w-full min-w-[calc(56px_+_var(--doc-n)_*_210px)] lg:min-w-[calc(56px_+_var(--doc-n)_*_150px)] [grid-template-columns:56px_repeat(var(--doc-n),minmax(210px,1fr))] lg:[grid-template-columns:56px_repeat(var(--doc-n),minmax(150px,1fr))]"
-          style={{ '--doc-n': Math.max(doctors.length, 1) }}
+          style={{ '--doc-n': Math.max(visibleDoctors.length, 1) }}
         >
           {/* ══════════════════════════════════════════════
               ROW 0: STICKY TOP DOCTOR HEADER
@@ -706,7 +712,7 @@ export default function DoctorDayGrid({
             </div>
 
             {/* Doctor Column Headers: Sticky Top */}
-            {doctors.map((doc, docIdx) => {
+            {visibleDoctors.map((doc, docIdx) => {
               const palette = DOCTOR_PALETTES[docIdx % DOCTOR_PALETTES.length];
               const avatarUrl = doc.avatar_url || doc.photo || doc.avatar || doc.image;
               const apptCount = doctorApptCounts[doc.id] || 0;
@@ -770,7 +776,7 @@ export default function DoctorDayGrid({
           {displayTimeSlots.map((time) => {
             const isHour = time.endsWith(':00');
             // Bo'sh soat qatori past, uchrashuv bor qator kontentga qarab
-            const rowFilled = doctors.some((d) => !!gridData[d.id]?.[time]);
+            const rowFilled = visibleDoctors.some((d) => !!gridData[d.id]?.[time]);
             const rowH = rowFilled ? "min-h-[56px] lg:min-h-[44px]" : "h-14 lg:h-auto lg:min-h-[36px]";
             const nowHere = nowSlot && nowSlot.key === time;
             return (
@@ -787,7 +793,7 @@ export default function DoctorDayGrid({
                 </div>
 
                 {/* Doctor schedule slots */}
-                {doctors.map((doc, docIdx) => {
+                {visibleDoctors.map((doc, docIdx) => {
                   const palette = DOCTOR_PALETTES[docIdx % DOCTOR_PALETTES.length];
                   const appointment = gridData[doc.id]?.[time];
                   const isEvenCol = docIdx % 2 === 0;

@@ -19,6 +19,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateWithWeekday, tashkentToday, weekdayName } from '@/lib/clinicTime';
+import { isTestStaff } from '@/lib/doctorScope';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { useAuth } from '@/lib/AuthContext';
 import { isClinicManager } from '@/lib/leadAccess';
@@ -202,6 +203,7 @@ export default function Appointments() {
   // Doctors derived from users
   const doctors = useMemo(() => {
     let list = (rawUsers || []).filter(u => {
+      if (isTestStaff(u)) return false;
       if (u.role !== 'doctor' && u.role !== 'admin') return false;
       if (!u.name) return false;
       const hasAppointments = appointments.some(a => String(a.doctor_id) === String(u.id));
@@ -651,7 +653,12 @@ export default function Appointments() {
                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 {loading ? <div className="h-[600px] bg-slate-50 animate-pulse" /> : (
                   <CalendarView 
-                    currentDate={new Date(viewDate)}
+                    doctors={doctors}
+                    currentDate={(() => {
+                      const match = String(viewDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                      if (!match) return new Date();
+                      return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0, 0);
+                    })()}
                     onDateChange={(d) => {
                       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                       setViewDate(key);

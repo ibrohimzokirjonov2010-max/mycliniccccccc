@@ -144,6 +144,7 @@ export default function NativeMobileLayout({ children }) {
   useScrollRestoration(() => contentRef.current);
   const showBack = !['/', '/chairside', '/admin/dashboard', '/doctor/dashboard', '/patients', '/appointments', '/payments'].includes(location.pathname);
   const handleLogout = () => {
+    if (!window.confirm('Chiqishni tasdiqlaysizmi?')) return;
     logout();
     setShowMenu(false);
     navigate('/login');
@@ -350,10 +351,10 @@ export default function NativeMobileLayout({ children }) {
 
       {/* iOS-style Native Bottom Navigation Bar */}
       <nav 
-        className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-2xl border-t border-slate-200/60 z-40 overflow-hidden no-print shadow-[0_-2px_16px_rgba(0,0,0,0.03)]"
+        className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-2xl border-t border-slate-200/60 z-40 no-print shadow-[0_-2px_16px_rgba(0,0,0,0.03)]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="flex items-center justify-around h-[50px] px-2 relative">
+        <div className="flex items-center justify-around min-h-[58px] px-1 relative">
           {tabs.map((tab) => {
             const isActive = tab.match ? tab.match.includes(location.pathname) : location.pathname === tab.path;
             const Icon = tab.icon;
@@ -390,7 +391,7 @@ export default function NativeMobileLayout({ children }) {
                 
                 {/* Label */}
                 <span 
-                  className={`text-[9.5px] font-black mt-0.5 transition-colors duration-200 tracking-tight uppercase leading-none ${
+                  className={`text-[11px] font-bold mt-0.5 max-w-full text-center whitespace-normal leading-tight ${
                     isActive ? 'text-[#1499AD]' : 'text-slate-400'
                   }`}
                 >
@@ -522,7 +523,7 @@ export default function NativeMobileLayout({ children }) {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[15px] font-extrabold text-[#0b1f44] truncate uppercase leading-tight">{displayUserName(user, 'User')}</p>
+                    <p className="text-[15px] font-extrabold text-[#0b1f44] whitespace-normal break-words leading-tight">{displayUserName(user, 'User')}</p>
                     <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.08em] leading-tight mt-0.5">{user?.role === 'doctor' ? 'Yakka doktor' : 'Administrator'}</p>
                     {drawerClinicName && <p className="text-[12px] font-semibold text-slate-600 truncate mt-1 leading-tight">{drawerClinicName}</p>}
                     <p className="text-[11px] text-slate-400 leading-tight mt-0.5">Stomatologiya tizimi</p>

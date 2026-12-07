@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { passwordError } from '../src/lib/passwordPolicy.js';
 import { sanitizeUser as toPublicUser, scrubTechNotes } from '../src/utils/password.js';
 import { decodeExt, encodeExt, publicLogo } from './_lib/clinicExt.js';
+import { clinicApiKey, storeClinicWebhookKey } from './_lib/clinicSecrets.js';
 import { accessPlan, normalizePlan, planAllows, planPrice } from './_lib/plans.js';
 import { botToken } from './_lib/telegram.js';
 import { bodyOf, guard, send } from './_lib/http.js';
@@ -88,20 +89,15 @@ async function revealClinicKey(sb, req, body) {
   const hash = await storedHash(sb, user);
   if (!(await checkPassword(password, hash))) return [401, { ok: false, error: 'bad_password' }];
   const { data: clinic } = await sb.from('clinics').select('id,logo').ilike('id', likeId(actor.clinicId)).limit(1).maybeSingle();
-  let apiKey = '';
-  try {
-    const hidden = await sb.schema('crm_private').from('clinic_secrets').select('api_key').eq('clinic_id', clinic?.id || actor.clinicId).maybeSingle();
-    if (!hidden.error && hidden.data?.api_key) apiKey = String(hidden.data.api_key);
-  } catch { /* table is created by the redaction migration */ }
-  if (!apiKey) apiKey = String(decodeExt(clinic?.logo).ext.api_key || '');
+  const clinicId = clinic?.id || actor.clinicId;
+  const logoKey = String(decodeExt(clinic?.logo).ext.api_key || '');
+  let apiKey = await clinicApiKey(sb, { clinicId, logoApiKey: logoKey });
   if (body.rotate) {
     apiKey = `whsec_${crypto.randomBytes(18).toString('hex')}`;
-    const clinicId = clinic?.id || actor.clinicId;
-    try {
-      await sb.schema('crm_private').from('clinic_secrets').upsert({ clinic_id: clinicId, api_key: apiKey });
-    } catch { /* keep the logo copy below when the private table is not there yet */ }
+    const storedPrivately = await storeClinicWebhookKey(sb, clinicId, apiKey);
     const { ext, rawLogo } = decodeExt(clinic?.logo);
-    delete ext.api_key;
+    if (storedPrivately) delete ext.api_key;
+    else ext.api_key = apiKey;
     await sb.from('clinics').update({ logo: encodeExt(ext, rawLogo) }).eq('id', clinicId);
   }
   return [200, { ok: true, api_key: apiKey }];

@@ -70,6 +70,7 @@ export default function Topbar({ onMenuClick, sidebarCollapsed }) {
    * Handle user logout
    */
   const handleLogout = useCallback(() => {
+    if (!window.confirm('Chiqishni tasdiqlaysizmi?')) return;
     if (logout) {
       logout();
     } else {

@@ -27,6 +27,40 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Serverdagi login `select('*')` va `_` / `%` / `\` ni qochiradi. Parol javobga `sanitizeUser` dan keyin chiqmaydi. Klinika yozuvi va telegram qidiruvi yo'q ustunni select dan ham tashlab qayta urinib ko'radi. `clinics.address` migratsiyasi `20261207550000` (qo'llanmagan).
 - **Qaytalamaslik choralari:** `node --test src/lib/loginLookup.test.js src/api/missingColumn.test.js` o'tsin. Login qidiruvini yana aniq ustun ro'yxatiga almashtirmang — prod da yo'q ustun `42703` qaytaradi. Brauzer `users` dan `select('*')` qilmasin. `address` ni qaytuvchi select yoki telegram so'rovidan tushirib bo'lmaydigan qilib qaytarmang. `20261207550000` ni prodga o'zi qo'llamang.
 
+### 📋 Eslatma/implant ro'yxati, bemor kartasi, bugungi kun
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/doctorScope.js`](src/lib/doctorScope.js)
+  - [`src/pages/MobileRecall.jsx`](src/pages/MobileRecall.jsx)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/components/implants/ImplantForm.jsx`](src/components/implants/ImplantForm.jsx)
+  - [`src/components/appointments/CalendarView.jsx`](src/components/appointments/CalendarView.jsx)
+  - [`src/utils/dashboardUtils.js`](src/utils/dashboardUtils.js)
+- **Muammo Tavsifi:** Saqlangan eslatma va implant ro'yxatda yo'q, implant tugmasi «Saqlanmoqda...» da qoladi. Bemor kartasi skeletda turadi. Kalendar bugunni 8 dekabr, panel 7 dekabr ko'rsatadi. Shifokor implant formasida boshqa shifokorlarni ko'radi, faktura jami «— so'm», jadval 23:00 gacha ochiq va slotda «TEST !».
+- **Sababi:** Yangi qatorlarda `doctor_id` bo'sh, ro'yxat esa faqat shu id bilan filtrlangan. Mobil karta bemor qatori bilan birga barcha bemorlar va xodimlar ro'yxatini kutadi. Kalendar buguni qurilma sanasidan oladi.
+- **Qanday tuzatildi:** Shifokor o'z id si, ismi yoki biriktirilmagan bemori bo'yicha ko'radi. Saqlash `doctor_id` yozadi va tugma holatini yopilishda tozalaydi. Karta avval bemorning o'z qatorini chizadi. Bugun Asia/Tashkent. Test xodim jadvaldan chiqadi. Chiqish tasdiq so'raydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/doctorScope.test.js` o'tsin. Doktor ro'yxatini faqat `doctor_id` tengligiga qaytarmang. Bemor kartasida `Patient.list` ni skelet oldiga qo'ymang. `new Date().toISOString().slice(0, 10)` ni klinika buguni deb ishlatmang. TEST qatorlarini o'chirmang.
+
+
+
+### 🔐 Klinik sir, xalqaro lid telefoni, Toshkent jadvali
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`supabase/migrations/20261207600000_clinic_secret_redaction_v2.sql`](supabase/migrations/20261207600000_clinic_secret_redaction_v2.sql)
+  - [`supabase/migrations/20261207610000_lead_phone_e164.sql`](supabase/migrations/20261207610000_lead_phone_e164.sql)
+  - [`supabase/migrations/20261207620000_appointment_tashkent_wall.sql`](supabase/migrations/20261207620000_appointment_tashkent_wall.sql)
+  - [`api/_lib/clinicSecrets.js`](api/_lib/clinicSecrets.js)
+  - [`api/webhooks/leads.js`](api/webhooks/leads.js)
+  - [`api/auth.js`](api/auth.js)
+  - [`src/lib/leadPhone.js`](src/lib/leadPhone.js)
+  - [`src/lib/appointmentWall.js`](src/lib/appointmentWall.js)
+  - [`supabase/MIGRATION_HISTORY_REPAIR.md`](supabase/MIGRATION_HISTORY_REPAIR.md)
+- **Muammo Tavsifi:** `20261207330000` logo ichidagi kalitni ko'chirsa sayt va Make.com lidlari 401 bo'lardi, chunki server kalitni faqat `clinics.logo` dan o'qirdi va `crm_private` PostgREST da yo'q. Siri yo'q klinikalar logosi qayta formatlanardi. Lid triggeri +998 dan boshqa raqamni rad etardi. Qabul triggeri `date` ni UTC deb o'qib, 00:00–05:00 Toshkentni oldingi kunga tushirardi.
+- **Sababi:** Kalit `logo` matnida edi. `service_role` `crm_private.clinic_secrets` ni o'qiy olmasdi. Telefon tekshiruvi faqat `998` ni qabul qilardi. `appointments.date` timestamptz (YYYY-MM-DD → 00:00 UTC), tashrif vaqti esa `time` ustunida.
+- **Qanday tuzatildi:** 330000 olib tashlandi. Yangi migratsiya faqat siri bor klinikani ko'chiradi. O'qish `get_clinic_secret` / `get_clinic_by_webhook_key` orqali, yo'q bo'lsa logo. Telefon E.164 (8–15), UI da +998 qoladi. Jadval Asia/Tashkent, yarim tun UTC 05:00 deb o'qilmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/clinicSecrets.test.js src/lib/migrationGuards.test.js src/lib/auditFixes.test.js` o'tsin. `20261207330000` ni qayta qo'shmang. `crm_private` ni Data API ga ochmang. Siri yo'q klinika logosini yozmang. `MIGRATION_HISTORY_REPAIR.md` dagi repair ni prodga o'zi ishga tushirmang. TEST qatorlarini o'zgartirmang. Login qidiruvini `findLoginCandidates` dan qaytarmang. `clinics.address` qayta urinishini olib tashlamang.
+
 ### 📱 Mobil 2 — rozilik tabi, shifokor lidlari, bitta xarajat, 400px
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**
@@ -51,7 +85,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
   - [`src/components/layout/NativeMobileLayout.jsx`](src/components/layout/NativeMobileLayout.jsx)
   - [`src/pages/Login.jsx`](src/pages/Login.jsx)
   - [`api/auth.js`](api/auth.js)
-  - [`supabase/migrations/20261207330000_clinic_secret_redaction.sql`](supabase/migrations/20261207330000_clinic_secret_redaction.sql)
+  - [`supabase/migrations/20261207600000_clinic_secret_redaction_v2.sql`](supabase/migrations/20261207600000_clinic_secret_redaction_v2.sql)
 - **Muammo Tavsifi:** Saqlangach «Yakunlash» saqlanmagan deb so‘radi. «Keyingi bosqich» nimasi yetishmasligini aytmasdi va shifokor ro‘yxati ism ustiga ochilardi. Chizilgan sahifalar chapdan kesilardi. Menyudan o‘tish bo‘sh turardi. Marketing kalitining boshi ko‘rinardi. Chiqishdan keyin ruscha onboarding qayta chiqardi.
 - **Sababi:** Yopish har doim formani kirlangan deb bildi. Tugma maydonlarsiz o‘chiq edi va select `side="top"` edi. Mobil qobiqda gorizontal joy yo‘q edi va `hold` `null` qoldi. `api_key` logo matnida bo‘lib, har bir xodimga kelardi. Onboarding matni ruscha edi va belgi faqat oxirida yozilardi.
 - **Qanday tuzatildi:** Saqlangan bemor tasdiqsiz yopiladi. Yetishmayotgan maydon yoziladi va unga tushiladi. Sahifalar `px-4` ichida. Menyuda skelet. Kalit to‘liq yashirin, egasi parolni qayta kiritsa ochiladi, boshqalarga yuborilmaydi. Onboarding bir marta va o‘zbekcha.

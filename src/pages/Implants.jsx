@@ -24,6 +24,7 @@ import ImplantBrandsModal, { getOrSeedImplantBrands, calculateBrandStockStats } 
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { IMPLANT_STATUS_ORDER, implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
+import { doctorSeesClinicalRow } from '@/lib/doctorScope';
 import { cn, formatPhone, formatCurrency  } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { implantRecordFdis } from '@/lib/fdiNotation';
@@ -233,16 +234,12 @@ export default function Implants() {
 
       let filteredImps = imps || [];
       if (isDoctor && user?.id) {
-        const myPatients = (pats || []).filter(p =>
-          String(p.main_treatment_provider) === String(user.id) ||
-          String(p.main_treatment_provider) === String(user.name) ||
-          String(p.created_by_id) === String(user.id)
-        );
-        const myPatientIds = new Set(myPatients.map(p => String(p.id)));
-        filteredImps = filteredImps.filter(i =>
-          myPatientIds.has(String(i.patient_id)) ||
-          String(i.doctor_id) === String(user.id)
-        );
+        const patientById = new Map((pats || []).map((patient) => [String(patient.id), patient]));
+        filteredImps = filteredImps.filter((implant) => doctorSeesClinicalRow(
+          implant,
+          user,
+          patientById.get(String(implant.patient_id)),
+        ));
       }
       setImplants(filteredImps);
       setPatients(pats || []);
