@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { clinicSessionAction, pickStoredSession } from '@/lib/authSession';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
-import { missingColumnFromError } from './missingColumn';
+import { dropMissingWriteColumn, missingColumnFromError } from './missingColumn';
 
 export const USER_PUBLIC_COLUMNS = [
   'id', 'clinic_id', 'username', 'name', 'full_name', 'phone', 'specialty',
@@ -427,18 +427,17 @@ export const db = {
       };
       const MAX_RETRIES = 3;
       let record = { ...payload };
+      let selectCols = [...CLINIC_PUBLIC_COLUMNS];
       for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from('clinics').insert([record]).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
+        const { data, error } = await supabase.from('clinics').insert([record]).select(selectCols.join(',')).single();
         if (error) {
-          if ((error.code === '42703' || error.code === 'PGRST204') && error.message) {
-            const colMatch = error.message.match(/column "(\w+)"/) || error.message.match(/the '(\w+)' column/);
-            if (colMatch) {
-              const badCol = colMatch[1];
-              console.warn(`⚠️ clinics: Column '${badCol}' missing, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-              delete record[badCol];
-              await new Promise(res => setTimeout(res, 300));
-              continue;
-            }
+          const dropped = dropMissingWriteColumn(record, selectCols, error);
+          if (dropped) {
+            console.warn(`⚠️ clinics: Column '${dropped.column}' missing, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
+            record = dropped.record;
+            selectCols = dropped.columns;
+            await new Promise(res => setTimeout(res, 300));
+            continue;
           }
           if (softenRejectedPlan(record, error)) continue;
           throw error;
@@ -451,22 +450,21 @@ export const db = {
     update: async (id, updates) => {
       const MAX_RETRIES = 3;
       let record = { ...updates };
+      let selectCols = [...CLINIC_PUBLIC_COLUMNS];
       let removedCols = [];
       
       for (let i = 0; i < MAX_RETRIES; i++) {
-        const { data, error } = await supabase.from('clinics').update(record).eq('id', id).select(CLINIC_PUBLIC_COLUMNS.join(',')).single();
+        const { data, error } = await supabase.from('clinics').update(record).eq('id', id).select(selectCols.join(',')).single();
         
         if (error) {
-          if ((error.code === '42703' || error.code === 'PGRST204') && error.message) {
-            const colMatch = error.message.match(/column "(\w+)"/) || error.message.match(/the '(\w+)' column/);
-            if (colMatch) {
-              const badCol = colMatch[1];
-              console.warn(`⚠️ clinics: Column '${badCol}' missing on update, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
-              removedCols.push(badCol);
-              delete record[badCol];
-              await new Promise(res => setTimeout(res, 300));
-              continue;
-            }
+          const dropped = dropMissingWriteColumn(record, selectCols, error);
+          if (dropped) {
+            console.warn(`⚠️ clinics: Column '${dropped.column}' missing on update, removing and retrying... (${i + 1}/${MAX_RETRIES})`);
+            removedCols.push(dropped.column);
+            record = dropped.record;
+            selectCols = dropped.columns;
+            await new Promise(res => setTimeout(res, 300));
+            continue;
           }
           if (softenRejectedPlan(record, error)) continue;
           console.error('Error updating clinic:', error);

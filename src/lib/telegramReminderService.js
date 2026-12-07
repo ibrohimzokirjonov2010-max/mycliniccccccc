@@ -12,6 +12,7 @@
 
 import { assertClinicNotExpired } from '@/lib/clinicExpiry';
 import { serverAccessToken, CLINIC_PUBLIC_COLUMNS } from '@/api/supabaseClient';
+import { selectWithoutMissingColumn } from '@/api/missingColumn';
 import { supabaseUserHeaders } from '@/lib/supabaseUserHeaders';
 
 // Telegram bot token endi FAQAT serverda (api/agent.js ?action=telegram-*). Brauzerda token yo'q.
@@ -76,12 +77,22 @@ async function fetchClinicInfo(clinicId) {
   if (!clinicId) return null;
   const headers = await userRestHeaders();
   if (!headers) return null;
+  let columns = [...CLINIC_PUBLIC_COLUMNS];
   try {
-    const url = `${SUPABASE_URL}/rest/v1/clinics?select=${CLINIC_PUBLIC_COLUMNS.join(',')}&id=eq.${encodeURIComponent(clinicId)}&limit=1`;
-    const res = await fetch(url, { headers });
-    if (!res.ok) return null;
-    const rows = await res.json();
-    return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    for (let attempt = 0; attempt < 6 && columns.length; attempt++) {
+      const url = `${SUPABASE_URL}/rest/v1/clinics?select=${columns.join(',')}&id=eq.${encodeURIComponent(clinicId)}&limit=1`;
+      const res = await fetch(url, { headers });
+      if (res.ok) {
+        const rows = await res.json();
+        return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+      }
+      let body = null;
+      try { body = await res.json(); } catch { body = null; }
+      const next = selectWithoutMissingColumn(columns, body);
+      if (!next) return null;
+      columns = next;
+    }
+    return null;
   } catch (e) {
     return null;
   }
