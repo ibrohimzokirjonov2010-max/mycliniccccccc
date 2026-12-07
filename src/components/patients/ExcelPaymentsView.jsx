@@ -243,8 +243,7 @@ function ExcelPaymentsView({
                 )}
               </div>
             ) : filteredPayments.map((p, idx) => {
-              const dateStr = formatClinicDateTime(p.date || p.created_date)
-                : '—';
+              const dateStr = formatClinicDateTime(p.date || p.created_date);
               const amount = Number(p.amount || 0);
               const doctorName = p.doctor_name || patient?.doctor_name || 'Shifokor';
               const method = p.payment_method || p.method || 'Cash';
