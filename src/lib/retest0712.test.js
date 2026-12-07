@@ -91,6 +91,28 @@ test('a receipt built from the new row alone shows Qoldiq 0; the saved ledger do
   assert.equal(advanceLedger.deposit, 15000);
 });
 
+test('Hisoblar does not count the 15 000 advance as plan paid', () => {
+  const before = planLedgerRows(plans, [...history, pay5, adv5]);
+  const first = before.find((row) => row.plan.id === 'treatmentplan-5kz0eeiuw');
+  assert.equal(first.paid, 115000);
+  assert.equal(first.debt, 35000);
+  assert.notEqual(first.paid, 130000);
+  const extra = {
+    id: 'pay5b',
+    patient_id: patientId,
+    type: 'Income',
+    amount: 5000,
+    category: 'Treatment',
+    created_date: '2026-12-07T16:00:00Z',
+  };
+  const after = planLedgerRows(plans, [...history, pay5, adv5, extra]);
+  const next = after.find((row) => row.plan.id === 'treatmentplan-5kz0eeiuw');
+  assert.equal(next.paid, 120000);
+  assert.equal(next.debt, 30000);
+  assert.notEqual(next.paid, 135000);
+  assert.equal(ledgerForPatient([...history, pay5, adv5, extra], plans, patientId).paid, 120000);
+});
+
 test('the payment dialog lists each plan once and does not count the advance as paid', () => {
   const doubled = [...plans, { ...plans[0] }];
   assert.equal(dedupePlansById(doubled).length, 3);

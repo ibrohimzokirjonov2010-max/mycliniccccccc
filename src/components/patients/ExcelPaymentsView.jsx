@@ -12,7 +12,7 @@ import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { formatDoctorName, formatTableDate } from '@/lib/displayText';
 import { Button } from '@/components/ui/button';
 import EmptyState from '../ui/EmptyState';
-import { allocatePaymentsToPlans } from '@/lib/planPaymentAllocation';
+import { acceptedPlanBalances, planLedgerRows } from '@/lib/paymentDebt';
 
 /**
  * ExcelPaymentsView Component
@@ -23,7 +23,6 @@ function ExcelPaymentsView({
   payments = [],
   plans = [],
   doctors = [],
-  totalPaid = 0,
   totalDebt = 0,
   onOpenPayModal,
   onOpenPlanInvoice,
@@ -88,20 +87,17 @@ function ExcelPaymentsView({
     return list;
   }, [realIncomePayments, search, sortField, sortAsc]);
 
-  // Per-plan paid amounts: each payment is counted exactly once (see planPaymentAllocation.js)
-  const planAllocation = useMemo(() => {
-    if (!plans || plans.length === 0) return { rows: [], unallocated: 0 };
-    return allocatePaymentsToPlans(plans, realIncomePayments, {
-      totalPaid: Math.max(Number(totalPaid) || 0, 0),
-    });
-  }, [plans, realIncomePayments, totalPaid]);
+  // Same ledger as the card. Unallocated advances stay out of To'langan.
+  const planRows = useMemo(() => planLedgerRows(plans, payments), [plans, payments]);
+  const planAllocation = useMemo(() => acceptedPlanBalances(plans, payments), [plans, payments]);
 
-  const enrichedPlans = useMemo(() => planAllocation.rows.map(({ plan, paid, remaining }) => ({
+  const enrichedPlans = useMemo(() => planRows.map(({ plan, paid, debt, accepted, total }) => ({
     ...plan,
     paid_amount: paid,
-    effectiveDebt: remaining,
-    calculatedPrice: Number(plan.total_price || 0),
-  })), [planAllocation]);
+    effectiveDebt: debt,
+    accepted,
+    calculatedPrice: total || Number(plan.total_price || 0),
+  })), [planRows]);
 
   const installmentPlans = useMemo(() => {
     return (enrichedPlans || []).filter(p => p.installment_plan && p.installment_plan.months > 0);
@@ -430,9 +426,9 @@ function ExcelPaymentsView({
                   </tr>
                 ) : (
                   enrichedPlans.map((plan, idx) => {
-                    const price = Number(plan.total_price || plan.calculatedPrice || 0);
+                    const price = Number(plan.calculatedPrice || plan.total_price || 0);
                     const paid = Number(plan.paid_amount || 0);
-                    const debt = Number(plan.effectiveDebt !== undefined ? plan.effectiveDebt : Math.max(0, price - paid));
+                    const debt = plan.accepted ? Number(plan.effectiveDebt || 0) : 0;
 
                     return (
                       <tr
@@ -467,7 +463,9 @@ function ExcelPaymentsView({
                           "border-r border-slate-200 text-right font-mono font-black text-[11px] tracking-tight py-2 px-1.5 break-words",
                           debt > 0 ? "text-amber-950 bg-amber-50/30" : "text-emerald-700 bg-emerald-50/20"
                         )}>
-                          {debt > 0 ? (
+                          {!plan.accepted ? (
+                            <span className="text-slate-400 font-bold text-[10px]">—</span>
+                          ) : debt > 0 ? (
                             <span className="inline-flex items-center justify-end gap-1 text-amber-950">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                               <span>{formatMoneyDigits(debt)}</span>
