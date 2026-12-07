@@ -7,10 +7,12 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { APPOINTMENT_STATUS_BADGE_CLASS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
+import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 
 function ExcelAppointmentsView({
   patient,
   appointments = [],
+  plans = [],
   doctors = [],
   onOpenApptModal,
   onEditAppt,
@@ -141,9 +143,9 @@ function ExcelAppointmentsView({
                 </div>
 
                 {/* Notes */}
-                {appt.notes && (
+                {appointmentNoteDisplay(appt.notes, plans) && (
                   <div className="px-3.5 py-2 bg-amber-50/40 border-t border-amber-100">
-                    <p className="text-[10px] font-semibold text-amber-800 italic leading-relaxed line-clamp-2">💬 {appt.notes}</p>
+                    <p className="wrap-words text-[10px] font-semibold text-amber-800 italic leading-relaxed line-clamp-2">💬 {appointmentNoteDisplay(appt.notes, plans)}</p>
                   </div>
                 )}
                 {onEditAppt && (
@@ -255,8 +257,8 @@ function ExcelAppointmentsView({
                       {getStatusBadge(appt.status)}
                     </td>
                     <td className="py-2 px-2 text-slate-500 italic text-xs">
-                      <p className="truncate max-w-[120px]" title={appt.notes || ''}>
-                        {appt.notes || '—'}
+                      <p className="wrap-words max-w-[120px]" title={appointmentNoteDisplay(appt.notes, plans) || ''}>
+                        {appointmentNoteDisplay(appt.notes, plans) || '—'}
                       </p>
                     </td>
                     {onEditAppt && (

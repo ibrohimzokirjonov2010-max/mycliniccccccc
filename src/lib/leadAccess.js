@@ -13,10 +13,14 @@ export function isDoctorUser(user) {
  * Unassigned leads stay with the clinic (crm_private.doctor_sees_lead).
  */
 export function doctorLeadEmptyCopy(user) {
-  if (!isDoctorUser(user)) return { title: 'Lidlar topilmadi', detail: '' };
+  const doctor = isDoctorUser(user);
+  if (!doctor) {
+    return { title: 'Lidlar topilmadi', detail: "Yangi lead qo'shing yoki CSV yuklang", canAdd: true };
+  }
   return {
     title: "Sizga biriktirilgan lidlar yo'q",
     detail: "Tayinlanmagan lidlar klinika administratorida qoladi.",
+    canAdd: true,
   };
 }
 

@@ -6,6 +6,15 @@
 
 /* ─── Premium Custom Classes ──────────────────────────────────────────────── */
 @layer components {
+  /* Wrap at spaces. A token with no spaces may break only if it is wider than its line. */
+  .wrap-words {
+    overflow: visible;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    hyphens: manual;
+  }
+
   /* Glassmorphism panel - used across Dashboard, Patients, Payments etc. */
   .glass-panel {
     background: rgba(255, 255, 255, 0.75);

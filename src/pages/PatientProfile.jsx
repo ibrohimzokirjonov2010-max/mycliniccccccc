@@ -1187,12 +1187,7 @@ export default function PatientProfile() {
         base44.entities.TreatmentPlan.filter({ patient_id: id }, '-created_date', 50),
         base44.entities.Payment.filter({ patient_id: id }, '-date', 300),
       ]);
-      const [patientRes, plansRes, paymentsRes] = await Promise.race([
-        phase,
-        new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('patient-card-timeout')), 12000);
-        }),
-      ]);
+      const [patientRes, plansRes, paymentsRes] = await phase;
 
       // Apply capitalization on patient
       const rawPatient = patientRes[0] || null;
@@ -3233,6 +3228,7 @@ export default function PatientProfile() {
             <ExcelAppointmentsView
               patient={patient}
               appointments={appointments}
+              plans={plans}
               doctors={doctors}
               onOpenApptModal={() => { setEditingAppt(null); setApptModalOpen(true); }}
               onEditAppt={(appt) => { setEditingAppt(appt); setApptModalOpen(true); }}

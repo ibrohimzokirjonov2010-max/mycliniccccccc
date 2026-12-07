@@ -482,8 +482,8 @@ export default function MobileAppointmentsV2() {
         >
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
-              <h3 className="font-extrabold text-slate-900 text-[15px] leading-tight truncate">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
-              <p className="text-[13px] text-slate-600 truncate mt-0.5">{app.service_name || "Xizmat ko'rsatilmagan"}</p>
+              <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
+              <p className="wrap-words text-[13px] text-slate-600 mt-0.5">{app.service_name || "Xizmat ko'rsatilmagan"}</p>
               <div className="flex items-center gap-3 mt-1 text-[13px] text-slate-500">
                 <span className="flex items-center gap-1 shrink-0"><Clock4 className="w-3.5 h-3.5" />{app.duration || 30} min</span>
                 {docName && <span className="flex items-center gap-1 min-w-0 truncate"><User className="w-3.5 h-3.5 shrink-0" />{docName}</span>}

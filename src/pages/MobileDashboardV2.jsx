@@ -127,7 +127,7 @@ export default function MobileDashboardV2() {
               <button onClick={() => openPatient(next)} className="w-full flex items-center gap-3 mt-3 text-left min-h-[56px]">
                 <div className="w-14 h-14 rounded-full bg-white border-2 border-emerald-200 flex items-center justify-center text-emerald-700 font-bold text-lg shrink-0">{initials(next.patient_name)}</div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[17px] font-extrabold text-slate-900 truncate">{next.patient_name}</p>
+                  <p className="wrap-words text-[17px] font-extrabold text-slate-900">{next.patient_name}</p>
                   {next.patient_phone && <p className="text-[13px] font-semibold text-slate-600 truncate">{next.patient_phone}</p>}
                   <div className="flex items-center gap-3 mt-1 text-[13px] text-slate-600">
                     <span className="flex items-center gap-1 min-w-0 truncate"><Stethoscope className="w-3.5 h-3.5 shrink-0" />{getTreatmentTypeLabel(next.service_name || next.treatment_type, 'uz') || 'Uchrashuv'}</span>
@@ -208,7 +208,7 @@ export default function MobileDashboardV2() {
                     </div>
                     <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[13px] font-bold flex items-center justify-center shrink-0">{initials(a.patient_name)}</div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[14px] font-bold text-slate-900 truncate">{a.patient_name}</p>
+                      <p className="wrap-words text-[14px] font-bold text-slate-900">{a.patient_name}</p>
                       <p className="text-[13px] text-slate-500 truncate">{getTreatmentTypeLabel(a.service_name || a.treatment_type, 'uz') || 'Uchrashuv'}</p>
                     </div>
                     {isNext ? (
@@ -239,7 +239,7 @@ export default function MobileDashboardV2() {
                   <div key={i} className="flex items-center gap-3 py-2.5">
                     <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${pay ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'}`}>{pay ? <DollarSign className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}</div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[14px] font-bold text-slate-900 truncate">{it.patient_name || (pay ? "To'lov" : 'Uchrashuv')}</p>
+                      <p className="wrap-words text-[14px] font-bold text-slate-900">{it.patient_name || (pay ? "To'lov" : 'Uchrashuv')}</p>
                       <p className="text-[13px] text-slate-500 truncate">{pay ? "To'lov qabul qilindi" : (getTreatmentTypeLabel(it.service_name, 'uz') || 'Uchrashuv')}</p>
                     </div>
                     <div className="text-right shrink-0">

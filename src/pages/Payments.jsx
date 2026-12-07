@@ -265,6 +265,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   const [realPatientDebt, setRealPatientDebt] = useState(null);
   const patientLedgerRef = useRef({ pays: [], plans: [] });
   const [ledgerPays, setLedgerPays] = useState([]);
+  const [ledgerReady, setLedgerReady] = useState(false);
   const [loadingDebt, setLoadingDebt] = useState(false);
   const [patientBalances, setPatientBalances] = useState({});
   const [patientPlans, setPatientPlans] = useState([]);
@@ -584,6 +585,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       setPatientPlans(dedupePlansById(plans));
       patientLedgerRef.current = { pays: pays || [], plans: plans || [] };
       setLedgerPays(pays || []);
+      setLedgerReady(true);
       setRealPatientDebt(debtForPatient(pays, plans, patientId));
     } catch {
       setRealPatientDebt(patient?.total_debt ?? 0);
@@ -808,7 +810,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
 
   // ── To'lov oynasi: faqat qoldig'i bor reja va xizmatlar ───────────────────
-  const payRows = useMemo(() => getPlanPayRows(patientPlans, ledgerPays), [patientPlans, ledgerPays]);
+  const payRows = useMemo(
+    () => (ledgerReady ? getPlanPayRows(patientPlans, ledgerPays) : []),
+    [ledgerReady, patientPlans, ledgerPays],
+  );
   const selectedServices = useMemo(
     () => pickSelectedServices(payRows, selectedServiceKeys),
     [payRows, selectedServiceKeys],
@@ -1994,16 +1999,29 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
   // Bemor tanlanganida uning xizmatlarini avtomatik yuklash
   useEffect(() => {
+    let cancelled = false;
     setSelectedInvoiceId('');
     setSelectedServiceKeys([]);
     setPatientPlans([]);
+    setLedgerPays([]);
+    setLedgerReady(false);
     if (form.patient_id) {
-      // Xizmatlarni yuklash (to'lanmagan rejalardan)
-      const fetchServices = async () => {
+      const patientId = form.patient_id;
+      const loadDialogLedger = async () => {
         setPlansLoading(true);
+        setLoadingDebt(true);
+        setRealPatientDebt(null);
         try {
-          const plans = await base44.entities.TreatmentPlan.filter({ patient_id: form.patient_id }, '-created_date', 50);
-          setPatientPlans(dedupePlansById(plans));
+          const [allPays, allPlans] = await Promise.all([
+            base44.entities.Payment.filter({ patient_id: patientId }, '-date', 1000),
+            base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 100).catch(() => [])
+          ]);
+          if (cancelled) return;
+          const plans = dedupePlansById(allPlans);
+          setPatientPlans(plans);
+          setLedgerPays(allPays || []);
+          setLedgerReady(true);
+          patientLedgerRef.current = { pays: allPays || [], plans: plans || [] };
           const unpaidServices = [];
           (plans || []).forEach(plan => {
             (plan.services || []).forEach(svc => {
@@ -2020,57 +2038,37 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             });
           });
           setPatientServices(unpaidServices);
-
-          // Shifokorni avtomatik biriktirish (agar tanlanmagan bo'lsa yoki noto'g'ri bo'lsa)
-          const currentPat = patients.find(p => p.id === form.patient_id);
+          const currentPat = patients.find(p => p.id === patientId);
           const autoDocId = resolveDoctorId(currentPat, plans, doctors, user, isDoctor);
           if (autoDocId) {
             setForm(prev => {
+              if (String(prev.patient_id) !== String(patientId)) return prev;
               const currentIsValid = prev.doctor_id && doctors.some(d => String(d.id) === String(prev.doctor_id));
-              if (!prev.doctor_id || !currentIsValid) {
-                return { ...prev, doctor_id: autoDocId };
-              }
+              if (!prev.doctor_id || !currentIsValid) return { ...prev, doctor_id: autoDocId };
               return prev;
             });
           }
-        } catch (e) {
-          console.error('Error fetching patient services:', e);
-          setPatientServices([]);
-        } finally {
-          setPlansLoading(false);
-        }
-      };
-      fetchServices();
-
-      // Bemor uchun REAL qarzni DB dan qayta hisoblash (PatientProfile bilan bir xil formula)
-      const fetchRealDebt = async () => {
-        setLoadingDebt(true);
-        setRealPatientDebt(null);
-        try {
-          const [allPays, allPlans] = await Promise.all([
-            base44.entities.Payment.filter({ patient_id: form.patient_id }, 'date', 5000),
-            base44.entities.TreatmentPlan.filter({ patient_id: form.patient_id }, '-created_date', 100)
-          ]);
-          const ledger = ledgerForPatient(allPays, allPlans, form.patient_id);
-          patientLedgerRef.current = { pays: allPays || [], plans: allPlans || [] };
-          setLedgerPays(allPays || []);
-          setPatientPlans((prev) => (prev.length ? prev : dedupePlansById(allPlans)));
-
-          // Summa avtomatik to'ldirilmaydi: reja/xizmat tanlanganda yoki qo'lda kiritiladi
+          const ledger = ledgerForPatient(allPays, plans, patientId);
           setRealPatientDebt(ledger.debt);
-
-          const pat = patients.find(p => p.id === form.patient_id);
-          if (pat && form.patient_id !== 'patient-y2ii8ynf2' && (Number(pat.total_debt) !== ledger.debt || Number(pat.total_paid) !== ledger.paid)) {
-            base44.entities.Patient.update(form.patient_id, { total_debt: ledger.debt, total_paid: ledger.paid }).catch(() => {});
-            setPatients(prev => prev.map(pt => pt.id === form.patient_id ? { ...pt, total_debt: ledger.debt, total_paid: ledger.paid } : pt));
+          if (currentPat && patientId !== 'patient-y2ii8ynf2' && (Number(currentPat.total_debt) !== ledger.debt || Number(currentPat.total_paid) !== ledger.paid)) {
+            base44.entities.Patient.update(patientId, { total_debt: ledger.debt, total_paid: ledger.paid }).catch(() => {});
+            setPatients(prev => prev.map(pt => pt.id === patientId ? { ...pt, total_debt: ledger.debt, total_paid: ledger.paid } : pt));
           }
         } catch (e) {
-          setRealPatientDebt(null);
+          console.error('Error fetching patient services:', e);
+          if (!cancelled) {
+            setPatientServices([]);
+            setRealPatientDebt(null);
+            setLedgerReady(false);
+          }
         } finally {
-          setLoadingDebt(false);
+          if (!cancelled) {
+            setPlansLoading(false);
+            setLoadingDebt(false);
+          }
         }
       };
-      fetchRealDebt();
+      loadDialogLedger();
     } else {
       setPatientServices([]);
       setSelectedServiceId('');
@@ -2078,6 +2076,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       setSelectedServiceKeys([]);
       setRealPatientDebt(null);
     }
+    return () => { cancelled = true; };
   }, [form.patient_id]);
 
   // ── Embedded (PatientProfile): open the modal once with the patient preselected ──
@@ -2622,7 +2621,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                     {p.patient_name?.[0] || 'T'}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-[900] text-slate-900 text-[13px] leading-snug break-words">{p.patient_name}</h3>
+                    <h3 className="wrap-words font-[900] text-slate-900 text-[13px] leading-snug">{p.patient_name}</h3>
                     <div className="flex flex-col gap-0.5 mt-1">
                       {pat?.phone && (
                         <span className="text-[9px] font-bold text-slate-500 flex items-center gap-0.5">
@@ -2664,7 +2663,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
               <div className="grid grid-cols-2 gap-2 bg-slate-50/80 rounded-xl p-3 border border-white/60">
                 <div>
                   <p className="text-[8px] font-black text-slate-400 uppercase tracking-wide mb-0.5">Xizmat</p>
-                  <p className="text-[10px] font-black text-slate-700 uppercase truncate">{p.service_name || '—'}</p>
+                  <p className="wrap-words text-[10px] font-black text-slate-700 uppercase">{p.service_name || '—'}</p>
                   {isInstallment && (
                     <span className="inline-flex items-center gap-0.5 text-[8px] font-black text-blue-600 bg-blue-50 px-1 py-0.5 rounded mt-0.5">
                       Muddatli to'lov
@@ -2757,13 +2756,13 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                      </div>
                      {embedded && embeddedPatient ? (
                        <div
-                         className="h-12 rounded-xl border-2 border-emerald-300 bg-emerald-50/50 pl-3 pr-3 flex items-center gap-2.5 shadow-sm"
+                         className="min-h-12 h-auto rounded-xl border-2 border-emerald-300 bg-emerald-50/50 pl-3 pr-3 py-2 flex items-center gap-2.5 shadow-sm"
                          data-payment-fixed-patient="true"
                        >
                          <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px] font-black uppercase shrink-0">
                            {(embeddedPatient.full_name || '?').trim().charAt(0)}
                          </span>
-                         <span className="text-sm font-semibold text-slate-900 truncate">{embeddedPatient.full_name || '—'}</span>
+                         <span className="min-w-0 flex-1 wrap-words text-sm font-semibold text-slate-900">{embeddedPatient.full_name || '—'}</span>
                          {embeddedPatient.phone && (
                            <span className="ml-auto text-[11px] font-bold text-slate-500 tabular-nums shrink-0">{formatPhone(embeddedPatient.phone)}</span>
                          )}
@@ -2866,7 +2865,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                    aria-label={row.plan.name}
                                  />
                                  <div className="flex items-center gap-1.5 min-w-0">
-                                   <span className="font-black text-slate-800 truncate">{row.plan.name || t('patientProfile.treatmentPlanSingular', 'Davolash rejasi')}</span>
+                                   <span className="wrap-words min-w-0 font-black text-slate-800">{row.plan.name || t('patientProfile.treatmentPlanSingular', 'Davolash rejasi')}</span>
                                    <button
                                      type="button"
                                      onClick={(e) => { e.stopPropagation(); setSelectedPlanForInvoice(row.plan); setShowPlanInvoiceModal(true); }}
@@ -2895,7 +2894,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                        onChange={() => toggleServiceSelect(svc)}
                                        className="w-3.5 h-3.5 accent-teal-600 cursor-pointer"
                                      />
-                                     <span className="font-semibold text-slate-700 truncate" title={svc.name}>{svc.name}</span>
+                                     <span className="wrap-words font-semibold text-slate-700" title={svc.name}>{svc.name}</span>
                                      <span className="text-right text-slate-600">{formatMoneyDigits(svc.price)}</span>
                                      <span className="text-right text-emerald-600">{svc.paid > 0 ? formatMoneyDigits(svc.paid) : '—'}</span>
                                      <span className="text-right font-bold text-rose-500">{formatMoneyDigits(svc.remaining)}</span>

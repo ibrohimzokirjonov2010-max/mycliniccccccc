@@ -446,7 +446,7 @@ export default function MobileTreatmentPlansV2() {
                           <div className="flex-1 min-w-0">
                              <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="text-[16px] font-extrabold text-slate-900 truncate">{plan.patient_name || 'Bemor'}</p>
+                                  <p className="wrap-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
                                   {pat?.phone && <p className="text-[13px] text-slate-500 truncate">{formatPhone(pat.phone)}</p>}
                                 </div>
                                 <div className="text-right shrink-0">
@@ -454,11 +454,11 @@ export default function MobileTreatmentPlansV2() {
                                   {plan.created_date && <p className="text-[13px] text-slate-500 mt-0.5">{formatDate(plan.created_date)}</p>}
                                 </div>
                              </div>
-                             <p className="mt-1 text-[13px] font-bold text-slate-800 uppercase truncate flex items-center gap-1">
+                             <p className="mt-1 wrap-words text-[13px] font-bold text-slate-800 uppercase flex items-start gap-1">
                                 {isPlanLocked(plan) && (
                                   <span data-testid="plan-locked-icon" title={PLAN_LOCKED_TOOLTIP} aria-label={PLAN_LOCKED_BADGE} className="inline-flex text-amber-600 shrink-0"><Lock className="w-3.5 h-3.5" /></span>
                                 )}
-                                <span className="truncate">{plan.name || (t ? t('patientProfile.treatmentPlanSingular') : 'Davolash rejasi')}</span>
+                                <span className="wrap-words">{plan.name || (t ? t('patientProfile.treatmentPlanSingular') : 'Davolash rejasi')}</span>
                              </p>
                              <p className="text-[13px] text-slate-500 truncate">{svcs.length} ta xizmat · {teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'} · <b className="text-slate-700">{formatCurrency(plan.total_price || 0)}</b></p>
                              <div className="flex items-center gap-2 mt-1.5">
@@ -841,9 +841,9 @@ export default function MobileTreatmentPlansV2() {
                   <div className="flex items-center justify-between">
                      <div className="min-w-0 flex-1 pr-3">
                         <span className="text-[9px] font-black text-white/60 uppercase tracking-widest block leading-none">Bemor</span>
-                        <h4 className="text-[14px] font-black text-white uppercase truncate leading-tight">{selectedPlan?.patient_name}</h4>
+                        <h4 className="wrap-words text-[14px] font-black text-white uppercase leading-tight">{selectedPlan?.patient_name}</h4>
                         <span className="text-[9px] font-black text-white/60 uppercase tracking-widest block leading-none mt-1.5">Reja nomi</span>
-                        <h3 className="text-[11px] font-bold text-white/90 uppercase tracking-tight leading-tight truncate">{selectedPlan?.name}</h3>
+                        <h3 className="wrap-words text-[11px] font-bold text-white/90 uppercase tracking-tight leading-tight">{selectedPlan?.name}</h3>
                      </div>
                      {/* Circular Progress Ring */}
                      <div className="relative w-14 h-14 flex items-center justify-center shrink-0">

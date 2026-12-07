@@ -268,8 +268,10 @@ export default function ReportsDashboard({
         />
       </div>
 
-      {phone && (
-        <div className="mb-3 bg-white border border-slate-200/80 rounded-[18px] p-3 grid grid-cols-2 divide-x divide-slate-100">
+      {phone && (loading ? (
+        <div className="mb-3 h-[72px] rounded-[18px] bg-slate-100 animate-pulse" aria-hidden="true" />
+      ) : (
+        <div className="mb-3 bg-white border border-slate-200/80 rounded-[18px] p-3.5 grid grid-cols-2 divide-x divide-slate-100">
           <div className="flex items-center gap-2.5 pr-2 min-w-0">
             <span className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center shrink-0"><FileText className="w-5 h-5" /></span>
             <div className="min-w-0"><p className="text-[13px] text-slate-500">{tx(language, "O'rtacha to'lov", 'Средний платёж', 'Avg. payment')}:</p><p className="text-[16px] font-extrabold text-slate-900 whitespace-nowrap">{stats.avgCheck ? fmtMoney(stats.avgCheck) : '—'}</p></div>
@@ -279,7 +281,7 @@ export default function ReportsDashboard({
             <div className="min-w-0"><p className="text-[13px] text-slate-500">{tx(language, 'Yakunlangan', 'Завершено', 'Completed')}:</p><p className="text-[16px] font-extrabold text-slate-900">{stats.completedAppts} <small className="text-[13px] text-slate-400">ta</small></p></div>
           </div>
         </div>
-      )}
+      ))}
 
       {phone ? (
         <div className="no-print mb-3 min-w-0">
@@ -294,7 +296,7 @@ export default function ReportsDashboard({
                   className={cn('h-[34px] px-3.5 rounded-full border text-[12.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0', on ? 'bg-[#0C1222] text-white border-[#0C1222]' : 'bg-white text-slate-700 border-slate-200')}
                 >
                   {tab.label}
-                  {tab.count != null && <b className={cn('text-[11px] font-bold', on ? 'text-emerald-200' : 'text-slate-400')}>{tab.count}</b>}
+                  {tab.count != null && !loading && <b className={cn('text-[11px] font-bold', on ? 'text-emerald-200' : 'text-slate-400')}>{tab.count}</b>}
                 </button>
               );
             })}
@@ -328,7 +330,7 @@ export default function ReportsDashboard({
             >
               <Icon className="w-3.5 h-3.5" />
               {tab.label}
-              {tab.count != null && <b className={cn('text-[10.5px] px-1.5 rounded-md', on ? 'bg-white/15 text-emerald-200' : 'bg-slate-100 text-slate-500')}>{tab.count}</b>}
+              {tab.count != null && !loading && <b className={cn('text-[10.5px] px-1.5 rounded-md', on ? 'bg-white/15 text-emerald-200' : 'bg-slate-100 text-slate-500')}>{tab.count}</b>}
             </button>
           );
         })}
@@ -366,7 +368,9 @@ export default function ReportsDashboard({
                   <span className="inline-flex items-center gap-1"><i className="w-3 h-0.5 rounded bg-[#0C1222]" />{tx(language, 'Sof foyda', 'Прибыль', 'Profit')}</span>
                 </div>
               </div>
-              {financeChartData.length === 0 ? (
+              {loading ? (
+                <div className={cn('w-full rounded-xl bg-slate-100 animate-pulse', phone ? 'h-[190px]' : 'h-[220px] sm:h-[250px]')} aria-hidden="true" />
+              ) : financeChartData.length === 0 ? (
                 <Empty text={tx(language, 'Tanlangan davrda moliyaviy yozuv yo\'q.', 'Нет финансовых записей за период.', 'No finance records in this period.')} />
               ) : (
                 <div className={cn('w-full min-w-0', phone ? 'h-[190px]' : 'h-[220px] sm:h-[250px]')}>
@@ -660,12 +664,12 @@ function KpiCard({ label, value, icon, iconClass, bar, barClass, foot, trend, tr
   const shownBar = pending ? 0 : bar;
   if (compact) {
     return (
-      <article className={cn('border min-w-0 flex flex-col rounded-[18px] p-3 gap-1.5', dark ? 'bg-gradient-to-br from-[#0E4A44] to-[#0B3B37] border-[#0E4A44] text-white' : (tint || 'bg-white border-slate-200/80'))}>
+      <article className={cn('border min-w-0 flex flex-col rounded-[18px] px-3.5 py-3.5 gap-1.5', dark ? 'bg-gradient-to-br from-[#0E4A44] to-[#0B3B37] border-[#0E4A44] text-white' : (tint || 'bg-white border-slate-200/80'))}>
         <div className="flex items-start gap-2.5 min-w-0">
           <span className={cn('w-10 h-10 rounded-xl grid place-items-center shrink-0 [&_svg]:w-5 [&_svg]:h-5', dark ? 'bg-white/15 text-white' : iconClass)}>{icon}</span>
           <div className="min-w-0 flex-1">
-            <span className={cn('block font-bold uppercase text-[12px] leading-tight truncate', dark ? 'text-white/90' : 'text-slate-500')}>{label}</span>
-            <div className="font-extrabold leading-tight text-[17px] tabular-nums flex flex-wrap items-baseline gap-x-1 [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-slate-400"><span className="whitespace-nowrap">{shown}</span>{!pending && unit ? <small className={dark ? '!text-white/70' : ''}>{unit}</small> : null}</div>
+            <span className={cn('block font-bold uppercase text-[12px] leading-snug wrap-words', dark ? 'text-white/90' : 'text-slate-500')}>{label}</span>
+            <div className="font-extrabold leading-tight text-[17px] tabular-nums flex flex-wrap items-baseline gap-x-1 [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-slate-400"><span className="wrap-words">{shown}</span>{!pending && unit ? <small className={dark ? '!text-white/70' : ''}>{unit}</small> : null}</div>
           </div>
         </div>
         <div className={cn('h-2 rounded-full overflow-hidden', dark ? 'bg-white/15' : 'bg-white/80')}>

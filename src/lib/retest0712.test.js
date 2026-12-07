@@ -124,6 +124,32 @@ test('the payment dialog lists each plan once and does not count the advance as 
   assert.equal(first.remaining, 35000);
 });
 
+test('the payment dialog ignores stored paid_amount when an advance is unallocated', () => {
+  const extra = {
+    id: 'pay5b',
+    patient_id: patientId,
+    type: 'Income',
+    amount: 5000,
+    category: 'Treatment',
+    created_date: '2026-12-07T16:00:00Z',
+  };
+  const dirty = plans.map((row) => (
+    row.id === 'treatmentplan-5kz0eeiuw' ? { ...row, paid_amount: 130000 } : row
+  ));
+  const loaded = [...history, pay5, adv5, extra];
+  const rows = getPlanPayRows(dirty, loaded);
+  const first = rows.find((row) => row.plan.id === 'treatmentplan-5kz0eeiuw');
+  assert.equal(first.paid, 120000);
+  assert.equal(first.remaining, 30000);
+  assert.notEqual(first.remaining, 20000);
+  const early = getPlanPayRows(dirty, []);
+  const earlyFirst = early.find((row) => row.plan.id === 'treatmentplan-5kz0eeiuw');
+  assert.equal(earlyFirst.paid, 0);
+  assert.notEqual(earlyFirst.paid, 130000);
+  assert.notEqual(earlyFirst.remaining, 20000);
+  assert.equal(getPlanPayRows(dirty, null).length, 0);
+});
+
 test('Saturday 19:00 is outside clinic hours when the doctor has no stored schedule', () => {
   const clinic = { start: 9, end: 18 };
   const warning = bookingTimeWarning(null, '2026-12-12', '19:00', clinic);

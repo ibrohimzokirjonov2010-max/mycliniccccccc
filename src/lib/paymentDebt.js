@@ -209,9 +209,9 @@ export function receiptLedger(payments, plans, patientId, savedPayment) {
  * A plan that is not accepted yet (appointment still planned) stays on screen
  * with debt 0 so it cannot inflate the plans-tab total.
  */
-export function planLedgerRows(plans, payments) {
+export function planLedgerRows(plans, payments, options = {}) {
   const priced = withOncePricing(plans || []);
-  const { rows } = acceptedPlanBalances(priced, payments);
+  const { rows } = acceptedPlanBalances(priced, payments, options);
   const byId = new Map(rows.map((row) => [String(row.plan.id), row]));
   return priced.map((plan) => {
     const accepted = isAcceptedPlan(plan);
@@ -227,8 +227,8 @@ export function planLedgerRows(plans, payments) {
  * Per-plan remaining under the same rule. Unallocated deposits are left out,
  * so a plan tab cannot show the gross prices as QARZ.
  */
-export function acceptedPlanBalances(plans, payments) {
+export function acceptedPlanBalances(plans, payments, options = {}) {
   const accepted = (plans || []).filter(isAcceptedPlan);
   const paying = (payments || []).filter((payment) => !isUnallocatedDeposit(payment));
-  return allocatePaymentsToPlans(accepted, paying);
+  return allocatePaymentsToPlans(accepted, paying, options);
 }

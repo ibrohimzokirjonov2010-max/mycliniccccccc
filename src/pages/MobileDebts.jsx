@@ -386,7 +386,7 @@ export default function MobileDebts() {
                         className="flex-1 min-w-0 cursor-pointer"
                         onClick={() => openPatientDebtDetail(patient)}
                       >
-                        <h3 className="text-[13px] font-black text-slate-900 tracking-tight truncate leading-tight">
+                        <h3 className="wrap-words text-[13px] font-black text-slate-900 tracking-tight leading-tight">
                           {patient.full_name}
                         </h3>
                         <div className="flex items-center gap-1.5 mt-0.5">

@@ -463,6 +463,11 @@ export default function MobileLeadsV6() {
                     {doctorLeadEmptyCopy(user).detail ? (
                       <p className="text-[13px] font-medium text-slate-500 mt-1 leading-snug">{doctorLeadEmptyCopy(user).detail}</p>
                     ) : null}
+                    {doctorLeadEmptyCopy(user).canAdd ? (
+                      <button type="button" onClick={() => { resetForm(); setShowAddModal(true); }} className="mt-4 h-11 px-4 rounded-xl bg-[#1499AD] text-white text-[14px] font-bold inline-flex items-center gap-2 active:scale-95">
+                        <Plus className="w-4 h-4" /> Birinchi leadni qo'shish
+                      </button>
+                    ) : null}
                   </>
                 ) : (
                   <p className="text-xs font-black text-slate-400 uppercase tracking-widest mt-3">Bu filtrda lid yo'q</p>

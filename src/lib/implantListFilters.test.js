@@ -29,7 +29,8 @@ test('a doctor with no assigned leads gets the assigned-only empty state', () =>
   const doctor = doctorLeadEmptyCopy({ role: 'doctor', id: 'user-giw33ls' });
   assert.match(doctor.title, /biriktirilgan/);
   assert.match(doctor.detail, /administrator/);
+  assert.equal(doctor.canAdd, true);
   const owner = doctorLeadEmptyCopy({ role: 'admin', id: 'user-3' });
   assert.equal(owner.title, 'Lidlar topilmadi');
-  assert.equal(owner.detail, '');
+  assert.equal(owner.canAdd, true);
 });

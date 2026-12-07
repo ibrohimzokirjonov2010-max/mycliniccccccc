@@ -16,6 +16,7 @@ import { scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
 import { appointmentWall } from '@/lib/appointmentWall';
 import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
 import { isTestName } from '@/lib/testRecords';
+import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 import { useClinic } from '@/lib/ClinicContext';
 
 
@@ -357,7 +358,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
               <span className="text-[10px] font-black text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md">1</span>
               <button
                 onClick={goToProfile}
-                className="font-black text-slate-900 text-[15px] leading-tight truncate hover:text-[#1499AD] transition-colors border-none bg-transparent cursor-pointer p-0 text-left"
+                className="wrap-words font-black text-slate-900 text-[15px] leading-tight hover:text-[#1499AD] transition-colors border-none bg-transparent cursor-pointer p-0 text-left"
               >
                 {a.patient_name || t('appointments.patient') || 'Bemor'}
               </button>
@@ -425,9 +426,9 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             </div>
           )}
           {/* Izoh */}
-          {a.notes && (
+          {appointmentNoteDisplay(a.notes) && (
             <div className="flex items-start gap-2.5 bg-amber-50 rounded-lg px-2.5 py-1.5">
-              <span className="text-[11px] text-amber-700 font-medium leading-relaxed">{a.notes}</span>
+              <span className="wrap-words text-[11px] text-amber-700 font-medium leading-relaxed">{appointmentNoteDisplay(a.notes)}</span>
             </div>
           )}
         </div>
