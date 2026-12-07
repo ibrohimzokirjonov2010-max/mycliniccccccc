@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { buildImplantChartStatuses } from '@/lib/implantChartStatuses';
 import { BackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 /* Technicians Management Module */
@@ -111,19 +112,38 @@ export default function Technicians() {
 
   useEffect(() => { loadData(); }, []);
 
+  const [chartStatuses, setChartStatuses] = useState({});
+  useEffect(() => {
+    const pid = jobForm.patient_id;
+    if (!pid) {
+      setChartStatuses({});
+      return undefined;
+    }
+    let cancelled = false;
+    Promise.all([
+      base44.entities.TreatmentPlan.filter({ patient_id: pid }, '-created_date', 100).catch(() => []),
+      base44.entities.ToothRecord.filter({ patient_id: pid }, '-created_date', 200).catch(() => []),
+    ]).then(([plans, records]) => {
+      if (cancelled) return;
+      setChartStatuses(buildImplantChartStatuses({ plans, toothRecords: records }).statuses);
+    });
+    return () => { cancelled = true; };
+  }, [jobForm.patient_id]);
+
   const handleCreateJob = async () => {
     try {
       const patient = patients.find(p => p.id === jobForm.patient_id);
       const tech = technicians.find(t => t.id === jobForm.technician_id);
       const doc = doctors.find(d => d.id === jobForm.doctor_id);
 
-      await base44.entities.TechnicianJob.create({
+      const saved = await base44.entities.TechnicianJob.create({
         ...jobForm,
         patient_name: patient?.full_name || jobForm.patient_name,
         technician_name: tech?.name || jobForm.technician_name,
         doctor_name: doc?.name || doc?.full_name || jobForm.doctor_name,
         cost: parseFloat(jobForm.cost) || 0
       });
+      if (saved?.id) setJobs((prev) => [saved, ...(prev || []).filter((row) => row.id !== saved.id)]);
       setJobModalOpen(false);
       setJobForm({ 
         patient_id: '', patient_name: '', work_type: '', construction_type: '', shade: '',
@@ -131,7 +151,6 @@ export default function Technicians() {
         tooth_number: '', cost: '', deadline: '', impression_date: new Date().toISOString().split('T')[0],
         status: 'Sent', notes: '', photo_urls: [] 
       });
-      loadData();
     } catch (e) {
       console.error(e);
     }
@@ -798,6 +817,7 @@ Sizni kutib qolamiz! 🏥`;
                   {/* Dental chart - no scale on mobile, just let it scroll */}
                   <div className="overflow-visible mt-4">
                     <ProfessionalOdontogram 
+                      toothStatuses={chartStatuses}
                       selectedTeeth={jobForm.tooth_number ? jobForm.tooth_number.split(', ').map(fdi => {
                         const n = parseInt(fdi);
                         if (n >= 11 && n <= 18) return `ur${n - 10}`;

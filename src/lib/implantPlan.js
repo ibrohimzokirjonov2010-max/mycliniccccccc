@@ -47,8 +47,13 @@ export async function loadPatientPlans(patientId) {
   return (await base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 200).catch(() => [])) || [];
 }
 
-async function planDebts(patientId, planId) {
-  const payments = await base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000).catch(() => []);
+async function planDebts(patientId, planId, cache) {
+  if (cache && !cache.payments) {
+    cache.payments = (await base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000).catch(() => [])) || [];
+  }
+  const payments = cache
+    ? cache.payments
+    : ((await base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000).catch(() => [])) || []);
   return (payments || []).filter((p) => (
     String(p.type || '').toLowerCase() === 'debt'
     && (String(p.notes || '').includes(planId) || p.plan_id === planId)
@@ -56,14 +61,26 @@ async function planDebts(patientId, planId) {
 }
 
 /** Rejaga bog'langan bitta Debt yozuvi: summa o'zgarsa yangilanadi, 0 bo'lsa o'chadi, yo'q bo'lsa yaratiladi. */
-async function upsertPlanDebt({ plan, patient, total, doctor, teeth }) {
-  const debts = await planDebts(plan.patient_id, plan.id);
+function rememberPayment(cache, row) {
+  if (!cache || !row) return;
+  const list = cache.payments || [];
+  const idx = list.findIndex((item) => item?.id && row.id && item.id === row.id);
+  if (idx === -1) cache.payments = [row, ...list];
+  else cache.payments = list.map((item, i) => (i === idx ? { ...item, ...row } : item));
+}
+
+async function upsertPlanDebt({ plan, patient, total, doctor, teeth, cache }) {
+  const debts = await planDebts(plan.patient_id, plan.id, cache);
   if (total <= 0) {
-    for (const debt of debts) await base44.entities.Payment.delete(debt.id);
+    await Promise.all(debts.map((debt) => base44.entities.Payment.delete(debt.id)));
+    if (cache?.payments) {
+      const gone = new Set(debts.map((debt) => debt.id));
+      cache.payments = cache.payments.filter((row) => !gone.has(row.id));
+    }
     return;
   }
   if (debts.length === 0) {
-    await base44.entities.Payment.create({
+    const created = await base44.entities.Payment.create({
       patient_id: plan.patient_id,
       patient_name: patient?.full_name || plan.patient_name || '',
       doctor_id: doctor?.id || plan.doctor_id || '',
@@ -74,11 +91,26 @@ async function upsertPlanDebt({ plan, patient, total, doctor, teeth }) {
       date: today(),
       notes: `Linked to Plan: ${plan.id}`,
     });
+    rememberPayment(cache, created || {
+      patient_id: plan.patient_id,
+      type: 'Debt',
+      amount: total,
+      notes: `Linked to Plan: ${plan.id}`,
+    });
     return;
   }
   const [keep, ...extra] = debts;
-  if (Number(keep.amount) !== total) await base44.entities.Payment.update(keep.id, { amount: total });
-  for (const dup of extra) await base44.entities.Payment.delete(dup.id);
+  if (Number(keep.amount) !== total) {
+    await base44.entities.Payment.update(keep.id, { amount: total });
+    rememberPayment(cache, { ...keep, amount: total });
+  }
+  if (extra.length) {
+    await Promise.all(extra.map((dup) => base44.entities.Payment.delete(dup.id)));
+    if (cache?.payments) {
+      const gone = new Set(extra.map((dup) => dup.id));
+      cache.payments = cache.payments.filter((row) => !gone.has(row.id));
+    }
+  }
 }
 
 /** Boshqa rejadan implant qatorini olib tashlaydi (qarz ham shunga kamayadi). */
@@ -119,6 +151,7 @@ const lifecycleOf = (implant) => implant?.lifecycle_status || implant?.status ||
 async function syncImplantPlanLocked(implant, { planName, createPlan = true, onlyIfMissing = false, doctor = null, patient = null } = {}) {
   const patientId = implant.patient_id;
   const plans = await loadPatientPlans(patientId);
+  const cache = { payments: null, plans };
   let existing = findPlanForImplant(plans, implant.id);
   if (existing && onlyIfMissing) return { action: 'exists', plan: existing, total: Number(existing.total_price) || 0, adopted: 0 };
   const ownPlan = !!existing;
@@ -161,7 +194,7 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
           tooth_number: teeth,
           paid_amount: Math.min(Number(other.paid_amount) || 0, total),
         });
-        await upsertPlanDebt({ plan: other, patient, total, doctor: null, teeth });
+        await upsertPlanDebt({ plan: other, patient, total, doctor: null, teeth, cache });
       }
     }
 
@@ -185,20 +218,10 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
       installment_plan: null,
     });
     if (!plan?.id) throw new Error('Implant rejasi yaratilmadi');
-    await upsertPlanDebt({ plan, patient, total: rawTotal, doctor, teeth });
-
-    // Parallel (boshqa tab/qurilma) chaqiruv bir implant uchun ikkinchi reja ochgan bo'lsa - eng eskisi qoladi.
-    const after = await loadPatientPlans(patientId);
-    const twins = after
-      .filter((candidate) => planImplantIds(candidate).includes(String(implant.id)))
-      .sort((a, b) => String(a.created_date || '').localeCompare(String(b.created_date || '')) || String(a.id).localeCompare(String(b.id)));
-    let finalPlan = plan;
-    if (twins.length > 1) {
-      finalPlan = twins[0];
-      for (const twin of twins.slice(1)) await deleteTreatmentPlan(twin).catch(() => {});
-    }
-    await syncPatientBalance(patientId);
-    return { action: 'created', plan: finalPlan, total: rawTotal, adopted: adoptable.length };
+    await upsertPlanDebt({ plan, patient, total: rawTotal, doctor, teeth, cache });
+    cache.plans = [...(cache.plans || []), plan];
+    await syncPatientBalance(patientId, cache);
+    return { action: 'created', plan, total: rawTotal, adopted: adoptable.length };
   }
 
   const lifecycle = applyLifecycleToLines(
@@ -224,8 +247,9 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
   if (ownPlan && planName != null && String(planName).trim()) patch.name = implantPlanName(planName);
   const plan = await base44.entities.TreatmentPlan.update(existing.id, patch);
   const merged = { ...existing, ...patch, ...(plan && typeof plan === 'object' ? plan : {}), id: existing.id };
-  await upsertPlanDebt({ plan: merged, patient, total, doctor, teeth });
-  await syncPatientBalance(patientId);
+  cache.plans = (cache.plans || []).map((row) => (row.id === merged.id ? merged : row));
+  await upsertPlanDebt({ plan: merged, patient, total, doctor, teeth, cache });
+  await syncPatientBalance(patientId, cache);
   return { action: 'updated', plan: merged, total, adopted: 0 };
 }
 

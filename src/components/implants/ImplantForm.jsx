@@ -46,6 +46,7 @@ import { toast } from 'sonner';
 import { syncImplantPlan } from '@/lib/implantPlan';
 import { IMPLANT_PLAN_DEFAULT_NAME, findPlanForImplant, implantPlanTotal, isPlanOptedOut, setPlanOptOut } from '@/lib/implantPlanModel';
 import { matchIllustrationKind } from '@/utils/toothIllustration';
+import { buildImplantChartStatuses } from '@/lib/implantChartStatuses';
 import {
   clinicianDisplayName,
   isTreatingClinician,
@@ -852,6 +853,15 @@ export default function ImplantForm({
     return () => { cancelled = true; };
   }, [open, form.patient_id]);
 
+  const chartStatuses = useMemo(
+    () => buildImplantChartStatuses({
+      plans: patientChart.plans,
+      toothRecords: patientChart.records,
+      implants: patientImplants,
+    }).statuses,
+    [patientChart, patientImplants],
+  );
+
   // Tahrirlashda: shu implantning mavjud rejasi (nomi prefill) topiladi.
   const linkedPlan = useMemo(() => (
     implant?.id && patientChart.loadedFor === String(form.patient_id)
@@ -1244,11 +1254,11 @@ export default function ImplantForm({
             chartToothTokens(rec.tooth_number).includes(fdi)
             && matchIllustrationKind(`${rec.condition || ''} ${rec.treatment || ''} ${rec.notes || ''}`) === 'missing'
           ));
-          for (const fdi of fdiNumbers) {
+          const doctorNote = form.doctor ? ` Shifokor: ${form.doctor}.` : '';
+          await Promise.all(fdiNumbers.map((fdi) => {
             const mode = cleanedToothMap[fdi]?.extraction;
-            if (!mode || absentAlready(fdi)) continue;
-            const doctorNote = form.doctor ? ` Shifokor: ${form.doctor}.` : '';
-            await base44.entities.ToothRecord.create({
+            if (!mode || absentAlready(fdi)) return null;
+            return base44.entities.ToothRecord.create({
               patient_id: form.patient_id,
               clinic_id: user?.clinic_id || localStorage.getItem('current_clinic_id') || 'default_clinic',
               tooth_number: fdi,
@@ -1256,7 +1266,7 @@ export default function ImplantForm({
               treatment: 'Tish olingan',
               notes: `Implant uchun tish olindi${mode === 'free' ? " (to'lovsiz)" : ''}.${doctorNote}`,
             });
-          }
+          }));
         }
       } catch (chartErr) {
         console.warn('Could not mark extracted tooth in chart:', chartErr);
@@ -1716,6 +1726,7 @@ export default function ImplantForm({
           <ImplantWizardArch
             selectedFdis={selectedFdis}
             activeFdi={activeFdi}
+            toothStatuses={chartStatuses}
             onToggle={requestPickTooth}
             scrollHint={tw('scrollHint', '← Yon tomonga suring →')}
           />

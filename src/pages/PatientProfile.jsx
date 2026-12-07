@@ -74,7 +74,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { formatPhone, capitalizeName, formatCurrency } from '@/lib/utils';
-import { compressImage } from '@/utils/imageUpload';
+import { compressClinicalImage, compressPatientPhoto } from '@/utils/imageUpload';
 import { deleteTreatmentRow } from '@/lib/treatmentDelete';
 const formatPlanName = (name) => {
   if (!name) return 'Davolash rejasi';
@@ -497,7 +497,19 @@ export default function PatientProfile() {
         try {
           setXraysLoading(true);
           const list = await base44.entities.Xray.filter({ patient_id: id }, '-date', 100);
-          setXrays(list || []);
+          setXrays((prev) => {
+            const map = new Map();
+            (list || []).forEach((row) => {
+              if (row?.id) map.set(row.id, row);
+            });
+            (prev || []).forEach((row) => {
+              if (!row?.id) return;
+              const saved = map.get(row.id);
+              if (!saved) map.set(row.id, row);
+              else if (!saved.image_url && row.image_url) map.set(row.id, { ...saved, image_url: row.image_url });
+            });
+            return [...map.values()];
+          });
         } catch (e) {
           console.error("Failed to load xrays", e);
         } finally {
@@ -658,7 +670,7 @@ export default function PatientProfile() {
     setPhotoUploading(true);
     try {
       for (const file of files) {
-        const dataUrl = await compressImage(file, { maxWidth: 1600, maxHeight: 1600, quality: 0.75 });
+        const dataUrl = await compressClinicalImage(file);
         const newRecord = await base44.entities.Xray.create({
           patient_id: id,
           patient_name: patient?.full_name || '',
@@ -676,7 +688,6 @@ export default function PatientProfile() {
         }
       }
       toast.success(`${files.length} ta tasvir muvaffaqiyatli yuklandi`);
-      await load();
     } catch (err) {
       console.error(err);
       toast.error('Rasm yuklashda xatolik yuz berdi');
@@ -691,17 +702,10 @@ export default function PatientProfile() {
     if (!file) return;
     setPhotoUploading(true);
     try {
-      const reader = new FileReader();
-      await new Promise((resolve) => {
-        reader.onload = async (ev) => {
-          const dataUrl = ev.target.result;
-          await base44.entities.Patient.update(id, { photo_url: dataUrl });
-          setPatient(prev => prev ? { ...prev, photo_url: dataUrl } : prev);
-          toast.success('Profil rasmi yangilandi');
-          resolve();
-        };
-        reader.readAsDataURL(file);
-      });
+      const dataUrl = await compressPatientPhoto(file);
+      const saved = await base44.entities.Patient.update(id, { photo_url: dataUrl });
+      setPatient(prev => prev ? { ...prev, photo_url: saved?.photo_url || dataUrl } : prev);
+      toast.success('Profil rasmi yangilandi');
     } catch (err) {
       console.error(err);
       toast.error('Rasm yuklashda xatolik');
@@ -1179,7 +1183,7 @@ export default function PatientProfile() {
   };
 
 
-  const load = async () => {
+  const load = async (opts = {}) => {
     try {
       // ── PHASE 1: Critical data — renders the header & plans immediately ──
       const phase = Promise.all([
@@ -1245,6 +1249,7 @@ export default function PatientProfile() {
 
       // ── Unblock UI: hide skeleton now, render with partial data ──
       setLoading(false);
+      if (opts.core) return;
 
       // ── PHASE 2: Secondary data — load in background, no skeleton ──
       const [svcsRes, implantsRes, toothRes, doctorsRes, xraysRes] = await Promise.all([
@@ -2646,21 +2651,32 @@ export default function PatientProfile() {
 
       if (!deposit && (cleanForm.type || 'Income').toLowerCase() === 'income' && id !== 'patient-y2ii8ynf2') {
         const slices = allocateInvoicePayment(plans, amount, planId && planId !== 'none' ? planId : '');
-        Promise.resolve().then(async () => {
-          for (const slice of slices) {
-            const plan = plans.find(p => p.id === slice.id);
-            const updatedServices = plan && plan.id === planId
+        Promise.all(slices.map((slice) => {
+          const plan = plans.find(p => p.id === slice.id);
+          const updatedServices = plan && plan.id === planId
+            ? (plan.services || []).map((s, idx) => {
+              const sId = s.id || s.service_id || String(idx);
+              if ((selectedServiceIds || []).includes(sId)) return { ...s, payment_status: 'paid' };
+              return s;
+            })
+            : undefined;
+          return base44.entities.TreatmentPlan.update(slice.id, {
+            paid_amount: slice.paid_amount,
+            ...(updatedServices ? { services: updatedServices } : {}),
+          }).catch(() => {});
+        })).then(() => {
+          setPlans((prev) => (prev || []).map((plan) => {
+            const slice = slices.find((row) => row.id === plan.id);
+            if (!slice) return plan;
+            const updatedServices = plan.id === planId
               ? (plan.services || []).map((s, idx) => {
                 const sId = s.id || s.service_id || String(idx);
                 if ((selectedServiceIds || []).includes(sId)) return { ...s, payment_status: 'paid' };
                 return s;
               })
-              : undefined;
-            await base44.entities.TreatmentPlan.update(slice.id, {
-              paid_amount: slice.paid_amount,
-              ...(updatedServices ? { services: updatedServices } : {}),
-            }).catch(() => {});
-          }
+              : plan.services;
+            return { ...plan, paid_amount: slice.paid_amount, ...(updatedServices ? { services: updatedServices } : {}) };
+          }));
         });
       }
 
@@ -2678,7 +2694,6 @@ export default function PatientProfile() {
         selectedServiceIds: [], 
         doctor_id: '' 
       });
-      load();
     } catch (error) {
       console.error("Failed to save payment or update patient:", error);
       setPayingSaving(false);
@@ -3246,7 +3261,7 @@ export default function PatientProfile() {
               implants={implants}
               toothRecords={toothRecords}
               search={toothSearchQuery}
-              onReload={load}
+              onReload={() => load({ core: true })}
               onBookAppointment={() => setApptModalOpen(true)}
               onOpenPlan={() => setTreatmentModalOpen(true)}
             />
@@ -3323,7 +3338,10 @@ export default function PatientProfile() {
               patient={patient}
               xrays={xrays}
               onPhotoUpload={handlePhotoUpload}
-              onReload={load}
+              onReload={async () => {
+                const list = await base44.entities.Xray.filter({ patient_id: id }, '-date', 100);
+                setXrays(list || []);
+              }}
             />
           )}
         </TabsContent>

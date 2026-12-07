@@ -32,7 +32,6 @@ import { patientStepFieldErrors, wizardCloseNeedsConfirm } from '@/lib/mobileAud
 import { resolveAssignedDoctorName, isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
 import { normalizePatientGender, patientGenderForDb } from '@/lib/patientGender';
 import JawChoice from '@/components/patients/JawChoice';
-import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
 import { CrownTint, crownTintKind } from '@/components/patients/ToothSurfaceOverlay';
 import {
@@ -1194,10 +1193,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       lastPlan = plan;
       allCreatedPlans.push(plan);
       const linkedContext = `Linked to Plan: ${plan.id}`;
+      const paymentWrites = [];
 
-      // 2. Create single Payment (Debt) for the combined plan
+      // 2. Debt and optional advance are independent writes.
       if (planFinalPrice > 0) {
-        await base44.entities.Payment.create({
+        paymentWrites.push(base44.entities.Payment.create({
           patient_id: patientRecord.id,
           patient_name: patientRecord.full_name,
           doctor_id: patientForm.main_treatment_provider || '',
@@ -1207,13 +1207,12 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           method: '—',
           date: today,
           notes: linkedContext,
-        });
+        }));
         totalDebt += planFinalPrice;
       }
 
-      // 3. Create single Payment (Income) for advance payment if set
       if (isInstallment && installmentAdvance > 0) {
-        await base44.entities.Payment.create({
+        paymentWrites.push(base44.entities.Payment.create({
           patient_id: patientRecord.id,
           patient_name: patientRecord.full_name,
           doctor_id: patientForm.main_treatment_provider || '',
@@ -1223,31 +1222,17 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           method: 'Cash',
           date: today,
           notes: linkedContext,
-        });
+        }));
       }
-      
-      // 3. Bemor statistikasini yangilash
+      if (paymentWrites.length) await Promise.all(paymentWrites);
+
+      // A new patient has no earlier payments, so the rows just written are the balance.
       if (totalDebt > 0 || installmentAdvance > 0) {
-        const allPays = await base44.entities.Payment.filter(
-          { patient_id: patientRecord.id }, 
-          '-date', 
-          500
-        );
-        const paid = allPays.filter(p => p.type?.toLowerCase() === 'income').reduce((s, p) => s + (p.amount || 0), 0);
-        const debt = allPays.filter(p => p.type?.toLowerCase() === 'debt').reduce((s, p) => s + (p.amount || 0), 0);
-        const refund = allPays.filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (p.amount || 0), 0);
-        // wizard-debt-discount-v1: the Debt row is already discounted; the step-2 "Avtomatik chegirma"
-        // row is bookkeeping (as in computePatientBalances). Its negative amount used to be added back,
-        // so total_debt was saved as the undiscounted subtotal.
-        const discount = allPays
-          .filter(p => p.type?.toLowerCase() === 'discount' && !isLinkedPlanInternal(p, 'discount'))
-          .reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-        
+        const advance = isInstallment ? (installmentAdvance || 0) : 0;
         await base44.entities.Patient.update(patientRecord.id, {
-          total_paid: paid, 
-          total_debt: Math.max(0, debt - paid + refund - discount),
+          total_paid: advance,
+          total_debt: Math.max(0, totalDebt - advance),
         });
-        
         toast.success(t('patients.wizard.planCreatedWithDebt', { amount: formatMoneyAmount(totalDebt) }));
       } else {
         toast.success(t('patients.wizard.planCreated'));
@@ -1301,30 +1286,26 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
 
       // Avtomatik ravishda Implant bo'limida kiritish kutilayotgan yozuvlarni yaratish
       if (implantEntries.length > 0) {
-        for (const entry of implantEntries) {
-          try {
-            await base44.entities.Implant.create({
-              patient_id: patientRecord.id,
-              patient_name: patientRecord.full_name,
-              patient_phone: patientRecord.phone || '',
-              doctor: selectedDoc?.name || selectedDoc?.full_name || '',
-              doctor_id: patientForm.main_treatment_provider || '',
-              tooth_numbers: entry.toothNumber ? [entry.toothNumber] : [],
-              tooth_number: entry.toothNumber || '',
-              service_name: entry.service.service_name || entry.service.name || "Implantat o'rnatish",
-              price: entry.service.price || 4000000,
-              narxi: entry.service.price || 4000000,
-              lifecycle_status: 'planned',
-              placement_date: today.split('T')[0],
-              incomplete_data: true,
-              needs_fill: true,
-              created_at: today,
-              notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda"
-            });
-          } catch (impErr) {
-            console.error('Failed to create linked implant in NewPatientFlow:', impErr);
-          }
-        }
+        await Promise.all(implantEntries.map((entry) => base44.entities.Implant.create({
+          patient_id: patientRecord.id,
+          patient_name: patientRecord.full_name,
+          patient_phone: patientRecord.phone || '',
+          doctor: selectedDoc?.name || selectedDoc?.full_name || '',
+          doctor_id: patientForm.main_treatment_provider || '',
+          tooth_numbers: entry.toothNumber ? [entry.toothNumber] : [],
+          tooth_number: entry.toothNumber || '',
+          service_name: entry.service.service_name || entry.service.name || "Implantat o'rnatish",
+          price: entry.service.price || 4000000,
+          narxi: entry.service.price || 4000000,
+          lifecycle_status: 'planned',
+          placement_date: today.split('T')[0],
+          incomplete_data: true,
+          needs_fill: true,
+          created_at: today,
+          notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
+        }).catch((impErr) => {
+          console.error('Failed to create linked implant in NewPatientFlow:', impErr);
+        })));
       }
       
       const assignedDoctorName = selectedDoc?.name || selectedDoc?.full_name || lastPlan?.doctor_name || '';

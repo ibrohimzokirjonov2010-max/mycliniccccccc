@@ -101,6 +101,20 @@ export const compressImage = (file, options = {}) => {
   });
 };
 
+/** Portrait for patients.photo_url. Small enough to store on the row. */
+export const compressPatientPhoto = (file) => compressImage(file, {
+  maxWidth: 480,
+  maxHeight: 480,
+  quality: 0.72,
+});
+
+/** Clinical photo / x-ray stored on xrays.image_url. */
+export const compressClinicalImage = (file) => compressImage(file, {
+  maxWidth: 1280,
+  maxHeight: 1280,
+  quality: 0.7,
+});
+
 /**
  * Upload and process image
  * @param {File} file - Image file

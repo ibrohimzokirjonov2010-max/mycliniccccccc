@@ -16,6 +16,7 @@ import {
   Stethoscope, Receipt, X, Send, Copy, MapPin, ShieldCheck, Smile, Droplet, StickyNote, Check, Camera, Activity, SlidersHorizontal, ArrowUpDown, Bell, User, Image as ImageIcon
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { compressPatientPhoto } from '@/utils/imageUpload';
 import PatientConsentPanel from '@/components/patients/PatientConsentPanel';
 import ClinicalChartSection from '@/components/patients/ClinicalChartSection';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
@@ -218,6 +219,7 @@ export default function MobilePatientProfile() {
   const [deletingTreatment, setDeletingTreatment] = useState(false);
   const payingSavingRef                         = useRef(false);
   const payTxRef                                = useRef('');
+  const patientRef                              = useRef(null);
   const tabPanelRef                             = useRef(null);
   const [payForm, setPayForm]                   = useState({
     type: 'Income', amount: '', method: 'Cash',
@@ -238,7 +240,7 @@ export default function MobilePatientProfile() {
   /* ── load ── */
   const load = useCallback(async () => {
     try {
-      setLoading(true);
+      if (!patientRef.current) setLoading(true);
       // The card was waiting on this whole batch, including Patient.list (doctor
       // visibility checks every row) and User.list, so the skeleton never cleared.
       const [patRes, plansRes, paysRes, apptRes] = await Promise.all([
@@ -249,6 +251,7 @@ export default function MobilePatientProfile() {
       ]);
       const raw = patRes[0] || null;
       if (raw && raw.full_name) raw.full_name = capitalizeName(raw.full_name);
+      patientRef.current = raw;
       setPatient(raw);
       const loadedPlans = plansRes || [];
       setPlans(loadedPlans);
@@ -509,16 +512,15 @@ export default function MobilePatientProfile() {
     if (!file) return;
     setPhotoUploading(true);
     try {
-      const reader = new FileReader();
-      await new Promise(res => {
-        reader.onload = async (ev) => {
-          await base44.entities.Patient.update(id, { photo_url: ev.target.result });
-          setPatient(prev => prev ? { ...prev, photo_url: ev.target.result } : prev);
-          toast.success('Profil rasmi yangilandi');
-          res();
-        };
-        reader.readAsDataURL(file);
+      const dataUrl = await compressPatientPhoto(file);
+      const saved = await base44.entities.Patient.update(id, { photo_url: dataUrl });
+      const photo = saved?.photo_url || dataUrl;
+      setPatient(prev => {
+        const next = prev ? { ...prev, photo_url: photo } : prev;
+        patientRef.current = next;
+        return next;
       });
+      toast.success('Profil rasmi yangilandi');
     } catch { toast.error('Rasm yuklashda xatolik'); }
     finally { setPhotoUploading(false); e.target.value = ''; }
   };
@@ -563,34 +565,22 @@ export default function MobilePatientProfile() {
     try {
       const amount = Number(String(payForm.amount).replace(/\D/g, ''));
       const txId = payTxRef.current || (payTxRef.current = `pay_${id}_${Date.now()}`);
-      // Same patient total_paid / total_debt bookkeeping as the To'lovlar page save
-      let statsPatch = null;
-      try {
-        const [fPlans, fPays, fPat] = await Promise.all([
-          base44.entities.TreatmentPlan.filter({ patient_id: id }, '-created_date', 50),
-          base44.entities.Payment.filter({ patient_id: id }, '-date', 500),
-          base44.entities.Patient.filter({ id }),
-        ]);
-        const sum = (tp) => (fPays || []).filter(p => p.type?.toLowerCase() === tp).reduce((acc, p) => acc + Math.abs(Number(p.amount) || 0), 0);
-        const inc = sum('income'), dbt = sum('debt'), ref = sum('refund'), dis = sum('discount');
-        let cur = 0;
-        if (dbt > 0) { const net = inc + dis - dbt - ref; cur = net < 0 ? -net : 0; }
-        else if ((fPlans || []).length) { const net = inc + dis - fPlans.reduce((acc, pl) => acc + (Number(pl.total_price) || 0), 0); cur = net < 0 ? -net : 0; }
-        else { const net = inc - ref; cur = net < 0 ? -net : 0; }
-        const dbPaid = Number(fPat?.[0]?.total_paid) || 0;
-        const tp = (payForm.type || 'Income').toLowerCase();
-        if (tp === 'income') statsPatch = { total_paid: dbPaid + amount, total_debt: Math.max(0, cur - amount) };
-        else if (tp === 'refund') statsPatch = { total_paid: Math.max(0, dbPaid - amount), total_debt: cur + amount };
-      } catch (e) { console.error('patient stats calc failed', e); }
-      await base44.entities.Payment.create({
+      const savedRow = {
         id: txId, patient_id: id, patient_name: patient?.full_name,
         type: payForm.type, amount,
         method: payForm.method, category: payForm.category,
         date: payForm.date || new Date().toISOString(), notes: payForm.notes, doctor_id: payForm.doctor_id,
-      });
-      if ((payForm.type || 'Income').toLowerCase() === 'income') {
-        const slices = allocateInvoicePayment(plans, amount, payPlanId);
-        for (const slice of slices) {
+      };
+      await base44.entities.Payment.create(savedRow);
+      const nextPayments = [savedRow, ...(payments || []).filter((row) => row.id !== txId)];
+      const ledgerNow = ledgerForPatient(nextPayments, plans || [], id);
+      const statsPatch = { total_paid: ledgerNow.paid, total_debt: ledgerNow.debt };
+      const slices = (payForm.type || 'Income').toLowerCase() === 'income'
+        ? allocateInvoicePayment(plans, amount, payPlanId)
+        : [];
+      await Promise.all([
+        base44.entities.Patient.update(id, statsPatch),
+        ...slices.map((slice) => {
           const patch = { paid_amount: slice.paid_amount };
           const plan = plans.find(p => p.id === slice.id);
           if (plan && payPlanId && plan.id === payPlanId && paySvcIdx.length) {
@@ -598,18 +588,26 @@ export default function MobilePatientProfile() {
             paySvcIdx.forEach(i => { if (svcs[i]) svcs[i].payment_status = 'paid'; });
             patch.services = svcs;
           }
-          await base44.entities.TreatmentPlan.update(slice.id, patch);
+          return base44.entities.TreatmentPlan.update(slice.id, patch);
+        }),
+      ]);
+      setPayments(nextPayments);
+      setPlans((prev) => (prev || []).map((plan) => {
+        const slice = slices.find((row) => row.id === plan.id);
+        if (!slice) return plan;
+        const next = { ...plan, paid_amount: slice.paid_amount };
+        if (payPlanId && plan.id === payPlanId && paySvcIdx.length) {
+          const svcs = JSON.parse(JSON.stringify(plan.services || []));
+          paySvcIdx.forEach(i => { if (svcs[i]) svcs[i].payment_status = 'paid'; });
+          next.services = svcs;
         }
-      }
-      if (statsPatch) {
-        await base44.entities.Patient.update(id, statsPatch);
-        setPatient(prev => prev ? { ...prev, ...statsPatch } : prev);
-      }
+        return next;
+      }));
+      setPatient(prev => prev ? { ...prev, ...statsPatch } : prev);
       payTxRef.current = '';
       toast.success("To'lov saqlandi");
       setPayModalOpen(false);
       setPayPlanId('');
-      setRefreshTick(tick => tick + 1);
     } catch (err) { console.error(err); toast.error('Saqlashda xatolik'); }
     finally { payingSavingRef.current = false; setPayingSaving(false); }
   };

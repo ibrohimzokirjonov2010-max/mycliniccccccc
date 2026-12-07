@@ -14,6 +14,7 @@ import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/ut
 import { clinicianDisplayName, isTreatingClinician } from '@/lib/treatingDoctor';
 import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight, internalIdToFdi } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, matchIllustrationKind } from '@/utils/toothIllustration';
+import { compressClinicalImage } from '@/utils/imageUpload';
 import { displayServiceName, formatDoctorName } from '@/lib/displayText';
 import { implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { toothGroupBilling, toothGroupCharge, withOncePricing } from '@/lib/toothPlanCharge';
@@ -757,7 +758,7 @@ export default function ToothChartCard({
         installment_plan: null,
       });
       if (planTotal > 0 && plan?.id) {
-        await base44.entities.Payment.create({
+        const debt = await base44.entities.Payment.create({
           patient_id: patient.id,
           patient_name: patient.full_name || '',
           doctor_id: doc.doctor_id,
@@ -768,7 +769,10 @@ export default function ToothChartCard({
           date: new Date().toISOString().split('T')[0],
           notes: `Linked to Plan: ${plan.id}`,
         });
-        await syncPatientBalance(patient.id);
+        await syncPatientBalance(patient.id, {
+          payments: [...(payments || []), debt].filter(Boolean),
+          plans: [...(plans || []), plan].filter(Boolean),
+        });
       }
       if (opts.removeRecordId) {
         try { await base44.entities.ToothRecord.delete(opts.removeRecordId); } catch (err) { console.error(err); }
@@ -961,12 +965,7 @@ export default function ToothChartCard({
 
   const uploadXray = async (file) => {
     if (!file || !patient?.id || !active) return;
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+    const dataUrl = await compressClinicalImage(file);
     setBusy(true);
     try {
       await base44.entities.Xray.create({
@@ -974,11 +973,11 @@ export default function ToothChartCard({
         image_url: dataUrl,
         description: `${active}-tish rentgeni`,
         tooth_number: String(active),
+        xray_type: 'xray',
         date: new Date().toISOString().split('T')[0],
       });
       toast.success('Rentgen yuklandi');
       await loadXrays();
-      if (onReload) await onReload();
     } catch (err) {
       console.error(err);
       toast.error('Rentgen yuklanmadi');

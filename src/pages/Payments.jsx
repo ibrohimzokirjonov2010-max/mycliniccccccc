@@ -1030,15 +1030,18 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       }
       resetModal();
       if (embedded) onEmbeddedSaved?.({ ...newPayment, qoldiq, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
-      invalidatePayments();
 
       // Plan slices are not part of the receipt. A deposit never touches plans.
+      // The receipt ledger was already written onto the patient, so this does not
+      // download the patient's payments again.
       if (!explicitDeposit && !isUnallocatedDeposit(newPayment)) Promise.resolve().then(async () => {
         try {
           // Tanlangan xizmatni yoki rejani "to'langan" deb belgilash va paid_amount ni sinxronlashtirish
           if (savedType.toLowerCase() === 'income' && savedPatientId !== 'patient-y2ii8ynf2') {
             try {
-              const plans = await base44.entities.TreatmentPlan.filter({ patient_id: savedPatientId }, 'created_date', 50);
+              const plans = basePlans?.length
+                ? basePlans
+                : await base44.entities.TreatmentPlan.filter({ patient_id: savedPatientId }, 'created_date', 50);
               let slices;
               const coveredByPlan = new Map(); // planId -> [{ index, name }] to flag as paid
               if (savedSelectedServices.length > 0) {
@@ -1066,7 +1069,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
               } else {
                 slices = allocateInvoicePayment(plans, savedAmount, savedInvoiceId || savedServiceObj?.plan_id || '');
               }
-              for (const slice of slices) {
+              await Promise.all(slices.map((slice) => {
                 const targetPlan = (plans || []).find(pl => pl.id === slice.id);
                 let services = targetPlan?.services;
                 const covered = coveredByPlan.get(String(slice.id));
@@ -1088,44 +1091,16 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                     return svc;
                   });
                 }
-                await base44.entities.TreatmentPlan.update(slice.id, {
+                return base44.entities.TreatmentPlan.update(slice.id, {
                   paid_amount: slice.paid_amount,
                   ...(services ? { services } : {}),
                 });
-              }
+              }));
             } catch (planErr) {
               console.error('Plan update error:', planErr);
             }
           }
 
-          // Bemor qarzi = reja jami − barcha to'lovlar (bog'langan qarz qatori ikkinchi marta qo'shilmaydi)
-          if (savedPatientId && savedPatientId !== 'patient-y2ii8ynf2') {
-            const [allPays, allPlans] = await Promise.all([
-              base44.entities.Payment.filter({ patient_id: savedPatientId }, 'date', 5000),
-              base44.entities.TreatmentPlan.filter({ patient_id: savedPatientId }, '-created_date', 100).catch(() => []),
-            ]);
-            const { totals } = computePatientBalances(
-              unionPayments(allPays, [newPayment]),
-              allPlans || [],
-            );
-            const planTotal = (allPlans || []).reduce((sum, plan) => sum + (Number(plan.total_price) || 0), 0);
-            const row = totals[savedPatientId];
-            const finalDebt = row ? row.currentDebt : Math.max(0, planTotal);
-            const finalPaid = row ? row.totalPaid : 0;
-
-            await base44.entities.Patient.update(savedPatientId, {
-              total_paid: finalPaid,
-              total_debt: finalDebt,
-            });
-
-            setPatients(prev => prev.map(pt =>
-              pt.id === savedPatientId
-                ? { ...pt, total_paid: finalPaid, total_debt: finalDebt }
-                : pt
-            ));
-          }
-
-          // Stats va ro'yxatni yangilash
           invalidatePayments();
         } catch (bgErr) {
           console.error('Background update error:', bgErr);
