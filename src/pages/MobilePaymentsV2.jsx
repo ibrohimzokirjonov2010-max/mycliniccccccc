@@ -878,7 +878,7 @@ export default function MobilePaymentsV2() {
 
             {/* Row 1: patient name + type badge + Chek badge */}
             <div className="flex items-start gap-1.5">
-              <span className="flex-1 text-[15px] font-bold text-slate-900 leading-snug line-clamp-1 break-words min-w-0">
+              <span className="flex-1 text-[15px] font-bold text-slate-900 leading-snug break-words min-w-0">
                 {payment.patient_name || '—'}
               </span>
               {(payment.receipt_url || payment.receipt_image || payment.check_image) && (

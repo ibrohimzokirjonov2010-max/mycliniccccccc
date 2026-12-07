@@ -21,7 +21,11 @@ import { toast } from 'sonner';
 import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
 import { resolveTreatingDoctor } from '@/lib/treatingDoctor';
-import { computePatientBalances } from '@/lib/paymentDebt';
+import { acceptedPlanBalances, computePatientBalances, isAcceptedPlan, isUnallocatedDeposit, ledgerForPatient } from '@/lib/paymentDebt';
+import { clinicDateTimeLocalValue, formatClinicDateTime, toClinicUtcIso } from '@/lib/clinicTime';
+import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
+import { notifyFinanceChanged } from '@/lib/clinicFinance';
+import { useQueryClient } from '@tanstack/react-query';
 import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
 import { patientGenderLabel } from '@/lib/patientGender';
 import { formatBirthDate, formatDoctorName } from '@/lib/displayText';
@@ -90,9 +94,7 @@ function daysSince(dateStr) {
 }
 
 function getLocalDateTimeValue() {
-  const now = new Date();
-  const tzOffset = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - tzOffset).toISOString().slice(0, 16);
+  return clinicDateTimeLocalValue(new Date());
 }
 
 // Module-level caches to avoid redundant API fetches on patient page transitions
@@ -156,6 +158,7 @@ export default function PatientProfile() {
   const { clinicName, clinicPhone, clinicAddress } = useClinic();
   const canImplants = useFeature('implants');
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const { id } = useParams();
   const [patient, setPatient] = useState(null);
@@ -407,6 +410,7 @@ export default function PatientProfile() {
   const [apptModalOpen, setApptModalOpen] = useState(false);
   const [editingAppt, setEditingAppt] = useState(null);
   const [payModalOpen, setPayModalOpen] = useState(false); // legacy modal: only "+ Avans" uses it now
+  const [receiptPayment, setReceiptPayment] = useState(null);
   const [sharedPay, setSharedPay] = useState(null); // { patient, planId, amount, key } -> Payments add modal
   const [sharedDetail, setSharedDetail] = useState(null); // { payment, patient, key } -> Payments detail modal
   const [treatmentModalOpen, setTreatmentModalOpen] = useState(false);
@@ -1851,18 +1855,7 @@ export default function PatientProfile() {
   const financialData = useMemo(() => {
     const paymentsList = payments || [];
     const plansList = withOncePricing(plans || []);
-
-    const totalIncomes = paymentsList
-      .filter(p => p.type?.toLowerCase() === 'income')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-
-    const totalDebts = paymentsList
-      .filter(p => p.type?.toLowerCase() === 'debt')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-
-    const totalRefunds = paymentsList
-      .filter(p => p.type?.toLowerCase() === 'refund')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const ledger = ledgerForPatient(paymentsList, plansList, patient?.id);
 
     const totalDiscounts = paymentsList
       .filter(p => p.type?.toLowerCase() === 'discount')
@@ -1882,43 +1875,9 @@ export default function PatientProfile() {
 
     const effectiveTotalDiscount = planDiscountsTotal > 0 ? planDiscountsTotal : totalDiscounts;
 
-    // Qarzdorlik hisoblash:
-    // Reja mavjud bo'lsa: qarz = sum(plan.total_price) - totalIncomes
-    // Agar alohida qarzlar bo'lsa: qarz = (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts)
-    let calculatedDebt = 0;
-    let calculatedPrepayment = 0;
-
-    if (plansList.length > 0) {
-      const billablePlansPrice = plansList.reduce((sum, plan) => {
-        const st = String(plan?.status || '').trim().toLowerCase();
-        if (['cancelled', 'canceled', 'otkaz'].includes(st)) return sum;
-        const apptPending = String(plan?.notes || '').includes('Uchrashuv orqali yaratilgan')
-          && !['in progress', 'completed', 'done', 'bajarildi'].includes(st);
-        if (apptPending) return sum;
-        return sum + (Number(plan.total_price) || 0);
-      }, 0);
-      if (billablePlansPrice > 0) {
-        const net = totalIncomes - billablePlansPrice - totalRefunds;
-        calculatedDebt = net < 0 ? Math.abs(net) : 0;
-        calculatedPrepayment = net > 0 ? net : 0;
-      } else if (totalDebts > 0) {
-        const net = totalIncomes + totalDiscounts - totalDebts - totalRefunds;
-        calculatedDebt = net < 0 ? Math.abs(net) : 0;
-        calculatedPrepayment = net > 0 ? net : 0;
-      } else {
-        const net = totalIncomes - totalRefunds;
-        calculatedDebt = net < 0 ? Math.abs(net) : 0;
-        calculatedPrepayment = net > 0 ? net : 0;
-      }
-    } else if (totalDebts > 0) {
-      const net = totalIncomes + totalDiscounts - totalDebts - totalRefunds;
-      calculatedDebt = net < 0 ? Math.abs(net) : 0;
-      calculatedPrepayment = net > 0 ? net : 0;
-    } else {
-      const net = totalIncomes - totalRefunds;
-      calculatedDebt = net < 0 ? Math.abs(net) : 0;
-      calculatedPrepayment = net > 0 ? net : 0;
-    }
+    const calculatedDebt = ledger.debt;
+    const calculatedPrepayment = ledger.deposit;
+    const totalIncomes = ledger.paid;
 
     // Chegirma foizini hisoblash
     const totalOriginalPlansPrice = plansList.reduce((sum, plan) => {
@@ -1943,7 +1902,14 @@ export default function PatientProfile() {
       totalDiscount: effectiveTotalDiscount,
       discountPercent
     };
-  }, [payments, plans]);
+  }, [payments, plans, patient?.id]);
+
+  const planAllocation = useMemo(() => {
+    const { rows } = acceptedPlanBalances(withOncePricing(plans || []), payments || []);
+    const map = {};
+    for (const row of rows) map[String(row.plan.id)] = row;
+    return map;
+  }, [plans, payments]);
 
   const { totalPaid, totalDebt, totalPrepayment, totalDiscount, discountPercent } = financialData;
 
@@ -1964,19 +1930,27 @@ export default function PatientProfile() {
   }, [patient]);
 
   const openAdvanceModal = () => {
-    const assignedDocId = resolveTreatingDoctor({ patient, plans, doctors, user })?.id || '';
-    setPayForm({ 
-      type: 'Income', 
-      amount: '', 
-      method: 'Cash', 
-      category: "Avans to'lovi", 
-      date: getLocalDateTimeValue(), 
-      notes: "Bemor avans depoziti", 
-      doctor_id: assignedDocId, 
-      planId: '', 
-      selectedServiceIds: [] 
-    });
-    setPayModalOpen(true);
+    if (!patient?.id) return;
+    setSharedPay({ patient, mode: 'deposit', key: Date.now() });
+  };
+
+  const allocateDepositToDebt = async () => {
+    if (!patient?.id || patient.id === 'patient-y2ii8ynf2') return;
+    const target = (payments || []).find(isUnallocatedDeposit);
+    if (!target?.id) return;
+    const notes = `${target.notes || ''}\n[ALLOCATED]`.trim();
+    const next = { ...target, notes, allocates_debt: true };
+    setPayments((prev) => (prev || []).map((row) => (row.id === target.id ? next : row)));
+    try {
+      await base44.entities.Payment.update(target.id, { notes });
+      toast.success("Avans qarzga qo'llandi");
+      notifyFinanceChanged();
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['patients'] });
+    } catch (error) {
+      console.error(error);
+      toast.error("Avansni qarzga yozib bo'lmadi");
+    }
   };
 
   // ✅ DB dagi total_debt ni real hisoblangan qiymat bilan sinxronlash
@@ -2082,12 +2056,7 @@ export default function PatientProfile() {
     setInstallmentHistoryModal({ open: true, planId: plan.id, monthIndex });
   };
 
-  const formatDateTimeUz = (dateStr) => {
-    if (!dateStr) return '—';
-    const dt = new Date(dateStr);
-    if (isNaN(dt)) return String(dateStr);
-    return dt.toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  };
+  const formatDateTimeUz = (dateStr) => formatClinicDateTime(dateStr);
 
   const recalculatePatientFinancials = async (patientId) => {
     if (!patientId || patientId === 'patient-y2ii8ynf2') return;
@@ -2139,9 +2108,7 @@ export default function PatientProfile() {
       const inst = { ...(plan.installment_plan || {}) };
       const partialPayments = Array.isArray(inst.partial_payments) ? [...inst.partial_payments] : [];
       const paidMonths = new Set(Array.isArray(inst.paid_months) ? inst.paid_months : []);
-      const paymentDate = installmentPaymentModal.date
-        ? new Date(installmentPaymentModal.date).toISOString()
-        : new Date().toISOString();
+      const paymentDate = toClinicUtcIso(installmentPaymentModal.date) || new Date().toISOString();
       const monthLabel = `${Number(installmentPaymentModal.monthIndex) + 1}-oy`;
       const planLabel = plan.name || "Muddatli to'lov";
 
@@ -2619,17 +2586,20 @@ export default function PatientProfile() {
     setPayingSaving(true);
     try {
       const { planId, selectedServiceIds, ...cleanForm } = payForm;
-      await base44.entities.Payment.create({
+      const amount = clampMoney(cleanForm.amount);
+      const deposit = isUnallocatedDeposit(cleanForm) || /avans|oldindan/i.test(String(cleanForm.category || ''));
+      const created = await base44.entities.Payment.create({
         id: payTxRef.current || (payTxRef.current = `pay_${id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
         ...cleanForm,
-        date: cleanForm.date === new Date().toISOString().split('T')[0] 
-          ? new Date().toISOString() 
-          : cleanForm.date,
+        amount,
+        date: toClinicUtcIso(cleanForm.date) || new Date().toISOString(),
         patient_id: id,
         patient_name: patient.full_name,
       });
+      const savedRow = { ...cleanForm, ...created, amount, patient_id: id, patient_name: patient.full_name };
+      setPayments((prev) => [savedRow, ...(prev || []).filter((row) => row.id !== savedRow.id)]);
 
-      if ((cleanForm.type || 'Income').toLowerCase() === 'income' && id !== 'patient-y2ii8ynf2') {
+      if (!deposit && (cleanForm.type || 'Income').toLowerCase() === 'income' && id !== 'patient-y2ii8ynf2') {
         const slices = allocateInvoicePayment(plans, Number(payForm.amount) || 0, planId && planId !== 'none' ? planId : '');
         for (const slice of slices) {
           const plan = plans.find(p => p.id === slice.id);
@@ -2982,6 +2952,14 @@ export default function PatientProfile() {
                 <p className="text-lg font-black text-rose-600 font-mono mt-0.5 leading-tight">
                   {formatCurrency(totalDebt)}
                 </p>
+                {totalPrepayment > 0 && (
+                  <div className="mt-1.5">
+                    <p className="text-[10px] font-black text-emerald-700">Avans {formatCurrency(totalPrepayment)}</p>
+                    <button type="button" onClick={allocateDepositToDebt} className="mt-1 text-[10px] font-black text-emerald-800 underline">
+                      Qarzga qo'llash
+                    </button>
+                  </div>
+                )}
               </div>
             ) : totalPrepayment > 0 ? (
               <div className="bg-emerald-50/90 border border-emerald-300 rounded-xl p-2.5 text-center shadow-2xs">
@@ -3610,7 +3588,13 @@ export default function PatientProfile() {
 
                 {/* Reja ro'yxati */}
                 <PatientTreatments 
-                  plans={(plans || []).filter(p => (Number(p.total_price) || 0) - (Number(p.paid_amount) || 0) > 0)} 
+                  plans={(plans || []).filter((plan) => {
+                    if (!isAcceptedPlan(plan)) return false;
+                    const row = planAllocation[String(plan.id)];
+                    const remaining = row ? row.remaining : Math.max(0, (Number(plan.total_price) || 0) - (Number(plan.paid_amount) || 0));
+                    return remaining > 0;
+                  })}
+                  allocation={planAllocation}
                   implants={implants}
                   discountAmount={totalDiscount}
                   discountPercent={discountPercent}
@@ -3657,7 +3641,7 @@ export default function PatientProfile() {
                     <Plus className="w-4 h-4 mr-2" /> Reja qo'shish
                   </Button>
                 </div>
-                <PatientTreatments plans={plans || []} implants={implants} />
+                <PatientTreatments plans={(plans || []).filter(isAcceptedPlan)} allocation={planAllocation} implants={implants} />
               </div>
             )}
             {detailModal.type === 'installments' && (
@@ -4082,13 +4066,46 @@ export default function PatientProfile() {
         </DialogContent>
       </Dialog>
 
+      {receiptPayment && (
+        <Dialog open onOpenChange={() => setReceiptPayment(null)}>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader>
+              <DialogTitle>{receiptPayment.intent === 'deposit' || /oldindan|avans/i.test(String(receiptPayment.category || '')) ? "Avans saqlandi" : "To'lov saqlandi"}</DialogTitle>
+              <DialogDescription>Qoldiq shu saqlashdan keyin</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between"><span>Summa</span><b>{formatCurrency(receiptPayment.amount)}</b></div>
+              <div className="flex justify-between"><span>Qoldiq</span><b className="text-rose-600">{formatCurrency(receiptPayment.qoldiq ?? totalDebt)}</b></div>
+              {(receiptPayment.deposit > 0 || totalPrepayment > 0) && (
+                <div className="flex justify-between"><span>Avans balansi</span><b className="text-emerald-700">{formatCurrency(receiptPayment.deposit ?? totalPrepayment)}</b></div>
+              )}
+              <p className="text-xs text-slate-500">{formatClinicDateTime(receiptPayment.date || receiptPayment.created_at)}</p>
+            </div>
+            <Button type="button" className="w-full" onClick={() => setReceiptPayment(null)}>Yopish</Button>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {sharedPay && (
         <Suspense fallback={null}>
           <PaymentsAddModal
             key={sharedPay.key}
             embeddedPay={sharedPay}
             onEmbeddedClose={() => setSharedPay(null)}
-            onEmbeddedSaved={(newPayment) => { load(); openPaymentDetail(newPayment); }}
+            onEmbeddedSaved={(newPayment) => {
+              if (newPayment?.id) {
+                setPayments((prev) => [newPayment, ...(prev || []).filter((row) => row.id !== newPayment.id)]);
+              }
+              if (newPayment && newPayment.qoldiq != null && patient?.id && patient.id !== 'patient-y2ii8ynf2') {
+                setPatient((prev) => prev ? ({ ...prev, total_debt: newPayment.qoldiq, total_paid: Math.max(0, (Number(prev.total_paid) || 0)) }) : prev);
+              }
+              setReceiptPayment(newPayment || null);
+              notifyFinanceChanged();
+              queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+              queryClient.invalidateQueries({ queryKey: ['patients'] });
+              queryClient.invalidateQueries({ queryKey: ['patients-stats'] });
+              load();
+            }}
           />
         </Suspense>
       )}

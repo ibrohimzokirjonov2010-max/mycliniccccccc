@@ -7,6 +7,7 @@ import {
   Clock
 } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
+import { formatClinicDateTime } from '@/lib/clinicTime';
 import { formatDoctorName, formatTableDate } from '@/lib/displayText';
 import { Button } from '@/components/ui/button';
 import EmptyState from '../ui/EmptyState';
@@ -242,8 +243,7 @@ function ExcelPaymentsView({
                 )}
               </div>
             ) : filteredPayments.map((p, idx) => {
-              const dateStr = p.date || p.created_date
-                ? new Date(p.date || p.created_date).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+              const dateStr = formatClinicDateTime(p.date || p.created_date)
                 : '—';
               const amount = Number(p.amount || 0);
               const doctorName = p.doctor_name || patient?.doctor_name || 'Shifokor';
@@ -335,7 +335,7 @@ function ExcelPaymentsView({
                   </tr>
                 ) : (
                   filteredPayments.map((p, idx) => {
-                    const dateStr = p.date || p.created_date ? new Date(p.date || p.created_date).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+                    const dateStr = formatClinicDateTime(p.date || p.created_date);
 
                     return (
                       <tr

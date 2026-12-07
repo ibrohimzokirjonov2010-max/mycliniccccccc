@@ -18,8 +18,8 @@ import { motion } from 'framer-motion';
 import { fetchDashboardStats } from '../utils/dashboardUtils';
 import { getTashkentDate } from '@/lib/telegramReminderService';
 import { formatCurrency, getTreatmentTypeLabel } from '@/lib/utils';
-import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateTime, paymentBusinessValue, tashkentToday, weekdayName } from '@/lib/clinicTime';
-import { formatRevenueAxis, revenueAxisDomain, summarizeAppointments } from '@/lib/clinicFinance';
+import { formatClinicDate, formatClinicDateTime } from '@/lib/clinicTime';
+import { formatRevenueAxis, revenueAxisDomain, summarizeAppointments, weeklyRevenueSeries } from '@/lib/clinicFinance';
 import { formatDoctorName } from '@/lib/displayText';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -73,21 +73,8 @@ export default function Dashboard() {
       en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     };
     const labels = short[currentLang] || short.uz;
-    const todayKey = tashkentToday();
-    const englishDay = weekdayName(todayKey, 'en');
-    const mondayOffset = { Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6 }[englishDay] ?? 0;
-    const mondayKey = addDaysKey(todayKey, -mondayOffset);
-    return Array.from({ length: 7 }, (_, i) => {
-      const dateStr = addDaysKey(mondayKey, i);
-      const dayRevenue = payments
-        .filter(p => {
-          const pDate = dateKeyOf(paymentBusinessValue(p));
-          const pType = String(p.type || 'Income').toLowerCase();
-          return pDate === dateStr && pType === 'income';
-        })
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      return { name: labels[i], revenue: dayRevenue };
-    });
+    const series = weeklyRevenueSeries(payments);
+    return series.days.map((day, index) => ({ name: labels[index], revenue: day.revenue }));
   }, [payments]);
 
   const appointmentSummary = useMemo(() => summarizeAppointments(appointments), [appointments]);

@@ -54,6 +54,8 @@ test('payroll names the unassigned gap separately from doctors on the list', () 
 test('phones normalize and duplicates warn without merging', () => {
   assert.equal(phoneKey('99834534534'), '99834534534');
   assert.equal(canonicalPhone('998901234567'), '+998 90 123 45 67');
+  assert.equal(canonicalPhone('94 347-47-37'), '+998 94 347 47 37');
+  assert.equal(canonicalPhone('943474737'), canonicalPhone('+998 94 347 47 37'));
   const rows = [
     { id: 'a', full_name: 'Ibragimov Shavkat', phone: '998901112233' },
     { id: 'b', full_name: 'Ibragimov Shavkat', phone: '+998 90 111 22 33' },
