@@ -6,13 +6,14 @@ import {
   CreditCard, FileText, Upload, Loader2, Layers, Trash2, Stethoscope, Sparkles, X,
 } from 'lucide-react';
 import { cn, formatPhone } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 
 /*
  * Mobile "To'lov qilish" screen (phone only). Pure presentation: every value and
  * action comes from the host page, which keeps its own save / debt / plan logic.
  */
 
-export const fmtSum = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
+export const fmtSum = (n) => formatMoneyDigits(n) || '0';
 
 const fmtPhone = (p) => formatPhone(p);
 

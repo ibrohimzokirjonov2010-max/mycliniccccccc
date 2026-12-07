@@ -2597,40 +2597,38 @@ export default function PatientProfile() {
         patient_name: patient.full_name,
       });
       const savedRow = { ...cleanForm, ...created, amount, patient_id: id, patient_name: patient.full_name };
-      setPayments((prev) => [savedRow, ...(prev || []).filter((row) => row.id !== savedRow.id)]);
+      const nextPayments = [savedRow, ...(payments || []).filter((row) => row.id !== savedRow.id)];
+      setPayments(nextPayments);
+      const ledgerNow = ledgerForPatient(nextPayments, plans || [], id);
+      if (id !== 'patient-y2ii8ynf2') {
+        setPatient((prev) => prev ? ({ ...prev, total_paid: ledgerNow.paid, total_debt: ledgerNow.debt }) : prev);
+        base44.entities.Patient.update(id, {
+          total_paid: ledgerNow.paid,
+          total_debt: ledgerNow.debt,
+        }).catch(() => {});
+      }
+      setReceiptPayment({ ...savedRow, qoldiq: ledgerNow.debt, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
+      notifyFinanceChanged();
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['patients'] });
 
       if (!deposit && (cleanForm.type || 'Income').toLowerCase() === 'income' && id !== 'patient-y2ii8ynf2') {
-        const slices = allocateInvoicePayment(plans, Number(payForm.amount) || 0, planId && planId !== 'none' ? planId : '');
-        for (const slice of slices) {
-          const plan = plans.find(p => p.id === slice.id);
-          const updatedServices = plan && plan.id === planId
-            ? (plan.services || []).map((s, idx) => {
-              const sId = s.id || s.service_id || String(idx);
-              if ((selectedServiceIds || []).includes(sId)) return { ...s, payment_status: 'paid' };
-              return s;
-            })
-            : undefined;
-          await base44.entities.TreatmentPlan.update(slice.id, {
-            paid_amount: slice.paid_amount,
-            ...(updatedServices ? { services: updatedServices } : {}),
-          });
-        }
-      }
-
-      // Full recalculation from all payments
-      const allPays = await base44.entities.Payment.filter({ patient_id: id }, '-date', 5000);
-      const allPatPlans = await base44.entities.TreatmentPlan.filter({ patient_id: id }, '-created_date', 50);
-      
-      const { totals: payTotals } = computePatientBalances(allPays || [], allPatPlans || []);
-      const payRow = payTotals[id];
-      const calcPlansPrice = (allPatPlans || []).reduce((sum, pl) => sum + (Number(pl.total_price) || 0), 0);
-      const newDebt = payRow ? payRow.currentDebt : Math.max(0, calcPlansPrice);
-      const newPaid = payRow ? payRow.totalPaid : 0;
-
-      if (id !== 'patient-y2ii8ynf2') {
-        await base44.entities.Patient.update(id, {
-          total_paid: newPaid,
-          total_debt: newDebt
+        const slices = allocateInvoicePayment(plans, amount, planId && planId !== 'none' ? planId : '');
+        Promise.resolve().then(async () => {
+          for (const slice of slices) {
+            const plan = plans.find(p => p.id === slice.id);
+            const updatedServices = plan && plan.id === planId
+              ? (plan.services || []).map((s, idx) => {
+                const sId = s.id || s.service_id || String(idx);
+                if ((selectedServiceIds || []).includes(sId)) return { ...s, payment_status: 'paid' };
+                return s;
+              })
+              : undefined;
+            await base44.entities.TreatmentPlan.update(slice.id, {
+              paid_amount: slice.paid_amount,
+              ...(updatedServices ? { services: updatedServices } : {}),
+            }).catch(() => {});
+          }
         });
       }
 
@@ -2771,7 +2769,7 @@ export default function PatientProfile() {
     doc.text("To'lovlar:", 20, y); y += 8;
     doc.setFontSize(10);
     payments.slice(0, 10).forEach((p) => {
-      doc.text(`• ${p.date} — ${p.type} — ${formatCurrency(p.amount)} — ${p.method}`, 22, y);
+      doc.text(`• ${formatClinicDateTime(p.date)} — ${p.type} — ${formatCurrency(p.amount)} — ${p.method}`, 22, y);
       y += 7;
     });
 
@@ -4097,7 +4095,11 @@ export default function PatientProfile() {
                 setPayments((prev) => [newPayment, ...(prev || []).filter((row) => row.id !== newPayment.id)]);
               }
               if (newPayment && newPayment.qoldiq != null && patient?.id && patient.id !== 'patient-y2ii8ynf2') {
-                setPatient((prev) => prev ? ({ ...prev, total_debt: newPayment.qoldiq, total_paid: Math.max(0, (Number(prev.total_paid) || 0)) }) : prev);
+                setPatient((prev) => prev ? ({
+                  ...prev,
+                  total_debt: newPayment.qoldiq,
+                  total_paid: newPayment.paid != null ? newPayment.paid : prev.total_paid,
+                }) : prev);
               }
               setReceiptPayment(newPayment || null);
               notifyFinanceChanged();
@@ -4174,7 +4176,7 @@ export default function PatientProfile() {
                             }))}
                             className="text-[10px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg"
                           >
-                            Umumiy qarz {totalDebt.toLocaleString()}
+                            Umumiy qarz {formatMoneyDigits(totalDebt)}
                           </button>
                         )}
                         {(() => {
@@ -4184,7 +4186,7 @@ export default function PatientProfile() {
                             : 0;
                           return planRem > 0 ? (
                             <span className="text-[10px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
-                              Reja qoldig&apos;i: {planRem.toLocaleString()} so&apos;m
+                              Reja qoldig&apos;i: {formatMoneyDigits(planRem)} so&apos;m
                             </span>
                           ) : null;
                         })()}
@@ -4194,11 +4196,11 @@ export default function PatientProfile() {
                       <input
                         type="text"
                         inputMode="numeric"
-                        value={payForm.amount === '' || payForm.amount === 0 ? '' : Number(payForm.amount).toLocaleString('uz-UZ')}
+                        value={payForm.amount === '' || payForm.amount === 0 ? '' : formatMoneyInput(payForm.amount)}
                         onChange={e => {
-                          const raw = e.target.value.replace(/\s/g, '').replace(/,/g, '').replace(/\./g, '').replace(/'/g, '');
+                          const raw = e.target.value.replace(/[^\d]/g, '');
                           if (raw === '') setPayForm({ ...payForm, amount: 0 });
-                          else if (/^\d+$/.test(raw)) setPayForm({ ...payForm, amount: Number(raw) });
+                          else setPayForm({ ...payForm, amount: clampMoney(raw) });
                         }}
                         onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault(); }}
                         onWheel={e => e.target.blur()}
@@ -4217,7 +4219,7 @@ export default function PatientProfile() {
                           onClick={() => setPayForm(prev => ({ ...prev, amount: (Number(prev.amount) || 0) + val }))}
                           className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200/80 hover:bg-slate-100 text-[9.5px] font-bold text-slate-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
                         >
-                          +{val >= 1000000 ? `${val / 1000000}M` : `${val / 1000}k`}
+                          +{formatMoneyDigits(val)}
                         </button>
                       ))}
                       {totalDebt > 0 && (
@@ -4226,7 +4228,7 @@ export default function PatientProfile() {
                           onClick={() => setPayForm({ ...payForm, amount: totalDebt })}
                           className="px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200/80 hover:bg-rose-100 text-[9.5px] font-black text-rose-700 transition-all active:scale-95 shadow-2xs cursor-pointer"
                         >
-                          To'liq qarz ({totalDebt.toLocaleString()})
+                          To'liq qarz ({formatMoneyDigits(totalDebt)})
                         </button>
                       )}
                       <button
@@ -4277,17 +4279,12 @@ export default function PatientProfile() {
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="space-y-1">
                       <Label className="text-[9.5px] font-black uppercase tracking-widest text-slate-400 ml-1">Mas'ul Shifokor</Label>
-                      <Select value={payForm.doctor_id ? String(payForm.doctor_id) : ''} onValueChange={v => setPayForm({ ...payForm, doctor_id: v })}>
-                        <SelectTrigger className="h-9 rounded-xl border-slate-200 bg-slate-50 text-xs font-bold focus:bg-white"><SelectValue placeholder="Shifokor tanlang" /></SelectTrigger>
+                      <Select value={doctors.some(d => String(d.id) === String(payForm.doctor_id)) ? String(payForm.doctor_id) : ''} onValueChange={v => setPayForm({ ...payForm, doctor_id: v })}>
+                        <SelectTrigger className="h-9 rounded-xl border-slate-200 bg-slate-50 text-xs font-bold focus:bg-white"><SelectValue placeholder={payForm.doctor_id && doctors.length === 0 ? 'Yuklanmoqda…' : 'Shifokor tanlang'} /></SelectTrigger>
                         <SelectContent className="rounded-xl border-slate-100">
                           {doctors.map(d => (
                             <SelectItem key={d.id} value={String(d.id)} className="rounded-lg font-bold text-xs">{d.name || d.full_name}</SelectItem>
                           ))}
-                          {payForm.doctor_id && !doctors.some(d => String(d.id) === String(payForm.doctor_id)) && (
-                            <SelectItem value={String(payForm.doctor_id)} className="rounded-lg font-bold text-xs">
-                              {doctors.find(d => (d.name || d.full_name) === payForm.doctor_id)?.name || payForm.doctor_id}
-                            </SelectItem>
-                          )}
                         </SelectContent>
                       </Select>
                     </div>
@@ -4332,8 +4329,8 @@ export default function PatientProfile() {
                               >
                                 <p className="text-xs font-black text-slate-800 truncate leading-tight">{plan.name || 'Davolash rejasi'}</p>
                                 <p className="text-[9.5px] text-slate-500 font-bold mt-0.5">
-                                  Qoldiq: <span className={remaining > 0 ? 'text-rose-600 font-black' : 'text-emerald-600 font-black'}>{remaining.toLocaleString()} so&apos;m</span>
-                                  <span className="text-slate-400 font-semibold"> · Jami {total.toLocaleString()} · To&apos;langan {paid.toLocaleString()}</span>
+                                  Qoldiq: <span className={remaining > 0 ? 'text-rose-600 font-black' : 'text-emerald-600 font-black'}>{formatMoneyDigits(remaining)} so&apos;m</span>
+                                  <span className="text-slate-400 font-semibold"> · Jami {formatMoneyDigits(total)} · To&apos;langan {formatMoneyDigits(paid)}</span>
                                 </p>
                               </button>
                               <div className="flex items-center gap-1 shrink-0">

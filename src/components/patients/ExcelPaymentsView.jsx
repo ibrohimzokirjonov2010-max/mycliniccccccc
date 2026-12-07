@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
 import { formatClinicDateTime } from '@/lib/clinicTime';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { formatDoctorName, formatTableDate } from '@/lib/displayText';
 import { Button } from '@/components/ui/button';
 import EmptyState from '../ui/EmptyState';
@@ -457,10 +458,10 @@ function ExcelPaymentsView({
                           </div>
                         </td>
                         <td className="border-r border-slate-200 text-right font-mono font-black text-slate-950 text-[11px] tracking-tight py-2 px-1.5 break-words">
-                          {price.toLocaleString()}
+                          {formatMoneyDigits(price)}
                         </td>
                         <td className="border-r border-slate-200 text-right font-mono font-black text-emerald-700 text-[11px] tracking-tight py-2 px-1.5 break-words">
-                          {paid.toLocaleString()}
+                          {formatMoneyDigits(paid)}
                         </td>
                         <td className={cn(
                           "border-r border-slate-200 text-right font-mono font-black text-[11px] tracking-tight py-2 px-1.5 break-words",
@@ -469,7 +470,7 @@ function ExcelPaymentsView({
                           {debt > 0 ? (
                             <span className="inline-flex items-center justify-end gap-1 text-amber-950">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                              <span>{debt.toLocaleString()}</span>
+                              <span>{formatMoneyDigits(debt)}</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center justify-end gap-1 text-emerald-700 font-bold text-[10px]">
@@ -498,7 +499,7 @@ function ExcelPaymentsView({
                     </td>
                     <td className="border-r border-slate-200 text-right font-mono text-slate-400 text-[11px] py-2 px-1.5">&mdash;</td>
                     <td className="border-r border-slate-200 text-right font-mono font-black text-emerald-700 text-[11px] py-2 px-1.5">
-                      {planAllocation.unallocated.toLocaleString()}
+                      {formatMoneyDigits(planAllocation.unallocated)}
                     </td>
                     <td className="border-r border-slate-200 text-right font-mono text-slate-400 text-[11px] py-2 px-1.5">&mdash;</td>
                     <td />

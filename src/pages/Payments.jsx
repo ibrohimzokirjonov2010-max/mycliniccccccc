@@ -33,7 +33,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency  } from '@/lib/utils';
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
-import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
+import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime, toClinicUtcIso } from '@/lib/clinicTime';
 import { notifyFinanceChanged, paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
@@ -930,14 +930,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
     let finalDate;
     try {
-      const parsed = parseDisplayDateTime(form.created_at);
-      if (parsed) {
-        finalDate = parsed;
-      } else {
-        finalDate = form.date || tashkentToday();
-      }
+      const parsed = parseDisplayDateTime(form.created_at) || toClinicUtcIso(form.created_at) || toClinicUtcIso(form.date);
+      finalDate = parsed || new Date().toISOString();
     } catch (e) {
-      finalDate = tashkentToday();
+      finalDate = new Date().toISOString();
     }
 
     const validCategories = ['Treatment', 'Consultation', 'Implant', 'Crown', 'Bridge', 'Whitening', 'Orthodontics', 'Surgery', 'X-Ray', 'Lab Fee', 'Material', 'Equipment', 'Salary', 'Rent', 'Utilities', 'Marketing', 'Other'];
@@ -1009,7 +1005,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       });
       toast.success(explicitDeposit ? "Avans depozitga yozildi" : "To'lov saqlandi");
       resetModal();
-      if (embedded) onEmbeddedSaved?.({ ...newPayment, qoldiq, deposit: ledgerNow.deposit });
+      if (embedded) onEmbeddedSaved?.({ ...newPayment, qoldiq, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
       invalidatePayments();
 
       // Plan slices are not part of the receipt. A deposit never touches plans.
@@ -2997,7 +2993,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                            type="button"
                            onClick={() => {
                              setFormError('');
-                             setForm(prev => ({ ...prev, amount: (Number(prev.amount) || 0) + val }));
+                             setForm(prev => ({ ...prev, amount: clampMoney((Number(prev.amount) || 0) + val) }));
                            }}
                            className="payment-add-chip compact-hit"
                          >

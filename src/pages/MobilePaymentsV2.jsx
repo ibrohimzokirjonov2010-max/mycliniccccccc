@@ -1170,19 +1170,16 @@ export default function MobilePaymentsV2() {
                   <Label className="text-[12px] font-semibold text-slate-500">{t('payments.doctor')}</Label>
                   <Select
                     disabled={isDoctor}
-                    value={isDoctor ? String(user?.id) : (formData.doctor_id ? String(formData.doctor_id) : '')}
+                    value={isDoctor ? String(user?.id || '') : (doctors.some(d => String(d.id) === String(formData.doctor_id)) ? String(formData.doctor_id) : '')}
                     onValueChange={(v) => setFormData(prev => ({ ...prev, doctor_id: v }))}
                   >
-                    <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-slate-50 font-semibold"><SelectValue placeholder={t('payments.doctor')} /></SelectTrigger>
+                    <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-slate-50 font-semibold"><SelectValue placeholder={formData.doctor_id && doctors.length === 0 ? 'Yuklanmoqda…' : t('payments.doctor')} /></SelectTrigger>
                     <SelectContent className="rounded-2xl border-slate-100 z-[200]">
                       {isDoctor ? (
                         <SelectItem value={String(user?.id)}>{user?.name}</SelectItem>
                       ) : (
                         <>
                           {doctors.map(d => <SelectItem key={d.id} value={String(d.id)}>{d.name || d.full_name}</SelectItem>)}
-                          {formData.doctor_id && !doctors.some(d => String(d.id) === String(formData.doctor_id)) && (
-                            <SelectItem value={String(formData.doctor_id)}>{formData.doctor_id}</SelectItem>
-                          )}
                         </>
                       )}
                     </SelectContent>

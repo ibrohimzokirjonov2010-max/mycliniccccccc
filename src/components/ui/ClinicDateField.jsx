@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { formatClinicDateTime } from '@/lib/clinicTime';
 
 function digitsOf(value) {
   return String(value || '').replace(/\D/g, '');
@@ -84,11 +85,11 @@ function displayDateToIso(text) {
 
 function valueToDateTimeDisplay(value) {
   const raw = String(value || '').trim();
-  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
-  if (iso) return `${iso[3]}.${iso[2]}.${iso[1]} ${iso[4]}:${iso[5]}`;
+  if (!raw) return '';
   const shown = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
-  if (!shown) return '';
-  return shown[4] ? `${shown[1]}.${shown[2]}.${shown[3]} ${shown[4]}:${shown[5]}` : `${shown[1]}.${shown[2]}.${shown[3]}`;
+  if (shown) return shown[4] ? `${shown[1]}.${shown[2]}.${shown[3]} ${shown[4]}:${shown[5]}` : `${shown[1]}.${shown[2]}.${shown[3]}`;
+  const formatted = formatClinicDateTime(raw);
+  return formatted === '—' ? '' : formatted;
 }
 
 function displayDateTimeToLocal(text) {

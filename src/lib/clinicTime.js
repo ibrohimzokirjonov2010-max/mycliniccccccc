@@ -37,17 +37,19 @@ export function parseClinicValue(value) {
     const [d, m, y] = raw.split('.');
     return { dateOnly: `${y}-${m}-${d}` };
   }
-  // A clock with no offset is Asia/Tashkent wall time. Appending "Z" made
-  // 18:13 display as 23:13. Exactly 05:00 with no offset is the old UTC-midnight
-  // value after a +5 shift, so it stays a date with no fake 05:00.
+  // A clock with no offset is Asia/Tashkent wall time. Appending "Z" stored
+  // 18:13 as UTC and the list then showed 23:13.
   if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
     const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
     if (!match) return null;
-    const hour = Number(match[4]);
-    const minute = Number(match[5]);
-    const second = match[6] == null ? 0 : Number(match[6]);
-    if (hour === 5 && minute === 0 && second === 0) return { dateOnly: `${match[1]}-${match[2]}-${match[3]}` };
-    return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), hour - 5, minute, second));
+    return new Date(Date.UTC(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3]),
+      Number(match[4]) - 5,
+      Number(match[5]),
+      match[6] == null ? 0 : Number(match[6]),
+    ));
   }
   let iso = raw;
   const date = new Date(iso);
