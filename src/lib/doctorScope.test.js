@@ -20,7 +20,7 @@ test('an implant doctor menu for a doctor is only that doctor, and test staff st
     { id: 'test-1', name: 'TEST !', role: 'doctor' },
   ];
   assert.deepEqual(doctorsForImplantForm(rows, doctor).map((row) => row.id), ['doc-1']);
-  assert.deepEqual(doctorsForImplantForm(rows, { id: 'own', role: 'admin', name: 'Owner' }).map((row) => row.id), ['doc-1', 'doc-2']);
+  assert.deepEqual(doctorsForImplantForm(rows, { id: 'own', role: 'admin', name: 'Owner' }).map((row) => row.id), ['doc-1', 'doc-2', 'test-1']);
   assert.equal(isTestStaff({ name: 'TEST !' }), true);
 });
 

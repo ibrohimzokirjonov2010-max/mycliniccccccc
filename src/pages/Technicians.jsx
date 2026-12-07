@@ -914,7 +914,7 @@ Sizni kutib qolamiz! 🏥`;
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Narxi</Label>
-                        <Input type="number" placeholder="0" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm" value={jobForm.cost} onChange={e => setJobForm({...jobForm, cost: e.target.value})} />
+                        <Input inputMode="numeric" placeholder="0" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm" value={jobForm.cost ? String(jobForm.cost).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : ''} onChange={e => setJobForm({...jobForm, cost: e.target.value.replace(/\D/g, '')})} />
                       </div>
                       <div className="space-y-1.5">
                         <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Muddat</Label>

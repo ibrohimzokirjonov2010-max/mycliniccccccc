@@ -1,5 +1,6 @@
 import { withOncePricing } from './toothPlanCharge.js';
 import { allocatePaymentsToPlans } from './planPaymentAllocation.js';
+import { isImplantPlan } from './implantPlanModel.js';
 
 /**
  * Debt rule — the only balance the card, plans tab, payment dialog,
@@ -33,6 +34,13 @@ export function isAcceptedPlan(plan) {
   if (CANCELLED_PLAN.has(status)) return false;
   const fromAppointment = String(plan.notes || '').includes('Uchrashuv orqali yaratilgan');
   if (fromAppointment && !STARTED_PLAN.has(status)) return false;
+  if (isImplantPlan(plan) && !STARTED_PLAN.has(status)) {
+    const startedLine = (plan.services || []).some((svc) => {
+      const line = String(svc?.status || '').trim().toLowerCase();
+      return svc?.completed === true || STARTED_PLAN.has(line);
+    });
+    if (!startedLine) return false;
+  }
   return true;
 }
 

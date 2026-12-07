@@ -5,7 +5,8 @@ import { dedupePlansById, getPlanPayRows } from './paymentPlanServices.js';
 import { earnsCommission, reconcileClinicIncome } from './clinicFinance.js';
 import { bookingTimeWarning, canBookSlot } from './bookingHours.js';
 import { formatClinicHoursLabel, resolveClinicHours } from './clinicHours.js';
-import { formatClinicDate } from './clinicTime.js';
+import { formatClinicDate, formatClinicDateTime } from './clinicTime.js';
+import { isAcceptedPlan } from './paymentDebt.js';
 
 const patientId = 'patient-wsbjrnl73';
 
@@ -117,8 +118,8 @@ test('the payment dialog lists each plan once and does not count the advance as 
   const doubled = [...plans, { ...plans[0] }];
   assert.equal(dedupePlansById(doubled).length, 3);
   const rows = getPlanPayRows(doubled, [...history, pay5]);
-  assert.equal(rows.length, 3);
-  assert.ok(rows.every((row) => row.services.length === 0));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].plan.id, 'treatmentplan-5kz0eeiuw');
   const first = rows.find((row) => row.plan.id === 'treatmentplan-5kz0eeiuw');
   assert.equal(first.paid, 115000);
   assert.equal(first.remaining, 35000);
@@ -192,4 +193,30 @@ test('report income for Demo Admin stays in Biriktirilmagan, same split as payro
 
 test('a lab due date ISO instant renders as DD.MM.YYYY', () => {
   assert.equal(formatClinicDate('2026-12-20T00:00:00+00:00'), '20.12.2026');
+});
+
+test('00:30 and 04:59 Tashkent stay on that calendar day', () => {
+  assert.equal(formatClinicDate('2026-12-07T19:30:00.000Z'), '08.12.2026');
+  assert.equal(formatClinicDateTime('2026-12-07T19:30:00.000Z'), '08.12.2026 00:30');
+  assert.equal(formatClinicDate('2026-12-07T23:59:00.000Z'), '08.12.2026');
+  assert.equal(formatClinicDateTime('2026-12-07T23:59:00.000Z'), '08.12.2026 04:59');
+  assert.equal(formatClinicDate('2026-12-08'), '08.12.2026');
+});
+
+test('a planned implant and an unstarted visit plan are not payable debt', () => {
+  const visit = plans[1];
+  assert.equal(isAcceptedPlan(visit), false);
+  assert.equal(getPlanPayRows([visit], history).length, 0);
+  const implant = {
+    id: 'implant-plan',
+    patient_id: patientId,
+    name: 'Implantlar',
+    status: 'planned',
+    total_price: 1800000,
+    notes: '[implant:imp-1] Implant rejasi',
+    services: [{ service_name: 'Implant', price: 1800000, status: 'planned', implant_id: 'imp-1' }],
+  };
+  assert.equal(isAcceptedPlan(implant), false);
+  const started = { ...implant, status: 'in_progress', services: [{ ...implant.services[0], status: 'completed', completed: true }] };
+  assert.equal(isAcceptedPlan(started), true);
 });

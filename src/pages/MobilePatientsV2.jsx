@@ -205,7 +205,7 @@ export default function MobilePatientsV2() {
                 <div className="min-w-0">
                   <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">{t('patients.title')}</h1>
                   <p className="text-[14px] text-slate-500 leading-tight">
-                    <span className="font-bold text-slate-800">{loading ? '…' : (doctorFilter ? scopedPatients.length : patients.length)}</span> Bemorlar ro'yxati
+                    <span className="font-bold text-slate-800">{loading ? '…' : filteredPatients.length}</span> Bemorlar ro'yxati
                   </p>
                 </div>
               </div>

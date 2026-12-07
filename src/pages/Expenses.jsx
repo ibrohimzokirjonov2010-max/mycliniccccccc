@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
-import { tashkentToday } from '@/lib/clinicTime';
+import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 
@@ -578,15 +578,7 @@ export default function Expenses() {
   }, [language]);
 
   // Standard date formatter (DD.MM.YYYY)
-  const formatStandardDate = (dateVal) => {
-    if (!dateVal) return '—';
-    const key = String(dateVal).slice(0, 10);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
-      const [y, m, d] = key.split('-');
-      return `${d}.${m}.${y}`;
-    }
-    return key;
-  };
+  const formatStandardDate = (dateVal) => formatClinicDate(dateVal);
 
   return (
     <div className="space-y-3.5">

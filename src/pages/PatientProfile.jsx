@@ -1935,15 +1935,46 @@ export default function PatientProfile() {
     setSharedPay({ patient, mode: 'deposit', key: Date.now() });
   };
 
+  const [advanceApplyOpen, setAdvanceApplyOpen] = useState(false);
+  const [advanceApplyAmount, setAdvanceApplyAmount] = useState('');
+
   const allocateDepositToDebt = async () => {
     if (!patient?.id || patient.id === 'patient-y2ii8ynf2') return;
     const target = (payments || []).find(isUnallocatedDeposit);
     if (!target?.id) return;
-    const notes = `${target.notes || ''}\n[ALLOCATED]`.trim();
-    const next = { ...target, notes, allocates_debt: true };
-    setPayments((prev) => (prev || []).map((row) => (row.id === target.id ? next : row)));
+    const advance = Math.round(Number(target.amount) || 0);
+    const debtLeft = Math.round(Number(totalDebt) || 0);
+    const apply = Math.round(Number(String(advanceApplyAmount).replace(/\s/g, '')) || 0);
+    if (!(apply > 0) || apply > advance || apply > debtLeft) {
+      toast.error("Summa 0 dan katta bo'lishi va avans ham qarzdan oshmasligi kerak");
+      return;
+    }
+    const tagged = `${String(target.notes || '').replace(/\[ALLOCATED\]/gi, '').trim()}\n[ALLOCATED]`.trim();
     try {
-      await base44.entities.Payment.update(target.id, { notes });
+      if (apply === advance) {
+        const next = { ...target, notes: tagged, allocates_debt: true };
+        setPayments((prev) => (prev || []).map((row) => (row.id === target.id ? next : row)));
+        await base44.entities.Payment.update(target.id, { notes: tagged });
+      } else {
+        await base44.entities.Payment.update(target.id, { amount: advance - apply });
+        const created = await base44.entities.Payment.create({
+          patient_id: target.patient_id,
+          patient_name: target.patient_name,
+          type: 'Income',
+          amount: apply,
+          category: target.category || "Avans to'lovi",
+          method: target.method || target.payment_method || 'Cash',
+          date: target.date,
+          notes: tagged,
+          doctor_id: target.doctor_id || '',
+        });
+        setPayments((prev) => [
+          { ...target, amount: advance - apply },
+          { ...(created || {}), amount: apply, notes: tagged, allocates_debt: true, type: 'Income' },
+          ...(prev || []).filter((row) => row.id !== target.id),
+        ]);
+      }
+      setAdvanceApplyOpen(false);
       toast.success("Avans qarzga qo'llandi");
       notifyFinanceChanged();
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
@@ -2954,9 +2985,29 @@ export default function PatientProfile() {
                 {totalPrepayment > 0 && (
                   <div className="mt-1.5">
                     <p className="text-[10px] font-black text-emerald-700">Avans {formatCurrency(totalPrepayment)}</p>
-                    <button type="button" onClick={allocateDepositToDebt} className="mt-1 text-[10px] font-black text-emerald-800 underline">
-                      Qarzga qo'llash
-                    </button>
+                    {advanceApplyOpen ? (
+                      <div className="mt-1 space-y-1">
+                        <input
+                          inputMode="numeric"
+                          value={advanceApplyAmount}
+                          onChange={(e) => setAdvanceApplyAmount(e.target.value.replace(/[^\d]/g, ''))}
+                          className="w-full h-8 rounded-lg border border-emerald-200 px-2 text-[12px] font-bold text-slate-800"
+                          aria-label="Avans summasi"
+                        />
+                        <button type="button" onClick={allocateDepositToDebt} className="text-[10px] font-black text-emerald-800 underline">
+                          Qo'llash
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => {
+                        const target = (payments || []).find(isUnallocatedDeposit);
+                        const cap = Math.min(Math.round(Number(target?.amount) || 0), Math.round(Number(totalDebt) || 0));
+                        setAdvanceApplyAmount(String(cap));
+                        setAdvanceApplyOpen(true);
+                      }} className="mt-1 text-[10px] font-black text-emerald-800 underline">
+                        Qarzga qo'llash
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -2991,8 +3042,8 @@ export default function PatientProfile() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className={`text-[9px] font-black uppercase leading-none ${medicalAlerts?.length ? 'text-rose-600' : 'text-slate-500'}`}>ALLERGIYA</p>
-                  <p className={`text-xs font-black leading-snug mt-0.5 ${medicalAlerts?.length ? 'text-rose-700' : 'text-slate-900'}`}>
-                    {medicalAlerts?.length ? medicalAlerts.map((alert) => alert.labelUz || alert.type).join(', ') : 'Yo‘q'}
+                  <p className={`wrap-words text-xs font-black leading-snug mt-0.5 ${patient.important_info || medicalAlerts?.length ? 'text-rose-700' : 'text-slate-900'}`}>
+                    {String(patient.important_info || '').trim() || (medicalAlerts?.length ? medicalAlerts.map((alert) => alert.labelUz || alert.type).join(', ') : 'Yo‘q')}
                   </p>
                 </div>
               </div>

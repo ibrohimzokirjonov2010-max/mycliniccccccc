@@ -22,6 +22,7 @@ import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { toast } from 'sonner';
 import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
 import { patientGenderLabel } from '@/lib/patientGender';
+import { formatClinicDate } from '@/lib/clinicTime';
 import { formatBirthDate, formatDoctorName } from '@/lib/displayText';
 import { countImplantTeeth, implantRecordFdis } from '@/lib/fdiNotation';
 import { formatPhone, capitalizeName } from '@/lib/utils';
@@ -77,14 +78,7 @@ const parseSafeDate = (raw) => {
   return isNaN(dt.getTime()) ? null : dt;
 };
 
-const formatStandardDate = (raw) => {
-  const dt = parseSafeDate(raw);
-  if (!dt) return '—';
-  const day = String(dt.getDate()).padStart(2, '0');
-  const month = String(dt.getMonth() + 1).padStart(2, '0');
-  const year = dt.getFullYear();
-  return `${day}.${month}.${year}`;
-};
+const formatStandardDate = (raw) => formatClinicDate(raw);
 
 const formatShortDate = (raw) => {
   return formatStandardDate(raw);
@@ -1089,7 +1083,7 @@ export default function MobilePatientProfile() {
           </div>
           <div className="mt-2.5 grid grid-cols-4 gap-1.5" data-testid="profile-allergy-row">
             {(() => {
-              const allergy = medicalAlerts.length ? medicalAlerts.join(', ') : (patient.important_info || '');
+              const allergy = String(patient.important_info || '').trim() || (medicalAlerts.length ? medicalAlerts.join(', ') : '');
               const noteCount = String(patient.notes || '').split('\n\n').filter((x) => x.trim()).length;
               const blood = patient.blood_group || patient.blood_type || '';
               const chip = 'rounded-xl px-1.5 py-2 min-h-[56px] flex flex-col items-center justify-center gap-1 text-center active:scale-[0.98]';
@@ -1097,7 +1091,7 @@ export default function MobilePatientProfile() {
                 <>
                   <button type="button" onClick={() => setPatientModalOpen(true)} className={cn(chip, allergy ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-800')}>
                     {allergy ? <ShieldAlert className="w-4 h-4 shrink-0" /> : <ShieldCheck className="w-4 h-4 shrink-0" />}
-                    <span className="text-[13px] font-semibold leading-tight line-clamp-2">{allergy ? allergy : "Allergiya yo'q"}</span>
+                    <span className="wrap-words text-[13px] font-semibold leading-tight">{allergy ? allergy : "Allergiya yo'q"}</span>
                   </button>
                   <div className={cn(chip, 'bg-slate-50 text-slate-600')}>
                     <Smile className="w-4 h-4 shrink-0" />
