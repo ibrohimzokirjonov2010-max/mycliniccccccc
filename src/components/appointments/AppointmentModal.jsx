@@ -11,7 +11,8 @@ import { Calendar, X, Loader2 } from 'lucide-react';
 import PatientModal from '../patients/PatientModal';
 import PatientSelect from '../patients/PatientSelect';
 import { toast } from 'sonner';
-import { createPlanFromAppointmentServices, withPlanIdInNotes } from '@/lib/appointmentPlan';
+import { createPlanFromAppointmentServices, getAppointmentPlanId, withPlanIdInNotes } from '@/lib/appointmentPlan';
+import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 import { useAuth } from '@/lib/AuthContext';
 import { isScheduledOn } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
@@ -383,7 +384,8 @@ export default function AppointmentModal({
         service_name: appointment.service_name || '',
         price: appointment.price || 0,
         status: appointment.status || 'Scheduled',
-        notes: appointment.notes || '',
+        notes: appointmentNoteDisplay(appointment.notes),
+        plan_id: getAppointmentPlanId(appointment) || appointment.plan_id || '',
         tooth_number: appointment.tooth_number || '',
       });
     } else {

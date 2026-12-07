@@ -32,7 +32,7 @@ import {
   MessageSquare, Plus
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { canDeleteLead } from '@/lib/leadAccess';
+import { canDeleteLead, doctorLeadEmptyCopy } from '@/lib/leadAccess';
 import { leadPhoneError, maskLeadPhone, normalizeLeadPhone } from '@/lib/leadPhone';
 import { doctorCanSeeLead } from '@/lib/leadAccess';
 import { phoneKey } from '@/lib/phoneNumber';
@@ -736,10 +736,10 @@ export default function Leads() {
           ) : filtered.length === 0 ? (
             <EmptyState 
               icon={<Target className="w-12 h-12 text-slate-300" />}
-              title="Lidlar topilmadi" 
-              description={search ? "Qidiruv so'zini o'zgartiring" : "Yangi lead qo'shing yoki CSV yuklang"}
+              title={search ? 'Lidlar topilmadi' : doctorLeadEmptyCopy(user).title}
+              description={search ? "Qidiruv so'zini o'zgartiring" : doctorLeadEmptyCopy(user).detail}
               action={
-                !search && (
+                !search && doctorLeadEmptyCopy(user).canAdd && (
                   <Button onClick={() => { setEditLead(null); setModalOpen(true); }} className="mt-3 bg-[#1499AD] text-white">
                     <UserPlus className="w-4 h-4 mr-2" /> Birinchi leadni qo'shish
                   </Button>

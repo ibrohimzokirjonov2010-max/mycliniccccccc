@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { cn, formatPhone } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
+import { getPlanPayRows } from '@/lib/paymentPlanServices';
 
 /*
  * Mobile "To'lov qilish" screen (phone only). Pure presentation: every value and
@@ -25,7 +26,9 @@ const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => 
  * plan's paid_amount (applied to services in their saved order) fully covers it.
  * The amount shown is what is still open for that service.
  */
-export function deriveServices(plans = [], doctorsById = {}) {
+export function deriveServices(plans = [], doctorsById = {}, payments) {
+  if (!Array.isArray(payments)) return { rows: [], totalCount: 0, paidCount: 0 };
+  const ledger = new Map(getPlanPayRows(plans, payments).map((row) => [String(row.plan.id), row]));
   const rows = [];
   let totalCount = 0;
   let paidCount = 0;
@@ -35,7 +38,7 @@ export function deriveServices(plans = [], doctorsById = {}) {
     const planTotal = Number(plan.total_price) || 0;
     // discount ratio: plan total is stored after discount
     const ratio = gross > 0 && planTotal > 0 && planTotal < gross ? planTotal / gross : 1;
-    let paidLeft = Number(plan.paid_amount) || 0;
+    let paidLeft = Number(ledger.get(String(plan.id))?.paid) || 0;
     const docName = plan.doctor_name || doctorsById[plan.doctor_id]?.name || doctorsById[plan.doctor_id]?.full_name || '';
     services.forEach((svc, idx) => {
       totalCount += 1;
@@ -104,7 +107,7 @@ export default function MobilePayView({
   title = "To'lov qilish", subtitle = "Bemorning xizmatlari uchun to'lov",
   patient, patientPicker, onOpenProfile, onOpenPlans, onOpenCard, onOpenHistory, plansCount = 0,
   mode, onModeChange,
-  plans = [], doctorsById = {},
+  plans = [], payments, doctorsById = {},
   selectedKeys = [], onToggleService, onToggleAll,
   selectedPlanId = '', onSelectPlan, onOpenPlanDetail,
   amount, onAmountChange, debt = 0,
@@ -115,13 +118,14 @@ export default function MobilePayView({
 }) {
   const fileRef = useRef(null);
   useEffect(() => { if (open) toast.dismiss('implant-incomplete-notification'); }, [open]);
-  const { rows, totalCount, paidCount } = useMemo(() => deriveServices(plans, doctorsById), [plans, doctorsById]);
+  const { rows, totalCount, paidCount } = useMemo(() => deriveServices(plans, doctorsById, payments), [plans, doctorsById, payments]);
+  const planRows = useMemo(() => (Array.isArray(payments) ? getPlanPayRows(plans, payments) : null), [plans, payments]);
   const amt = Number(String(amount ?? '').replace(/\D/g, '')) || 0;
   const selectedRows = rows.filter((r) => selectedKeys.includes(r.key));
   const allOn = rows.length > 0 && selectedRows.length === rows.length;
   const remainingCount = Math.max(0, totalCount - paidCount - selectedRows.length);
   const doneCount = paidCount + selectedRows.length;
-  const openPlans = (plans || []).filter((p) => Math.max(0, (Number(p.total_price) || 0) - (Number(p.paid_amount) || 0)) > 0);
+  const openPlans = planRows || [];
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -160,7 +164,7 @@ export default function MobilePayView({
               <button type="button" onClick={onOpenProfile} className="w-full flex items-center gap-3 text-left" data-testid="mobile-pay-patient">
                 <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-[17px] font-bold text-slate-600 shrink-0">{initials(patient.full_name)}</div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[17px] font-bold text-[#0b1f44] truncate">{patient.full_name}</p>
+                  <p className="wrap-words text-[17px] font-bold text-[#0b1f44]">{patient.full_name}</p>
                   <p className="text-[14px] text-slate-500 truncate">{fmtPhone(patient.phone)}</p>
                 </div>
                 <ChevronRight className="w-5 h-5 text-slate-500 shrink-0" />
@@ -218,7 +222,7 @@ export default function MobilePayView({
                         <span className={cn('w-[22px] h-[22px] rounded-md border-2 flex items-center justify-center shrink-0', on ? 'bg-[#14a39a] border-[#14a39a]' : 'border-slate-300 bg-white')}>{on && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}</span>
                         <SvcIcon name={r.name} category={r.category} />
                         <div className="flex-1 min-w-0">
-                          <p className="text-[14.5px] font-semibold text-[#0b1f44] truncate">{r.name}{r.tooth && /^\d+$/.test(String(r.tooth)) ? <span className="text-slate-400 font-medium"> · #{r.tooth}</span> : null}</p>
+                          <p className="wrap-words text-[14.5px] font-semibold text-[#0b1f44]">{r.name}{r.tooth && /^\d+$/.test(String(r.tooth)) ? <span className="text-slate-400 font-medium"> · #{r.tooth}</span> : null}</p>
                           <p className="text-[12px] text-slate-500 truncate">{r.doctor ? `Stomatolog: ${r.doctor}` : r.planName}</p>
                         </div>
                         <span className={cn('text-[14.5px] font-bold whitespace-nowrap', on ? 'text-[#14a39a]' : 'text-[#0b1f44]')}>{fmtSum(r.amount)} so'm</span>
@@ -248,18 +252,20 @@ export default function MobilePayView({
                     <button type="button" onClick={() => onAmountChange('')} className="h-8 px-3 rounded-full bg-slate-100 text-slate-600 text-[12.5px] font-semibold inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> Tozalash</button>
                   )}
                 </div>
-                {openPlans.length > 0 && (
+                {planRows == null ? (
+                  <p className="mt-3 text-[12px] font-semibold text-slate-400">Qoldiq hisoblanmoqda</p>
+                ) : openPlans.length > 0 && (
                   <div className="mt-3 space-y-2">
                     <p className="text-[12px] font-semibold text-slate-500">Reja (ixtiyoriy)</p>
-                    {openPlans.map((p) => {
-                      const rem = Math.max(0, (Number(p.total_price) || 0) - (Number(p.paid_amount) || 0));
-                      const on = String(selectedPlanId) === String(p.id);
+                    {openPlans.map((row) => {
+                      const rem = row.remaining;
+                      const on = String(selectedPlanId) === String(row.plan.id);
                       return (
-                        <button key={p.id} type="button" onClick={() => onSelectPlan(on ? '' : p.id)} data-plan-id={p.id}
-                          className={cn('w-full rounded-2xl border px-3 py-2.5 flex items-center gap-3 text-left', on ? 'border-[#14a39a] bg-teal-50/50' : 'border-slate-200 bg-white')}>
+                        <button key={row.plan.id} type="button" onClick={() => onSelectPlan(on ? '' : row.plan.id)} data-plan-id={row.plan.id}
+                          className={cn('w-full rounded-2xl border px-3 py-2.5 flex items-start gap-3 text-left', on ? 'border-[#14a39a] bg-teal-50/50' : 'border-slate-200 bg-white')}>
                           <Radio on={on} />
                           <div className="flex-1 min-w-0">
-                            <p className="text-[13.5px] font-semibold text-[#0b1f44] truncate">{p.name || 'Davolash rejasi'}</p>
+                            <p className="wrap-words text-[13.5px] font-semibold text-[#0b1f44]">{row.plan.name || 'Davolash rejasi'}</p>
                             <p className="text-[11.5px] text-slate-500">Qoldiq: {fmtSum(rem)} so'm</p>
                           </div>
                           {on && (

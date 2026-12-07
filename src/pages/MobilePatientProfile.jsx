@@ -45,6 +45,7 @@ import { setPlanStepInProgress } from '@/lib/planStepAdvance';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
 import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
 import { isAcceptedPlan, ledgerForPatient, planLedgerRows } from '@/lib/paymentDebt';
+import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 import { matchIllustrationKind } from '@/utils/toothIllustration';
 
 const TEAL = '#14b8a6';
@@ -274,7 +275,7 @@ export default function MobilePatientProfile() {
         return ['income', 'expense', 'refund', 'discount'].includes(tp);
       }));
       setLoading(false);
-      const [usersRes, toothRes, implantRes, servicesRes, allPatRes] = await Promise.all([
+      const [usersRes, toothRes, implantRes, servicesRes] = await Promise.all([
         base44.entities.User.list('name', 100).catch(() => []),
         base44.entities.ToothRecord.filter({ patient_id: id }, '-created_date', 100).catch(() => []),
         (canImplants
@@ -282,16 +283,12 @@ export default function MobilePatientProfile() {
           : Promise.resolve([])
         ).catch(() => []),
         base44.entities.Service.list('name', 200).catch(() => []),
-        base44.entities.Patient.list('full_name', 200).catch(() => []),
       ]);
       const docs = (usersRes || []).filter(u => ['doctor', 'admin'].includes((u.role || '').toLowerCase()));
       setDoctors(docs.length > 0 ? docs : (usersRes || []));
       setToothRecords(toothRes || []);
       setImplants(implantRes || []);
       setServices(servicesRes || []);
-      if (Array.isArray(allPatRes) && allPatRes.length > 0) {
-        setAllPatients(allPatRes);
-      }
     } catch (err) {
       console.error('MobilePatientProfile load:', err);
       toast.error('Bemorni yuklashda xatolik');
@@ -697,7 +694,7 @@ export default function MobilePatientProfile() {
     ...appointments.map((a) => ({
       key: `a-${a.id}`, kind: 'appt', raw: a, date: a.date || a.appointment_date,
       title: a.service_name || a.type || t('patientProfile.mobile.apptAction', 'Uchrashuv'),
-      doctor: a.doctor_name || a.doctor, note: a.notes && a.notes !== a.service_name ? a.notes : '',
+      doctor: a.doctor_name || a.doctor, note: appointmentNoteDisplay(a.notes, plans),
       tooth: a.tooth_number, time: formatAppointmentTime(a), price: Number(a.price) || 0, status: a.status,
     })),
     ...(plans || []).flatMap((pl) => (pl.services || []).filter(isSvcDone).map((svc, i) => ({
@@ -815,7 +812,7 @@ export default function MobilePatientProfile() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-[15px] font-bold text-slate-900 leading-snug flex items-center gap-1.5 min-w-0">
-                              <span className="truncate">{title}</span>
+                              <span className="wrap-words">{title}</span>
                               {locked && (
                                 <span data-testid="plan-locked-icon" title={PLAN_LOCKED_TOOLTIP} aria-label={PLAN_LOCKED_BADGE} className="inline-flex items-center shrink-0 text-amber-600">
                                   <Lock className="w-4 h-4" />
@@ -915,7 +912,7 @@ export default function MobilePatientProfile() {
                                     {(svc.status === 'completed' || svc.payment_status === 'paid') ? <Check className="w-3 h-3 text-white" /> : <div className="w-2 h-2 rounded-full bg-slate-400" />}
                                   </div>
                                   <div className="flex-1 min-w-[8rem]">
-                                    <p className="text-xs font-bold text-slate-800 truncate">{svc.service_name || svc.name}</p>
+                                    <p className="wrap-words text-xs font-bold text-slate-800">{svc.service_name || svc.name}</p>
                                     <p className="text-[10px] text-slate-400 truncate">
                                       {svc.tooth_number ? `#${svc.tooth_number}` : '—'}
                                       {(svc.doctor || plan.doctor_name) ? ` · ${formatDoctorName(svc.doctor || plan.doctor_name)}` : ''}
@@ -1015,12 +1012,12 @@ export default function MobilePatientProfile() {
         className="bg-[#F3F6F8]/95"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="sticky top-0 z-40 flex items-center gap-2 px-3 h-[60px] bg-[#F3F6F8]">
+        <div className="sticky top-0 z-40 flex items-center gap-2 px-3 min-h-[60px] h-auto py-1.5 bg-[#F3F6F8]">
           <button type="button" onClick={handleBack} aria-label={t('patientProfile.backToList', 'Orqaga')}
             className="w-11 h-11 rounded-xl bg-white border border-slate-100 text-slate-800 flex items-center justify-center shrink-0 active:scale-95">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <p className="flex-1 min-w-0 text-[17px] font-extrabold text-slate-900 leading-tight break-words" data-testid="profile-bar-name">{patient.full_name}</p>
+          <p className="flex-1 min-w-0 wrap-words text-[17px] font-extrabold text-slate-900 leading-tight" data-testid="profile-bar-name">{patient.full_name}</p>
           {phoneHref ? (
             <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
               <Phone className="w-5 h-5" />
@@ -1052,23 +1049,35 @@ export default function MobilePatientProfile() {
             </button>
             <input id="mob-avatar-input" data-testid="profile-photo-input" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
             <button type="button" onClick={() => setPatientModalOpen(true)} className="min-w-0 flex-1 text-left pt-0.5">
-              <h1 className="text-[18px] font-extrabold leading-tight text-slate-900 break-words">{patient.full_name}</h1>
-              <p className="mt-0.5 text-[13px] font-medium text-slate-500 break-words" data-testid="patient-card-header-meta">
+              <h1 className="wrap-words text-[18px] font-extrabold leading-tight text-slate-900">{patient.full_name}</h1>
+              <p className="mt-0.5 wrap-words text-[13px] font-medium text-slate-500" data-testid="patient-card-header-meta">
                 {[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, formatBirthDate(patient.birth_date) || null].filter(Boolean).join(' · ') || "Ma'lumot kiritilmagan"}
               </p>
             </button>
-            {financials.debt > 0 && (
-              <button type="button" data-testid="profile-debt-banner"
-                onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
-                className="shrink-0 max-w-[46%] flex items-center gap-1.5 rounded-2xl bg-rose-50 border border-rose-100 px-2 py-2 text-left active:scale-[0.98]">
-                <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0"><AlertCircle className="w-4 h-4" /></span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-rose-600">{t('patientProfile.mobile.debt', 'Qarzdorlik')}</span>
-                  <span className="block text-[15px] font-extrabold text-rose-700 tabular-nums leading-tight whitespace-nowrap">{formatCurrency(financials.debt)}</span>
-                </span>
-              </button>
-            )}
           </div>
+          {(financials.debt > 0 || financials.prepay > 0) && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {financials.debt > 0 && (
+                <button type="button" data-testid="profile-debt-banner"
+                  onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-rose-50 border border-rose-100 px-2.5 py-2 text-left active:scale-[0.98]">
+                  <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0"><AlertCircle className="w-4 h-4" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-rose-600">{t('patientProfile.mobile.debt', 'Qarzdorlik')}</span>
+                    <span className="block text-[15px] font-extrabold text-rose-700 tabular-nums leading-tight whitespace-normal">{formatCurrency(financials.debt)}</span>
+                  </span>
+                </button>
+              )}
+              {financials.prepay > 0 && (
+                <div data-testid="profile-advance" className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-100 px-2.5 py-2">
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-emerald-700">Avans</span>
+                    <span className="block text-[15px] font-extrabold text-emerald-800 tabular-nums leading-tight whitespace-normal">{formatCurrency(financials.prepay)}</span>
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
           <div className="mt-2.5 flex items-center gap-3 text-[13px] min-w-0">
             {patient.phone ? (
               <span className="inline-flex items-center gap-1.5 font-bold text-blue-700 tabular-nums shrink-0">
@@ -1172,7 +1181,7 @@ export default function MobilePatientProfile() {
                   return (
                     <button key={plan.id} type="button" onClick={() => setActiveTab('plan')} className="w-full text-left rounded-2xl border border-slate-200 p-3 active:bg-slate-50">
                       <div className="flex items-center gap-2">
-                        <p className="flex-1 min-w-0 text-[14px] font-bold text-slate-900 truncate">Reja {n}{name ? ` · ${name}` : ''}</p>
+                        <p className="flex-1 min-w-0 wrap-words text-[14px] font-bold text-slate-900">Reja {n}{name ? ` · ${name}` : ''}</p>
                         <span className={cn('shrink-0 px-2.5 py-1 rounded-full text-[13px] font-semibold', st[1])}>{st[0]}</span>
                         <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                       </div>
@@ -1264,7 +1273,7 @@ export default function MobilePatientProfile() {
             {patient.photo_url ? <img src={patient.photo_url} alt="" className="w-full h-full object-cover" /> : getInitials(patient.full_name)}
           </span>
           <div className="min-w-0">
-            <p className="text-[17px] font-extrabold text-[#1e3a8a] leading-tight break-words" data-testid="profile-bar-name">{patient.full_name}</p>
+            <p className="wrap-words text-[17px] font-extrabold text-[#1e3a8a] leading-tight" data-testid="profile-bar-name">{patient.full_name}</p>
             <p className="text-[12px] font-medium text-slate-500 truncate">
               {[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, clinicLabel].filter(Boolean).join(' · ')}
             </p>
@@ -1360,7 +1369,7 @@ export default function MobilePatientProfile() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start gap-1.5">
-                              <p className="flex-1 min-w-0 text-[14px] font-bold text-slate-900 break-words">
+                              <p className="flex-1 min-w-0 wrap-words text-[14px] font-bold text-slate-900">
                                 {item.title}
                                 {item.tooth ? <span className="ml-1.5 align-middle text-[11px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-md">#{item.tooth}</span> : null}
                               </p>
@@ -1515,10 +1524,10 @@ export default function MobilePatientProfile() {
                       <DateBlock raw={pay.date} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start gap-2">
-                          <p className="flex-1 min-w-0 text-[14px] font-bold text-slate-900 truncate">{title}</p>
+                          <p className="flex-1 min-w-0 wrap-words text-[14px] font-bold text-slate-900">{title}</p>
                           <p className={`text-[14px] font-bold shrink-0 tabular-nums ${amtColor}`}>{amtSign}{formatCurrency(pay.amount)}</p>
                         </div>
-                        {sub && <p className="text-[11.5px] text-slate-500 font-medium truncate">{sub}</p>}
+                        {sub && <p className="wrap-words text-[11.5px] text-slate-500 font-medium">{sub}</p>}
                         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                           {m && <span className={cn('text-[11.5px] font-semibold px-2 h-6 inline-flex items-center rounded-md', m.cls)}>{m.label}</span>}
                           {dn && <span className="text-[11.5px] font-medium text-slate-600 px-2 h-6 inline-flex items-center gap-1 rounded-md bg-slate-100"><User className="w-3 h-3" />{dn}</span>}
@@ -1544,7 +1553,7 @@ export default function MobilePatientProfile() {
                     <span className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center shrink-0"><Calendar className="w-5 h-5 text-amber-600" /></span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-[13px] font-bold text-amber-700">Keyingi to'lov</span>
-                      <span className="block text-[11.5px] text-slate-500 truncate">{nextPay.reja} · {nextPay.name}</span>
+                      <span className="block wrap-words text-[11.5px] text-slate-500">{nextPay.reja} · {nextPay.name}</span>
                     </span>
                     <span className="text-[13px] font-bold text-amber-700 tabular-nums shrink-0">{formatCurrency(nextPay.amount)}</span>
                     <ChevronRight className="w-4 h-4 text-amber-600 shrink-0" />
@@ -1785,6 +1794,7 @@ export default function MobilePatientProfile() {
           setPayForm(p => ({ ...p, amount: '', notes: '' }));
         }}
         plans={plans}
+        payments={payments}
         doctorsById={Object.fromEntries((doctors || []).map(d => [d.id, d]))}
         selectedKeys={paySelKeys}
         onToggleService={(row, rows) => {

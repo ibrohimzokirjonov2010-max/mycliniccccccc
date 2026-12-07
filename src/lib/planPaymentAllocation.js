@@ -33,7 +33,7 @@ const incomeAmount = (payment) => {
   return 0;
 };
 
-export function allocatePaymentsToPlans(plans, payments, { totalPaid = 0 } = {}) {
+export function allocatePaymentsToPlans(plans, payments, { totalPaid = 0, ignoreStoredPaid = false } = {}) {
   const ordered = sortPlansByCreated(plans);
   const paidByPlan = new Map(ordered.map((plan) => [String(plan.id), 0]));
   const priceOf = (plan) => Number(plan?.total_price) || 0;
@@ -72,8 +72,8 @@ export function allocatePaymentsToPlans(plans, payments, { totalPaid = 0 } = {})
     pool -= applied;
   }
 
-  // Nothing recorded at all: fall back to the amount stored on the plan itself.
-  const nothingRecorded = sumPayments === 0 && headerPaid === 0;
+  // Stored paid_amount has counted unallocated advances. The dialog must not use it.
+  const nothingRecorded = !ignoreStoredPaid && sumPayments === 0 && headerPaid === 0;
   const rows = ordered.map((plan) => {
     const price = priceOf(plan);
     const fromPlan = nothingRecorded ? Math.max(0, Number(plan.paid_amount) || 0) : 0;

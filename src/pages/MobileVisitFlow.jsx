@@ -70,7 +70,7 @@ function PatientHeader({ patient, onProfile }) {
       <div className="flex items-center gap-3">
         <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-700 font-black text-[18px] flex items-center justify-center shrink-0">{initials(patient?.full_name)}</div>
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-black text-slate-900 truncate">{patient?.full_name || '—'}</p>
+          <p className="wrap-words text-[17px] font-black text-slate-900">{patient?.full_name || '—'}</p>
           <p className="text-[13px] text-slate-500 truncate">{[age != null ? `${age} yosh` : null, fmtPhone(patient?.phone)].filter(Boolean).join('  •  ')}</p>
         </div>
         <button type="button" onClick={onProfile} className="h-11 px-3 rounded-xl bg-slate-50 border border-slate-100 text-[14px] font-semibold text-slate-700 flex items-center gap-1.5 shrink-0">
@@ -96,8 +96,8 @@ function ServiceRow({ name, sub, price, tooth, checked, onToggle, right }) {
       ) : null}
       <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><Stethoscope className="w-5 h-5" /></div>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-bold text-slate-900 truncate">{tooth ? `Tish #${tooth}` : name}</p>
-        <p className="text-[13px] text-slate-500 truncate">{tooth ? name : sub}</p>
+        <p className="wrap-words text-[15px] font-bold text-slate-900">{tooth ? `Tish #${tooth}` : name}</p>
+        <p className="wrap-words text-[13px] text-slate-500">{tooth ? name : sub}</p>
       </div>
       <span className="text-[14px] font-bold text-slate-900 shrink-0">{fmt(price)}</span>
       {right}

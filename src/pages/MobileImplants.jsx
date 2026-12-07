@@ -748,7 +748,7 @@ export default function MobileImplants() {
                       >
                         <span className="min-w-[52px] h-10 px-2 rounded-full bg-amber-100 text-orange-600 text-[15px] font-extrabold flex items-center justify-center shrink-0">#{teeth.replace(/\s/g, '')}</span>
                         <span className="flex-1 min-w-0">
-                          <span className="block text-[15px] font-extrabold text-slate-900 truncate">{i.patient_name}</span>
+                          <span className="block wrap-words text-[15px] font-extrabold text-slate-900">{i.patient_name}</span>
                           <span className="block text-[13px] text-slate-500 truncate">{[brand, implantStatusLabel(i.lifecycle_status)].filter(Boolean).join(' · ') || 'Implant'}</span>
                           <span className="flex items-center gap-3 mt-0.5 text-[13px] text-slate-600">
                             {placed && <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{placed}</span>}

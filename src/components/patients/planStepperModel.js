@@ -1,4 +1,5 @@
 import { displayServiceName } from '@/lib/displayText';
+import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 import { implantStepStatusLabel } from '@/lib/implantStatus';
 
 function dateKey(value) {
@@ -112,7 +113,7 @@ export function buildPlanStepperGroups({
     let state = 'pending';
     if (st === 'completed' || st === 'bajarildi' || st === 'done') state = 'done';
     else if (st === 'in_progress' || st === 'inprogress' || st === 'jarayonda' || st === 'waiting' || st === 'confirmed') state = 'active';
-    const title = displayServiceName(appointment.service_name || appointment.notes || appointment.title || 'Uchrashuv');
+    const title = displayServiceName(appointment.service_name || appointmentNoteDisplay(appointment.notes, plans) || appointment.title || 'Uchrashuv');
     const tooth = toothLabel(appointment.tooth_number);
     pushServiceStep(appointmentSteps, {
       id: `appt-${appointment.id}`,

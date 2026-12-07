@@ -21,7 +21,6 @@ const UZ_MONTHS = [
 export default function Reports() {
   const { language } = useTranslation();
   const [payments, setPayments] = useState([]);
-  const [, setPatients] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -62,20 +61,19 @@ export default function Reports() {
     async function load() {
       try {
         setLoading(true);
-        const [pays, pats, appts, exps, users, leadRows] = await Promise.all([
+        const [pays, appts, exps, users] = await Promise.all([
           base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT),
-          base44.entities.Patient.list('-created_date', FINANCE_LIST_LIMIT),
           base44.entities.Appointment.list('-date', FINANCE_LIST_LIMIT),
           base44.entities.Expense.list('-date', FINANCE_LIST_LIMIT),
           base44.entities.User.list('name', 100),
-          base44.entities.Lead.list('-created_date', 2000).catch(() => []),
         ]);
         setPayments(pays || []);
-        setPatients(pats || []);
         setAppointments(appts || []);
         setExpenses(exps || []);
-        setLeads(leadRows || []);
         setDoctors((users || []).filter((u) => earnsCommission(u)));
+        setLoading(false);
+        const leadRows = await base44.entities.Lead.list('-created_date', 2000).catch(() => []);
+        setLeads(leadRows || []);
       } catch (err) {
         console.error("Report load error:", err);
       } finally {

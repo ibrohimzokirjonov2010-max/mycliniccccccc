@@ -13,10 +13,11 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
 import { sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
-import { computePatientBalances, unionPayments, isLinkedPlanInternal } from '@/lib/paymentDebt';
+import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForPatient } from '@/lib/paymentDebt';
 import { Input } from '@/components/ui/input';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
+import { getPlanPayRows } from '@/lib/paymentPlanServices';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -277,6 +278,7 @@ export default function MobilePaymentsV2() {
   const [patientPlans, setPatientPlans] = useState([]);
   const [patientAllPlans, setPatientAllPlans] = useState([]);
   const [patientPayments, setPatientPayments] = useState([]);
+  const [patientLedgerReady, setPatientLedgerReady] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [selectedPlanServiceIds, setSelectedPlanServiceIds] = useState([]);
   const [payMode, setPayMode] = useState('services');
@@ -336,6 +338,7 @@ export default function MobilePaymentsV2() {
       setPatientAllPlans([]);
       setPatientServices([]);
       setPatientPayments([]);
+      setPatientLedgerReady(false);
 
     }
   }, [showAddModal]);
@@ -406,44 +409,11 @@ export default function MobilePaymentsV2() {
   );
 
   const selectedPatientDebt = useMemo(() => {
-    if (!formData.patient_id) return 0;
-    
-    const paymentsList = patientPayments;
-    const plansList = patientAllPlans;
+    if (!formData.patient_id || !patientLedgerReady) return 0;
+    return ledgerForPatient(patientPayments, patientAllPlans, formData.patient_id).debt;
+  }, [formData.patient_id, patientPayments, patientAllPlans, patientLedgerReady]);
 
-    const totalIncomes = paymentsList
-      .filter(p => p.type?.toLowerCase() === 'income')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-
-    const totalDebts = paymentsList
-      .filter(p => p.type?.toLowerCase() === 'debt')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-
-    const totalRefunds = paymentsList
-      .filter(p => p.type?.toLowerCase() === 'refund')
-      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-
-    const totalDiscounts = paymentsList
-      .filter(p => p.type?.toLowerCase() === 'discount')
-      .reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-
-    let calculatedDebt = 0;
-    if (totalDebts > 0) {
-      const net = totalIncomes + totalDiscounts - totalDebts - totalRefunds;
-      calculatedDebt = net < 0 ? Math.abs(net) : 0;
-    } else if (plansList.length > 0) {
-      const totalPlansPrice = plansList.reduce((sum, plan) => sum + (Number(plan.total_price) || 0), 0);
-      const net = totalIncomes + totalDiscounts - totalPlansPrice;
-      calculatedDebt = net < 0 ? Math.abs(net) : 0;
-    } else {
-      const net = totalIncomes - totalRefunds;
-      calculatedDebt = net < 0 ? Math.abs(net) : 0;
-    }
-    
-    return calculatedDebt;
-  }, [formData.patient_id, patientPayments, patientAllPlans]);
-
-  const isIncomeBlockedForPatient = formData.type === 'Income' && !!formData.patient_id && selectedPatientDebt <= 0;
+  const isIncomeBlockedForPatient = formData.type === 'Income' && patientLedgerReady && !!formData.patient_id && selectedPatientDebt <= 0;
 
   // Type configurations
   const typeConfig = {
@@ -500,6 +470,7 @@ export default function MobilePaymentsV2() {
   // Fetch patient plans, payments and services when patient changes
   useEffect(() => {
     if (formData.patient_id && (formData.type === 'Income' || formData.type === 'Debt')) {
+      setPatientLedgerReady(false);
       const fetchPlansAndServices = async () => {
         try {
           const [plans, patientPays] = await Promise.all([
@@ -510,6 +481,7 @@ export default function MobilePaymentsV2() {
           setPatientAllPlans(plans || []);
           setPatientPlans((plans || []).filter(p => (p.paid_amount || 0) < p.total_price));
           setPatientPayments(patientPays || []);
+          setPatientLedgerReady(true);
           
           const unpaidServices = [];
           (plans || []).forEach(plan => {
@@ -576,6 +548,7 @@ export default function MobilePaymentsV2() {
       setPatientAllPlans([]);
       setPatientServices([]);
       setPatientPayments([]);
+      setPatientLedgerReady(false);
       setSelectedPlanId('');
     }
   }, [formData.patient_id, formData.type, doctors, isDoctor, patients, user]);
@@ -589,8 +562,9 @@ export default function MobilePaymentsV2() {
         .filter(i => i !== -1);
       setSelectedPlanServiceIds(serviceIds);
       
-      const total = (plan.services || []).reduce((sum, s) => sum + (s.price || 0), 0);
-      const remainingAmount = Math.max(0, total - (plan.paid_amount || 0));
+      if (!patientLedgerReady) return;
+      const row = getPlanPayRows(patientAllPlans, patientPayments).find((item) => String(item.plan.id) === String(plan.id));
+      const remainingAmount = row ? row.remaining : 0;
       
       // Build category from plan name + tooth
       const planCategory = plan.tooth_number
@@ -878,7 +852,7 @@ export default function MobilePaymentsV2() {
 
             {/* Row 1: patient name + type badge + Chek badge */}
             <div className="flex items-start gap-1.5">
-              <span className="flex-1 text-[15px] font-bold text-slate-900 leading-snug break-words min-w-0">
+              <span className="flex-1 wrap-words text-[15px] font-bold text-slate-900 leading-snug min-w-0">
                 {payment.patient_name || '—'}
               </span>
               {(payment.receipt_url || payment.receipt_image || payment.check_image) && (
@@ -900,7 +874,7 @@ export default function MobilePaymentsV2() {
             {/* Row 2: service / category */}
             {category ? (
               <div className="flex items-center gap-1">
-                <span className="text-[13px] font-medium text-slate-500 leading-tight line-clamp-1">
+                <span className="wrap-words text-[13px] font-medium text-slate-500 leading-tight">
                   {category}
                 </span>
               </div>
@@ -1115,6 +1089,7 @@ export default function MobilePaymentsV2() {
             setFormData(prev => ({ ...prev, amount: '', category: 'Treatment', notes: '' }));
           }}
           plans={patientAllPlans}
+          payments={patientLedgerReady ? patientPayments : undefined}
           doctorsById={doctorsById}
           selectedKeys={paySelKeys}
           onToggleService={(row, rows) => applyServiceSelection(

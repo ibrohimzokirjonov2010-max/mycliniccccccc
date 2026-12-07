@@ -318,7 +318,7 @@ export default function MobilePatientsV2() {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="block w-full whitespace-normal break-words font-extrabold text-[16px] text-slate-900 leading-snug">{capitalizeName(patient.full_name)}</h3>
+                        <h3 className="block w-full wrap-words font-extrabold text-[16px] text-slate-900 leading-snug">{capitalizeName(patient.full_name)}</h3>
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
                           <Phone className="w-3 h-3 text-slate-500 shrink-0" />
                           <span className="text-[13px] font-semibold text-slate-600">{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
