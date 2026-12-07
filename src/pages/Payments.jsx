@@ -38,9 +38,9 @@ import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime
 import { notifyFinanceChanged, paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
-import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerForPatient, unionPayments, isListedPayment } from '@/lib/paymentDebt';
+import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerForPatient, receiptLedger, unionPayments, isListedPayment } from '@/lib/paymentDebt';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
-import { getPlanPayRows, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices, stripHiddenTags } from '@/lib/paymentPlanServices';
+import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices, stripHiddenTags } from '@/lib/paymentPlanServices';
 import { toast } from 'sonner';
 import '@/components/payments/paymentAddModal.css';
 
@@ -263,6 +263,8 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   const [isMobile, setIsMobile] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [realPatientDebt, setRealPatientDebt] = useState(null);
+  const patientLedgerRef = useRef({ pays: [], plans: [] });
+  const [ledgerPays, setLedgerPays] = useState([]);
   const [loadingDebt, setLoadingDebt] = useState(false);
   const [patientBalances, setPatientBalances] = useState({});
   const [patientPlans, setPatientPlans] = useState([]);
@@ -579,7 +581,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         base44.entities.Payment.filter({ patient_id: patientId }, '-date', 1000),
         base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50).catch(() => [])
       ]);
-      setPatientPlans(plans || []);
+      setPatientPlans(dedupePlansById(plans));
+      patientLedgerRef.current = { pays: pays || [], plans: plans || [] };
+      setLedgerPays(pays || []);
       setRealPatientDebt(debtForPatient(pays, plans, patientId));
     } catch {
       setRealPatientDebt(patient?.total_debt ?? 0);
@@ -804,7 +808,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
 
   // ── To'lov oynasi: faqat qoldig'i bor reja va xizmatlar ───────────────────
-  const payRows = useMemo(() => getPlanPayRows(patientPlans), [patientPlans]);
+  const payRows = useMemo(() => getPlanPayRows(patientPlans, ledgerPays), [patientPlans, ledgerPays]);
   const selectedServices = useMemo(
     () => pickSelectedServices(payRows, selectedServiceKeys),
     [payRows, selectedServiceKeys],
@@ -981,11 +985,17 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       });
 
       // ✅ TO'LOV SAQLANDI — MODAL DARHOL YOPILADI
-      const ledgerNow = ledgerForPatient(
-        unionPayments(payments, [newPayment]),
-        allTreatmentPlans || [],
-        savedPatientId,
-      );
+      const remembered = patientLedgerRef.current;
+      const basePays = remembered.pays?.length ? remembered.pays : payments;
+      const basePlans = remembered.plans?.length
+        ? remembered.plans
+        : (patientPlans.length ? patientPlans : allTreatmentPlans);
+      const ledgerNow = receiptLedger(basePays, basePlans, savedPatientId, newPayment);
+      patientLedgerRef.current = {
+        pays: unionPayments(basePays, [newPayment]),
+        plans: basePlans,
+      };
+      setLedgerPays(patientLedgerRef.current.pays);
       const qoldiq = ledgerNow.debt;
       if (savedPatientId && savedPatientId !== 'patient-y2ii8ynf2') {
         setPatients(prev => prev.map(pt =>
@@ -1404,18 +1414,14 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         base44.entities.Payment.filter({ patient_id: form.patient_id }, '-date', 200),
         base44.entities.TreatmentPlan.filter({ patient_id: form.patient_id }, '-created_date', 50),
       ]);
-      const income = (allPays || []).filter(p => p.type?.toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const debt = (allPays || []).filter(p => p.type?.toLowerCase() === 'debt').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const discount = (allPays || []).filter(p => p.type?.toLowerCase() === 'discount').reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-      const refund = (allPays || []).filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalDebt = Math.max(0, (debt + refund) - (income + discount));
+      const ledger = ledgerForPatient(allPays, plans, form.patient_id);
       setInvoiceData({
         patient: pat,
         payments: (allPays || []).filter(p => ['income', 'debt'].includes(p.type?.toLowerCase())).slice(0, 20),
         plans: plans || [],
-        totalPaid: income,
-        totalDebt,
-        totalDiscount: discount,
+        totalPaid: ledger.paid,
+        totalDebt: ledger.debt,
+        totalDiscount: ledger.discount,
         date: new Date().toLocaleDateString('uz-UZ'),
       });
       setInvoiceOpen(true);
@@ -1997,7 +2003,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         setPlansLoading(true);
         try {
           const plans = await base44.entities.TreatmentPlan.filter({ patient_id: form.patient_id }, '-created_date', 50);
-          setPatientPlans((plans || []).filter(p => (p.paid_amount || 0) < p.total_price));
+          setPatientPlans(dedupePlansById(plans));
           const unpaidServices = [];
           (plans || []).forEach(plan => {
             (plan.services || []).forEach(svc => {
@@ -2045,16 +2051,18 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             base44.entities.Payment.filter({ patient_id: form.patient_id }, 'date', 5000),
             base44.entities.TreatmentPlan.filter({ patient_id: form.patient_id }, '-created_date', 100)
           ]);
-          const realDebt = debtForPatient(allPays, allPlans, form.patient_id);
-          const totalIncomes = (allPays || []).filter(p => String(p.type || '').toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+          const ledger = ledgerForPatient(allPays, allPlans, form.patient_id);
+          patientLedgerRef.current = { pays: allPays || [], plans: allPlans || [] };
+          setLedgerPays(allPays || []);
+          setPatientPlans((prev) => (prev.length ? prev : dedupePlansById(allPlans)));
 
           // Summa avtomatik to'ldirilmaydi: reja/xizmat tanlanganda yoki qo'lda kiritiladi
-          setRealPatientDebt(realDebt);
+          setRealPatientDebt(ledger.debt);
 
           const pat = patients.find(p => p.id === form.patient_id);
-          if (pat && form.patient_id !== 'patient-y2ii8ynf2' && Number(pat.total_debt) !== realDebt) {
-            base44.entities.Patient.update(form.patient_id, { total_debt: realDebt, total_paid: totalIncomes }).catch(() => {});
-            setPatients(prev => prev.map(pt => pt.id === form.patient_id ? { ...pt, total_debt: realDebt, total_paid: totalIncomes } : pt));
+          if (pat && form.patient_id !== 'patient-y2ii8ynf2' && (Number(pat.total_debt) !== ledger.debt || Number(pat.total_paid) !== ledger.paid)) {
+            base44.entities.Patient.update(form.patient_id, { total_debt: ledger.debt, total_paid: ledger.paid }).catch(() => {});
+            setPatients(prev => prev.map(pt => pt.id === form.patient_id ? { ...pt, total_debt: ledger.debt, total_paid: ledger.paid } : pt));
           }
         } catch (e) {
           setRealPatientDebt(null);

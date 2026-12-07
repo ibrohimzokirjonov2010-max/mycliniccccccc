@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
+import { resolveClinicHours } from '@/lib/clinicHours';
 
 // ─── Official Authentic Telegram Vector Icon ────────────────────────────────
 function TelegramOfficialIcon({ className = "w-10 h-10" }) {
@@ -197,17 +198,9 @@ export default function PublicClinicPage() {
 
       console.log('📅 Found busy appointments for', selectedDoctor.name, 'on', normUiDate, ':', doctorAppointments.length);
 
-      // 2. Determine working hours
-      let startHour = 8;
-      let endHour = 20;
-      
-      const wh = clinic.working_hours || "";
-      const match = wh.match(/(\d{1,2})[:.](\d{2})\s*[- ]\s*(\d{1,2})[:.](\d{2})/);
-      
-      if (match) {
-        startHour = parseInt(match[1]);
-        endHour = parseInt(match[3]);
-      }
+      const clinicHours = resolveClinicHours(clinic);
+      const startHour = clinicHours.start;
+      const endHour = clinicHours.end === 24 ? 24 : clinicHours.end;
 
       // 3. Generate 30-min slots
       const slots = [];
@@ -465,7 +458,7 @@ export default function PublicClinicPage() {
             </div>
             <div className="flex-1">
               <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Ish vaqti</p>
-              <p className="text-[13px] font-bold text-slate-800">{clinic.working_hours || '09:00 – 18:00'}</p>
+              <p className="text-[13px] font-bold text-slate-800">{resolveClinicHours(clinic).label}</p>
             </div>
             <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-lg tracking-wider">
               OCHIQ

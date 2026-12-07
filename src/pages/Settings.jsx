@@ -24,7 +24,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { applyPhoneMask, formatPhone } from '@/lib/utils';
 import TariffCard from '@/components/settings/TariffCard';
-import { normalizeWorkHours } from '@/lib/clinicHours';
+import { formatClinicHoursLabel, normalizeWorkHours } from '@/lib/clinicHours';
 import { firstSettingsTab } from '@/lib/settingsTabs';
 
 const defaultSchedule = {
@@ -121,6 +121,7 @@ export default function Settings() {
         ...clinic,
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
+        working_hours: formatClinicHoursLabel(hours.start, hours.end),
         chairs_count: Number.isFinite(chairs) && chairs > 0 ? chairs : 1,
         ...(addressDraft !== null ? { address: addressDraft } : {}),
       };

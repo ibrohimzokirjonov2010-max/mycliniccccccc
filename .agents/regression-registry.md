@@ -13,6 +13,38 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📱 Mobil implantlar bo'sh, filtr va kesilgan yozuvlar — 07.12
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/implantListFilters.js`](src/lib/implantListFilters.js)
+  - [`src/pages/Implants.jsx`](src/pages/Implants.jsx)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`src/pages/MobileLeadsV6.jsx`](src/pages/MobileLeadsV6.jsx)
+  - [`src/pages/MobilePatientsV2.jsx`](src/pages/MobilePatientsV2.jsx)
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+- **Muammo Tavsifi:** Telefonda implantlar 0, kompyuterda 36. Kompyuterda KPI 36, jadval bo'sh, filtr tozalanguncha. Shifokor lidlarida "LIDLAR TOPILMADI" va JAMI 0. Ism, holat, Implant yorlig'i, filial va qarz summasi kesiladi.
+- **Sababi:** Desktop va mobil bir xil `filterFirma` / `activeTab` kalitini baham ko'radi: mobil `null`, desktop `'all'`. `'all'` mobilni bo'shatadi, `null` desktop jadvalini bo'shatadi, KPI esa filtrlanmagan uzunlik. Lidlar: `doctor_sees_lead` tayinlanmagan lidni shifokorga bermaydi; default_clinic dagi 17 lidning hammasi tayinlanmagan.
+- **Qanday tuzatildi:** Filtr kalitlari ajratildi va `null` / `'all'` ikkalasi ham "barchasi". KPI jadval bilan bir xil to'plam. Shifokor bo'sh holati tayinlangan lidlar haqida yozadi. Yorliqlar o'raladi, kesilmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/implantListFilters.test.js` o'tsin. Implant filtrini ikki ekran o'rtasida bir kalitga yozmang.
+
+
+
+### 📒 Qarz, chek, ish haqi va shanba 19:00 — 07.12
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/paymentPlanServices.js`](src/lib/paymentPlanServices.js)
+  - [`src/components/patients/ExcelTreatmentsView.jsx`](src/components/patients/ExcelTreatmentsView.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/Reports.jsx`](src/pages/Reports.jsx)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/clinicHours.js`](src/lib/clinicHours.js)
+  - [`supabase/migrations/20261207700000_clinic_hours_guard.sql`](supabase/migrations/20261207700000_clinic_hours_guard.sql)
+- **Muammo Tavsifi:** TEST DocAdded Patsient kartasi 35 000 / 115 000, reja yorlig'i 325 000 / 125 000. Chekda Qoldiq 0 va avans faqat oxirgi to'lov. Hisobot Demo Adminga 500 000 yozadi, ish haqi esa Biriktirilmagan. Shanba 19:00 ogohlantirmasdan saqlanadi. To'lov oynasi har rejani ikki marta ko'rsatadi.
+- **Sababi:** Reja yorlig'i `paid_amount` (avans ichida) va qabuldan ochilgan, hali boshlanmagan rejalarni qo'shadi. Chek bo'sh embedded ro'yxatdan hisoblanadi. Hisobot adminlarni shifokor deb oladi. `user-giw33ls` da ish vaqti yo'q, trigger klinikani tekshirmaydi. Sozlamalar standarti 08:00–00:00, sahifa matni 09:00–18:00. Jadval TEST shifokorni yashiradi.
+- **Qanday tuzatildi:** Karta, reja yorlig'i, chek va faktura `ledgerForPatient` / `receiptLedger` / `planLedgerRows`. Hisobot `earnsCommission`. Jadval va trigger shifokor soati va klinika oynasi (standart Du–Sha 09:00–18:00). Bitta xizmatli reja bitta qator.
+- **Qaytalamaslik choralari:** `node --test src/lib/retest0712.test.js` o'tsin. Qarzni `paid_amount` yoki Debt−Income dan qayta hisoblamang. Chekni faqat yangi qatordan chiqarmang. `20261207700000` ni prodga o'zi qo'llamang.
+
 ### 🔐 Login 500 va klinika manzili — 07.12 hotfix
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**

@@ -19,7 +19,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import TariffCard from '@/components/settings/TariffCard';
 import { useClinic } from '@/lib/ClinicContext';
-import { normalizeWorkHours } from '@/lib/clinicHours';
+import { formatClinicHoursLabel, normalizeWorkHours } from '@/lib/clinicHours';
 import { applyPhoneMask } from '@/lib/utils';
 
 const defaultSchedule = {
@@ -202,6 +202,7 @@ export default function MobileSettings() {
         ...clinicData,
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
+        working_hours: formatClinicHoursLabel(hours.start, hours.end),
         chairs_count: Number.isFinite(chairs) && chairs > 0 ? chairs : 1,
       });
       if (refreshClinic) await refreshClinic();

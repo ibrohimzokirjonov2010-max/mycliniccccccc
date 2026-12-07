@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { profileState } from '@/hooks/useBack';
 import { useRestorableState } from '@/hooks/useRestorableState';
+import { desktopImplantTab, implantMatchesBrand, isAllBrands } from '@/lib/implantListFilters';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus, Search, Phone,
@@ -192,9 +193,11 @@ export default function Implants() {
   const [brands, setBrands] = useState([]);
   const [brandsModalOpen, setBrandsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useRestorableState('search', '');
-  const [activeTab, setActiveTab] = useRestorableState('activeTab', 'all'); // all, incomplete, implant, formik, extra, control, analytics
-  const [filterFirma, setFilterFirma] = useRestorableState('filterFirma', 'all');
+  const [search, setSearch] = useRestorableState('implantSearch', '');
+  const [storedTab, setActiveTab] = useRestorableState('implantTab', 'all');
+  const activeTab = desktopImplantTab(storedTab);
+  const [storedFirma, setFilterFirma] = useRestorableState('implantFirma', 'all');
+  const filterFirma = isAllBrands(storedFirma) ? 'all' : storedFirma;
   const [addOpen, setAddOpen] = useState(false);
   const [editingImplant, setEditingImplant] = useState(null);
   const [extraServiceModalOpen, setExtraServiceModalOpen] = useState(false);
@@ -354,10 +357,7 @@ export default function Implants() {
       }
 
       // Brand firma filter
-      if (filterFirma !== 'all') {
-        const itemFirm = i.firma === 'Boshqa' ? (i.firma_custom || '') : (i.firma || '');
-        if (itemFirm !== filterFirma && !brandNamesOf(i).includes(filterFirma)) return false;
-      }
+      if (!implantMatchesBrand(i, filterFirma, brandNamesOf(i))) return false;
 
       // Search
       const q = search.toLowerCase();
@@ -527,7 +527,7 @@ export default function Implants() {
             <h1 className="text-xl font-black text-slate-900 tracking-tight">{language === 'ru' ? 'Отделение имплантологии' : language === 'en' ? 'Implantology Department' : "Implantlar ro'yxati"}</h1>
             <span className="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1.5">
               <ImplantIcon className="w-3.5 h-3.5 text-teal-600" />
-              {language === 'ru' ? `${implants.length} операций` : language === 'en' ? `${implants.length} procedures` : `${implants.length} ta amaliyot`}
+              {language === 'ru' ? `${filteredImplants.length} операций` : language === 'en' ? `${filteredImplants.length} procedures` : `${filteredImplants.length} ta amaliyot`}
             </span>
           </div>
           <p className="text-xs font-semibold text-slate-400 mt-0.5">
@@ -571,7 +571,7 @@ export default function Implants() {
         {[
           { 
             label: language === 'ru' ? "ВСЕГО ОПЕРАЦИЙ" : language === 'en' ? "TOTAL PROCEDURES" : "JAMI AMALIYOTLAR", 
-            value: `${totalCount} ${language === 'ru' ? '' : 'ta'}`, 
+            value: `${filteredImplants.length} ${language === 'ru' ? '' : 'ta'}`, 
             sub: language === 'ru' ? "Сумма всех услуг" : "Barcha xizmatlar yig'indisi", 
             icon: Tooth, 
             color: "text-indigo-600", 

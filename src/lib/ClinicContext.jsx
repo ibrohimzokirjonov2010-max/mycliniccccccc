@@ -11,7 +11,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { base44 } from '@/api/base44Client';
 import { readAuthSession } from '@/api/supabaseClient';
 import { CLINIC_SESSION_EVENT } from '@/lib/clinicPlan';
-import { normalizeWorkHours } from '@/lib/clinicHours';
+import { resolveClinicHours } from '@/lib/clinicHours';
 
 const ClinicContext = createContext({
   clinicName: 'ShifoCRM',
@@ -19,18 +19,22 @@ const ClinicContext = createContext({
   clinicAddress: '',
   clinicLogo: null,
   clinicSubtitle: '',
-  workStartHour: 8,
-  workEndHour: 24,
+  workStartHour: 9,
+  workEndHour: 18,
   chairsCount: 1,
   isLoading: true,
   refresh: () => {},
 });
 
-const pickExtras = (clinic) => ({
-  workStartHour: normalizeWorkHours(clinic?.calendar_start_hour, clinic?.calendar_end_hour).start,
-  workEndHour: normalizeWorkHours(clinic?.calendar_start_hour, clinic?.calendar_end_hour).end,
-  chairsCount: Math.max(1, Number.parseInt(clinic?.chairs_count, 10) || 1),
-});
+const pickExtras = (clinic) => {
+  const hours = resolveClinicHours(clinic);
+  return {
+    workStartHour: hours.start,
+    workEndHour: hours.end,
+    clinicHoursLabel: hours.label,
+    chairsCount: Math.max(1, Number.parseInt(clinic?.chairs_count, 10) || 1),
+  };
+};
 
 /**
  * ClinicProvider — App.jsx ichida AuthProvider + LanguageProvider dan tashqarida ishlatiladi.

@@ -3213,6 +3213,7 @@ export default function PatientProfile() {
             <ExcelTreatmentsView
               patient={patient}
               plans={plans}
+              payments={payments}
               doctors={doctors}
               totalPaid={totalPaid}
               totalDebt={totalDebt}

@@ -203,11 +203,13 @@ export default function Appointments() {
   // Doctors derived from users
   const doctors = useMemo(() => {
     let list = (rawUsers || []).filter(u => {
-      if (isTestStaff(u)) return false;
       if (u.role !== 'doctor' && u.role !== 'admin') return false;
       if (!u.name) return false;
-      const hasAppointments = appointments.some(a => String(a.doctor_id) === String(u.id));
+      const hasAppointments = appointments.some(a => String(a.doctor_id) === String(u.id) || (a.doctor_name && a.doctor_name === u.name));
+      // The day grid used to drop every TEST doctor. The header still counted
+      // their visit, so Saturday showed "1 ta uchrashuv" over an empty grid.
       if (hasAppointments) return true;
+      if (isTestStaff(u)) return false;
       const lowerName = u.name.toLowerCase();
       return lowerName !== 'shifokor' && lowerName !== 'admin';
     });

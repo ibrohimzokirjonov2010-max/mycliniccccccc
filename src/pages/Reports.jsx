@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
-import { FINANCE_LIST_LIMIT, financeExpenseTotal, matchStaff, recordInFinancePeriod, sumCommission } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, earnsCommission, financeExpenseTotal, matchStaff, recordInFinancePeriod, sumCommission } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 const ReportsDashboard = lazy(() => import('@/pages/reports/ReportsDashboard'));
 
@@ -75,7 +75,7 @@ export default function Reports() {
         setAppointments(appts || []);
         setExpenses(exps || []);
         setLeads(leadRows || []);
-        setDoctors((users || []).filter(u => u.role === 'doctor' || u.role === 'admin' || u.specialty || u.name));
+        setDoctors((users || []).filter((u) => earnsCommission(u)));
       } catch (err) {
         console.error("Report load error:", err);
       } finally {
@@ -171,7 +171,7 @@ export default function Reports() {
 
     filteredPayments.filter(isIncomePayment).forEach(p => {
       const matched = matchStaff(p, doctors);
-      const matchedDocId = matched ? String(matched.id) : null;
+      const matchedDocId = matched && earnsCommission(matched) ? String(matched.id) : null;
       const key = matchedDocId || 'unassigned';
       if (!docMap[key]) {
         docMap[key] = {

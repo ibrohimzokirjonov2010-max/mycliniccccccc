@@ -14,13 +14,13 @@ import {
   isPlanLocked,
   isDoneStatus,
   numberPlans,
-  planPaid,
   planProgress,
   planStatusKey,
   planTitle,
   planToothList,
   planTotal,
 } from '@/lib/planGroups';
+import { ledgerForPatient, planLedgerRows } from '@/lib/paymentDebt';
 import { isImplantPlan } from '@/lib/implantPlanModel';
 
 const formatDate = (value) => {
@@ -69,7 +69,7 @@ function LockIcon({ className = '' }) {
 function ExcelTreatmentsView({
   patient,
   plans = [],
-  totalPaid = 0,
+  payments = [],
   onOpenTreatmentModal,
   onOpenPlanInvoice,
   onDeleteTreatment,
@@ -85,12 +85,16 @@ function ExcelTreatmentsView({
   const [renaming, setRenaming] = useState(null); // { id, value }
 
   const planGroups = useMemo(() => {
-    const effectiveTotalPaid = Math.max(Number(totalPaid || 0), Number(patient?.total_paid || 0));
+    const ledgerRows = planLedgerRows(plans, payments);
+    const byId = new Map(ledgerRows.map((row) => [String(row.plan.id), row]));
     const numberOf = numberPlans(plans);
     return (plans || []).map((plan, pIdx) => {
       const number = numberOf(plan, pIdx);
-      const total = planTotal(plan);
-      const paid = planPaid(plan, plans, effectiveTotalPaid);
+      const ledger = byId.get(String(plan.id));
+      const total = ledger ? ledger.total : planTotal(plan);
+      const paid = ledger ? ledger.paid : 0;
+      const accepted = ledger ? ledger.accepted : false;
+      const debt = ledger ? ledger.debt : 0;
       const planObj = { ...plan, paid_amount: paid };
       const locked = isPlanLocked(plan);
       const rawServices = plan.services || [];
@@ -135,7 +139,8 @@ function ExcelTreatmentsView({
         date: plan.created_date || plan.date || '',
         total,
         paid,
-        debt: Math.max(0, total - paid),
+        debt,
+        accepted,
         status: planStatusKey(plan),
         locked,
         serviceRows,
@@ -143,7 +148,7 @@ function ExcelTreatmentsView({
         progress,
       };
     });
-  }, [plans, patient, totalPaid]);
+  }, [plans, payments, patient]);
 
   const query = search.trim().toLowerCase();
 
@@ -173,13 +178,20 @@ function ExcelTreatmentsView({
     return list;
   }, [planGroups, query, sortField, sortAsc]);
 
-  const totals = useMemo(() => visibleGroups.reduce((acc, group) => {
-    acc.total += group.total;
-    acc.paid += group.paid;
-    acc.debt += group.debt;
-    acc.services += group.visibleRows.length;
-    return acc;
-  }, { total: 0, paid: 0, debt: 0, services: 0 }), [visibleGroups]);
+  const totals = useMemo(() => {
+    const ledger = ledgerForPatient(payments, plans, patient?.id);
+    const visible = visibleGroups.reduce((acc, group) => {
+      if (group.accepted) {
+        acc.total += group.total;
+        acc.paid += group.paid;
+        acc.debt += group.debt;
+      }
+      acc.services += group.visibleRows.length;
+      return acc;
+    }, { total: 0, paid: 0, debt: 0, services: 0 });
+    if (search.trim()) return visible;
+    return { ...visible, paid: ledger.paid, debt: ledger.debt, total: visible.total };
+  }, [visibleGroups, payments, plans, patient?.id, search]);
 
   const allRows = useMemo(() => planGroups.flatMap((group) => group.serviceRows), [planGroups]);
   const doneCount = allRows.filter((row) => isDoneStatus(row.status)).length;
@@ -369,8 +381,8 @@ function ExcelTreatmentsView({
                         <p className="text-[12px] font-black text-emerald-700 mt-0.5 leading-none">{formatCurrency(group.paid)}</p>
                       </div>
                       <div className="bg-white px-2.5 py-2">
-                        <p className={cn('text-[8px] font-black uppercase tracking-widest', group.debt > 0 ? 'text-rose-500' : 'text-slate-400')}>Qarz</p>
-                        <p className={cn('text-[12px] font-black mt-0.5 leading-none', group.debt > 0 ? 'text-rose-600' : 'text-slate-500')}>{formatCurrency(group.debt)}</p>
+                        <p className={cn('text-[8px] font-black uppercase tracking-widest', group.debt > 0 ? 'text-rose-500' : 'text-slate-400')}>{group.accepted ? 'Qarz' : 'Kirmaydi'}</p>
+                        <p className={cn('text-[12px] font-black mt-0.5 leading-none', group.debt > 0 ? 'text-rose-600' : 'text-slate-500')}>{group.accepted ? formatCurrency(group.debt) : '—'}</p>
                       </div>
                     </div>
                   </button>
@@ -485,7 +497,7 @@ function ExcelTreatmentsView({
                       <td className="py-2.5 px-2.5 text-right border-r border-slate-100 whitespace-nowrap">
                         <p className="font-mono font-bold text-emerald-700 text-[11px] leading-tight">{formatCurrency(group.paid)}</p>
                         <p className={cn('font-mono font-bold text-[11px] leading-tight', group.debt > 0 ? 'text-rose-600' : 'text-slate-400')}>
-                          {group.debt > 0 ? `Qarz: ${formatCurrency(group.debt)}` : 'Qarz yo‘q'}
+                          {!group.accepted ? 'Qarzga kirmaydi' : group.debt > 0 ? `Qarz: ${formatCurrency(group.debt)}` : 'Qarz yo‘q'}
                         </p>
                       </td>
                       <td className="py-2.5 px-2 text-center">

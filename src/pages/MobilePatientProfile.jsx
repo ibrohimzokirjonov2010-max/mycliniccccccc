@@ -33,7 +33,7 @@ import TreatmentPlanModal from '../components/treatments/TreatmentPlanModal';
 import TreatmentPlanInvoice from '../components/treatments/TreatmentPlanInvoice';
 import MobilePayView from '@/components/payments/MobilePayView';
 import { isPlanLocked, PLAN_LOCKED_BADGE, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
-import { numberPlans, planTitle, planTotal, planPaid, planStatusKey, isDoneStatus } from '@/lib/planGroups';
+import { numberPlans, planTitle, planTotal, planStatusKey, isDoneStatus } from '@/lib/planGroups';
 import ImplantForm from '../components/implants/ImplantForm';
 import {
   fdiToInternalId,
@@ -44,7 +44,7 @@ import { buildPlanStepperGroups } from '../components/patients/planStepperModel'
 import { setPlanStepInProgress } from '@/lib/planStepAdvance';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
 import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
-import { isAcceptedPlan, ledgerForPatient } from '@/lib/paymentDebt';
+import { isAcceptedPlan, ledgerForPatient, planLedgerRows } from '@/lib/paymentDebt';
 import { matchIllustrationKind } from '@/utils/toothIllustration';
 
 const TEAL = '#14b8a6';
@@ -315,14 +315,15 @@ export default function MobilePatientProfile() {
     () => buildPlanStepperGroups({ appointments, plans, implants, language }),
     [appointments, plans, implants, language],
   );
-  const planRemainingTotal = useMemo(() => withOncePricing(plans).reduce((sum, plan) => {
-    if (!isAcceptedPlan(plan)) return sum;
-    return sum + Math.max(0, (Number(plan.total_price) || 0) - (Number(plan.paid_amount) || 0));
-  }, 0), [plans]);
+  const planRemainingTotal = useMemo(
+    () => planLedgerRows(plans, payments).reduce((sum, row) => sum + row.debt, 0),
+    [plans, payments],
+  );
 
   /* ── plans: bitta reja = bitta karta (Reja N (#tishlar)) ── */
   const planCards = useMemo(() => {
     const numberOf = numberPlans(plans);
+    const byId = new Map(planLedgerRows(plans, payments).map((row) => [String(row.plan.id), row]));
     const q = planSearch.trim().toLowerCase();
     return (plans || []).map((plan, idx) => {
       const number = numberOf(plan, idx);
@@ -332,12 +333,13 @@ export default function MobilePatientProfile() {
         ? services
         : services.filter((svc) => `${svc.service_name || svc.name || ''} ${svc.tooth_number || ''} ${svc.doctor || ''}`.toLowerCase().includes(q));
       const hit = !q || rows.length > 0 || title.toLowerCase().includes(q) || String(plan.name || '').toLowerCase().includes(q);
-      const total = planTotal(plan);
-      const paid = planPaid(plan, plans, Math.max(financials.incomes || 0, Number(patient?.total_paid || 0)));
-      const accepted = isAcceptedPlan(plan);
-      return { plan, number, title, rows, hit, total, paid, debt: accepted ? Math.max(0, total - paid) : 0, status: planStatusKey(plan), locked: isPlanLocked(plan) };
+      const ledger = byId.get(String(plan.id));
+      const total = ledger?.total ?? planTotal(plan);
+      const paid = ledger?.paid ?? 0;
+      const accepted = ledger?.accepted ?? isAcceptedPlan(plan);
+      return { plan, number, title, rows, hit, total, paid, debt: accepted ? (ledger?.debt ?? 0) : 0, status: planStatusKey(plan), locked: isPlanLocked(plan) };
     }).filter((card) => card.hit).sort((a, b) => b.number - a.number);
-  }, [plans, planSearch, financials.incomes, patient]);
+  }, [plans, payments, planSearch]);
 
   /* ── medical alerts ── */
   const medicalAlerts = useMemo(() => {
@@ -1018,7 +1020,7 @@ export default function MobilePatientProfile() {
             className="w-11 h-11 rounded-xl bg-white border border-slate-100 text-slate-800 flex items-center justify-center shrink-0 active:scale-95">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <p className="flex-1 min-w-0 truncate text-[17px] font-extrabold text-slate-900" data-testid="profile-bar-name">{patient.full_name}</p>
+          <p className="flex-1 min-w-0 text-[17px] font-extrabold text-slate-900 leading-tight break-words" data-testid="profile-bar-name">{patient.full_name}</p>
           {phoneHref ? (
             <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
               <Phone className="w-5 h-5" />
@@ -1109,13 +1111,13 @@ export default function MobilePatientProfile() {
 
       {/* PILL TABS */}
       <div className="sticky top-[60px] z-30 bg-[#F3F6F8] px-3 py-2">
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
+        <div className="flex flex-wrap gap-1.5" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
               <button key={tab.id} type="button"
                 onClick={() => { setActiveTab(tab.id); requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }); }}
-                className={cn('shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
+                className={cn('min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
                 {tab.label}
               </button>
             );
@@ -1262,7 +1264,7 @@ export default function MobilePatientProfile() {
             {patient.photo_url ? <img src={patient.photo_url} alt="" className="w-full h-full object-cover" /> : getInitials(patient.full_name)}
           </span>
           <div className="min-w-0">
-            <p className="text-[17px] font-extrabold text-[#1e3a8a] truncate" data-testid="profile-bar-name">{patient.full_name}</p>
+            <p className="text-[17px] font-extrabold text-[#1e3a8a] leading-tight break-words" data-testid="profile-bar-name">{patient.full_name}</p>
             <p className="text-[12px] font-medium text-slate-500 truncate">
               {[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, clinicLabel].filter(Boolean).join(' · ')}
             </p>
@@ -1288,7 +1290,7 @@ export default function MobilePatientProfile() {
       </div>
       {/* PILL TABS */}
       <div className={cn('shrink-0 px-3', isMain ? 'pb-3 pt-1' : 'sticky top-[52px] z-20 pt-2 pb-2 bg-[#F3F6F8]')}>
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
+        <div className="flex flex-wrap gap-1.5" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
@@ -1300,7 +1302,7 @@ export default function MobilePatientProfile() {
                   requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
                 }}
                 className={cn(
-                  'shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap',
+                  'min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors',
                   isActive ? 'bg-[#cdf5ec] text-[#0f766e]' : 'bg-white text-slate-500 border border-slate-100'
                 )}
               >

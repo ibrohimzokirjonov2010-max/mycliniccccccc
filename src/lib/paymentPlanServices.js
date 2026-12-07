@@ -4,8 +4,21 @@
  * UI/logic only - no DB schema involved (plan.paid_amount + service.payment_status as before).
  */
 
+import { planLedgerRows } from './paymentDebt.js';
+
 const isCancelledPlan = (plan) => ['cancelled', 'canceled'].includes(String(plan?.status || '').toLowerCase());
 const num = (v) => Number(v) || 0;
+
+/** Same plan id from two fetches must not become two rows. */
+export function dedupePlansById(plans) {
+  const seen = new Map();
+  for (const plan of plans || []) {
+    if (!plan?.id) continue;
+    const key = String(plan.id);
+    if (!seen.has(key)) seen.set(key, plan);
+  }
+  return [...seen.values()];
+}
 
 export const serviceKey = (planId, index) => `${planId}:${index}`;
 
@@ -15,13 +28,25 @@ export const serviceKey = (planId, index) => `${planId}:${index}`;
  * partly paid service shows only its remaining part.
  * Row: { plan, total, paid, remaining, services: [{ key, index, name, price, paid, remaining }] }
  */
-export function getPlanPayRows(plans) {
+export function getPlanPayRows(plans, payments) {
+  const ledgerById = payments
+    ? new Map(planLedgerRows(plans, payments).map((row) => [String(row.plan.id), row]))
+    : null;
   const rows = [];
-  for (const plan of plans || []) {
+  for (const plan of dedupePlansById(plans)) {
     if (!plan || isCancelledPlan(plan)) continue;
     const total = num(plan.total_price);
-    const paid = Math.min(total, Math.max(0, num(plan.paid_amount)));
-    const remaining = Math.max(0, total - paid);
+    const ledger = ledgerById?.get(String(plan.id));
+    // Accepted plans use the shared allocation. paid_amount on the plan
+    // has been counting unallocated advances, which is why one plan showed
+    // 120 000 paid while the card showed 110 000.
+    const paid = ledger?.accepted
+      ? ledger.paid
+      : (ledger ? 0 : Math.min(total, Math.max(0, num(plan.paid_amount))));
+    const remaining = ledger?.accepted
+      ? ledger.debt
+      : Math.max(0, total - (ledger ? 0 : paid));
+    if (remaining <= 0 && paid <= 0) continue;
     if (remaining <= 0) continue;
 
     const all = Array.isArray(plan.services) ? plan.services : [];
@@ -52,7 +77,10 @@ export function getPlanPayRows(plans) {
       });
     });
 
-    rows.push({ plan, total, paid, remaining, services });
+    // A plan with one service was drawn twice: the plan header (Faktura)
+    // and that same service as its own row. One id, one row.
+    const lines = services.length === 1 ? [] : services;
+    rows.push({ plan, total, paid, remaining, services: lines });
   }
   return rows;
 }

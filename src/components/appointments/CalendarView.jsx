@@ -6,6 +6,7 @@ import { AppointmentQuickView } from './DoctorDayGrid';
 import { tashkentToday } from '@/lib/clinicTime';
 import { slotsForDoctors } from '@/lib/bookingHours';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
+import { useClinic } from '@/lib/ClinicContext';
 
 const statusStyles = {
   Scheduled: { bg: 'bg-blue-50', border: 'border-blue-200', pill: 'bg-[#1499AD]', text: 'text-[#1499AD]' },
@@ -22,6 +23,7 @@ const statusStyles = {
  */
 export default function CalendarView({ appointments = [], doctors = [], onSlotClick, onEditClick, currentDate: propDate, onDateChange }) {
   const { t } = useTranslation();
+  const { workStartHour, workEndHour } = useClinic();
   
   // Use prop if available, otherwise fallback to today
   const currentDate = propDate || new Date();
@@ -93,8 +95,8 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
 
   const todayStr = tashkentToday();
   const timeSlots = useMemo(
-    () => slotsForDoctors(doctors, todayStr, buildClinicTimeSlots(8, 18)),
-    [doctors, todayStr],
+    () => slotsForDoctors(doctors, todayStr, buildClinicTimeSlots(workStartHour, workEndHour)),
+    [doctors, todayStr, workStartHour, workEndHour],
   );
 
   const apptsByDate = useMemo(() => {

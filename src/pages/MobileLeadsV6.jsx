@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { doctorCanSeeLead } from '@/lib/leadAccess';
+import { doctorCanSeeLead, doctorLeadEmptyCopy } from '@/lib/leadAccess';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
@@ -414,7 +414,7 @@ export default function MobileLeadsV6() {
           </div>
 
           {/* Redesigned Filter Tabs */}
-          <div className="flex gap-2 overflow-x-auto -mx-4 px-4 no-scrollbar pb-1">
+          <div className="flex flex-wrap gap-2 pb-1">
             <button
               onClick={() => setFilterStatus('all')}
               className={`
@@ -455,9 +455,18 @@ export default function MobileLeadsV6() {
                 {[1,2,3].map(i => <div key={i} className="h-24 bg-white rounded-2xl animate-pulse border border-slate-100" />)}
              </div>
           ) : filteredLeads.length === 0 ? (
-             <div className="py-16 text-center">
+             <div className="py-16 px-6 text-center">
                 <span className="text-3xl select-none">📭</span>
-                <p className="text-xs font-black text-slate-400 uppercase tracking-widest mt-3">Lidlar topilmadi</p>
+                {leads.length === 0 ? (
+                  <>
+                    <p className="text-sm font-black text-slate-700 mt-3">{doctorLeadEmptyCopy(user).title}</p>
+                    {doctorLeadEmptyCopy(user).detail ? (
+                      <p className="text-[13px] font-medium text-slate-500 mt-1 leading-snug">{doctorLeadEmptyCopy(user).detail}</p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="text-xs font-black text-slate-400 uppercase tracking-widest mt-3">Bu filtrda lid yo'q</p>
+                )}
              </div>
           ) : filteredLeads.map((lead, index) => (
              <LeadCard key={lead.id} lead={lead} index={index} />

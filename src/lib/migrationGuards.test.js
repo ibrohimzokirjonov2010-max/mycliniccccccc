@@ -41,6 +41,18 @@ test('the schedule guard uses Asia/Tashkent and does not treat midnight UTC as 0
   assert.doesNotMatch(sql, /NEW\.date::text/);
 });
 
+test('the clinic-hours guard still uses the Tashkent wall clock and a 09:00–18:00 default', () => {
+  const sql = readMigration('20261207700000_clinic_hours_guard.sql');
+  assert.match(sql, /appointment_wall_clock\(NEW\.date::timestamptz, NEW\.time::text\)/);
+  assert.match(sql, /clinic_schedule_problem/);
+  assert.match(sql, /start_h integer := 9/);
+  assert.match(sql, /end_h integer := 18/);
+  assert.match(sql, /IF dow = 0 THEN/);
+  const rollback = fs.readFileSync(path.join(root, 'supabase/rollbacks/20261207700000_clinic_hours_guard_rollback.sql'), 'utf8');
+  assert.match(rollback, /DROP FUNCTION IF EXISTS crm_private.clinic_schedule_problem/);
+  assert.match(rollback, /appointment_wall_clock/);
+});
+
 test('history repair maps the eight applied files and is not a migration', () => {
   const doc = fs.readFileSync(path.join(root, 'supabase/MIGRATION_HISTORY_REPAIR.md'), 'utf8');
   const pairs = [
