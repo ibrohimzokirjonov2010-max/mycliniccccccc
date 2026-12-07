@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Tooth } from '@/components/ui/Icons';
 import { base44 } from '@/api/base44Client';
+import { requiredFieldErrors } from '@/api/entityWrite';
 import { serverAccessToken } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -84,6 +85,7 @@ export default function Technicians() {
     specialization: '',
     is_active: true
   });
+  const [techFieldErrors, setTechFieldErrors] = useState({});
 
   const loadData = async () => {
     setLoading(true);
@@ -134,10 +136,15 @@ export default function Technicians() {
   };
 
   const handleCreateTech = async () => {
+    const name = String(techForm.name || '').trim();
+    const errors = requiredFieldErrors({ name });
+    setTechFieldErrors(errors);
+    if (errors.name) return;
     try {
-      await base44.entities.Technician.create(techForm);
+      await base44.entities.Technician.create({ ...techForm, name });
       setTechModalOpen(false);
       setTechForm({ name: '', phone: '', specialization: '', is_active: true });
+      setTechFieldErrors({});
       loadData();
     } catch (e) {
       console.error(e);
@@ -1056,7 +1063,8 @@ Sizni kutib qolamiz! 🏥`;
           <div className="space-y-5 p-6 overflow-y-auto max-h-[60vh]">
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">To'liq nomi</Label>
-               <Input placeholder="Azizbek Musayev" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.name} onChange={e => setTechForm({...techForm, name: e.target.value})} />
+               <Input placeholder="Azizbek Musayev" aria-invalid={techFieldErrors.name ? true : undefined} className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.name} onChange={e => { setTechFieldErrors((prev) => ({ ...prev, name: '' })); setTechForm({...techForm, name: e.target.value}); }} />
+               {techFieldErrors.name ? <p className="text-xs font-bold text-rose-600 ml-1">{techFieldErrors.name}</p> : null}
             </div>
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Telefon</Label>

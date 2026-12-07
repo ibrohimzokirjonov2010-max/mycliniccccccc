@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { entityWriteMessage, rejectPostgrestError, requiredFieldErrors } from './entityWrite.js';
+
+test('a PGRST204 error is thrown and is not turned into a successful save', () => {
+  const error = rejectPostgrestError({
+    code: 'PGRST204',
+    message: "Could not find the 'notes' column of 'technicians' in the schema cache",
+  });
+  assert.equal(error.code, 'PGRST204');
+  assert.equal(error.column, 'notes');
+  assert.match(entityWriteMessage('create', error), /Saqlanmadi/);
+  assert.match(entityWriteMessage('create', error), /notes/);
+  assert.doesNotMatch(entityWriteMessage('create', null), /Saqlanmadi/);
+
+  let thrown = null;
+  try {
+    throw error;
+  } catch (err) {
+    thrown = err;
+  }
+  assert.equal(thrown, error);
+  assert.equal(thrown.column, 'notes');
+});
+
+test('permission denied and a blank required field stay visible', () => {
+  const denied = rejectPostgrestError({
+    code: '42501',
+    message: 'permission denied for table appointments',
+  });
+  assert.match(entityWriteMessage('update', denied), /ruxsat yo'q/);
+  const fields = requiredFieldErrors({ name: '   ', patient_id: '', recall_date: '2026-12-07' });
+  assert.equal(fields.name, "To'ldirish shart");
+  assert.equal(fields.patient_id, "To'ldirish shart");
+  assert.equal(fields.recall_date, undefined);
+});

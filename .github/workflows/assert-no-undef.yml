@@ -16,3 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run assert:undef
+      - run: node scripts/assert-jsx-defined.mjs
+      - run: node scripts/assert-payload-columns.mjs
+      - run: npm test
+      - run: npm run build

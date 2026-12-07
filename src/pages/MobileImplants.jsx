@@ -29,7 +29,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { autoSyncImplantPlan, backfillImplantPlans } from '@/lib/implantPlan';
 import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
-import { implantCasePrice } from '@/components/implants/linkedImplantServices';
+import { implantUnitPrice } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
 import { 
   ImplantIcon, CrownIcon, FormerIcon, AbutmentIcon, 
@@ -134,7 +134,7 @@ const resolveService = (implant) => {
   return 'Implant';
 };
 
-const resolvePrice = (implant) => implantCasePrice(implant);
+const resolvePrice = (implant) => implantUnitPrice(implant);
 
 const getServiceIcon = (serviceName) => {
   const s = (serviceName || '').toLowerCase();

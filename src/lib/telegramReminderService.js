@@ -11,13 +11,22 @@
  */
 
 import { assertClinicNotExpired } from '@/lib/clinicExpiry';
+import { serverAccessToken, CLINIC_PUBLIC_COLUMNS } from '@/api/supabaseClient';
+import { supabaseUserHeaders } from '@/lib/supabaseUserHeaders';
 
 // Telegram bot token endi FAQAT serverda (api/agent.js ?action=telegram-*). Brauzerda token yo'q.
 const TG_PROXY = '/api/agent';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://zvyggjldzkxwufpnaatr.supabase.co';
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-// Service-role kalit frontend'dan olib tashlandi (xavfsizlik). Brauzer faqat anon kalitdan foydalanadi.
+// The anon key is only the apikey header. Data reads use the signed-in JWT.
+// anon has no GRANT on appointments, so a bearer anon key is 401 / 42501.
+
+async function userRestHeaders(extra = {}) {
+  const headers = supabaseUserHeaders(SUPABASE_KEY, await serverAccessToken());
+  if (!headers) return null;
+  return { ...headers, ...extra };
+}
 
 const TASHKENT_OFFSET = 5; // UTC+5
 
@@ -64,13 +73,12 @@ export function isBotPollingEnabled() {
  * Supabase'dan klinika ma'lumotlarini olish
  */
 async function fetchClinicInfo(clinicId) {
-  const key = SUPABASE_KEY;
-  if (!key || !clinicId) return null;
+  if (!clinicId) return null;
+  const headers = await userRestHeaders();
+  if (!headers) return null;
   try {
-    const url = `${SUPABASE_URL}/rest/v1/clinics?select=*&id=eq.${encodeURIComponent(clinicId)}&limit=1`;
-    const res = await fetch(url, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
+    const url = `${SUPABASE_URL}/rest/v1/clinics?select=${CLINIC_PUBLIC_COLUMNS.join(',')}&id=eq.${encodeURIComponent(clinicId)}&limit=1`;
+    const res = await fetch(url, { headers });
     if (!res.ok) return null;
     const rows = await res.json();
     return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
@@ -228,17 +236,12 @@ export async function fetchUpcomingAppointments() {
     throw error;
   }
   const today = getTashkentDate();
-  const key = SUPABASE_KEY;
-  if (!key) return [];
+  const headers = await userRestHeaders();
+  if (!headers) return [];
 
   try {
     const url = `${SUPABASE_URL}/rest/v1/appointments?select=*&date=gte.${today}&status=in.(Scheduled,scheduled,Confirmed,confirmed)&order=date.asc,time.asc&limit=500`;
-    const res = await fetch(url, {
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-      },
-    });
+    const res = await fetch(url, { headers });
     if (!res.ok) return [];
     const rows = await res.json();
     return Array.isArray(rows) ? rows : [];
@@ -259,17 +262,12 @@ export async function fetchPatientById(patientId) {
     if (error?.code === 402) return null;
     throw error;
   }
-  const key = SUPABASE_KEY;
-  if (!key) return null;
+  const headers = await userRestHeaders();
+  if (!headers) return null;
 
   try {
     const url = `${SUPABASE_URL}/rest/v1/patients?select=*&id=eq.${encodeURIComponent(patientId)}&limit=1`;
-    const res = await fetch(url, {
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-      },
-    });
+    const res = await fetch(url, { headers });
     if (!res.ok) return null;
     const rows = await res.json();
     return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
@@ -283,19 +281,18 @@ export async function fetchPatientById(patientId) {
  * Appointment'ni yangilash (eslatma flag'larini qo'yish uchun)
  */
 export async function updateAppointmentField(appointmentId, fields) {
-  const key = SUPABASE_KEY;
-  if (!key || !appointmentId) return false;
+  if (!appointmentId) return false;
+  const headers = await userRestHeaders({
+    'Content-Type': 'application/json',
+    Prefer: 'return=minimal',
+  });
+  if (!headers) return false;
 
   try {
     const url = `${SUPABASE_URL}/rest/v1/appointments?id=eq.${encodeURIComponent(appointmentId)}`;
     const res = await fetch(url, {
       method: 'PATCH',
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
+      headers,
       body: JSON.stringify(fields),
     });
     return res.ok;
@@ -458,17 +455,15 @@ export async function check2HourReminders(clinicId) {
   const target2H = new Date(now.getTime() + 2 * 3600 * 1000);
   const target2HStr = `${String(target2H.getHours()).padStart(2, '0')}:${String(target2H.getMinutes()).padStart(2, '0')}`;
 
-  const key = SUPABASE_KEY;
-  if (!key) return;
+  const headers = await userRestHeaders();
+  if (!headers) return;
 
   try {
     // 2 soatdan keyin bo'ladigan qabullarni topish
     let url = `${SUPABASE_URL}/rest/v1/appointments?select=*&date=eq.${todayDate}&time=eq.${encodeURIComponent(target2HStr)}&status=in.(Scheduled,scheduled,Confirmed,confirmed)&limit=50`;
     if (clinicId) url += `&clinic_id=eq.${encodeURIComponent(clinicId)}`;
 
-    const res = await fetch(url, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
+    const res = await fetch(url, { headers });
     if (!res.ok) return;
     const appointments = await res.json();
     if (!Array.isArray(appointments)) return;
@@ -525,16 +520,14 @@ export async function checkMorningReminders(clinicId) {
   if (h !== 7 || m > 1) return;
 
   const todayDate = getTashkentDate();
-  const key = SUPABASE_KEY;
-  if (!key) return;
+  const headers = await userRestHeaders();
+  if (!headers) return;
 
   try {
     let url = `${SUPABASE_URL}/rest/v1/appointments?select=*&date=eq.${todayDate}&status=in.(Scheduled,scheduled,Confirmed,confirmed)&morning_reminder_sent=neq.true&limit=200`;
     if (clinicId) url += `&clinic_id=eq.${encodeURIComponent(clinicId)}`;
 
-    const res = await fetch(url, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
+    const res = await fetch(url, { headers });
     if (!res.ok) return;
     const appointments = await res.json();
     if (!Array.isArray(appointments)) return;
@@ -582,16 +575,14 @@ export async function sendTestReminderForPatient(patientId) {
   }
 
   const todayDate = getTashkentDate();
-  const key = SUPABASE_KEY;
+  const headers = await userRestHeaders();
 
   // Kelajakdagi qabulini topish
   let app = null;
   try {
     const url = `${SUPABASE_URL}/rest/v1/appointments?select=*&patient_id=eq.${encodeURIComponent(patientId)}&date=gte.${todayDate}&status=in.(Scheduled,scheduled,Confirmed,confirmed)&order=date.asc,time.asc&limit=5`;
-    const res = await fetch(url, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
-    if (res.ok) {
+    const res = headers ? await fetch(url, { headers }) : null;
+    if (res?.ok) {
       const rows = await res.json();
       if (Array.isArray(rows) && rows.length > 0) {
         app = rows[0];

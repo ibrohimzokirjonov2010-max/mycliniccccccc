@@ -817,6 +817,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
   const [showPatientDropdown, setShowPatientDropdown] = useState(false);
   const [selectedTags, setSelectedTags] = useState([]);
   const [consentGiven, setConsentGiven] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   // Telegram-style Cropper Modal State
   const [cropperState, setCropperState] = useState({
@@ -861,11 +862,15 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
  
   const handleSave = (e) => {
     if (e) e.preventDefault();
-    if(!selectedPatient) {
+    const errors = {};
+    if (!selectedPatient) errors.patient = "To'ldirish shart";
+    if (!afterImg) errors.after = "To'ldirish shart";
+    setFieldErrors(errors);
+    if (!selectedPatient) {
       toast.error(language === 'ru' ? "Выберите пациента или укажите 'Анонимный кейс'" : "Iltimos bemorni tanlang yoki 'Anonim keys'ni bosing");
       return;
     }
-    if(!afterImg) {
+    if (!afterImg) {
       toast.error(t('cases.upload.errorUploadAfterImage') || "Kamida 'Keyin' rasmini yuklang");
       return;
     }
@@ -1207,6 +1212,12 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
           </label>
         </div>
  
+        {(fieldErrors.patient || fieldErrors.after) ? (
+          <p className="text-xs font-bold text-rose-600 mt-3">
+            {fieldErrors.patient ? "Bemor: To'ldirish shart. " : ''}
+            {fieldErrors.after ? "Keyin rasmi: To'ldirish shart." : ''}
+          </p>
+        ) : null}
         <div className="flex items-center justify-end gap-3 mt-4 pt-3 border-t border-slate-100">
           <Button type="button" variant="ghost" onClick={onClose} className="text-slate-400 hover:text-slate-900 hover:bg-slate-50 h-10 px-5 rounded-xl font-bold text-xs uppercase tracking-wider">{t('common.cancel') || "BEKOR QILISH"}</Button>
           <Button type="button" onClick={handleSave} className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white h-10 px-7 rounded-xl font-black text-xs uppercase tracking-wider shadow-md shadow-[#1499AD]/20">{t('cases.upload.saveCase') || "KEYS SAQLASH"}</Button>

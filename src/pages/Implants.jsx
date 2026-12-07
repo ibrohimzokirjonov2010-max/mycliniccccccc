@@ -27,7 +27,7 @@ import { IMPLANT_STATUS_ORDER, implantStatusClass, implantStatusLabel, normalize
 import { cn, formatPhone, formatCurrency  } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { implantRecordFdis } from '@/lib/fdiNotation';
-import { implantCasePrice } from '@/components/implants/linkedImplantServices';
+import { implantCasePrice, implantHasFormik, implantUnitPrice, summarizeImplantServices } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
 import { toast } from 'sonner';
 import { autoSyncImplantPlan, backfillImplantPlans, removeImplantPlan } from '@/lib/implantPlan';
@@ -122,8 +122,8 @@ export const getServiceConfig = (serviceName) => {
   return { label: serviceName, icon: DentalSurgicalIcon, badge: 'bg-slate-100 text-slate-700 border-slate-200' };
 };
 
-// List Narxi matches the detail "Jami" (selected services, shared items once).
-export const resolvePrice = (implant) => implantCasePrice(implant);
+// List Narxi is the implant unit the clinician typed. Formik is its own total.
+export const resolvePrice = (implant) => implantUnitPrice(implant);
 
 /** Per-tooth size label from tooth_data_map (or top-level fallback) */
 export const getToothSizeLabel = (implant, toothId) => {
@@ -275,41 +275,12 @@ export default function Implants() {
   const failureCount = implants.filter(i => (LIFECYCLE_MAPPING[i.lifecycle_status] || i.lifecycle_status?.toLowerCase()) === 'failure').length;
   const completedCount = implants.filter(i => (LIFECYCLE_MAPPING[i.lifecycle_status] || i.lifecycle_status?.toLowerCase()) === 'completed').length;
   
-  // Total Revenue Calculation (Sum of all prices)
+  // Clinic total still adds every linked line. The row Narxi stays the implant unit.
   const totalRevenue = useMemo(() => {
-    return implants.reduce((acc, curr) => acc + resolvePrice(curr), 0);
+    return implants.reduce((acc, curr) => acc + implantCasePrice(curr), 0);
   }, [implants]);
 
-  // Breakdown by Service type
-  const serviceStats = useMemo(() => {
-    let implantCount = 0;
-    let implantSum = 0;
-    let formikCount = 0;
-    let formikSum = 0;
-    let extraCount = 0;
-    let extraSum = 0;
-
-    implants.forEach(i => {
-      const svc = resolveService(i).toLowerCase();
-      const p = resolvePrice(i);
-      if (svc.includes('formik') || svc.includes('healing')) {
-        formikCount++;
-        formikSum += p;
-      } else if (svc.includes('implant') && !svc.includes('olib') && !svc.includes('explantation') && !svc.includes('shablon')) {
-        implantCount++;
-        implantSum += p;
-      } else {
-        extraCount++;
-        extraSum += p;
-      }
-    });
-
-    return {
-      implantCount, implantSum,
-      formikCount, formikSum,
-      extraCount, extraSum
-    };
-  }, [implants]);
+  const serviceStats = useMemo(() => summarizeImplantServices(implants), [implants]);
 
   const needsControl = useMemo(() => {
     return implants.filter(i => {
@@ -371,7 +342,7 @@ export default function Implants() {
       } else if (activeTab === 'implant') {
         if (!svc.includes('implant') || svc.includes('olib') || svc.includes('explantation') || svc.includes('shablon')) return false;
       } else if (activeTab === 'formik') {
-        if (!svc.includes('formik') && !svc.includes('healing')) return false;
+        if (!implantHasFormik(i) && !svc.includes('formik') && !svc.includes('healing') && !svc.includes('formirovatel')) return false;
       } else if (activeTab === 'extra') {
         if (svc.includes('formik') || svc.includes('healing')) return false;
         if (svc.includes('implant') && !svc.includes('olib') && !svc.includes('explantation') && !svc.includes('shablon')) return false;
