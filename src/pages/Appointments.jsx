@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateWithWeekday, tashkentToday, weekdayName } from '@/lib/clinicTime';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { useAuth } from '@/lib/AuthContext';
+import { isClinicManager } from '@/lib/leadAccess';
 import { appointmentMatchesDoctor } from '@/utils/doctorMatch';
 import { isCancelledStatus } from '@/utils/clinicMetrics';
 import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
@@ -628,6 +629,7 @@ export default function Appointments() {
                     onPayClick={handlePay}
                     onRebookClick={handleRebook}
                     searchQuery={debouncedSearch}
+                    allowScheduleOverride={isClinicManager(user)}
                   />
                 )}
               </motion.div>

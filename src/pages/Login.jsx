@@ -6,6 +6,7 @@ import {
   ArrowRight, Loader2, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -46,6 +47,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [loginRole, setLoginRole] = useState('admin'); // 'admin' or 'doctor'
   const [form, setForm] = useState({
     clinicId: '',
@@ -733,8 +735,9 @@ export default function Login() {
               </div>
               <button
                 type="button"
+                data-testid="forgot-password"
                 className="text-xs font-bold text-teal-600 hover:underline decoration-2 underline-offset-4 tracking-tight"
-                onClick={() => toast.info("Parolni shu yerda tiklab bo'lmaydi. Klinika administratoriga murojaat qiling.")}
+                onClick={() => setForgotOpen(true)}
               >
                 Parolni unutdingizmi?
               </button>
@@ -755,6 +758,29 @@ export default function Login() {
             </Button>
           </form>
         </div>
+
+        <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+          <DialogContent className="max-w-md rounded-2xl" data-testid="forgot-password-dialog">
+            <DialogHeader>
+              <DialogTitle>Parolni tiklash</DialogTitle>
+              <DialogDescription>
+                Parolni shu yerda avtomatik tiklab bo‘lmaydi: tizimda email yoki SMS kanali yo‘q.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 text-sm text-slate-600">
+              <p>Klinika xodimi bo‘lsangiz, yangi parolni klinika administratoridan so‘rang.</p>
+              <p>Klinika egasi bo‘lsangiz, MyClinic yordamiga so‘rov yuboring. Havola Telegramda ochiladi, xabar o‘zingiz yuborasiz.</p>
+              <a
+                href={`https://t.me/dentist_shaxin?text=${encodeURIComponent(`Parolni tiklash so'rovi. Klinika: ${form.clinicId || '—'}. Login: ${form.username || '—'}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex font-bold text-teal-700 underline"
+              >
+                MyClinic yordamiga yozish
+              </a>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <div className="mt-8 text-center">
           <p className="text-xs font-bold text-slate-400">

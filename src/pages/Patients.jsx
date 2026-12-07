@@ -3,6 +3,7 @@ import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { prefetchPatientProfileChunk } from '@/utils/routeChunkPrefetch';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRestorableState } from '@/hooks/useRestorableState';
+import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { patientMatchesDoctorFilter } from '@/utils/doctorMatch';
 import { 
   Plus, Search, Edit2, Trash2, Users, UserPlus,
@@ -77,6 +78,20 @@ export default function Patients() {
 
   // Xodimlar sahifasidan kelgan "shifokor bo'yicha" filtr
   const [doctorFilter, setDoctorFilter] = useRestorableState('doctorFilter', () => location.state?.doctorFilter || null);
+  const roleKey = roleSessionKey(user);
+  const roleKeyRef = useRef('');
+  useEffect(() => {
+    const previous = roleKeyRef.current;
+    if (shouldResetRoleFilters(previous, roleKey)) {
+      setDoctorFilter(null);
+      setSearch('');
+      setActiveFilter('all');
+      setPage(0);
+      setAllPatients([]);
+      catchUpRef.current = 0;
+    }
+    roleKeyRef.current = roleKey;
+  }, [roleKey]);
   useEffect(() => {
     const incoming = location.state?.doctorFilter;
     if (incoming) {
@@ -138,7 +153,9 @@ export default function Patients() {
       }
       return await base44.entities.Patient.list('-created_date', PAGE_SIZE, offset);
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData, previousQuery) => (
+      previousQuery?.queryKey?.[4] === user?.id ? previousData : undefined
+    ),
     staleTime: 30000,
   });
 

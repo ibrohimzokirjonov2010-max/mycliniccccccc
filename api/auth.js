@@ -37,6 +37,17 @@ const BILLING_EXT = new Set(['tariff', 'subscription_status', 'trial_ends_at', '
   'first_charge_date', 'last_payment_date', 'expires_at', 'monthly_fee', 'plan', 'status', 'api_key', 'license_key']);
 const CLINIC_COLS = ['id', 'name', 'password', 'status', 'created_at', 'expires_at', 'monthly_fee', 'last_payment_date', 'plan', 'logo'];
 
+const loginHits = new Map();
+function loginLookupAllowed(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'ip').split(',')[0].trim();
+  const now = Date.now();
+  const arr = (loginHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (arr.length >= 20) return false;
+  arr.push(now);
+  loginHits.set(ip, arr);
+  return true;
+}
+
 const norm = (id) => String(id || '').toLowerCase().trim().replace(/-/g, '_');
 const likeId = (id) => String(id || '').toLowerCase().trim().replace(/[%\\]/g, '').replace(/[-_]/g, '_');
 const str = (v, max = 300) => String(v ?? '').trim().slice(0, max);
@@ -482,7 +493,20 @@ export default async function handler(req, res) {
     else if (action === 'delete-account') out = await deleteAccount(sb, req, bodyOf(req));
     else if (action === 'google-auth') out = await googleSignIn(sb, bodyOf(req));
     else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register });
-    else if (action === 'clinic-available') {
+    else if (action === 'login-available') {
+      if (req.method !== 'GET') out = [405, { ok: false, error: 'method_not_allowed' }];
+      else if (!loginLookupAllowed(req)) out = [429, { ok: false, error: 'too_many_requests' }];
+      else {
+        const username = str(req.query?.username, 80).toLowerCase();
+        if (!username) out = [400, { ok: false, error: 'missing_fields' }];
+        else if (username === 'admin' || username === 'root' || username === 'administrator') {
+          out = [200, { ok: true, available: false }];
+        } else {
+          const { data } = await sb.from('users').select('id').ilike('username', username).limit(1);
+          out = [200, { ok: true, available: !(data && data.length) }];
+        }
+      }
+    } else if (action === 'clinic-available') {
       const id = str(req.query?.id, 60);
       const { data } = await sb.from('clinics').select('id').ilike('id', likeId(id)).limit(1);
       out = [200, { ok: true, available: !(data && data.length) }];

@@ -816,7 +816,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [showPatientDropdown, setShowPatientDropdown] = useState(false);
   const [selectedTags, setSelectedTags] = useState([]);
-  const [consentGiven, setConsentGiven] = useState(true);
+  const [consentGiven, setConsentGiven] = useState(false);
 
   // Telegram-style Cropper Modal State
   const [cropperState, setCropperState] = useState({
@@ -869,6 +869,12 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
       toast.error(t('cases.upload.errorUploadAfterImage') || "Kamida 'Keyin' rasmini yuklang");
       return;
     }
+    if (!consentGiven) {
+      toast.error(language === 'ru'
+        ? 'Отметьте согласие пациента перед публикацией фото'
+        : 'Fotosuratlarni saqlashdan oldin bemor roziligini belgilang');
+      return;
+    }
     
     // UI expects images.before and images.after
     const caseData = {
@@ -893,7 +899,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
     setPatientSearch("");
     setSelectedTags([]);
     setDescription("");
-    setConsentGiven(true);
+    setConsentGiven(false);
   };
  
   const toggleTag = (tag) => {
@@ -1186,6 +1192,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
           <input
             type="checkbox"
             id="case-consent-checkbox"
+            data-testid="case-photo-consent"
             checked={consentGiven}
             onChange={e => setConsentGiven(e.target.checked)}
             className="w-4 h-4 rounded mt-0.5 text-[#1499AD] accent-[#1499AD] cursor-pointer"

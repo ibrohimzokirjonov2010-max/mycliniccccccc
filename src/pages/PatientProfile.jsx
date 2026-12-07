@@ -16,7 +16,7 @@ import {
   FileText, User, MapPin, Cake, ExternalLink, Info, Search
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import jsPDF from 'jspdf';
+import { createJsPdf } from '@/lib/loadJsPdf';
 import { toast } from 'sonner';
 import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
@@ -903,8 +903,8 @@ export default function PatientProfile() {
     window.print();
   };
 
-  const exportCard043PDF = () => {
-    const doc = new jsPDF();
+  const exportCard043PDF = async () => {
+    const doc = await createJsPdf();
     
     // Header
     doc.setFontSize(14);
@@ -2761,7 +2761,7 @@ export default function PatientProfile() {
   };
 
   const generatePDF = async () => {
-    const doc = new jsPDF();
+    const doc = await createJsPdf();
     doc.setFontSize(22);
     doc.setTextColor(45, 212, 191);
     doc.text(clinicName, 20, 20);

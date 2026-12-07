@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
+import { normalizeCategoryInput, normalizeCategoryName } from '@/lib/planDraft';
 import { 
   Plus, Search, Stethoscope, Edit2, Trash2, Clock, 
   Activity, Scissors, Layers, Baby, Syringe, 
@@ -1767,11 +1768,11 @@ export default function Services() {
               <Label className="text-xs font-black text-slate-400 uppercase ml-1">
                 {t('services.categoryModals.categoryName') || 'Bo\'lim nomi'}
               </Label>
-              <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6" placeholder={t('services.categoryModals.placeholder') || 'Masalan: GNATOLOGIYA'} />
+              <Input value={newCatName} onChange={e => setNewCatName(normalizeCategoryInput(e.target.value))} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6" placeholder={t('services.categoryModals.placeholder') || 'Masalan: GNATOLOGIYA'} />
             </div>
             <Button onClick={async () => { 
-              if (!newCatName || !newCatName.trim()) return; 
-              const trimmed = newCatName.trim();
+              if (!normalizeCategoryName(newCatName)) return;
+              const trimmed = normalizeCategory(normalizeCategoryName(newCatName));
               const newOrder = [trimmed, ...categoryOrder.filter(c => c !== trimmed)]; 
               handleReorder(newOrder); 
               try {

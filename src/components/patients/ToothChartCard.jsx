@@ -18,6 +18,12 @@ import { displayServiceName, formatDoctorName } from '@/lib/displayText';
 import { implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { toothGroupBilling, toothGroupCharge, withOncePricing } from '@/lib/toothPlanCharge';
 import { isPlanLocked, PLAN_LOCKED_ADD_PROMPT } from '@/lib/planLock';
+import { dentitionSwitchSelection, dentitionToothWarning } from '@/lib/dentitionGuard';
+import { planDraftError } from '@/lib/planDraft';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { findCatalogService, parsePriceInput, PRICE_MISSING_LABEL } from '@/lib/quickAddPricing';
 import JawChoice from '@/components/patients/JawChoice';
@@ -416,6 +422,7 @@ export default function ToothChartCard({
   const [noteText, setNoteText] = useState('');
   const [busy, setBusy] = useState(false);
   const [jawPrompt, setJawPrompt] = useState(null);
+  const [confirmAsk, setConfirmAsk] = useState(null);
   // Katalogda narxi yo'q xizmat: narxni qo'lda kiritish so'rovi.
   const [priceAsk, setPriceAsk] = useState(null);
   const [xrays, setXrays] = useState([]);
@@ -698,9 +705,6 @@ export default function ToothChartCard({
       toast.error('Shifokor tanlanmagan');
       return;
     }
-    // Saqlangan reja qulflangan: unga xizmat qo'shilmaydi. Har doim YANGI reja yaratiladi.
-    const hasSavedPlan = (plans || []).some((existing) => isPlanLocked(existing));
-    if (hasSavedPlan && typeof window !== 'undefined' && !window.confirm(PLAN_LOCKED_ADD_PROMPT)) return;
     const rows = (lines || []).map((row) => ({
       ...row,
       tooth: row.tooth || row.tooth_number,
@@ -716,6 +720,22 @@ export default function ToothChartCard({
     const shownNames = serviceNames.slice(0, 2).join(', ') + (serviceNames.length > 2 ? ` +${serviceNames.length - 2} ta` : '');
     const planName = [shownNames || 'Davolash rejasi', toothLabel.length ? `· ${toothLabel.join(', ')}` : ''].filter(Boolean).join(' ');
     const planTotal = Number(total) || 0;
+    const draftError = planDraftError(rows, planTotal);
+    if (draftError) {
+      toast.error(draftError);
+      return;
+    }
+    // Saqlangan reja qulflangan: unga xizmat qo'shilmaydi. Har doim YANGI reja yaratiladi.
+    const hasSavedPlan = (plans || []).some((existing) => isPlanLocked(existing));
+    if (hasSavedPlan && !opts.skipLock) {
+      setConfirmAsk({
+        title: 'Yangi reja',
+        body: PLAN_LOCKED_ADD_PROMPT,
+        confirmLabel: 'Yangi reja yaratish',
+        onConfirm: () => appendLinesToActivePlan(lines, total, { ...opts, skipLock: true }),
+      });
+      return;
+    }
     setBusy(true);
     try {
       const plan = await base44.entities.TreatmentPlan.create({
@@ -793,6 +813,11 @@ export default function ToothChartCard({
   const addToActivePlan = async (fdis, serviceName, kindHint, billing = 'each', opts = {}) => {
     const teeth = (fdis || []).map(String).filter(Boolean);
     if (!teeth.length) return;
+    const outside = teeth.find((fdi) => dentitionToothWarning(fdi, dentition));
+    if (outside) {
+      toast.warning(dentitionToothWarning(outside, dentition));
+      return;
+    }
     const found = resolveCatalog(opts.priceLabel || serviceName, kindHint);
     const manual = Number(opts.manualPrice) || 0;
     const price = found.price || manual;
@@ -827,6 +852,11 @@ export default function ToothChartCard({
   // Tezkor qo'shish: xizmat katalog narxi bilan yangi rejaga tushadi (narx bo'lmasa - qo'lda kiritiladi).
   const quickAdd = (item) => {
     if (!active) return;
+    const dentitionWarning = dentitionToothWarning(active, dentition);
+    if (dentitionWarning) {
+      toast.warning(dentitionWarning);
+      return;
+    }
     if (item.jaw) {
       openJawPrompt(item.jaw, active, 'plan');
       return;
@@ -1061,7 +1091,18 @@ export default function ToothChartCard({
               value={dentition}
               onChange={(id) => {
                 dentitionTouched.current = true;
+                const next = dentitionSwitchSelection(selected, active, id);
                 setDentition(id);
+                setSelected(next.selected);
+                setActive(next.active);
+                setSurfaces([]);
+                if (next.dropped) {
+                  const dropped = active != null && next.active == null
+                    ? active
+                    : (selected || []).find((fdi) => !next.selected.includes(fdi));
+                  const warning = dentitionToothWarning(dropped, id);
+                  if (warning) toast.warning(warning);
+                }
               }}
               options={[
                 { id: 'adult', label: full ? 'Doimiy tishlar (FDI)' : 'Doimiy' },
@@ -1423,6 +1464,27 @@ export default function ToothChartCard({
         ask={priceAsk}
         onClose={() => setPriceAsk(null)}
       />
+
+      <AlertDialog open={!!confirmAsk} onOpenChange={(open) => { if (!open) setConfirmAsk(null); }}>
+        <AlertDialogContent className="max-w-md rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmAsk?.title || 'Tasdiqlash'}</AlertDialogTitle>
+            <AlertDialogDescription>{confirmAsk?.body}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Bekor</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const run = confirmAsk?.onConfirm;
+                setConfirmAsk(null);
+                if (run) run();
+              }}
+            >
+              {confirmAsk?.confirmLabel || 'Davom etish'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <BackClose open={!!viewer} onClose={() => setViewer(null)} />
       {viewer && (

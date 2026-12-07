@@ -25,12 +25,18 @@ import LeadSourceIcon from '@/components/ui/LeadSourceIcon';
 import { cn, formatPhone, formatCurrency } from '@/lib/utils';
 import { formatClinicDateTime } from '@/lib/clinicTime';
 import { toast } from 'sonner';
+import { useAuth } from '@/lib/AuthContext';
+import { canDeleteLead } from '@/lib/leadAccess';
+import { leadPhoneError, normalizeLeadPhone } from '@/lib/leadPhone';
+import { listSurface } from '@/lib/listSurface';
 
 /**
  * Marketing Page - Professional Excel Spreadsheet View
  */
 export default function Marketing() {
   const { t, language } = useTranslation();
+  const { user } = useAuth();
+  const mayDeleteLead = canDeleteLead(user);
 
   // Data States
   const [leads, setLeads] = useState([]);
@@ -212,12 +218,12 @@ export default function Marketing() {
           const leadName = cleanCols[nameIdx];
           const leadPhone = cleanCols[phoneIdx];
           
-          if (!leadPhone || leadPhone.length < 4 || leadName?.includes('202') || !leadName) continue;
+          if (!leadPhone || leadPhoneError(leadPhone) || leadName?.includes('202') || !leadName) continue;
           
           const leadData = {
             name: leadName,
             full_name: leadName,
-            phone: leadPhone,
+            phone: normalizeLeadPhone(leadPhone),
             source: 'Import CSV',
             status: 'new',
             clinic_id: clinicId,
@@ -876,7 +882,13 @@ export default function Marketing() {
 
               {/* ─── Excel Table Body ────────────────── */}
               <tbody className="divide-y divide-slate-200/70 text-xs">
-                {sortedLeads.length > 0 ? (
+                {listSurface({ loading, count: sortedLeads.length }) === 'loading' ? (
+                  <tr>
+                    <td colSpan={7} className="py-16">
+                      <div className="mx-auto h-24 max-w-md animate-pulse rounded-2xl bg-slate-100" aria-busy="true" />
+                    </td>
+                  </tr>
+                ) : sortedLeads.length > 0 ? (
                   sortedLeads.map((l, idx) => {
                     const isCompact = density === 'compact';
                     const srcLower = (l.source || '').toLowerCase();
@@ -1011,6 +1023,7 @@ export default function Marketing() {
                               <Eye className="w-3.5 h-3.5" />
                             </button>
 
+                            {mayDeleteLead && (
                             <button 
                               onClick={() => handleDeleteLead(l.id)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
@@ -1018,6 +1031,7 @@ export default function Marketing() {
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
+                            )}
                           </div>
                         </td>
 

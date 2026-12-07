@@ -11,6 +11,7 @@ import { motion } from 'framer-motion';
 
 // ─── Static imports (always needed) ────────────────────────────────────────
 import AppLayout from './components/layout/AppLayout';
+import RouteSkeleton from './components/layout/RouteSkeleton';
 import Login     from './pages/Login';
 // NOTE: Dashboard, Patients, Appointments, Leads ham lazy qilindi — tezroq yuklash uchun
 import GlobalAlerter from './components/notifications/GlobalAlerter';
@@ -153,7 +154,7 @@ const LandingGate = memo(() => {
 
 const AdminRoute = memo(({ children, pageKey }) => {
   const { user, isLoadingAuth, isAuthenticated } = useAuth();
-  if (isLoadingAuth || (isAuthenticated && !user)) return null;
+  if (isLoadingAuth || (isAuthenticated && !user)) return <RouteSkeleton />;
   const decision = accessDecision({ user, pageKey });
   if (decision === 'login') return isAuthenticated ? null : <Navigate to="/login" replace />;
   if (decision === 'denied') return <NoAccess />;
@@ -163,7 +164,7 @@ const AdminRoute = memo(({ children, pageKey }) => {
 const DoctorRoute = memo(({ children }) => {
   const { user, isDoctor, isLoadingAuth } = useAuth();
   const doctorAccounts = useFeature('doctor_accounts');
-  if (isLoadingAuth) return null;
+  if (isLoadingAuth) return <RouteSkeleton />;
   if (!user || !isDoctor) return <Navigate to="/login" replace />;
   if (!doctorAccounts) return <Paywall featureName="doctor_accounts" />;
   return children;

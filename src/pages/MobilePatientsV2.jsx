@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { profileState } from '@/hooks/useBack';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRestorableState } from '@/hooks/useRestorableState';
+import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, Plus, X,
@@ -48,6 +49,17 @@ export default function MobilePatientsV2() {
 
   // Xodimlar sahifasidan kelgan "shifokor bo'yicha" filtr
   const [doctorFilter, setDoctorFilter] = useRestorableState('doctorFilter', () => location.state?.doctorFilter || null);
+  const roleKey = roleSessionKey(user);
+  const roleKeyRef = useRef('');
+  useEffect(() => {
+    const previous = roleKeyRef.current;
+    if (shouldResetRoleFilters(previous, roleKey)) {
+      setDoctorFilter(null);
+      setSearchQuery('');
+      setPatients([]);
+    }
+    roleKeyRef.current = roleKey;
+  }, [roleKey]);
   useEffect(() => {
     const incoming = location.state?.doctorFilter;
     if (incoming) {

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { applyPhoneMask, formatPhone } from '@/lib/utils';
 import TariffCard from '@/components/settings/TariffCard';
 import { normalizeWorkHours } from '@/lib/clinicHours';
+import { firstSettingsTab } from '@/lib/settingsTabs';
 
 const defaultSchedule = {
   1: { active: true, start: '09:00', end: '18:00' }, // Dushanba
@@ -42,8 +44,12 @@ const hourOptions = [
 
 export default function Settings() {
   const { t, language, changeLanguage, availableLanguages } = useTranslation();
-  const [settingsTab, setSettingsTab] = useState('profile');
+  const location = useLocation();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
+  const [settingsTab, setSettingsTab] = useState(() => firstSettingsTab(false));
+  useEffect(() => {
+    setSettingsTab(firstSettingsTab(isAdmin));
+  }, [location.key, isAdmin]);
   const { refresh: refreshClinic } = useClinic();
   
   const [currentUser, setCurrentUser] = useState(authUser || null);

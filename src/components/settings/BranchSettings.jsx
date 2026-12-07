@@ -6,10 +6,12 @@ import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinicBranches } from '@/hooks/useClinicBranches';
 import { branchDraftErrors, branchSaveErrorCode } from '@/lib/clinicBranches';
+import { listSurface } from '@/lib/listSurface';
+import EmptyState from '@/components/ui/EmptyState';
 
 export default function BranchSettings() {
   const { t } = useTranslation();
-  const { allowed, canSwitch, branches, active, missingTable, switchTo, create, update } = useClinicBranches();
+  const { allowed, canSwitch, branches, active, missingTable, loading, switchTo, create, update } = useClinicBranches();
   const [form, setForm] = useState({ name: '', address: '', phone: '' });
   const [errors, setErrors] = useState({});
   const [editingId, setEditingId] = useState('');
@@ -170,7 +172,9 @@ export default function BranchSettings() {
       )}
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {branches.length === 0 ? (
+        {listSurface({ loading, count: branches.length }) === 'loading' ? (
+          <EmptyState loading title="" description="" />
+        ) : branches.length === 0 ? (
           <p className="p-6 text-sm text-slate-500">{t('settings.branches.empty')}</p>
         ) : branches.map((branch) => {
           const current = branch.id === active?.id;

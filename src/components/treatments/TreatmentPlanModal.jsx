@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import { planDraftError } from '@/lib/planDraft';
 import { buildToothHistory } from '@/lib/toothHistory';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
@@ -780,6 +781,17 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
     if (!doctorId) {
       toast.error('Shifokorni tanlang');
       return;
+    }
+    const draftError = planDraftError(
+      [
+        ...Object.values(toothData || {}).flatMap((td) => td?.services || []),
+        ...collectJawRows(toothData),
+      ],
+      finalTotal,
+    );
+    if (draftError) {
+      toast.error(draftError);
+      return null;
     }
     setSaving(true);
     try {

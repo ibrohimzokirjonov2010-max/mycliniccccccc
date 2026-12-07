@@ -13,6 +13,25 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🦷 07.12 audit — tish, jadval, lid, ro‘yxatdan o‘tish, bo‘sh sahifa
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/dentitionGuard.js`](src/lib/dentitionGuard.js)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/leadPhone.js`](src/lib/leadPhone.js)
+  - [`src/lib/leadAccess.js`](src/lib/leadAccess.js)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`supabase/migrations/20261207310000_lead_phone_and_delete.sql`](supabase/migrations/20261207310000_lead_phone_and_delete.sql)
+  - [`supabase/migrations/20261207320000_appointment_schedule_guard.sql`](supabase/migrations/20261207320000_appointment_schedule_guard.sql)
+- **Muammo Tavsifi:** Sut tishlariga o‘tganda 16-tish paneli qolardi va brauzer confirm chiqardi. Shanba va 19:00 slotlari bo‘sh ko‘rinib saqlanardi. Lid telefoni tekshirilmasdi, shifokor lidni o‘chira olardi. Ro‘yxat 1-qadamida band login o‘tardi. Parol tugmasi javob bermasdi. Rol almashganda bemor filtri qolardi. Og‘ir sahifalar bo‘sh turardi. Sozlamalar oxirgi tabda ochilardi.
+- **Sababi:** Dentition almashinuvi tanlovni tozalamasdi. `workingHours` ba’zan JSON satr, kalendar esa klinika 08:00–00:00 kataklarini ishlatardi. Lid o‘chirish RLS da ham, tugmada ham cheklanmagan edi. Sozlamalar `profile` dan boshlanardi, adminning birinchi tabi emas. Har sahifa almashinuvida klinikani kutib `null` ko‘rsatilardi.
+- **Qanday tuzatildi:** Dentition almashganda mos kelmagan tish tozalanadi, ogohlantirish ilova dialogida. Jadvaldan tashqari slot kulrang, saqlash to‘siladi, admin tasdiq bilan o‘tadi, trigger ham tekshiradi. Lid telefoni +998, o‘chirish faqat owner/admin. Ro‘yxat 1-qadamida login tekshiriladi. Parol tugmasi dialog ochadi. Rol o‘zgaganda filtr tushadi. Marshrut skeleti va bo‘sh kutish ajratiladi. jsPDF alohida yuklanadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/auditFixes.test.js` o‘tsin. `window.confirm(PLAN_LOCKED_ADD_PROMPT)` qaytarmang. Jadvalni faqat band qabullar bo‘yicha bo‘yashni qaytarmang. Lid DELETE ni shifokorga ochmang. `20261207310000` va `20261207320000` ni prodga o‘zi qo‘llamang. Mavjud TEST qatorlarini o‘zgartirmang.
+
+
+
 ### 📱 Telefonda Premium klinika PRO to'sig'ini ko'rsatishi
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

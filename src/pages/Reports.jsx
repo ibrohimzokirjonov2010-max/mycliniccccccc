@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -7,7 +7,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
 import { FINANCE_LIST_LIMIT, bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
-import ReportsDashboard from '@/pages/reports/ReportsDashboard';
+const ReportsDashboard = lazy(() => import('@/pages/reports/ReportsDashboard'));
 
 // Standard Uzbek Months
 const UZ_MONTHS = [
@@ -755,6 +755,7 @@ export default function Reports() {
   }, [filteredAppointments.length, stats, doctorLeaderboard, appointmentsStatusReport, language]);
 
   return (
+    <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" data-testid="route-skeleton" />}>
     <ReportsDashboard
       language={language}
       loading={loading}
@@ -785,5 +786,6 @@ export default function Reports() {
       onPrint={() => window.print()}
       insights={insights}
     />
+    </Suspense>
   );
 }

@@ -32,6 +32,18 @@ const ROUTE_CHUNK_LOADERS = {
     import('../pages/Settings'),
     import('../pages/MobileSettings'),
   ]),
+  '/staff': () => Promise.all([
+    import('../pages/Staff'),
+    import('../pages/MobileStaff'),
+  ]),
+  '/reports': () => Promise.all([
+    import('../pages/Reports'),
+    import('../pages/MobileReports'),
+  ]),
+  '/treatment-plans': () => Promise.all([
+    import('../pages/TreatmentPlans'),
+    import('../pages/MobileTreatmentPlansV2'),
+  ]),
 };
 
 /** Prefetch PatientProfile when hovering a patient row / opening profile soon. */

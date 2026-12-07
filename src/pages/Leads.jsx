@@ -32,6 +32,9 @@ import {
   MessageSquare, Plus
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { canDeleteLead } from '@/lib/leadAccess';
+import { leadPhoneError, maskLeadPhone, normalizeLeadPhone } from '@/lib/leadPhone';
+import { phoneKey } from '@/lib/phoneNumber';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { formatPhone } from '@/lib/utils';
 
@@ -47,6 +50,8 @@ export default function Leads() {
   const [view, setView] = useRestorableState('view', 'table'); // Default to Excel Table as requested
   const [statusFilter, setStatusFilter] = useRestorableState('statusFilter', 'all');
   const [form, setForm] = useState({ name: '', phone: '', visit_date: '', source: 'Call', status: 'new', notes: '' });
+  const [phoneError, setPhoneError] = useState('');
+  const mayDeleteLead = canDeleteLead(user);
   const [selectedLead, setSelectedLead] = useState(null);
   const [notesModalLead, setNotesModalLead] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -208,7 +213,7 @@ export default function Leads() {
     if (editLead) {
       setForm({ 
         name: editLead.name || '', 
-        phone: editLead.phone || '', 
+        phone: editLead.phone ? maskLeadPhone(editLead.phone) : '', 
         visit_date: editLead.visit_date || '', 
         source: editLead.source || 'Call', 
         status: editLead.status || 'new', 
@@ -220,8 +225,15 @@ export default function Leads() {
   }, [editLead, modalOpen]);
 
   const handleSave = () => {
-    if (!form.name || !form.phone) return;
-    saveMutation.mutate(form);
+    if (!form.name) return;
+    const phoneErr = leadPhoneError(form.phone);
+    const unchanged = editLead && phoneKey(form.phone) === phoneKey(editLead.phone);
+    if (phoneErr && !unchanged) {
+      setPhoneError(phoneErr);
+      return;
+    }
+    setPhoneError('');
+    saveMutation.mutate({ ...form, phone: phoneErr ? form.phone : normalizeLeadPhone(form.phone) });
   };
 
   const formatDate = (dateStr) => {
@@ -442,12 +454,12 @@ export default function Leads() {
           const leadName = cleanCols[nameIdx];
           const leadPhone = cleanCols[phoneIdx];
 
-          if (!leadPhone || leadPhone.length < 4 || leadName?.includes('202') || !leadName) continue;
+          if (!leadPhone || leadPhoneError(leadPhone) || leadName?.includes('202') || !leadName) continue;
           
           const leadData = {
             name: leadName,
             full_name: leadName,
-            phone: leadPhone,
+            phone: normalizeLeadPhone(leadPhone),
             source: 'Import',
             status: 'new',
             clinic_id: clinicId,
@@ -892,6 +904,7 @@ export default function Leads() {
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </Button>
+                            {mayDeleteLead && (
                             <Button
                               variant="ghost"
                               size="icon"
@@ -901,6 +914,7 @@ export default function Leads() {
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1027,12 +1041,14 @@ export default function Leads() {
                                         </p>
                                       </div>
                                     </div>
+                                    {mayDeleteLead && (
                                     <button 
                                       className="p-1 hover:bg-rose-50 rounded-md text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all shrink-0"
                                       onClick={(e) => { e.stopPropagation(); setDeleteId(l.id); }}
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
+                                    )}
                                   </div>
                                   
                                   {l.notes && (
@@ -1125,10 +1141,13 @@ export default function Leads() {
               <Label className="text-xs font-bold text-slate-700">{t('common.phone') || 'Telefon raqami'} *</Label>
               <Input 
                 value={form.phone} 
-                onChange={e => setForm({ ...form, phone: e.target.value })} 
+                onChange={e => { setPhoneError(''); setForm({ ...form, phone: maskLeadPhone(e.target.value) }); }} 
                 className="mt-1 h-9 rounded-lg border-slate-200 focus:border-purple-500 font-mono text-xs"
                 placeholder="+998 90 123 45 67"
+                inputMode="tel"
+                aria-invalid={!!phoneError}
               />
+              {phoneError && <p className="mt-1 text-[11px] font-semibold text-rose-600">{phoneError}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
