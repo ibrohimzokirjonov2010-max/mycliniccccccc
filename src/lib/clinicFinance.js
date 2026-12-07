@@ -4,7 +4,8 @@
  * chart, marketing vs reklama, service departments, and subscription days.
  */
 import { computePatientBalances } from './paymentDebt.js';
-import { dateKeyOf, tashkentToday } from './clinicTime.js';
+import { calendarWeekKeys, dateKeyOf, previousCalendarWeekKeys, tashkentToday } from './clinicTime.js';
+import { MONEY_ABS_MAX } from './currencyLabel.js';
 
 export function isIncomePayment(payment) {
   return String(payment?.type || '').toLowerCase() === 'income';
@@ -196,6 +197,42 @@ export function expenseInPeriod(expense, period, monthKey) {
   return true;
 }
 
+/** Distinct patients linked to one doctor by a payment or an appointment. */
+export function doctorPatientIds(doctor, { payments = [], appointments = [], staff = [] } = {}) {
+  if (!doctor?.id) return new Set();
+  const directory = staff.length ? staff : [doctor];
+  const ids = new Set();
+  const take = (row) => {
+    if (!row?.patient_id) return;
+    const matched = matchStaff(row, directory);
+    if (matched && String(matched.id) === String(doctor.id)) ids.add(String(row.patient_id));
+  };
+  for (const payment of payments || []) {
+    if (!isIncomePayment(payment)) continue;
+    take(payment);
+  }
+  for (const appointment of appointments || []) take(appointment);
+  return ids;
+}
+
+/** Booked salary rows only. Accrued doctor share is not an expense until To'lash writes one. */
+export function isPaidSalaryExpense(expense) {
+  if (!expense || expense.synthetic) return false;
+  const category = String(expense.category || '').toLowerCase();
+  const text = `${expense.notes || ''} ${expense.description || ''} ${expense.custom_category || ''}`;
+  if (/payroll-payout/i.test(text)) return true;
+  return category === 'salary';
+}
+
+export function sumPaidSalary(expenses) {
+  let total = 0;
+  for (const expense of expenses || []) {
+    if (!isPaidSalaryExpense(expense)) continue;
+    total += Number(expense.amount) || 0;
+  }
+  return Math.round(total);
+}
+
 export function sumIncomeOnDay(payments, dayKey) {
   if (!dayKey) return 0;
   let total = 0;
@@ -203,9 +240,32 @@ export function sumIncomeOnDay(payments, dayKey) {
     const type = String(payment?.type || 'income').toLowerCase();
     if (type !== 'income') continue;
     if (paymentDayKey(payment) !== dayKey) continue;
-    total += Number(payment.amount) || 0;
+    const amount = Number(payment.amount) || 0;
+    if (amount > MONEY_ABS_MAX) continue;
+    total += amount;
   }
   return total;
+}
+
+/** One Mon–Sun series. The dashboard KPI and the chart both read this. */
+export function weeklyRevenueSeries(payments, now = new Date()) {
+  const week = calendarWeekKeys(now);
+  const days = week.days.map((date) => ({
+    date,
+    revenue: sumIncomeOnDay(payments, date),
+  }));
+  const total = days.reduce((sum, day) => sum + day.revenue, 0);
+  return { ...week, days, total };
+}
+
+export function previousWeekRevenue(payments, now = new Date()) {
+  const week = previousCalendarWeekKeys(now);
+  return week.days.reduce((sum, date) => sum + sumIncomeOnDay(payments, date), 0);
+}
+
+export function notifyFinanceChanged() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event('clinic-finance-changed'));
 }
 
 export function currentClinicMonth(now = new Date()) {

@@ -4,6 +4,8 @@ import EmptyState from '../ui/EmptyState';
 import { CreditCard, TrendingUp, TrendingDown, Wallet, Printer, Receipt, X, Download } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { formatClinicDateTime } from '@/lib/clinicTime';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 
 /**
  * PatientPayments Component
@@ -78,7 +80,7 @@ function PatientPayments({ payments = [] }) {
         </div>
         <div>
           <div class="label">${langLabels.date}</div>
-          <div class="value">${new Date(payment.date).toLocaleDateString(currentLang === 'uz' ? 'uz-UZ' : currentLang === 'ru' ? 'ru-RU' : 'en-US', { day: '2-digit', month: 'long', year: 'numeric' })} ${payment.date?.includes('T') ? new Date(payment.date).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+          <div class="value">${formatClinicDateTime(payment.date)}</div>
         </div>
         <div>
           <div class="label">${langLabels.desc}</div>
@@ -246,10 +248,8 @@ function PatientPayments({ payments = [] }) {
             </thead>
             <tbody>
               {sortedPayments.map((payment) => {
-                const dt = new Date(payment.date);
-                const localeStr = language === 'uz' ? 'uz-UZ' : language === 'ru' ? 'ru-RU' : 'en-US';
-                const formattedDate = !isNaN(dt) ? dt.toLocaleDateString(localeStr, { day: '2-digit', month: '2-digit', year: 'numeric' }) : (payment.date || '—');
-                const formattedTime = !isNaN(dt) && payment.date?.includes('T') ? dt.toLocaleTimeString(localeStr, { hour: '2-digit', minute: '2-digit' }) : '';
+                const formatted = formatClinicDateTime(payment.date);
+                const [formattedDate, formattedTime = ''] = formatted === '—' ? [payment.date || '—', ''] : formatted.split(' ');
                 const pType = (payment.type || '').toLowerCase();
                 const methodLabel =
                   payment.method === 'Cash' ? t('patientPayments.methodCash') :

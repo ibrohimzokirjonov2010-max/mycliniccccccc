@@ -150,6 +150,7 @@ function PatientTreatments({
   discountAmount = 0,
   discountPercent = 0,
   showRemainingAsPrimary = false,
+  allocation = null,
   onAddPlan
 }) {
   const { t, language } = useTranslation();
@@ -166,6 +167,8 @@ function PatientTreatments({
   }, [plans]);
 
   const getRemainingAmount = (plan) => {
+    const allocated = allocation?.[String(plan?.id)];
+    if (allocated) return Math.max(0, Number(allocated.remaining) || 0);
     const totalPrice = Number(plan?.total_price) || 0;
     const paidAmount = Number(plan?.paid_amount) || 0;
     return Math.max(0, totalPrice - paidAmount);
@@ -203,7 +206,7 @@ function PatientTreatments({
       discAmount: effectiveDiscount,
       discPercent: calculatedDiscPercent
     };
-  }, [localPlans, discountAmount]);
+  }, [localPlans, discountAmount, allocation]);
 
   const openPlanDetails = (plan) => {
     setSelectedPlan(plan);
@@ -472,13 +475,13 @@ function PatientTreatments({
                       {showRemainingAsPrimary ? t('patientTreatments.remaining') : t('patientTreatments.planTotal')}
                     </p>
                     <p className="text-[15px] font-black text-emerald-700 mt-0.5 whitespace-nowrap">
-                      {(showRemainingAsPrimary ? remainingAmount : currentPrice).toLocaleString('ru-RU')}
+                      {formatMoneyDigits(showRemainingAsPrimary ? remainingAmount : currentPrice)}
                     </p>
                   </div>
                   <div className="rounded-xl bg-rose-50 border border-rose-100 px-3 py-2">
                     <p className="text-[9px] font-black text-rose-600 uppercase tracking-widest">{t('patientTreatments.debt')}</p>
                     <p className="text-[15px] font-black text-rose-700 mt-0.5 whitespace-nowrap">
-                      {remainingAmount.toLocaleString('ru-RU')}
+                      {formatMoneyDigits(remainingAmount)}
                     </p>
                   </div>
                 </div>

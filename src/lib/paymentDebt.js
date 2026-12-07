@@ -1,4 +1,59 @@
 import { withOncePricing } from './toothPlanCharge.js';
+import { allocatePaymentsToPlans } from './planPaymentAllocation.js';
+
+/**
+ * Debt rule — the only balance the card, plans tab, payment dialog,
+ * Qarzlar page, and dashboard may show.
+ *
+ *   debt = sum(total_price of accepted plans)
+ *        − allocated payments
+ *        + refunds
+ *        − discounts that are not already inside the plan price
+ *
+ * Accepted plan: not cancelled, rejected, or draft. A plan created from an
+ * appointment counts only after the visit has started (in progress / completed).
+ *
+ * Allocated payment: an Income that is not an unallocated deposit.
+ * A deposit (advance / "Oldindan to'lov" / "Avans") stays in `deposit`
+ * and does not reduce debt until it is explicitly allocated
+ * (`plan_id`, `allocates_debt`, or a note containing `[ALLOCATED]`).
+ *
+ * A Debt row is not added on top of an accepted plan. The plan total is
+ * already the bill; adding the row again is what made one patient show
+ * 70 000, 220 000, and 250 000 at the same time.
+ */
+
+const CANCELLED_PLAN = new Set(['cancelled', 'canceled', 'otkaz', 'draft', 'rejected', 'bekor']);
+const STARTED_PLAN = new Set(['in progress', 'in_progress', 'completed', 'done', 'bajarildi', 'bajarilgan']);
+const DEPOSIT_CATEGORY = /oldindan|avans|advance|depozit|deposit|предоплат|boshlang/i;
+
+export function isAcceptedPlan(plan) {
+  if (!plan) return false;
+  const status = String(plan.status || '').trim().toLowerCase();
+  if (CANCELLED_PLAN.has(status)) return false;
+  const fromAppointment = String(plan.notes || '').includes('Uchrashuv orqali yaratilgan');
+  if (fromAppointment && !STARTED_PLAN.has(status)) return false;
+  return true;
+}
+
+export function isDepositPayment(payment) {
+  const type = String(payment?.type || '').toLowerCase();
+  if (type === 'deposit' || type === 'advance' || type === 'prepayment') return true;
+  if (DEPOSIT_CATEGORY.test(String(payment?.category || ''))) return true;
+  return /bemor avans depoziti|\[deposit\]/i.test(String(payment?.notes || ''));
+}
+
+/** A deposit reduces debt only after someone allocates it on purpose. */
+export function isAllocatedDeposit(payment) {
+  if (!isDepositPayment(payment)) return false;
+  if (payment?.plan_id) return true;
+  if (payment?.allocates_debt === true) return true;
+  return /\[allocated\]/i.test(String(payment?.notes || ''));
+}
+
+export function isUnallocatedDeposit(payment) {
+  return isDepositPayment(payment) && !isAllocatedDeposit(payment);
+}
 
 /** One running balance for desktop and mobile payments. */
 
@@ -39,7 +94,7 @@ export function unionPayments(...groups) {
 export function isListedPayment(payment) {
   const type = String(payment?.type || 'Income').toLowerCase();
   if (isLinkedPlanInternal(payment, type)) return false;
-  return type === 'income' || type === 'expense' || type === 'refund';
+  return type === 'income' || type === 'expense' || type === 'refund' || type === 'deposit' || type === 'advance';
 }
 
 /**
@@ -56,13 +111,7 @@ export function computePatientBalances(payments, treatmentPlans = []) {
 
   const plansByPatient = {};
   for (const plan of withOncePricing(treatmentPlans || [])) {
-    if (!plan?.patient_id) continue;
-    const st = String(plan?.status || '').trim().toLowerCase();
-    if (['cancelled', 'canceled', 'otkaz'].includes(st)) continue;
-    // Uchrashuv rejasi: qarz faqat Keldi (In Progress) dan keyin
-    const apptPending = String(plan?.notes || '').includes('Uchrashuv orqali yaratilgan')
-      && !['in progress', 'completed', 'done', 'bajarildi'].includes(st);
-    if (apptPending) continue;
+    if (!plan?.patient_id || !isAcceptedPlan(plan)) continue;
     plansByPatient[plan.patient_id] = (plansByPatient[plan.patient_id] || 0) + (Number(plan.total_price) || 0);
   }
 
@@ -75,17 +124,23 @@ export function computePatientBalances(payments, treatmentPlans = []) {
     let runningDebt = totalPlansPrice > 0 ? totalPlansPrice : 0;
     let runningPaid = 0;
     let runningDiscount = 0;
+    let runningDeposit = 0;
 
     for (const payment of sorted) {
       const type = String(payment.type || 'Income').toLowerCase();
       const amount = Math.abs(Number(payment.amount) || 0);
       const linked = isLinkedPlanInternal(payment, type);
 
-      if (type === 'income') {
-        runningPaid += amount;
-        runningDebt -= amount;
+      if (type === 'income' || type === 'deposit' || type === 'advance' || type === 'prepayment') {
+        if (isUnallocatedDeposit(payment)) {
+          runningDeposit += amount;
+        } else {
+          runningPaid += amount;
+          runningDebt -= amount;
+        }
       } else if (type === 'debt') {
-        if (totalPlansPrice === 0 || !linked) runningDebt += amount;
+        // Plan totals are the bill. A debt row on top of them was the 250 000 figure.
+        if (totalPlansPrice === 0) runningDebt += amount;
       } else if (type === 'discount') {
         if (totalPlansPrice === 0 || !linked) {
           runningDiscount += amount;
@@ -108,6 +163,7 @@ export function computePatientBalances(payments, treatmentPlans = []) {
       credit: Math.max(0, -runningDebt),
       totalPaid: runningPaid,
       totalDiscount: runningDiscount,
+      deposit: runningDeposit,
     };
   }
 
@@ -128,4 +184,27 @@ export function computePatientBalances(payments, treatmentPlans = []) {
 export function debtForPatient(payments, plans, patientId) {
   const { totals } = computePatientBalances(payments, plans);
   return Math.max(0, Number(totals?.[patientId]?.currentDebt) || 0);
+}
+
+/** Card, dialog, and Qarzlar read this object. Do not recompute beside it. */
+export function ledgerForPatient(payments, plans, patientId) {
+  const { totals } = computePatientBalances(payments, plans);
+  const row = totals?.[patientId] || {};
+  return {
+    debt: Math.max(0, Number(row.currentDebt) || 0),
+    paid: Math.max(0, Number(row.totalPaid) || 0),
+    deposit: Math.max(0, Number(row.deposit) || 0),
+    discount: Math.max(0, Number(row.totalDiscount) || 0),
+    credit: Math.max(0, Number(row.credit) || 0),
+  };
+}
+
+/**
+ * Per-plan remaining under the same rule. Unallocated deposits are left out,
+ * so a plan tab cannot show the gross prices as QARZ.
+ */
+export function acceptedPlanBalances(plans, payments) {
+  const accepted = (plans || []).filter(isAcceptedPlan);
+  const paying = (payments || []).filter((payment) => !isUnallocatedDeposit(payment));
+  return allocatePaymentsToPlans(accepted, paying);
 }

@@ -32,12 +32,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency  } from '@/lib/utils';
-import { formatMoneyDigits } from '@/lib/currencyLabel';
-import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime } from '@/lib/clinicTime';
-import { paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
+import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
+import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime, toClinicUtcIso } from '@/lib/clinicTime';
+import { notifyFinanceChanged, paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
-import { computePatientBalances, debtForPatient, isListedPayment, unionPayments } from '@/lib/paymentDebt';
+import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerForPatient, unionPayments, isListedPayment } from '@/lib/paymentDebt';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { getPlanPayRows, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices, stripHiddenTags } from '@/lib/paymentPlanServices';
 import { toast } from 'sonner';
@@ -55,17 +55,7 @@ const paymentAddDialogStyle = {
   minHeight: 0,
 };
 
-const formatPhoneSingleLine = (phone) => {
-  if (!phone) return '—';
-  const digits = String(phone).replace(/\D/g, '');
-  if (digits.length === 12 && digits.startsWith('998')) {
-    return `+998 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8, 10)} ${digits.slice(10, 12)}`;
-  }
-  if (digits.length === 9) {
-    return `+998 ${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 7)} ${digits.slice(7, 9)}`;
-  }
-  return phone;
-};
+const formatPhoneSingleLine = (phone) => formatPhone(phone);
 
 const CATEGORY_TRANSLATIONS = {
   'treatment': 'Davolash',
@@ -258,6 +248,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   const [previewReceiptUrl, setPreviewReceiptUrl] = useState(null);
   const receiptFileInputRef = useRef(null);
   const [saving, setSaving] = useState(false);
+  const [receipt, setReceipt] = useState(null);
   const [editPayment, setEditPayment] = useState(null);
   const [selectedDoctorId, setSelectedDoctorId] = useState('');
   const [patientServices, setPatientServices] = useState([]);
@@ -627,6 +618,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     queryClient.invalidateQueries({ queryKey: ['paymentStats'] });
     queryClient.invalidateQueries({ queryKey: ['payment-stats'] });
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.paymentStats });
+    queryClient.invalidateQueries({ queryKey: ['patients'] });
+    queryClient.invalidateQueries({ queryKey: ['patients-stats'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+    notifyFinanceChanged();
   };
 
   const filteredPayments = (() => {
@@ -909,9 +904,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
     // Qarz yo'q bemorga Income to'lov bloklash — faqat yuklash tugagandan keyin tekshiramiz
     const isIncomeType = (form.type || 'Income').toLowerCase() === 'income';
-    const currentAmount = Number(form.amount) || 0;
-    const isPrepayment = isIncomeType && !loadingDebt && realPatientDebt === 0;
-    if (isIncomeType && !loadingDebt && realPatientDebt !== null && !isPrepayment && currentAmount > realPatientDebt) {
+    const currentAmount = clampMoney(form.amount);
+    const explicitDeposit = form.intent === 'deposit';
+    const isPrepayment = explicitDeposit || (isIncomeType && !loadingDebt && realPatientDebt === 0);
+    if (!explicitDeposit && isIncomeType && !loadingDebt && realPatientDebt !== null && !isPrepayment && currentAmount > realPatientDebt) {
       setFormError(t('payments.formErrorOverDebt', { amount: formatMoneyDigits(realPatientDebt) }));
       return;
     }
@@ -920,7 +916,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     // Snapshot form values before modal closes
     const savedPatientId = form.patient_id;
     const savedType = form.type || 'Income';
-    const savedAmount = Number(form.amount) || 0;
+    const savedAmount = clampMoney(form.amount);
     const savedServiceId = selectedServiceId;
     const savedServiceObj = patientServices.find(s => s.id === selectedServiceId) || null;
     const savedInvoiceId = selectedInvoiceId;
@@ -934,14 +930,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
     let finalDate;
     try {
-      const parsed = parseDisplayDateTime(form.created_at);
-      if (parsed) {
-        finalDate = parsed;
-      } else {
-        finalDate = form.date || tashkentToday();
-      }
+      const parsed = parseDisplayDateTime(form.created_at) || toClinicUtcIso(form.created_at) || toClinicUtcIso(form.date);
+      finalDate = parsed || new Date().toISOString();
     } catch (e) {
-      finalDate = tashkentToday();
+      finalDate = new Date().toISOString();
     }
 
     const validCategories = ['Treatment', 'Consultation', 'Implant', 'Crown', 'Bridge', 'Whitening', 'Orthodontics', 'Surgery', 'X-Ray', 'Lab Fee', 'Material', 'Equipment', 'Salary', 'Rent', 'Utilities', 'Marketing', 'Other'];
@@ -957,13 +949,13 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       patient_id: savedPatientId,
       patient_name: form.patient_name,
       type: savedType,
-      category: isPrepayment && finalCategory === 'Treatment' ? "Oldindan to'lov" : finalCategory,
+      category: explicitDeposit || (isPrepayment && finalCategory === 'Treatment') ? "Oldindan to'lov" : finalCategory,
       amount: savedAmount,
       method: form.method || 'Cash',
       date: finalDate,
       created_at: nowISO,
       service_name: form.service_name || '',
-      notes: form.notes || '',
+      notes: form.notes || (explicitDeposit ? "Bemor avans depoziti" : ''),
       receipt_url: form.receipt_url || null,
       doctor_id: finalDoctorId,
       ...(paidServiceLines.length > 0 ? { paid_services: paidServiceLines } : {}),
@@ -988,10 +980,36 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       });
 
       // ✅ TO'LOV SAQLANDI — MODAL DARHOL YOPILADI
-      toast.success('To\'lov muvaffaqiyatli saqlandi');
-      resetModal(); // ichida setSaving(false) ham bor
-      // ── FONDA (background) qarz va reja yangilanadi ──
-      Promise.resolve().then(async () => {
+      const ledgerNow = ledgerForPatient(
+        unionPayments(payments, [newPayment]),
+        allTreatmentPlans || [],
+        savedPatientId,
+      );
+      const qoldiq = ledgerNow.debt;
+      if (savedPatientId && savedPatientId !== 'patient-y2ii8ynf2') {
+        setPatients(prev => prev.map(pt =>
+          pt.id === savedPatientId
+            ? { ...pt, total_paid: ledgerNow.paid, total_debt: qoldiq }
+            : pt
+        ));
+        base44.entities.Patient.update(savedPatientId, {
+          total_paid: ledgerNow.paid,
+          total_debt: qoldiq,
+        }).catch(() => {});
+      }
+      setReceipt({
+        payment: newPayment,
+        qoldiq,
+        deposit: ledgerNow.deposit,
+        amount: savedAmount,
+      });
+      toast.success(explicitDeposit ? "Avans depozitga yozildi" : "To'lov saqlandi");
+      resetModal();
+      if (embedded) onEmbeddedSaved?.({ ...newPayment, qoldiq, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
+      invalidatePayments();
+
+      // Plan slices are not part of the receipt. A deposit never touches plans.
+      if (!explicitDeposit && !isUnallocatedDeposit(newPayment)) Promise.resolve().then(async () => {
         try {
           // Tanlangan xizmatni yoki rejani "to'langan" deb belgilash va paid_amount ni sinxronlashtirish
           if (savedType.toLowerCase() === 'income' && savedPatientId !== 'patient-y2ii8ynf2') {
@@ -1087,8 +1105,6 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           invalidatePayments();
         } catch (bgErr) {
           console.error('Background update error:', bgErr);
-        } finally {
-          if (embedded) onEmbeddedSaved?.(newPayment);
         }
       });
 
@@ -1171,7 +1187,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     const oldAmount = Number(sp.amount) || 0;
     const changes = [];
     // The edit form shows the absolute amount, so compare against it (an expense is stored negative).
-    if (newAmount !== Math.abs(oldAmount)) changes.push(`summa: ${Math.abs(oldAmount).toLocaleString('ru-RU')} → ${formatCurrency(newAmount)}`);
+    if (newAmount !== Math.abs(oldAmount)) changes.push(`summa: ${formatMoneyDigits(Math.abs(oldAmount))} → ${formatCurrency(newAmount)}`);
     if ((values.method || '') !== (sp.method || '')) changes.push(`usul: ${getPaymentMethodLabel(sp.method, t)} → ${getPaymentMethodLabel(values.method, t)}`);
     if ((values.notes || '') !== (stripHiddenTags(sp.notes) || '')) changes.push('izoh');
     if (changes.length === 0) {
@@ -1335,27 +1351,14 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       // Qoldiq shu to'lovning o'zini ham ichiga oladi. Ro'yxat kechiksa ham kvitansiya eski qarzni ko'rsatmaydi.
       const rowsForBalance = unionPayments(paysList, [p]);
       const { balances } = computePatientBalances(rowsForBalance, plansList);
-      const debtAtThisTime = balances[p.id]?.debtAtTime ?? 0;
+      const ledger = ledgerForPatient(rowsForBalance, plansList, p.patient_id);
+      const debtAtThisTime = balances[p.id]?.debtAtTime ?? ledger.debt;
       setSelectedPaymentDebt(debtAtThisTime);
 
-      // 3. Bemorning barcha to'lov va rejalaridan umumiy real-time hisob-kitob
-      const totalPlansPrice = plansList.reduce((sum, pl) => sum + (Number(pl.total_price) || 0), 0);
       const totalDebts = paysList.filter(pay => pay.type?.toLowerCase() === 'debt').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
-      const totalIncomes = rowsForBalance.filter(pay => pay.type?.toLowerCase() === 'income').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
+      const totalIncomes = ledger.paid;
       const totalDiscounts = paysList.filter(pay => pay.type?.toLowerCase() === 'discount').reduce((s, pay) => s + Math.abs(Number(pay.amount) || 0), 0);
-      const totalRefunds = paysList.filter(pay => pay.type?.toLowerCase() === 'refund').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
-
-      let currentDebt = 0;
-      if (totalPlansPrice > 0) {
-        const net = totalIncomes - totalPlansPrice - totalRefunds;
-        currentDebt = net < 0 ? Math.abs(net) : 0;
-      } else if (totalDebts > 0) {
-        const net = totalIncomes + totalDiscounts - totalDebts - totalRefunds;
-        currentDebt = net < 0 ? Math.abs(net) : 0;
-      } else {
-        const net = totalIncomes - totalRefunds;
-        currentDebt = net < 0 ? Math.abs(net) : 0;
-      }
+      const currentDebt = ledger.debt;
 
       setSelectedPaymentPatientData({
         totalPaid: totalIncomes,
@@ -1364,7 +1367,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         discountPercent: discountPercent,
         originalPrice: originalPrice,
         finalPlanTotal: finalPlanTotal,
-        totalDebts: totalDebts > 0 ? totalDebts : totalPlansPrice,
+        totalDebts: totalDebts > 0 ? totalDebts : finalPlanTotal,
       });
 
       // DB bilan sinxronlash (profildan ochilganda yozilmaydi: profil o'z hisobini sinxronlaydi)
@@ -1379,8 +1382,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     } catch (err) {
       console.error('Error opening payment detail:', err);
       // fallback — bemorning hozirgi qarzi
-      const pat = patients.find(pt => pt.id === p.patient_id);
-      setSelectedPaymentDebt(Number(pat?.total_debt) || 0);
+      setSelectedPaymentDebt(null);
     }
   };
 
@@ -2046,8 +2048,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             setPatients(prev => prev.map(pt => pt.id === form.patient_id ? { ...pt, total_debt: realDebt, total_paid: totalIncomes } : pt));
           }
         } catch (e) {
-          const pat = patients.find(p => p.id === form.patient_id);
-          setRealPatientDebt(Number(pat?.total_debt) || 0);
+          setRealPatientDebt(null);
         } finally {
           setLoadingDebt(false);
         }
@@ -2075,9 +2076,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       patient_name: embeddedPatient.full_name || '',
       service_name: '',
       amount: presetAmount,
-      notes: '',
+      notes: embeddedPay?.mode === 'deposit' ? "Bemor avans depoziti" : '',
       type: 'Income',
       method: 'Cash',
+      intent: embeddedPay?.mode === 'deposit' ? 'deposit' : '',
+      category: embeddedPay?.mode === 'deposit' ? "Oldindan to'lov" : '',
       doctor_id: isDoctor ? user?.id : (assignedDocId || ''),
       created_at: formatClinicDateTime(new Date()),
       date: tashkentToday(),
@@ -2112,6 +2115,24 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
   return (
     <div className={embedded ? 'hidden' : 'space-y-3 pb-4 h-full'} data-payments-embedded={embedded ? 'true' : undefined}>
+      {receipt && !embedded && (
+        <Dialog open onOpenChange={() => setReceipt(null)}>
+          <DialogContent className="sm:max-w-md rounded-2xl">
+            <DialogHeader>
+              <DialogTitle>To'lov qabul qilindi</DialogTitle>
+              <DialogDescription>{receipt.payment?.patient_name || ''}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between"><span>Summa</span><b>{formatCurrency(receipt.amount)}</b></div>
+              <div className="flex justify-between"><span>Qoldiq</span><b className="text-rose-600">{formatCurrency(receipt.qoldiq)}</b></div>
+              {receipt.deposit > 0 && (
+                <div className="flex justify-between"><span>Avans balansi</span><b className="text-emerald-700">{formatCurrency(receipt.deposit)}</b></div>
+              )}
+            </div>
+            <Button type="button" className="w-full" onClick={() => setReceipt(null)}>Yopish</Button>
+          </DialogContent>
+        </Dialog>
+      )}
       {!embedded && (<>
       {/* Premium Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -2405,7 +2426,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                       navigate(`/patients/${p.patient_id}`, { state: profileState() });
                                     }
                                   }}
-                                  className="font-extrabold text-slate-900 group-hover:text-[#1499AD] transition-colors truncate block hover:underline"
+                                  className="font-extrabold text-slate-900 group-hover:text-[#1499AD] transition-colors break-words whitespace-normal hover:underline"
                                 >
                                   {p.patient_name || 'Noma\'lum bemor'}
                                 </span>
@@ -2579,12 +2600,12 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
               onClick={() => openPaymentDetail(p)}
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl premium-bg-gradient flex items-center justify-center text-white font-black text-sm shadow-md">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-xl premium-bg-gradient flex items-center justify-center text-white font-black text-sm shadow-md shrink-0">
                     {p.patient_name?.[0] || 'T'}
                   </div>
-                  <div>
-                    <h3 className="font-[900] text-slate-900 uppercase tracking-tight text-[12px] leading-none">{p.patient_name}</h3>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-[900] text-slate-900 text-[13px] leading-snug break-words">{p.patient_name}</h3>
                     <div className="flex flex-col gap-0.5 mt-1">
                       {pat?.phone && (
                         <span className="text-[9px] font-bold text-slate-500 flex items-center gap-0.5">
@@ -2675,7 +2696,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           <DialogHeader className="shrink-0 space-y-0">
             <div className="payment-add-header">
               <div className="payment-add-header-titles">
-                <DialogTitle className="payment-add-header-title">{t('payments.addNew')}</DialogTitle>
+                <DialogTitle className="payment-add-header-title">{form.intent === 'deposit' ? "Oldindan to'lov" : t('payments.addNew')}</DialogTitle>
                 <DialogDescription className="sr-only">{t('payments.receiveAmount') || "Mablag' qabul qilish"}</DialogDescription>
                 <p className="payment-add-header-sub">{t('payments.receiveAmount') || "Mablag' qabul qilish"}</p>
               </div>
@@ -2838,9 +2859,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                      {t('common.invoice', 'Faktura')}
                                    </button>
                                  </div>
-                                 <span className="text-right font-bold text-slate-700">{row.total.toLocaleString('uz-UZ')}</span>
-                                 <span className="text-right font-bold text-emerald-600">{row.paid.toLocaleString('uz-UZ')}</span>
-                                 <span className="text-right font-black text-rose-500">{row.remaining.toLocaleString('uz-UZ')}</span>
+                                 <span className="text-right font-bold text-slate-700">{formatMoneyDigits(row.total)}</span>
+                                 <span className="text-right font-bold text-emerald-600">{formatMoneyDigits(row.paid)}</span>
+                                 <span className="text-right font-black text-rose-500">{formatMoneyDigits(row.remaining)}</span>
                                </div>
                                {row.services.map(svc => {
                                  const checked = selectedServiceKeys.includes(svc.key);
@@ -2858,9 +2879,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                        className="w-3.5 h-3.5 accent-teal-600 cursor-pointer"
                                      />
                                      <span className="font-semibold text-slate-700 truncate" title={svc.name}>{svc.name}</span>
-                                     <span className="text-right text-slate-600">{svc.price.toLocaleString('uz-UZ')}</span>
-                                     <span className="text-right text-emerald-600">{svc.paid > 0 ? svc.paid.toLocaleString('uz-UZ') : '—'}</span>
-                                     <span className="text-right font-bold text-rose-500">{svc.remaining.toLocaleString('uz-UZ')}</span>
+                                     <span className="text-right text-slate-600">{formatMoneyDigits(svc.price)}</span>
+                                     <span className="text-right text-emerald-600">{svc.paid > 0 ? formatMoneyDigits(svc.paid) : '—'}</span>
+                                     <span className="text-right font-bold text-rose-500">{formatMoneyDigits(svc.remaining)}</span>
                                    </label>
                                  );
                                })}
@@ -2871,7 +2892,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                        <div className="flex items-center justify-between px-2 py-1 bg-slate-50 border-t border-slate-200 text-[10px] font-bold text-slate-500">
                          <span>{selectedServiceKeys.length > 0 ? `${t('payments.selectedServices')}: ${selectedServiceKeys.length}` : (selectedInvoiceId ? t('payments.planSelected') : t('payments.freeAmountHint'))}</span>
                          {selectionRemaining > 0 && (
-                           <span className="font-black text-slate-700">{t('payments.selectedRemaining')}: {selectionRemaining.toLocaleString('uz-UZ')}</span>
+                           <span className="font-black text-slate-700">{t('payments.selectedRemaining')}: {formatMoneyDigits(selectionRemaining)}</span>
                          )}
                        </div>
                      </div>
@@ -2887,24 +2908,19 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                          <div className="space-y-1.5">
                            <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-4">{t('payments.doctor') || "Shifokor"}</Label>
                            <Select 
-                             value={form.doctor_id ? String(form.doctor_id) : ''} 
+                             value={doctors.some(d => String(d.id) === String(form.doctor_id)) ? String(form.doctor_id) : ''} 
                              onValueChange={val => setForm(prev => ({ ...prev, doctor_id: val }))}
                              disabled={isDoctor}
                            >
                              <SelectTrigger className="h-11 rounded-xl border-none bg-slate-50 px-4 font-black text-slate-900 text-sm focus:ring-0">
-                               <SelectValue placeholder={t('payments.doctor') || "Shifokor"} />
+                               <SelectValue placeholder={form.doctor_id && doctors.length === 0 ? 'Yuklanmoqda…' : (t('payments.doctor') || "Shifokor")} />
                              </SelectTrigger>
                              <SelectContent className="rounded-xl border-none shadow-2xl p-1 z-[110]">
                                {doctors.map(d => (
                                  <SelectItem key={d.id} value={String(d.id)} className="rounded-xl py-2 font-black text-xs uppercase tracking-widest">
-                                   {d.name || d.full_name}
+                                   {displayDoctorName(d.name || d.full_name) || 'Shifokor'}
                                  </SelectItem>
                                ))}
-                               {form.doctor_id && !doctors.some(d => String(d.id) === String(form.doctor_id)) && (
-                                 <SelectItem value={String(form.doctor_id)} className="rounded-xl py-2 font-black text-xs uppercase tracking-widest">
-                                   {doctors.find(d => (d.name || d.full_name) === form.doctor_id)?.name || form.doctor_id}
-                                 </SelectItem>
-                               )}
                              </SelectContent>
                            </Select>
                          </div>
@@ -2948,15 +2964,14 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                        <input 
                          type="text"
                          inputMode="numeric"
-                         value={form.amount === '' || form.amount === 0 ? '' : Number(form.amount).toLocaleString('uz-UZ')}
+                         value={form.amount === '' || form.amount === 0 ? '' : formatMoneyInput(form.amount)}
                          onChange={e => {
-                           // Faqat raqamlarni qabul qilamiz, ajratgichlarni olib tashlaymiz
-                           const raw = e.target.value.replace(/\s/g, '').replace(/,/g, '').replace(/\./g, '').replace(/'/g, '');
+                           const raw = e.target.value.replace(/[^\d]/g, '');
                            setFormError('');
                            if (raw === '' || raw === '0') {
                              setForm({ ...form, amount: '' });
-                           } else if (/^\d+$/.test(raw)) {
-                             setForm({ ...form, amount: Number(raw) });
+                           } else {
+                             setForm({ ...form, amount: clampMoney(raw) });
                            }
                          }}
                          onKeyDown={e => {
@@ -2978,11 +2993,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                            type="button"
                            onClick={() => {
                              setFormError('');
-                             setForm(prev => ({ ...prev, amount: (Number(prev.amount) || 0) + val }));
+                             setForm(prev => ({ ...prev, amount: clampMoney((Number(prev.amount) || 0) + val) }));
                            }}
                            className="payment-add-chip compact-hit"
                          >
-                           +{val.toLocaleString('ru-RU')}
+                           +{formatMoneyDigits(val)}
                          </button>
                        ))}
                        <button
@@ -2997,7 +3012,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                        </button>
                      </div>
                      {form.patient_id && (() => {
-                        const debt = realPatientDebt !== null ? realPatientDebt : (Number(patients.find(p => p.id === form.patient_id)?.total_debt) || 0);
+                        const debt = realPatientDebt;
                         const isIncomeType = (form.type || 'Income').toLowerCase() === 'income';
                         const noDebtWarning = !loadingDebt && debt === 0 && isIncomeType;
                         return (
@@ -3041,7 +3056,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                               <div className="mx-2 flex items-start gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl" role="status">
                                 <span className="text-amber-500 text-sm leading-none mt-0.5">⚠️</span>
                                 <p className="text-[10px] font-bold text-amber-700">
-                                  {t('payments.overSelectionWarn', { amount: (Number(form.amount) - selectionRemaining).toLocaleString('uz-UZ') })}
+                                  {t('payments.overSelectionWarn', { amount: formatMoneyDigits(Number(form.amount) - selectionRemaining) })}
                                 </p>
                               </div>
                             )}
@@ -3049,7 +3064,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                               <div className="mx-2 flex items-start gap-2 px-3 py-1.5 bg-rose-50 border border-rose-200 rounded-xl" role="alert">
                                 <span className="text-rose-500 text-sm leading-none mt-0.5">⚠️</span>
                                 <p className="text-[10px] font-bold text-rose-700">
-                                  {t('payments.formErrorOverDebt', { amount: debt.toLocaleString('uz-UZ') })}
+                                  {t('payments.formErrorOverDebt', { amount: formatMoneyDigits(debt) })}
                                 </p>
                               </div>
                             )}
@@ -3060,7 +3075,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                 <button
                                   type="button"
                                   className="shrink-0 rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-black text-white"
-                                  onClick={() => setForm((prev) => ({ ...prev, type: 'Income', category: "Oldindan to'lov" }))}
+                                  onClick={() => setForm((prev) => ({ ...prev, type: 'Income', intent: 'deposit', category: "Oldindan to'lov", notes: prev.notes || "Bemor avans depoziti" }))}
                                 >
                                   Oldindan to'lov
                                 </button>
@@ -3193,7 +3208,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             <div className="payment-add-footer-sum">
               <span className="payment-add-footer-sum-label">{t('common.totalSum') || 'Jami Summa'}</span>
               <span className="payment-add-footer-sum-value">
-                {form.amount ? Number(form.amount).toLocaleString('ru-RU') : '—'}
+                {form.amount ? formatMoneyDigits(form.amount) : '—'}
                 <span className="text-xs font-bold text-teal-700"> so'm</span>
               </span>
             </div>
@@ -3368,7 +3383,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                     </div>
                     <div className="text-2xl font-mono font-black text-white tracking-tight flex items-baseline gap-1.5 mt-1">
                       <span className="text-emerald-400">{paymentAmount < 0 ? '-' : '+'}</span>
-                      {Math.abs(paymentAmount).toLocaleString('ru-RU')}
+                      {formatMoneyDigits(Math.abs(paymentAmount))}
                       <span className="text-xs font-sans font-bold text-slate-400">so'm</span>
                     </div>
                   </div>
@@ -3471,14 +3486,14 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
                     <span className="block text-[10px] font-black uppercase tracking-widest text-emerald-700">Ushbu to'lov</span>
                     <span className="block text-2xl font-black font-mono text-emerald-700 mt-0.5">
-                      {paymentAmount < 0 ? '-' : '+'}{Math.abs(paymentAmount).toLocaleString('ru-RU')} <small className="text-xs font-sans font-bold">so'm</small>
+                      {paymentAmount < 0 ? '-' : '+'}{formatMoneyDigits(Math.abs(paymentAmount))} <small className="text-xs font-sans font-bold">so'm</small>
                     </span>
                     <span className="block text-[11px] font-semibold text-emerald-800/80 mt-0.5">{methodLabel} · {paidWhen}</span>
                   </div>
                   <div className={`rounded-xl border px-4 py-3 ${debtAtPaymentTime > 0 ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'}`}>
                     <span className={`block text-[10px] font-black uppercase tracking-widest ${debtAtPaymentTime > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>Qoldiq qarz</span>
                     <span className={`block text-2xl font-black font-mono mt-0.5 ${debtAtPaymentTime > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                      {debtAtPaymentTime > 0 ? debtAtPaymentTime.toLocaleString('ru-RU') : "0"} <small className="text-xs font-sans font-bold">so'm</small>
+                      {debtAtPaymentTime > 0 ? formatMoneyDigits(debtAtPaymentTime) : '0'} <small className="text-xs font-sans font-bold">so'm</small>
                     </span>
                     <span className={`block text-[11px] font-semibold mt-0.5 ${debtAtPaymentTime > 0 ? 'text-rose-800/80' : 'text-emerald-800/80'}`}>
                       {debtAtPaymentTime > 0 ? "Hali to'lanishi kerak" : "✓ To'liq to'langan"}

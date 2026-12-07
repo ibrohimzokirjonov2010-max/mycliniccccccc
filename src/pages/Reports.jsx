@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
-import { FINANCE_LIST_LIMIT, bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, bookedAdSpend, matchStaff, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 const ReportsDashboard = lazy(() => import('@/pages/reports/ReportsDashboard'));
 
@@ -154,7 +154,7 @@ export default function Reports() {
         extraAd = Math.max(0, unifiedAdSpend({ leads, expenses: filteredExpenses }) - bookedAdSpend(filteredExpenses));
       }
     } catch { /* ignore */ }
-    const totalExpense = booked + salaryTotal + extraAd;
+    const totalExpense = booked + extraAd;
     const netProfit = totalIncome - totalExpense;
     const completedAppts = filteredAppointments.filter(a => (a.status || '').toLowerCase() === 'completed').length;
     // O'rtacha to'lov = tushum / to'lovlar soni
@@ -167,13 +167,6 @@ export default function Reports() {
   // ═════════════════════════════════════════════════════════════════════════
   const doctorLeaderboard = useMemo(() => {
     const docMap = {};
-
-    const doctorsByPatient = {};
-    filteredAppointments.forEach((a) => {
-      if (!a.patient_id || !a.doctor_id) return;
-      if (!doctorsByPatient[a.patient_id]) doctorsByPatient[a.patient_id] = new Set();
-      doctorsByPatient[a.patient_id].add(String(a.doctor_id));
-    });
 
     doctors.forEach(doc => {
       const name = displayDoctorName(doc.name || doc.full_name) || 'Shifokor';
@@ -193,15 +186,8 @@ export default function Reports() {
     });
 
     filteredPayments.filter(isIncomePayment).forEach(p => {
-      let matchedDocId = p.doctor_id ? String(p.doctor_id) : null;
-      if (!matchedDocId && p.doctor_name) {
-        const found = doctors.find(d => (d.name && p.doctor_name.includes(d.name)) || (d.full_name && p.doctor_name.includes(d.full_name)));
-        if (found) matchedDocId = String(found.id);
-      }
-      if (!matchedDocId && p.patient_id && doctorsByPatient[p.patient_id]?.size === 1) {
-        matchedDocId = [...doctorsByPatient[p.patient_id]][0];
-      }
-      
+      const matched = matchStaff(p, doctors);
+      const matchedDocId = matched ? String(matched.id) : null;
       const key = matchedDocId || 'unassigned';
       if (!docMap[key]) {
         docMap[key] = {
@@ -342,7 +328,6 @@ export default function Reports() {
       if (month) {
         if (!map[month]) map[month] = { rawMonth: month, income: 0, expense: 0, appointments: 0 };
         map[month].income += (Number(p.amount) || 0);
-        map[month].expense += commissionOf([p]);
       }
     });
 
@@ -614,8 +599,7 @@ export default function Reports() {
     };
     const pack = (from, to) => {
       const income = payments.filter((p) => isIncomePayment(p) && inRange(p.date, from, to)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const expense = expenses.filter((e) => inRange(e.date, from, to)).reduce((s, e) => s + (Number(e.amount) || 0), 0)
-        + commissionOf(payments.filter((p) => inRange(p.date, from, to)));
+      const expense = expenses.filter((e) => inRange(e.date, from, to)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
       const appts = appointments.filter((a) => inRange(a.date, from, to));
       return { income, expense, profit: income - expense, appointments: appts.length };
     };

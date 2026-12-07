@@ -61,6 +61,23 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Yetishmayotgan ustunlar migratsiyada qo'shildi, anon ga ruxsat berilmadi. Qabul so'rovi sessiya tokeni bilan ketadi, sessiya yo'q bo'lsa so'rov yo'q. Saqlash xatosi yutilmaydi va o'zbekcha toast chiqadi. Implant qatori yozilgan birlik narxni ko'rsatadi, formik alohida yig'iladi.
 - **Qaytalamaslik choralari:** `node scripts/assert-payload-columns.mjs` va `node --test src/api/entityWrite.test.js src/lib/supabaseUserHeaders.test.js src/lib/implantListPrice.test.js` o'tsin. PGRST204 da ustunni olib tashlab qayta yozmang. `appointments` ga anon GRANT bermang. `implants.narxi` ustunini qo'shmang. Narxni faktura `grandTotal` dan yozmang. Migratsiyalarni prodga o'zi qo'llamang.
 
+### 💳 Qarz, avans, vaqt va pul formati
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/clinicTime.js`](src/lib/clinicTime.js)
+  - [`src/lib/clinicFinance.js`](src/lib/clinicFinance.js)
+  - [`src/lib/currencyLabel.js`](src/lib/currencyLabel.js)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/pages/Reports.jsx`](src/pages/Reports.jsx)
+  - [`supabase/migrations/20261207200000_payment_timestamptz.sql`](supabase/migrations/20261207200000_payment_timestamptz.sql)
+- **Muammo Tavsifi:** To'lovdan keyin qarz yangilanmasdi va kvitansiyada qoldiq chiqmasdi. Avans oddiy to'lovdek qarzni kamaytirardi va sekin saqlanardi. 18:13 lik vaqt 23:13 ko'rinardi. Ish haqi hisoboti va qarzlar ustuni turlicha edi. Narxlarda vergul qolgan edi.
+- **Sababi:** Har sahifa qarzni o'zi yig'ardi. Avans `Income` bo'lib, saqlash 5000 qatorni kutardi. Vaqt zonasiz yozuv UTC deb o'qilardi. Shifokor ulushi `To'lash` dan oldin xarajatga qo'shilardi. `shareCol` tarjimasi ham `To'langan` edi.
+- **Qanday tuzatildi:** Qarz bitta `ledgerForPatient`. Avans depozit, qarzga faqat `[ALLOCATED]` dan keyin tushadi. Saqlash lokal hisob bilan yopiladi. Vaqt `DD.MM.YYYY HH:mm`, Asia/Tashkent. Pul `1 600 000 so'm`, 1 mlrd dan katta kiritish kesiladi. Ulush faqat yozilgan maosh xarajati.
+- **Qaytalamaslik choralari:** `node --test src/lib/audit0712.test.js` o'tsin. Qarzni sahifada qayta yig'mang. Avansni `Income` qilib qarzdan ayirmang. Naiv vaqtga `Z` yopishtirmang. `20261207200000` mavjud qatorlarni ±5 soatga surmaydi. `users` dan `select('*')` qilmang.
+
 ### 📱 Telefonda Premium klinika PRO to'sig'ini ko'rsatishi
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

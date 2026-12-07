@@ -1,5 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { dateKeyOf, paymentBusinessValue, tashkentToday, addDaysKey } from '@/lib/clinicTime';
+import { previousWeekRevenue, weeklyRevenueSeries } from '@/lib/clinicFinance';
 
 /** Local calendar YYYY-MM-DD — same rules as ChairsideToday queue. */
 export function toDateOnly(value) {
@@ -89,14 +90,11 @@ export async function fetchDashboardStats(user, isDoctor, isAdmin) {
     .filter((p) => paymentDate(p) === today)
     .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
-  // Rolling last 7 calendar days in Asia/Tashkent (including today)
-  const weekStartStr = shiftTashkentDate(-6);
-  const weekRevenue = payments
-    .filter((p) => {
-      const d = paymentDate(p);
-      return d && d >= weekStartStr && d <= today;
-    })
-    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  // Calendar week Monday–Sunday in Asia/Tashkent. The chart uses the same series.
+  const weekSeries = weeklyRevenueSeries(payments);
+  const weekRevenue = weekSeries.total;
+  const weekStartStr = weekSeries.start;
+  const weekEndStr = weekSeries.end;
 
   // Percent change vs the previous period. A zero / tiny base or an absurd jump shows "—".
   const calculateTrend = (current, previous) => {
@@ -110,8 +108,7 @@ export async function fetchDashboardStats(user, isDoctor, isAdmin) {
   };
 
   const yesterday = shiftTashkentDate(-1);
-  const lastWeekStartStr = shiftTashkentDate(-13);
-  const lastWeekEndStr = shiftTashkentDate(-7);
+  const lastWeekRevenue = previousWeekRevenue(payments);
 
   const yesterdayAppts = appointments.filter((a) => appointmentDate(a) === yesterday);
   const todayApptsTrend = calculateTrend(todayAppts.length, yesterdayAppts.length);
@@ -121,23 +118,20 @@ export async function fetchDashboardStats(user, isDoctor, isAdmin) {
     .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   const todayRevenueTrend = calculateTrend(todayRevenue, yesterdayRevenue);
 
-  const lastWeekRevenue = payments
-    .filter((p) => {
-      const d = paymentDate(p);
-      return d && d >= lastWeekStartStr && d <= lastWeekEndStr;
-    })
-    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   const weekRevenueTrend = calculateTrend(weekRevenue, lastWeekRevenue);
 
-  // New patients this week (same created_date/created_at fields as Patients list)
+  // New patients in the same Monday–Sunday week the revenue card uses.
   const newPatientsThisWeek = patients.filter((p) => {
     const d = patientCreatedDate(p);
-    return d && d >= weekStartStr && d <= today;
+    return d && d >= weekStartStr && d <= weekEndStr;
   }).length;
 
+  const prevKeysStart = weekSeries.start;
   const newPatientsLastWeek = patients.filter((p) => {
     const d = patientCreatedDate(p);
-    return d && d >= lastWeekStartStr && d <= lastWeekEndStr;
+    const prevStart = addDaysKey(prevKeysStart, -7);
+    const prevEnd = addDaysKey(prevKeysStart, -1);
+    return d && d >= prevStart && d <= prevEnd;
   }).length;
 
   const newPatientsTrend = calculateTrend(newPatientsThisWeek, newPatientsLastWeek);

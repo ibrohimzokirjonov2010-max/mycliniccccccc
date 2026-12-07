@@ -810,7 +810,7 @@ export function LinkedServicesCard({
         <div className="flex items-end justify-between gap-3">
           <span className="text-[11px] font-bold text-slate-500">Jami (barcha tishlar)</span>
           <span data-testid="implant-services-total" className="text-xl sm:text-2xl font-black font-mono text-[#14b8a6] leading-none whitespace-nowrap">
-            {(Number(caseTotal != null ? caseTotal : total) || 0).toLocaleString('uz-UZ')} <span className="text-sm font-bold">so&apos;m</span>
+            {formatMoneyDigits(caseTotal != null ? caseTotal : total)} <span className="text-sm font-bold">so&apos;m</span>
           </span>
         </div>
       </div>
