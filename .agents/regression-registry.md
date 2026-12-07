@@ -13,6 +13,22 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📱 Mobil implantlar bo'sh, filtr va kesilgan yozuvlar — 07.12
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/implantListFilters.js`](src/lib/implantListFilters.js)
+  - [`src/pages/Implants.jsx`](src/pages/Implants.jsx)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`src/pages/MobileLeadsV6.jsx`](src/pages/MobileLeadsV6.jsx)
+  - [`src/pages/MobilePatientsV2.jsx`](src/pages/MobilePatientsV2.jsx)
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+- **Muammo Tavsifi:** Telefonda implantlar 0, kompyuterda 36. Kompyuterda KPI 36, jadval bo'sh, filtr tozalanguncha. Shifokor lidlarida "LIDLAR TOPILMADI" va JAMI 0. Ism, holat, Implant yorlig'i, filial va qarz summasi kesiladi.
+- **Sababi:** Desktop va mobil bir xil `filterFirma` / `activeTab` kalitini baham ko'radi: mobil `null`, desktop `'all'`. `'all'` mobilni bo'shatadi, `null` desktop jadvalini bo'shatadi, KPI esa filtrlanmagan uzunlik. Lidlar: `doctor_sees_lead` tayinlanmagan lidni shifokorga bermaydi; default_clinic dagi 17 lidning hammasi tayinlanmagan.
+- **Qanday tuzatildi:** Filtr kalitlari ajratildi va `null` / `'all'` ikkalasi ham "barchasi". KPI jadval bilan bir xil to'plam. Shifokor bo'sh holati tayinlangan lidlar haqida yozadi. Yorliqlar o'raladi, kesilmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/implantListFilters.test.js` o'tsin. Implant filtrini ikki ekran o'rtasida bir kalitga yozmang.
+
+
+
 ### 📒 Qarz, chek, ish haqi va shanba 19:00 — 07.12
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**

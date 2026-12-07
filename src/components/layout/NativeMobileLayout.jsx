@@ -245,7 +245,7 @@ export default function NativeMobileLayout({ children }) {
         }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="flex items-center justify-between h-[54px] px-4 gap-2">
+        <div className="flex items-center justify-between min-h-[54px] h-auto py-1 px-4 gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             {showBack ? (
               <BackButton

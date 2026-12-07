@@ -106,7 +106,7 @@ export default function MobileDashboardV2() {
             <Heart className="w-8 h-8 fill-current" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[19px] font-extrabold text-slate-900 leading-tight truncate">Xush kelibsiz{greetName ? `, ${greetName}` : ''}! 👋</h1>
+            <h1 className="text-[19px] font-extrabold text-slate-900 leading-tight break-words">Xush kelibsiz{greetName ? `, ${greetName}` : ''}! 👋</h1>
             <p className="text-[13px] font-medium text-slate-500 mt-1">Bugun {dayLabel}</p>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default function MobileDashboardV2() {
             <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center"><Users className="w-[18px] h-[18px]" /></span>
             <p className="text-[11px] font-bold text-slate-500 uppercase mt-2 leading-tight">Qarzdorlar</p>
             <p className="text-[22px] font-extrabold text-slate-900 leading-tight mt-1">{loading ? '…' : debt.count}</p>
-            <p className="text-[11px] text-slate-500 truncate">{formatCurrency(debt.total)}</p>
+            <p className="text-[11px] text-slate-500 leading-tight break-words">{formatCurrency(debt.total)}</p>
           </button>
         </div>
 

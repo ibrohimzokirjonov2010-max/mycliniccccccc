@@ -8,6 +8,18 @@ export function isDoctorUser(user) {
   return String(user?.role || '').toLowerCase() === 'doctor';
 }
 
+/**
+ * A doctor sees a lead only when assigned_to is their id or their name.
+ * Unassigned leads stay with the clinic (crm_private.doctor_sees_lead).
+ */
+export function doctorLeadEmptyCopy(user) {
+  if (!isDoctorUser(user)) return { title: 'Lidlar topilmadi', detail: '' };
+  return {
+    title: "Sizga biriktirilgan lidlar yo'q",
+    detail: "Tayinlanmagan lidlar klinika administratorida qoladi.",
+  };
+}
+
 /** A doctor sees a lead only when assigned_to is their id or their name. Unassigned leads stay with the clinic. */
 export function doctorCanSeeLead(lead, user) {
   if (!isDoctorUser(user)) return true;

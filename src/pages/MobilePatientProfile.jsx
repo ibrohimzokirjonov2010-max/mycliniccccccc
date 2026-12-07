@@ -1020,7 +1020,7 @@ export default function MobilePatientProfile() {
             className="w-11 h-11 rounded-xl bg-white border border-slate-100 text-slate-800 flex items-center justify-center shrink-0 active:scale-95">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <p className="flex-1 min-w-0 truncate text-[17px] font-extrabold text-slate-900" data-testid="profile-bar-name">{patient.full_name}</p>
+          <p className="flex-1 min-w-0 text-[17px] font-extrabold text-slate-900 leading-tight break-words" data-testid="profile-bar-name">{patient.full_name}</p>
           {phoneHref ? (
             <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
               <Phone className="w-5 h-5" />
@@ -1111,13 +1111,13 @@ export default function MobilePatientProfile() {
 
       {/* PILL TABS */}
       <div className="sticky top-[60px] z-30 bg-[#F3F6F8] px-3 py-2">
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
+        <div className="flex flex-wrap gap-1.5" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
               <button key={tab.id} type="button"
                 onClick={() => { setActiveTab(tab.id); requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }); }}
-                className={cn('shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
+                className={cn('min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
                 {tab.label}
               </button>
             );
@@ -1264,7 +1264,7 @@ export default function MobilePatientProfile() {
             {patient.photo_url ? <img src={patient.photo_url} alt="" className="w-full h-full object-cover" /> : getInitials(patient.full_name)}
           </span>
           <div className="min-w-0">
-            <p className="text-[17px] font-extrabold text-[#1e3a8a] truncate" data-testid="profile-bar-name">{patient.full_name}</p>
+            <p className="text-[17px] font-extrabold text-[#1e3a8a] leading-tight break-words" data-testid="profile-bar-name">{patient.full_name}</p>
             <p className="text-[12px] font-medium text-slate-500 truncate">
               {[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, clinicLabel].filter(Boolean).join(' · ')}
             </p>
@@ -1290,7 +1290,7 @@ export default function MobilePatientProfile() {
       </div>
       {/* PILL TABS */}
       <div className={cn('shrink-0 px-3', isMain ? 'pb-3 pt-1' : 'sticky top-[52px] z-20 pt-2 pb-2 bg-[#F3F6F8]')}>
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
+        <div className="flex flex-wrap gap-1.5" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
@@ -1302,7 +1302,7 @@ export default function MobilePatientProfile() {
                   requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
                 }}
                 className={cn(
-                  'shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap',
+                  'min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors',
                   isActive ? 'bg-[#cdf5ec] text-[#0f766e]' : 'bg-white text-slate-500 border border-slate-100'
                 )}
               >

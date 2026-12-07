@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { doctorSeesClinicalRow } from '@/lib/doctorScope';
 import { autoSyncImplantPlan, backfillImplantPlans } from '@/lib/implantPlan';
+import { implantMatchesBrand, isAllBrands, mobileImplantTab } from '@/lib/implantListFilters';
 import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { implantUnitPrice } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
@@ -468,10 +469,12 @@ export default function MobileImplants() {
   const hasLoadedInitial = useRef(false);
   const loadingTimerRef = useRef(null);
 
-  const [search, setSearch] = useRestorableState('search', '');
-  const [activeTab, setActiveTab] = useRestorableState('activeTab', 'list'); // 'list' | 'stats'
-  const [filterStatus, setFilterStatus] = useRestorableState('filterStatus', null);
-  const [filterFirma, setFilterFirma] = useRestorableState('filterFirma', null);
+  const [search, setSearch] = useRestorableState('mImplantSearch', '');
+  const [storedTab, setActiveTab] = useRestorableState('mImplantTab', 'list');
+  const activeTab = mobileImplantTab(storedTab);
+  const [filterStatus, setFilterStatus] = useRestorableState('mImplantStatus', null);
+  const [storedFirma, setFilterFirma] = useRestorableState('mImplantFirma', null);
+  const filterFirma = isAllBrands(storedFirma) ? null : storedFirma;
   const [showFilter, setShowFilter] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [extraServiceModalOpen, setExtraServiceModalOpen] = useState(false);
@@ -581,7 +584,7 @@ export default function MobileImplants() {
         teeth.some(n => String(n).includes(search));
       const matchStatus = !filterStatus ||
         getLifecycleKey(i.lifecycle_status) === filterStatus;
-      const matchFirma = !filterFirma || i.firma === filterFirma || implantBrandNames(i).includes(filterFirma);
+      const matchFirma = implantMatchesBrand(i, filterFirma, implantBrandNames(i));
       return matchSearch && matchStatus && matchFirma;
     });
   }, [implants, search, filterStatus, filterFirma]);

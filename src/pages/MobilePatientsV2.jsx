@@ -261,18 +261,18 @@ export default function MobilePatientsV2() {
               </button>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto no-scrollbar py-0.5">
+            <div className="flex flex-wrap gap-2 py-0.5">
               {[
-                { id: 'all', label: t('common.all') },
-                { id: 'Active', label: t('patients.active') },
-                { id: 'New', label: t('patients.new') },
-                { id: 'Inactive', label: t('patients.inactive') },
+                { id: 'all', label: 'Barchasi' },
+                { id: 'Active', label: 'Faol' },
+                { id: 'New', label: 'Yangi' },
+                { id: 'Inactive', label: 'Nofaol' },
                 ...(filterStatus === 'Debt' ? [{ id: 'Debt', label: `Qarzdorlar · ${compactSom(totalDebt)}` }] : []),
               ].map(filter => (
                 <button
                   key={filter.id}
                   onClick={() => setFilterStatus(filter.id)}
-                  className={`shrink-0 h-11 px-5 rounded-2xl text-[14px] font-bold whitespace-nowrap transition-all ${
+                  className={`h-11 px-4 rounded-2xl text-[14px] font-bold transition-all ${
                     filterStatus === filter.id
                       ? 'bg-slate-900 text-white shadow-md shadow-slate-300'
                       : 'bg-white text-slate-600 border border-slate-200'
@@ -318,14 +318,14 @@ export default function MobilePatientsV2() {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-extrabold text-[16px] text-slate-900 truncate leading-snug">{capitalizeName(patient.full_name)}</h3>
-                        <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                        <h3 className="font-extrabold text-[16px] text-slate-900 leading-snug break-words">{capitalizeName(patient.full_name)}</h3>
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
                           <Phone className="w-3 h-3 text-slate-500 shrink-0" />
-                          <span className="text-[13px] font-semibold text-slate-600 whitespace-nowrap">{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
+                          <span className="text-[13px] font-semibold text-slate-600">{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
                         </div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span className="text-[13px] text-slate-500 whitespace-nowrap">{lastVisit ? formatDate(lastVisit) : "Tashrif yo'q"}</span>
+                          <span className="text-[13px] text-slate-500">{lastVisit ? formatDate(lastVisit) : "Tashrif yo'q"}</span>
                           {hasDebt ? (
                             <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-rose-50 text-[13px] font-bold text-rose-500">Qarz</span>
                           ) : (
@@ -337,7 +337,7 @@ export default function MobilePatientsV2() {
                         {hasDebt ? <AlarmClock className="w-4 h-4 shrink-0" /> : <BadgeCheck className="w-4 h-4 shrink-0" />}
                         <div className="leading-tight">
                           <p className="text-[12px] font-semibold">{hasDebt ? 'Qarz' : 'Qarzsiz'}</p>
-                          <p className="text-[13px] font-extrabold whitespace-nowrap">{hasDebt ? formatCurrency(patient.total_debt) : "0 so'm"}</p>
+                          <p className="text-[13px] font-extrabold leading-tight break-words">{hasDebt ? compactSom(patient.total_debt) : "0 so'm"}</p>
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 -ml-1.5 -mr-1" />
