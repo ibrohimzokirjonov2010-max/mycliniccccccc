@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import AppointmentConfirmationBadge from './AppointmentConfirmationBadge';
 import { APPOINTMENT_STATUS_CARD_CLASS, QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
-import { scheduleSlotKind } from '@/lib/bookingHours';
+import { scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
 import { useClinic } from '@/lib/ClinicContext';
 
 
@@ -616,8 +616,8 @@ export default function DoctorDayGrid({
   }, [doctors, gridData]);
 
   const displayTimeSlots = useMemo(() => {
-    // 1. Standard base slots from 08:00 to 23:00, 23:30, 00:00
-    const slotSet = new Set(buildClinicTimeSlots(workStartHour, workEndHour));
+    const clinicSlots = slotsForDoctors(doctors, selectedDate, buildClinicTimeSlots(workStartHour, workEndHour));
+    const slotSet = new Set(clinicSlots);
 
     // 2. Dynamic slots for any appointment scheduled on this day
     appointments.forEach(a => {
@@ -629,7 +629,7 @@ export default function DoctorDayGrid({
 
     // 3. Chronological clinic sort: 08:00 -> 23:00 -> 23:30 -> 00:00
     return Array.from(slotSet).sort((a, b) => getClinicTimeWeight(a) - getClinicTimeWeight(b));
-  }, [appointments, selectedDate, workStartHour, workEndHour]);
+  }, [appointments, doctors, selectedDate, workStartHour, workEndHour]);
 
   const isTodayView = selectedDate === tashkentDateKey();
   // Slot that contains "now" and the fraction of an hour inside it.

@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatMoneyAmount } from '@/lib/utils';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
   'Restavratsiya',
@@ -222,7 +223,7 @@ export default function MobileInventoryV2() {
         {/* Middle: Info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="font-black text-[15px] text-slate-900 truncate leading-tight">
+            <h3 className="font-black text-[15px] text-slate-900 leading-tight line-clamp-2">
               {item.name}
             </h3>
             {isLowStock && (
@@ -238,7 +239,7 @@ export default function MobileInventoryV2() {
              <p className={`text-[15px] font-black ${isLowStock ? 'text-rose-500' : 'text-slate-850'}`}>
                {item.quantity} <span className="text-[13px] font-bold text-slate-500 uppercase">{formatItemUnit(item.unit)}</span>
              </p>
-             <p className="text-[13px] font-bold text-slate-400 mt-0.5">{item.price ? `${item.price.toLocaleString()} so'm` : 'Narxsiz'}</p>
+             <p className="text-[13px] font-bold text-slate-400 mt-0.5 break-all">{item.price ? `${formatMoneyAmount(item.price)} so'm` : 'Narxsiz'}</p>
           </div>
           <button
             type="button"
@@ -257,11 +258,11 @@ export default function MobileInventoryV2() {
          </div>
          <div className="rounded-xl bg-emerald-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
            <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-emerald-600 shrink-0"><Tag className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[14px] font-black text-slate-800 leading-tight truncate">{(item.price || 0).toLocaleString()}</span><span className="block text-[11px] text-slate-500 leading-tight truncate">narxi</span></span>
+           <span className="min-w-0"><span className="block text-[13px] font-black text-slate-800 leading-tight break-all tabular-nums">{formatMoneyAmount(item.price || 0)}</span><span className="block text-[11px] text-slate-500 leading-tight">narxi</span></span>
          </div>
          <div className="rounded-xl bg-violet-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
            <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-violet-600 shrink-0"><Coins className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[13px] font-black text-violet-700 leading-tight truncate">{((item.price || 0) * (item.quantity || 0)).toLocaleString()} so'm</span><span className="block text-[11px] text-slate-500 leading-tight truncate">qiymati</span></span>
+           <span className="min-w-0"><span className="block text-[12px] font-black text-violet-700 leading-tight break-all tabular-nums">{formatMoneyAmount((item.price || 0) * (item.quantity || 0))} so'm</span><span className="block text-[11px] text-slate-500 leading-tight">qiymati</span></span>
          </div>
        </div>
       </motion.div>
@@ -323,7 +324,7 @@ export default function MobileInventoryV2() {
               </div>
               <div className="bg-emerald-50/50 rounded-2xl p-2.5 border border-emerald-100 flex items-center gap-2 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-white text-emerald-600 flex items-center justify-center shrink-0"><Tag className="w-5 h-5" /></span>
-                <span className="min-w-0"><span className="block text-[11px] font-bold text-slate-500 uppercase leading-tight">Qiymati</span><span className="block text-[13px] font-black text-slate-900 leading-tight truncate mt-0.5">{totalValue.toLocaleString()} so'm</span></span>
+                <span className="min-w-0"><span className="block text-[11px] font-bold text-slate-500 uppercase leading-tight">Qiymati</span><span className="block text-[13px] font-black text-slate-900 leading-tight break-all tabular-nums mt-0.5">{formatMoneyAmount(totalValue)} so'm</span></span>
               </div>
             </div>
 

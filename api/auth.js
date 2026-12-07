@@ -162,7 +162,12 @@ async function login(sb, body) {
   const password = String(body.password || '');
   if (!clinicId || !username || !password) return [400, { ok: false, error: 'missing_fields' }];
 
-  const { data: users, error } = await sb.from('users').select('*').ilike('clinic_id', likeId(clinicId)).limit(2000);
+  const safeName = username.replace(/[%_\\]/g, '');
+  const { data: users, error } = await sb.from('users')
+    .select('id,username,clinic_id,role,name,full_name,phone,password,avatar_url,photo_url,status,page_access,specialty,commission_rate,working_hours,email,is_active')
+    .ilike('clinic_id', likeId(clinicId))
+    .ilike('username', safeName)
+    .limit(5);
   if (error) return [500, { ok: false, error: 'db_error' }];
   let user = null;
   for (const u of users || []) {

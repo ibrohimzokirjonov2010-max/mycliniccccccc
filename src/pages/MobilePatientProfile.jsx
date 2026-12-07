@@ -44,6 +44,7 @@ import { buildPlanStepperGroups } from '../components/patients/planStepperModel'
 import { setPlanStepInProgress } from '@/lib/planStepAdvance';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
 import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
+import { isAcceptedPlan, ledgerForPatient } from '@/lib/paymentDebt';
 import { matchIllustrationKind } from '@/utils/toothIllustration';
 
 const TEAL = '#14b8a6';
@@ -192,7 +193,7 @@ export default function MobilePatientProfile() {
   const [loading, setLoading]                   = useState(true);
   // Tab URL'da (?tab=) saqlanadi — Orqaga/yangilashda tiklanadi
   const [rawTab, setActiveTab]                  = useUrlState('tab', 'main');
-  const activeTab = ['tarix', 'plan', 'payments', 'implant'].includes(rawTab) ? rawTab : 'main';
+  const activeTab = ['tarix', 'plan', 'payments', 'implant', 'consent'].includes(rawTab) ? rawTab : 'main';
   const isMain = activeTab === 'main';
   const [mainSub, setMainSub] = useState('chart');
   const [clinicalTab, setClinicalTab] = useState('tashxis');
@@ -298,35 +299,19 @@ export default function MobilePatientProfile() {
 
   /* ── financials ── */
   const financials = useMemo(() => {
-    const incomes    = payments.filter(p => (p.type || '').toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const refunds    = payments.filter(p => (p.type || '').toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const pricedPlans = withOncePricing(plans);
-    const plansTotal = pricedPlans.reduce((s, p) => s + (Number(p.total_price) || 0), 0);
-    const rawDebt    = payments.filter(p => (p.type || '').toLowerCase() === 'debt').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    let debt = 0, prepay = 0;
-    if (plansTotal > 0) {
-      const net = incomes - plansTotal - refunds;
-      debt = net < 0 ? Math.abs(net) : 0;
-      prepay = net > 0 ? net : 0;
-    } else if (rawDebt > 0) {
-      const net = incomes - rawDebt - refunds;
-      debt = net < 0 ? Math.abs(net) : 0;
-      prepay = net > 0 ? net : 0;
-    } else {
-      const net = incomes - refunds;
-      debt = net < 0 ? Math.abs(net) : 0;
-      prepay = net > 0 ? net : 0;
-    }
-    return { incomes, debt, prepay, plansTotal };
-  }, [payments, plans]);
+    const accepted = pricedPlans.filter(isAcceptedPlan);
+    const ledger = ledgerForPatient(payments, accepted, patient?.id);
+    const plansTotal = accepted.reduce((sum, plan) => sum + (Number(plan.total_price) || 0), 0);
+    return { incomes: ledger.paid, debt: ledger.debt, prepay: ledger.deposit, plansTotal };
+  }, [payments, plans, patient?.id]);
 
   const planStepper = useMemo(
     () => buildPlanStepperGroups({ appointments, plans, implants, language }),
     [appointments, plans, implants, language],
   );
   const planRemainingTotal = useMemo(() => withOncePricing(plans).reduce((sum, plan) => {
-    const status = String(plan.status || '').toLowerCase();
-    if (status === 'cancelled' || status === 'canceled') return sum;
+    if (!isAcceptedPlan(plan)) return sum;
     return sum + Math.max(0, (Number(plan.total_price) || 0) - (Number(plan.paid_amount) || 0));
   }, 0), [plans]);
 
@@ -344,7 +329,8 @@ export default function MobilePatientProfile() {
       const hit = !q || rows.length > 0 || title.toLowerCase().includes(q) || String(plan.name || '').toLowerCase().includes(q);
       const total = planTotal(plan);
       const paid = planPaid(plan, plans, Math.max(financials.incomes || 0, Number(patient?.total_paid || 0)));
-      return { plan, number, title, rows, hit, total, paid, debt: Math.max(0, total - paid), status: planStatusKey(plan), locked: isPlanLocked(plan) };
+      const accepted = isAcceptedPlan(plan);
+      return { plan, number, title, rows, hit, total, paid, debt: accepted ? Math.max(0, total - paid) : 0, status: planStatusKey(plan), locked: isPlanLocked(plan) };
     }).filter((card) => card.hit).sort((a, b) => b.number - a.number);
   }, [plans, planSearch, financials.incomes, patient]);
 
@@ -834,7 +820,7 @@ export default function MobilePatientProfile() {
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                             <span className={`text-[11.5px] font-semibold px-2 py-0.5 rounded-md ${statusInfo.cls}`}>{statusInfo.label}</span>
                             <span className="text-[11.5px] font-medium text-slate-500">
-                              {plan.created_date ? String(plan.created_date).slice(0, 10) : '—'} · {services.length} ta xizmat
+                              {formatStandardDate(plan.created_date || plan.date)} · {services.length} ta xizmat
                             </span>
                           </div>
                         </div>

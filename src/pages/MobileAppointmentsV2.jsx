@@ -533,7 +533,7 @@ export default function MobileAppointmentsV2() {
       <div className="min-h-screen bg-[#F4F7F9] pb-20">
         <div className="bg-[#F4F7F9]">
           <div className="px-4 pt-3 pb-3">
-            <div className="flex items-center justify-between mb-3 gap-3">
+            <div className="flex flex-col items-stretch gap-2 mb-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
               <button onClick={() => setShowMonthView(!showMonthView)} className="flex flex-col items-start text-left active:opacity-60 transition-opacity min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="text-[26px] font-extrabold text-slate-900 leading-tight">{t('appointments.calendar')}</h1>
@@ -541,7 +541,7 @@ export default function MobileAppointmentsV2() {
                 </div>
                 <p className="text-[13px] text-slate-500 font-bold uppercase tracking-wide truncate">{selectedDate.getDate()} {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}, {UZ_DAYS_LONG[selectedDate.getDay()]}</p>
               </button>
-              <Button onClick={openAddAppointmentModal} className="bg-slate-900 hover:bg-slate-800 text-white rounded-2xl px-4 h-12 text-[15px] font-bold shadow-lg shadow-slate-300 shrink-0">
+              <Button onClick={openAddAppointmentModal} className="bg-slate-900 hover:bg-slate-800 text-white rounded-2xl px-4 h-12 text-[15px] font-bold shadow-lg shadow-slate-300 w-full min-[480px]:w-auto">
                 <Plus className="w-5 h-5 mr-1.5" />{t('appointments.addNew')}
               </Button>
             </div>

@@ -13,6 +13,22 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📱 Mobil 2 — rozilik tabi, shifokor lidlari, bitta xarajat, 400px
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/lib/leadAccess.js`](src/lib/leadAccess.js)
+  - [`src/lib/clinicFinance.js`](src/lib/clinicFinance.js)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/pages/Expenses.jsx`](src/pages/Expenses.jsx)
+  - [`src/pages/Reports.jsx`](src/pages/Reports.jsx)
+  - [`api/auth.js`](api/auth.js)
+  - [`supabase/migrations/20261207500000_doctor_leads_and_list_indexes.sql`](supabase/migrations/20261207500000_doctor_leads_and_list_indexes.sql)
+- **Muammo Tavsifi:** Rozilik tabi `?tab=consent` bo'lib tish kartasida qolardi. Shifokor barcha lid telefonlarini ko'rardi va yangi bemor formasida 8 ta shifokor chiqardi. Hisobot xarajati xarajat sahifasidan 491 800 ga farq qilardi. Ish haqi, hisobot va eslatma 0 ko'rsatib sekin ochilardi. Shifokor kirishi `/login` da qolardi. Jadval 08:00–00:00 edi.
+- **Sababi:** Mobil tab ruxsat ro'yxatida `consent` yo'q edi. Lid filtri yo'q ustunlarga qarardi va tayinlanmagan lidni hammasiga ochardi. Xarajat oyi `slice(0, 7)` bilan `07.12.2026` ni tashlab yuboradi. Login barcha xodimlarni o'qib, noto'g'ri tabda to'xtatardi.
+- **Qanday tuzatildi:** Rozilik tabi ochiladi. Qarz faqat qabul qilingan reja. Shifokor faqat o'ziga biriktirilgan lidni ko'radi (UI va restrictive RLS). Shifokor ro'yxatida faqat o'zi. Hisobot va xarajat bitta `financeExpenseTotal` / `recordInFinancePeriod`. Login username bo'yicha, jadval shifokor soatlari, skelet 0 o'rniga.
+- **Qaytalamaslik choralari:** `node --test src/lib/mobilePart2.test.js` o'tsin. Qarzni barcha rejalar yig'indisidan qayta hisoblamang. Lidni `assigned_doctor_id` bo'shligi bilan hamma shifokorga ochmang. Xarajat oyini `String(date).slice(0, 7)` qilmang. `users` dan `select('*')` qilmang. `20261207500000` ni prodga o'zi qo'llamang. TEST qatorlarini o'zgartirmang.
+
 ### 📱 Mobil: bemor ustasi, bo‘sh sahifa, kalit, onboarding
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**

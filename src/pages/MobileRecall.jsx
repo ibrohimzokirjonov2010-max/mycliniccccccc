@@ -242,7 +242,7 @@ export default function MobileRecall() {
                  <SlidersHorizontal className="w-5 h-5" />
                </button>
                </div>
-               <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1">
+               <div className="flex gap-2 overflow-x-auto no-scrollbar">
                  {[
                    { k: 'all', label: 'Barchasi', count: null },
                    { k: 'pending', label: 'Kutilmoqda', count: pendingCount },

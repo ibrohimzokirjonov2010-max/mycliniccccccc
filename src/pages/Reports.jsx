@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
-import { FINANCE_LIST_LIMIT, bookedAdSpend, matchStaff, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, financeExpenseTotal, matchStaff, recordInFinancePeriod, sumCommission } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 const ReportsDashboard = lazy(() => import('@/pages/reports/ReportsDashboard'));
 
@@ -119,21 +119,10 @@ export default function Reports() {
   const lastMonthStr = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`;
   const currentYearStr = String(now.getFullYear());
 
-  const filterByPeriod = useCallback((itemDate) => {
-    if (!itemDate) return period === 'all';
-    if (period === 'all') return true;
-    const d = dateKey(itemDate);
-    if (period === 'this_month') return d.startsWith(currentMonthStr);
-    if (period === 'last_month') return d.startsWith(lastMonthStr);
-    if (period === 'year') return d.startsWith(currentYearStr);
-    if (period === 'custom') {
-      if (!customFrom && !customTo) return true;
-      if (customFrom && d < customFrom) return false;
-      if (customTo && d > customTo) return false;
-      return true;
-    }
-    return true;
-  }, [period, currentMonthStr, lastMonthStr, currentYearStr, customFrom, customTo]);
+  const filterByPeriod = useCallback((itemDate) => recordInFinancePeriod(
+    { date: itemDate },
+    { period, monthKey: currentMonthStr, lastMonthKey: lastMonthStr, yearKey: currentYearStr, from: customFrom, to: customTo },
+  ), [period, currentMonthStr, lastMonthStr, currentYearStr, customFrom, customTo]);
 
   const filteredPayments = useMemo(() => payments.filter(p => filterByPeriod(p.date)), [payments, filterByPeriod]);
   const filteredAppointments = useMemo(() => appointments.filter(a => filterByPeriod(a.date)), [appointments, filterByPeriod]);
@@ -147,14 +136,9 @@ export default function Reports() {
     const incomePayments = filteredPayments.filter(isIncomePayment);
     const totalIncome = incomePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     const salaryTotal = Math.round(commissionOf(incomePayments));
-    const booked = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    let extraAd = 0;
-    try {
-      if (localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') !== '1') {
-        extraAd = Math.max(0, unifiedAdSpend({ leads, expenses: filteredExpenses }) - bookedAdSpend(filteredExpenses));
-      }
-    } catch { /* ignore */ }
-    const totalExpense = booked + extraAd;
+    let hideEstimate = false;
+    try { hideEstimate = localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') === '1'; } catch { /* ignore */ }
+    const { totalExpense } = financeExpenseTotal(filteredExpenses, { leads, hideEstimate });
     const netProfit = totalIncome - totalExpense;
     const completedAppts = filteredAppointments.filter(a => (a.status || '').toLowerCase() === 'completed').length;
     // O'rtacha to'lov = tushum / to'lovlar soni

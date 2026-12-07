@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { isIncomePayment } from '@/utils/clinicMetrics';
-import { FINANCE_LIST_LIMIT, bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, financeExpenseTotal, recordInFinancePeriod, sumCommission } from '@/lib/clinicFinance';
 import { BackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
@@ -316,8 +316,10 @@ export default function Expenses() {
 
   // Filter by month
   const getMonthData = useCallback((items, monthStr) => {
-    if (!monthStr || monthStr === 'all') return items;
-    return items.filter(item => String(item.date || item.created_date || '').slice(0, 7) === monthStr);
+    return (items || []).filter((item) => recordInFinancePeriod(item, {
+      period: !monthStr || monthStr === 'all' ? 'all' : 'month',
+      monthKey: monthStr,
+    }));
   }, []);
 
   // Monthly data
@@ -371,13 +373,9 @@ export default function Expenses() {
   const totals = useMemo(() => {
     // Shifokor ulushi — Xodimlar va Ish haqi bilan bitta hisob.
     const salaryCommission = sumCommission(monthlyIncome, staffUsers);
-    const adSpend = unifiedAdSpend({ leads, expenses: monthlyExpenses });
-    const bookedAds = bookedAdSpend(monthlyExpenses);
-    let extraAd = Math.max(0, adSpend - bookedAds);
-    try {
-      if (localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') === '1') extraAd = 0;
-    } catch { /* ignore */ }
-    const totalExpense = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0) + extraAd;
+    let hideEstimate = false;
+    try { hideEstimate = localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') === '1'; } catch { /* ignore */ }
+    const { extraAd, totalExpense, adSpend } = financeExpenseTotal(monthlyExpenses, { leads, hideEstimate });
     const totalIncome = monthlyIncome.reduce((sum, p) => sum + (p.amount || 0), 0);
     const rawProfit = totalIncome - totalExpense;
     const profit = rawProfit === 0 ? 0 : rawProfit;

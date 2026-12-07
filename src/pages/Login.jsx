@@ -179,18 +179,6 @@ export default function Login() {
       const result = await base44.auth.login(clinicId, username, password);
 
       if (result.success) {
-        // Basic role validation if user wants to enforce it on UI
-        if (loginRole === 'admin' && result.user.role !== 'admin') {
-          setError('Sizda administrator huquqi yo\'q. Iltimos, "Shifokor" bo\'limidan kiring.');
-          setLoading(false);
-          return;
-        }
-        if (loginRole === 'doctor' && result.user.role !== 'doctor') {
-          setError('Siz administrator ekansiz. Iltimos, "Admin" bo\'limidan kiring.');
-          setLoading(false);
-          return;
-        }
-
         toast.success('Xush kelibsiz!');
         
         if (setAuthData) {

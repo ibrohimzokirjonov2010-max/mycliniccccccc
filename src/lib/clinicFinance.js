@@ -190,12 +190,37 @@ export function reconcileClinicIncome(payments, payrollStaff, allStaff) {
 
 /** A missing date counts only in the all-time view. A real month never invents one. */
 export function expenseInPeriod(expense, period, monthKey) {
-  const raw = expense?.date || '';
-  const key = dateKeyOf(raw);
-  if (!key) return period === 'all';
+  return recordInFinancePeriod(expense, { period: period === 'month' ? 'month' : period, monthKey });
+}
+
+/**
+ * One period test for Reports and Expenses.
+ * `date` is the business day (ISO or DD.MM.YYYY). created_at is not a substitute,
+ * so a dotted December expense is not dropped by `slice(0, 7)`.
+ */
+export function recordInFinancePeriod(row, { period = 'all', monthKey = '', lastMonthKey = '', yearKey = '', from = '', to = '' } = {}) {
+  const key = dateKeyOf(row?.date || '');
   if (period === 'all') return true;
-  if (period === 'month') return key.slice(0, 7) === monthKey;
+  if (!key) return false;
+  if (period === 'month' || period === 'this_month') return key.slice(0, 7) === monthKey;
+  if (period === 'last_month') return key.slice(0, 7) === lastMonthKey;
+  if (period === 'year') return key.slice(0, 4) === yearKey;
+  if (period === 'custom') {
+    if (from && key < from) return false;
+    if (to && key > to) return false;
+    return true;
+  }
   return true;
+}
+
+/** Booked rows plus the shared reklama estimate. Both finance pages call this. */
+export function financeExpenseTotal(expenses, { leads = [], hideEstimate = false } = {}) {
+  const booked = (expenses || []).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const adSpend = unifiedAdSpend({ leads, expenses });
+  const extraAd = hideEstimate
+    ? 0
+    : Math.max(0, adSpend - bookedAdSpend(expenses));
+  return { booked, extraAd, adSpend, totalExpense: booked + extraAd };
 }
 
 /** Distinct patients linked to one doctor by a payment or an appointment. */

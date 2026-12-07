@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { doctorCanSeeLead } from '@/lib/leadAccess';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
@@ -136,11 +137,7 @@ export default function MobileLeadsV6() {
       // Doktor bo'lsa faqat o'ziga tayinlangan yoki o'zi qo'shgan lidlarni ko'rsin
       let data = allData;
       if (isDoctor && user?.id) {
-        data = (allData || []).filter(lead =>
-          String(lead.assigned_doctor_id) === String(user.id) ||
-          String(lead.created_by_id) === String(user.id) ||
-          (!lead.assigned_doctor_id && !lead.created_by_id)
-        );
+        data = (allData || []).filter((lead) => doctorCanSeeLead(lead, user));
       }
       
       setLeads(data);

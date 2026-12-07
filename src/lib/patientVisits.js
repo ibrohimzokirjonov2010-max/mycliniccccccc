@@ -1,9 +1,9 @@
-import { dateKeyOf, isCompletedVisitStatus } from '@/lib/clinicTime';
+import { dateKeyOf, isCompletedVisitStatus } from './clinicTime.js';
 
 function consider(index, patientId, dateValue, completed) {
-  if (!patientId) return;
+  if (!patientId || !completed) return;
   const id = String(patientId);
-  if (completed) index.completed.add(id);
+  index.completed.add(id);
   const key = dateKeyOf(dateValue);
   if (key && (!index.last[id] || key > index.last[id])) index.last[id] = key;
 }
@@ -34,5 +34,8 @@ export function isActiveTreatmentPatient(patient) {
 
 export function lastVisitKey(patient, index) {
   if (!patient) return '';
-  return index?.last?.[String(patient.id)] || dateKeyOf(patient.last_visit) || '';
+  const fromVisits = index?.last?.[String(patient.id)] || '';
+  if (fromVisits) return fromVisits;
+  if (index && !index.completed.has(String(patient.id))) return '';
+  return dateKeyOf(patient.last_visit) || '';
 }

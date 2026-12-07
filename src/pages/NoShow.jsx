@@ -214,7 +214,7 @@ export default function NoShow() {
       </div>
 
       {/* Search Bar */}
-      <div className="px-1 sm:px-0 max-sm:flex max-sm:gap-2">
+      <div className="max-sm:flex max-sm:gap-2">
         <div className="relative group max-sm:flex-1 max-sm:min-w-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-red-500 transition-colors pointer-events-none" />
           <Input 

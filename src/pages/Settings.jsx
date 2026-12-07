@@ -373,12 +373,16 @@ export default function Settings() {
           variant="outline" 
           size="sm"
           className="rounded-xl px-4 font-bold text-xs border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 self-start sm:self-auto"
-          onClick={logout || (() => {
-            localStorage.removeItem('is_authenticated');
-            localStorage.removeItem('user_name');
-            localStorage.removeItem('clinic_id');
-            window.location.href = '/login';
-          })}
+          onClick={() => {
+            if (!window.confirm("Chiqishni tasdiqlaysizmi?")) return;
+            if (logout) logout();
+            else {
+              localStorage.removeItem('is_authenticated');
+              localStorage.removeItem('user_name');
+              localStorage.removeItem('clinic_id');
+              window.location.href = '/login';
+            }
+          }}
         >
           <LogOut className="w-3.5 h-3.5 mr-1.5" />
           {t('settings.logout') || "Chiqish"}

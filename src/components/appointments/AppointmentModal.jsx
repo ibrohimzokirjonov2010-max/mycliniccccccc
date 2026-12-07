@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { appointmentStatusLabel } from '@/lib/appointmentStatus';
+import { formatMoneyAmount } from '@/lib/utils';
 
 const durations = [15, 30, 45, 60, 90, 120];
 const appointmentStatuses = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'Cancelled', 'No-Show'];
@@ -984,9 +985,9 @@ export default function AppointmentModal({
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                     {t('appointments.time')} *
                   </Label>
-                  <Input
-                    type="time"
-                    value={form.time}
+                  <select
+                    aria-label={t('appointments.time')}
+                    value={form.time || ''}
                     onChange={e => {
                       const nextTime = e.target.value;
                       if (form.date && nextTime && isSlotPastForDate(nextTime, form.date)) {
@@ -1000,8 +1001,11 @@ export default function AppointmentModal({
                       setForm(prev => ({ ...prev, time: nextTime }));
                       setBusyInfo(null);
                     }}
-                    className="h-9 w-[6.25rem] rounded-xl border-slate-100 bg-slate-50 px-2.5 font-bold text-xs"
-                  />
+                    className="h-9 w-[6.25rem] rounded-xl border border-slate-100 bg-slate-50 px-2 font-bold text-xs"
+                  >
+                    <option value="">—</option>
+                    {timeSlots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                  </select>
                 </div>
               </div>
             </div>
@@ -1129,7 +1133,7 @@ export default function AppointmentModal({
             <div className="space-y-2">
               <div className="flex items-center justify-between ml-1">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('appointments.service')} (bir nechta)</Label>
-                <span className="text-[10px] font-black text-slate-400">{selectedServices.length} ta · {(Number(form.price)||0).toLocaleString('uz-UZ')} {t('common.currency')}</span>
+                <span className="text-[10px] font-black text-slate-400">{selectedServices.length} ta · {formatMoneyAmount(form.price)} {t('common.currency')}</span>
               </div>
               {selectedServices.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -1172,7 +1176,7 @@ export default function AppointmentModal({
                             className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-bold transition-colors ${on ? 'bg-[#1499AD] text-white' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-100'}`}
                           >
                             <span className="truncate">{s.name}</span>
-                            <span className={`shrink-0 tabular-nums ${on ? 'text-white/90' : 'text-slate-400'}`}>{(Number(s.price)||0).toLocaleString('uz-UZ')}</span>
+                            <span className={`shrink-0 tabular-nums ${on ? 'text-white/90' : 'text-slate-400'}`}>{formatMoneyAmount(s.price)}</span>
                           </button>
                         );
                       })}
@@ -1187,7 +1191,7 @@ export default function AppointmentModal({
                     <input
                       type="text"
                       inputMode="numeric"
-                      value={form.price === '' || form.price === 0 ? '' : Number(form.price).toLocaleString('uz-UZ')}
+                      value={form.price === '' || form.price === 0 ? '' : formatMoneyAmount(form.price)}
                       onChange={e => {
                         const raw = e.target.value.replace(/\s/g, '').replace(/,/g, '').replace(/\./g, '').replace(/'/g, '');
                         if (raw === '') setForm(prev => ({ ...prev, price: 0 }));

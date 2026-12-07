@@ -55,6 +55,34 @@ export function bookingTimeWarning(workingHours, dateStr, timeStr) {
   return '';
 }
 
+/**
+ * Hours the doctors on screen actually work that day.
+ * No stored schedule keeps the clinic window (often 08:00–00:00).
+ * A booked time outside the window is added by the grid itself.
+ */
+export function slotsForDoctors(doctors, dateStr, clinicSlots) {
+  const windows = (doctors || []).map((doc) => {
+    const hours = parseWorkingHours(doc?.workingHours || doc?.working_hours);
+    if (!hours || !dateStr) return null;
+    const day = new Date(`${String(dateStr).slice(0, 10)}T12:00:00`).getDay();
+    const row = dayRow(hours, day);
+    if (!row?.start || !row?.end) return null;
+    const open = 'active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : true);
+    if (!open) return null;
+    const start = minutes(row.start);
+    const end = minutes(row.end);
+    if (start == null || end == null || end <= start) return null;
+    return { start, end };
+  }).filter(Boolean);
+  if (!windows.length) return clinicSlots || [];
+  const start = Math.min(...windows.map((window) => window.start));
+  const end = Math.max(...windows.map((window) => window.end));
+  return (clinicSlots || []).filter((time) => {
+    const slot = minutes(time);
+    return slot != null && slot >= start && slot < end;
+  });
+}
+
 /** 'ok' | 'off' | 'outside'. Unknown schedule is 'ok' so clinics without hours keep booking. */
 export function scheduleSlotKind(workingHours, dateStr, timeStr) {
   const warning = bookingTimeWarning(workingHours, dateStr, timeStr);

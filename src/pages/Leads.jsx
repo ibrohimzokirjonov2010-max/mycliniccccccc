@@ -34,6 +34,7 @@ import {
 import { useAuth } from '@/lib/AuthContext';
 import { canDeleteLead } from '@/lib/leadAccess';
 import { leadPhoneError, maskLeadPhone, normalizeLeadPhone } from '@/lib/leadPhone';
+import { doctorCanSeeLead } from '@/lib/leadAccess';
 import { phoneKey } from '@/lib/phoneNumber';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { formatPhone } from '@/lib/utils';
@@ -124,12 +125,7 @@ export default function Leads() {
       }
       // Doktor bo'lsa faqat o'ziga tayinlangan yoki o'zi qo'shgan lidlarni ko'rsin
       if (isDoctor && user?.id) {
-        return (allLeads || []).filter(lead =>
-          String(lead.assigned_doctor_id) === String(user.id) ||
-          String(lead.created_by_id) === String(user.id) ||
-          // Agar assigned_doctor_id yo'q bo'lsa — hamma doktorlarga ko'rsatilsin
-          (!lead.assigned_doctor_id && !lead.created_by_id)
-        );
+        return (allLeads || []).filter((lead) => doctorCanSeeLead(lead, user));
       }
       return allLeads || [];
     },

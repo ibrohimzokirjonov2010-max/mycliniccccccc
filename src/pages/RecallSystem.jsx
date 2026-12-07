@@ -185,15 +185,13 @@ export default function RecallSystem() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      let recallList = [];
-      if (isDoctor && user?.id) {
-        recallList = await base44.entities.Recall.filter({ doctor_id: user.id }, '-created_date', 100).catch(() => []);
-      } else {
-        recallList = await base44.entities.Recall.list('-created_date', 100);
-      }
-      
-      const pats = await base44.entities.Patient.list('full_name', 200).catch(() => []);
-      const history = await base44.entities.NotificationHistory?.list('-sent_at', 100).catch(() => []) || [];
+      const [recallList, pats, history] = await Promise.all([
+        isDoctor && user?.id
+          ? base44.entities.Recall.filter({ doctor_id: user.id }, '-created_date', 100).catch(() => [])
+          : base44.entities.Recall.list('-created_date', 100),
+        base44.entities.Patient.list('full_name', 200).catch(() => []),
+        base44.entities.NotificationHistory?.list('-sent_at', 100).catch(() => []) || [],
+      ]);
       
       const enrichedRecalls = (recallList || []).map(recall => ({
         ...recall,
@@ -701,7 +699,7 @@ export default function RecallSystem() {
           <div className="flex items-center gap-2">
             <PageHeader title={t('recall.title') || 'Eslatmalar va qayta chaqiruv'} subtitle={t('recall.subtitle') || "Bemorlarni profilaktik ko'riklar va eslatmalari"} />
             <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {recalls.length}
+              {loading ? <span className="inline-block h-3 w-5 rounded bg-emerald-100 animate-pulse" /> : recalls.length}
             </span>
           </div>
         </div>

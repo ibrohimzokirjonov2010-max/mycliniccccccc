@@ -243,7 +243,7 @@ export default function Technicians() {
               className="min-h-11 px-3.5 md:px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all"
             >
               <UserPlus className="w-4 h-4" />
-              <span className="hidden sm:inline">Texnik</span>
+              <span>Texnik</span>
             </button>
           )}
         </div>
@@ -268,11 +268,10 @@ export default function Technicians() {
           type="button"
           onClick={() => setActiveTab('techs')}
           className={cn(
-            'h-9 rounded-lg text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5',
-            isDoctor && !isAdmin ? 'px-3 flex-none opacity-80' : 'flex-1',
+            'flex-1 min-h-11 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5',
             activeTab === 'techs'
-              ? 'bg-slate-800 text-white shadow-sm'
-              : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600'
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'text-slate-500 hover:bg-slate-50'
           )}
         >
           <User className="w-3.5 h-3.5" />
@@ -517,6 +516,9 @@ export default function Technicians() {
         </TabsContent>
 
         <TabsContent value="techs" className="mt-0">
+           {loading && technicians.length === 0 ? (
+             <div className="h-28 rounded-2xl bg-slate-100 animate-pulse" aria-busy="true" />
+           ) : null}
            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {technicians.map(tech => (
                 <div key={tech.id} className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 flex flex-col gap-3 active:border-emerald-200 transition-all">

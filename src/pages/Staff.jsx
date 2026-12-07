@@ -22,7 +22,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useFeature } from '@/hooks/useFeature';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { cn } from '@/lib/utils';
+import { applyPhoneMask, cn } from '@/lib/utils';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
@@ -431,7 +431,7 @@ export default function Staff() {
         name: newStaff.full_name,
         username: cleanUsername,
         password: newStaff.password,
-        phone: newStaff.phone,
+        phone: applyPhoneMask(newStaff.phone),
         specialty: newStaff.specialty,
         role: newStaff.role,
         commission_rate: Number(newStaff.commission || 0),
@@ -602,7 +602,7 @@ export default function Staff() {
         name: editStaffForm.full_name.trim(),
         full_name: editStaffForm.full_name.trim(),
         username: cleanUsername,
-        phone: editStaffForm.phone?.trim() || '',
+        phone: applyPhoneMask(editStaffForm.phone || ''),
         specialty: editStaffForm.specialty?.trim() || 'Stomatolog',
         role: editStaffForm.role || 'doctor',
         commission_rate: Number(editStaffForm.commission || 0),
@@ -805,7 +805,7 @@ export default function Staff() {
                 <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Bugun ishda', 'Сегодня на смене', 'On duty today')}</span>
                 <span className="w-8 h-8 rounded-lg bg-teal-50 text-[#1499AD] grid place-items-center"><UserCheck className="w-4 h-4" /></span>
               </div>
-              <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{workingToday.length} <small className="text-sm text-slate-400 font-bold">/ {cards.length}</small></div>
+              <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{loading ? <span className="inline-block h-7 w-16 rounded bg-slate-200 animate-pulse" /> : <>{workingToday.length} <small className="text-sm text-slate-400 font-bold">/ {cards.length}</small></>}</div>
               <div className="flex items-center gap-2 mt-2 text-[11.5px] text-slate-500 min-w-0">
                 <div className="flex">
                   {workingToday.slice(0, 4).map((c) => (
@@ -820,7 +820,7 @@ export default function Staff() {
                 <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Bugungi qabullar', 'Приёмы сегодня', 'Visits today')}</span>
                 <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 grid place-items-center"><Calendar className="w-4 h-4" /></span>
               </div>
-              <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{todayAppointments.length}</div>
+              <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{loading ? <span className="inline-block h-7 w-10 rounded bg-slate-200 animate-pulse" /> : todayAppointments.length}</div>
               <p className="text-[11.5px] text-slate-500 mt-2">{todayDone} {tx(language, 'yakunlandi', 'завершено', 'completed')} · {Math.max(0, todayAppointments.length - todayDone)} {tx(language, 'kutilmoqda', 'ожидается', 'waiting')}</p>
             </article>
             <article className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm min-w-0">
@@ -828,7 +828,7 @@ export default function Staff() {
                 <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Shifokorlar ulushi (komissiya)', 'Доля врачей', 'Doctors\' share')}</span>
                 <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 grid place-items-center"><Percent className="w-4 h-4" /></span>
               </div>
-              <div className="text-[22px] font-extrabold tracking-tight mt-2 leading-none truncate">{fmtMoney(totalShare)}</div>
+              <div className="text-[22px] font-extrabold tracking-tight mt-2 leading-none break-all">{loading ? <span className="inline-block h-7 w-24 rounded bg-slate-200 animate-pulse" /> : fmtMoney(totalShare)}</div>
               <p className="text-[11.5px] text-slate-500 mt-2 leading-snug">{fmtMoney(totalIncome)} {tx(language, 'tushumdan hisoblangan', 'от выручки', 'of revenue')}</p>
             </article>
           </div>
@@ -1018,10 +1018,10 @@ export default function Staff() {
             )}
             {F({ icon: Users, label: t('staff.full_name'), children: <input placeholder="Dr. Alisher Toshmatov" value={newStaff.full_name} onChange={(e) => setNewStaff({ ...newStaff, full_name: e.target.value })} className={inp} /> })}
             <div className="grid grid-cols-2 gap-3">
-              {F({ icon: Phone, label: t('staff.phone'), children: <input type="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value })} className={inp} /> })}
+              {F({ icon: Phone, label: t('staff.phone'), children: <input type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: applyPhoneMask(e.target.value) })} className={inp} /> })}
               {F({ icon: Award, label: t('staff.specialty'), children: <input placeholder="Stomatolog" value={newStaff.specialty} onChange={(e) => setNewStaff({ ...newStaff, specialty: e.target.value })} className={inp} /> })}
               {F({ icon: UserCheck, label: t('staff.username'), children: <input placeholder="alisher_dr" autoCapitalize="none" value={newStaff.username} onChange={(e) => setNewStaff({ ...newStaff, username: e.target.value })} className={inp} /> })}
-              {F({ icon: KeyRound, label: t('staff.password'), children: <PasswordInput placeholder="••••••" value={newStaff.password} onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })} className="h-12 rounded-xl bg-slate-50/60 text-[14px]" /> })}
+              {F({ icon: KeyRound, label: t('staff.password'), children: <PasswordInput autoComplete="new-password" placeholder="Kamida 6 belgi" value={newStaff.password} onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })} className="h-12 rounded-xl bg-slate-50/60 text-[14px]" /> })}
               {F({ icon: Shield, label: t('staff.role'), children: (
                 <select className={inp} value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}>
                   <option value="doctor">{t('staff.roles.doctor')}</option>
@@ -1054,7 +1054,7 @@ export default function Staff() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('staff.phone')}</Label>
-              <Input placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value })} className="rounded-xl" />
+              <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: applyPhoneMask(e.target.value) })} className="rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label>{t('staff.specialty')}</Label>
@@ -1068,7 +1068,7 @@ export default function Staff() {
             </div>
             <div className="space-y-2">
               <Label>{t('staff.password')}</Label>
-              <PasswordInput placeholder="••••••" value={newStaff.password} onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })} className="rounded-xl" />
+              <PasswordInput autoComplete="new-password" placeholder="Kamida 6 belgi" value={newStaff.password} onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })} className="rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -1134,7 +1134,7 @@ export default function Staff() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">{t('staff.phone')}</Label>
-                <Input value={editStaffForm.phone} onChange={(e) => setEditStaffForm({ ...editStaffForm, phone: e.target.value })} className="rounded-xl h-11" />
+                <Input type="tel" inputMode="tel" value={applyPhoneMask(editStaffForm.phone || '')} onChange={(e) => setEditStaffForm({ ...editStaffForm, phone: applyPhoneMask(e.target.value) })} className="rounded-xl h-11" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">{t('staff.specialty')}</Label>
@@ -1148,7 +1148,7 @@ export default function Staff() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">{t('staff.password')}</Label>
-                <PasswordInput autoComplete="new-password" placeholder={t('staff.passwordUnchanged')} value={editStaffForm.password} onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })} className="rounded-xl h-11" />
+                <PasswordInput autoComplete="new-password" placeholder="Bo'sh qoldirilsa o'zgarmaydi" value={editStaffForm.password} onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })} className="rounded-xl h-11" />
                 <p className="text-[10px] text-slate-400">{t('staff.passwordHint')}</p>
               </div>
             </div>

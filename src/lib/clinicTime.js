@@ -237,6 +237,16 @@ export function formatAxisAmount(value) {
   return String(Math.round(n));
 }
 
+/** Dashboard greeting. A doctor gets the full name, with a single Dr. prefix. */
+export function dashboardGreetName(name, { doctor = false } = {}) {
+  const raw = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return '';
+  const shown = displayDoctorName(raw);
+  if (!doctor) return raw;
+  if (!shown) return '';
+  return /^dr\.?\s/i.test(shown) ? shown : `Dr. ${shown}`;
+}
+
 export function displayDoctorName(name) {
   if (!name) return '';
   const original = String(name).replace(/\s+/g, ' ').trim();

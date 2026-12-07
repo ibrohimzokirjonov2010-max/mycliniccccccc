@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency, getTreatmentTypeLabel } from '@/lib/utils';
-import { formatClinicDate, formatClinicDateWithWeekday, paymentStamp, tashkentToday, displayDoctorName } from '@/lib/clinicTime';
+import { formatClinicDate, formatClinicDateWithWeekday, paymentStamp, tashkentToday, dashboardGreetName } from '@/lib/clinicTime';
 import { isDemoName } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
@@ -84,7 +84,7 @@ export default function MobileDashboardV2() {
   const dayLabel = formatClinicDateWithWeekday(tashkentToday(), 'uz');
   const dayShort = formatClinicDate(tashkentToday());
   const nm = isDemoName(user?.full_name || user?.name) ? '' : (user?.full_name || user?.name || '');
-  const greetName = nm ? (isDoctor ? `Dr. ${displayDoctorName(nm).split(' ')[0]}` : nm.split(' ')[0]) : '';
+  const greetName = dashboardGreetName(nm, { doctor: isDoctor });
   const trend = data?.stats?.todayRevenueTrend;
   const openPatient = (a) => a?.patient_id ? navigate(`/patients/${a.patient_id}`) : navigate('/appointments');
   const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;

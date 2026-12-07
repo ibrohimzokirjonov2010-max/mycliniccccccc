@@ -489,11 +489,9 @@ export default function MobileImplants() {
       if (!hasLoadedInitial.current) {
         loadingTimerRef.current = setTimeout(() => setLoading(true), 150);
       }
-      const [imps, pats, svcs, brnds] = await Promise.all([
+      const [imps, pats] = await Promise.all([
         base44.entities.Implant.list('-placement_date', 300),
         base44.entities.Patient.list('full_name', 100),
-        base44.entities.Service.filter({ is_active: true }, 'name', 100),
-        getOrSeedImplantBrands(),
       ]);
       // Doktor bo'lsa faqat o'z bemorlarining implantlarini ko'rsin
       let filteredImps = imps || [];
@@ -511,6 +509,11 @@ export default function MobileImplants() {
       }
       setImplants(filteredImps);
       setPatients(pats || []);
+      setLoading(false);
+      const [svcs, brnds] = await Promise.all([
+        base44.entities.Service.filter({ is_active: true }, 'name', 100),
+        getOrSeedImplantBrands(),
+      ]);
       // Reja/qarzi hali bog'lanmagan eski implantlar uchun "Implantlar" rejasi bir marta, takrorlamasdan ochiladi.
       backfillImplantPlans(filteredImps, { patients: pats || [] })
         .then((res) => {

@@ -25,6 +25,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
+import { isCompletedVisitStatus } from '@/lib/clinicTime';
 import { findCatalogService, parsePriceInput, PRICE_MISSING_LABEL } from '@/lib/quickAddPricing';
 import JawChoice from '@/components/patients/JawChoice';
 import {
@@ -529,11 +530,12 @@ export default function ToothChartCard({
       if (Number.isNaN(parsed.getTime())) return '';
       return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
     };
-    const dates = [
-      ...(appointments || []).map((a) => a.date || a.appointment_date || a.start_time),
-      ...(plans || []).map((p) => p.start_date || p.date || p.created_date),
-      patient?.last_visit,
-    ].map(dateKey).filter(Boolean).sort();
+    const dates = (appointments || [])
+      .filter((visit) => isCompletedVisitStatus(visit?.status))
+      .map((visit) => visit.date || visit.appointment_date)
+      .map(dateKey)
+      .filter(Boolean)
+      .sort();
     const lastVisit = dates.length ? dates[dates.length - 1] : null;
     return { done, planned, plannedSum, lastVisit };
   }, [byTooth, appointments, plans, patient?.last_visit, upper, lower]);
@@ -1960,8 +1962,8 @@ function SidePanel(props) {
                     <i className="h-2.5 w-2.5 rounded-sm" style={{ background: KIND_COLOR[item.id] }} />
                     {item.label}
                     {quickPrice && (quickPrice(item) > 0
-                      ? <span className="text-[8px] font-semibold tabular-nums text-slate-400">{formatMoneyAmount(quickPrice(item))}</span>
-                      : <span data-testid="price-missing" title="Katalogda narx yo‘q — qo‘shishda narxni kiritasiz" className="text-[8px] font-bold text-amber-600">narx yo‘q</span>)}
+                      ? <span className="text-[11px] font-semibold tabular-nums text-slate-500">{formatMoneyAmount(quickPrice(item))}</span>
+                      : <span data-testid="price-missing" title="Katalogda narx yo‘q — qo‘shishda narxni kiritasiz" className="text-[11px] font-bold text-amber-600">narx yo‘q</span>)}
                   </button>
                 ))}
                 <button type="button" onClick={() => setNoteOpen(true)} className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 px-0.5 py-1 text-center text-[9px] font-bold leading-tight text-slate-700">

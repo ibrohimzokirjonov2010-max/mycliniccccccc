@@ -20,6 +20,7 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import TariffCard from '@/components/settings/TariffCard';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
+import { applyPhoneMask } from '@/lib/utils';
 
 const defaultSchedule = {
   monday: { active: true, start: '09:00', end: '18:00' },
@@ -89,7 +90,7 @@ export default function MobileSettings() {
           setCurrentUser(foundUser);
           setMyProfileForm({
             name: foundUser.name || foundUser.full_name || '',
-            phone: foundUser.phone || '',
+            phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
             password: '',
             confirmPassword: ''
           });
@@ -356,6 +357,7 @@ export default function MobileSettings() {
   };
 
   const handleLogout = () => {
+    if (!window.confirm("Chiqishni tasdiqlaysizmi?")) return;
     if (logout) {
       logout();
     } else {
@@ -494,9 +496,11 @@ export default function MobileSettings() {
             <div className="space-y-1">
               <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">Telefon raqam</Label>
               <Input 
-                value={myProfileForm.phone} 
-                onChange={e => setMyProfileForm({ ...myProfileForm, phone: e.target.value })}
-                placeholder="+998..."
+                type="tel"
+                inputMode="tel"
+                value={applyPhoneMask(myProfileForm.phone || '')} 
+                onChange={e => setMyProfileForm({ ...myProfileForm, phone: applyPhoneMask(e.target.value) })}
+                placeholder="+998 90 123 45 67"
                 className="h-11 rounded-xl font-bold bg-slate-50 border-slate-100" 
               />
             </div>
@@ -657,8 +661,8 @@ export default function MobileSettings() {
               <h3 className="font-bold text-slate-900 text-[14px]">Bildirishnomalar</h3>
               <p className="text-[13px] text-slate-400 truncate">Eslatmalarni tekshirish</p>
             </div>
-            <button type="button" onClick={testNotification} className="shrink-0 min-h-[40px] px-3 rounded-xl bg-slate-100 text-slate-700 text-[12px] font-bold leading-tight max-w-[150px]">
-              Test bildirishnomasini yuborish
+            <button type="button" onClick={testNotification} aria-label="Test bildirishnomasini yuborish" className="shrink-0 h-10 px-3 rounded-xl bg-slate-100 text-slate-700 text-[12px] font-bold whitespace-nowrap">
+              Test
             </button>
           </div>
           {isAdmin && (

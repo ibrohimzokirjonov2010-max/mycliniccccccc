@@ -7,6 +7,8 @@ import {
 } from '@/components/patients/NewPatientReceipt';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { cliniciansForActor } from '@/lib/leadAccess';
 import { canonicalPhone, findNameDuplicates, findPhoneDuplicates } from '@/lib/phoneNumber';
 import { askDuplicatePatients } from '@/components/patients/DuplicatePatientPromptHost';
 import { QRCodeSVG } from 'qrcode.react';
@@ -338,6 +340,7 @@ const EditableSelect = ({ value, onChange, placeholder, options, type = "text", 
 
 export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const isPhone = useIsPhone();
@@ -647,7 +650,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           if (docList.length === 0) {
             docList = await base44.entities.User.filter({ role: 'doctor' }, 'name').catch(() => []);
           }
-          setDoctors(docList || []);
+          setDoctors(cliniciansForActor(docList || [], user));
         })
         .catch(err => console.error("Failed to load doctors:", err));
 
@@ -675,6 +678,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       setInstallmentServiceKeys([]);
     }
   }, [open, prefillData]);
+
+  useEffect(() => {
+    if (!open || !user?.id) return;
+    setDoctors((prev) => cliniciansForActor(prev, user));
+  }, [open, user]);
 
   /**
    * Auto-fill plan name when patient name changes
@@ -977,9 +985,17 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     }
     if (!validatePatientFields()) return null;
     try {
-      const existingPatients = await base44.entities.Patient.list('-created_date', 2000).catch(() => []);
-      const phoneHits = findPhoneDuplicates(existingPatients, normalizedPatientPhone);
-      const nameHits = findNameDuplicates(existingPatients, normalizedPatientName);
+      const phoneValue = canonicalPhone(normalizedPatientPhone) || normalizedPatientPhone;
+      const [phoneRows, nameRows] = await Promise.all([
+        phoneValue
+          ? base44.entities.Patient.filter({ phone: phoneValue }, '-created_date', 20).catch(() => [])
+          : Promise.resolve([]),
+        normalizedPatientName
+          ? base44.entities.Patient.filter({ full_name: normalizedPatientName }, '-created_date', 20).catch(() => [])
+          : Promise.resolve([]),
+      ]);
+      const phoneHits = findPhoneDuplicates(phoneRows, normalizedPatientPhone);
+      const nameHits = findNameDuplicates(nameRows, normalizedPatientName);
       if (phoneHits.length || nameHits.length) {
         const proceed = await askDuplicatePatients([...phoneHits, ...nameHits]);
         if (!proceed) return null;

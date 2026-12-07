@@ -12,7 +12,7 @@ import { isPlanLocked, PLAN_LOCKED_BADGE, PLAN_LOCKED_TOOLTIP } from '@/lib/plan
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram';
-import { formatCurrency, formatPhone } from '@/lib/utils';
+import { formatCurrency, formatMoneyAmount, formatPhone } from '@/lib/utils';
 import { deleteTreatmentPlan, planAllocatedPaid } from '@/lib/treatmentDelete';
 import { formatClinicDate } from '@/lib/clinicTime';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -92,15 +92,7 @@ const formatDate = (dateStr) => {
   }
 };
 
-const formatCompactCurrency = (value) => {
-  if (value >= 1_000_000) {
-    return (value / 1_000_000).toFixed(1).replace(/\.0$/, '') + ' mln';
-  }
-  if (value >= 1_000) {
-    return (value / 1_000).toFixed(0) + 'k';
-  }
-  return String(value);
-};
+const formatCompactCurrency = (value) => formatMoneyAmount(value);
 
 export default function MobileTreatmentPlansV2() {
   const { t } = useTranslation();
@@ -377,7 +369,7 @@ export default function MobileTreatmentPlansV2() {
                 <div key={k.l} className={`rounded-2xl border ${k.cls} p-2 flex items-center gap-1.5 min-w-0`}>
                   <span className={`w-8 h-8 rounded-full ${k.ic} flex items-center justify-center shrink-0`}><k.icon className="w-4 h-4" /></span>
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-extrabold text-slate-900 leading-tight whitespace-nowrap">{k.v}</span>
+                    <span className="block text-[12px] font-extrabold text-slate-900 leading-tight break-all tabular-nums">{k.v}</span>
                     <span className="block text-[11px] font-bold text-slate-500 uppercase leading-tight">{k.l}</span>
                   </span>
                 </div>
@@ -490,13 +482,6 @@ export default function MobileTreatmentPlansV2() {
            )}
         </div>
 
-        {/* Floating Action Button (FAB) */}
-        <button
-          onClick={openNewPlan}
-          className="fixed bottom-24 right-5 w-14 h-14 bg-[#1499AD] text-white rounded-full flex items-center justify-center shadow-lg shadow-[#1499AD]/30 z-40 active:scale-90 active:bg-[#118091] transition-all duration-200"
-        >
-          <Plus className="w-7 h-7" />
-        </button>
 
         {/* Dialog for Adding New Treatment Plan */}
         <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
