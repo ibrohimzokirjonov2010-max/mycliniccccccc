@@ -163,7 +163,7 @@ export function implantToothPrice(record, fdi, { key, teethCount, factura } = {}
   const count = teethCount != null ? teethCount : 1;
   if (price == null && count <= 1) {
     const stored = canonicalImplantPrice(record);
-    price = stored == null ? 1500000 : stored;
+    if (stored != null) price = stored;
   }
   if (price == null) price = savedFacturaToothPrice(factura, fdi) ?? 0;
   return price;

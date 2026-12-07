@@ -305,6 +305,57 @@ export function implantCasePrice(implant) {
   return stored == null ? 0 : stored;
 }
 
+const FORMIK_RE = /formik|fomik|healing|formirovatel/i;
+
+export function classifyLinkedRow(row) {
+  const text = `${row?.service_id || ''} ${row?.service_name || ''}`;
+  if (FORMIK_RE.test(text)) return 'formik';
+  if (row?.is_primary) return 'implant';
+  return 'extra';
+}
+
+/** Implant unit, formik lines, and other extras. The unit price is not the case total. */
+export function summarizeImplantServices(implants) {
+  const stats = {
+    implantCount: 0,
+    implantSum: 0,
+    formikCount: 0,
+    formikSum: 0,
+    extraCount: 0,
+    extraSum: 0,
+  };
+  (implants || []).forEach((implant) => {
+    buildLinkedServiceModel(implant).rows.forEach((row) => {
+      const kind = classifyLinkedRow(row);
+      const price = Number(row.price) || 0;
+      if (kind === 'formik') {
+        stats.formikCount += 1;
+        stats.formikSum += price;
+      } else if (kind === 'implant') {
+        stats.implantCount += 1;
+        stats.implantSum += price;
+      } else if (price > 0) {
+        stats.extraCount += 1;
+        stats.extraSum += price;
+      }
+    });
+  });
+  return stats;
+}
+
+/** The Narx column. Formik and other extras are not added on top. */
+export function implantUnitPrice(implant) {
+  const rows = buildLinkedServiceModel(implant).rows.filter((row) => classifyLinkedRow(row) === 'implant');
+  const sum = rows.reduce((total, row) => total + (Number(row.price) || 0), 0);
+  if (sum > 0) return sum;
+  const stored = canonicalImplantPrice(implant);
+  return stored == null ? 0 : stored;
+}
+
+export function implantHasFormik(implant) {
+  return buildLinkedServiceModel(implant).rows.some((row) => classifyLinkedRow(row) === 'formik');
+}
+
 /** Non-primary rows to store on the implant so the link exists after the next save. */
 export function persistedServicesList(model) {
   return (model?.rows || [])

@@ -11,6 +11,7 @@ import {
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, User
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { requiredFieldErrors } from '@/api/entityWrite';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -155,6 +156,7 @@ export default function RecallSystem() {
   });
 
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [sending, setSending] = useState(false);
 
   // Settings state
@@ -491,11 +493,17 @@ export default function RecallSystem() {
       recall_rule: rule,
       treatment_type: ''
     });
+    setFieldErrors({});
     setModalOpen(true);
   };
 
   const handleSave = useCallback(async () => {
-    if (!form.patient_id || !form.recall_date) return;
+    const errors = requiredFieldErrors({
+      patient_id: form.patient_id,
+      recall_date: form.recall_date,
+    });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setSaving(true);
     try {
       const patient = patients.find(p => p.id === form.patient_id);
@@ -503,20 +511,20 @@ export default function RecallSystem() {
         ...form,
         patient_name: patient?.full_name || form.patient_name,
         patient_phone: patient?.phone || form.phone,
+        phone: patient?.phone || form.phone,
         telegram_chat_id: patient?.telegram_chat_id || form.telegram_chat_id,
+        doctor_id: user?.id || null,
       };
       
       await base44.entities.Recall.create(recallData);
-      toast.success("Yangi eslatma yaratildi!");
       setModalOpen(false);
       await load();
     } catch (error) {
       console.error('Failed to save recall:', error);
-      toast.error("Saqlashda xatolik");
     } finally {
       setSaving(false);
     }
-  }, [form, patients, load]);
+  }, [form, patients, load, user?.id]);
 
   /**
    * Export to CSV with UTF-8 BOM
@@ -1256,6 +1264,12 @@ export default function RecallSystem() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3.5 pt-2">
+            {(fieldErrors.patient_id || fieldErrors.recall_date) ? (
+              <p className="text-xs font-bold text-rose-600">
+                {fieldErrors.patient_id ? "Bemor: To'ldirish shart. " : ''}
+                {fieldErrors.recall_date ? "Sana: To'ldirish shart." : ''}
+              </p>
+            ) : null}
             <div>
               <Label className="text-xs font-bold text-slate-700">{t('recall.modal.patient') || 'Bemor *'}</Label>
               <Select 

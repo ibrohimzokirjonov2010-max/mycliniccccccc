@@ -471,7 +471,7 @@ export default function ImplantForm({
             initialToothMap[tId] = {
               ...(initialToothMap[tId] || {}),
               service_name: imp.service_name || imp.hizmat_turi || 'Implant',
-              price: imp.price || imp.narxi || 1500000,
+              price: imp.price || imp.narxi || '',
               firma: (imp.firma === 'Boshqa' ? imp.firma_custom : imp.firma) || imp.firma || 'Osstem',
               firma_custom: imp.firma_custom || '',
               brend: imp.brend || '',
@@ -494,7 +494,7 @@ export default function ImplantForm({
         if (!existing) {
           initialToothMap[tId] = {
             service_name: implant.service_name || 'Implant',
-            price: implant.price || 1500000,
+            price: implant.price || '',
             firma: (implant.firma === 'Boshqa' ? implant.firma_custom : implant.firma) || implant.firma || 'Osstem',
             firma_custom: implant.firma_custom || '',
             brend: implant.brend || '',
@@ -709,7 +709,7 @@ export default function ImplantForm({
         ...prev,
         [id]: {
           service_name: snapshot.service_name || 'Implant',
-          price: firma ? (Number.isFinite(price) && price > 0 ? price : 1500000) : '',
+          price: Number.isFinite(price) && price > 0 ? price : '',
           firma,
           firma_custom: snapshot.firma_custom || '',
           brend: snapshot.brend || (firma === 'Boshqa' ? (snapshot.firma_custom || '') : firma),
@@ -735,9 +735,7 @@ export default function ImplantForm({
       if (patch.firma && patch.firma !== 'Boshqa') {
         next.firma_custom = '';
         next.brend = patch.firma;
-        if (next.price === '' || next.price == null) next.price = 1500000;
       }
-      if (patch.firma_custom && (next.price === '' || next.price == null)) next.price = 1500000;
       if (Object.prototype.hasOwnProperty.call(patch, 'firma_custom')) {
         next.brend = patch.firma_custom || '';
       }
@@ -762,7 +760,6 @@ export default function ImplantForm({
           next.firma_custom = '';
           next.brend = patch.firma;
         }
-        if (patch.firma && (next.price === '' || next.price == null)) next.price = 1500000;
       }
       if (patch.firma_custom !== undefined) {
         next.firma_custom = patch.firma_custom;
@@ -1204,27 +1201,9 @@ export default function ImplantForm({
 
       let savedImplant = null;
       if (implant && implant.id) {
-        try {
-          await base44.entities.Implant.update(implant.id, payload);
-        } catch (err) {
-          if (payload.factura) {
-            const { factura: _factura, ...withoutFactura } = payload;
-            await base44.entities.Implant.update(implant.id, withoutFactura);
-          } else {
-            throw err;
-          }
-        }
+        await base44.entities.Implant.update(implant.id, payload);
       } else {
-        try {
-          savedImplant = await base44.entities.Implant.create(payload);
-        } catch (err) {
-          if (payload.factura) {
-            const { factura: _factura, ...withoutFactura } = payload;
-            savedImplant = await base44.entities.Implant.create(withoutFactura);
-          } else {
-            throw err;
-          }
-        }
+        savedImplant = await base44.entities.Implant.create(payload);
       }
 
       // Implant narxlari bemorning alohida rejasiga (nomi tahrirlanadi) va qarziga yoziladi.
@@ -1315,12 +1294,11 @@ export default function ImplantForm({
     ? (resolvedFirma === 'Boshqa' ? (resolvedCustom || tw('other', 'Boshqa')) : resolvedFirma)
     : '';
   const brandChosen = Boolean(resolvedFirma && (resolvedFirma !== 'Boshqa' || resolvedCustom));
-  const catalogPrice = 1500000;
   const implantUnitPrice = !brandChosen
     ? 0
     : (primaryTooth.price != null && primaryTooth.price !== ''
-      ? primaryTooth.price
-      : (form.price !== '' && form.price != null ? form.price : catalogPrice));
+      ? Number(primaryTooth.price) || 0
+      : (form.price !== '' && form.price != null ? Number(form.price) || 0 : 0));
   const extractionPaidFdis = useMemo(
     () => selectedFdis.filter((fdi) => toothDataMap[fdi]?.extraction === 'paid'),
     [selectedFdis, toothDataMap],
@@ -1477,7 +1455,7 @@ export default function ImplantForm({
         if (!next[fdi]) {
           next[fdi] = {
             service_name: form.service_name || 'Implant',
-            price: form.firma ? (form.price || 1500000) : '',
+            price: form.price ?? '',
             firma: form.firma || '',
             firma_custom: form.firma_custom || '',
             brend: form.brend || '',

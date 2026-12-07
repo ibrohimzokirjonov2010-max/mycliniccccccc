@@ -1,0 +1,27 @@
+{
+  "technicians": [
+    "id", "clinic_id", "name", "phone", "specialization", "is_active",
+    "created_date", "updated_date", "branch_id"
+  ],
+  "recalls": [
+    "id", "clinic_id", "patient_id", "patient_name", "patient_phone",
+    "type", "type_label", "status", "recall_date", "notes",
+    "created_date", "updated_date", "branch_id"
+  ],
+  "implants": [
+    "id", "clinic_id", "patient_id", "patient_name", "patient_phone",
+    "tooth_number", "tooth_id", "tooth_numbers", "implant_type", "brand",
+    "brend", "model", "size", "diameter", "length", "firma", "firma_custom",
+    "lot_number", "torque", "isq", "bone_type", "doctor", "lifecycle_status",
+    "reminder_months", "reminder_date", "placement_date", "placed_date",
+    "status", "notes", "radiograph_url", "passport_url", "cost", "tooth_data",
+    "extra_services", "xray_urls", "timeline", "complications", "audit_log",
+    "step", "created_date", "updated_date", "doctor_id", "price",
+    "incomplete_data", "needs_fill", "service_name", "service_custom",
+    "services_list", "tooth_data_map", "branch_id"
+  ],
+  "tooth_records": [
+    "id", "clinic_id", "patient_id", "tooth_number", "condition", "treatment",
+    "notes", "image_url", "created_date", "updated_date"
+  ]
+}

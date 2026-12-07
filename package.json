@@ -10,6 +10,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
     "assert:undef": "node scripts/assert-no-undef.mjs",
+    "test": "node --test $(find src -name '*.test.js' -print | sort)",
     "preview": "vite preview"
   },
   "dependencies": {

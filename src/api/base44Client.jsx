@@ -1,7 +1,9 @@
 import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS, readAuthSession } from './supabaseClient';
 import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
-import { missingColumnFromError, missingColumnMustSurface, omitMissingColumn, surfacedMissingColumnError } from './missingColumn';
+import { missingColumnFromError } from './missingColumn';
+import { notifyEntityWrite, rejectPostgrestError } from './entityWrite';
+import { pickWritableColumns } from './entityWriteColumns';
 import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
 import { prepareToothRecordWrite } from '@/lib/toothRecord';
 import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
@@ -1121,116 +1123,47 @@ class HybridEntityLoader {
 
     if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
-    let record = {
+    let record = pickWritableColumns(this.entityName, {
       id: cleanPayload.id || this.entityName.toLowerCase() + '-' + Math.random().toString(36).substring(2, 11),
       ...cleanPayload,
       clinic_id: clinicId,
       [timestampCol]: new Date().toISOString()
-    };
-    
-    // Optimized retry logic (increased to max 50 attempts to handle multiple missing columns)
-    const removedCols = [];
-    for (let attempt = 0; attempt < 50; attempt++) {
-      try {
-        const { data, error } = await supabase
-          .from(this._getTableName())
-          .insert([record])
-          .select(this._projection())
-          .single();
-        
-        if (error) {
-          // PGRST204, 42703 or generic 400 with "column" in message: Column not found — remove it and retry.
-          // Live Postgres reports `column implants.factura does not exist`, which the old quoted-name regex missed.
-          const badCol = missingColumnFromError(error);
-          if (badCol && !removedCols.includes(badCol)) {
-            const protectedCols = ['notes', 'clinic_id', 'id', 'recall_date', 'patient_id', 'password', 'role', 'username'];
-            if (missingColumnMustSurface(this.entityName, badCol)) {
-              throw surfacedMissingColumnError(this.entityName, badCol);
-            }
-            if (protectedCols.includes(badCol) || this._userProtectedColumn(badCol)) {
-              console.warn(`⚠️ [${this.entityName}] Protected column '${badCol}' missing or invalid in DB!`);
-              throw error;
-            }
-            console.warn(`⚠️ [${this.entityName}] Column '${badCol}' not in DB (Code: ${error.code}), removing and retry...`);
-            removedCols.push(badCol);
-            record = omitMissingColumn(record, badCol);
-            continue;
-          }
-          // Unique constraint violation (e.g. username already exists)
-          if (error.code === '23505') {
-            const detail = error.detail || error.message;
-            throw new Error(`23505 Ushbu ${this.entityName === 'User' ? 'login' : 'ma\'lumot'} allaqachon mavjud! (${detail})`);
-          }
-          // Check constraint violation
-          if (error.code === '23514') {
-            throw new Error(`23514 Check constraint failed: ${error.message}`);
-          }
-          throw new Error(`Supabase DB Error (${error.code}): ${error.message}`);
-        }
-        
-        if (removedCols.length > 0) {
-          console.log(`✅ Created ${this.entityName} (removed: ${removedCols.join(', ')}):`, data.id);
-        } else {
-          console.log(`✅ Created ${this.entityName}:`, data.id);
-        }
-        // Success
-        // Success: Return the full payload merged with the database result (like the ID)
-        const enrichedRecord = { ...cleanPayload, ...record, ...data };
-        this._saveDeepLocal(enrichedRecord);
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
+    });
 
-        // TELEGRAM NOTIFICATION: If Lead is created, notify the clinic
-        if (this.entityName === 'Lead') {
-          this._notifyTelegram(enrichedRecord);
-        }
+    const { data, error } = await supabase
+      .from(this._getTableName())
+      .insert([record])
+      .select(this._projection())
+      .single();
 
-        return this._enrich([enrichedRecord])[0] || enrichedRecord;
-      } catch (error) {
-        if (error?.code === 402) throw error;
-        console.error(`Error creating ${this.entityName}:`, error);
-
-        const badCol = missingColumnFromError(error);
-        if (badCol && !removedCols.includes(badCol)) {
-          if (missingColumnMustSurface(this.entityName, badCol)) {
-            throw surfacedMissingColumnError(this.entityName, badCol);
-          }
-          const protectedCols = ['notes', 'clinic_id', 'id', 'recall_date', 'patient_id', 'password', 'role', 'username'];
-          if (!protectedCols.includes(badCol) && !this._userProtectedColumn(badCol)) {
-            console.warn(`⚠️ [${this.entityName}] Column '${badCol}' not in DB, removing and retry...`);
-            removedCols.push(badCol);
-            record = omitMissingColumn(record, badCol);
-            continue;
-          }
-        }
-
-        // DO NOT silently fallback to localstorage if it's a known conflict or validation error
-        if (error.message && (error.message.includes('23505') || error.message.includes('23514'))) {
-           throw error; // Throw to UI
-        }
-
-        // Implant saves must reach Supabase. A local-only row disappears from the implant list.
-        if (this.entityName === 'Implant') {
-          throw new Error(error?.message || "Implant saqlanmadi. Ma'lumotlar bazaga yozilmadi.");
-        }
-        if (this.entityName === 'Case') {
-          throw new Error(error?.message || 'Keys serverga saqlanmadi.');
-        }
-
-        return this._localStorageCreate(incoming);
+    if (error) {
+      let wrapped;
+      if (error.code === '23505') {
+        const detail = error.detail || error.message;
+        wrapped = new Error(`23505 Ushbu ${this.entityName === 'User' ? 'login' : 'ma\'lumot'} allaqachon mavjud! (${detail})`);
+        wrapped.code = '23505';
+      } else if (error.code === '23514') {
+        wrapped = new Error(`23514 Check constraint failed: ${error.message}`);
+        wrapped.code = '23514';
+      } else {
+        wrapped = rejectPostgrestError(error);
       }
+      console.error(`Error creating ${this.entityName}:`, wrapped);
+      notifyEntityWrite('create', wrapped);
+      throw wrapped;
     }
-    
-    // All retries failed - fall back to localStorage (implants must not pretend success)
-    console.error(`❌ [${this.entityName}] All retries failed. Using localStorage.`);
-    if (this.entityName === 'Implant') {
-      throw new Error("Implant saqlanmadi. Ma'lumotlar bazaga yozilmadi.");
-    }
-    if (this.entityName === 'Case') {
-      throw new Error('Keys serverga saqlanmadi.');
-    }
-    const fallbackRes = this._localStorageCreate(incoming);
+
+    console.log(`✅ Created ${this.entityName}:`, data.id);
+    const enrichedRecord = { ...cleanPayload, ...record, ...data };
+    this._saveDeepLocal(enrichedRecord);
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-    return this.entityName === 'User' ? sanitizeUser(fallbackRes) : fallbackRes;
+
+    if (this.entityName === 'Lead') {
+      this._notifyTelegram(enrichedRecord);
+    }
+
+    notifyEntityWrite('create', null);
+    return this._enrich([enrichedRecord])[0] || enrichedRecord;
   }
 
   async update(id, payload) {
@@ -1357,80 +1290,30 @@ class HybridEntityLoader {
 
       if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
-      let recordToUpdate = { 
-        ...cleanPayload, 
-        updated_date: new Date().toISOString() 
-      };
+      const recordToUpdate = pickWritableColumns(this.entityName, {
+        ...cleanPayload,
+        updated_date: new Date().toISOString()
+      });
 
-      const removedCols = [];
-      for (let attempt = 0; attempt < 50; attempt++) {
-        try {
-          const { data, error } = await supabase
-            .from(tableName)
-            .update(recordToUpdate)
-            .eq('id', id)
-            .select(this._projection())
-            .single();
-          
-          if (error) {
-            // PGRST204 or 42703: Column not found — remove it and retry
-            const badCol = missingColumnFromError(error);
-            if (badCol && !removedCols.includes(badCol)) {
-              if (missingColumnMustSurface(this.entityName, badCol)) {
-                throw surfacedMissingColumnError(this.entityName, badCol);
-              }
-              const protectedCols = ['notes', 'tooth_data', 'password', 'role', 'username', 'clinic_id', 'id'];
-              if (this._userProtectedColumn(badCol)) throw error;
-              if (protectedCols.includes(badCol) && this.entityName === 'User') throw error;
-              if (protectedCols.includes(badCol) && badCol !== 'password' && badCol !== 'role' && badCol !== 'username' && badCol !== 'clinic_id' && badCol !== 'id') {
-                console.warn(`⚠️ [${this.entityName}] Protected column '${badCol}' NOT in DB. Using notes fallback.`);
-                removedCols.push(badCol);
-                recordToUpdate = omitMissingColumn(recordToUpdate, badCol);
-                continue;
-              }
-              console.warn(`⚠️ [${this.entityName}] Column '${badCol}' not in DB, removing and retry...`);
-              removedCols.push(badCol);
-              recordToUpdate = omitMissingColumn(recordToUpdate, badCol);
-              continue;
-            }
-            if (error.code === '23514') {
-              console.error(`❌ [${this.entityName}] Check constraint failed:`, error.message);
-              break;
-            }
-            throw error;
-          }
-          
-          if (removedCols.length > 0) {
-            console.log(`✅ Updated ${this.entityName} (removed: ${removedCols.join(', ')}):`, id);
-          } else {
-            console.log(`✅ Updated ${this.entityName}:`, id);
-          }
-          
-          // Success: Save to local storage and return enriched record
-          this._saveDeepLocal({ ...cleanPayload, id, ...data });
-          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-          return this._enrich([{ ...data, id }])[0] || data;
-        } catch (error) {
-          console.error(`Error updating ${this.entityName} (attempt ${attempt}):`, error);
-          const badCol = missingColumnFromError(error);
-          if (missingColumnMustSurface(this.entityName, badCol)) {
-            throw surfacedMissingColumnError(this.entityName, badCol);
-          }
-          if (badCol && !removedCols.includes(badCol) && !['notes', 'tooth_data'].includes(badCol)) {
-            removedCols.push(badCol);
-            recordToUpdate = omitMissingColumn(recordToUpdate, badCol);
-            continue;
-          }
-          if (this.entityName === 'Implant') throw error;
-          if (attempt === 49) throw error;
-        }
-      }
-      throw new Error(`All retries failed for ${this.entityName} update`);
-    } catch (error) {
-      if (error?.code === 402 || this.entityName === 'Implant' || missingColumnMustSurface(this.entityName, error?.column)) throw error;
-      const fallbackRes = this._localStorageUpdate(id, incoming);
+      const { data, error } = await supabase
+        .from(tableName)
+        .update(recordToUpdate)
+        .eq('id', id)
+        .select(this._projection())
+        .single();
+
+      if (error) throw rejectPostgrestError(error);
+
+      console.log(`✅ Updated ${this.entityName}:`, id);
+      this._saveDeepLocal({ ...cleanPayload, id, ...data });
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-      return this.entityName === 'User' ? sanitizeUser(fallbackRes) : fallbackRes;
+      notifyEntityWrite('update', null);
+      return this._enrich([{ ...data, id }])[0] || data;
+    } catch (error) {
+      if (error?.code === 402) throw error;
+      console.error(`Error updating ${this.entityName}:`, error);
+      if (!error?.notified) notifyEntityWrite('update', error);
+      throw error;
     }
   }
 

@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🧪 Texnik, eslatma, qabul 401 va implant narxi
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+  - [`src/lib/telegramReminderService.js`](src/lib/telegramReminderService.js)
+  - [`src/components/implants/ImplantForm.jsx`](src/components/implants/ImplantForm.jsx)
+  - [`supabase/migrations/20261207100000_technician_notes.sql`](supabase/migrations/20261207100000_technician_notes.sql)
+  - [`supabase/migrations/20261207100100_recall_fields.sql`](supabase/migrations/20261207100100_recall_fields.sql)
+  - [`supabase/migrations/20261207100200_implant_and_tooth_doctor.sql`](supabase/migrations/20261207100200_implant_and_tooth_doctor.sql)
+- **Muammo Tavsifi:** Texnik saqlanmaydi (`technicians.notes` yo'q), eslatma ro'yxati va saqlash ustunlar yo'qligi uchun yiqiladi, qabullar har daqiqa 401/42501 beradi, implant narxi 1 200 000 o'rniga jami (1 600 000) ko'rinadi va FORMIKLAR 0 qoladi. Xato toast chiqmasdi.
+- **Sababi:** Jadvalda forma yuboradigan ustunlar yo'q edi va klient ularni olib tashlab qayta yozardi. Eslatma ishchisi qabullarni anon kalit bilan so'rardi. Ro'yxat narxi implant birligi emas, faktura jami edi. Formik qatori alohida sanalmagan.
+- **Qanday tuzatildi:** Yetishmayotgan ustunlar migratsiyada qo'shildi, anon ga ruxsat berilmadi. Qabul so'rovi sessiya tokeni bilan ketadi, sessiya yo'q bo'lsa so'rov yo'q. Saqlash xatosi yutilmaydi va o'zbekcha toast chiqadi. Implant qatori yozilgan birlik narxni ko'rsatadi, formik alohida yig'iladi.
+- **Qaytalamaslik choralari:** `node scripts/assert-payload-columns.mjs` va `node --test src/api/entityWrite.test.js src/lib/supabaseUserHeaders.test.js src/lib/implantListPrice.test.js` o'tsin. PGRST204 da ustunni olib tashlab qayta yozmang. `appointments` ga anon GRANT bermang. `implants.narxi` ustunini qo'shmang. Narxni faktura `grandTotal` dan yozmang. Migratsiyalarni prodga o'zi qo'llamang.
+
 ### 📱 Telefonda Premium klinika PRO to'sig'ini ko'rsatishi
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**
