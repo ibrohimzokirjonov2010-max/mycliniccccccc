@@ -267,7 +267,7 @@ export default function NativeMobileLayout({ children }) {
                 </div>
             )}
             <div className={showBack ? 'hidden' : 'flex flex-col min-w-0'}>
-              <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-[1.15] truncate">{currentClinic?.name || 'Klinika'}</span>
+              <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-tight whitespace-normal break-words">{currentClinic?.name || 'Klinika'}</span>
               <BranchSwitcher compact />
             </div>
           </div>
@@ -327,7 +327,7 @@ export default function NativeMobileLayout({ children }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
-            className="w-full min-w-0 max-w-none"
+            className="w-full min-w-0 max-w-none overflow-x-hidden px-4"
             initial={{ x: 12 }}
             animate={{ x: 0 }}
             exit={{ x: -8 }}
@@ -426,7 +426,7 @@ export default function NativeMobileLayout({ children }) {
           whileTap={{ scale: 0.92 }}
           onClick={() => window.dispatchEvent(new CustomEvent('open-implants-add'))}
           className="fixed right-5 z-40 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-full shadow-xl shadow-indigo-500/30 flex items-center justify-center text-white border-[3px] border-white active:scale-95 transition-transform"
-          style={{ width: 48, height: 48, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 58px)' }}
+          style={{ width: 44, height: 44, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 86px)' }}
         >
           <ImplantIcon className="w-5 h-5 text-white" />
         </motion.button>

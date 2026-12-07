@@ -858,7 +858,7 @@ export default function MobilePayroll() {
                         </div>
                         <label 
                           onClick={e => e.stopPropagation()} 
-                          className="absolute -bottom-1 -right-1 w-5 h-5 bg-slate-900 text-white rounded-lg flex items-center justify-center cursor-pointer shadow-xs active:scale-95"
+                          className="absolute -bottom-2 -right-2 w-5 h-5 bg-slate-900 text-white rounded-lg flex items-center justify-center cursor-pointer shadow-xs active:scale-95 ring-2 ring-white"
                           title="Rasmni yuklash"
                         >
                           <Camera className="w-3 h-3 text-white" />

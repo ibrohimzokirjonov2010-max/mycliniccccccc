@@ -15,9 +15,15 @@ import { createPlanFromAppointmentServices, withPlanIdInNotes } from '@/lib/appo
 import { useAuth } from '@/lib/AuthContext';
 import { isScheduledOn } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
-import { bookingTimeWarning } from '@/lib/bookingHours';
+import { bookingTimeWarning, canBookSlot, parseWorkingHours, SCHEDULE_OVERRIDE_MARK, scheduleSlotKind } from '@/lib/bookingHours';
+import { isClinicManager } from '@/lib/leadAccess';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { appointmentStatusLabel } from '@/lib/appointmentStatus';
+import { formatMoneyAmount } from '@/lib/utils';
 
 const durations = [15, 30, 45, 60, 90, 120];
 const appointmentStatuses = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'Cancelled', 'No-Show'];
@@ -143,11 +149,12 @@ export const createAppointmentSafely = async (form) => {
     return await base44.entities.Appointment.create(payload);
   } catch (firstError) {
     console.warn('Appointment.create failed, retrying with core columns only:', firstError);
-    const { tooth_number, service_id, price, duration, plan_id, ...core } = payload;
+    const { tooth_number, service_id, price, duration, plan_id, schedule_override, ...core } = payload;
     const extra = [
       tooth_number ? `Tish: ${tooth_number}` : '',
       service_id ? `Xizmat ID: ${service_id}` : '',
       plan_id ? `[[plan_id:${plan_id}]]` : '',
+      schedule_override ? SCHEDULE_OVERRIDE_MARK : '',
     ].filter(Boolean).join(' | ');
     const retryPayload = {
       ...core,
@@ -234,7 +241,7 @@ function isDoctorOffOn(doc, dateStr) {
   if (!doc || !dateStr) return false;
   const weekday = weekdayOfDateStr(normalizeToDateOnly(String(dateStr)));
   if (weekday === null) return false;
-  return isScheduledOn(doc.workingHours, weekday) === false;
+  return isScheduledOn(parseWorkingHours(doc.workingHours), weekday) === false;
 }
 
 export default function AppointmentModal({ 
@@ -286,6 +293,8 @@ export default function AppointmentModal({
   const [localAppointments, setLocalAppointments] = useState([]);
   const [showValidation, setShowValidation] = useState(false);
   const [showToothPicker, setShowToothPicker] = useState(false);
+  const [schedulePrompt, setSchedulePrompt] = useState('');
+  const [scheduleOverride, setScheduleOverride] = useState(false);
 
   // Fetch all appointments for conflict checking when the modal opens
   useEffect(() => {
@@ -592,7 +601,8 @@ export default function AppointmentModal({
   /**
    * Handle form submission
    */
-  const handleSave = async () => {
+  const handleSave = async (eventOrForce) => {
+    const forcedOverride = eventOrForce === true;
     // Reset error
     setError('');
 
@@ -630,11 +640,19 @@ export default function AppointmentModal({
     }
 
     const selectedDoctor = doctors.find((doc) => String(doc.id) === String(form.doctor_id));
-    const hoursWarning = bookingTimeWarning(selectedDoctor?.workingHours, form.date, form.time);
-    if (hoursWarning) {
+    const manager = isClinicManager(user);
+    const decision = canBookSlot({
+      workingHours: selectedDoctor?.workingHours,
+      date: form.date,
+      time: form.time,
+      isManager: manager,
+      override: scheduleOverride || forcedOverride,
+    });
+    if (!decision.ok) {
       setShowValidation(true);
-      setError(hoursWarning);
-      toast.error(hoursWarning);
+      setError(decision.warning);
+      if (manager) setSchedulePrompt(decision.warning);
+      else toast.error(decision.warning);
       return;
     }
 
@@ -650,7 +668,10 @@ export default function AppointmentModal({
     try {
       if (appointment) {
         // Update existing appointment
-        await base44.entities.Appointment.update(appointment.id, form);
+        await base44.entities.Appointment.update(appointment.id, {
+          ...form,
+          schedule_override: decision.override ? true : undefined,
+        });
         
         // Handle status change to Completed
         if (form.status === 'Completed' && appointment.status !== 'Completed') {
@@ -686,6 +707,7 @@ export default function AppointmentModal({
 
         const payloadForm = {
           ...form,
+          schedule_override: decision.override ? true : undefined,
           plan_id: planId || undefined,
           notes: withPlanIdInNotes(form.notes, planId),
           service_name: form.service_name || planServices.map((s) => s.service_name || s.name).filter(Boolean).join(', '),
@@ -963,9 +985,9 @@ export default function AppointmentModal({
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                     {t('appointments.time')} *
                   </Label>
-                  <Input
-                    type="time"
-                    value={form.time}
+                  <select
+                    aria-label={t('appointments.time')}
+                    value={form.time || ''}
                     onChange={e => {
                       const nextTime = e.target.value;
                       if (form.date && nextTime && isSlotPastForDate(nextTime, form.date)) {
@@ -979,18 +1001,28 @@ export default function AppointmentModal({
                       setForm(prev => ({ ...prev, time: nextTime }));
                       setBusyInfo(null);
                     }}
-                    className="h-9 w-[6.25rem] rounded-xl border-slate-100 bg-slate-50 px-2.5 font-bold text-xs"
-                  />
+                    className="h-9 w-[6.25rem] rounded-xl border border-slate-100 bg-slate-50 px-2 font-bold text-xs"
+                  >
+                    <option value="">—</option>
+                    {timeSlots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                  </select>
                 </div>
               </div>
             </div>
 
             {(() => {
               const selDoc = doctors.find((d) => String(d.id) === String(form.doctor_id));
-              if (!selDoc || !isDoctorOffOn(selDoc, form.date)) return null;
+              const hoursWarning = bookingTimeWarning(selDoc?.workingHours, form.date, form.time);
+              const dayOff = selDoc && isDoctorOffOn(selDoc, form.date);
+              if (!hoursWarning && !dayOff) return null;
+              const manager = isClinicManager(user);
               return (
-                <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">
-                  ⚠️ {selDoc.name} bu kuni dam oladi (dam). Baribir yozish mumkin, lekin shifokor bilan kelishib oling.
+                <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold" data-testid="schedule-warning">
+                  {hoursWarning || `${selDoc.name} bu kuni dam oladi.`}
+                  {' '}
+                  {manager
+                    ? 'Administrator tasdiqlasa, bu vaqtga yozish mumkin.'
+                    : 'Bu vaqt ish jadvalidan tashqarida — yozib bo‘lmaydi.'}
                 </div>
               );
             })()}
@@ -1023,6 +1055,8 @@ export default function AppointmentModal({
                   }).map(slotTime => {
                     const slotStart = getEffectiveMinutes(slotTime);
                     const isSelected = form.time === slotTime;
+                    const slotDoctor = doctors.find((d) => String(d.id) === String(form.doctor_id));
+                    const offSchedule = scheduleSlotKind(slotDoctor?.workingHours, form.date, slotTime) !== 'ok';
 
                     // Band slotlar faqat tanlangan shifokor uchun hisoblanadi (shifokor tanlanmasa — hammasi bo'sh).
                     const busyAppt = form.doctor_id && appointmentsToUse?.find(a => {
@@ -1047,6 +1081,13 @@ export default function AppointmentModal({
                           type="button"
                           title={busyAppt ? `${t('appointments.legendBusy') || 'Band'}: ${busyPatName} (${busyAppt.service_name || t('appointments.defaultService') || 'Maslahat'})` : undefined}
                           onClick={() => {
+                            if (offSchedule && !isClinicManager(user)) {
+                              const msg = bookingTimeWarning(slotDoctor?.workingHours, form.date, slotTime);
+                              toast.error(msg || 'Bu vaqt ish jadvalidan tashqarida');
+                              setError(msg);
+                              return;
+                            }
+                            if (offSchedule) setScheduleOverride(false);
                             if (busyAppt) {
                               const busyPatName = busyAppt.patient_name || patients.find(p => String(p.id) === String(busyAppt.patient_id))?.full_name || 'Bemor';
                               
@@ -1066,7 +1107,9 @@ export default function AppointmentModal({
                             }
                           }}
                           className={`py-1.5 rounded-xl text-[10px] font-black transition-all border ${
-                            busyAppt
+                            offSchedule
+                                ? 'bg-slate-200 border-slate-200 text-slate-400 cursor-not-allowed'
+                                : busyAppt
                                 ? 'bg-rose-50 border-rose-100 text-rose-500 hover:bg-rose-100/50 hover:border-rose-300 active:scale-95 cursor-pointer shadow-sm shadow-rose-100'
                                 : isSelected
                                   ? 'bg-[#1499AD] border-[#1499AD] text-white shadow-md'
@@ -1090,7 +1133,7 @@ export default function AppointmentModal({
             <div className="space-y-2">
               <div className="flex items-center justify-between ml-1">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('appointments.service')} (bir nechta)</Label>
-                <span className="text-[10px] font-black text-slate-400">{selectedServices.length} ta · {(Number(form.price)||0).toLocaleString('uz-UZ')} {t('common.currency')}</span>
+                <span className="text-[10px] font-black text-slate-400">{selectedServices.length} ta · {formatMoneyAmount(form.price)} {t('common.currency')}</span>
               </div>
               {selectedServices.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -1133,7 +1176,7 @@ export default function AppointmentModal({
                             className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-bold transition-colors ${on ? 'bg-[#1499AD] text-white' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-100'}`}
                           >
                             <span className="truncate">{s.name}</span>
-                            <span className={`shrink-0 tabular-nums ${on ? 'text-white/90' : 'text-slate-400'}`}>{(Number(s.price)||0).toLocaleString('uz-UZ')}</span>
+                            <span className={`shrink-0 tabular-nums ${on ? 'text-white/90' : 'text-slate-400'}`}>{formatMoneyAmount(s.price)}</span>
                           </button>
                         );
                       })}
@@ -1148,7 +1191,7 @@ export default function AppointmentModal({
                     <input
                       type="text"
                       inputMode="numeric"
-                      value={form.price === '' || form.price === 0 ? '' : Number(form.price).toLocaleString('uz-UZ')}
+                      value={form.price === '' || form.price === 0 ? '' : formatMoneyAmount(form.price)}
                       onChange={e => {
                         const raw = e.target.value.replace(/\s/g, '').replace(/,/g, '').replace(/\./g, '').replace(/'/g, '');
                         if (raw === '') setForm(prev => ({ ...prev, price: 0 }));
@@ -1309,6 +1352,29 @@ export default function AppointmentModal({
         patient={null}
         onSaved={handleNewPatientSaved}
       />
+
+      <AlertDialog open={!!schedulePrompt} onOpenChange={(next) => { if (!next) setSchedulePrompt(''); }}>
+        <AlertDialogContent className="max-w-md rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ish jadvalidan tashqari</AlertDialogTitle>
+            <AlertDialogDescription>
+              {schedulePrompt} Administrator sifatida baribir yozishni tasdiqlaysizmi?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Bekor</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setSchedulePrompt('');
+                setScheduleOverride(true);
+                handleSave(true);
+              }}
+            >
+              Baribir yozish
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

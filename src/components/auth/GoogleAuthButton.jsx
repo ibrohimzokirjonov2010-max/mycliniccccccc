@@ -21,7 +21,8 @@ export function clearGooglePending() {
 }
 
 export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const hl = language === 'ru' ? 'ru' : language === 'en' ? 'en' : 'uz';
   const host = useRef(null);
   const [failed, setFailed] = useState('');
   const label = mode === 'signup'
@@ -61,6 +62,7 @@ export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete
         text: mode === 'signup' ? 'signup_with' : 'signin_with',
         shape: 'pill',
         width: 320,
+        locale: hl,
       });
     };
     if (window.google?.accounts?.id) {
@@ -68,13 +70,13 @@ export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete
       return () => { cancelled = true; };
     }
     const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
+    script.src = `https://accounts.google.com/gsi/client?hl=${hl}`;
     script.async = true;
     script.onload = mount;
     script.onerror = () => setFailed(t('login.googleFailed', 'Google orqali kirib bo‘lmadi'));
     document.head.appendChild(script);
     return () => { cancelled = true; };
-  }, [mode, onComplete, onLinked, t]);
+  }, [mode, onComplete, onLinked, t, hl]);
 
   if (!CLIENT_ID) return null;
   return (

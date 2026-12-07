@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
+import { isIncomePayment } from '@/utils/clinicMetrics';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -265,12 +265,7 @@ export default function MobileExpenses() {
   }, [payments, selectedMonth]);
 
   // Shifokor ulushi (komissiya) ham xarajat
-  const salaryCommission = Math.round(monthlyIncome.reduce((sum, p) => {
-    const staff = matchStaff(p, staffUsers);
-    const rate = Number(p.commission_rate) || Number(staff?.commission_rate ?? staff?.commission ?? 0) || 0;
-    return sum + (Number(p.amount) || 0) * (rate / 100);
-  }, 0));
-  const totalExpense = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0) + salaryCommission;
+  const totalExpense = monthlyExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
   const totalIncome = monthlyIncome.reduce((sum, p) => sum + (p.amount || 0), 0);
   const rawProfit = totalIncome - totalExpense;
   const profit = rawProfit === 0 ? 0 : rawProfit;

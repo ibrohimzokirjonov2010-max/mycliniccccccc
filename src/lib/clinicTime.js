@@ -37,10 +37,21 @@ export function parseClinicValue(value) {
     const [d, m, y] = raw.split('.');
     return { dateOnly: `${y}-${m}-${d}` };
   }
-  let iso = raw;
+  // A clock with no offset is Asia/Tashkent wall time. Appending "Z" stored
+  // 18:13 as UTC and the list then showed 23:13.
   if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
-    iso = raw.replace(' ', 'T') + 'Z';
+    const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!match) return null;
+    return new Date(Date.UTC(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3]),
+      Number(match[4]) - 5,
+      Number(match[5]),
+      match[6] == null ? 0 : Number(match[6]),
+    ));
   }
+  let iso = raw;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   if (date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0 && date.getUTCMilliseconds() === 0) {
@@ -95,6 +106,62 @@ export function formatClinicDateWithWeekday(value, lang = 'uz') {
   const p = clinicParts(value);
   if (!p) return '';
   return `${p.day}.${p.month}.${p.year}, ${weekdayName(value, lang)}`;
+}
+
+/** Monday–Sunday keys in Asia/Tashkent, including today when it falls in the week. */
+export function calendarWeekKeys(now = new Date()) {
+  const clock = now instanceof Date ? now : new Date(now);
+  const today = tashkentToday(Number.isNaN(clock.getTime()) ? new Date() : clock);
+  const englishDay = weekdayName(today, 'en');
+  const mondayOffset = { Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6 }[englishDay] ?? 0;
+  const start = addDaysKey(today, -mondayOffset);
+  const days = Array.from({ length: 7 }, (_, index) => addDaysKey(start, index));
+  return { start, end: days[6], days, today };
+}
+
+/** The previous Monday–Sunday, also in Asia/Tashkent. */
+export function previousCalendarWeekKeys(now = new Date()) {
+  const { start } = calendarWeekKeys(now);
+  return calendarWeekKeys(new Date(`${addDaysKey(start, -1)}T12:00:00Z`));
+}
+
+/**
+ * Store a clinic wall clock as a UTC instant.
+ * "2026-12-07T18:13" and "07.12.2026 18:13" are both 18:13 in Tashkent,
+ * which is 13:13Z. A value that already has Z or an offset is kept.
+ */
+export function toClinicUtcIso(value) {
+  if (value == null || value === '') return '';
+  const raw = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  if (/^\d{2}\.\d{2}\.\d{4}/.test(raw)) return parseDisplayDateTime(raw);
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!match) return '';
+    const utc = new Date(Date.UTC(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3]),
+      Number(match[4]) - 5,
+      Number(match[5]),
+      match[6] == null ? 0 : Number(match[6]),
+    ));
+    return Number.isNaN(utc.getTime()) ? '' : utc.toISOString();
+  }
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+}
+
+/** Tashkent wall clock as YYYY-MM-DDTHH:mm, without using the browser offset. */
+export function clinicDateTimeLocalValue(now = new Date()) {
+  const clock = now instanceof Date ? now : new Date(now);
+  const p = partsOf(Number.isNaN(clock.getTime()) ? new Date() : clock);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+export function clinicNowIso(now = new Date()) {
+  const clock = now instanceof Date ? now : new Date(now);
+  return Number.isNaN(clock.getTime()) ? new Date().toISOString() : clock.toISOString();
 }
 
 export function tashkentToday(now = new Date()) {
@@ -168,6 +235,16 @@ export function formatAxisAmount(value) {
   }
   if (abs >= 1000) return `${n < 0 ? '-' : ''}${Math.round(abs / 1000)} ming`;
   return String(Math.round(n));
+}
+
+/** Dashboard greeting. A doctor gets the full name, with a single Dr. prefix. */
+export function dashboardGreetName(name, { doctor = false } = {}) {
+  const raw = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return '';
+  const shown = displayDoctorName(raw);
+  if (!doctor) return raw;
+  if (!shown) return '';
+  return /^dr\.?\s/i.test(shown) ? shown : `Dr. ${shown}`;
 }
 
 export function displayDoctorName(name) {

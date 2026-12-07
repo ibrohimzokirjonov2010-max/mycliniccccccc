@@ -1,13 +1,13 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
-import { FINANCE_LIST_LIMIT, bookedAdSpend, sumCommission, unifiedAdSpend } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, financeExpenseTotal, matchStaff, recordInFinancePeriod, sumCommission } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
-import ReportsDashboard from '@/pages/reports/ReportsDashboard';
+const ReportsDashboard = lazy(() => import('@/pages/reports/ReportsDashboard'));
 
 // Standard Uzbek Months
 const UZ_MONTHS = [
@@ -119,21 +119,10 @@ export default function Reports() {
   const lastMonthStr = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`;
   const currentYearStr = String(now.getFullYear());
 
-  const filterByPeriod = useCallback((itemDate) => {
-    if (!itemDate) return period === 'all';
-    if (period === 'all') return true;
-    const d = dateKey(itemDate);
-    if (period === 'this_month') return d.startsWith(currentMonthStr);
-    if (period === 'last_month') return d.startsWith(lastMonthStr);
-    if (period === 'year') return d.startsWith(currentYearStr);
-    if (period === 'custom') {
-      if (!customFrom && !customTo) return true;
-      if (customFrom && d < customFrom) return false;
-      if (customTo && d > customTo) return false;
-      return true;
-    }
-    return true;
-  }, [period, currentMonthStr, lastMonthStr, currentYearStr, customFrom, customTo]);
+  const filterByPeriod = useCallback((itemDate) => recordInFinancePeriod(
+    { date: itemDate },
+    { period, monthKey: currentMonthStr, lastMonthKey: lastMonthStr, yearKey: currentYearStr, from: customFrom, to: customTo },
+  ), [period, currentMonthStr, lastMonthStr, currentYearStr, customFrom, customTo]);
 
   const filteredPayments = useMemo(() => payments.filter(p => filterByPeriod(p.date)), [payments, filterByPeriod]);
   const filteredAppointments = useMemo(() => appointments.filter(a => filterByPeriod(a.date)), [appointments, filterByPeriod]);
@@ -147,14 +136,9 @@ export default function Reports() {
     const incomePayments = filteredPayments.filter(isIncomePayment);
     const totalIncome = incomePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     const salaryTotal = Math.round(commissionOf(incomePayments));
-    const booked = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    let extraAd = 0;
-    try {
-      if (localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') !== '1') {
-        extraAd = Math.max(0, unifiedAdSpend({ leads, expenses: filteredExpenses }) - bookedAdSpend(filteredExpenses));
-      }
-    } catch { /* ignore */ }
-    const totalExpense = booked + salaryTotal + extraAd;
+    let hideEstimate = false;
+    try { hideEstimate = localStorage.getItem('clinic_hide_estimate_marketing-ad-spend') === '1'; } catch { /* ignore */ }
+    const { totalExpense } = financeExpenseTotal(filteredExpenses, { leads, hideEstimate });
     const netProfit = totalIncome - totalExpense;
     const completedAppts = filteredAppointments.filter(a => (a.status || '').toLowerCase() === 'completed').length;
     // O'rtacha to'lov = tushum / to'lovlar soni
@@ -167,13 +151,6 @@ export default function Reports() {
   // ═════════════════════════════════════════════════════════════════════════
   const doctorLeaderboard = useMemo(() => {
     const docMap = {};
-
-    const doctorsByPatient = {};
-    filteredAppointments.forEach((a) => {
-      if (!a.patient_id || !a.doctor_id) return;
-      if (!doctorsByPatient[a.patient_id]) doctorsByPatient[a.patient_id] = new Set();
-      doctorsByPatient[a.patient_id].add(String(a.doctor_id));
-    });
 
     doctors.forEach(doc => {
       const name = displayDoctorName(doc.name || doc.full_name) || 'Shifokor';
@@ -193,15 +170,8 @@ export default function Reports() {
     });
 
     filteredPayments.filter(isIncomePayment).forEach(p => {
-      let matchedDocId = p.doctor_id ? String(p.doctor_id) : null;
-      if (!matchedDocId && p.doctor_name) {
-        const found = doctors.find(d => (d.name && p.doctor_name.includes(d.name)) || (d.full_name && p.doctor_name.includes(d.full_name)));
-        if (found) matchedDocId = String(found.id);
-      }
-      if (!matchedDocId && p.patient_id && doctorsByPatient[p.patient_id]?.size === 1) {
-        matchedDocId = [...doctorsByPatient[p.patient_id]][0];
-      }
-      
+      const matched = matchStaff(p, doctors);
+      const matchedDocId = matched ? String(matched.id) : null;
       const key = matchedDocId || 'unassigned';
       if (!docMap[key]) {
         docMap[key] = {
@@ -342,7 +312,6 @@ export default function Reports() {
       if (month) {
         if (!map[month]) map[month] = { rawMonth: month, income: 0, expense: 0, appointments: 0 };
         map[month].income += (Number(p.amount) || 0);
-        map[month].expense += commissionOf([p]);
       }
     });
 
@@ -614,8 +583,7 @@ export default function Reports() {
     };
     const pack = (from, to) => {
       const income = payments.filter((p) => isIncomePayment(p) && inRange(p.date, from, to)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const expense = expenses.filter((e) => inRange(e.date, from, to)).reduce((s, e) => s + (Number(e.amount) || 0), 0)
-        + commissionOf(payments.filter((p) => inRange(p.date, from, to)));
+      const expense = expenses.filter((e) => inRange(e.date, from, to)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
       const appts = appointments.filter((a) => inRange(a.date, from, to));
       return { income, expense, profit: income - expense, appointments: appts.length };
     };
@@ -755,6 +723,7 @@ export default function Reports() {
   }, [filteredAppointments.length, stats, doctorLeaderboard, appointmentsStatusReport, language]);
 
   return (
+    <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" data-testid="route-skeleton" />}>
     <ReportsDashboard
       language={language}
       loading={loading}
@@ -785,5 +754,6 @@ export default function Reports() {
       onPrint={() => window.print()}
       insights={insights}
     />
+    </Suspense>
   );
 }

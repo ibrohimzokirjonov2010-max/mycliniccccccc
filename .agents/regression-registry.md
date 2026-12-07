@@ -13,6 +13,102 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📱 Mobil 2 — rozilik tabi, shifokor lidlari, bitta xarajat, 400px
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/lib/leadAccess.js`](src/lib/leadAccess.js)
+  - [`src/lib/clinicFinance.js`](src/lib/clinicFinance.js)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/pages/Expenses.jsx`](src/pages/Expenses.jsx)
+  - [`src/pages/Reports.jsx`](src/pages/Reports.jsx)
+  - [`api/auth.js`](api/auth.js)
+  - [`supabase/migrations/20261207500000_doctor_leads_and_list_indexes.sql`](supabase/migrations/20261207500000_doctor_leads_and_list_indexes.sql)
+- **Muammo Tavsifi:** Rozilik tabi `?tab=consent` bo'lib tish kartasida qolardi. Shifokor barcha lid telefonlarini ko'rardi va yangi bemor formasida 8 ta shifokor chiqardi. Hisobot xarajati xarajat sahifasidan 491 800 ga farq qilardi. Ish haqi, hisobot va eslatma 0 ko'rsatib sekin ochilardi. Shifokor kirishi `/login` da qolardi. Jadval 08:00–00:00 edi.
+- **Sababi:** Mobil tab ruxsat ro'yxatida `consent` yo'q edi. Lid filtri yo'q ustunlarga qarardi va tayinlanmagan lidni hammasiga ochardi. Xarajat oyi `slice(0, 7)` bilan `07.12.2026` ni tashlab yuboradi. Login barcha xodimlarni o'qib, noto'g'ri tabda to'xtatardi.
+- **Qanday tuzatildi:** Rozilik tabi ochiladi. Qarz faqat qabul qilingan reja. Shifokor faqat o'ziga biriktirilgan lidni ko'radi (UI va restrictive RLS). Shifokor ro'yxatida faqat o'zi. Hisobot va xarajat bitta `financeExpenseTotal` / `recordInFinancePeriod`. Login username bo'yicha, jadval shifokor soatlari, skelet 0 o'rniga.
+- **Qaytalamaslik choralari:** `node --test src/lib/mobilePart2.test.js` o'tsin. Qarzni barcha rejalar yig'indisidan qayta hisoblamang. Lidni `assigned_doctor_id` bo'shligi bilan hamma shifokorga ochmang. Xarajat oyini `String(date).slice(0, 7)` qilmang. `users` dan `select('*')` qilmang. `20261207500000` ni prodga o'zi qo'llamang. TEST qatorlarini o'zgartirmang.
+
+### 📱 Mobil: bemor ustasi, bo‘sh sahifa, kalit, onboarding
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/marketing/ClinicSecretField.jsx`](src/components/marketing/ClinicSecretField.jsx)
+  - [`src/components/layout/NativeMobileLayout.jsx`](src/components/layout/NativeMobileLayout.jsx)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`api/auth.js`](api/auth.js)
+  - [`supabase/migrations/20261207330000_clinic_secret_redaction.sql`](supabase/migrations/20261207330000_clinic_secret_redaction.sql)
+- **Muammo Tavsifi:** Saqlangach «Yakunlash» saqlanmagan deb so‘radi. «Keyingi bosqich» nimasi yetishmasligini aytmasdi va shifokor ro‘yxati ism ustiga ochilardi. Chizilgan sahifalar chapdan kesilardi. Menyudan o‘tish bo‘sh turardi. Marketing kalitining boshi ko‘rinardi. Chiqishdan keyin ruscha onboarding qayta chiqardi.
+- **Sababi:** Yopish har doim formani kirlangan deb bildi. Tugma maydonlarsiz o‘chiq edi va select `side="top"` edi. Mobil qobiqda gorizontal joy yo‘q edi va `hold` `null` qoldi. `api_key` logo matnida bo‘lib, har bir xodimga kelardi. Onboarding matni ruscha edi va belgi faqat oxirida yozilardi.
+- **Qanday tuzatildi:** Saqlangan bemor tasdiqsiz yopiladi. Yetishmayotgan maydon yoziladi va unga tushiladi. Sahifalar `px-4` ichida. Menyuda skelet. Kalit to‘liq yashirin, egasi parolni qayta kiritsa ochiladi, boshqalarga yuborilmaydi. Onboarding bir marta va o‘zbekcha.
+- **Qaytalamaslik choralari:** `node --test src/lib/mobileAudit.test.js` o‘tsin. `api_key` ni bemor yoki shifokor javobiga qaytarmang. `clinics.logo` ichiga yangi sir yozmang. `has_completed_onboarding` ni chiqishda o‘chirmang.
+
+
+
+### 🦷 07.12 audit — tish, jadval, lid, ro‘yxatdan o‘tish, bo‘sh sahifa
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/dentitionGuard.js`](src/lib/dentitionGuard.js)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/leadPhone.js`](src/lib/leadPhone.js)
+  - [`src/lib/leadAccess.js`](src/lib/leadAccess.js)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`supabase/migrations/20261207310000_lead_phone_and_delete.sql`](supabase/migrations/20261207310000_lead_phone_and_delete.sql)
+  - [`supabase/migrations/20261207320000_appointment_schedule_guard.sql`](supabase/migrations/20261207320000_appointment_schedule_guard.sql)
+- **Muammo Tavsifi:** Sut tishlariga o‘tganda 16-tish paneli qolardi va brauzer confirm chiqardi. Shanba va 19:00 slotlari bo‘sh ko‘rinib saqlanardi. Lid telefoni tekshirilmasdi, shifokor lidni o‘chira olardi. Ro‘yxat 1-qadamida band login o‘tardi. Parol tugmasi javob bermasdi. Rol almashganda bemor filtri qolardi. Og‘ir sahifalar bo‘sh turardi. Sozlamalar oxirgi tabda ochilardi.
+- **Sababi:** Dentition almashinuvi tanlovni tozalamasdi. `workingHours` ba’zan JSON satr, kalendar esa klinika 08:00–00:00 kataklarini ishlatardi. Lid o‘chirish RLS da ham, tugmada ham cheklanmagan edi. Sozlamalar `profile` dan boshlanardi, adminning birinchi tabi emas. Har sahifa almashinuvida klinikani kutib `null` ko‘rsatilardi.
+- **Qanday tuzatildi:** Dentition almashganda mos kelmagan tish tozalanadi, ogohlantirish ilova dialogida. Jadvaldan tashqari slot kulrang, saqlash to‘siladi, admin tasdiq bilan o‘tadi, trigger ham tekshiradi. Lid telefoni +998, o‘chirish faqat owner/admin. Ro‘yxat 1-qadamida login tekshiriladi. Parol tugmasi dialog ochadi. Rol o‘zgaganda filtr tushadi. Marshrut skeleti va bo‘sh kutish ajratiladi. jsPDF alohida yuklanadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/auditFixes.test.js` o‘tsin. `window.confirm(PLAN_LOCKED_ADD_PROMPT)` qaytarmang. Jadvalni faqat band qabullar bo‘yicha bo‘yashni qaytarmang. Lid DELETE ni shifokorga ochmang. `20261207310000` va `20261207320000` ni prodga o‘zi qo‘llamang. Mavjud TEST qatorlarini o‘zgartirmang.
+
+### 🧪 Texnik, eslatma, qabul 401 va implant narxi
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+  - [`src/lib/telegramReminderService.js`](src/lib/telegramReminderService.js)
+  - [`src/components/implants/ImplantForm.jsx`](src/components/implants/ImplantForm.jsx)
+  - [`supabase/migrations/20261207100000_technician_notes.sql`](supabase/migrations/20261207100000_technician_notes.sql)
+  - [`supabase/migrations/20261207100100_recall_fields.sql`](supabase/migrations/20261207100100_recall_fields.sql)
+  - [`supabase/migrations/20261207100200_implant_and_tooth_doctor.sql`](supabase/migrations/20261207100200_implant_and_tooth_doctor.sql)
+- **Muammo Tavsifi:** Texnik saqlanmaydi (`technicians.notes` yo'q), eslatma ro'yxati va saqlash ustunlar yo'qligi uchun yiqiladi, qabullar har daqiqa 401/42501 beradi, implant narxi 1 200 000 o'rniga jami (1 600 000) ko'rinadi va FORMIKLAR 0 qoladi. Xato toast chiqmasdi.
+- **Sababi:** Jadvalda forma yuboradigan ustunlar yo'q edi va klient ularni olib tashlab qayta yozardi. Eslatma ishchisi qabullarni anon kalit bilan so'rardi. Ro'yxat narxi implant birligi emas, faktura jami edi. Formik qatori alohida sanalmagan.
+- **Qanday tuzatildi:** Yetishmayotgan ustunlar migratsiyada qo'shildi, anon ga ruxsat berilmadi. Qabul so'rovi sessiya tokeni bilan ketadi, sessiya yo'q bo'lsa so'rov yo'q. Saqlash xatosi yutilmaydi va o'zbekcha toast chiqadi. Implant qatori yozilgan birlik narxni ko'rsatadi, formik alohida yig'iladi.
+- **Qaytalamaslik choralari:** `node scripts/assert-payload-columns.mjs` va `node --test src/api/entityWrite.test.js src/lib/supabaseUserHeaders.test.js src/lib/implantListPrice.test.js` o'tsin. PGRST204 da ustunni olib tashlab qayta yozmang. `appointments` ga anon GRANT bermang. `implants.narxi` ustunini qo'shmang. Narxni faktura `grandTotal` dan yozmang. Migratsiyalarni prodga o'zi qo'llamang.
+
+### 💳 Qarz, avans, vaqt va pul formati
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/clinicTime.js`](src/lib/clinicTime.js)
+  - [`src/lib/clinicFinance.js`](src/lib/clinicFinance.js)
+  - [`src/lib/currencyLabel.js`](src/lib/currencyLabel.js)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/pages/Reports.jsx`](src/pages/Reports.jsx)
+  - [`supabase/migrations/20261207200000_payment_timestamptz.sql`](supabase/migrations/20261207200000_payment_timestamptz.sql)
+- **Muammo Tavsifi:** To'lovdan keyin qarz yangilanmasdi va kvitansiyada qoldiq chiqmasdi. Avans oddiy to'lovdek qarzni kamaytirardi va sekin saqlanardi. 18:13 lik vaqt 23:13 ko'rinardi. Ish haqi hisoboti va qarzlar ustuni turlicha edi. Narxlarda vergul qolgan edi.
+- **Sababi:** Har sahifa qarzni o'zi yig'ardi. Avans `Income` bo'lib, saqlash 5000 qatorni kutardi. Vaqt zonasiz yozuv UTC deb o'qilardi. Shifokor ulushi `To'lash` dan oldin xarajatga qo'shilardi. `shareCol` tarjimasi ham `To'langan` edi.
+- **Qanday tuzatildi:** Qarz bitta `ledgerForPatient`. Avans depozit, qarzga faqat `[ALLOCATED]` dan keyin tushadi. Saqlash lokal hisob bilan yopiladi. Vaqt `DD.MM.YYYY HH:mm`, Asia/Tashkent. Pul `1 600 000 so'm`, 1 mlrd dan katta kiritish kesiladi. Ulush faqat yozilgan maosh xarajati.
+- **Qaytalamaslik choralari:** `node --test src/lib/audit0712.test.js` o'tsin. Qarzni sahifada qayta yig'mang. Avansni `Income` qilib qarzdan ayirmang. Naiv vaqtga `Z` yopishtirmang. `20261207200000` mavjud qatorlarni ±5 soatga surmaydi. `users` dan `select('*')` qilmang.
+
+### 07.12 audit — lid chip, eslatma, kelmaganlar, sozlama, statistika, 400px
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/leadStatus.js`](src/lib/leadStatus.js)
+  - [`src/lib/recallList.js`](src/lib/recallList.js)
+  - [`src/lib/testRecords.js`](src/lib/testRecords.js)
+  - [`src/lib/auditDec07.test.js`](src/lib/auditDec07.test.js)
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`supabase/migrations/20261207410000_stats_is_test.sql`](supabase/migrations/20261207410000_stats_is_test.sql)
+- **Muammo Tavsifi:** Lid status chiplari yig'indisi «Barchasi» dan kam edi. Eslatma bemorlari takrorlanardi va muddati o'tganlar belgilanmasdi. Kelmaganlar sanasi va telefoni xom edi. Klinika manzili nomi bilan aralashardi. TEST yozuvlar marketing statistikasini buzardi. 400px da tishlar 20px, tablar kesilardi, sarlavha va tugmalar ustma-ust tushardi.
+- **Sababi:** «Rad etildi» chipi yo'q edi. Eslatma sanasi `DD.MM` o'qilmasdi va saqlangan prioritet sanani yengardi. To'liq tish yoyi `min-width: 0` va `overflow-x: hidden` bilan siqilardi. Tablar `flex-1 truncate` va bir xil `top: 0` da yopishardi.
+- **Qanday tuzatildi:** Har bir status chipi qo'shildi. Eslatma bemorlari id bo'yicha, shifokor bo'yicha. Muddati o'tganlar birinchi. Sana va telefon umumiy formatda. `is_test` ustuni (NULL, backfill yo'q) va `TEST` prefiksi faqat statistikadan chiqariladi. 400px da har jag' 44px tish bilan gorizontal suriladi, tablar to'liq yozuv bilan sariqqa chiqadi, amallar 2x2.
+- **Qaytalamaslik choralari:** `node --test src/lib/auditDec07.test.js` o'tsin. TEST qatorlarni o'chirmang. To'liq tish yoyida `min-width: 0` va `overflow-x: hidden` ni qaytarmang. Tab matnini `truncate` qilmang. `20261207410000` ni prodga o'zi qo'llamang.
+
 ### 📱 Telefonda Premium klinika PRO to'sig'ini ko'rsatishi
 - **Sana:** 2026-12-05
 - **Tuzatilgan Fayllar:**

@@ -23,7 +23,8 @@ import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
-import { FINANCE_LIST_LIMIT, commissionRateOf, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, commissionRateOf, doctorPatientIds, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // Standard Uzbek Months
 const UZ_MONTHS = [
@@ -163,6 +164,7 @@ export default function Payroll() {
   // Data states
   const [doctors, setDoctors] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   
   // Filter states
@@ -274,9 +276,10 @@ export default function Payroll() {
   const loadData = useCallback(async (preserveDoctors = []) => {
     try {
       setLoading(true);
-      const [users, pays] = await Promise.all([
+      const [users, pays, appts] = await Promise.all([
         base44.entities.User.list('name', 100),
-        base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT)
+        base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT),
+        base44.entities.Appointment.list('-date', FINANCE_LIST_LIMIT).catch(() => []),
       ]);
 
       const currentClinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
@@ -294,6 +297,7 @@ export default function Payroll() {
 
       setDoctors(mergedDoctors);
       setPayments(pays || []);
+      setAppointments(appts || []);
     } catch (error) {
       console.error('Error loading payroll data:', error);
       toast.error(t('common.errorLoading'));
@@ -560,9 +564,10 @@ export default function Payroll() {
     });
 
     // Unique patients count in active period
-    const patientIds = sortedActivePayments.map(p => p.patient_id || p.patient_name).filter(Boolean);
-    const uniquePatientCount = new Set(patientIds).size;
-    const patientCount = uniquePatientCount > 0 ? uniquePatientCount : sortedActivePayments.length;
+    const linkedPatients = doctorObj
+      ? doctorPatientIds(doctorObj, { payments, appointments, staff: doctors })
+      : new Set();
+    const patientCount = linkedPatients.size;
 
     // Service Breakdown in active period
     const earnings = sortedActivePayments.reduce((acc, pay) => {
@@ -610,7 +615,7 @@ export default function Payroll() {
       startDate: activeStartDate,
       endDate: activeEndDate
     };
-  }, [payments, doctors, selectedMonth, getMonthRange, doctorPeriodFilters]);
+  }, [payments, appointments, doctors, selectedMonth, getMonthRange, doctorPeriodFilters]);
 
   /**
    * Get all doctors payroll data
@@ -1776,9 +1781,29 @@ export default function Payroll() {
                 </Button>
                 <Button 
                   type="button" 
-                  onClick={() => {
+                  onClick={async () => {
+                    const name = payModalDoctor.name || payModalDoctor.full_name;
+                    const payable = Math.max(0, Number(payModalDoctor.totalSalary || 0) + Number(payForm.bonus || 0) - Number(payForm.deduction || 0));
+                    const marker = `payroll-payout:${payModalDoctor.id}:${selectedMonth}`;
+                    try {
+                      const existing = await base44.entities.Expense.list('-date', 400).catch(() => []);
+                      const already = (existing || []).some((row) => String(row.notes || '').includes(marker));
+                      if (!already && payable > 0) {
+                        await base44.entities.Expense.create({
+                          amount: payable,
+                          category: 'salary',
+                          description: `Ish haqi: ${name}`,
+                          notes: marker,
+                          date: tashkentToday(),
+                          method: payForm.method || 'cash',
+                        });
+                      }
+                    } catch (error) {
+                      console.error(error);
+                      toast.error("Maosh xarajatga yozilmadi");
+                    }
                     handlePrintPayoutSlip(payModalDoctor);
-                    toast.success(`${payModalDoctor.name || payModalDoctor.full_name} ga maosh to'lovi tasdiqlandi!`);
+                    toast.success(`${name} ga maosh to'lovi tasdiqlandi!`);
                     setPayModalDoctor(null);
                   }}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black px-4"

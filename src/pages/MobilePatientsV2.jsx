@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { profileState } from '@/hooks/useBack';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRestorableState } from '@/hooks/useRestorableState';
+import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, Plus, X,
@@ -48,6 +49,20 @@ export default function MobilePatientsV2() {
 
   // Xodimlar sahifasidan kelgan "shifokor bo'yicha" filtr
   const [doctorFilter, setDoctorFilter] = useRestorableState('doctorFilter', () => location.state?.doctorFilter || null);
+  const roleKey = roleSessionKey(user);
+  const roleKeyRef = useRef('');
+  useEffect(() => {
+    const previous = roleKeyRef.current;
+    if (shouldResetRoleFilters(previous, roleKey)) {
+      setDoctorFilter(null);
+      setSearchQuery('');
+      setPatients([]);
+      setTotalCount(0);
+      setLoading(true);
+      hasLoadedInitial.current = false;
+    }
+    roleKeyRef.current = roleKey;
+  }, [roleKey]);
   useEffect(() => {
     const incoming = location.state?.doctorFilter;
     if (incoming) {
@@ -71,9 +86,7 @@ export default function MobilePatientsV2() {
     }
     try {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
-      if (!hasLoadedInitial.current) {
-        setLoading(true);
-      }
+      setLoading(true);
       let data = [];
       if (isDoctor && user?.id) {
         // Ikki shart: 1) biriktirilgan (main_treatment_provider)  2) qo'shgan (created_by_id)
@@ -183,7 +196,7 @@ export default function MobilePatientsV2() {
       <div className="min-h-screen bg-[#F4F7F9]">
         <div className="bg-[#F4F7F9] sticky top-0 z-10">
           <div className="px-4 pt-3 pb-3">
-            <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex flex-col gap-3 mb-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1FB59A] to-[#13917C] text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
                   <Users className="w-6 h-6" />
@@ -191,7 +204,7 @@ export default function MobilePatientsV2() {
                 <div className="min-w-0">
                   <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">{t('patients.title')}</h1>
                   <p className="text-[14px] text-slate-500 leading-tight">
-                    <span className="font-bold text-slate-800">{doctorFilter ? scopedPatients.length : (totalCount || patients.length)}</span> Bemorlar ro'yxati
+                    <span className="font-bold text-slate-800">{loading ? '…' : (doctorFilter ? scopedPatients.length : patients.length)}</span> Bemorlar ro'yxati
                   </p>
                 </div>
               </div>
@@ -329,7 +342,7 @@ export default function MobilePatientsV2() {
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 -ml-1.5 -mr-1" />
                     </div>
-                    <div className="grid grid-cols-[1.15fr_1.1fr_1.1fr_0.85fr] gap-1.5 mt-3">
+                    <div className="grid grid-cols-2 gap-2 mt-3">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -380,8 +393,8 @@ export default function MobilePatientsV2() {
               <div className="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center mx-auto mb-5">
                 <User className="w-10 h-10 text-slate-300" />
               </div>
-              <p className="text-slate-600 font-semibold text-lg">{t('common.noData')}</p>
-              <p className="text-sm text-slate-400 mt-1">{t('patients.searchPlaceholder')}</p>
+              <p className="text-slate-600 font-semibold text-lg">{patients.length > 0 ? 'Bu filtrda bemor yo‘q' : t('common.noData')}</p>
+              <p className="text-sm text-slate-400 mt-1">{patients.length > 0 ? 'Filtrni yoki qidiruvni tozalang.' : t('patients.searchPlaceholder')}</p>
             </div>
           )}
         </div>

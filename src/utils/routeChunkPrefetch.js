@@ -32,6 +32,31 @@ const ROUTE_CHUNK_LOADERS = {
     import('../pages/Settings'),
     import('../pages/MobileSettings'),
   ]),
+  '/staff': () => Promise.all([
+    import('../pages/Staff'),
+    import('../pages/MobileStaff'),
+  ]),
+  '/reports': () => Promise.all([
+    import('../pages/Reports'),
+    import('../pages/MobileReports'),
+  ]),
+  '/treatment-plans': () => Promise.all([
+    import('../pages/TreatmentPlans'),
+    import('../pages/MobileTreatmentPlansV2'),
+  ]),
+  '/marketing': () => Promise.all([
+    import('../pages/Marketing'),
+    import('../pages/MobileMarketing'),
+  ]),
+  '/recall': () => Promise.all([
+    import('../pages/RecallSystem'),
+    import('../pages/MobileRecall'),
+  ]),
+  '/inventory': () => Promise.all([
+    import('../pages/Inventory'),
+    import('../pages/MobileInventoryV2'),
+  ]),
+  '/no-show': () => import('../pages/NoShow'),
 };
 
 /** Prefetch PatientProfile when hovering a patient row / opening profile soon. */

@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { isPageBlocked, firstAllowedPath } from '@/lib/pageAccess';
 import Sidebar from './Sidebar';
 import QuickPatientModal from '@/components/patients/QuickPatientModal';
+import DuplicatePatientPromptHost from '@/components/patients/DuplicatePatientPromptHost';
 import Topbar from './Topbar';
 import NativeMobileLayout from './NativeMobileLayout';
 import AdBanner from './AdBanner';
@@ -12,7 +13,9 @@ import TariffReminder from './TariffReminder';
 import ErrorBoundary from './ErrorBoundary';
 import { clinicAccessClosed, invalidateClinicExpiry, loadClinicAccess } from '@/lib/clinicExpiry';
 import { Suspense, memo } from 'react';
-import { prefetchRouteChunk } from '@/utils/routeChunkPrefetch';
+import { prefetchRouteChunk, prefetchPatientProfileChunk } from '@/utils/routeChunkPrefetch';
+import { LIKELY_APP_ROUTES } from '@/lib/routeWarmup';
+import RouteSkeleton from './RouteSkeleton';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 
 // Specialized skeleton loader for premium page-to-page transitions
@@ -98,7 +101,6 @@ export default function AppLayout() {
 
   if (seenPath !== location.pathname) {
     setSeenPath(location.pathname);
-    setHold(true);
   }
 
   // Modal yopilgandan keyin Radix qoldirgan `body { pointer-events: none }` bo'lsa tozalaymiz —
@@ -123,9 +125,10 @@ export default function AppLayout() {
   // After the shell is up, quietly warm the heaviest lazy routes (Bemorlar first-click chunk crash).
   useEffect(() => {
     const warm = () => {
-      ['/patients', '/appointments', '/payments'].forEach((path, i) => {
-        setTimeout(() => { prefetchRouteChunk(path); }, i * 800);
+      LIKELY_APP_ROUTES.forEach((path, i) => {
+        setTimeout(() => { prefetchRouteChunk(path); }, i * 600);
       });
+      setTimeout(() => { prefetchPatientProfileChunk(); }, LIKELY_APP_ROUTES.length * 600);
     };
     const idle = typeof window !== 'undefined' && window.requestIdleCallback;
     const handle = idle ? window.requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 2500);
@@ -219,8 +222,8 @@ export default function AppLayout() {
 
   if (gate === 'loading') {
     return (
-      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#F8FAFC]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-800" />
+      <div className="fixed inset-0 z-[70] bg-[#F8FAFC] px-4 pt-8">
+        <RouteSkeleton />
       </div>
     );
   }
@@ -234,8 +237,9 @@ export default function AppLayout() {
     return (
       <NativeMobileLayout>
         <TariffReminder clinic={clinic} />
-        {hold ? null : <GuardedOutlet />}
+        {hold ? <RouteSkeleton /> : <GuardedOutlet />}
         <QuickPatientModal />
+        <DuplicatePatientPromptHost />
       </NativeMobileLayout>
     );
   }
@@ -263,8 +267,8 @@ export default function AppLayout() {
           <div className="max-w-[1600px] mx-auto w-full">
             <TariffReminder clinic={clinic} />
             <ErrorBoundary>
-              <Suspense fallback={<InlineLoader />}>
-                {hold ? null : <GuardedOutlet />}
+              <Suspense fallback={<RouteSkeleton />}>
+                {hold ? <RouteSkeleton /> : <GuardedOutlet />}
               </Suspense>
             </ErrorBoundary>
           </div>
@@ -274,6 +278,7 @@ export default function AppLayout() {
         <AdBanner />
       </div>
       <QuickPatientModal />
+      <DuplicatePatientPromptHost />
     </div>
   );
 }

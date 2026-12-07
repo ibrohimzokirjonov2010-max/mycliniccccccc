@@ -3,6 +3,7 @@ import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { prefetchPatientProfileChunk } from '@/utils/routeChunkPrefetch';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRestorableState } from '@/hooks/useRestorableState';
+import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { patientMatchesDoctorFilter } from '@/utils/doctorMatch';
 import { 
   Plus, Search, Edit2, Trash2, Users, UserPlus,
@@ -27,22 +28,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, formatPhone } from '@/lib/utils';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
 import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
 
 // Clean single-line phone number formatter (e.g. +998 90 123 45 67)
-const formatPhoneSingleLine = (phone) => {
-  if (!phone) return '—';
-  const digits = String(phone).replace(/\D/g, '');
-  if (digits.length === 12 && digits.startsWith('998')) {
-    return `+998 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8, 10)} ${digits.slice(10, 12)}`;
-  }
-  if (digits.length === 9) {
-    return `+998 ${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 7)} ${digits.slice(7, 9)}`;
-  }
-  return phone;
-};
+const formatPhoneSingleLine = (phone) => formatPhone(phone);
 
 export default function Patients() {
   const navigate = useNavigate();
@@ -77,6 +68,20 @@ export default function Patients() {
 
   // Xodimlar sahifasidan kelgan "shifokor bo'yicha" filtr
   const [doctorFilter, setDoctorFilter] = useRestorableState('doctorFilter', () => location.state?.doctorFilter || null);
+  const roleKey = roleSessionKey(user);
+  const roleKeyRef = useRef('');
+  useEffect(() => {
+    const previous = roleKeyRef.current;
+    if (shouldResetRoleFilters(previous, roleKey)) {
+      setDoctorFilter(null);
+      setSearch('');
+      setActiveFilter('all');
+      setPage(0);
+      setAllPatients([]);
+      catchUpRef.current = 0;
+    }
+    roleKeyRef.current = roleKey;
+  }, [roleKey]);
   useEffect(() => {
     const incoming = location.state?.doctorFilter;
     if (incoming) {
@@ -138,7 +143,9 @@ export default function Patients() {
       }
       return await base44.entities.Patient.list('-created_date', PAGE_SIZE, offset);
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (previousData, previousQuery) => (
+      previousQuery?.queryKey?.[4] === user?.id ? previousData : undefined
+    ),
     staleTime: 30000,
   });
 

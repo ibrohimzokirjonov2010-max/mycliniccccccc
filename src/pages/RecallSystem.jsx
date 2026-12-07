@@ -11,6 +11,7 @@ import {
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, User
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { requiredFieldErrors } from '@/api/entityWrite';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,8 @@ import { tashkentToday } from '@/lib/clinicTime';
 import { formatClinicDate } from '@/lib/clinicTime';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { toast } from 'sonner';
+import { recallDateKey, recallIsOverdue, recallPatientOptions, recallPriority } from '@/lib/recallList';
+import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 
 /**
  * RECALL_RULES - Avtomatik recall qoidalar
@@ -155,6 +158,7 @@ export default function RecallSystem() {
   });
 
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [sending, setSending] = useState(false);
 
   // Settings state
@@ -181,15 +185,13 @@ export default function RecallSystem() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      let recallList = [];
-      if (isDoctor && user?.id) {
-        recallList = await base44.entities.Recall.filter({ doctor_id: user.id }, '-created_date', 100).catch(() => []);
-      } else {
-        recallList = await base44.entities.Recall.list('-created_date', 100);
-      }
-      
-      const pats = await base44.entities.Patient.list('full_name', 200).catch(() => []);
-      const history = await base44.entities.NotificationHistory?.list('-sent_at', 100).catch(() => []) || [];
+      const [recallList, pats, history] = await Promise.all([
+        isDoctor && user?.id
+          ? base44.entities.Recall.filter({ doctor_id: user.id }, '-created_date', 100).catch(() => [])
+          : base44.entities.Recall.list('-created_date', 100),
+        base44.entities.Patient.list('full_name', 200).catch(() => []),
+        base44.entities.NotificationHistory?.list('-sent_at', 100).catch(() => []) || [],
+      ]);
       
       const enrichedRecalls = (recallList || []).map(recall => ({
         ...recall,
@@ -224,23 +226,11 @@ export default function RecallSystem() {
     return 'Pending';
   };
 
-  const calculatePriority = (recall) => {
-    if (recall.priority && ['low', 'medium', 'high', 'urgent', 'overdue'].includes(String(recall.priority).toLowerCase())) {
-      return String(recall.priority).toLowerCase();
-    }
-    if (!recall.recall_date) return 'low';
-    const today = new Date();
-    today.setHours(0,0,0,0);
-    const recallDate = new Date(recall.recall_date);
-    recallDate.setHours(0,0,0,0);
-    const daysUntil = Math.ceil((recallDate - today) / (1000 * 60 * 60 * 24));
-    
-    if (daysUntil < 0) return 'overdue';
-    if (daysUntil === 0) return 'urgent';
-    if (daysUntil <= 3) return 'high';
-    if (daysUntil <= 7) return 'medium';
-    return 'low';
-  };
+  const calculatePriority = (recall) => recallPriority(recall, tashkentToday());
+  const patientOptions = useMemo(
+    () => recallPatientOptions(patients, isDoctor && user?.id ? { id: user.id, name: user.name || user.full_name } : null),
+    [patients, isDoctor, user?.id, user?.name, user?.full_name],
+  );
 
   const getLastAction = (recall, history) => {
     const recallHistory = history.filter(h => h.recall_id === recall.id);
@@ -355,10 +345,16 @@ export default function RecallSystem() {
           valB = (b.status || '').toLowerCase();
           return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
         case 'date':
-        default:
-          valA = new Date(`${a.recall_date || '1970-01-01'}T${a.recall_time || '00:00'}`).getTime();
-          valB = new Date(`${b.recall_date || '1970-01-01'}T${b.recall_time || '00:00'}`).getTime();
-          return sortOrder === 'asc' ? valA - valB : valB - valA;
+        default: {
+          const todayKey = tashkentToday();
+          const overdueA = recallIsOverdue(a, todayKey) ? 0 : 1;
+          const overdueB = recallIsOverdue(b, todayKey) ? 0 : 1;
+          if (overdueA !== overdueB) return overdueA - overdueB;
+          valA = recallDateKey(a.recall_date, todayKey) || '9999-99-99';
+          valB = recallDateKey(b.recall_date, todayKey) || '9999-99-99';
+          if (valA === valB) return 0;
+          return sortOrder === 'asc' ? (valA < valB ? -1 : 1) : (valA > valB ? -1 : 1);
+        }
       }
     });
     
@@ -491,11 +487,17 @@ export default function RecallSystem() {
       recall_rule: rule,
       treatment_type: ''
     });
+    setFieldErrors({});
     setModalOpen(true);
   };
 
   const handleSave = useCallback(async () => {
-    if (!form.patient_id || !form.recall_date) return;
+    const errors = requiredFieldErrors({
+      patient_id: form.patient_id,
+      recall_date: form.recall_date,
+    });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setSaving(true);
     try {
       const patient = patients.find(p => p.id === form.patient_id);
@@ -503,20 +505,20 @@ export default function RecallSystem() {
         ...form,
         patient_name: patient?.full_name || form.patient_name,
         patient_phone: patient?.phone || form.phone,
+        phone: patient?.phone || form.phone,
         telegram_chat_id: patient?.telegram_chat_id || form.telegram_chat_id,
+        doctor_id: user?.id || null,
       };
       
       await base44.entities.Recall.create(recallData);
-      toast.success("Yangi eslatma yaratildi!");
       setModalOpen(false);
       await load();
     } catch (error) {
       console.error('Failed to save recall:', error);
-      toast.error("Saqlashda xatolik");
     } finally {
       setSaving(false);
     }
-  }, [form, patients, load]);
+  }, [form, patients, load, user?.id]);
 
   /**
    * Export to CSV with UTF-8 BOM
@@ -695,14 +697,11 @@ export default function RecallSystem() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('recall.title') || "Eslatmalar & Recall"}</h1>
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {language === 'ru' ? `• АВТОМАТИЧЕСКИЙ ПОВТОРНЫЙ ВЫЗОВ: ${recalls.length} НАПОМИНАНИЙ` : language === 'en' ? `• AUTO RECALL: ${recalls.length} REMINDERS` : `• AVTOMATIK QAYTA CHAQIRISH: ${recalls.length} TA ESLATMA`}
+            <PageHeader title={t('recall.title') || 'Eslatmalar va qayta chaqiruv'} subtitle={t('recall.subtitle') || "Bemorlarni profilaktik ko'riklar va eslatmalari"} />
+            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              {loading ? <span className="inline-block h-3 w-5 rounded bg-emerald-100 animate-pulse" /> : recalls.length}
             </span>
           </div>
-          <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
-            {t('recall.subtitle') || (language === 'ru' ? 'Реестр профилактических осмотров, этапов лечения и напоминаний пациентов' : 'Bemorlarni profilaktik ko\'riklar, davolash bosqichlari va eslatmalari ro\'yxati')}
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -966,7 +965,12 @@ export default function RecallSystem() {
           animate={{ opacity: 1 }}
           className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden relative"
         >
-          {loading && (
+          {loading && recalls.length === 0 && (
+            <div className="p-4">
+              <PageSkeleton rows={5} />
+            </div>
+          )}
+          {loading && recalls.length > 0 && (
             <div className="absolute inset-x-0 top-0 h-0.5 bg-slate-100 overflow-hidden z-20">
               <motion.div 
                 className="h-full bg-gradient-to-r from-[#1499AD] to-[#0E7A8A]"
@@ -1198,7 +1202,7 @@ export default function RecallSystem() {
 
                             <button 
                               onClick={() => { setSelectedRecall(recall); setSendModalOpen(true); }}
-                              className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-all cursor-pointer"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50 transition-all cursor-pointer"
                               title="Xabar yuborish (Telegram / SMS)"
                             >
                               <Send className="w-3.5 h-3.5" />
@@ -1206,7 +1210,7 @@ export default function RecallSystem() {
 
                             <button 
                               onClick={() => setDeleteRecallId(recall.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
                               title="O'chirish"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1256,6 +1260,12 @@ export default function RecallSystem() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3.5 pt-2">
+            {(fieldErrors.patient_id || fieldErrors.recall_date) ? (
+              <p className="text-xs font-bold text-rose-600">
+                {fieldErrors.patient_id ? "Bemor: To'ldirish shart. " : ''}
+                {fieldErrors.recall_date ? "Sana: To'ldirish shart." : ''}
+              </p>
+            ) : null}
             <div>
               <Label className="text-xs font-bold text-slate-700">{t('recall.modal.patient') || 'Bemor *'}</Label>
               <Select 
@@ -1271,12 +1281,12 @@ export default function RecallSystem() {
                   });
                 }}
               >
-                <SelectTrigger className="h-10 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs">
+                <SelectTrigger className="min-h-11 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs">
                   <SelectValue placeholder={t('common.select') || 'Bemorni tanlang'} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl max-h-60">
-                  {patients.map(p => (
-                    <SelectItem key={p.id} value={p.id} className="font-bold text-xs">{p.full_name}</SelectItem>
+                  {patientOptions.map(p => (
+                    <SelectItem key={p.id} value={p.id} className="min-h-11 font-bold text-xs">{p.optionLabel}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

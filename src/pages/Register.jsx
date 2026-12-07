@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { crmAuthApi } from '@/api/supabaseClient';
+import { LOGIN_PLACEHOLDER, registerFieldErrors } from '@/lib/registerStep';
 import { acceptServerLogin } from '@/lib/acceptServerLogin';
 import GoogleAuthButton, { readGooglePending, clearGooglePending } from '@/components/auth/GoogleAuthButton';
 import GoogleSignupFinish from '@/components/auth/GoogleSignupFinish';
@@ -56,6 +57,7 @@ export default function Register() {
   const [googlePending, setGooglePending] = useState(() => readGooglePending());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   // Karta biriktirish qadami (VITE_CARD_BINDING_REQUIRED yoki ?card_demo=1). Default: o'chiq.
   const cardDemo = searchParams.get('card_demo') === '1';
   const bindingWanted = CARD_BINDING_REQUIRED || cardDemo;
@@ -121,18 +123,12 @@ export default function Register() {
       adminForm.clinicId = auto;
     }
     
-    if (!adminForm.clinicName || !adminForm.username || !adminForm.password) {
-      setError('Iltimos, barcha maydonlarni to\'ldiring');
+    const fields = registerFieldErrors(adminForm);
+    if (Object.keys(fields).length) {
+      setFieldErrors(fields);
       return;
     }
-    if (String(adminForm.password).length < 8) {
-      setError("Parol kamida 8 ta belgidan iborat bo'lishi kerak");
-      return;
-    }
-    if (uzPhoneDigits(adminForm.phone).length !== 9) {
-      setError("Telefon raqamini to'liq kiriting: +998 XX XXX XX XX");
-      return;
-    }
+    setFieldErrors({});
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(adminForm.clinicId)) {
       setError("Klinika manzili faqat lotin harflari, raqam va defisdan iborat bo'lsin");
       return;
@@ -141,6 +137,22 @@ export default function Register() {
     setLoading(true);
     try {
       const clinicId = adminForm.clinicId.toLowerCase();
+      const taken = await crmAuthApi('login-available', {
+        method: 'GET',
+        query: { username: String(adminForm.username || '').trim().toLowerCase() },
+      });
+      if (taken.status === 429) {
+        setError('Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring');
+        return;
+      }
+      if (taken.status !== 200) {
+        setError('Loginni tekshirib bo‘lmadi. Qayta urinib ko‘ring');
+        return;
+      }
+      if (taken.data?.available === false) {
+        setFieldErrors({ username: 'Bu login band' });
+        return;
+      }
 
       if (bindingWanted) {
         // 1-qadam tugadi -> karta qadami. Avval Click holatini aniqlaymiz.
@@ -401,9 +413,11 @@ export default function Register() {
                   <Input 
                     placeholder="Masalan: Grand Dental" 
                     value={adminForm.clinicName}
-                    onChange={e => { const v = e.target.value; setAdminForm(f => ({ ...f, clinicName: v, clinicId: slugEdited ? f.clinicId : slugifyClinic(v) })); }}
+                    aria-invalid={!!fieldErrors.clinicName}
+                    onChange={e => { const v = e.target.value; setFieldErrors((prev) => ({ ...prev, clinicName: '' })); setAdminForm(f => ({ ...f, clinicName: v, clinicId: slugEdited ? f.clinicId : slugifyClinic(v) })); }}
                     className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                   />
+                  {fieldErrors.clinicName && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.clinicName}</p>}
                 </div>
                 <div className="space-y-1">
                   <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Telefon raqamingiz (yordam uchun)</Label>
@@ -414,28 +428,34 @@ export default function Register() {
                     placeholder="+998 90 123 45 67" 
                     value={adminForm.phone}
                     data-testid="register-phone"
-                    onChange={e => setAdminForm({...adminForm, phone: formatUzPhone(e.target.value)})}
+                    aria-invalid={!!fieldErrors.phone}
+                    onChange={e => { setFieldErrors((prev) => ({ ...prev, phone: '' })); setAdminForm({...adminForm, phone: formatUzPhone(e.target.value)}); }}
                     className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                   />
+                  {fieldErrors.phone && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.phone}</p>}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Login</Label>
                     <Input 
-                      placeholder="admin" 
+                      placeholder={LOGIN_PLACEHOLDER}
                       value={adminForm.username}
-                      onChange={e => setAdminForm({...adminForm, username: e.target.value})}
+                      aria-invalid={!!fieldErrors.username}
+                      onChange={e => { setFieldErrors((prev) => ({ ...prev, username: '' })); setAdminForm({...adminForm, username: e.target.value}); }}
                       className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                     />
+                    {fieldErrors.username && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.username}</p>}
                   </div>
                   <div className="space-y-1">
                     <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Parol</Label>
                     <PasswordInput
                       placeholder="••••••" 
                       value={adminForm.password}
-                      onChange={e => setAdminForm({...adminForm, password: e.target.value})}
+                      aria-invalid={!!fieldErrors.password}
+                      onChange={e => { setFieldErrors((prev) => ({ ...prev, password: '' })); setAdminForm({...adminForm, password: e.target.value}); }}
                       className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                     />
+                    {fieldErrors.password && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.password}</p>}
                   </div>
                 </div>
                 <Button

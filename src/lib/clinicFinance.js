@@ -4,7 +4,9 @@
  * chart, marketing vs reklama, service departments, and subscription days.
  */
 import { computePatientBalances } from './paymentDebt.js';
-import { dateKeyOf, tashkentToday } from './clinicTime.js';
+import { calendarWeekKeys, dateKeyOf, previousCalendarWeekKeys, tashkentToday } from './clinicTime.js';
+import { MONEY_ABS_MAX } from './currencyLabel.js';
+import { excludeTestRecords } from './testRecords.js';
 
 export function isIncomePayment(payment) {
   return String(payment?.type || '').toLowerCase() === 'income';
@@ -188,12 +190,73 @@ export function reconcileClinicIncome(payments, payrollStaff, allStaff) {
 
 /** A missing date counts only in the all-time view. A real month never invents one. */
 export function expenseInPeriod(expense, period, monthKey) {
-  const raw = expense?.date || '';
-  const key = dateKeyOf(raw);
-  if (!key) return period === 'all';
+  return recordInFinancePeriod(expense, { period: period === 'month' ? 'month' : period, monthKey });
+}
+
+/**
+ * One period test for Reports and Expenses.
+ * `date` is the business day (ISO or DD.MM.YYYY). created_at is not a substitute,
+ * so a dotted December expense is not dropped by `slice(0, 7)`.
+ */
+export function recordInFinancePeriod(row, { period = 'all', monthKey = '', lastMonthKey = '', yearKey = '', from = '', to = '' } = {}) {
+  const key = dateKeyOf(row?.date || '');
   if (period === 'all') return true;
-  if (period === 'month') return key.slice(0, 7) === monthKey;
+  if (!key) return false;
+  if (period === 'month' || period === 'this_month') return key.slice(0, 7) === monthKey;
+  if (period === 'last_month') return key.slice(0, 7) === lastMonthKey;
+  if (period === 'year') return key.slice(0, 4) === yearKey;
+  if (period === 'custom') {
+    if (from && key < from) return false;
+    if (to && key > to) return false;
+    return true;
+  }
   return true;
+}
+
+/** Booked rows plus the shared reklama estimate. Both finance pages call this. */
+export function financeExpenseTotal(expenses, { leads = [], hideEstimate = false } = {}) {
+  const booked = (expenses || []).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const adSpend = unifiedAdSpend({ leads, expenses });
+  const extraAd = hideEstimate
+    ? 0
+    : Math.max(0, adSpend - bookedAdSpend(expenses));
+  return { booked, extraAd, adSpend, totalExpense: booked + extraAd };
+}
+
+/** Distinct patients linked to one doctor by a payment or an appointment. */
+export function doctorPatientIds(doctor, { payments = [], appointments = [], staff = [] } = {}) {
+  if (!doctor?.id) return new Set();
+  const directory = staff.length ? staff : [doctor];
+  const ids = new Set();
+  const take = (row) => {
+    if (!row?.patient_id) return;
+    const matched = matchStaff(row, directory);
+    if (matched && String(matched.id) === String(doctor.id)) ids.add(String(row.patient_id));
+  };
+  for (const payment of payments || []) {
+    if (!isIncomePayment(payment)) continue;
+    take(payment);
+  }
+  for (const appointment of appointments || []) take(appointment);
+  return ids;
+}
+
+/** Booked salary rows only. Accrued doctor share is not an expense until To'lash writes one. */
+export function isPaidSalaryExpense(expense) {
+  if (!expense || expense.synthetic) return false;
+  const category = String(expense.category || '').toLowerCase();
+  const text = `${expense.notes || ''} ${expense.description || ''} ${expense.custom_category || ''}`;
+  if (/payroll-payout/i.test(text)) return true;
+  return category === 'salary';
+}
+
+export function sumPaidSalary(expenses) {
+  let total = 0;
+  for (const expense of expenses || []) {
+    if (!isPaidSalaryExpense(expense)) continue;
+    total += Number(expense.amount) || 0;
+  }
+  return Math.round(total);
 }
 
 export function sumIncomeOnDay(payments, dayKey) {
@@ -203,9 +266,32 @@ export function sumIncomeOnDay(payments, dayKey) {
     const type = String(payment?.type || 'income').toLowerCase();
     if (type !== 'income') continue;
     if (paymentDayKey(payment) !== dayKey) continue;
-    total += Number(payment.amount) || 0;
+    const amount = Number(payment.amount) || 0;
+    if (amount > MONEY_ABS_MAX) continue;
+    total += amount;
   }
   return total;
+}
+
+/** One Mon–Sun series. The dashboard KPI and the chart both read this. */
+export function weeklyRevenueSeries(payments, now = new Date()) {
+  const week = calendarWeekKeys(now);
+  const days = week.days.map((date) => ({
+    date,
+    revenue: sumIncomeOnDay(payments, date),
+  }));
+  const total = days.reduce((sum, day) => sum + day.revenue, 0);
+  return { ...week, days, total };
+}
+
+export function previousWeekRevenue(payments, now = new Date()) {
+  const week = previousCalendarWeekKeys(now);
+  return week.days.reduce((sum, date) => sum + sumIncomeOnDay(payments, date), 0);
+}
+
+export function notifyFinanceChanged() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event('clinic-finance-changed'));
 }
 
 export function currentClinicMonth(now = new Date()) {
@@ -222,7 +308,7 @@ export function isAdExpense(expense) {
 }
 
 export function bookedAdSpend(expenses) {
-  return (expenses || []).reduce((sum, expense) => (
+  return excludeTestRecords(expenses).reduce((sum, expense) => (
     sum + (isAdExpense(expense) ? Number(expense.amount) || 0 : 0)
   ), 0);
 }
@@ -239,7 +325,7 @@ function platformOfSource(source) {
 /** Same CPL model the marketing board used, with no demo campaigns when there are no leads. */
 export function estimatedLeadAdSpend(leads) {
   const counts = {};
-  for (const lead of leads || []) {
+  for (const lead of excludeTestRecords(leads)) {
     const source = lead?.source || 'Facebook Ads';
     counts[source] = (counts[source] || 0) + 1;
   }

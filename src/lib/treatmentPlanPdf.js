@@ -4,8 +4,7 @@
  * rasterises it with html2canvas and saves it with jsPDF as Reja-<name>.pdf.
  * Read-only: it never writes plan / patient / payment data.
  */
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import { createJsPdf } from '@/lib/loadJsPdf';
 import { base44 } from '@/api/base44Client';
 import { internalIdToFdi } from '@/lib/fdiNotation';
 import { formatDoctorName } from '@/lib/displayText';
@@ -301,8 +300,9 @@ export async function buildPlanPdf(plan, opts = {}) {
     if (sheet.scrollHeight <= 1123) sheet.style.height = '1123px';
     const top = sheet.getBoundingClientRect().top;
     const breaks = [...sheet.querySelectorAll('tr, :scope > div')].map((el) => el.getBoundingClientRect().bottom - top).sort((a, b) => a - b);
+    const { default: html2canvas } = await import('html2canvas');
     const canvas = await html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+    const pdf = await createJsPdf({ unit: 'mm', format: 'a4' });
     const pageW = 210; const pageH = 297;
     const fullH = (canvas.height * pageW) / canvas.width;
     if (fullH <= pageH * 1.45) {

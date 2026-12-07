@@ -6,6 +6,7 @@ import {
   ArrowRight, Loader2, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -30,13 +31,20 @@ export default function Login() {
   const { t, changeLanguage } = useTranslation();
   const { setAuthData, isAuthenticated, isLoadingAuth, user } = useAuth();
   
+  const onboardingDone = () => {
+    try { if (localStorage.getItem('has_completed_onboarding') === 'true') return true; } catch { /* ignore */ }
+    try { return document.cookie.split(';').some((part) => part.trim().startsWith('mc_onboarded=1')); } catch { return false; }
+  };
+  const markOnboardingDone = () => {
+    try { localStorage.setItem('has_completed_onboarding', 'true'); } catch { /* ignore */ }
+    try { document.cookie = 'mc_onboarded=1; Max-Age=31536000; Path=/; SameSite=Lax'; } catch { /* ignore */ }
+  };
   const [showOnboarding, setShowOnboarding] = useState(() => {
     if (window.location.hash.includes('handoff=')) return false;
     // Landing'dan kelgan foydalanuvchiga mobil onboarding (davlat/til) ko'rsatilmaydi
     if (new URLSearchParams(window.location.search).get('from') === 'landing') return false;
-    const completed = localStorage.getItem('has_completed_onboarding');
     const isMobileScreen = window.innerWidth < 1024;
-    return isMobileScreen && !completed;
+    return isMobileScreen && !onboardingDone();
   });
 
   const [onboardingStep, setOnboardingStep] = useState(1); // 1: Country, 2: Language, 3: Slide 1, 4: Slide 2, 5: Slide 3
@@ -46,6 +54,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [loginRole, setLoginRole] = useState('admin'); // 'admin' or 'doctor'
   const [form, setForm] = useState({
     clinicId: '',
@@ -119,7 +128,7 @@ export default function Login() {
           role: user.role,
           clinic_id: user.clinic_id,
         }));
-        localStorage.setItem('has_completed_onboarding', 'true');
+        markOnboardingDone();
         if (setAuthData) setAuthData(user);
         toast.success('Xush kelibsiz!');
         navigate(user.role === 'doctor' ? '/doctor/dashboard' : '/admin/dashboard');
@@ -170,18 +179,6 @@ export default function Login() {
       const result = await base44.auth.login(clinicId, username, password);
 
       if (result.success) {
-        // Basic role validation if user wants to enforce it on UI
-        if (loginRole === 'admin' && result.user.role !== 'admin') {
-          setError('Sizda administrator huquqi yo\'q. Iltimos, "Shifokor" bo\'limidan kiring.');
-          setLoading(false);
-          return;
-        }
-        if (loginRole === 'doctor' && result.user.role !== 'doctor') {
-          setError('Siz administrator ekansiz. Iltimos, "Admin" bo\'limidan kiring.');
-          setLoading(false);
-          return;
-        }
-
         toast.success('Xush kelibsiz!');
         
         if (setAuthData) {
@@ -209,13 +206,14 @@ export default function Login() {
   const handleLanguageNext = () => {
     const langCode = selectedLang === 'ru' ? 'ru' : 'uz';
     changeLanguage(langCode);
+    markOnboardingDone();
     setOnboardingStep(3);
   };
 
   if (showOnboarding) {
     const slideIndex = onboardingStep - 2; // 1, 2, 3
     const completeOnboarding = () => {
-      localStorage.setItem('has_completed_onboarding', 'true');
+      markOnboardingDone();
       setShowOnboarding(false);
     };
 
@@ -236,8 +234,8 @@ export default function Login() {
               >
                 🌍
               </motion.div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Добро пожаловать!</h1>
-              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Выберите вашу страну, чтобы продолжить:</p>
+              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Xush kelibsiz!</h1>
+              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Davom etish uchun mamlakatingizni tanlang</p>
             </div>
 
             <div className="bg-white rounded-[2rem] p-6 shadow-2xl shadow-slate-200/60 border border-white space-y-3">
@@ -247,7 +245,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇺🇿</span>
-                  <span className="text-sm font-black text-slate-800">Узбекистан</span>
+                  <span className="text-sm font-black text-slate-800">O‘zbekiston</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedCountry === 'uz' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedCountry === 'uz' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -260,7 +258,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇹🇯</span>
-                  <span className="text-sm font-black text-slate-800">Таджикистан</span>
+                  <span className="text-sm font-black text-slate-800">Tojikiston</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedCountry === 'tj' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedCountry === 'tj' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -274,7 +272,7 @@ export default function Login() {
               onClick={handleCountryNext}
               className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold uppercase tracking-wider transition-all shadow-lg shadow-blue-200 active:scale-95 border-none"
             >
-              Продолжить
+              Davom etish
             </Button>
           </div>
         </div>
@@ -298,8 +296,8 @@ export default function Login() {
               >
                 💬
               </motion.div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Добро пожаловать!</h1>
-              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Для работы выберите удобный для вас язык:</p>
+              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Xush kelibsiz!</h1>
+              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Ishlash uchun tilni tanlang</p>
             </div>
 
             <div className="bg-white rounded-[2rem] p-6 shadow-2xl shadow-slate-200/60 border border-white space-y-3">
@@ -349,7 +347,7 @@ export default function Login() {
               onClick={handleLanguageNext}
               className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold uppercase tracking-wider transition-all shadow-lg shadow-blue-200 active:scale-95 border-none"
             >
-              Продолжить
+              Davom etish
             </Button>
           </div>
         </div>
@@ -674,6 +672,10 @@ export default function Login() {
                 <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
                   name="clinicId"
+                  inputMode="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoComplete="organization"
                   placeholder="clinic-id" 
                   value={form.clinicId}
@@ -689,6 +691,10 @@ export default function Login() {
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
                   name="username"
+                  inputMode="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoComplete="username"
                   placeholder="username" 
                   value={form.username}
@@ -705,6 +711,9 @@ export default function Login() {
                 <Input 
                   name="password"
                   autoComplete="current-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   type={showPassword ? "text" : "password"} 
                   placeholder="••••••••" 
                   value={form.password}
@@ -733,8 +742,9 @@ export default function Login() {
               </div>
               <button
                 type="button"
+                data-testid="forgot-password"
                 className="text-xs font-bold text-teal-600 hover:underline decoration-2 underline-offset-4 tracking-tight"
-                onClick={() => toast.info("Parolni shu yerda tiklab bo'lmaydi. Klinika administratoriga murojaat qiling.")}
+                onClick={() => setForgotOpen(true)}
               >
                 Parolni unutdingizmi?
               </button>
@@ -755,6 +765,29 @@ export default function Login() {
             </Button>
           </form>
         </div>
+
+        <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+          <DialogContent className="max-w-md rounded-2xl" data-testid="forgot-password-dialog">
+            <DialogHeader>
+              <DialogTitle>Parolni tiklash</DialogTitle>
+              <DialogDescription>
+                Parolni shu yerda avtomatik tiklab bo‘lmaydi: tizimda email yoki SMS kanali yo‘q.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 text-sm text-slate-600">
+              <p>Klinika xodimi bo‘lsangiz, yangi parolni klinika administratoridan so‘rang.</p>
+              <p>Klinika egasi bo‘lsangiz, MyClinic yordamiga so‘rov yuboring. Havola Telegramda ochiladi, xabar o‘zingiz yuborasiz.</p>
+              <a
+                href={`https://t.me/dentist_shaxin?text=${encodeURIComponent(`Parolni tiklash so'rovi. Klinika: ${form.clinicId || '—'}. Login: ${form.username || '—'}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex font-bold text-teal-700 underline"
+              >
+                MyClinic yordamiga yozish
+              </a>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <div className="mt-8 text-center">
           <p className="text-xs font-bold text-slate-400">

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Tooth } from '@/components/ui/Icons';
 import { base44 } from '@/api/base44Client';
+import { requiredFieldErrors } from '@/api/entityWrite';
 import { serverAccessToken } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { cn } from '@/lib/utils';
+import { PageFrame, PageHeader } from '@/components/layout/PageHeader';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import PatientSelect from '@/components/patients/PatientSelect';
@@ -84,6 +86,7 @@ export default function Technicians() {
     specialization: '',
     is_active: true
   });
+  const [techFieldErrors, setTechFieldErrors] = useState({});
 
   const loadData = async () => {
     setLoading(true);
@@ -134,10 +137,15 @@ export default function Technicians() {
   };
 
   const handleCreateTech = async () => {
+    const name = String(techForm.name || '').trim();
+    const errors = requiredFieldErrors({ name });
+    setTechFieldErrors(errors);
+    if (errors.name) return;
     try {
-      await base44.entities.Technician.create(techForm);
+      await base44.entities.Technician.create({ ...techForm, name });
       setTechModalOpen(false);
       setTechForm({ name: '', phone: '', specialization: '', is_active: true });
+      setTechFieldErrors({});
       loadData();
     } catch (e) {
       console.error(e);
@@ -215,23 +223,15 @@ export default function Technicians() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] md:bg-transparent space-y-3 md:space-y-5 pb-24 md:pb-20 max-w-7xl mx-auto px-3 md:px-0">
-      {/* Compact clinical header */}
+    <PageFrame className="bg-[#F4F6F9] md:bg-transparent px-3 md:px-0">
       <div className="flex items-center justify-between gap-3 pt-1 md:pt-0">
-        <div className="min-w-0">
-          <h1 className="text-[22px] md:text-2xl font-black text-slate-900 tracking-tight leading-none">
-            Laboratoriya
-          </h1>
-          <p className="text-[12px] md:text-sm font-semibold text-slate-500 mt-1">
-            Lab buyurtmalari<span className="md:hidden"> va texniklar</span>
-          </p>
-        </div>
+        <PageHeader title="Laboratoriya" subtitle="Lab buyurtmalari va texniklar" />
         <div className="flex items-center gap-2 shrink-0">
           {activeTab === 'jobs' ? (
             <button
               type="button"
               onClick={() => setJobModalOpen(true)}
-              className="h-10 md:h-11 px-3.5 md:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all shadow-md shadow-emerald-600/20"
+              className="min-h-11 px-3.5 md:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all shadow-md shadow-emerald-600/20"
             >
               <Plus className="w-4 h-4" />
               Buyurtma
@@ -240,10 +240,10 @@ export default function Technicians() {
             <button
               type="button"
               onClick={() => setTechModalOpen(true)}
-              className="h-10 md:h-11 px-3.5 md:px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all"
+              className="min-h-11 px-3.5 md:px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all"
             >
               <UserPlus className="w-4 h-4" />
-              <span className="hidden sm:inline">Texnik</span>
+              <span>Texnik</span>
             </button>
           )}
         </div>
@@ -255,7 +255,7 @@ export default function Technicians() {
           type="button"
           onClick={() => setActiveTab('jobs')}
           className={cn(
-            'flex-1 h-9 rounded-lg text-[13px] font-bold transition-all flex items-center justify-center gap-1.5',
+            'flex-1 min-h-11 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5',
             activeTab === 'jobs'
               ? 'bg-slate-900 text-white shadow-sm'
               : 'text-slate-500 hover:bg-slate-50'
@@ -268,11 +268,10 @@ export default function Technicians() {
           type="button"
           onClick={() => setActiveTab('techs')}
           className={cn(
-            'h-9 rounded-lg text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5',
-            isDoctor && !isAdmin ? 'px-3 flex-none opacity-80' : 'flex-1',
+            'flex-1 min-h-11 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5',
             activeTab === 'techs'
-              ? 'bg-slate-800 text-white shadow-sm'
-              : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600'
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'text-slate-500 hover:bg-slate-50'
           )}
         >
           <User className="w-3.5 h-3.5" />
@@ -517,6 +516,9 @@ export default function Technicians() {
         </TabsContent>
 
         <TabsContent value="techs" className="mt-0">
+           {loading && technicians.length === 0 ? (
+             <div className="h-28 rounded-2xl bg-slate-100 animate-pulse" aria-busy="true" />
+           ) : null}
            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {technicians.map(tech => (
                 <div key={tech.id} className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 flex flex-col gap-3 active:border-emerald-200 transition-all">
@@ -1056,7 +1058,8 @@ Sizni kutib qolamiz! 🏥`;
           <div className="space-y-5 p-6 overflow-y-auto max-h-[60vh]">
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">To'liq nomi</Label>
-               <Input placeholder="Azizbek Musayev" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.name} onChange={e => setTechForm({...techForm, name: e.target.value})} />
+               <Input placeholder="Azizbek Musayev" aria-invalid={techFieldErrors.name ? true : undefined} className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.name} onChange={e => { setTechFieldErrors((prev) => ({ ...prev, name: '' })); setTechForm({...techForm, name: e.target.value}); }} />
+               {techFieldErrors.name ? <p className="text-xs font-bold text-rose-600 ml-1">{techFieldErrors.name}</p> : null}
             </div>
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Telefon</Label>
@@ -1074,6 +1077,6 @@ Sizni kutib qolamiz! 🏥`;
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageFrame>
   );
 }

@@ -48,20 +48,25 @@ export default function MobileCases() {
 
         // Fetch Cases
         try {
-          const dbCases = await base44.entities.Case.list();
-          const localMedia = await mediaStorage.getAllCaseMedia();
-          let merged = (dbCases || []).map(c => {
-            if (localMedia && localMedia[c.id]) {
+          const dbCases = await Promise.race([
+            base44.entities.Case.list(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000)),
+          ]);
+          mediaStorage.getAllCaseMedia().then((media) => {
+            if (!media) return;
+            setCases((prev) => (prev || []).map((row) => {
+              const shot = media[row.id];
+              if (!shot) return row;
               return {
-                ...c,
+                ...row,
                 images: {
-                  before: localMedia[c.id].before || c.images?.before || c.image_before,
-                  after: localMedia[c.id].after || c.images?.after || c.image_after
-                }
+                  before: shot.before || row.images?.before || row.image_before,
+                  after: shot.after || row.images?.after || row.image_after,
+                },
               };
-            }
-            return c;
-          });
+            }));
+          }).catch(() => {});
+          let merged = dbCases || [];
           // Doktor bo'lsa faqat o'zi qo'shgan keyslarni ko'rsin
           if (isDoctor && user?.id) {
             merged = merged.filter(c =>
@@ -94,7 +99,7 @@ export default function MobileCases() {
       }
     }
     loadData();
-  }, [clinicId]);
+  }, [clinicId, isDoctor, user?.id, user?.name]);
 
   const handleDeleteCase = async (caseId) => {
     if (!window.confirm("Haqiqatan ham ushbu klinik keysni o'chirmoqchimisiz?")) return;
@@ -172,11 +177,11 @@ export default function MobileCases() {
       </div>
 
       {/* Memory Warning Banner */}
-      <div className="mx-4 mt-3 bg-rose-50/95 border border-rose-200/80 rounded-2xl p-3 flex items-center gap-2.5 shadow-xs">
-        <div className="w-7 h-7 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-          <AlertCircle className="w-4 h-4" />
+      <div className="mx-4 mt-3 bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center gap-2.5 shadow-xs">
+        <div className="w-7 h-7 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+          <Info className="w-4 h-4" />
         </div>
-        <p className="text-[13px] font-bold text-rose-600 tracking-tight leading-snug">
+        <p className="text-[13px] font-semibold text-slate-600 tracking-tight leading-snug">
           Rasm hajmi 2 MB dan oshmasin
         </p>
       </div>

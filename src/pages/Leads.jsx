@@ -32,8 +32,15 @@ import {
   MessageSquare, Plus
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { canDeleteLead } from '@/lib/leadAccess';
+import { leadPhoneError, maskLeadPhone, normalizeLeadPhone } from '@/lib/leadPhone';
+import { doctorCanSeeLead } from '@/lib/leadAccess';
+import { phoneKey } from '@/lib/phoneNumber';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { formatPhone } from '@/lib/utils';
+import { leadMatchesStatus, leadStatusChips } from '@/lib/leadStatus';
+import { newVisitDateError } from '@/lib/dateSanity';
+import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 
 export default function Leads() {
   const { t, language } = useTranslation();
@@ -47,6 +54,8 @@ export default function Leads() {
   const [view, setView] = useRestorableState('view', 'table'); // Default to Excel Table as requested
   const [statusFilter, setStatusFilter] = useRestorableState('statusFilter', 'all');
   const [form, setForm] = useState({ name: '', phone: '', visit_date: '', source: 'Call', status: 'new', notes: '' });
+  const [phoneError, setPhoneError] = useState('');
+  const mayDeleteLead = canDeleteLead(user);
   const [selectedLead, setSelectedLead] = useState(null);
   const [notesModalLead, setNotesModalLead] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -105,7 +114,7 @@ export default function Leads() {
   }, [search]);
 
   // ─── Queries ──────────────────────────────────────────────────────────
-  const { data: leads = [], isLoading } = useQuery({
+  const { data: leads = [], isLoading, isError } = useQuery({
     queryKey: ['leads', debouncedSearch, isDoctor, user?.id],
     queryFn: async () => {
       let allLeads;
@@ -116,35 +125,31 @@ export default function Leads() {
       }
       // Doktor bo'lsa faqat o'ziga tayinlangan yoki o'zi qo'shgan lidlarni ko'rsin
       if (isDoctor && user?.id) {
-        return (allLeads || []).filter(lead =>
-          String(lead.assigned_doctor_id) === String(user.id) ||
-          String(lead.created_by_id) === String(user.id) ||
-          // Agar assigned_doctor_id yo'q bo'lsa — hamma doktorlarga ko'rsatilsin
-          (!lead.assigned_doctor_id && !lead.created_by_id)
-        );
+        return (allLeads || []).filter((lead) => doctorCanSeeLead(lead, user));
       }
       return allLeads || [];
     },
     staleTime: 30000,
   });
 
-  const filtered = useMemo(() => {
-    if (statusFilter === 'all') return leads;
-    return leads.filter(l => (l.status?.toLowerCase() || 'new') === statusFilter);
-  }, [leads, statusFilter]);
+  const filtered = useMemo(() => leads.filter((lead) => leadMatchesStatus(lead, statusFilter)), [leads, statusFilter]);
+  const statusSummary = useMemo(() => leadStatusChips(leads), [leads]);
+  const statusLabel = (id) => {
+    const labels = {
+      all: t('leads.allTab') || (language === 'ru' ? 'Все' : language === 'en' ? 'All' : 'Barchasi'),
+      new: t('leads.newTab') || (language === 'ru' ? 'Новые' : language === 'en' ? 'New' : 'Yangi'),
+      contacted: t('leads.contactedTab') || (language === 'ru' ? 'Связались' : language === 'en' ? 'Contacted' : "Bog'lanildi"),
+      qualified: language === 'ru' ? 'Заинтересован' : language === 'en' ? 'Interested' : 'Qiziqqan',
+      converted: t('leads.convertedTab') || (language === 'ru' ? 'Пациент' : language === 'en' ? 'Patient' : 'Bemor'),
+      lost: language === 'ru' ? 'Отклонено' : language === 'en' ? 'Rejected' : 'Rad etildi',
+    };
+    return labels[id] || id;
+  };
+  const countOf = (id) => statusSummary.chips.find((chip) => chip.id === id)?.count || 0;
 
-  const { data: stats } = useQuery({
-    queryKey: ['leads-stats', leads],
-    queryFn: () => {
-      const total = leads.length;
-      const newLeads = leads.filter(l => (l.status?.toLowerCase() || 'new') === 'new').length;
-      const contacted = leads.filter(l => l.status?.toLowerCase() === 'contacted').length;
-      const qualified = leads.filter(l => l.status?.toLowerCase() === 'qualified' || l.status?.toLowerCase() === 'interested').length;
-      const converted = leads.filter(l => l.status?.toLowerCase() === 'converted').length;
-      return { total, new: newLeads, contacted, qualified, converted };
-    },
-    enabled: !!leads,
-  });
+  useEffect(() => {
+    if (isError) toast.error('Lidlar yuklanmadi');
+  }, [isError]);
 
   // ─── Mutations ────────────────────────────────────────────────────────
   const updateMutation = useMutation({
@@ -173,7 +178,8 @@ export default function Leads() {
       setModalOpen(false);
       setEditLead(null);
       toast.success(editLead ? "Yangilandi" : "Qo'shildi");
-    }
+    },
+    onError: () => toast.error("Lid saqlanmadi"),
   });
 
   const deleteMutation = useMutation({
@@ -208,7 +214,7 @@ export default function Leads() {
     if (editLead) {
       setForm({ 
         name: editLead.name || '', 
-        phone: editLead.phone || '', 
+        phone: editLead.phone ? maskLeadPhone(editLead.phone) : '', 
         visit_date: editLead.visit_date || '', 
         source: editLead.source || 'Call', 
         status: editLead.status || 'new', 
@@ -220,8 +226,22 @@ export default function Leads() {
   }, [editLead, modalOpen]);
 
   const handleSave = () => {
-    if (!form.name || !form.phone) return;
-    saveMutation.mutate(form);
+    if (!form.name) return;
+    const phoneErr = leadPhoneError(form.phone);
+    const unchanged = editLead && phoneKey(form.phone) === phoneKey(editLead.phone);
+    if (phoneErr && !unchanged) {
+      setPhoneError(phoneErr);
+      return;
+    }
+    setPhoneError('');
+    const dateError = newVisitDateError(form.visit_date, editLead?.visit_date || '');
+    if (dateError) {
+      toast.error(dateError === 'invalid'
+        ? "Tashrif sanasi noto'g'ri"
+        : "Tashrif sanasi haqiqiy bo'lishi kerak. Masalan, bugun yoki yaqin kun.");
+      return;
+    }
+    saveMutation.mutate({ ...form, phone: phoneErr ? form.phone : normalizeLeadPhone(form.phone) });
   };
 
   const formatDate = (dateStr) => {
@@ -442,12 +462,12 @@ export default function Leads() {
           const leadName = cleanCols[nameIdx];
           const leadPhone = cleanCols[phoneIdx];
 
-          if (!leadPhone || leadPhone.length < 4 || leadName?.includes('202') || !leadName) continue;
+          if (!leadPhone || leadPhoneError(leadPhone) || leadName?.includes('202') || !leadName) continue;
           
           const leadData = {
             name: leadName,
             full_name: leadName,
-            phone: leadPhone,
+            phone: normalizeLeadPhone(leadPhone),
             source: 'Import',
             status: 'new',
             clinic_id: clinicId,
@@ -487,14 +507,10 @@ export default function Leads() {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-[#1499AD] flex items-center justify-center text-white shadow-xs shrink-0">
             <Target className="w-4 h-4" />
           </div>
-          <div>
-            <h1 className="text-base font-black text-slate-900 leading-tight">
-              {t('leads.title') || 'Lidlar Boshqaruvi'}
-            </h1>
-            <p className="text-[11px] font-medium text-slate-500">
-              {t('leads.subtitle') || 'Potentsial mijozlar va murojaatlar'}
-            </p>
-          </div>
+          <PageHeader
+            title={t('leads.title') || 'Lidlar Boshqaruvi'}
+            subtitle={t('leads.subtitle') || 'Potentsial mijozlar va murojaatlar'}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -510,7 +526,7 @@ export default function Leads() {
             size="sm"
             onClick={() => fileInputRef.current?.click()}
             disabled={isImporting}
-            className="h-8 px-3 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200 rounded-lg shadow-2xs"
+            className="min-h-11 px-3 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200 rounded-lg shadow-2xs"
           >
             <Upload className="w-3.5 h-3.5 mr-1.5 text-slate-500" /> 
             {isImporting ? (language === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...') : (t('leads.csvImport') || 'CSV Import')}
@@ -518,7 +534,7 @@ export default function Leads() {
 
           <Button 
             size="sm"
-            className="bg-[#0088cc] hover:bg-[#0077b5] text-white rounded-lg h-8 px-3 text-xs font-bold shadow-2xs border-none"
+            className="bg-[#0088cc] hover:bg-[#0077b5] text-white rounded-lg min-h-11 px-3 text-xs font-bold shadow-2xs border-none"
             asChild
           >
             <a href={`https://t.me/${botUsername}?start=admin_${clinicId}`} target="_blank" rel="noopener noreferrer">
@@ -529,7 +545,7 @@ export default function Leads() {
           <Button 
             size="sm"
             onClick={() => { setEditLead(null); setModalOpen(true); }}
-            className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white rounded-lg h-8 px-4 text-xs font-bold shadow-2xs border-none"
+            className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white rounded-lg min-h-11 px-4 text-xs font-bold shadow-2xs border-none"
           >
             <UserPlus className="w-3.5 h-3.5 mr-1.5" /> {t('leads.newLead') || 'Yangi lead'}
           </Button>
@@ -541,7 +557,7 @@ export default function Leads() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05 }}
-        className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+        className="grid grid-cols-2 lg:grid-cols-6 gap-2"
       >
         <div 
           onClick={() => setStatusFilter('all')}
@@ -549,7 +565,7 @@ export default function Leads() {
         >
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t('leads.totalLeads') || (language === 'ru' ? 'Всего лидов' : 'Jami Lidlar')}</p>
-            <p className="text-xl font-black text-slate-900 font-mono">{stats?.total || 0}</p>
+            <p className="text-xl font-black text-slate-900 font-mono">{countOf('all')}</p>
           </div>
           <div className="w-7 h-7 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center border border-blue-100 shadow-2xs">
             <Target className="w-4 h-4" />
@@ -562,7 +578,7 @@ export default function Leads() {
         >
           <div>
             <p className="text-[11px] font-bold text-purple-600 uppercase tracking-wider">{t('leads.columns.new') || 'Yangi'}</p>
-            <p className="text-xl font-black text-purple-950 font-mono">{stats?.new || 0}</p>
+            <p className="text-xl font-black text-purple-950 font-mono">{countOf('new')}</p>
           </div>
           <div className="w-7 h-7 bg-purple-50 text-purple-600 rounded-lg flex items-center justify-center border border-purple-100 shadow-2xs">
             <Zap className="w-4 h-4" />
@@ -575,7 +591,7 @@ export default function Leads() {
         >
           <div>
             <p className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">{t('leads.columns.contacted') || 'Bog\'lanildi'}</p>
-            <p className="text-xl font-black text-amber-950 font-mono">{stats?.contacted || 0}</p>
+            <p className="text-xl font-black text-amber-950 font-mono">{countOf('contacted')}</p>
           </div>
           <div className="w-7 h-7 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center border border-amber-100 shadow-2xs">
             <Phone className="w-4 h-4" />
@@ -588,10 +604,30 @@ export default function Leads() {
         >
           <div>
             <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">{t('leads.columns.converted') || 'Bemor (Konvertatsiya)'}</p>
-            <p className="text-xl font-black text-emerald-950 font-mono">{stats?.converted || 0}</p>
+            <p className="text-xl font-black text-emerald-950 font-mono">{countOf('converted')}</p>
           </div>
           <div className="w-7 h-7 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center border border-emerald-100 shadow-2xs">
             <TrendingUp className="w-4 h-4" />
+          </div>
+        </div>
+
+        <div
+          onClick={() => setStatusFilter('qualified')}
+          className={`min-h-11 cursor-pointer bg-white border rounded-xl px-3 py-2 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between ${statusFilter === 'qualified' ? 'border-amber-500 ring-2 ring-amber-100' : 'border-slate-200/80'}`}
+        >
+          <div>
+            <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">{statusLabel('qualified')}</p>
+            <p className="text-xl font-black text-amber-950 font-mono">{countOf('qualified')}</p>
+          </div>
+        </div>
+
+        <div
+          onClick={() => setStatusFilter('lost')}
+          className={`min-h-11 cursor-pointer bg-white border rounded-xl px-3 py-2 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between ${statusFilter === 'lost' ? 'border-slate-500 ring-2 ring-slate-100' : 'border-slate-200/80'}`}
+        >
+          <div>
+            <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">{statusLabel('lost')}</p>
+            <p className="text-xl font-black text-slate-900 font-mono">{countOf('lost')}</p>
           </div>
         </div>
       </motion.div>
@@ -610,7 +646,7 @@ export default function Leads() {
             placeholder={t('leads.searchPlaceholder') || "Ism yoki telefon raqami bo'yicha qidirish..."} 
             value={search} 
             onChange={e => setSearch(e.target.value)} 
-            className="pl-9 pr-3 h-8 text-xs rounded-lg border-slate-200 focus:border-cyan-500 transition-colors bg-slate-50/50" 
+            className="pl-9 pr-3 min-h-11 text-xs rounded-lg border-slate-200 focus:border-cyan-500 transition-colors bg-slate-50/50" 
           />
           {search && (
             <button 
@@ -624,22 +660,17 @@ export default function Leads() {
 
         {/* Status Filter Badges */}
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
-          {[
-            { id: 'all', label: t('leads.allTab') || (language === 'ru' ? 'Все' : 'Barchasi'), count: stats?.total || 0 },
-            { id: 'new', label: t('leads.newTab') || (language === 'ru' ? 'Новые' : 'Yangi'), count: stats?.new || 0 },
-            { id: 'contacted', label: t('leads.contactedTab') || (language === 'ru' ? 'Связались' : 'Bog\'lanildi'), count: stats?.contacted || 0 },
-            { id: 'converted', label: t('leads.convertedTab') || (language === 'ru' ? 'Пациент' : 'Bemor'), count: stats?.converted || 0 },
-          ].map(tab => (
+          {statusSummary.chips.map(tab => (
             <button
               key={tab.id}
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+              className={`min-h-11 px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
                 statusFilter === tab.id 
                   ? 'bg-slate-900 text-white shadow-2xs' 
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
               }`}
             >
-              <span>{tab.label}</span>
+              <span>{statusLabel(tab.id)}</span>
               <span className={`text-[10px] font-mono px-1 rounded ${statusFilter === tab.id ? 'bg-white/20 text-white' : 'bg-white text-slate-700'}`}>
                 {tab.count}
               </span>
@@ -699,10 +730,8 @@ export default function Leads() {
           </div>
 
           {isLoading ? (
-            <div className="p-3 space-y-1.5">
-              {[1, 2, 3, 4, 5, 6].map(i => (
-                <div key={i} className="h-8 bg-slate-100 rounded-lg animate-pulse" />
-              ))}
+            <div className="p-3">
+              <PageSkeleton rows={6} />
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState 
@@ -892,6 +921,7 @@ export default function Leads() {
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </Button>
+                            {mayDeleteLead && (
                             <Button
                               variant="ghost"
                               size="icon"
@@ -901,6 +931,7 @@ export default function Leads() {
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -916,9 +947,9 @@ export default function Leads() {
             <div className="flex items-center gap-4">
               <span>{language === 'ru' ? 'Всего строк: ' : 'Jami qatorlar: '}<strong className="text-slate-900 font-mono">{filtered.length}</strong></span>
               <span className="text-slate-300">|</span>
-              <span>{language === 'ru' ? 'Новые: ' : 'Yangi: '}<strong className="text-blue-600 font-mono">{stats?.new || 0}</strong></span>
-              <span>{language === 'ru' ? 'Связались: ' : 'Bog\'lanildi: '}<strong className="text-purple-600 font-mono">{stats?.contacted || 0}</strong></span>
-              <span>{language === 'ru' ? 'Пациенты: ' : 'Bemor: '}<strong className="text-emerald-600 font-mono">{stats?.converted || 0}</strong></span>
+              <span>{language === 'ru' ? 'Новые: ' : 'Yangi: '}<strong className="text-blue-600 font-mono">{countOf('new')}</strong></span>
+              <span>{language === 'ru' ? 'Связались: ' : 'Bog\'lanildi: '}<strong className="text-purple-600 font-mono">{countOf('contacted')}</strong></span>
+              <span>{language === 'ru' ? 'Пациенты: ' : 'Bemor: '}<strong className="text-emerald-600 font-mono">{countOf('converted')}</strong></span>
             </div>
             <div className="text-slate-400 text-[10px] hidden sm:block">
               💡 {t('leads.hintClickRow') || (language === 'ru' ? 'Нажмите на строку для подробного просмотра или перевода в пациенты' : 'Qator ustiga bosib batafsil ko\'rish yoki bemorga o\'tkazish mumkin')}
@@ -1027,12 +1058,14 @@ export default function Leads() {
                                         </p>
                                       </div>
                                     </div>
+                                    {mayDeleteLead && (
                                     <button 
                                       className="p-1 hover:bg-rose-50 rounded-md text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all shrink-0"
                                       onClick={(e) => { e.stopPropagation(); setDeleteId(l.id); }}
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
+                                    )}
                                   </div>
                                   
                                   {l.notes && (
@@ -1125,10 +1158,13 @@ export default function Leads() {
               <Label className="text-xs font-bold text-slate-700">{t('common.phone') || 'Telefon raqami'} *</Label>
               <Input 
                 value={form.phone} 
-                onChange={e => setForm({ ...form, phone: e.target.value })} 
+                onChange={e => { setPhoneError(''); setForm({ ...form, phone: maskLeadPhone(e.target.value) }); }} 
                 className="mt-1 h-9 rounded-lg border-slate-200 focus:border-purple-500 font-mono text-xs"
                 placeholder="+998 90 123 45 67"
+                inputMode="tel"
+                aria-invalid={!!phoneError}
               />
+              {phoneError && <p className="mt-1 text-[11px] font-semibold text-rose-600">{phoneError}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>

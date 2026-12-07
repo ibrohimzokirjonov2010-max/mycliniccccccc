@@ -1,5 +1,7 @@
 /** Doctor schedule check that does not pull the app formatter, so node tests can import it. */
 
+const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
 function minutes(time) {
   if (!time) return null;
   const [h, m] = String(time).split(':');
@@ -9,17 +11,35 @@ function minutes(time) {
   return hour * 60 + (Number.isFinite(min) ? min : 0);
 }
 
+/** workingHours may be an object or a JSON string stored on the user row. */
+export function parseWorkingHours(workingHours) {
+  if (!workingHours) return null;
+  if (typeof workingHours === 'string') {
+    const text = workingHours.trim();
+    if (!text || text === 'null') return null;
+    try {
+      const parsed = JSON.parse(text);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof workingHours === 'object' && !Array.isArray(workingHours)) return workingHours;
+  return null;
+}
+
 function dayRow(workingHours, jsDay) {
-  if (!workingHours || typeof workingHours !== 'object') return null;
-  const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  return workingHours[jsDay] || workingHours[String(jsDay)] || workingHours[names[jsDay]] || null;
+  const hours = parseWorkingHours(workingHours);
+  if (!hours) return null;
+  return hours[jsDay] || hours[String(jsDay)] || hours[DAY_NAMES[jsDay]] || null;
 }
 
 export function bookingTimeWarning(workingHours, dateStr, timeStr) {
   if (!dateStr) return '';
+  const hours = parseWorkingHours(workingHours);
   const day = new Date(`${String(dateStr).slice(0, 10)}T12:00:00`).getDay();
-  const row = dayRow(workingHours, day);
-  const hasSchedule = workingHours && typeof workingHours === 'object' && Object.keys(workingHours).length > 0;
+  const row = dayRow(hours, day);
+  const hasSchedule = !!(hours && Object.keys(hours).length > 0);
   const known = row ? ('active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : !!(row.start || row.end))) : null;
   if (known === false || (known == null && hasSchedule && (day === 0 || day === 6))) {
     return 'Shifokor bu kuni dam oladi. Boshqa kunni tanlang.';
@@ -30,7 +50,52 @@ export function bookingTimeWarning(workingHours, dateStr, timeStr) {
   const end = minutes(row.end);
   if (slot == null || start == null || end == null) return '';
   if (slot < start || slot >= end) {
-    return `Ish vaqti ${String(row.start).slice(0, 5)}–${String(row.end).slice(0, 5)}. ${timeStr} bu oraliqda emas.`;
+    return `Ish vaqti ${String(row.start).slice(0, 5)}–${String(row.end).slice(0, 5)}. ${String(timeStr).slice(0, 5)} bu oraliqda emas.`;
   }
   return '';
 }
+
+/**
+ * Hours the doctors on screen actually work that day.
+ * No stored schedule keeps the clinic window (often 08:00–00:00).
+ * A booked time outside the window is added by the grid itself.
+ */
+export function slotsForDoctors(doctors, dateStr, clinicSlots) {
+  const windows = (doctors || []).map((doc) => {
+    const hours = parseWorkingHours(doc?.workingHours || doc?.working_hours);
+    if (!hours || !dateStr) return null;
+    const day = new Date(`${String(dateStr).slice(0, 10)}T12:00:00`).getDay();
+    const row = dayRow(hours, day);
+    if (!row?.start || !row?.end) return null;
+    const open = 'active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : true);
+    if (!open) return null;
+    const start = minutes(row.start);
+    const end = minutes(row.end);
+    if (start == null || end == null || end <= start) return null;
+    return { start, end };
+  }).filter(Boolean);
+  if (!windows.length) return clinicSlots || [];
+  const start = Math.min(...windows.map((window) => window.start));
+  const end = Math.max(...windows.map((window) => window.end));
+  return (clinicSlots || []).filter((time) => {
+    const slot = minutes(time);
+    return slot != null && slot >= start && slot < end;
+  });
+}
+
+/** 'ok' | 'off' | 'outside'. Unknown schedule is 'ok' so clinics without hours keep booking. */
+export function scheduleSlotKind(workingHours, dateStr, timeStr) {
+  const warning = bookingTimeWarning(workingHours, dateStr, timeStr);
+  if (!warning) return 'ok';
+  return /dam/.test(warning) ? 'off' : 'outside';
+}
+
+export function canBookSlot({ workingHours, date, time, isManager = false, override = false } = {}) {
+  const warning = bookingTimeWarning(workingHours, date, time);
+  const kind = warning ? (/dam/.test(warning) ? 'off' : 'outside') : 'ok';
+  if (!warning) return { ok: true, kind, warning: '' };
+  if (isManager && override) return { ok: true, kind, warning, override: true };
+  return { ok: false, kind, warning };
+}
+
+export const SCHEDULE_OVERRIDE_MARK = '[SCHEDULE_OVERRIDE]';

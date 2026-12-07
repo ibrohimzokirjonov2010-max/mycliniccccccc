@@ -6,39 +6,39 @@ import { debtForPatient } from './paymentDebt.js';
 import { bookingTimeWarning } from './bookingHours.js';
 import { formatClinicTime, parseClinicValue } from './clinicTime.js';
 
-test('implant writes keep price and do not send columns the live table lacks', () => {
+test('implant writes keep the typed unit price and the extra-service columns', () => {
   const prepared = prepareImplantWrite({
     narxi: 1200000,
     hizmat_turi: 'Implant',
     factura: { grandTotal: 1600000 },
-    extra_service_prices: { veneer: 400000 },
+    extra_service_prices: { healing_abutment: 100000 },
   });
   assert.equal(prepared.price, 1200000);
   assert.equal(prepared.service_name, 'Implant');
+  assert.equal(prepared.hizmat_turi, 'Implant');
   assert.equal('narxi' in prepared, false);
+  assert.notEqual(prepared.price, prepared.factura.grandTotal);
   const body = stripImplantGhostColumns({
     ...prepared,
-    factura: prepared.factura,
-    extra_service_prices: { veneer: 400000 },
-    hizmat_turi: 'Implant',
     notes: '[TECH_DATA]{"price":1200000}[END_TECH]',
   });
   assert.equal(body.price, 1200000);
-  assert.equal('factura' in body, false);
-  assert.equal('extra_service_prices' in body, false);
-  assert.equal('hizmat_turi' in body, false);
+  assert.equal(body.factura.grandTotal, 1600000);
+  assert.equal(body.extra_service_prices.healing_abutment, 100000);
+  assert.equal(body.hizmat_turi, 'Implant');
+  assert.equal('narxi' in body, false);
   assert.match(body.notes, /1200000/);
 });
 
-test('tooth chart doctor is stored in notes, not a missing column', () => {
+test('tooth chart doctor is stored on the doctor column', () => {
   const row = prepareToothRecordWrite({
     tooth_number: '16',
     condition: 'Missing tooth',
-    doctor: 'Dr Kamron',
+    doctor_name: 'Dr Kamron',
     notes: 'Implant uchun tish olindi',
   });
-  assert.equal('doctor' in row, false);
-  assert.match(row.notes, /Dr Kamron/);
+  assert.equal(row.doctor, 'Dr Kamron');
+  assert.equal('doctor_name' in row, false);
   assert.match(row.notes, /tish olindi/);
 });
 

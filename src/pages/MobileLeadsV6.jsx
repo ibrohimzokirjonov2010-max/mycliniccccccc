@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { doctorCanSeeLead } from '@/lib/leadAccess';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
@@ -24,6 +25,9 @@ import { toast } from 'sonner';
 import { supabase } from '@/api/supabaseClient';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
 import { formatPhone } from '@/lib/utils';
+import { canDeleteLead } from '@/lib/leadAccess';
+import { leadPhoneError, maskLeadPhone, normalizeLeadPhone } from '@/lib/leadPhone';
+import { phoneKey } from '@/lib/phoneNumber';
 
 // Relative time formatting helper (Uzbek language)
 const formatRelativeTime = (dateStr) => {
@@ -101,6 +105,7 @@ const getSourceBadgeInfo = (source) => {
 export default function MobileLeadsV6() {
   const { t } = useTranslation();
   const { user, isDoctor } = useAuth();
+  const mayDeleteLead = canDeleteLead(user);
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useRestorableState('searchQuery', '');
@@ -132,11 +137,7 @@ export default function MobileLeadsV6() {
       // Doktor bo'lsa faqat o'ziga tayinlangan yoki o'zi qo'shgan lidlarni ko'rsin
       let data = allData;
       if (isDoctor && user?.id) {
-        data = (allData || []).filter(lead =>
-          String(lead.assigned_doctor_id) === String(user.id) ||
-          String(lead.created_by_id) === String(user.id) ||
-          (!lead.assigned_doctor_id && !lead.created_by_id)
-        );
+        data = (allData || []).filter((lead) => doctorCanSeeLead(lead, user));
       }
       
       setLeads(data);
@@ -224,13 +225,20 @@ export default function MobileLeadsV6() {
   });
 
   const handleSave = async () => {
-    if (!formData.name || !formData.phone) return;
+    if (!formData.name) return;
+    const phoneErr = leadPhoneError(formData.phone);
+    const unchanged = editingLead && phoneKey(formData.phone) === phoneKey(editingLead.phone);
+    if (phoneErr && !unchanged) {
+      toast.error(phoneErr);
+      return;
+    }
+    const payload = { ...formData, phone: phoneErr ? formData.phone : normalizeLeadPhone(formData.phone) };
     setSaving(true);
     try {
       if (editingLead) {
-        await base44.entities.Lead.update(editingLead.id, formData);
+        await base44.entities.Lead.update(editingLead.id, payload);
       } else {
-        await base44.entities.Lead.create(formData);
+        await base44.entities.Lead.create(payload);
       }
       setShowAddModal(false);
       resetForm();
@@ -321,7 +329,9 @@ export default function MobileLeadsV6() {
               <DropdownMenuContent align="end" className="rounded-xl border border-slate-100 shadow-xl bg-white p-1">
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }} className="font-semibold px-4 py-3 text-[14px] rounded-lg cursor-pointer">Batafsil</DropdownMenuItem>
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleEditInit(lead); }} className="font-semibold px-4 py-3 text-[14px] rounded-lg cursor-pointer">Tahrirlash</DropdownMenuItem>
+                {mayDeleteLead && (
                 <DropdownMenuItem onClick={async (e) => { e.stopPropagation(); if(confirm("O'chirishni tasdiqlaysizmi?")) { await base44.entities.Lead.delete(lead.id); loadLeads(); toast.success("O'chirildi"); } }} className="text-red-500 font-semibold px-4 py-3 text-[14px] rounded-lg cursor-pointer">O'chirish</DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -499,8 +509,9 @@ export default function MobileLeadsV6() {
                    <Label className="text-[9px] font-black text-slate-400 uppercase tracking-wider">Telefon Raqami</Label>
                    <Input 
                       value={formData.phone} 
-                      onChange={e => setFormData({...formData, phone: e.target.value})} 
-                      placeholder="+998901234567" 
+                      onChange={e => setFormData({...formData, phone: maskLeadPhone(e.target.value)})} 
+                      placeholder="+998 90 123 45 67"
+                      inputMode="tel" 
                       className="h-11 rounded-xl bg-slate-50 border-slate-100 font-bold text-xs" 
                    />
                 </div>

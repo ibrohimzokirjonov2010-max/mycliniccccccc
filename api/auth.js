@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { passwordError } from '../src/lib/passwordPolicy.js';
 import { sanitizeUser as toPublicUser, scrubTechNotes } from '../src/utils/password.js';
-import { decodeExt, encodeExt } from './_lib/clinicExt.js';
+import { decodeExt, encodeExt, publicLogo } from './_lib/clinicExt.js';
 import { accessPlan, normalizePlan, planAllows, planPrice } from './_lib/plans.js';
 import { botToken } from './_lib/telegram.js';
 import { bodyOf, guard, send } from './_lib/http.js';
@@ -37,6 +37,17 @@ const BILLING_EXT = new Set(['tariff', 'subscription_status', 'trial_ends_at', '
   'first_charge_date', 'last_payment_date', 'expires_at', 'monthly_fee', 'plan', 'status', 'api_key', 'license_key']);
 const CLINIC_COLS = ['id', 'name', 'password', 'status', 'created_at', 'expires_at', 'monthly_fee', 'last_payment_date', 'plan', 'logo'];
 
+const loginHits = new Map();
+function loginLookupAllowed(req) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'ip').split(',')[0].trim();
+  const now = Date.now();
+  const arr = (loginHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (arr.length >= 20) return false;
+  arr.push(now);
+  loginHits.set(ip, arr);
+  return true;
+}
+
 const norm = (id) => String(id || '').toLowerCase().trim().replace(/-/g, '_');
 const likeId = (id) => String(id || '').toLowerCase().trim().replace(/[%\\]/g, '').replace(/[-_]/g, '_');
 const str = (v, max = 300) => String(v ?? '').trim().slice(0, max);
@@ -56,11 +67,43 @@ function sanitizeUser(u) {
 function safeClinic(row, { full = false } = {}) {
   if (!row) return null;
   const { password, ...rest } = row;
-  if (full) return rest;
-  const { ext, rawLogo } = decodeExt(row.logo);
+  const logo = publicLogo(row.logo);
+  if (full) return { ...rest, logo };
+  const { ext, rawLogo } = decodeExt(logo);
   const pub = {};
   Object.entries(ext).forEach(([k, v]) => { if (!PRIVATE_EXT.has(k)) pub[k] = v; });
   return { ...rest, ...pub, logo: rawLogo };
+}
+
+async function revealClinicKey(sb, req, body) {
+  const actor = await actorFrom(req, sb);
+  if (!actor) return [401, { ok: false, error: 'unauthorized' }];
+  const role = String(actor.role || '').toLowerCase();
+  if (role !== 'owner' && role !== 'admin') return [403, { ok: false, error: 'forbidden' }];
+  const password = String(body.password || '');
+  if (!password) return [400, { ok: false, error: 'missing_fields' }];
+  const { data: user } = await sb.from('users').select('*').eq('id', actor.userId).maybeSingle();
+  if (!user || norm(user.clinic_id) !== norm(actor.clinicId)) return [403, { ok: false, error: 'forbidden' }];
+  const hash = await storedHash(sb, user);
+  if (!(await checkPassword(password, hash))) return [401, { ok: false, error: 'bad_password' }];
+  const { data: clinic } = await sb.from('clinics').select('id,logo').ilike('id', likeId(actor.clinicId)).limit(1).maybeSingle();
+  let apiKey = '';
+  try {
+    const hidden = await sb.schema('crm_private').from('clinic_secrets').select('api_key').eq('clinic_id', clinic?.id || actor.clinicId).maybeSingle();
+    if (!hidden.error && hidden.data?.api_key) apiKey = String(hidden.data.api_key);
+  } catch { /* table is created by the redaction migration */ }
+  if (!apiKey) apiKey = String(decodeExt(clinic?.logo).ext.api_key || '');
+  if (body.rotate) {
+    apiKey = `whsec_${crypto.randomBytes(18).toString('hex')}`;
+    const clinicId = clinic?.id || actor.clinicId;
+    try {
+      await sb.schema('crm_private').from('clinic_secrets').upsert({ clinic_id: clinicId, api_key: apiKey });
+    } catch { /* keep the logo copy below when the private table is not there yet */ }
+    const { ext, rawLogo } = decodeExt(clinic?.logo);
+    delete ext.api_key;
+    await sb.from('clinics').update({ logo: encodeExt(ext, rawLogo) }).eq('id', clinicId);
+  }
+  return [200, { ok: true, api_key: apiKey }];
 }
 
 async function findClinicBySlug(sb, slug) {
@@ -119,7 +162,12 @@ async function login(sb, body) {
   const password = String(body.password || '');
   if (!clinicId || !username || !password) return [400, { ok: false, error: 'missing_fields' }];
 
-  const { data: users, error } = await sb.from('users').select('*').ilike('clinic_id', likeId(clinicId)).limit(2000);
+  const safeName = username.replace(/[%_\\]/g, '');
+  const { data: users, error } = await sb.from('users')
+    .select('id,username,clinic_id,role,name,full_name,phone,password,avatar_url,photo_url,status,page_access,specialty,commission_rate,working_hours,email,is_active')
+    .ilike('clinic_id', likeId(clinicId))
+    .ilike('username', safeName)
+    .limit(5);
   if (error) return [500, { ok: false, error: 'db_error' }];
   let user = null;
   for (const u of users || []) {
@@ -462,8 +510,8 @@ async function saveStaff(sb, req, body) {
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
-  const isGet = ['clinic-available', 'public-clinic', 'public-slots'].includes(action);
-  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20 };
+  const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots'].includes(action);
+  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) return;
   const sb = supabaseAdmin();
   if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
@@ -482,7 +530,21 @@ export default async function handler(req, res) {
     else if (action === 'delete-account') out = await deleteAccount(sb, req, bodyOf(req));
     else if (action === 'google-auth') out = await googleSignIn(sb, bodyOf(req));
     else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register });
-    else if (action === 'clinic-available') {
+    else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
+    else if (action === 'login-available') {
+      if (req.method !== 'GET') out = [405, { ok: false, error: 'method_not_allowed' }];
+      else if (!loginLookupAllowed(req)) out = [429, { ok: false, error: 'too_many_requests' }];
+      else {
+        const username = str(req.query?.username, 80).toLowerCase();
+        if (!username) out = [400, { ok: false, error: 'missing_fields' }];
+        else if (username === 'admin' || username === 'root' || username === 'administrator') {
+          out = [200, { ok: true, available: false }];
+        } else {
+          const { data } = await sb.from('users').select('id').ilike('username', username).limit(1);
+          out = [200, { ok: true, available: !(data && data.length) }];
+        }
+      }
+    } else if (action === 'clinic-available') {
       const id = str(req.query?.id, 60);
       const { data } = await sb.from('clinics').select('id').ilike('id', likeId(id)).limit(1);
       out = [200, { ok: true, available: !(data && data.length) }];

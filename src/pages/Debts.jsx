@@ -19,6 +19,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { motion } from 'framer-motion';
 import { formatPhone, cn, formatCurrency } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { computePatientBalances } from '@/lib/paymentDebt';
 import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
 import { useNavigate } from 'react-router-dom';
@@ -111,6 +112,8 @@ export default function Debts() {
       }
     }
     load();
+    window.addEventListener('clinic-finance-changed', load);
+    return () => window.removeEventListener('clinic-finance-changed', load);
   }, [isDoctor, user, t]);
 
   const totalDebt = useMemo(() => {
@@ -767,7 +770,7 @@ export default function Debts() {
                           "font-mono font-black text-xs tabular-nums",
                           isLargeDebt ? "text-amber-950 font-extrabold" : "text-slate-900"
                         )}>
-                          {Number(p.real_debt || 0).toLocaleString('ru-RU')}
+                          {formatMoneyDigits(p.real_debt || 0)}
                           <span className="text-[9.5px] font-semibold text-amber-700 ml-1">so'm</span>
                         </span>
                       </td>
@@ -775,7 +778,7 @@ export default function Debts() {
                       {/* TO'LANGAN SUMMA Cell */}
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap bg-emerald-50/20 ${isCompact ? 'py-1.5 px-3' : 'py-2.5 px-3.5'}`}>
                         <span className="font-mono font-bold text-emerald-600 text-xs tabular-nums">
-                          {Number(p.real_paid || 0).toLocaleString('ru-RU')}
+                          {formatMoneyDigits(p.real_paid || 0)}
                           <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">so'm</span>
                         </span>
                       </td>

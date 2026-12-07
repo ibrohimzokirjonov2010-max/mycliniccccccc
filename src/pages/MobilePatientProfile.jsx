@@ -44,6 +44,7 @@ import { buildPlanStepperGroups } from '../components/patients/planStepperModel'
 import { setPlanStepInProgress } from '@/lib/planStepAdvance';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
 import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
+import { isAcceptedPlan, ledgerForPatient } from '@/lib/paymentDebt';
 import { matchIllustrationKind } from '@/utils/toothIllustration';
 
 const TEAL = '#14b8a6';
@@ -192,7 +193,7 @@ export default function MobilePatientProfile() {
   const [loading, setLoading]                   = useState(true);
   // Tab URL'da (?tab=) saqlanadi — Orqaga/yangilashda tiklanadi
   const [rawTab, setActiveTab]                  = useUrlState('tab', 'main');
-  const activeTab = ['tarix', 'plan', 'payments', 'implant'].includes(rawTab) ? rawTab : 'main';
+  const activeTab = ['tarix', 'plan', 'payments', 'implant', 'consent'].includes(rawTab) ? rawTab : 'main';
   const isMain = activeTab === 'main';
   const [mainSub, setMainSub] = useState('chart');
   const [clinicalTab, setClinicalTab] = useState('tashxis');
@@ -298,35 +299,19 @@ export default function MobilePatientProfile() {
 
   /* ── financials ── */
   const financials = useMemo(() => {
-    const incomes    = payments.filter(p => (p.type || '').toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const refunds    = payments.filter(p => (p.type || '').toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const pricedPlans = withOncePricing(plans);
-    const plansTotal = pricedPlans.reduce((s, p) => s + (Number(p.total_price) || 0), 0);
-    const rawDebt    = payments.filter(p => (p.type || '').toLowerCase() === 'debt').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    let debt = 0, prepay = 0;
-    if (plansTotal > 0) {
-      const net = incomes - plansTotal - refunds;
-      debt = net < 0 ? Math.abs(net) : 0;
-      prepay = net > 0 ? net : 0;
-    } else if (rawDebt > 0) {
-      const net = incomes - rawDebt - refunds;
-      debt = net < 0 ? Math.abs(net) : 0;
-      prepay = net > 0 ? net : 0;
-    } else {
-      const net = incomes - refunds;
-      debt = net < 0 ? Math.abs(net) : 0;
-      prepay = net > 0 ? net : 0;
-    }
-    return { incomes, debt, prepay, plansTotal };
-  }, [payments, plans]);
+    const accepted = pricedPlans.filter(isAcceptedPlan);
+    const ledger = ledgerForPatient(payments, accepted, patient?.id);
+    const plansTotal = accepted.reduce((sum, plan) => sum + (Number(plan.total_price) || 0), 0);
+    return { incomes: ledger.paid, debt: ledger.debt, prepay: ledger.deposit, plansTotal };
+  }, [payments, plans, patient?.id]);
 
   const planStepper = useMemo(
     () => buildPlanStepperGroups({ appointments, plans, implants, language }),
     [appointments, plans, implants, language],
   );
   const planRemainingTotal = useMemo(() => withOncePricing(plans).reduce((sum, plan) => {
-    const status = String(plan.status || '').toLowerCase();
-    if (status === 'cancelled' || status === 'canceled') return sum;
+    if (!isAcceptedPlan(plan)) return sum;
     return sum + Math.max(0, (Number(plan.total_price) || 0) - (Number(plan.paid_amount) || 0));
   }, 0), [plans]);
 
@@ -344,7 +329,8 @@ export default function MobilePatientProfile() {
       const hit = !q || rows.length > 0 || title.toLowerCase().includes(q) || String(plan.name || '').toLowerCase().includes(q);
       const total = planTotal(plan);
       const paid = planPaid(plan, plans, Math.max(financials.incomes || 0, Number(patient?.total_paid || 0)));
-      return { plan, number, title, rows, hit, total, paid, debt: Math.max(0, total - paid), status: planStatusKey(plan), locked: isPlanLocked(plan) };
+      const accepted = isAcceptedPlan(plan);
+      return { plan, number, title, rows, hit, total, paid, debt: accepted ? Math.max(0, total - paid) : 0, status: planStatusKey(plan), locked: isPlanLocked(plan) };
     }).filter((card) => card.hit).sort((a, b) => b.number - a.number);
   }, [plans, planSearch, financials.incomes, patient]);
 
@@ -834,7 +820,7 @@ export default function MobilePatientProfile() {
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                             <span className={`text-[11.5px] font-semibold px-2 py-0.5 rounded-md ${statusInfo.cls}`}>{statusInfo.label}</span>
                             <span className="text-[11.5px] font-medium text-slate-500">
-                              {plan.created_date ? String(plan.created_date).slice(0, 10) : '—'} · {services.length} ta xizmat
+                              {formatStandardDate(plan.created_date || plan.date)} · {services.length} ta xizmat
                             </span>
                           </div>
                         </div>
@@ -1019,10 +1005,10 @@ export default function MobilePatientProfile() {
       {/* TOP BAR (design-impl-1012 / audit 03) */}
       <div
         data-patient-header="true"
-        className="sticky top-0 z-30 bg-[#F3F6F8]/95 backdrop-blur-md"
+        className="bg-[#F3F6F8]/95"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="flex items-center gap-2 px-3 h-[60px]">
+        <div className="sticky top-0 z-40 flex items-center gap-2 px-3 h-[60px] bg-[#F3F6F8]">
           <button type="button" onClick={handleBack} aria-label={t('patientProfile.backToList', 'Orqaga')}
             className="w-11 h-11 rounded-xl bg-white border border-slate-100 text-slate-800 flex items-center justify-center shrink-0 active:scale-95">
             <ArrowLeft className="w-5 h-5" />
@@ -1117,14 +1103,14 @@ export default function MobilePatientProfile() {
       </div>
 
       {/* PILL TABS */}
-      <div className="shrink-0 px-3 pt-3">
-        <div className="bg-white rounded-[22px] p-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.06)] border border-slate-100 flex min-w-0 overflow-hidden" data-testid="profile-pill-tabs">
+      <div className="sticky top-[60px] z-30 bg-[#F3F6F8] px-3 py-2">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
               <button key={tab.id} type="button"
                 onClick={() => { setActiveTab(tab.id); requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }); }}
-                className={cn('flex-1 min-w-0 px-0.5 h-11 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'text-slate-500')}>
+                className={cn('shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
                 {tab.label}
               </button>
             );
@@ -1249,20 +1235,20 @@ export default function MobilePatientProfile() {
       ) : (
       <>
       {/* TAB LAYOUT HEADER (profile-exact-1012) */}
-      <div data-patient-header="true" className="bg-[#F3F6F8]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-        <div className="flex items-center gap-2 px-4 pt-2">
+      <div data-patient-header="true" className="sticky top-0 z-30 bg-[#F3F6F8]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="flex items-center gap-2 px-4 pt-2 min-h-11">
           <button type="button" onClick={() => setActiveTab('main')} aria-label={t('patientProfile.backToList', 'Orqaga')}
-            className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
+            className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <span className="flex-1" />
           {phoneHref && activeTab !== 'tarix' && activeTab !== 'implant' ? (
-            <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
+            <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
               <Phone className="w-4 h-4" />
             </a>
           ) : null}
           <button type="button" onClick={() => setPatientModalOpen(true)} aria-label={t('common.edit', 'Tahrirlash')}
-            className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
+            className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
             <MoreHorizontal className="w-5 h-5" />
           </button>
         </div>
@@ -1296,8 +1282,8 @@ export default function MobilePatientProfile() {
         )}
       </div>
       {/* PILL TABS */}
-      <div className={cn('shrink-0 px-3', isMain ? 'pb-3 pt-1' : 'sticky top-0 z-30 pt-3 pb-2 bg-[#F3F6F8]')}>
-        <div className="bg-white rounded-[22px] p-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.06)] border border-slate-100 flex min-w-0 overflow-hidden" data-testid="profile-pill-tabs">
+      <div className={cn('shrink-0 px-3', isMain ? 'pb-3 pt-1' : 'sticky top-[52px] z-20 pt-2 pb-2 bg-[#F3F6F8]')}>
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
@@ -1309,8 +1295,8 @@ export default function MobilePatientProfile() {
                   requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
                 }}
                 className={cn(
-                  'flex-1 min-w-0 px-1 h-10 text-[13px] leading-tight font-semibold rounded-2xl transition-colors truncate',
-                  isActive ? 'bg-[#cdf5ec] text-[#0f766e]' : 'text-slate-500'
+                  'shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap',
+                  isActive ? 'bg-[#cdf5ec] text-[#0f766e]' : 'bg-white text-slate-500 border border-slate-100'
                 )}
               >
                 {tab.label}

@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { formatClinicMoney, formatMoneyDigits } from './currencyLabel';
+import { canonicalPhone } from './phoneNumber.js';
 import {
   formatClinicDate,
   formatClinicDateTime,
@@ -240,28 +241,14 @@ export function applyPhoneMask(value) {
  * @param {string} phone - Raw phone string
  * @returns {string} Prettily formatted phone or original if unrecognised
  */
+/**
+ * One display format for every list: "+998 94 347 47 37" (spaces, never hyphens).
+ * Empty input is an em dash. An unrecognised number is returned trimmed.
+ */
 export function formatPhone(phone) {
-  if (!phone) return '—';
-  const digits = String(phone).replace(/\D/g, '');
-  // Uzbek numbers: 998 + 9 digits = 12 digits total
-  if (digits.length === 12 && digits.startsWith('998')) {
-    const cc  = digits.substring(0, 3);  // 998
-    const op  = digits.substring(3, 5);  // operator code (2 digits)
-    const p1  = digits.substring(5, 8);  // 3 digits
-    const p2  = digits.substring(8, 10); // 2 digits
-    const p3  = digits.substring(10, 12);// 2 digits
-    return `+${cc} ${op} ${p1} ${p2} ${p3}`;
-  }
-  // 9-digit local number
-  if (digits.length === 9) {
-    const op = digits.substring(0, 2);
-    const p1 = digits.substring(2, 5);
-    const p2 = digits.substring(5, 7);
-    const p3 = digits.substring(7, 9);
-    return `+998 ${op} ${p1} ${p2} ${p3}`;
-  }
-  // Fallback: return as-is (may already be formatted or unknown)
-  return phone;
+  if (phone == null || String(phone).trim() === '') return '—';
+  const formatted = canonicalPhone(phone);
+  return formatted || '—';
 }
 
 function preserveTypedCase(name) {

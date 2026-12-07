@@ -13,7 +13,10 @@ import EmptyState from '../components/ui/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useNavigate } from 'react-router-dom';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatPhone } from '@/lib/utils';
+import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
+import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { toast } from 'sonner';
 
 export default function NoShow() {
   const { t } = useTranslation();
@@ -24,6 +27,10 @@ export default function NoShow() {
   const [searchQuery, setSearchQuery] = useRestorableState('searchQuery', '');
   const navigate = useNavigate();
   const [period, setPeriod] = useRestorableState('period', 'all');
+  const [sortKey, setSortKey] = useRestorableState('sortKey', 'date');
+  const [sortDir, setSortDir] = useRestorableState('sortDir', 'desc');
+  const [page, setPage] = useState(0);
+  const pageSize = 20;
 
   const load = async () => {
     try {
@@ -50,6 +57,7 @@ export default function NoShow() {
       setAppointments(appointmentsWithPhones);
     } catch (err) {
       console.error("NoShow load error:", err);
+      toast.error("Kelmaganlar yuklanmadi");
     } finally {
       setLoading(false);
     }
@@ -74,7 +82,24 @@ export default function NoShow() {
     }
   };
 
-  const thisMonth = new Date().toISOString().substring(0, 7);
+  const thisMonth = tashkentToday().slice(0, 7);
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
+    else { setSortKey(key); setSortDir(key === 'name' ? 'asc' : 'desc'); }
+    setPage(0);
+  };
+  const sortRows = (rows) => [...rows].sort((a, b) => {
+    if (sortKey === 'price') {
+      const diff = (Number(a.price) || 0) - (Number(b.price) || 0);
+      return sortDir === 'asc' ? diff : -diff;
+    }
+    const av = sortKey === 'name' ? String(a.patient_name || '') : String(a.date || '');
+    const bv = sortKey === 'name' ? String(b.patient_name || '') : String(b.date || '');
+    if (av === bv) return 0;
+    return sortDir === 'asc' ? (av < bv ? -1 : 1) : (av > bv ? -1 : 1);
+  });
+  const showPhone = (phone) => (phone ? formatPhone(phone) : (t('noShow.noPhone') || "Telefon yo'q"));
+  const showDate = (value) => formatClinicDate(value);
   const monthlyNoShows = appointments.filter(a => a.date?.startsWith(thisMonth));
   const totalLostRevenue = appointments.reduce((s, a) => s + (a.price || 0), 0);
 
@@ -95,14 +120,19 @@ export default function NoShow() {
     { k: 'month', label: t('noShow.periods.month', 'Bu oy') },
     { k: 'overdue', label: t('noShow.periods.overdue', "Muddat o'tgan") },
   ];
-  const mobileAppointments = filteredAppointments.filter(a => {
+  const mobileAppointments = sortRows(filteredAppointments.filter(a => {
     if (period === 'all') return true;
     const n = daysAgo(a);
     if (period === 'week') return n != null && n >= 0 && n < 7;
     if (period === 'month') return a.date?.startsWith(thisMonth);
     if (period === 'overdue') return n != null && n > 30;
     return true;
-  });
+  }));
+  const desktopRows = sortRows(filteredAppointments);
+  const pageCount = Math.max(1, Math.ceil(desktopRows.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageRows = desktopRows.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const mobilePageRows = mobileAppointments.slice(safePage * pageSize, safePage * pageSize + pageSize);
   const fmtPhone = (ph) => {
     const d = String(ph || '').replace(/\D/g, '');
     if (d.length === 12 && d.startsWith('998')) return `+998 ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}`;
@@ -121,17 +151,11 @@ export default function NoShow() {
   return (
     <div className="space-y-4.5 pb-24 sm:pb-10 bg-slate-50/30 min-h-screen -m-4 p-4 sm:m-0 sm:p-0">
       {/* Premium Header */}
-      <div className="px-1 sm:px-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl max-sm:text-[21px] font-black tracking-tight text-red-600 max-sm:text-slate-900 flex items-center gap-2.5">
-            <AlertTriangle className="w-6 h-6 stroke-[2.5px]" />
-            {t('noShow.title')}
-          </h1>
-          <p className="text-[10px] max-sm:text-[12px] font-bold text-slate-400 mt-0.5 uppercase tracking-wider">
-            {t('noShow.subtitle') || "Kelmagan bemorlar va yo'qotilgan daromad tahlili"}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        icon={AlertTriangle}
+        title={t('noShow.title')}
+        subtitle={t('noShow.subtitle') || "Kelmagan bemorlar va yo'qotilgan daromad tahlili"}
+      />
 
       {/* Dynamic Stats Cards */}
       <div className="sm:hidden bg-white rounded-2xl border border-slate-100 shadow-sm grid grid-cols-[1fr_0.8fr_1.25fr] divide-x divide-slate-100 py-3.5">
@@ -190,7 +214,7 @@ export default function NoShow() {
       </div>
 
       {/* Search Bar */}
-      <div className="px-1 sm:px-0 max-sm:flex max-sm:gap-2">
+      <div className="max-sm:flex max-sm:gap-2">
         <div className="relative group max-sm:flex-1 max-sm:min-w-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-red-500 transition-colors pointer-events-none" />
           <Input 
@@ -225,11 +249,7 @@ export default function NoShow() {
       {/* Bemorlar Ro'yxati */}
       <div className="px-1 sm:px-0">
         {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="h-16 bg-white rounded-xl border border-slate-100 animate-pulse" />
-            ))}
-          </div>
+          <PageSkeleton rows={4} />
         ) : filteredAppointments.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-100 p-12 text-center shadow-sm">
             <EmptyState 
@@ -246,15 +266,15 @@ export default function NoShow() {
                 <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
                   <thead>
                     <tr className="bg-slate-50/50 border-b border-slate-100">
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-[30%] min-w-[200px]">{t('noShow.table.patient') || 'Bemor'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-[20%] min-w-[150px]">{t('noShow.table.time') || 'Tashrif vaqti'}</th>
+                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[30%] min-w-[200px]"><button type="button" className="min-h-11" onClick={() => toggleSort('name')}>{t('noShow.table.patient') || 'Bemor'}</button></th>
+                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[20%] min-w-[150px]"><button type="button" className="min-h-11" onClick={() => toggleSort('date')}>{t('noShow.table.time') || 'Tashrif vaqti'}</button></th>
                       <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-[20%] min-w-[150px]">{t('noShow.table.service') || 'Xizmat'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-[15%] min-w-[110px]">{t('noShow.table.lost') || 'Yo\'qotilgan'}</th>
+                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[15%] min-w-[110px]"><button type="button" className="min-h-11" onClick={() => toggleSort('price')}>{t('noShow.table.lost') || "Yo'qotilgan"}</button></th>
                       <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-right w-[15%] min-w-[130px]">{t('noShow.table.actions') || 'Amallar'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredAppointments.map((appt) => (
+                    {pageRows.map((appt) => (
                       <tr key={appt.id} className="hover:bg-slate-50/40 transition-colors group">
                         <td className="px-4 py-2.5 w-[30%] min-w-[200px]">
                           <div className="flex items-center gap-2.5 min-w-0">
@@ -263,14 +283,14 @@ export default function NoShow() {
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="font-bold text-slate-800 text-[13px] truncate" title={appt.patient_name}>{appt.patient_name}</p>
-                              <p className="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">{appt.phone || t('noShow.noPhone') || "Telefon yo'q"}</p>
+                              <p className="text-xs font-medium text-slate-500 mt-0.5 truncate">{showPhone(appt.phone)}</p>
                             </div>
                           </div>
                         </td>
                         <td className="px-4 py-2.5 w-[20%] min-w-[150px]">
                           <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-slate-700">
                             <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{appt.date?.split('T')[0] || appt.date}</span>
+                            <span>{showDate(appt.date)}</span>
                           </div>
                           <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5">
                             <Clock className="w-3 h-3" />
@@ -297,7 +317,7 @@ export default function NoShow() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7.5 w-7.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-colors shrink-0"
+                              className="min-h-11 min-w-11 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-colors shrink-0"
                               onClick={() => handleCall(appt.phone)}
                               title={t('recall.makeCall', "Qo'ng'iroq qilish")}
                             >
@@ -306,7 +326,7 @@ export default function NoShow() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7.5 w-7.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shrink-0"
+                              className="min-h-11 min-w-11 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shrink-0"
                               onClick={() => handleSMS(appt.phone, appt.patient_name)}
                               title={t('recall.sendSms', 'SMS yuborish')}
                             >
@@ -316,13 +336,22 @@ export default function NoShow() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7.5 w-7.5 rounded-lg bg-slate-50 text-slate-450 hover:bg-slate-900 hover:text-white transition-all shrink-0 animate-none p-0"
+                                className="min-h-11 min-w-11 rounded-lg bg-slate-50 text-slate-450 hover:bg-slate-900 hover:text-white transition-all shrink-0 animate-none p-0"
                                 onClick={() => navigate(`/patients/${appt.patient_id}`, { state: profileState() })}
                                 title={t('noShow.patientProfile') || "Bemor profili"}
                               >
                                 <ChevronRight className="w-3.5 h-3.5" />
                               </Button>
                             )}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="min-h-11 min-w-11 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 shrink-0"
+                              onClick={() => navigate('/appointments', { state: { nextAppointment: { patientId: appt.patient_id, patientName: appt.patient_name, doctorId: appt.doctor_id, doctorName: appt.doctor_name } } })}
+                              title="Keyingi qabul"
+                            >
+                              <CalendarPlus className="w-4 h-4" />
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -334,7 +363,7 @@ export default function NoShow() {
 
             {/* Mobile View - Sleek Cards */}
             <div className="sm:hidden space-y-3">
-              {mobileAppointments.map((appt, index) => {
+              {mobilePageRows.map((appt, index) => {
                 const n = daysAgo(appt);
                 return (
                   <div key={appt.id} className="bg-white border border-slate-100 rounded-2xl shadow-sm p-3.5 content-visibility-auto">
@@ -344,11 +373,11 @@ export default function NoShow() {
                       </div>
                       <div className="flex-1 min-w-0 pt-0.5">
                         <h3 className="text-[16px] font-black text-slate-900 truncate">{appt.patient_name}</h3>
-                        <p className="text-[13px] text-slate-500 mt-0.5 truncate">{appt.phone ? fmtPhone(appt.phone) : (t('noShow.noPhone') || "Telefon yo'q")}</p>
+                        <p className="text-[13px] text-slate-500 mt-0.5 truncate">{showPhone(appt.phone)}</p>
                       </div>
                       <div className="text-right shrink-0">
                         <span className="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[12px] font-bold">{t('noShow.statusBadge', 'Kelmagan')}</span>
-                        <p className="mt-1 text-[13px] text-slate-700 flex items-center justify-end gap-1"><Calendar className="w-3.5 h-3.5" />{fmtDate(appt.date)}{appt.time ? `, ${appt.time}` : ''}</p>
+                        <p className="mt-1 text-[13px] text-slate-700 flex items-center justify-end gap-1"><Calendar className="w-3.5 h-3.5" />{showDate(appt.date)}{appt.time ? `, ${appt.time}` : ''}</p>
                         {n != null && n >= 0 && (
                           <p className="text-[12px] text-rose-500 flex items-center justify-end gap-1"><Clock className="w-3 h-3" />{n === 0 ? t('noShow.today', 'bugun') : t('noShow.daysAgo', '{count} kun oldin').replace('{count}', n)}</p>
                         )}
@@ -383,6 +412,13 @@ export default function NoShow() {
                 <p className="mt-1 text-[13px] text-slate-500">{t('noShow.emptyMobileHint', "Hozircha kelmagan bemorlar ro'yxati bo'sh")}</p>
               </div>
             </div>
+            {pageCount > 1 && (
+              <div className="flex items-center justify-between gap-2">
+                <button type="button" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Oldingi</button>
+                <span className="text-xs font-semibold text-slate-500">{safePage + 1} / {pageCount}</span>
+                <button type="button" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold" disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>Keyingi</button>
+              </div>
+            )}
           </div>
         )}
       </div>

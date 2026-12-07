@@ -7,7 +7,9 @@ import { Zap, X, Check, Plus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { canonicalPhone, findNameDuplicates, findPhoneDuplicates } from '@/lib/phoneNumber';
+import { askDuplicatePatients } from '@/components/patients/DuplicatePatientPromptHost';
 import { useAuth } from '@/lib/AuthContext';
+import { cliniciansForActor } from '@/lib/leadAccess';
 import { applyPhoneMask, capitalizeName, capitalizeAsYouType, formatMoneyAmount, cn } from '@/lib/utils';
 import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
@@ -87,7 +89,7 @@ export default function QuickPatientModal() {
       .then(async (users) => {
         let list = (users || []).filter(u => isTreatingClinician(u) || String(u.role || '').toLowerCase() === 'admin');
         if (list.length === 0) list = await base44.entities.User.filter({ role: 'doctor' }, 'name').catch(() => []);
-        list = list || [];
+        list = cliniciansForActor(list || [], user);
         setDoctors(list);
         const me = user && list.find(d => d.id === user.id);
         const pick = (me && isTreatingClinician(me) ? me : null) || list.find(isTreatingClinician) || me || list[0];
@@ -151,12 +153,8 @@ export default function QuickPatientModal() {
     const phoneHits = findPhoneDuplicates(existing, phone);
     const nameHits = findNameDuplicates(existing, fullName);
     if (phoneHits.length || nameHits.length) {
-      const names = [...new Map([...phoneHits, ...nameHits].map((row) => [row.id, row])).values()]
-        .map((row) => row.full_name)
-        .filter(Boolean)
-        .slice(0, 4)
-        .join(', ');
-      if (!confirm(`Shu telefon yoki ism bilan bemor bor: ${names || 'mavjud kartochka'}. Yangi kartochka ochilsinmi? Birlashtirilmaydi.`)) return;
+      const proceed = await askDuplicatePatients([...phoneHits, ...nameHits]);
+      if (!proceed) return;
     }
     setSaving(true);
     try {

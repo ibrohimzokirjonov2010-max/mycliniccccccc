@@ -16,6 +16,15 @@ export function decodeExt(logo) {
   }
 }
 
+const SECRET_EXT_KEYS = ['api_key', 'license_key', 'payme_merchant_id', 'click_service_id', 'click_merchant_id', 'card_token'];
+
+/** Logo returned to the browser never keeps webhook or payment secrets. */
+export function publicLogo(logo) {
+  const { ext, rawLogo } = decodeExt(logo);
+  SECRET_EXT_KEYS.forEach((key) => { delete ext[key]; });
+  return encodeExt(ext, rawLogo);
+}
+
 export function encodeExt(ext, rawLogo = '') {
   const clean = {};
   Object.entries(ext || {}).forEach(([k, v]) => {

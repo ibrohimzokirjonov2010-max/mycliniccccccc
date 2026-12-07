@@ -3,6 +3,7 @@ import { Plus, Sparkles } from 'lucide-react';
 
 export default function EmptyState({ 
   icon, 
+  loading = false,
   title = "Ma'lumot topilmadi", 
   description = "Hozirda bu bo'limda hech qanday ma'lumot mavjud emas.", 
   action,
@@ -89,6 +90,16 @@ export default function EmptyState({
     title: "text-sm sm:text-base font-black",
     desc: "text-xs sm:text-[13px]"
   };
+
+  if (loading) {
+    return (
+      <div className={`flex w-full flex-col items-center gap-3 ${sizeClasses.wrap} ${className}`} aria-busy="true" data-testid="list-loading">
+        <div className="h-14 w-14 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-3 w-40 animate-pulse rounded bg-slate-100" />
+        <div className="h-3 w-56 animate-pulse rounded bg-slate-100" />
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col items-center justify-center text-center ${sizeClasses.wrap} ${className}`}>

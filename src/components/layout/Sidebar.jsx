@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, CalendarDays, CalendarClock, UserPlus, CreditCard,
   Stethoscope, Package, BarChart3, ClipboardList, Bell, AlertTriangle,
-  Activity, Wallet, Settings, ChevronLeft, ChevronRight, Zap, TrendingDown,
+  Activity, Wallet, Settings, ChevronLeft, ChevronRight, ChevronDown, Zap, TrendingDown,
   LogOut, Target, Camera, Lock, Wrench
 } from 'lucide-react';
 import { cn, displayUserName } from '@/lib/utils';
@@ -25,31 +25,37 @@ import { openQuickPatient } from '@/components/patients/QuickPatientModal';
  * Navigation menu items configuration
  * Each item defines a route with its label and icon
  */
+const NAV_GROUPS = [
+  { id: 'main', label: 'Asosiy' },
+  { id: 'care', label: 'Bemorlar va davolash' },
+  { id: 'money', label: 'Moliya' },
+  { id: 'marketing', label: 'Marketing' },
+  { id: 'manage', label: 'Boshqaruv' },
+];
+
 const getMenuItems = (t) => [
-  // 1–6 Clinical primary (stomatologist-first)
-  { path: '/chairside', label: t('navigation.chairsideToday') || "Bugungi navbat", icon: CalendarClock, section: 'clinical' },
-  { path: '/patients', label: t('navigation.patients'), icon: Users, section: 'clinical' },
-  { path: '/appointments', label: t('navigation.appointments'), icon: CalendarDays, section: 'clinical' },
-  { path: '/treatment-plans', label: t('navigation.treatmentPlans'), icon: ClipboardList, section: 'clinical' },
-  { path: '/implants', label: t('navigation.implants'), icon: ImplantIcon, section: 'clinical' },
-  { path: '/payments', label: t('navigation.payments') || "To'lovlar", icon: CreditCard, section: 'clinical' },
-  { path: '/debts', label: t('navigation.debts') || "Qarzlar", icon: Wallet, section: 'clinical' },
-  // Admin / secondary (below divider)
-  { path: '/', label: t('navigation.dashboard'), icon: LayoutDashboard, section: 'admin' },
-  { path: '/leads', label: t('navigation.leads'), icon: UserPlus, section: 'admin' },
-  { path: '/staff', label: t('navigation.staff') || 'Xodimlar', icon: Users, section: 'admin' },
-  { path: '/expenses', label: t('navigation.expenses'), icon: TrendingDown, section: 'admin' },
-  { path: '/payroll', label: t('navigation.payroll'), icon: Wallet, section: 'admin' },
-  { path: '/services', label: t('navigation.services'), icon: Stethoscope, section: 'admin' },
-  { path: '/inventory', label: t('navigation.inventory'), icon: Package, section: 'admin' },
-  { path: '/technicians', label: t('navigation.technicians') || 'Laboratoriya', icon: Wrench, section: 'admin' },
-  { path: '/reports', label: t('navigation.reports'), icon: BarChart3, section: 'admin' },
-  { path: '/recall', label: t('navigation.recalls'), icon: Bell, section: 'admin' },
-  { path: '/no-show', label: t('navigation.noShow'), icon: AlertTriangle, section: 'admin' },
-  { path: '/treatment-tracking', label: t('navigation.treatmentTracking'), icon: Activity, section: 'admin' },
-  { path: '/marketing', label: t('navigation.marketing'), icon: Target, section: 'admin' },
-  { path: '/cases', label: t('navigation.cases') || 'Mening Keyslarim', icon: Camera, section: 'admin' },
-  { path: '/settings', label: t('navigation.settings'), icon: Settings, section: 'admin' },
+  { path: '/', label: t('navigation.dashboard'), icon: LayoutDashboard, group: 'main' },
+  { path: '/chairside', label: t('navigation.chairsideToday') || "Bugungi navbat", icon: CalendarClock, group: 'main' },
+  { path: '/appointments', label: t('navigation.appointments'), icon: CalendarDays, group: 'main' },
+  { path: '/patients', label: t('navigation.patients'), icon: Users, group: 'care' },
+  { path: '/treatment-plans', label: t('navigation.treatmentPlans'), icon: ClipboardList, group: 'care' },
+  { path: '/implants', label: t('navigation.implants'), icon: ImplantIcon, group: 'care' },
+  { path: '/recall', label: t('navigation.recalls'), icon: Bell, group: 'care' },
+  { path: '/no-show', label: t('navigation.noShow'), icon: AlertTriangle, group: 'care' },
+  { path: '/treatment-tracking', label: t('navigation.treatmentTracking'), icon: Activity, group: 'care' },
+  { path: '/cases', label: t('navigation.cases') || 'Mening Keyslarim', icon: Camera, group: 'care' },
+  { path: '/payments', label: t('navigation.payments') || "To'lovlar", icon: CreditCard, group: 'money' },
+  { path: '/debts', label: t('navigation.debts') || "Qarzlar", icon: Wallet, group: 'money' },
+  { path: '/expenses', label: t('navigation.expenses'), icon: TrendingDown, group: 'money' },
+  { path: '/payroll', label: t('navigation.payroll'), icon: Wallet, group: 'money' },
+  { path: '/leads', label: t('navigation.leads'), icon: UserPlus, group: 'marketing' },
+  { path: '/marketing', label: t('navigation.marketing'), icon: Target, group: 'marketing' },
+  { path: '/staff', label: t('navigation.staff') || 'Xodimlar', icon: Users, group: 'manage' },
+  { path: '/services', label: t('navigation.services'), icon: Stethoscope, group: 'manage' },
+  { path: '/inventory', label: t('navigation.inventory'), icon: Package, group: 'manage' },
+  { path: '/technicians', label: t('navigation.technicians') || 'Laboratoriya', icon: Wrench, group: 'manage' },
+  { path: '/reports', label: t('navigation.reports'), icon: BarChart3, group: 'manage' },
+  { path: '/settings', label: t('navigation.settings'), icon: Settings, group: 'settings' },
 ];
 
 /**
@@ -72,6 +78,9 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
   const [currentClinic, setCurrentClinic] = useState({ name: 'Klinika', logo: null });
   const navRef = useRef(null);
   const [navCanScroll, setNavCanScroll] = useState(false);
+  const [openGroups, setOpenGroups] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('sidebar_groups') || '{}'); } catch { return {}; }
+  });
   const updateNavScroll = () => {
     const el = navRef.current;
     if (!el) return;
@@ -149,30 +158,42 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
               type="button"
               data-testid="sidebar-tezkor"
               onClick={() => { onMobileClose(); openQuickPatient(); }}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 text-[11.5px] font-bold transition-all duration-150 relative group uppercase tracking-wider select-none text-slate-800 lg:text-slate-100 hover:bg-sky-100/70 lg:hover:bg-cyan-950/40 hover:text-slate-950 lg:hover:text-white"
+              className="flex min-h-11 w-full items-center justify-between px-3.5 text-xs font-bold transition-all duration-150 relative group uppercase tracking-wider select-none text-slate-800 lg:text-slate-100 hover:bg-sky-100/70 lg:hover:bg-cyan-950/40 hover:text-slate-950 lg:hover:text-white"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <Zap className="w-4 h-4 flex-shrink-0 text-amber-500 lg:text-amber-300 transition-transform duration-200 group-hover:scale-110" />
                 <span className="truncate">{t('navigation.quick', 'Tezkor')}</span>
               </div>
-              <span className="text-[9px] font-black normal-case tracking-normal px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">Yangi</span>
+              <span className="text-xs font-bold normal-case tracking-normal px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">Yangi</span>
             </button>
-            {filteredMenuItems.map((item, index) => {
+            {filteredMenuItems.filter((item) => item.group !== 'settings').map((item, index, list) => {
               const Icon = item.icon;
               const active = isActive(item.path);
-              const prev = filteredMenuItems[index - 1];
-              const showAdminDivider =
-                item.section === 'admin' && (!prev || prev.section !== 'admin');
+              const prev = list[index - 1];
+              const showGroup = item.group && item.group !== prev?.group;
+              const groupOpen = Object.prototype.hasOwnProperty.call(openGroups, item.group)
+                ? openGroups[item.group]
+                : list.some((row) => row.group === item.group && isActive(row.path));
+              if (!groupOpen && !showGroup && !active) return null;
+              const groupLabel = NAV_GROUPS.find((group) => group.id === item.group)?.label || '';
 
               return (
                 <div key={item.path}>
-                  {showAdminDivider && (
-                    <div className="px-3.5 py-2 bg-slate-100/80 lg:bg-slate-900/60">
-                      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400 lg:text-slate-500">
-                        {t('navigation.manage', 'Boshqaruv')}
-                      </p>
-                    </div>
+                  {showGroup && (
+                    <button
+                      type="button"
+                      className="flex min-h-11 w-full items-center justify-between bg-slate-100/80 px-3.5 text-left text-xs font-bold text-slate-500 lg:bg-slate-900/60 lg:text-slate-400"
+                      onClick={() => setOpenGroups((prevGroups) => {
+                        const next = { ...prevGroups, [item.group]: !groupOpen };
+                        localStorage.setItem('sidebar_groups', JSON.stringify(next));
+                        return next;
+                      })}
+                    >
+                      <span>{groupLabel}</span>
+                      <ChevronDown className={cn('h-4 w-4 transition-transform', groupOpen ? '' : '-rotate-90')} />
+                    </button>
                   )}
+                  {(groupOpen || active) && (
                   <Link
                     to={item.path}
                     onClick={() => { onMobileClose(); prefetchModuleData(item.path); }}
@@ -180,7 +201,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                     onFocus={() => prefetchModuleData(item.path)}
                     onTouchStart={() => prefetchModuleData(item.path)}
                     className={cn(
-                      'flex items-center justify-between px-3.5 py-2.5 text-[11.5px] font-bold transition-all duration-150 relative group uppercase tracking-wider select-none',
+                      'flex min-h-11 items-center justify-between px-3.5 text-xs font-bold transition-all duration-150 relative group uppercase tracking-wider select-none',
                       active
                         ? 'bg-gradient-to-r from-[#1499AD] to-[#0ea5e9] text-white shadow-md z-10 font-black'
                         : 'text-slate-800 lg:text-slate-100 hover:bg-sky-100/70 lg:hover:bg-cyan-950/40 hover:text-slate-950 lg:hover:text-white'
@@ -200,6 +221,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                       <div className="w-2 h-2 rounded-full bg-white shrink-0 shadow-xs ml-1 ring-2 ring-cyan-200" />
                     ) : null}
                   </Link>
+                  )}
                 </div>
               );
             })}
@@ -211,7 +233,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
               type="button"
               title="Tezkor"
               onClick={() => { onMobileClose(); openQuickPatient(); }}
-              className="w-full flex items-center justify-center p-2.5 rounded-lg border transition-all duration-150 relative group bg-slate-100 lg:bg-slate-800/90 border-slate-300 lg:border-slate-700 text-amber-500 lg:text-amber-300 hover:border-[#1499AD] hover:bg-[#1499AD]/20"
+              className="flex min-h-11 w-full items-center justify-center rounded-lg border transition-all duration-150 relative group bg-slate-100 lg:bg-slate-800/90 border-slate-300 lg:border-slate-700 text-amber-500 lg:text-amber-300 hover:border-[#1499AD] hover:bg-[#1499AD]/20"
             >
               <Zap className="w-4 h-4 transition-transform group-hover:scale-110" />
             </button>
@@ -219,8 +241,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
               const Icon = item.icon;
               const active = isActive(item.path);
               const prev = filteredMenuItems[index - 1];
-              const showAdminDivider =
-                item.section === 'admin' && (!prev || prev.section !== 'admin');
+              const showAdminDivider = item.group && item.group !== 'settings' && item.group !== prev?.group;
 
               return (
                 <div key={item.path} className="space-y-1.5">
@@ -235,7 +256,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                     onFocus={() => prefetchModuleData(item.path)}
                     onTouchStart={() => prefetchModuleData(item.path)}
                     className={cn(
-                      'flex items-center justify-center p-2.5 rounded-lg border transition-all duration-150 relative group',
+                      'flex min-h-11 min-w-11 items-center justify-center rounded-lg border transition-all duration-150 relative group',
                       active
                         ? 'bg-gradient-to-r from-[#1499AD] to-[#0ea5e9] text-white border-cyan-300 shadow-md ring-1 ring-cyan-400/40'
                         : 'bg-slate-100 lg:bg-slate-800/90 border-slate-300 lg:border-slate-700 text-slate-700 lg:text-slate-200 hover:border-[#1499AD] hover:bg-[#1499AD]/20 hover:text-white'
@@ -253,9 +274,24 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
           </div>
         )}
       </nav>
+      {!collapsed && filteredMenuItems.some((item) => item.path === '/settings') && (
+        <div className="px-2.5 pb-2 shrink-0">
+          <Link
+            to="/settings"
+            onClick={() => { onMobileClose(); prefetchModuleData('/settings'); }}
+            className={cn(
+              'flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-xs font-bold',
+              isActive('/settings') ? 'bg-[#1499AD] text-white' : 'text-slate-800 hover:bg-slate-100 lg:text-slate-100 lg:hover:bg-slate-800'
+            )}
+          >
+            <Settings className="h-4 w-4" />
+            <span>{t('navigation.settings') || 'Sozlamalar'}</span>
+          </Link>
+        </div>
+      )}
       {navCanScroll && !collapsed && (
         <div className="pointer-events-none absolute bottom-16 left-0 right-0 h-10 bg-gradient-to-t from-white lg:from-[#0C1222] to-transparent flex items-end justify-center pb-1">
-          <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Pastga</span>
+          <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Pastga</span>
         </div>
       )}
 
@@ -272,9 +308,9 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-[13px] font-black text-slate-900 lg:text-white truncate tracking-tight leading-none uppercase">{displayUserName(user)}</p>
+                <p className="text-xs font-black text-slate-900 lg:text-white truncate tracking-tight leading-none uppercase">{displayUserName(user)}</p>
                 <div className="flex items-center gap-1.5 mt-1.5">
-                  <span className="text-[10.5px] font-black text-[#1499AD] lg:text-emerald-300 tracking-wider uppercase bg-sky-100 lg:bg-emerald-500/20 px-2 py-0.5 rounded-md border border-sky-200 lg:border-emerald-500/30">
+                  <span className="text-xs font-bold text-[#1499AD] lg:text-emerald-300 tracking-wider uppercase bg-sky-100 lg:bg-emerald-500/20 px-2 py-0.5 rounded-md border border-sky-200 lg:border-emerald-500/30">
                     {user?.role === 'doctor' ? 'Shifokor' : 'Admin'}
                   </span>
                 </div>
@@ -282,7 +318,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
             </div>
             <button
               onClick={handleLogout}
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 lg:text-slate-300 hover:text-rose-500 hover:bg-rose-500/20 transition-all active:scale-95 cursor-pointer"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 lg:text-slate-300 hover:text-rose-500 hover:bg-rose-500/20 transition-all active:scale-95 cursor-pointer"
               title={t('common.logout')}
             >
               <LogOut className="w-4.5 h-4.5" />

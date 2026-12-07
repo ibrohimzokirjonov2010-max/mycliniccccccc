@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { User, X } from 'lucide-react';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { useAuth } from '@/lib/AuthContext';
+import { cliniciansForActor } from '@/lib/leadAccess';
 
 /**
  * Patient status options
@@ -64,8 +65,11 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
       const fallbackDoctor = user ? [user] : [];
       base44.entities.User.list('name', 50)
         .then(users => {
-          const docList = (users || []).filter(u => u.role?.toLowerCase() === 'doctor' || u.role?.toLowerCase() === 'admin');
-          setDoctors(docList.length > 0 ? docList : fallbackDoctor);
+          const docList = cliniciansForActor(
+            (users || []).filter(u => u.role?.toLowerCase() === 'doctor' || u.role?.toLowerCase() === 'admin'),
+            user,
+          );
+          setDoctors(docList.length > 0 ? docList : cliniciansForActor(fallbackDoctor, user));
         })
         .catch(err => {
           console.error('Failed to load doctors in PatientModal:', err);

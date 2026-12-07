@@ -27,7 +27,7 @@ import { IMPLANT_STATUS_ORDER, implantStatusClass, implantStatusLabel, normalize
 import { cn, formatPhone, formatCurrency  } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { implantRecordFdis } from '@/lib/fdiNotation';
-import { implantCasePrice } from '@/components/implants/linkedImplantServices';
+import { implantCasePrice, implantHasFormik, implantUnitPrice, summarizeImplantServices } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
 import { toast } from 'sonner';
 import { autoSyncImplantPlan, backfillImplantPlans, removeImplantPlan } from '@/lib/implantPlan';
@@ -122,8 +122,8 @@ export const getServiceConfig = (serviceName) => {
   return { label: serviceName, icon: DentalSurgicalIcon, badge: 'bg-slate-100 text-slate-700 border-slate-200' };
 };
 
-// List Narxi matches the detail "Jami" (selected services, shared items once).
-export const resolvePrice = (implant) => implantCasePrice(implant);
+// List Narxi is the implant unit the clinician typed. Formik is its own total.
+export const resolvePrice = (implant) => implantUnitPrice(implant);
 
 /** Per-tooth size label from tooth_data_map (or top-level fallback) */
 export const getToothSizeLabel = (implant, toothId) => {
@@ -226,12 +226,9 @@ export default function Implants() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const [imps, pats, svcs, brnds, extraCatalog] = await Promise.all([
+      const [imps, pats] = await Promise.all([
         base44.entities.Implant.list('-created_date', 400),
         base44.entities.Patient.list('full_name', 100),
-        base44.entities.Service.filter({ is_active: true }, 'name', 100),
-        getOrSeedImplantBrands(),
-        getOrSeedExtraServices(),
       ]);
 
       let filteredImps = imps || [];
@@ -249,6 +246,12 @@ export default function Implants() {
       }
       setImplants(filteredImps);
       setPatients(pats || []);
+      setLoading(false);
+      const [svcs, brnds, extraCatalog] = await Promise.all([
+        base44.entities.Service.filter({ is_active: true }, 'name', 100),
+        getOrSeedImplantBrands(),
+        getOrSeedExtraServices(),
+      ]);
       // Reja/qarzi hali bog'lanmagan eski implantlar uchun "Implantlar" rejasi bir marta, takrorlamasdan ochiladi.
       backfillImplantPlans(filteredImps, { patients: pats || [] })
         .then((res) => {
@@ -275,41 +278,12 @@ export default function Implants() {
   const failureCount = implants.filter(i => (LIFECYCLE_MAPPING[i.lifecycle_status] || i.lifecycle_status?.toLowerCase()) === 'failure').length;
   const completedCount = implants.filter(i => (LIFECYCLE_MAPPING[i.lifecycle_status] || i.lifecycle_status?.toLowerCase()) === 'completed').length;
   
-  // Total Revenue Calculation (Sum of all prices)
+  // Clinic total still adds every linked line. The row Narxi stays the implant unit.
   const totalRevenue = useMemo(() => {
-    return implants.reduce((acc, curr) => acc + resolvePrice(curr), 0);
+    return implants.reduce((acc, curr) => acc + implantCasePrice(curr), 0);
   }, [implants]);
 
-  // Breakdown by Service type
-  const serviceStats = useMemo(() => {
-    let implantCount = 0;
-    let implantSum = 0;
-    let formikCount = 0;
-    let formikSum = 0;
-    let extraCount = 0;
-    let extraSum = 0;
-
-    implants.forEach(i => {
-      const svc = resolveService(i).toLowerCase();
-      const p = resolvePrice(i);
-      if (svc.includes('formik') || svc.includes('healing')) {
-        formikCount++;
-        formikSum += p;
-      } else if (svc.includes('implant') && !svc.includes('olib') && !svc.includes('explantation') && !svc.includes('shablon')) {
-        implantCount++;
-        implantSum += p;
-      } else {
-        extraCount++;
-        extraSum += p;
-      }
-    });
-
-    return {
-      implantCount, implantSum,
-      formikCount, formikSum,
-      extraCount, extraSum
-    };
-  }, [implants]);
+  const serviceStats = useMemo(() => summarizeImplantServices(implants), [implants]);
 
   const needsControl = useMemo(() => {
     return implants.filter(i => {
@@ -371,7 +345,7 @@ export default function Implants() {
       } else if (activeTab === 'implant') {
         if (!svc.includes('implant') || svc.includes('olib') || svc.includes('explantation') || svc.includes('shablon')) return false;
       } else if (activeTab === 'formik') {
-        if (!svc.includes('formik') && !svc.includes('healing')) return false;
+        if (!implantHasFormik(i) && !svc.includes('formik') && !svc.includes('healing') && !svc.includes('formirovatel')) return false;
       } else if (activeTab === 'extra') {
         if (svc.includes('formik') || svc.includes('healing')) return false;
         if (svc.includes('implant') && !svc.includes('olib') && !svc.includes('explantation') && !svc.includes('shablon')) return false;
@@ -696,7 +670,7 @@ export default function Implants() {
               { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: totalCount, icon: TableIcon, activeColor: "text-slate-200", defaultColor: "text-slate-500" },
               { id: 'incomplete', label: language === 'ru' ? "Требует ввода" : language === 'en' ? "Needs Entry" : "Ma'lumot to'ldirilmagan", count: incompleteList.length, alert: incompleteList.length > 0, icon: KiritishTalabIcon, activeColor: "text-amber-300", defaultColor: "text-amber-500" },
               { id: 'implant', label: language === 'ru' ? "Имплант" : "Implant", count: serviceStats.implantCount, icon: ImplantIcon, activeColor: "text-teal-300", defaultColor: "text-teal-600" },
-              { id: 'formik', label: language === 'ru' ? "Формирователь" : language === 'en' ? "Former" : "Formirovatel", count: serviceStats.formikCount, icon: FormerIcon, activeColor: "text-amber-300", defaultColor: "text-amber-600" },
+              { id: 'formik', label: language === 'ru' ? "Формирователь" : language === 'en' ? "Former" : "Shakllantiruvchi", count: serviceStats.formikCount, icon: FormerIcon, activeColor: "text-amber-300", defaultColor: "text-amber-600" },
               { id: 'extra', label: language === 'ru' ? "Доп. услуги" : language === 'en' ? "Extra Services" : "Qo'shimcha xizmatlar", count: serviceStats.extraCount || 0, icon: Sparkles, activeColor: "text-indigo-300", defaultColor: "text-indigo-600" },
               { id: 'control', label: language === 'ru' ? "Требует контроля" : language === 'en' ? "Needs Control" : "Nazorat kerak", count: needsControl.length, alert: needsControl.length > 0, icon: ClinicalControlIcon, activeColor: "text-rose-300", defaultColor: "text-rose-500" },
               { id: 'analytics', label: language === 'ru' ? "Бренды и склад" : language === 'en' ? "Brands & Stock" : "Firmalar va zaxira", count: brands.length, icon: BrandStockIcon, activeColor: "text-purple-300", defaultColor: "text-purple-600" },

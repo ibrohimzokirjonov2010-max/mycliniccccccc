@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
+import { normalizeCategoryInput, normalizeCategoryName } from '@/lib/planDraft';
 import { 
   Plus, Search, Stethoscope, Edit2, Trash2, Clock, 
   Activity, Scissors, Layers, Baby, Syringe, 
@@ -8,6 +9,7 @@ import {
   Eye, ArrowUp, ArrowDown, ArrowUpDown, X
 } from 'lucide-react';
 import { cn, cn as classNames, formatCurrency } from '@/lib/utils';
+import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
 import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';
 import { ensureJawCatalog } from '@/lib/jawServices';
 import { serviceCategoryList } from '@/lib/clinicFinance';
@@ -190,7 +192,7 @@ function ServiceCardContent({ service: s, isOverlay = false, onEdit, onDelete, o
           <div>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('services.price') || 'NARXI'}</p>
             <p className="text-xl font-bold text-slate-900 tracking-tight">
-              {(Number(s.price) || 0).toLocaleString('ru-RU')}
+              {formatMoneyDigits(s.price)}
               <span className="text-[10px] font-bold text-slate-300 ml-1">so'm</span>
             </p>
           </div>
@@ -1112,7 +1114,7 @@ export default function Services() {
                                   {/* Asosiy Narx */}
                                   <td className="text-right border-r border-slate-200/70 py-2.5 px-4 bg-emerald-50/25 whitespace-nowrap">
                                     <span className="font-mono font-black text-slate-900 text-sm tabular-nums tracking-tight">
-                                      {(Number(s.price) || 0).toLocaleString()}
+                                      {formatMoneyDigits(s.price)}
                                     </span>
                                     <span className="text-[10px] font-bold text-slate-400 ml-1">so'm</span>
                                   </td>
@@ -1220,7 +1222,7 @@ export default function Services() {
                             {/* Asosiy Narx */}
                             <td className="text-right border-r border-slate-200/70 py-2.5 px-4 bg-emerald-50/25 whitespace-nowrap">
                               <span className="font-mono font-black text-slate-900 text-sm tabular-nums tracking-tight">
-                                {(Number(s.price) || 0).toLocaleString()}
+                                {formatMoneyDigits(s.price)}
                               </span>
                               <span className="text-[10px] font-bold text-slate-400 ml-1">so'm</span>
                             </td>
@@ -1330,7 +1332,7 @@ export default function Services() {
                   <h2 className="text-3xl font-black text-slate-900 leading-tight">{viewService.name}</h2>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-5"><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{(Number(viewService.price) || 0).toLocaleString()}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.modals.price')}</p></div><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{viewService.duration}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.modals.duration')}</p></div></div>
+              <div className="grid grid-cols-2 gap-5"><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{formatCurrency(viewService.price)}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.modals.price')}</p></div><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{viewService.duration}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.modals.duration')}</p></div></div>
               <div className="flex gap-4">
                 <Button variant="ghost" className="flex-1 h-16 rounded-2xl font-black text-slate-400" onClick={() => setViewService(null)}>
                   {t('common.close') || 'YOPISH'}
@@ -1422,11 +1424,11 @@ export default function Services() {
                   <input
                     type="text"
                     inputMode="numeric"
-                    value={form.price === '' || form.price === 0 ? '' : Number(form.price).toLocaleString('uz-UZ')}
+                    value={form.price === '' || form.price === 0 ? '' : formatMoneyInput(form.price)}
                     onChange={e => {
                       const raw = e.target.value.replace(/\s/g, '').replace(/,/g, '').replace(/\./g, '').replace(/'/g, '');
                       if (raw === '') setForm({ ...form, price: '' });
-                      else if (/^\d+$/.test(raw)) setForm({ ...form, price: raw });
+                      else if (/^\d+$/.test(raw)) setForm({ ...form, price: clampMoney(raw) });
                     }}
                     onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault(); }}
                     onWheel={e => e.target.blur()}
@@ -1767,11 +1769,11 @@ export default function Services() {
               <Label className="text-xs font-black text-slate-400 uppercase ml-1">
                 {t('services.categoryModals.categoryName') || 'Bo\'lim nomi'}
               </Label>
-              <Input value={newCatName} onChange={e => setNewCatName(e.target.value)} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6" placeholder={t('services.categoryModals.placeholder') || 'Masalan: GNATOLOGIYA'} />
+              <Input value={newCatName} onChange={e => setNewCatName(normalizeCategoryInput(e.target.value))} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6" placeholder={t('services.categoryModals.placeholder') || 'Masalan: GNATOLOGIYA'} />
             </div>
             <Button onClick={async () => { 
-              if (!newCatName || !newCatName.trim()) return; 
-              const trimmed = newCatName.trim();
+              if (!normalizeCategoryName(newCatName)) return;
+              const trimmed = normalizeCategory(normalizeCategoryName(newCatName));
               const newOrder = [trimmed, ...categoryOrder.filter(c => c !== trimmed)]; 
               handleReorder(newOrder); 
               try {

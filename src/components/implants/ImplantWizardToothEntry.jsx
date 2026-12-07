@@ -19,7 +19,7 @@ export default function ImplantWizardToothEntry({
 }) {
   const firma = data?.firma || '';
   const brandOptions = !firma || (brands || []).includes(firma) ? (brands || []) : [firma, ...(brands || [])];
-  const price = data?.price ?? 1500000;
+  const price = data?.price;
 
   const title = tw('toothEntryTitle', "Tish #{n} — ma'lumot kiriting").replace('{n}', fdi);
   const liveIssue = toothSizeIssue(data, { strict: false });
@@ -87,7 +87,7 @@ export default function ImplantWizardToothEntry({
           <div className="relative">
             <input
               inputMode="numeric"
-              value={formatSom(price)}
+              value={price === '' || price == null ? '' : formatSom(price)}
               onChange={(e) => {
                 const digits = e.target.value.replace(/\D/g, '');
                 onChange({ price: digits === '' ? 0 : Number(digits) });

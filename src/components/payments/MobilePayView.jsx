@@ -5,21 +5,17 @@ import {
   ArrowLeft, ChevronRight, CalendarDays, Folder, Clock, Check, Lock, Banknote,
   CreditCard, FileText, Upload, Loader2, Layers, Trash2, Stethoscope, Sparkles, X,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatPhone } from '@/lib/utils';
+import { formatMoneyDigits } from '@/lib/currencyLabel';
 
 /*
  * Mobile "To'lov qilish" screen (phone only). Pure presentation: every value and
  * action comes from the host page, which keeps its own save / debt / plan logic.
  */
 
-export const fmtSum = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
+export const fmtSum = (n) => formatMoneyDigits(n) || '0';
 
-const fmtPhone = (p) => {
-  const d = String(p || '').replace(/\D/g, '');
-  if (d.length === 12 && d.startsWith('998')) return `+998 ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}`;
-  if (d.length === 9) return `+998 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}`;
-  return p || '—';
-};
+const fmtPhone = (p) => formatPhone(p);
 
 const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
 
@@ -142,7 +138,11 @@ export default function MobilePayView({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4 no-scrollbar" data-testid="mobile-pay-scroll">
+      <div
+        className="flex-1 min-h-0 overflow-y-auto px-4 no-scrollbar"
+        data-testid="mobile-pay-scroll"
+        style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom, 0px))' }}
+      >
         <h1 className="mt-2 text-[26px] leading-8 font-extrabold text-[#0b1f44] tracking-tight">{title}</h1>
         <p className="text-[13.5px] text-slate-500 mt-0.5">{subtitle}</p>
 
@@ -306,36 +306,28 @@ export default function MobilePayView({
 
             {/* methods */}
             <h2 className="mt-4 px-1 text-[16.5px] font-bold text-[#0b1f44]">To'lov usulini tanlang</h2>
-            <div className="mt-2 grid grid-cols-3 gap-2" data-testid="mobile-pay-methods">
-              {PAY_METHODS.slice(0, 3).map((m) => {
-                const on = method === m.value; const Mark = m.mark;
-                return (
-                  <button key={m.value} type="button" onClick={() => onMethodChange(m.value)} data-method={m.value}
-                    className={cn('relative h-[78px] rounded-2xl border bg-white flex flex-col items-center justify-end pb-2 gap-1 shadow-sm', on ? 'border-[#1d6fe0] bg-[#eef5ff] ring-1 ring-[#1d6fe0]' : 'border-slate-200')}>
-                    <span className="absolute left-2 top-2"><Radio on={on} /></span>
-                    {Mark ? <Mark /> : (
-                      <span className="inline-flex items-center gap-1.5">
-                        <CreditCard className="w-6 h-6 text-slate-600" />
-                        <span className="text-[9px] font-black italic text-[#1a1f71]">VISA</span>
-                        <span className="relative w-5 h-3"><span className="absolute left-0 w-3 h-3 rounded-full bg-[#eb001b]" /><span className="absolute left-2 w-3 h-3 rounded-full bg-[#f79e1b]/90" /></span>
-                      </span>
-                    )}
-                    <span className="text-[12.5px] text-slate-700 font-medium leading-none">{m.label}</span>
-                    {m.sub && <span className="text-[10px] text-slate-500 leading-none">{m.sub}</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {PAY_METHODS.slice(3).map((m) => {
+            <div className="mt-2 flex flex-col gap-2" data-testid="mobile-pay-methods">
+              {PAY_METHODS.map((m) => {
                 const on = method === m.value;
-                const Icon = m.value === 'Cash' ? Banknote : FileText;
+                const Mark = m.mark;
+                const Icon = m.value === 'Cash' ? Banknote : m.value === 'Transfer' ? FileText : null;
                 return (
                   <button key={m.value} type="button" onClick={() => onMethodChange(m.value)} data-method={m.value}
-                    className={cn('h-14 rounded-2xl border bg-white flex items-center gap-2.5 px-3 shadow-sm', on ? 'border-[#1d6fe0] bg-[#eef5ff] ring-1 ring-[#1d6fe0]' : 'border-slate-200')}>
+                    className={cn('min-h-14 rounded-2xl border bg-white flex items-center gap-3 px-3 py-2.5 text-left shadow-sm', on ? 'border-[#1d6fe0] bg-[#eef5ff] ring-1 ring-[#1d6fe0]' : 'border-slate-200')}>
                     <Radio on={on} />
-                    <Icon className="w-6 h-6 text-slate-600" strokeWidth={1.6} />
-                    <span className="text-[13.5px] font-medium text-slate-800 whitespace-nowrap">{m.label}</span>
+                    <span className="shrink-0 inline-flex items-center justify-center min-w-8">
+                      {Mark ? <Mark /> : Icon ? <Icon className="w-6 h-6 text-slate-600" strokeWidth={1.6} /> : (
+                        <span className="inline-flex items-center gap-1.5">
+                          <CreditCard className="w-6 h-6 text-slate-600" />
+                          <span className="text-[9px] font-black italic text-[#1a1f71]">VISA</span>
+                          <span className="relative w-5 h-3"><span className="absolute left-0 w-3 h-3 rounded-full bg-[#eb001b]" /><span className="absolute left-2 w-3 h-3 rounded-full bg-[#f79e1b]/90" /></span>
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {!Mark ? <span className="block text-[14px] font-semibold text-slate-800 leading-tight">{m.label}</span> : null}
+                      {m.sub ? <span className="block text-[11px] text-slate-500 leading-tight">{m.sub}</span> : null}
+                    </span>
                   </button>
                 );
               })}
@@ -371,7 +363,7 @@ export default function MobilePayView({
       </div>
 
       {/* bottom button */}
-      <div className="shrink-0 px-4 pt-2 bg-[#f4f7f9]" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
+      <div className="shrink-0 px-4 pt-2 bg-[#f4f7f9] border-t border-slate-200/80" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom, 0px))' }}>
         <button type="button" onClick={onSubmit} disabled={disabled || saving} data-testid="mobile-pay-submit"
           className="w-full h-14 rounded-2xl text-white text-[16px] font-bold inline-flex items-center justify-center gap-2.5 shadow-lg disabled:opacity-50 active:scale-[0.99]"
           style={{ background: 'linear-gradient(180deg,#17a99f 0%,#0f8f86 100%)' }}>

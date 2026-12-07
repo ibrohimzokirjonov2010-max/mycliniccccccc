@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency, getTreatmentTypeLabel } from '@/lib/utils';
-import { formatClinicDate, formatClinicDateWithWeekday, paymentStamp, tashkentToday, displayDoctorName } from '@/lib/clinicTime';
+import { formatClinicDate, formatClinicDateWithWeekday, paymentStamp, tashkentToday, dashboardGreetName } from '@/lib/clinicTime';
 import { isDemoName } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
@@ -84,7 +84,7 @@ export default function MobileDashboardV2() {
   const dayLabel = formatClinicDateWithWeekday(tashkentToday(), 'uz');
   const dayShort = formatClinicDate(tashkentToday());
   const nm = isDemoName(user?.full_name || user?.name) ? '' : (user?.full_name || user?.name || '');
-  const greetName = nm ? (isDoctor ? `Dr. ${displayDoctorName(nm).split(' ')[0]}` : nm.split(' ')[0]) : '';
+  const greetName = dashboardGreetName(nm, { doctor: isDoctor });
   const trend = data?.stats?.todayRevenueTrend;
   const openPatient = (a) => a?.patient_id ? navigate(`/patients/${a.patient_id}`) : navigate('/appointments');
   const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
@@ -179,9 +179,9 @@ export default function MobileDashboardV2() {
             { icon: CalendarPlus, label: 'Yangi uchrashuv', plus: true, cls: 'bg-emerald-50 border-emerald-100 text-emerald-700', go: () => navigate('/appointments', { state: { openAddModal: true } }) },
             { icon: CreditCard, label: "To'lov olish", cls: 'bg-blue-50 border-blue-100 text-blue-700', go: () => takePayment(null) },
           ].map((q) => (
-            <button key={q.label} onClick={q.go} className={`h-[84px] rounded-[18px] border ${q.cls} flex flex-col items-center justify-center gap-1.5 active:scale-[0.98]`}>
+            <button key={q.label} onClick={q.go} className={`min-h-[84px] rounded-[18px] border ${q.cls} flex flex-col items-center justify-center gap-1.5 px-2 py-2 active:scale-[0.98]`}>
               <q.icon className="w-6 h-6" />
-              <span className="text-[13px] font-bold leading-tight text-center">{q.plus ? '+ ' : ''}{q.label}</span>
+              <span className="text-[13px] font-bold leading-tight text-center px-1">{q.plus ? '+ ' : ''}{q.label}</span>
             </button>
           ))}
         </div>

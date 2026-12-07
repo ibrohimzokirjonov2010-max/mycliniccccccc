@@ -52,7 +52,7 @@ import {
   LinkedServicesCard,
 } from '../components/implants/ClinicalPassportCards';
 import ImplantToothChart from '../components/implants/ImplantToothChart';
-import jsPDF from 'jspdf';
+import { createJsPdf } from '@/lib/loadJsPdf';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { formatClinicDate } from '@/lib/clinicTime';
 
@@ -729,8 +729,8 @@ export default function ImplantDetail() {
   };
 
   // Services card PDF (separate from the clinical passport)
-  const exportPDF = () => {
-    const doc = new jsPDF();
+  const exportPDF = async () => {
+    const doc = await createJsPdf();
     doc.setFontSize(20);
     doc.setTextColor(20, 153, 173);
     doc.text(`${clinicName} — Implant & Jarrohlik Xizmatlari Kartasi`, 20, 20);

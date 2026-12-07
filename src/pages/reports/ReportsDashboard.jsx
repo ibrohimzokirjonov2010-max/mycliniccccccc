@@ -204,6 +204,7 @@ export default function ReportsDashboard({
 
       <div className={cn('grid grid-cols-2 xl:grid-cols-4 mb-3', phone ? 'gap-2' : 'gap-2.5 sm:gap-3 mb-4')}>
         <KpiCard
+          pending={loading}
           compact={phone}
           label={tx(language, 'Jami qabullar', 'Всего приёмов', 'Total visits')}
           value={<>{appointmentCount} <small>ta</small></>}
@@ -218,6 +219,7 @@ export default function ReportsDashboard({
           trendNote={trends?.note}
         />
         <KpiCard
+          pending={loading}
           compact={phone}
           label={tx(language, 'Umumiy daromad', 'Общий доход', 'Total income')}
           value={phone ? fmtMoney(stats.totalIncome).replace(/\s*so['ʻ‘’]m$/i, '') : <>{fmtMoney(stats.totalIncome)}</>}
@@ -233,6 +235,7 @@ export default function ReportsDashboard({
           trendNote={trends?.note}
         />
         <KpiCard
+          pending={loading}
           compact={phone}
           label={phone ? tx(language, 'Chiqimlar', 'Расходы', 'Expenses') : tx(language, 'Chiqimlar (ish haqi bilan)', 'Расходы (с зарплатой)', 'Expenses (incl. salaries)')}
           value={phone ? fmtMoney(stats.totalExpense).replace(/\s*so['ʻ‘’]m$/i, '') : <>{fmtMoney(stats.totalExpense)}</>}
@@ -249,6 +252,7 @@ export default function ReportsDashboard({
           invert
         />
         <KpiCard
+          pending={loading}
           compact={phone}
           dark
           label={tx(language, 'Sof foyda', 'Чистая прибыль', 'Net profit')}
@@ -370,7 +374,7 @@ export default function ReportsDashboard({
                     <ComposedChart data={financeChartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EEF1F5" />
                       <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                      <YAxis domain={[0, Math.max(1, ...financeChartData.map((row) => Math.max(Number(row.income) || 0, Number(row.expense) || 0, Number(row.net) || 0)))]} tickFormatter={(v) => (phone ? String(formatChartYAxis(v)).replace(/\s+/g, '') : formatChartYAxis(v))} tick={{ fontSize: phone ? 10 : 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={phone ? 36 : 46} />
+                      <YAxis domain={[0, Math.max(1, ...financeChartData.map((row) => Math.max(Number(row.income) || 0, Number(row.expense) || 0, Number(row.net) || 0)))]} tickFormatter={(v) => formatChartYAxis(v)} tick={{ fontSize: phone ? 10 : 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={phone ? 58 : 52} />
                       <Tooltip content={<MoneyTip />} />
                       <Bar dataKey="income" name={tx(language, 'Kirim', 'Доход', 'Income')} fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={26} />
                       <Bar dataKey="expense" name={tx(language, 'Chiqim', 'Расход', 'Expense')} fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={26} />
@@ -650,7 +654,10 @@ export default function ReportsDashboard({
   );
 }
 
-function KpiCard({ label, value, icon, iconClass, bar, barClass, foot, trend, trendNote, dark, invert, period, compact, tint, unit }) {
+function KpiCard({ label, value, icon, iconClass, bar, barClass, foot, trend, trendNote, dark, invert, period, compact, tint, unit, pending }) {
+  const shown = pending ? <span className="inline-block h-5 w-16 rounded bg-slate-200 animate-pulse" /> : value;
+  const shownFoot = pending ? '' : foot;
+  const shownBar = pending ? 0 : bar;
   if (compact) {
     return (
       <article className={cn('border min-w-0 flex flex-col rounded-[18px] p-3 gap-1.5', dark ? 'bg-gradient-to-br from-[#0E4A44] to-[#0B3B37] border-[#0E4A44] text-white' : (tint || 'bg-white border-slate-200/80'))}>
@@ -658,14 +665,14 @@ function KpiCard({ label, value, icon, iconClass, bar, barClass, foot, trend, tr
           <span className={cn('w-10 h-10 rounded-xl grid place-items-center shrink-0 [&_svg]:w-5 [&_svg]:h-5', dark ? 'bg-white/15 text-white' : iconClass)}>{icon}</span>
           <div className="min-w-0 flex-1">
             <span className={cn('block font-bold uppercase text-[12px] leading-tight truncate', dark ? 'text-white/90' : 'text-slate-500')}>{label}</span>
-            <div className="font-extrabold leading-tight text-[17px] tabular-nums flex flex-wrap items-baseline gap-x-1 [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-slate-400"><span className="whitespace-nowrap">{value}</span>{unit ? <small className={dark ? '!text-white/70' : ''}>{unit}</small> : null}</div>
+            <div className="font-extrabold leading-tight text-[17px] tabular-nums flex flex-wrap items-baseline gap-x-1 [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-slate-400"><span className="whitespace-nowrap">{shown}</span>{!pending && unit ? <small className={dark ? '!text-white/70' : ''}>{unit}</small> : null}</div>
           </div>
         </div>
         <div className={cn('h-2 rounded-full overflow-hidden', dark ? 'bg-white/15' : 'bg-white/80')}>
-          <i className={cn('block h-full rounded-full', barClass)} style={{ width: `${bar}%` }} />
+          <i className={cn('block h-full rounded-full', barClass)} style={{ width: `${shownBar}%` }} />
         </div>
         <div className={cn('flex items-center justify-between gap-1 text-[13px]', dark ? 'text-white/80' : 'text-slate-500')}>
-          <span className="min-w-0 truncate">{foot}</span>
+          <span className="min-w-0 truncate">{shownFoot}</span>
           {trend && period !== 'all' && <TrendChip trend={trend} note={trendNote} invert={invert} dark={dark} compact showScope={false} />}
         </div>
       </article>
@@ -677,12 +684,12 @@ function KpiCard({ label, value, icon, iconClass, bar, barClass, foot, trend, tr
         <span className={cn('font-bold uppercase tracking-wide truncate', compact ? 'text-[10px]' : 'text-[10.5px]', dark ? 'text-teal-200' : 'text-slate-400')}>{label}</span>
         {!compact && <span className={cn('w-8 h-8 rounded-lg grid place-items-center shrink-0', dark ? 'bg-white/10 text-emerald-300' : iconClass)}>{icon}</span>}
       </div>
-      <div className={cn('font-extrabold tracking-tight leading-tight break-words [&_small]:font-bold [&_small]:ml-1', compact ? 'text-[19px] [&_small]:text-[12px]' : 'text-[18px] sm:text-[22px] [&_small]:text-[11px]', dark ? '[&_small]:text-slate-400' : '[&_small]:text-slate-400')}>{value}</div>
+      <div className={cn('font-extrabold tracking-tight leading-tight break-words [&_small]:font-bold [&_small]:ml-1', compact ? 'text-[19px] [&_small]:text-[12px]' : 'text-[18px] sm:text-[22px] [&_small]:text-[11px]', dark ? '[&_small]:text-slate-400' : '[&_small]:text-slate-400')}>{shown}</div>
       <div className={cn('h-1.5 rounded overflow-hidden', dark ? 'bg-[#23324b]' : 'bg-slate-100')}>
-        <i className={cn('block h-full rounded', barClass)} style={{ width: `${bar}%` }} />
+        <i className={cn('block h-full rounded', barClass)} style={{ width: `${shownBar}%` }} />
       </div>
       <div className={cn(compact ? 'flex items-center justify-between gap-1 text-[10.5px]' : 'flex flex-col items-start gap-1 text-[11px]', dark ? 'text-slate-300' : 'text-slate-500')}>
-        <span className={compact ? 'min-w-0 truncate' : 'leading-snug'}>{foot}</span>
+        <span className={compact ? 'min-w-0 truncate' : 'leading-snug'}>{shownFoot}</span>
         {trend && period !== 'all' && <TrendChip trend={trend} note={trendNote} invert={invert} dark={dark} compact={compact} showScope={false} />}
       </div>
     </article>

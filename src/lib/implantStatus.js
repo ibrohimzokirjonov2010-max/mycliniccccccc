@@ -18,7 +18,7 @@ const LABELS = {
   planned: { uz: 'Rejalashtirilgan', ru: 'Запланирован', en: 'Planned' },
   placed: { uz: "O'rnatildi", ru: 'Установлен', en: 'Placed' },
   healing: { uz: 'Integratsiyada', ru: 'В интеграции', en: 'Integrating' },
-  formik: { uz: "Formik qo'yildi", ru: 'Формирователь', en: 'Healing abutment' },
+  formik: { uz: "Shakllantiruvchi qo'yildi", ru: 'Формирователь', en: 'Healing abutment' },
   abutment: { uz: "Abutment qo'yildi", ru: 'Абатмент установлен', en: 'Abutment placed' },
   crown: { uz: 'Koronka', ru: 'Коронка', en: 'Crown' },
   completed: { uz: 'Tugallangan', ru: 'Завершено', en: 'Completed' },

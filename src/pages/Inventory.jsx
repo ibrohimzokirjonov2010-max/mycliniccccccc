@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { motion } from 'framer-motion';
 import { cn, formatCurrency } from '@/lib/utils';
+import { listSurface } from '@/lib/listSurface';
 import { toast } from 'sonner';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
@@ -732,7 +733,13 @@ export default function Inventory() {
 
             {/* ─── Excel Table Body ────────────────── */}
             <tbody className="divide-y divide-slate-200/70 text-xs">
-              {sortedItems.length > 0 ? (
+              {listSurface({ loading, count: sortedItems.length }) === 'loading' ? (
+                <tr>
+                  <td colSpan={9} className="py-16">
+                    <div className="mx-auto h-24 max-w-md animate-pulse rounded-2xl bg-slate-100" aria-busy="true" data-testid="list-loading" />
+                  </td>
+                </tr>
+              ) : sortedItems.length > 0 ? (
                 sortedItems.map((item, idx) => {
                   const isCompact = density === 'compact';
                   const qty = Number(item.quantity || 0);
