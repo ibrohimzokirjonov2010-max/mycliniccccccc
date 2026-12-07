@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useBackClose } from '@/hooks/useBackClose';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -299,7 +300,7 @@ export default function TelegramImageCropper({
   useBackClose(!!(isOpen && imageSrc), onClose);
   if (!isOpen || !imageSrc) return null;
 
-  return (
+  const cropper = (
     <AnimatePresence>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in-50 duration-200">
         <motion.div 
@@ -534,4 +535,6 @@ export default function TelegramImageCropper({
       </div>
     </AnimatePresence>
   );
+  if (typeof document === 'undefined') return cropper;
+  return createPortal(cropper, document.body);
 }

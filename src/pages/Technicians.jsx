@@ -24,6 +24,7 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { cn } from '@/lib/utils';
+import { PageFrame, PageHeader } from '@/components/layout/PageHeader';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import PatientSelect from '@/components/patients/PatientSelect';
@@ -222,23 +223,15 @@ export default function Technicians() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] md:bg-transparent space-y-3 md:space-y-5 pb-24 md:pb-20 max-w-7xl mx-auto px-3 md:px-0">
-      {/* Compact clinical header */}
+    <PageFrame className="bg-[#F4F6F9] md:bg-transparent px-3 md:px-0">
       <div className="flex items-center justify-between gap-3 pt-1 md:pt-0">
-        <div className="min-w-0">
-          <h1 className="text-[22px] md:text-2xl font-black text-slate-900 tracking-tight leading-none">
-            Laboratoriya
-          </h1>
-          <p className="text-[12px] md:text-sm font-semibold text-slate-500 mt-1">
-            Lab buyurtmalari<span className="md:hidden"> va texniklar</span>
-          </p>
-        </div>
+        <PageHeader title="Laboratoriya" subtitle="Lab buyurtmalari va texniklar" />
         <div className="flex items-center gap-2 shrink-0">
           {activeTab === 'jobs' ? (
             <button
               type="button"
               onClick={() => setJobModalOpen(true)}
-              className="h-10 md:h-11 px-3.5 md:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all shadow-md shadow-emerald-600/20"
+              className="min-h-11 px-3.5 md:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all shadow-md shadow-emerald-600/20"
             >
               <Plus className="w-4 h-4" />
               Buyurtma
@@ -247,7 +240,7 @@ export default function Technicians() {
             <button
               type="button"
               onClick={() => setTechModalOpen(true)}
-              className="h-10 md:h-11 px-3.5 md:px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all"
+              className="min-h-11 px-3.5 md:px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all"
             >
               <UserPlus className="w-4 h-4" />
               <span className="hidden sm:inline">Texnik</span>
@@ -262,7 +255,7 @@ export default function Technicians() {
           type="button"
           onClick={() => setActiveTab('jobs')}
           className={cn(
-            'flex-1 h-9 rounded-lg text-[13px] font-bold transition-all flex items-center justify-center gap-1.5',
+            'flex-1 min-h-11 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5',
             activeTab === 'jobs'
               ? 'bg-slate-900 text-white shadow-sm'
               : 'text-slate-500 hover:bg-slate-50'
@@ -1082,6 +1075,6 @@ Sizni kutib qolamiz! 🏥`;
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageFrame>
   );
 }

@@ -211,9 +211,9 @@ const AuthenticatedApp = memo(() => {
           <Route path="/login"   element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/landing"  element={<Landing />} />
-          <Route path="/oferta"     element={<LegalDocs doc="offer" />} />
-          <Route path="/maxfiylik"  element={<LegalDocs doc="privacy" />} />
-          <Route path="/privacy"    element={<StorePublicPage page="privacy" />} />
+          <Route path="/oferta" element={<LegalDocs doc="offer" />} />
+          <Route path="/maxfiylik" element={<Navigate to="/privacy" replace />} />
+          <Route path="/privacy" element={<StorePublicPage page="privacy" />} />
           <Route path="/terms"      element={<StorePublicPage page="terms" />} />
           <Route path="/delete-account" element={<StorePublicPage page="delete" />} />
           <Route path="/p/:slug"  element={<PublicClinicPage />} />

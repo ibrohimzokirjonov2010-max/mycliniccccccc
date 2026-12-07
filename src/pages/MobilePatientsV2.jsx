@@ -196,7 +196,7 @@ export default function MobilePatientsV2() {
       <div className="min-h-screen bg-[#F4F7F9]">
         <div className="bg-[#F4F7F9] sticky top-0 z-10">
           <div className="px-4 pt-3 pb-3">
-            <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex flex-col gap-3 mb-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1FB59A] to-[#13917C] text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
                   <Users className="w-6 h-6" />
@@ -342,7 +342,7 @@ export default function MobilePatientsV2() {
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 -ml-1.5 -mr-1" />
                     </div>
-                    <div className="grid grid-cols-[1.15fr_1.1fr_1.1fr_0.85fr] gap-1.5 mt-3">
+                    <div className="grid grid-cols-2 gap-2 mt-3">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

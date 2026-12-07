@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { planDraftError } from '@/lib/planDraft';
@@ -23,6 +24,7 @@ import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { getToothIllustrationSrc, pickIllustrationKindFromServices } from '@/utils/toothIllustration';
 import { paymentsForPlan } from '@/lib/treatmentDelete';
 import { isPlanLocked, PLAN_LOCKED_TOAST, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
+import { offerNextAppointment } from '@/lib/nextAppointment';
 import JawChoice from '@/components/patients/JawChoice';
 import { ToothMarkerOverlay, ToothCountBadge, buildToothPlanMarkers, categoryColorOf, markerTitle, CATEGORY_DOT_COLORS } from './ToothPlanMarkers';
 import {
@@ -273,6 +275,7 @@ function PlanDiscountChips({ discount, onChange, disabled = false, className = '
 
 export default function TreatmentPlanModal({ open, onClose, plan, patients, services, onSaved, initialPatientId, onPay }) {
   const { t, language } = useTranslation();
+  const navigate = useNavigate();
   const { clinicName, clinicPhone, clinicAddress } = useClinic();
   const [step, setStep] = useState(1);
   const [patientId, setPatientId] = useState('');
@@ -978,6 +981,13 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       setSavedPlanData(currentPlan);
 
       toast.success('Ma\'lumotlar saqlandi');
+      const savedPatient = (patients || []).find((row) => String(row.id) === String(patientId));
+      offerNextAppointment(navigate, {
+        patientId,
+        patientName: savedPatient?.full_name || savedPatient?.name || '',
+        doctorId,
+        doctorName: selectedDoc?.name || selectedDoc?.full_name || '',
+      });
       if (onSaved) onSaved();
       if (step < 3) setStep(3);
       return currentPlan;
@@ -1726,7 +1736,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                           <PlanDiscountChips discount={discount} onChange={setDiscount} disabled={isLocked} className="px-1" />
                           <div className="flex justify-between items-end px-1">
                             <div className="flex flex-col text-left">
-                              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">
+                              <span className="text-xs font-bold text-slate-500 uppercase leading-snug whitespace-normal">
                                 Rejada: {allSelectedServices.length} ta muolaja
                               </span>
                               <div className="flex items-center gap-1 mt-1">

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 
 /**
- * Public store pages. /maxfiylik stays the short card-binding notice.
- * /privacy, /terms and /delete-account are public URLs (app stores and Google OAuth branding).
+ * Public store pages. /privacy and /terms are canonical.
+ * /maxfiylik redirects to /privacy. /oferta stays the card-charge offer, which is not the terms page.
  */
 const COPY = {
   uz: {

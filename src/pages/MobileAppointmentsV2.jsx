@@ -626,7 +626,7 @@ export default function MobileAppointmentsV2() {
                   return (
                     <button key={doc.id ?? 'all'} type="button" onClick={() => setSelectedDoctorId(doc.id)}
                       className={`px-4 h-11 rounded-xl whitespace-nowrap transition-all border shrink-0 text-[14px] font-bold ${on ? 'bg-slate-900 border-slate-900 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600'}`}>
-                      <span className="truncate max-w-[11rem] inline-block align-middle">{doc.name}</span>
+                      <span className="whitespace-nowrap">{doc.name}</span>
                     </button>
                   );
                 })}

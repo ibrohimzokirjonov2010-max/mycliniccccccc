@@ -139,6 +139,18 @@ export default function Appointments() {
   const appointments = rawAppointments;
 
   useEffect(() => {
+    const next = location.state?.nextAppointment;
+    if (next && (next.patientId || next.patientName)) {
+      setEditAppt(null);
+      setPrefillDate('');
+      setPrefillTime('');
+      setPrefillDoctorId(next.doctorId || (isDoctor ? user?.id : null));
+      setPrefillPatientId(next.patientId || '');
+      setPrefillPatientName(next.patientName || '');
+      setModalOpen(true);
+      navigate('/appointments', { replace: true, state: {} });
+      return;
+    }
     const incomingId = location.state?.doctorId;
     if (incomingId == null || incomingId === '') return;
     setSelectedDoctorId(incomingId);
@@ -166,7 +178,7 @@ export default function Appointments() {
       .sort();
     if (dates.length) setViewDate(dates[dates.length - 1]);
     navigate('/appointments', { replace: true, state: {} });
-  }, [location.state, appointments, navigate]);
+  }, [location.state, appointments, navigate, isDoctor, user?.id]);
 
   // Services with localStorage sort order
   const services = useMemo(() => {

@@ -4,6 +4,7 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { offerNextAppointment } from '@/lib/nextAppointment';
 import { 
   Plus, Search, TrendingUp, Wallet, Calendar, Receipt, X, Trash2, 
   Download, Clock, PlusCircle, Phone, FileText, Printer, 
@@ -1004,6 +1005,14 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         amount: savedAmount,
       });
       toast.success(explicitDeposit ? "Avans depozitga yozildi" : "To'lov saqlandi");
+      if (!explicitDeposit) {
+        offerNextAppointment(navigate, {
+          patientId: savedPatientId,
+          patientName: form.patient_name,
+          doctorId: finalDoctorId,
+          doctorName: form.doctor_name,
+        });
+      }
       resetModal();
       if (embedded) onEmbeddedSaved?.({ ...newPayment, qoldiq, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
       invalidatePayments();

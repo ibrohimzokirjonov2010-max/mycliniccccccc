@@ -24,6 +24,7 @@ import { assertClinicNotExpired, isClinicExpired } from '@/lib/clinicExpiry';
 import { BRANCH_EVENT } from '@/lib/clinicBranches';
 import { BRANCH_SCOPED_ENTITIES, PATIENT_BRANCH_ENTITIES, branchIdForWrite, branchQueryOr, branchScopeFromStorage, inheritedBranchId, scopeRowsToBranch } from '@/lib/branchScope';
 import { sqlOrderColumn } from '@/lib/listOrder';
+import { preferClinicAddress } from '@/lib/clinicAddress';
 
 export { PLAN_FEATURES };
 
@@ -2087,7 +2088,9 @@ export const base44 = {
         if (end === -1) return clinic;
         const extra = stripClinicSecrets(JSON.parse(logo.substring(5, end)));
         const realLogo = logo.substring(end + 6); // 6 = '[/EXT]'.length
-        return { ...clinic, ...extra, logo: realLogo };
+        const merged = { ...clinic, ...extra, logo: realLogo };
+        merged.address = preferClinicAddress(clinic.address, extra.address, merged.name || clinic.name);
+        return merged;
       } catch { return clinic; }
     },
     // ──────────────────────────────────────────────────────────────────────

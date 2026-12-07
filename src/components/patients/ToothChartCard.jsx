@@ -1046,7 +1046,7 @@ export default function ToothChartCard({
       className="odonto-quad"
       style={{
         gridTemplateColumns: phone
-          ? fdis.map((n) => `minmax(${full ? 0 : 40}px, ${fdiWidthWeight(n)}fr)`).join(' ')
+          ? fdis.map((n) => `minmax(${full ? 44 : 44}px, ${fdiWidthWeight(n)}fr)`).join(' ')
           : fdiGridTemplate(fdis),
       }}
     >
@@ -1234,7 +1234,7 @@ export default function ToothChartCard({
                     </div>
                   )}
                   <div className="odonto-cross">
-                    <div className="odonto-jaw-band">
+                    <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-upper">
                       <span className="odonto-side odonto-side-r">O‘NG</span>
                       <span className="odonto-side odonto-side-l">CHAP</span>
                       <div className="odonto-jaw odonto-jaw-upper">
@@ -1244,7 +1244,7 @@ export default function ToothChartCard({
                       </div>
                     </div>
                     <div className="odonto-bite-line" aria-hidden="true" />
-                    <div className="odonto-jaw-band">
+                    <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-lower">
                       <span className="odonto-side odonto-side-r">O‘NG</span>
                       <span className="odonto-side odonto-side-l">CHAP</span>
                       <div className="odonto-jaw odonto-jaw-lower">

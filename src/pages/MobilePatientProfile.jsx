@@ -1019,10 +1019,10 @@ export default function MobilePatientProfile() {
       {/* TOP BAR (design-impl-1012 / audit 03) */}
       <div
         data-patient-header="true"
-        className="sticky top-0 z-30 bg-[#F3F6F8]/95 backdrop-blur-md"
+        className="bg-[#F3F6F8]/95"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="flex items-center gap-2 px-3 h-[60px]">
+        <div className="sticky top-0 z-40 flex items-center gap-2 px-3 h-[60px] bg-[#F3F6F8]">
           <button type="button" onClick={handleBack} aria-label={t('patientProfile.backToList', 'Orqaga')}
             className="w-11 h-11 rounded-xl bg-white border border-slate-100 text-slate-800 flex items-center justify-center shrink-0 active:scale-95">
             <ArrowLeft className="w-5 h-5" />
@@ -1117,14 +1117,14 @@ export default function MobilePatientProfile() {
       </div>
 
       {/* PILL TABS */}
-      <div className="shrink-0 px-3 pt-3">
-        <div className="bg-white rounded-[22px] p-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.06)] border border-slate-100 flex min-w-0 overflow-hidden" data-testid="profile-pill-tabs">
+      <div className="sticky top-[60px] z-30 bg-[#F3F6F8] px-3 py-2">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
               <button key={tab.id} type="button"
                 onClick={() => { setActiveTab(tab.id); requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }); }}
-                className={cn('flex-1 min-w-0 px-0.5 h-11 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'text-slate-500')}>
+                className={cn('shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
                 {tab.label}
               </button>
             );
@@ -1249,20 +1249,20 @@ export default function MobilePatientProfile() {
       ) : (
       <>
       {/* TAB LAYOUT HEADER (profile-exact-1012) */}
-      <div data-patient-header="true" className="bg-[#F3F6F8]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-        <div className="flex items-center gap-2 px-4 pt-2">
+      <div data-patient-header="true" className="sticky top-0 z-30 bg-[#F3F6F8]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="flex items-center gap-2 px-4 pt-2 min-h-11">
           <button type="button" onClick={() => setActiveTab('main')} aria-label={t('patientProfile.backToList', 'Orqaga')}
-            className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
+            className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <span className="flex-1" />
           {phoneHref && activeTab !== 'tarix' && activeTab !== 'implant' ? (
-            <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
+            <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
               <Phone className="w-4 h-4" />
             </a>
           ) : null}
           <button type="button" onClick={() => setPatientModalOpen(true)} aria-label={t('common.edit', 'Tahrirlash')}
-            className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
+            className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
             <MoreHorizontal className="w-5 h-5" />
           </button>
         </div>
@@ -1296,8 +1296,8 @@ export default function MobilePatientProfile() {
         )}
       </div>
       {/* PILL TABS */}
-      <div className={cn('shrink-0 px-3', isMain ? 'pb-3 pt-1' : 'sticky top-0 z-30 pt-3 pb-2 bg-[#F3F6F8]')}>
-        <div className="bg-white rounded-[22px] p-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.06)] border border-slate-100 flex min-w-0 overflow-hidden" data-testid="profile-pill-tabs">
+      <div className={cn('shrink-0 px-3', isMain ? 'pb-3 pt-1' : 'sticky top-[52px] z-20 pt-2 pb-2 bg-[#F3F6F8]')}>
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
@@ -1309,8 +1309,8 @@ export default function MobilePatientProfile() {
                   requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
                 }}
                 className={cn(
-                  'flex-1 min-w-0 px-1 h-10 text-[13px] leading-tight font-semibold rounded-2xl transition-colors truncate',
-                  isActive ? 'bg-[#cdf5ec] text-[#0f766e]' : 'text-slate-500'
+                  'shrink-0 min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors whitespace-nowrap',
+                  isActive ? 'bg-[#cdf5ec] text-[#0f766e]' : 'bg-white text-slate-500 border border-slate-100'
                 )}
               >
                 {tab.label}

@@ -37,10 +37,10 @@ export default function BranchSwitcher({ compact = false }) {
             data-testid="branch-switcher"
             className={compact
               ? 'inline-flex min-w-0 max-w-[11rem] items-center gap-1.5 rounded-lg text-left'
-              : 'inline-flex min-w-0 max-w-[16rem] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-left'}
+              : 'inline-flex min-h-11 min-w-0 max-w-[16rem] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 text-left'}
           >
-            <span className="shrink-0 rounded-md bg-[#0b3550] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
-              Premium
+            <span className="shrink-0 rounded-md bg-[#0b3550] px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
+              {t('plan.premium', 'Yuqori')}
             </span>
             <Building2 className="h-3.5 w-3.5 shrink-0 text-[#1499AD]" />
             <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">{currentName}</span>
