@@ -327,7 +327,7 @@ export default function NativeMobileLayout({ children }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
-            className="w-full min-w-0 max-w-none"
+            className="w-full min-w-0 max-w-none overflow-x-hidden px-4"
             initial={{ x: 12 }}
             animate={{ x: 0 }}
             exit={{ x: -8 }}

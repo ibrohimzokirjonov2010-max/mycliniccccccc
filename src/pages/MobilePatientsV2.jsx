@@ -57,6 +57,9 @@ export default function MobilePatientsV2() {
       setDoctorFilter(null);
       setSearchQuery('');
       setPatients([]);
+      setTotalCount(0);
+      setLoading(true);
+      hasLoadedInitial.current = false;
     }
     roleKeyRef.current = roleKey;
   }, [roleKey]);
@@ -83,9 +86,7 @@ export default function MobilePatientsV2() {
     }
     try {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
-      if (!hasLoadedInitial.current) {
-        setLoading(true);
-      }
+      setLoading(true);
       let data = [];
       if (isDoctor && user?.id) {
         // Ikki shart: 1) biriktirilgan (main_treatment_provider)  2) qo'shgan (created_by_id)
@@ -203,7 +204,7 @@ export default function MobilePatientsV2() {
                 <div className="min-w-0">
                   <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">{t('patients.title')}</h1>
                   <p className="text-[14px] text-slate-500 leading-tight">
-                    <span className="font-bold text-slate-800">{doctorFilter ? scopedPatients.length : (totalCount || patients.length)}</span> Bemorlar ro'yxati
+                    <span className="font-bold text-slate-800">{loading ? '…' : (doctorFilter ? scopedPatients.length : patients.length)}</span> Bemorlar ro'yxati
                   </p>
                 </div>
               </div>
@@ -392,8 +393,8 @@ export default function MobilePatientsV2() {
               <div className="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center mx-auto mb-5">
                 <User className="w-10 h-10 text-slate-300" />
               </div>
-              <p className="text-slate-600 font-semibold text-lg">{t('common.noData')}</p>
-              <p className="text-sm text-slate-400 mt-1">{t('patients.searchPlaceholder')}</p>
+              <p className="text-slate-600 font-semibold text-lg">{patients.length > 0 ? 'Bu filtrda bemor yo‘q' : t('common.noData')}</p>
+              <p className="text-sm text-slate-400 mt-1">{patients.length > 0 ? 'Filtrni yoki qidiruvni tozalang.' : t('patients.searchPlaceholder')}</p>
             </div>
           )}
         </div>

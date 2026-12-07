@@ -6,4 +6,8 @@ export const LIKELY_APP_ROUTES = [
   '/staff',
   '/reports',
   '/treatment-plans',
+  '/marketing',
+  '/recall',
+  '/inventory',
+  '/no-show',
 ];

@@ -31,13 +31,20 @@ export default function Login() {
   const { t, changeLanguage } = useTranslation();
   const { setAuthData, isAuthenticated, isLoadingAuth, user } = useAuth();
   
+  const onboardingDone = () => {
+    try { if (localStorage.getItem('has_completed_onboarding') === 'true') return true; } catch { /* ignore */ }
+    try { return document.cookie.split(';').some((part) => part.trim().startsWith('mc_onboarded=1')); } catch { return false; }
+  };
+  const markOnboardingDone = () => {
+    try { localStorage.setItem('has_completed_onboarding', 'true'); } catch { /* ignore */ }
+    try { document.cookie = 'mc_onboarded=1; Max-Age=31536000; Path=/; SameSite=Lax'; } catch { /* ignore */ }
+  };
   const [showOnboarding, setShowOnboarding] = useState(() => {
     if (window.location.hash.includes('handoff=')) return false;
     // Landing'dan kelgan foydalanuvchiga mobil onboarding (davlat/til) ko'rsatilmaydi
     if (new URLSearchParams(window.location.search).get('from') === 'landing') return false;
-    const completed = localStorage.getItem('has_completed_onboarding');
     const isMobileScreen = window.innerWidth < 1024;
-    return isMobileScreen && !completed;
+    return isMobileScreen && !onboardingDone();
   });
 
   const [onboardingStep, setOnboardingStep] = useState(1); // 1: Country, 2: Language, 3: Slide 1, 4: Slide 2, 5: Slide 3
@@ -121,7 +128,7 @@ export default function Login() {
           role: user.role,
           clinic_id: user.clinic_id,
         }));
-        localStorage.setItem('has_completed_onboarding', 'true');
+        markOnboardingDone();
         if (setAuthData) setAuthData(user);
         toast.success('Xush kelibsiz!');
         navigate(user.role === 'doctor' ? '/doctor/dashboard' : '/admin/dashboard');
@@ -211,13 +218,14 @@ export default function Login() {
   const handleLanguageNext = () => {
     const langCode = selectedLang === 'ru' ? 'ru' : 'uz';
     changeLanguage(langCode);
+    markOnboardingDone();
     setOnboardingStep(3);
   };
 
   if (showOnboarding) {
     const slideIndex = onboardingStep - 2; // 1, 2, 3
     const completeOnboarding = () => {
-      localStorage.setItem('has_completed_onboarding', 'true');
+      markOnboardingDone();
       setShowOnboarding(false);
     };
 
@@ -238,8 +246,8 @@ export default function Login() {
               >
                 🌍
               </motion.div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Добро пожаловать!</h1>
-              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Выберите вашу страну, чтобы продолжить:</p>
+              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Xush kelibsiz!</h1>
+              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Davom etish uchun mamlakatingizni tanlang</p>
             </div>
 
             <div className="bg-white rounded-[2rem] p-6 shadow-2xl shadow-slate-200/60 border border-white space-y-3">
@@ -249,7 +257,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇺🇿</span>
-                  <span className="text-sm font-black text-slate-800">Узбекистан</span>
+                  <span className="text-sm font-black text-slate-800">O‘zbekiston</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedCountry === 'uz' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedCountry === 'uz' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -262,7 +270,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇹🇯</span>
-                  <span className="text-sm font-black text-slate-800">Таджикистан</span>
+                  <span className="text-sm font-black text-slate-800">Tojikiston</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedCountry === 'tj' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedCountry === 'tj' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -276,7 +284,7 @@ export default function Login() {
               onClick={handleCountryNext}
               className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold uppercase tracking-wider transition-all shadow-lg shadow-blue-200 active:scale-95 border-none"
             >
-              Продолжить
+              Davom etish
             </Button>
           </div>
         </div>
@@ -300,8 +308,8 @@ export default function Login() {
               >
                 💬
               </motion.div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Добро пожаловать!</h1>
-              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Для работы выберите удобный для вас язык:</p>
+              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Xush kelibsiz!</h1>
+              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Ishlash uchun tilni tanlang</p>
             </div>
 
             <div className="bg-white rounded-[2rem] p-6 shadow-2xl shadow-slate-200/60 border border-white space-y-3">
@@ -351,7 +359,7 @@ export default function Login() {
               onClick={handleLanguageNext}
               className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold uppercase tracking-wider transition-all shadow-lg shadow-blue-200 active:scale-95 border-none"
             >
-              Продолжить
+              Davom etish
             </Button>
           </div>
         </div>
@@ -676,6 +684,10 @@ export default function Login() {
                 <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
                   name="clinicId"
+                  inputMode="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoComplete="organization"
                   placeholder="clinic-id" 
                   value={form.clinicId}
@@ -691,6 +703,10 @@ export default function Login() {
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
                   name="username"
+                  inputMode="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoComplete="username"
                   placeholder="username" 
                   value={form.username}
@@ -707,6 +723,9 @@ export default function Login() {
                 <Input 
                   name="password"
                   autoComplete="current-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   type={showPassword ? "text" : "password"} 
                   placeholder="••••••••" 
                   value={form.password}

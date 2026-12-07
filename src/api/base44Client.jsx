@@ -1,4 +1,5 @@
 import { supabase, db, crmAuthApi, applyServerSession, clearServerSession, USER_PUBLIC_COLUMNS, readAuthSession } from './supabaseClient';
+import { CLINIC_SECRET_KEYS, stripClinicSecrets } from '@/lib/mobileAudit';
 import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
 import { missingColumnFromError, missingColumnMustSurface, omitMissingColumn, surfacedMissingColumnError } from './missingColumn';
@@ -2155,14 +2156,28 @@ export const base44 = {
       'calendar_start_hour', 'calendar_end_hour', 'chairs_count'
     ],
 
-    _encodeClinicNotes(clinic) {
+    _encodeClinicNotes(clinic, previousLogo = '') {
       const extra = {};
+      const secret = new Set(CLINIC_SECRET_KEYS);
       this._EXTRA_FIELDS.forEach(f => {
+        if (secret.has(f)) return;
         const value = clinic[f];
         if (value === undefined || value === null || value === '') return;
         if (Array.isArray(value) && value.length === 0) return;
         extra[f] = value;
       });
+      const prevRaw = String(previousLogo || '');
+      if (prevRaw.startsWith('[EXT]')) {
+        const end = prevRaw.indexOf('[/EXT]');
+        if (end > 5) {
+          try {
+            const prev = JSON.parse(prevRaw.slice(5, end)) || {};
+            CLINIC_SECRET_KEYS.forEach((key) => {
+              if (prev[key]) extra[key] = prev[key];
+            });
+          } catch { /* keep the public fields */ }
+        }
+      }
       // Faqat DB ustunlari payloadda bo'ladi.
       // expires_at shart: obuna uzaytirish keyingi yuklashda yo'qolmasin.
       const payload = {};
@@ -2187,7 +2202,7 @@ export const base44 = {
       try {
         const end = logo.indexOf('[/EXT]');
         if (end === -1) return clinic;
-        const extra = JSON.parse(logo.substring(5, end)); // 5 = '[EXT]'.length
+        const extra = stripClinicSecrets(JSON.parse(logo.substring(5, end)));
         const realLogo = logo.substring(end + 6); // 6 = '[/EXT]'.length
         return { ...clinic, ...extra, logo: realLogo };
       } catch { return clinic; }
@@ -2229,7 +2244,12 @@ export const base44 = {
       try {
         // Update or insert each clinic — encode extra fields into notes
         for (const clinic of clinics) {
-          const payload = this._encodeClinicNotes(clinic);
+          let previousLogo = '';
+          try {
+            const existingLogo = await supabase.from('clinics').select('logo').eq('id', clinic.id).maybeSingle();
+            previousLogo = existingLogo.data?.logo || '';
+          } catch { /* a new clinic has no packed logo yet */ }
+          const payload = this._encodeClinicNotes(clinic, previousLogo);
           const { data: existing } = await supabase.from('clinics').select('id').eq('id', clinic.id).single();
           if (existing) {
             await db.clinics.update(clinic.id, payload);
@@ -2347,31 +2367,12 @@ export const base44 = {
       if (!current) {
         current = { id, name: 'Dental Clinic', status: 'Active' };
       }
-      // If the database record doesn't have api_key, look up local storage
-      const localApiKeyKey = `clinic_api_key_${current.id}`;
-      if (!current.api_key) {
-        current.api_key = localStorage.getItem(localApiKeyKey);
-      }
-      if (!current.api_key) {
-        const bytes = new Uint8Array(18);
-        if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
-        else bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256); });
-        const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-        const generatedKey = `whsec_${Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')}`;
-        current.api_key = generatedKey;
-        localStorage.setItem(localApiKeyKey, generatedKey);
-        try {
-          await base44.clinic.updateClinic(current.id, { api_key: generatedKey });
-        } catch (e) { console.warn('Could not auto-save generated api_key:', e); }
-      }
+      if (current.api_key) delete current.api_key;
       return current;
     },
 
     updateClinic: async function(id, dataToUpdate) {
       try {
-        if (dataToUpdate.api_key) {
-          localStorage.setItem(`clinic_api_key_${id}`, dataToUpdate.api_key);
-        }
         const clinics = await base44.clinic.getAll();
         const index = clinics.findIndex(c => c.id === id);
         if (index !== -1) {

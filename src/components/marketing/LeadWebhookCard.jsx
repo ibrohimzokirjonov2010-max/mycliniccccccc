@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { leadWebhookUrl } from '@/lib/leadWebhook';
+import ClinicSecretField from '@/components/marketing/ClinicSecretField';
 
 /**
  * Make.com settings. Shows the server webhook and the clinic webhook key.
@@ -11,7 +12,6 @@ import { leadWebhookUrl } from '@/lib/leadWebhook';
  */
 export default function LeadWebhookCard() {
   const { t } = useTranslation();
-  const [secret, setSecret] = useState('');
   const [clinicId, setClinicId] = useState('');
 
   useEffect(() => {
@@ -21,7 +21,6 @@ export default function LeadWebhookCard() {
         const clinic = await base44.clinic.getCurrentClinic();
         if (cancelled || !clinic) return;
         setClinicId(clinic.id || '');
-        setSecret(clinic.api_key || '');
       } catch {
         /* the card stays empty rather than falling back to a database key */
       }
@@ -32,7 +31,6 @@ export default function LeadWebhookCard() {
   const url = leadWebhookUrl(typeof window !== 'undefined' ? window.location.origin : '');
   const rows = [
     { label: t('marketing.webhookUrl'), value: url, id: 'url' },
-    { label: t('marketing.apiKey'), value: secret, id: 'key', mask: true },
     { label: t('marketing.clinicId'), value: clinicId, id: 'clinic' },
   ];
 
@@ -57,12 +55,11 @@ export default function LeadWebhookCard() {
             </button>
           </div>
           <div className="bg-slate-50 border border-slate-200 p-2.5 rounded-xl overflow-hidden font-mono text-xs text-slate-700">
-            {item.value
-              ? (item.mask ? `${item.value.slice(0, 12)}…` : item.value)
-              : '…'}
+            {item.value || '…'}
           </div>
         </div>
       ))}
+      <ClinicSecretField label={t('marketing.apiKey') || 'API kalit'} />
       <p className="text-[10px] font-semibold text-slate-500 leading-relaxed">
         So&apos;rov <span className="font-mono">POST</span> manzilga boradi. Sarlavha:{' '}
         <span className="font-mono">x-api-key</span>. Bu kalit ma&apos;lumotlar bazasi kaliti emas.

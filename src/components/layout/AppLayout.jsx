@@ -221,8 +221,8 @@ export default function AppLayout() {
 
   if (gate === 'loading') {
     return (
-      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#F8FAFC]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-800" />
+      <div className="fixed inset-0 z-[70] bg-[#F8FAFC] px-4 pt-8">
+        <RouteSkeleton />
       </div>
     );
   }
@@ -236,7 +236,7 @@ export default function AppLayout() {
     return (
       <NativeMobileLayout>
         <TariffReminder clinic={clinic} />
-        {hold ? null : <GuardedOutlet />}
+        {hold ? <RouteSkeleton /> : <GuardedOutlet />}
         <QuickPatientModal />
       </NativeMobileLayout>
     );

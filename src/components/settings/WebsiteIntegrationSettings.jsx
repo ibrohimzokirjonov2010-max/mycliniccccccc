@@ -7,6 +7,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
+import ClinicSecretField from '@/components/marketing/ClinicSecretField';
 import { useTranslation } from '@/i18n/LanguageContext';
 
 export default function WebsiteIntegrationSettings() {
@@ -14,7 +15,6 @@ export default function WebsiteIntegrationSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [clinic, setClinic] = useState(null);
-  const [showApiKey, setShowApiKey] = useState(false);
   const [copiedField, setCopiedField] = useState(null);
   const [testResult, setTestResult] = useState(null);
   const [testing, setTesting] = useState(false);
@@ -71,24 +71,6 @@ export default function WebsiteIntegrationSettings() {
     setCopiedField(fieldName);
     toast.success(t('settings.integration.credentials.copiedSuccess', { field: fieldName }) || `${fieldName} nusxalandi!`);
     setTimeout(() => setCopiedField(null), 2000);
-  };
-
-  const handleRegenerateApiKey = async () => {
-    if (!clinic?.id) return;
-    if (!window.confirm(t('settings.integration.credentials.confirmRegenerate') || "Yangi API Key yaratmoqchimisiz? Eski API Key ishlamay qoladi!")) {
-      return;
-    }
-    setSaving(true);
-    try {
-      const newKey = 'sec_live_' + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10);
-      await base44.clinic.updateClinic(clinic.id, { api_key: newKey });
-      setClinic(prev => ({ ...prev, api_key: newKey }));
-      toast.success(t('settings.integration.credentials.successRegenerate') || "Yangi API Key muvaffaqiyatli yaratildi!");
-    } catch (err) {
-      toast.error(t('settings.integration.credentials.errorRegenerate') || "API Key yangilashda xatolik yuz berdi");
-    } finally {
-      setSaving(false);
-    }
   };
 
   const runTestBusySlots = async () => {
@@ -179,7 +161,6 @@ export default function WebsiteIntegrationSettings() {
     }
   };
 
-  const apiKey = clinic?.api_key || '';
 
   return (
     <div className="space-y-5 max-w-5xl">
@@ -387,38 +368,8 @@ export default function WebsiteIntegrationSettings() {
               <Label className="text-[10px] uppercase font-black text-slate-500 font-mono">
                 Secret API Key (Header: x-api-key)
               </Label>
-              <div className="flex items-center bg-slate-50 border border-slate-300 rounded-lg px-3 h-10">
-                <Key className="w-3.5 h-3.5 text-slate-400 mr-2 shrink-0" />
-                <span className="font-mono text-slate-800 font-bold flex-1 text-xs">
-                  {showApiKey ? apiKey : `${apiKey.substring(0, 9)}••••••••••••`}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs font-bold text-slate-500 rounded px-2 mr-1"
-                  onClick={() => setShowApiKey(!showApiKey)}
-                >
-                  {showApiKey ? "Yashirish" : "Ko'rsatish"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded px-2"
-                  onClick={() => handleCopy(apiKey, 'API Key')}
-                >
-                  {copiedField === 'API Key' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                </Button>
-              </div>
-              <div className="flex items-center justify-between text-[10px] pt-1">
-                <span className="text-slate-400 font-mono">x-api-key header</span>
-                <button
-                  onClick={handleRegenerateApiKey}
-                  disabled={saving}
-                  className="font-bold text-amber-600 hover:underline flex items-center gap-1"
-                >
-                  <RefreshCw className={`w-3 h-3 ${saving ? 'animate-spin' : ''}`} /> Yangi API Key yaratish
-                </button>
-              </div>
+              <ClinicSecretField label="Secret API Key" allowRotate />
+              <p className="text-[10px] font-mono text-slate-400">x-api-key header</p>
             </div>
           </div>
         </div>

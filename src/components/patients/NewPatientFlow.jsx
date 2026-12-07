@@ -25,6 +25,7 @@ import { CheckCircle2, User, ClipboardList, ArrowLeft, Printer, X, Check, Messag
 import { useTranslation } from '@/i18n/LanguageContext';
 import { applyPhoneMask, cn, capitalizeName, validateAddress, capitalizeAsYouType, formatCurrency, formatMoneyAmount } from '@/lib/utils';
 import { getPatientDoctorRequiredError } from '@/lib/patientDoctorValidation';
+import { patientStepFieldErrors, wizardCloseNeedsConfirm } from '@/lib/mobileAudit';
 import { resolveAssignedDoctorName, isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
 import { normalizePatientGender, patientGenderForDb } from '@/lib/patientGender';
 import JawChoice from '@/components/patients/JawChoice';
@@ -342,6 +343,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   const [saving, setSaving] = useState(false);
   const [savingError, setSavingError] = useState(null);
   const [doctorError, setDoctorError] = useState('');
+  const [stepErrors, setStepErrors] = useState({});
   const [services, setServices] = useState([]);
   const [createdPatient, setCreatedPatient] = useState(null);
   const [createdPlan, setCreatedPlan] = useState(null);
@@ -919,24 +921,28 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   }, []);
 
   const validatePatientFields = useCallback(() => {
-    if (!normalizedLastName) {
-      toast.error(t('patients.wizard.errorLastNameRequired') || "Familiyani kiriting");
-      return false;
-    }
-    if (!normalizedFirstName) {
-      toast.error(t('patients.errorNameRequired') || "Ismni kiriting");
-      return false;
-    }
-    if (normalizedPatientPhone.length < 9) {
-      toast.error(t('patients.errorPhoneRequired') || "Telefon raqamini to'liq kiriting");
-      return false;
-    }
+    const errors = patientStepFieldErrors({
+      lastName: normalizedLastName,
+      firstName: normalizedFirstName,
+      phoneDigits: normalizedPatientPhone,
+      gender: isPhone ? normalizePatientGender(patientForm.gender) : 'ok',
+      doctorId: patientForm.main_treatment_provider,
+    });
     const missingDoctor = getPatientDoctorRequiredError(patientForm.main_treatment_provider, t);
-    if (missingDoctor) {
-      setDoctorError(missingDoctor);
+    if (missingDoctor) errors.doctor = missingDoctor;
+    else delete errors.doctor;
+    setStepErrors(errors);
+    setDoctorError(errors.doctor || '');
+    if (Object.keys(errors).length) {
+      const order = ['last_name', 'first_name', 'phone', 'gender', 'doctor'];
+      const anchors = { last_name: 'last-name', first_name: 'first-name', phone: 'phone', gender: 'gender', doctor: 'doctor-field' };
+      const first = order.find((key) => errors[key]);
+      if (first) toast.error(errors[first]);
+      if (typeof document !== 'undefined' && first) {
+        document.querySelector(`[data-patient-${anchors[first]}]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       return false;
     }
-    setDoctorError('');
     // birth-date-invalid-visible-v1: do not create the patient while a typed birth date cannot be read.
     if (typeof document !== 'undefined' && document.querySelector('#new_patient_birth_date[aria-invalid="true"]')) {
       toast.error("Tug'ilgan sana noto'g'ri. Masalan: 15.03.1985");
@@ -947,7 +953,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       return false;
     }
     return true;
-  }, [normalizedLastName, normalizedFirstName, normalizedPatientPhone, patientForm.main_treatment_provider, patientForm.address, t]);
+  }, [normalizedLastName, normalizedFirstName, normalizedPatientPhone, patientForm.gender, patientForm.main_treatment_provider, patientForm.address, isPhone, t]);
 
   const persistPatient = useCallback(async () => {
     if (createdPatient?.id) {
@@ -1423,11 +1429,18 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   /**
    * Close dialog with confirmation if dirty
    */
-  const handleClose = useCallback(() => {
+  const handleClose = useCallback((next) => {
     if (handleClose.lock) return;
     handleClose.lock = true;
     try {
-      const dirty = step > 1 || patientForm.full_name || patientForm.phone || patientForm.address;
+      if (next === true) return;
+      const dirty = wizardCloseNeedsConfirm({
+        saved: Boolean(createdPatient?.id),
+        step,
+        fullName: patientForm.full_name || `${patientForm.last_name || ''} ${patientForm.first_name || ''}`,
+        phone: patientForm.phone,
+        address: patientForm.address,
+      });
       if (dirty && !confirm(t('patients.wizard.closeConfirm') || 'Saqlanmagan ma\'lumot yo\'qoladi. Yopilsinmi?')) {
         return;
       }
@@ -1436,7 +1449,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     } finally {
       setTimeout(() => { handleClose.lock = false; }, 0);
     }
-  }, [onClose, step, patientForm.full_name, patientForm.phone, patientForm.address, t]);
+  }, [onClose, step, patientForm.full_name, patientForm.first_name, patientForm.last_name, patientForm.phone, patientForm.address, createdPatient?.id, t]);
 
   const handleApplyDiscount = useCallback(async (val, mode = 'pct') => {
     try {
@@ -1741,34 +1754,38 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   <div className="space-y-3 -mt-4">
                     <div className="pr-[92px]" />
                     <WizField label={t('patients.wizard.lastName')} required icon={User}>
-                      <input value={patientForm.last_name} onChange={e => setPatientForm({ ...patientForm, last_name: capitalizeAsYouType(e.target.value) })}
+                      <input data-patient-last-name value={patientForm.last_name} onChange={e => { setStepErrors((prev) => ({ ...prev, last_name: '' })); setPatientForm({ ...patientForm, last_name: capitalizeAsYouType(e.target.value) }); }}
                         onBlur={e => setPatientForm(prev => ({ ...prev, last_name: capitalizeName(e.target.value) }))}
-                        placeholder={t('patients.wizard.lastName')} className="wiz-input" autoFocus />
+                        placeholder={t('patients.wizard.lastName')} className={cn('wiz-input', stepErrors.last_name && 'border-rose-400')} autoFocus />
+                      {stepErrors.last_name ? <p className="mt-1 text-[11px] font-bold text-rose-600">{stepErrors.last_name}</p> : null}
                     </WizField>
                     <WizField label={t('patients.wizard.firstName')} required icon={User}>
-                      <input value={patientForm.first_name} onChange={e => setPatientForm({ ...patientForm, first_name: capitalizeAsYouType(e.target.value) })}
+                      <input data-patient-first-name value={patientForm.first_name} onChange={e => { setStepErrors((prev) => ({ ...prev, first_name: '' })); setPatientForm({ ...patientForm, first_name: capitalizeAsYouType(e.target.value) }); }}
                         onBlur={e => setPatientForm(prev => ({ ...prev, first_name: capitalizeName(e.target.value) }))}
-                        placeholder={t('patients.wizard.firstName')} className="wiz-input" />
+                        placeholder={t('patients.wizard.firstName')} className={cn('wiz-input', stepErrors.first_name && 'border-rose-400')} />
+                      {stepErrors.first_name ? <p className="mt-1 text-[11px] font-bold text-rose-600">{stepErrors.first_name}</p> : null}
                     </WizField>
                     <WizField label={t('common.phone')} required icon={Phone}>
-                      <input type="tel" inputMode="tel" value={patientForm.phone}
-                        onChange={e => setPatientForm({ ...patientForm, phone: applyPhoneMask(e.target.value) })}
-                        placeholder="+998 (__) ___-__-__" maxLength={19} className="wiz-input" />
+                      <input data-patient-phone type="tel" inputMode="tel" value={patientForm.phone}
+                        onChange={e => { setStepErrors((prev) => ({ ...prev, phone: '' })); setPatientForm({ ...patientForm, phone: applyPhoneMask(e.target.value) }); }}
+                        placeholder="+998 (__) ___-__-__" maxLength={19} className={cn('wiz-input', stepErrors.phone && 'border-rose-400')} />
+                      {stepErrors.phone ? <p className="mt-1 text-[11px] font-bold text-rose-600">{stepErrors.phone}</p> : null}
                     </WizField>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div>
+                      <div data-patient-gender>
                         <p className="wiz-label">{t('patients.gender')} <span className="text-red-500">*</span></p>
                         <div className="grid grid-cols-2 gap-1.5">
                           {[['male', t('patients.male'), '♂'], ['female', t('patients.female'), '♀']].map(([g, label, sym]) => {
                             const on = normalizePatientGender(patientForm.gender) === g;
                             return (
-                              <button key={g} type="button" onClick={() => setPatientForm({ ...patientForm, gender: g })}
+                              <button key={g} type="button" onClick={() => { setStepErrors((prev) => ({ ...prev, gender: '' })); setPatientForm({ ...patientForm, gender: g }); }}
                                 className={cn('h-11 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1', on ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-600')}>
                                 <span className="text-[16px] leading-none">{sym}</span>{label}
                               </button>
                             );
                           })}
                         </div>
+                        {stepErrors.gender ? <p className="mt-1 text-[11px] font-bold text-rose-600">{stepErrors.gender}</p> : null}
                       </div>
                       <div className="min-w-0">
                         <p className="wiz-label">{t('patients.birthDate')}</p>
@@ -1790,7 +1807,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                         <SelectTrigger aria-invalid={doctorError ? true : undefined} className={cn('h-12 rounded-xl text-[14px] w-full bg-white pl-3', doctorError ? 'border-rose-400' : 'border-slate-200')}>
                           <SelectValue placeholder="Tanlang" />
                         </SelectTrigger>
-                        <SelectContent position="popper" side="top" className="z-[220] max-h-72 overflow-y-auto" data-patient-doctor-select>
+                        <SelectContent position="popper" side="bottom" className="z-[220] max-h-60 overflow-y-auto" data-patient-doctor-select>
                           {doctors.map(d => (
                             <SelectItem key={d.id || d.name || d.full_name} value={String(d.id || d.name || d.full_name)}>{clinicianDisplayName(d) || d.username}</SelectItem>
                           ))}
@@ -1859,7 +1876,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   <button type="button" onClick={handleClose} className="h-12 rounded-xl bg-slate-100 text-slate-800 text-[14px] font-semibold inline-flex items-center justify-center gap-2">
                     <ChevronLeft className="w-4 h-4" />{t('common.cancel')}
                   </button>
-                  <button type="button" onClick={handleSavePatient} disabled={saving || !canProceedPatientStep} data-testid="wizard-step1-next"
+                  <button type="button" onClick={handleSavePatient} disabled={saving} data-testid="wizard-step1-next"
                     className="h-12 rounded-xl text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-700 disabled:opacity-50">
                     {saving ? t('common.saving') : <>Keyingi bosqich <ArrowRight className="w-4 h-4" /></>}
                   </button>
@@ -2025,7 +2042,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                       >
                         <SelectValue placeholder={t('common.select')} />
                       </SelectTrigger>
-                      <SelectContent position="popper" side="top" className="z-[220] max-h-72 overflow-y-auto" data-patient-doctor-select>
+                      <SelectContent position="popper" side="bottom" className="z-[220] max-h-60 overflow-y-auto" data-patient-doctor-select>
                         {doctors.map(d => (
                           <SelectItem key={d.id || d.name || d.full_name} value={String(d.id || d.name || d.full_name)}>
                             {clinicianDisplayName(d) || d.username}
@@ -2115,7 +2132,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </Button>
                   <Button
                     onClick={handleSavePatient}
-                    disabled={saving || !canProceedPatientStep}
+                    disabled={saving}
                     className="bg-[#2ea44f] hover:bg-[#2c974b] text-white gap-2 h-10 px-8 rounded-lg font-bold shadow-md transition-all text-sm border-none flex items-center justify-center min-w-[120px]"
                   >
                     {saving ? (

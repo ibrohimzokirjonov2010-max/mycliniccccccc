@@ -13,6 +13,22 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📱 Mobil: bemor ustasi, bo‘sh sahifa, kalit, onboarding
+- **Sana:** 2026-12-07
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/marketing/ClinicSecretField.jsx`](src/components/marketing/ClinicSecretField.jsx)
+  - [`src/components/layout/NativeMobileLayout.jsx`](src/components/layout/NativeMobileLayout.jsx)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`api/auth.js`](api/auth.js)
+  - [`supabase/migrations/20261207330000_clinic_secret_redaction.sql`](supabase/migrations/20261207330000_clinic_secret_redaction.sql)
+- **Muammo Tavsifi:** Saqlangach «Yakunlash» saqlanmagan deb so‘radi. «Keyingi bosqich» nimasi yetishmasligini aytmasdi va shifokor ro‘yxati ism ustiga ochilardi. Chizilgan sahifalar chapdan kesilardi. Menyudan o‘tish bo‘sh turardi. Marketing kalitining boshi ko‘rinardi. Chiqishdan keyin ruscha onboarding qayta chiqardi.
+- **Sababi:** Yopish har doim formani kirlangan deb bildi. Tugma maydonlarsiz o‘chiq edi va select `side="top"` edi. Mobil qobiqda gorizontal joy yo‘q edi va `hold` `null` qoldi. `api_key` logo matnida bo‘lib, har bir xodimga kelardi. Onboarding matni ruscha edi va belgi faqat oxirida yozilardi.
+- **Qanday tuzatildi:** Saqlangan bemor tasdiqsiz yopiladi. Yetishmayotgan maydon yoziladi va unga tushiladi. Sahifalar `px-4` ichida. Menyuda skelet. Kalit to‘liq yashirin, egasi parolni qayta kiritsa ochiladi, boshqalarga yuborilmaydi. Onboarding bir marta va o‘zbekcha.
+- **Qaytalamaslik choralari:** `node --test src/lib/mobileAudit.test.js` o‘tsin. `api_key` ni bemor yoki shifokor javobiga qaytarmang. `clinics.logo` ichiga yangi sir yozmang. `has_completed_onboarding` ni chiqishda o‘chirmang.
+
+
+
 ### 🦷 07.12 audit — tish, jadval, lid, ro‘yxatdan o‘tish, bo‘sh sahifa
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**
