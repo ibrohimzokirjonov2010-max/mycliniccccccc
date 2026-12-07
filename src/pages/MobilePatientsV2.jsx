@@ -309,7 +309,7 @@ export default function MobilePatientsV2() {
                     onClick={() => navigate(`/patients/${patient.id}`, { state: profileState() })}
                     className="bg-white rounded-[20px] p-3.5 mb-3 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-start gap-2.5">
                       <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-700 text-[16px] font-bold overflow-hidden shrink-0">
                         {(patient.photo_url || patient.photo) ? (
                           <img src={patient.photo_url || patient.photo} alt={capitalizeName(patient.full_name)} className="w-full h-full object-cover" />
@@ -318,7 +318,7 @@ export default function MobilePatientsV2() {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-extrabold text-[16px] text-slate-900 leading-snug break-words">{capitalizeName(patient.full_name)}</h3>
+                        <h3 className="block w-full whitespace-normal break-words font-extrabold text-[16px] text-slate-900 leading-snug">{capitalizeName(patient.full_name)}</h3>
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
                           <Phone className="w-3 h-3 text-slate-500 shrink-0" />
                           <span className="text-[13px] font-semibold text-slate-600">{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
@@ -332,15 +332,13 @@ export default function MobilePatientsV2() {
                             <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[13px] font-bold uppercase ${status.bg} ${status.text}`}>{status.label}</span>
                           )}
                         </div>
-                      </div>
-                      <div className={`shrink-0 rounded-xl px-2 py-1.5 flex items-center gap-1 ${hasDebt ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
-                        {hasDebt ? <AlarmClock className="w-4 h-4 shrink-0" /> : <BadgeCheck className="w-4 h-4 shrink-0" />}
-                        <div className="leading-tight">
-                          <p className="text-[12px] font-semibold">{hasDebt ? 'Qarz' : 'Qarzsiz'}</p>
-                          <p className="text-[13px] font-extrabold leading-tight break-words">{hasDebt ? compactSom(patient.total_debt) : "0 so'm"}</p>
+                        <div className={`mt-1.5 inline-flex max-w-full items-center gap-1 rounded-xl px-2 py-1.5 ${hasDebt ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
+                          {hasDebt ? <AlarmClock className="w-4 h-4 shrink-0" /> : <BadgeCheck className="w-4 h-4 shrink-0" />}
+                          <span className="text-[12px] font-semibold">{hasDebt ? 'Qarz' : 'Qarzsiz'}</span>
+                          <span className="text-[13px] font-extrabold leading-tight whitespace-normal">{hasDebt ? compactSom(patient.total_debt) : "0 so'm"}</span>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 -ml-1.5 -mr-1" />
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
                     </div>
                     <div className="grid grid-cols-2 gap-2 mt-3">
                       <button
