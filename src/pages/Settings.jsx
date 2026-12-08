@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -365,7 +366,7 @@ export default function Settings() {
             <Table className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('settings.title') || "Sozlamalar"}</h1>
+            <PageHeader title={t('settings.title') || "Sozlamalar"} />
             <p className="text-xs text-slate-500 font-medium">{t('settings.general') || "Klinika va profil sozlamalarini boshqarish"}</p>
           </div>
         </div>

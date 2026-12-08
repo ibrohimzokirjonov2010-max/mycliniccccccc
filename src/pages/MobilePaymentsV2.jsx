@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { useTranslation } from '@/i18n/LanguageContext';
 import PullToRefresh from '@/components/ui/PullToRefresh';
+import { KpiCard, PageHeader, PrimaryAdd } from '@/components/compact/ListCard';
 import MobilePayView from '@/components/payments/MobilePayView';
 import '@/components/payments/paymentAddModal.css';
 
@@ -928,35 +929,16 @@ export default function MobilePaymentsV2() {
         <div className="bg-white border-b border-slate-100 relative z-10">
           <div className="px-5 pt-3 pb-4">
             {/* Title Row */}
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
-                <p className="text-sm text-slate-500 mt-0.5">{t('payments.subtitle')}</p>
-              </div>
+            <PageHeader
+              title={t('payments.title')}
+              subtitle={t('payments.subtitle')}
+              action={<PrimaryAdd onClick={() => setShowAddModal(true)}><Plus className="h-4 w-4" />Qo'shish</PrimaryAdd>}
+            />
 
-              <Button 
-                onClick={() => setShowAddModal(true)}
-                className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-4 h-11 shadow-lg shadow-slate-200 flex items-center gap-1.5 active:scale-95 transition-all text-xs font-bold"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>To'lov qo'shish</span>
-              </Button>
-            </div>
-
-            {/* Financial Overview Cards */}
             <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.totalIncome')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
-              </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.thisMonth')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
-              </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.todayIncome')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
-              </div>
+              <KpiCard label={t('payments.totalIncome')} value={formatCurrency(stats.totalRevenue || 0)} />
+              <KpiCard label={t('payments.thisMonth')} value={formatCurrency(stats.monthRevenue || 0)} />
+              <KpiCard label={t('payments.todayIncome')} value={formatCurrency(stats.todayRevenue || 0)} />
             </div>
             
             {/* Search */}

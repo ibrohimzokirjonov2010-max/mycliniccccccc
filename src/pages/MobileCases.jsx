@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import React, { useState } from 'react';
 import { useBackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
@@ -162,7 +163,7 @@ export default function MobileCases() {
       {/* HEADER */}
       <div className="z-40 bg-white/90 backdrop-blur-xl px-4 pt-4 pb-3">
         <div className="mb-3">
-           <h1 className="text-[24px] font-extrabold tracking-tight text-slate-900">Davolash natijalari</h1>
+           <PageHeader title="Davolash natijalari" />
            <p className="text-[14px] font-medium text-[#1499AD]/80">Oldin/keyin rasmlari va bemor ishlari</p>
         </div>
 

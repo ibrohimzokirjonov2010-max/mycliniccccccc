@@ -12,6 +12,7 @@ import { isDemoName } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { fetchDashboardStats } from '../utils/dashboardUtils';
+import { KpiCard, ListCard, PageHeader } from '@/components/compact/ListCard';
 
 /** Mobile home ("Bosh sahifa") — design audit-1012/01. Real data only. */
 const hhmm = (t) => (t ? String(t).slice(0, 5) : '--:--');
@@ -111,7 +112,7 @@ export default function MobileDashboardV2() {
             <Heart className="w-8 h-8 fill-current" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[19px] font-extrabold text-slate-900 leading-tight break-words">Xush kelibsiz{greetName ? `, ${greetName}` : ''}! 👋</h1>
+            <PageHeader title={`Xush kelibsiz${greetName ? `, ${greetName}` : ''}`} />
             <p className="text-[13px] font-medium text-slate-500 mt-1">Bugun {dayLabel}</p>
           </div>
         </div>
@@ -156,25 +157,9 @@ export default function MobileDashboardV2() {
 
         {/* Stats */}
         <div className="grid grid-cols-3 gap-2">
-          <button onClick={() => navigate('/appointments')} className={`${card} p-3 text-left min-h-[124px]`}>
-            <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><Calendar className="w-[18px] h-[18px]" /></span>
-            <p className="text-[11px] font-bold text-slate-500 uppercase mt-2 leading-tight break-words pr-1">Bugungi uchrashuvlar</p>
-            <p className="text-[22px] font-extrabold text-slate-900 leading-tight mt-1">{loading ? '…' : today.length}</p>
-            <p className="text-[11px] text-slate-500">{dayShort}</p>
-          </button>
-          <button onClick={() => navigate('/payments')} className={`${card} p-3 text-left min-h-[124px]`}>
-            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><DollarSign className="w-[18px] h-[18px]" /></span>
-            <p className="text-[11px] font-bold text-slate-500 uppercase mt-2 leading-tight">Bugungi daromad</p>
-            <p className="text-[17px] font-extrabold text-slate-900 leading-tight mt-1 break-words">{loading ? '…' : formatCurrency(data?.stats?.todayRevenue || 0).replace(/\s*so'm$/i, '')}</p>
-            <div className="flex items-center justify-between gap-1"><span className="text-[11px] text-slate-500">so'm</span>{trend && trend !== '—' && trend !== '0%' && <span className={`text-[11px] font-bold ${trend.startsWith('-') ? 'text-rose-500' : 'text-emerald-600'}`}>{trend}</span>}</div>
-          </button>
-          <button onClick={() => navigate('/debts')} className={`${card} p-3 text-left min-h-[124px] relative`}>
-            <ChevronRight className="w-4 h-4 text-slate-400 absolute right-2 top-3" />
-            <span className="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center"><Users className="w-[18px] h-[18px]" /></span>
-            <p className="text-[11px] font-bold text-slate-500 uppercase mt-2 leading-tight">Qarzdorlar</p>
-            <p className="text-[22px] font-extrabold text-slate-900 leading-tight mt-1">{debtLoading ? '…' : debt.count}</p>
-            <p className="text-[11px] text-slate-500 leading-tight break-words">{formatCurrency(debt.total)}</p>
-          </button>
+          <KpiCard onClick={() => navigate('/appointments')} label="Bugungi uchrashuvlar" value={loading ? '…' : today.length} />
+          <KpiCard onClick={() => navigate('/payments')} label="Bugungi daromad" value={loading ? '…' : formatCurrency(data?.stats?.todayRevenue || 0)} />
+          <KpiCard onClick={() => navigate('/debts')} label="Qarzdorlar" value={debtLoading ? '…' : `${debt.count}`} />
         </div>
 
         {/* Quick actions */}

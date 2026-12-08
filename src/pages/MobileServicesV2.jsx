@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { displayServiceName } from '@/lib/serviceLabel';
-import { ListCard } from '@/components/compact/ListCard';
+import { ListCard, PageHeader, PrimaryAdd } from '@/components/compact/ListCard';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   Plus, Search, Stethoscope, Trash2, 
@@ -249,41 +249,16 @@ export default function MobileServicesV2() {
 
   return (
     <div className="pb-24 pt-4 px-4 bg-[#F8FAFC] min-h-screen" data-catalog={isDoctorCatalog ? "doctor" : (showAdminChrome ? "admin" : "catalog")}>
-      {/* Header — clinical price catalog */}
-      <div className="flex flex-col gap-2 mb-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-extrabold text-slate-900 tracking-tight leading-none mb-1">Xizmatlar</h1>
-          <p className="text-slate-400 font-medium text-[13px] whitespace-nowrap">
-            {showAdminChrome ? 'Katalog boshqaruvi' : 'Xizmatlar va narxlar'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setManageMode(v => !v)}
-              className={cn(
-                "w-12 h-12 rounded-2xl grid place-items-center border transition-all active:scale-95",
-                manageMode
-                  ? "bg-slate-800 border-slate-800 text-white shadow-md"
-                  : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
-              )}
-              title="Katalogni boshqarish"
-            >
-              {manageMode ? <Check className="w-5 h-5" /> : <Settings2 className="w-5 h-5" />}
-            </button>
-          )}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => { setEditService(null); setModalOpen(true); }}
-              className="h-12 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl inline-flex items-center gap-2 text-[14px] font-semibold shadow-md shadow-emerald-500/20 active:scale-95 transition-all"
-            >
-              <Plus className="w-5 h-5 stroke-[2.5]" />Xizmat qo'shish
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Xizmatlar"
+        subtitle={showAdminChrome ? 'Katalog boshqaruvi' : 'Xizmatlar va narxlar'}
+        action={isAdmin ? (
+          <PrimaryAdd onClick={() => { setEditService(null); setModalOpen(true); }}>
+            <Plus className="h-4 w-4" />Qo'shish
+          </PrimaryAdd>
+        ) : null}
+        overflow={isAdmin ? [{ label: manageMode ? 'Boshqaruvni yopish' : 'Katalogni boshqarish', onClick: () => setManageMode((value) => !value) }] : []}
+      />
 
       {/* Sticky search + category chips */}
       <div className="z-20 -mx-3 px-3 pt-1 pb-3 mb-3 bg-[#F8FAFC]/95 backdrop-blur-md border-b border-slate-100/80">

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useNavigate } from 'react-router-dom';
@@ -187,7 +188,7 @@ export default function MobileRecall() {
                   <Bell className="w-6 h-6" />
                </span>
                <div className="min-w-0">
-                  <h1 className="text-[22px] font-black text-slate-900 tracking-tight leading-none mb-1.5">Eslatmalar</h1>
+                  <PageHeader title="Eslatmalar" />
                   <div className="flex items-center gap-1.5">
                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                      <span className="text-[13px] font-semibold text-slate-500 leading-none truncate">Bemorlar bilan qayta aloqa</span>

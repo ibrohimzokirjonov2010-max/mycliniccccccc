@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { prefetchPatientProfileChunk } from '@/utils/routeChunkPrefetch';
@@ -476,7 +477,7 @@ export default function Patients() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('patients.title') || "Bemorlar"}</h1>
+              <PageHeader title={t('patients.title') || "Bemorlar"} />
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-[11px] font-bold text-slate-500">

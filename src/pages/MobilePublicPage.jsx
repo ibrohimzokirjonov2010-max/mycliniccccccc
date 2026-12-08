@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -157,7 +158,7 @@ export default function MobilePublicPage() {
             <ArrowLeft className="w-6 h-6 text-slate-700" />
           </button>
           <div>
-            <h1 className="text-xl font-[900] text-slate-900 leading-tight">Professional sahifa</h1>
+            <PageHeader title="Professional sahifa" />
             <div className="flex items-center gap-1.5 mt-0.5">
               <div className={`w-2 h-2 rounded-full ${isPublished ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">

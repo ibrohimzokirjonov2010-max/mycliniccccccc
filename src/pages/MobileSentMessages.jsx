@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -154,7 +155,7 @@ export default function MobileSentMessages() {
         >
           <ChevronLeft className="w-5 h-5 text-slate-600" />
         </button>
-        <h1 className="text-[17px] font-black text-slate-800 tracking-tight">Yuborilgan xabarlar</h1>
+        <PageHeader title="Yuborilgan xabarlar" />
         <button
           onClick={() => navigate('/sms-settings')}
           className="w-9 h-9 flex items-center justify-center rounded-xl bg-emerald-500 shadow-md active:scale-90 transition-transform"

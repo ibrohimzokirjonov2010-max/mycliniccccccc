@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { toast } from 'sonner';
@@ -351,7 +352,7 @@ export default function MobileTreatmentPlansV2() {
         <div className="px-4 pt-4 pb-3">
            <div className="flex items-center justify-between mb-3 gap-2">
               <div className="min-w-0">
-                <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">Davolash Rejalari</h1>
+                <PageHeader title="Davolash Rejalari" />
                 <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-widest">{t('navigation.systemName')}</p>
               </div>
               <div className="flex gap-2 shrink-0">

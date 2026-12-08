@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -138,7 +139,7 @@ export default function MobileSmsSettings() {
         >
           <ChevronLeft className="w-5 h-5 text-slate-600" />
         </button>
-        <h1 className="text-[17px] font-black text-slate-800 tracking-tight">Sms Sozlamalari</h1>
+        <PageHeader title="Sms Sozlamalari" />
         <div className="w-9" />
       </div>
 

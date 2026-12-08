@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -294,7 +295,7 @@ export default function MobileInventoryV2() {
             {/* Title Row */}
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h1 className="text-[26px] font-black text-slate-900 tracking-tight leading-none mb-1.5">Ombor</h1>
+                <PageHeader title="Ombor" />
                 <p className="text-[13px] font-black text-emerald-600 uppercase tracking-wider">Materiallar boshqaruvi</p>
               </div>
               

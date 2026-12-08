@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { isIncomePayment } from '@/utils/clinicMetrics';
 import { FINANCE_LIST_LIMIT, financeExpenseTotal, recordInFinancePeriod, sumCommission } from '@/lib/clinicFinance';
@@ -587,7 +588,7 @@ export default function Expenses() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('expenses.title') || "Xarajatlar hisobi"}</h1>
+            <PageHeader title={t('expenses.title') || "Xarajatlar hisobi"} />
             {ledgerRows.length > 0 && (
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
               • {ledgerRows.length} ta

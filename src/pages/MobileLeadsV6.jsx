@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion } from 'framer-motion';
@@ -357,7 +358,7 @@ export default function MobileLeadsV6() {
         <div className="bg-white px-4 pt-4 pb-3 z-20 border-b border-slate-100/60 shadow-sm shadow-slate-100/5">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h1 className="text-[24px] font-extrabold text-slate-900 tracking-tight">Lidlar</h1>
+              <PageHeader title="Lidlar" />
               <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-[0.15em] mt-0.5">Potensial Bemorlar</p>
             </div>
             <div className="flex items-center gap-2">

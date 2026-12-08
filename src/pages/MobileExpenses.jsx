@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { isIncomePayment } from '@/utils/clinicMetrics';
 import { useRestorableState } from '@/hooks/useRestorableState';
@@ -368,7 +369,7 @@ export default function MobileExpenses() {
         <div className="bg-white px-4 pt-4 pb-4 rounded-b-[2rem] shadow-sm border-b border-slate-100 relative z-20 w-full overflow-hidden">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight leading-none mb-1">Xarajatlar</h1>
+              <PageHeader title="Xarajatlar" />
               <p className="text-[9px] font-black text-emerald-600 uppercase tracking-wider">Moliyaviy Nazorat</p>
             </div>
           </div>
