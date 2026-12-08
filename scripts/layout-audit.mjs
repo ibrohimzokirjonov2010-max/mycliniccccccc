@@ -136,8 +136,10 @@ for (const width of widths) {
     let detail = '';
     try {
       await page.goto(`${base}${routePath}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForSelector('body', { timeout: 10000 });
       await page.waitForTimeout(600);
       const measured = await page.evaluate(() => {
+        if (!document.body) return { scroll: 0, inner: window.innerWidth, titleUnder: false, offenders: ['no-body'] };
         const header = document.querySelector('[data-testid="mobile-app-header"]');
         const title = document.querySelector('main h1, h1');
         const overlaps = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
