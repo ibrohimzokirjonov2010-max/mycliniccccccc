@@ -19,6 +19,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { BRANCH_EVENT } from '@/lib/clinicBranches';
+import PersonAvatar from '@/components/ui/PersonAvatar';
 
 /**
  * Premium SaaS Mobile Patients List
@@ -316,13 +317,7 @@ export default function MobilePatientsV2() {
                     className="bg-white rounded-[20px] p-3 mb-3 border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
                   >
                     <div className="flex items-start gap-2.5">
-                      <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-700 text-[16px] font-bold overflow-hidden shrink-0">
-                        {(patient.photo_url || patient.photo) ? (
-                          <img src={patient.photo_url || patient.photo} alt={capitalizeName(patient.full_name)} className="w-full h-full object-cover" />
-                        ) : (
-                          (patient.full_name || '?').trim().split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()
-                        )}
-                      </div>
+                      <PersonAvatar name={patient.full_name} src={patient.photo_url || patient.photo} className="h-10 w-10 text-[13px]" />
                       <div className="flex-1 min-w-0">
                         <h3 className="block w-full wrap-words font-extrabold text-[16px] text-slate-900 leading-snug">{capitalizeName(patient.full_name)}</h3>
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
@@ -346,47 +341,11 @@ export default function MobilePatientsV2() {
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
                     </div>
-                    <div className="grid grid-cols-2 gap-2 mt-3">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (patient.phone) {
-                            const cleaned = patient.phone.replace(/\D/g, '');
-                            window.open(`tel:+${cleaned.startsWith('998') ? cleaned : '998' + cleaned}`, '_self');
-                          } else {
-                            toast.error("Raqam yo'q");
-                          }
-                        }}
-                        className="h-11 rounded-xl bg-[#17A588] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 active:scale-95"
-                      >
-                        <Phone className="w-4 h-4" /> Qo'ng'iroq
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const phone = patient.phone?.replace(/\D/g, '');
-                          if (phone) {
-                            window.open(`https://t.me/+${phone.startsWith('998') ? phone : '998' + phone}`, '_blank');
-                          } else {
-                            toast.error("Raqam kiritilmagan");
-                          }
-                        }}
-                        className="h-11 rounded-xl bg-sky-50 text-sky-700 border border-sky-100 text-[13px] font-bold flex items-center justify-center gap-1.5 active:scale-95"
-                      >
-                        <Send className="w-4 h-4" /> Telegram
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); navigate('/appointments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name } }); }}
-                        className="h-11 rounded-xl bg-white border border-slate-200 text-slate-700 text-[13px] font-bold flex items-center justify-center gap-1.5 active:scale-95"
-                      >
-                        <Calendar className="w-4 h-4" /> Uchrashuv
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }}
-                        className="h-11 rounded-xl bg-white border border-slate-200 text-slate-700 text-[13px] font-bold flex items-center justify-center gap-1 active:scale-95"
-                      >
-                        <Wallet className="w-4 h-4" /> To'lov
-                      </button>
+                    <div className="flex items-center gap-1.5 mt-2">
+                      <button aria-label="Qo'ng'iroq" onClick={(e) => { e.stopPropagation(); if (patient.phone) { const cleaned = patient.phone.replace(/\D/g, ''); window.open(`tel:+${cleaned.startsWith('998') ? cleaned : '998' + cleaned}`, '_self'); } else toast.error("Raqam yo'q"); }} className="h-10 w-10 rounded-xl bg-[#17A588] text-white grid place-items-center"><Phone className="w-4 h-4" /></button>
+                      <button aria-label="Telegram" onClick={(e) => { e.stopPropagation(); const phone = patient.phone?.replace(/\D/g, ''); if (phone) window.open(`https://t.me/+${phone.startsWith('998') ? phone : '998' + phone}`, '_blank'); else toast.error("Raqam kiritilmagan"); }} className="h-10 w-10 rounded-xl bg-sky-50 text-sky-700 border border-sky-100 grid place-items-center"><Send className="w-4 h-4" /></button>
+                      <button aria-label="Uchrashuv" onClick={(e) => { e.stopPropagation(); navigate('/appointments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name } }); }} className="h-10 w-10 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center"><Calendar className="w-4 h-4" /></button>
+                      <button aria-label="To'lov" onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }} className="h-10 w-10 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center"><Wallet className="w-4 h-4" /></button>
                     </div>
                   </motion.div>
                 );
