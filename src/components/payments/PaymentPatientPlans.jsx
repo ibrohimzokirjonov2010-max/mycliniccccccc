@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock, ClipboardList } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
-import { numberPlans, planPaid, planStatusKey, planTitle, planTotal } from '@/lib/planGroups';
+import { numberPlans, planStatusKey, planTitle } from '@/lib/planGroups';
+import { planLedgerRows } from '@/lib/paymentDebt';
 
 const fmt = (n) => (Number(n) || 0).toLocaleString('ru-RU').replace(/[\s,\u00a0\u202f]/g, ' ');
 const fmtDate = (value) => {
@@ -28,14 +29,14 @@ function StatusBadge({ status }) {
 
 export default function PaymentPatientPlans({ patientId, patient }) {
   const [plans, setPlans] = useState([]);
+  const [pays, setPays] = useState([]);
   const [loading, setLoading] = useState(false);
   const [invoicePlan, setInvoicePlan] = useState(null);
-  const [incomes, setIncomes] = useState(0);
 
   useEffect(() => {
     let alive = true;
     setPlans([]);
-    setIncomes(0);
+    setPays([]);
     if (!patientId) return undefined;
     setLoading(true);
     Promise.all([
@@ -45,9 +46,7 @@ export default function PaymentPatientPlans({ patientId, patient }) {
       .then(([rows, pays]) => {
         if (!alive) return;
         setPlans(Array.isArray(rows) ? rows : []);
-        // Same "to'langan" source as the profile: sum of Income payments.
-        setIncomes((pays || []).filter((p) => String(p.type || '').toLowerCase() === 'income')
-          .reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
+        setPays(Array.isArray(pays) ? pays : []);
       })
       .catch(() => { if (alive) setPlans([]); })
       .finally(() => { if (alive) setLoading(false); });
@@ -56,12 +55,14 @@ export default function PaymentPatientPlans({ patientId, patient }) {
 
   // Same numbers as the profile "Davolash rejalari" table (planGroups helpers).
   const rows = useMemo(() => {
-    const totalPaid = Math.max(incomes, Number(patient?.total_paid || 0));
     const numberOf = numberPlans(plans);
+    const ledger = new Map(planLedgerRows(plans, pays).map((row) => [String(row.plan.id), row]));
     return plans.map((plan, idx) => {
       const number = numberOf(plan, idx);
-      const total = planTotal(plan);
-      const paid = planPaid(plan, plans, totalPaid);
+      const hit = ledger.get(String(plan.id));
+      const total = hit ? hit.total : 0;
+      const paid = hit ? hit.paid : 0;
+      const debt = hit ? hit.debt : 0;
       return {
         id: plan.id ?? `idx-${idx}`,
         number,
@@ -71,12 +72,12 @@ export default function PaymentPatientPlans({ patientId, patient }) {
         services: (plan.services || []).length,
         total,
         paid,
-        debt: Math.max(0, total - paid),
+        debt,
         status: planStatusKey(plan),
         planObj: { ...plan, paid_amount: paid },
       };
     }).sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime() || b.number - a.number);
-  }, [plans, patient, incomes]);
+  }, [plans, pays]);
 
   const totals = useMemo(() => rows.reduce((acc, r) => {
     acc.total += r.total; acc.paid += r.paid; acc.debt += r.debt; return acc;

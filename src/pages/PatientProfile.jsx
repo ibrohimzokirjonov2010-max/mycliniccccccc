@@ -58,7 +58,7 @@ import ClinicalChartSection from '../components/patients/ClinicalChartSection';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
 import { isPlanLocked } from '../lib/planLock';
-import { renameImplantPlan, backfillImplantPlans } from '../lib/implantPlan';
+import { renameImplantPlan } from '../lib/implantPlan';
 import { findPlanForImplant } from '../lib/implantPlanModel';
 import TreatmentPlanModal from '../components/treatments/TreatmentPlanModal';
 import TreatmentPlanInvoice from '../components/treatments/TreatmentPlanInvoice';
@@ -1299,17 +1299,8 @@ export default function PatientProfile() {
       }
 
       setImplants(implantsRes || []);
-      // Reja/qarzi bog'lanmagan eski implantlar: "Implantlar" rejasi bir marta ochiladi, so'ng ro'yxat yangilanadi.
-      if (canImplants && id && id !== 'patient-y2ii8ynf2' && (implantsRes || []).length > 0) {
-        backfillImplantPlans(implantsRes, { patients: rawPatient ? [rawPatient] : [] })
-          .then((res) => {
-            if (res?.created > 0) {
-              toast.success(`«Implantlar» rejasi va qarz yaratildi: ${formatCurrency(Number(res.total))}`);
-              load();
-            }
-          })
-          .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
-      }
+      // TODO(ceo): owner-only dry-run + confirm before calling backfillImplantPlans.
+      // Viewing must not create treatment_plans, Debt payments, or update patients.total_debt.
       setToothRecords(toothRes || []);
       setDoctors(doctorsRes || []);
       setXrays(xraysRes || []);

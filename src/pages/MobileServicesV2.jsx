@@ -249,7 +249,7 @@ export default function MobileServicesV2() {
   return (
     <div className="pb-24 pt-4 px-4 bg-[#F8FAFC] min-h-screen" data-catalog={isDoctorCatalog ? "doctor" : (showAdminChrome ? "admin" : "catalog")}>
       {/* Header — clinical price catalog */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-col gap-2 mb-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
         <div className="min-w-0">
           <h1 className="text-[24px] font-extrabold text-slate-900 tracking-tight leading-none mb-1">Xizmatlar</h1>
           <p className="text-slate-400 font-medium text-[13px] whitespace-nowrap">

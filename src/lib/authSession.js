@@ -106,6 +106,17 @@ export function clinicIdFromAccessToken(token) {
  * reissue — a token exists but has no clinic claim, so clinics SELECT returns no row.
  * read — query clinics.id with this claim. Do not use a different id from localStorage.
  */
+/**
+ * Only a rejected credential ends the session. A 403, a 500, a missing column,
+ * or a network failure must leave the owner signed in.
+ */
+export function shouldAbandonSession({ status, code, message } = {}) {
+  const text = String(message || '').toLowerCase();
+  const marker = String(code || status || '');
+  if (status === 401 || marker === '401' || marker === 'PGRST301') return true;
+  return /jwt expired|invalid jwt|invalid claim/.test(text);
+}
+
 export function clinicSessionAction(session) {
   if (!session?.access_token) return { action: 'login' };
   const claims = claimsFromAccessToken(session.access_token);

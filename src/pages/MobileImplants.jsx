@@ -28,7 +28,7 @@ import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { doctorSeesClinicalRow } from '@/lib/doctorScope';
-import { autoSyncImplantPlan, backfillImplantPlans } from '@/lib/implantPlan';
+import { autoSyncImplantPlan } from '@/lib/implantPlan';
 import { implantMatchesBrand, isAllBrands, mobileImplantTab } from '@/lib/implantListFilters';
 import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { implantUnitPrice } from '@/components/implants/linkedImplantServices';
@@ -514,14 +514,8 @@ export default function MobileImplants() {
         base44.entities.Service.filter({ is_active: true }, 'name', 100),
         getOrSeedImplantBrands(),
       ]);
-      // Reja/qarzi hali bog'lanmagan eski implantlar uchun "Implantlar" rejasi bir marta, takrorlamasdan ochiladi.
-      backfillImplantPlans(filteredImps, { patients: pats || [] })
-        .then((res) => {
-          if (res?.created > 0) {
-            toast.success(`${res.created} ta implant uchun «Implantlar» rejasi va qarz yaratildi`);
-          }
-        })
-        .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
+      // TODO(ceo): owner-only dry-run + confirm before calling backfillImplantPlans.
+      // Viewing must not create treatment_plans, Debt payments, or update patients.total_debt.
       setServices(svcs || []);
       setBrands(brnds || []);
       hasLoadedInitial.current = true;
