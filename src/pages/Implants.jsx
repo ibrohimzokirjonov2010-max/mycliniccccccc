@@ -32,7 +32,7 @@ import { implantRecordFdis } from '@/lib/fdiNotation';
 import { implantCasePrice, implantHasFormik, implantUnitPrice, summarizeImplantServices } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
 import { toast } from 'sonner';
-import { autoSyncImplantPlan, backfillImplantPlans, removeImplantPlan } from '@/lib/implantPlan';
+import { autoSyncImplantPlan, removeImplantPlan } from '@/lib/implantPlan';
 import { tashkentToday } from '@/lib/clinicTime';
 
 // Defensive rendering helper
@@ -253,14 +253,8 @@ export default function Implants() {
         getOrSeedImplantBrands(),
         getOrSeedExtraServices(),
       ]);
-      // Reja/qarzi hali bog'lanmagan eski implantlar uchun "Implantlar" rejasi bir marta, takrorlamasdan ochiladi.
-      backfillImplantPlans(filteredImps, { patients: pats || [] })
-        .then((res) => {
-          if (res?.created > 0) {
-            toast.success(`${res.created} ta implant uchun «Implantlar» rejasi va qarz yaratildi (${formatCurrency(Number(res.total))})`);
-          }
-        })
-        .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
+      // TODO(ceo): owner-only dry-run + confirm before calling backfillImplantPlans.
+      // Viewing must not create treatment_plans, Debt payments, or update patients.total_debt.
       setServices(svcs || []);
       setBrands(brnds || []);
       setExtraServicesCatalog(extraCatalog || []);

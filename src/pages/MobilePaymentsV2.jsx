@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
 import { paymentDayKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
-import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForPatient } from '@/lib/paymentDebt';
+import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForPatient, paymentDetailFigures } from '@/lib/paymentDebt';
 import { Input } from '@/components/ui/input';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
@@ -157,6 +157,7 @@ export default function MobilePaymentsV2() {
   const [patientBalances, setPatientBalances] = useState({});
   const [patientCurrentTotals, setPatientCurrentTotals] = useState({});
   const [stats, setStats] = useState({ totalRevenue: 0, monthRevenue: 0, todayRevenue: 0 });
+  const [balanceSource, setBalanceSource] = useState([]);
 
   const loadStats = useCallback(async () => {
     try {
@@ -174,6 +175,7 @@ export default function MobilePaymentsV2() {
       const monthRevenue = sumIncomeInMonth(incomePays, today.slice(0, 7));
       const todayRevenue = sumIncomeOnDay(incomePays, today);
 
+      setBalanceSource(filteredStats);
       setStats({ totalRevenue, monthRevenue, todayRevenue });
     } catch (err) {
       console.error('Stats load error:', err);
@@ -181,15 +183,12 @@ export default function MobilePaymentsV2() {
   }, [isDoctor, user]);
 
   useEffect(() => {
-    if (!payments.length) return;
+    if (!payments.length && !balanceSource.length) return;
     let active = true;
     (async () => {
       try {
-        const [allPays, allPlans] = await Promise.all([
-          base44.entities.Payment.list('-created_date', 1000).catch(() => payments),
-          base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []),
-        ]);
-        const { balances, totals } = computePatientBalances(unionPayments(allPays, payments), allPlans || []);
+        const allPlans = await base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []);
+        const { balances, totals } = computePatientBalances(unionPayments(balanceSource, payments), allPlans || []);
         if (active) {
           setPatientBalances(balances);
           setPatientCurrentTotals(totals);
@@ -199,7 +198,7 @@ export default function MobilePaymentsV2() {
       }
     })();
     return () => { active = false; };
-  }, [payments]);
+  }, [payments, balanceSource]);
 
   const [selectedPaymentPatientData, setSelectedPaymentPatientData] = useState(null);
 
@@ -263,9 +262,14 @@ export default function MobilePaymentsV2() {
           discountPercent = originalPrice > 0 ? Math.round((discountAmount / originalPrice) * 100) : 0;
         }
 
+        const figures = paymentDetailFigures(unionPayments(paysList, [selectedPayment]), plansList, selectedPayment.patient_id);
         setSelectedPaymentPatientData({
-          originalPrice,
-          finalPlanTotal,
+          ready: true,
+          total: figures.total,
+          totalPaid: figures.paid,
+          currentDebt: figures.debt,
+          originalPrice: figures.total || originalPrice,
+          finalPlanTotal: figures.total || finalPlanTotal,
           totalDiscount: discountAmount,
           discountPercent,
         });
@@ -943,15 +947,15 @@ export default function MobilePaymentsV2() {
             <div className="grid grid-cols-3 gap-2 mb-3">
               <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
                 <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.totalIncome')}</p>
-                <p className="mt-1 truncate text-[15px] font-extrabold text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
+                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
               </div>
               <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
                 <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.thisMonth')}</p>
-                <p className="mt-1 truncate text-[15px] font-extrabold text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
+                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
               </div>
               <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
                 <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.todayIncome')}</p>
-                <p className="mt-1 truncate text-[15px] font-extrabold text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
+                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
               </div>
             </div>
             
@@ -1171,8 +1175,6 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
               const named = namesFromPayment(sp, { patients, doctors });
               const doc = doctors.find(d => d.id === sp.doctor_id) || (named.doctorName ? { name: named.doctorName } : null);
               const procedures = extractPaymentProcedures(sp);
-              const bal = patientBalances[sp.id];
-              const qarzAtTime = bal ? bal.debtAtTime : pat?.total_debt;
               const typeStyle = getTypeStyle(sp.type);
               const TypeIcon = typeStyle.icon;
               const rawAmt = Number(sp.amount || 0);
@@ -1253,17 +1255,18 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
 
                     {/* 4 Financial Cards: Reja (asl narxi), Qo'llanilgan chegirma, Chegirmali jami summa, Qolgan qarz */}
                     {(() => {
-                      const origPrice = selectedPaymentPatientData?.originalPrice ?? (Number(pat?.total_debt) + Number(pat?.total_paid) || rawAmt);
+                      const detailReady = selectedPaymentPatientData?.ready === true;
+                      const origPrice = detailReady ? selectedPaymentPatientData.total : null;
                       const discAmt = selectedPaymentPatientData?.totalDiscount ?? 0;
                       const discPct = selectedPaymentPatientData?.discountPercent ?? (origPrice > 0 && discAmt > 0 ? Math.round((discAmt / origPrice) * 100) : 0);
-                      const finTotal = selectedPaymentPatientData?.finalPlanTotal ?? Math.max(0, origPrice - discAmt);
-                      const qarzVal = qarzAtTime != null ? Number(qarzAtTime) : (Number(pat?.total_debt) || 0);
+                      const finTotal = detailReady ? selectedPaymentPatientData.total : null;
+                      const qarzVal = detailReady ? Number(selectedPaymentPatientData.currentDebt) : null;
 
                       return (
                         <div className="grid grid-cols-1 min-w-0 gap-2">
                           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Reja (asl narxi)</p>
-                            <p className="text-[12px] font-[900] text-slate-800">{formatCurrency(origPrice)}</p>
+                            <p className="text-[12px] font-[900] text-slate-800 break-words">{origPrice == null ? '…' : formatCurrency(origPrice)}</p>
                           </div>
                           <div className="rounded-2xl bg-purple-50/60 border border-purple-100 p-3">
                             <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-1">Qo'llanilgan chegirma</p>
@@ -1271,12 +1274,12 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                           </div>
                           <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3">
                             <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">Chegirmali jami summa</p>
-                            <p className="text-[12px] font-[900] text-blue-700">{formatCurrency(finTotal)}</p>
+                            <p className="text-[12px] font-[900] text-blue-700 break-words">{finTotal == null ? '…' : formatCurrency(finTotal)}</p>
                           </div>
-                          <div className={`rounded-2xl border p-3 ${qarzVal > 0 ? 'bg-rose-50 border-rose-100' : 'bg-emerald-50 border-emerald-100'}`}>
-                            <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${qarzVal > 0 ? 'text-rose-400' : 'text-emerald-500'}`}>Qolgan qarz</p>
-                            <p className={`text-[12px] font-[900] ${qarzVal > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-                              {qarzVal > 0 ? `${formatCurrency(qarzVal)}` : "✓ To'liq yopilgan"}
+                          <div className={`rounded-2xl border p-3 ${qarzVal > 0 ? 'bg-rose-50 border-rose-100' : 'bg-slate-50 border-slate-100'}`}>
+                            <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${qarzVal > 0 ? 'text-rose-400' : 'text-slate-500'}`}>Qolgan qarz</p>
+                            <p className={`text-[12px] font-[900] break-words ${qarzVal > 0 ? 'text-rose-700' : 'text-slate-700'}`}>
+                              {qarzVal == null ? '…' : qarzVal > 0 ? formatCurrency(qarzVal) : "✓ To'liq yopilgan"}
                             </p>
                           </div>
                         </div>
@@ -1287,14 +1290,13 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
 
                     {/* Jami to'langan + To'langan sana va vaqt */}
                     {(() => {
-                      const patTotals = pat ? patientCurrentTotals[sp.patient_id] : null;
-                      const displayPaid = patTotals?.totalPaid ?? (Number(pat?.total_paid) || 0);
+                      const displayPaid = selectedPaymentPatientData?.ready ? selectedPaymentPatientData.totalPaid : null;
 
                       return (
                         <div className="grid grid-cols-1 min-w-0 gap-2">
                           <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-3">
                             <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest mb-1">Jami to'langan</p>
-                            <p className="text-[12px] font-[900] text-emerald-700">{formatCurrency(displayPaid)}</p>
+                            <p className="text-[12px] font-[900] text-emerald-700 break-words" data-testid="payment-detail-paid">{displayPaid == null ? '…' : formatCurrency(displayPaid)}</p>
                           </div>
                           <div className="rounded-2xl border p-3 bg-amber-50 border-amber-100">
                             <p className="text-[8px] font-black uppercase tracking-widest mb-1 text-amber-500">To'langan sana va vaqt</p>

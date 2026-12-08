@@ -24,7 +24,7 @@ import { toImplantFdi, uniqueImplantToothKeys } from '@/lib/fdiNotation';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
-import { syncImplantPlan, removeImplantPlan, backfillImplantPlans, autoSyncImplantPlan } from '@/lib/implantPlan';
+import { syncImplantPlan, removeImplantPlan, autoSyncImplantPlan } from '@/lib/implantPlan';
 import { uploadImage } from '@/utils/imageUpload';
 import { cn, formatCurrency } from '@/lib/utils';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
@@ -161,14 +161,8 @@ export default function ImplantDetail() {
           // Keep selection on current route implant (or the tooth picked on another case)
           setSelectedRelatedTooth(pendingToothRef.current || currentImplant.id);
           pendingToothRef.current = null;
-          // Shu bemorning reja/qarzi hali bog'lanmagan implantlari uchun "Implantlar" rejasi (bir marta, takrorlamasdan).
-          backfillImplantPlans(uniqueRelated, { patients: pats || [] })
-            .then((res) => {
-              if (res?.created > 0) {
-                toast.success(`«Implantlar» rejasi va qarz yaratildi: ${formatCurrency(Number(res.total))}`);
-              }
-            })
-            .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
+          // TODO(ceo): owner-only dry-run + confirm before calling backfillImplantPlans.
+          // Viewing must not create treatment_plans, Debt payments, or update patients.total_debt.
         } catch {
           setRelatedTeeth([]);
         }

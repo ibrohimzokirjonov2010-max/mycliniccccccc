@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { clinicSessionAction, pickStoredSession } from '@/lib/authSession';
+import { clinicSessionAction, pickStoredSession, shouldAbandonSession } from '@/lib/authSession';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
 import { dropMissingWriteColumn, missingColumnFromError } from './missingColumn';
@@ -137,10 +137,10 @@ export async function ensureClinicSession() {
   if (reissueInFlight) return reissueInFlight;
   reissueInFlight = (async () => {
     const { status, data } = await crmAuthApi('reissue', { auth: true });
-    if (status === 402 || status === 403) return null;
+    if (status === 402 || status === 403) return session;
     if (status !== 200 || !data?.session?.access_token) {
-      await abandonExpiredSession();
-      return null;
+      if (shouldAbandonSession({ status, message: data?.error || data?.message })) await abandonExpiredSession();
+      return session;
     }
     const applied = await applyServerSession(data.session);
     const next = applied ? await readAuthSession() : null;

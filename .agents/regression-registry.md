@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 💳 To'lovni ko'rish yozadi va chiqarib yuboradi — 08.12
+- **Sana:** 2026-12-08
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/MobilePaymentsV2.jsx`](src/pages/MobilePaymentsV2.jsx)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/authSession.js`](src/lib/authSession.js)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+- **Muammo Tavsifi:** Ko'z tugmasi "Jami to'langan"ni 0 ko'rsatadi, "To'liq yopilgan" deb miltillaydi, "O'zgarish saqlandi" deyadi va Yopishdan keyin /login?next=/payments ga chiqaradi.
+- **Sababi:** Ochish `patients.total_paid` va `total_debt` ni yozardi. To'langan summa saqlangan `total_paid` dan, qarz esa boshqa ledgerdan olinardi. Qayta sessiyada 401 bo'lmagan javob ham sessiyani o'ldirardi.
+- **Qanday tuzatildi:** Uchta raqam `paymentDetailFigures` dan. Yuklanmaguncha holat chiqmaydi. Ko'rish yozmaydi. Faqat 401 yoki muddati o'tgan JWT chiqaradi.
+- **Qaytalamaslik choralari:** `node --test src/lib/paymentView.test.js src/lib/authSession.test.js` o'tsin. Ko'z tugmasidan `Patient.update` chaqirmang. 403 yoki 500 ni sessiya tugadi deb o'qimang.
+
+
 ### 📱 Mobil implantlar bo'sh, filtr va kesilgan yozuvlar — 07.12
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**

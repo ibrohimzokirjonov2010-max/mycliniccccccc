@@ -213,6 +213,22 @@ export function receiptLedger(payments, plans, patientId, savedPayment) {
 }
 
 /**
+ * Plan total, paid, and remaining for one payment dialog.
+ * All three come from the accepted-plan ledger. A stored total_paid of 0 is ignored.
+ */
+export function paymentDetailFigures(payments, plans, patientId) {
+  const id = String(patientId || '');
+  const ledger = ledgerForPatient(payments, plans, id);
+  const acceptedTotal = planLedgerRows(plans, payments)
+    .filter((row) => row.accepted && String(row.plan?.patient_id || '') === id)
+    .reduce((sum, row) => sum + (Number(row.total) || 0), 0);
+  const paid = ledger.paid;
+  const debt = ledger.debt;
+  const total = acceptedTotal > 0 ? acceptedTotal : paid + debt;
+  return { total, paid, debt };
+}
+
+/**
  * One row per plan. Paid and debt come from the same allocation as the card.
  * A plan that is not accepted yet (appointment still planned) stays on screen
  * with debt 0 so it cannot inflate the plans-tab total.

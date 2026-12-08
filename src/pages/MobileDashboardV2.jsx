@@ -45,10 +45,12 @@ export default function MobileDashboardV2() {
   const loadData = useCallback(async () => {
     if (!user) return;
     try {
-      const d = await fetchDashboardStats(user, isDoctor, false);
+      const [d, pats] = await Promise.all([
+        fetchDashboardStats(user, isDoctor, false),
+        base44.entities.Patient.list('full_name', 1000).catch(() => []),
+      ]);
       setData(d);
       setLoading(false);
-      const pats = await base44.entities.Patient.list('full_name', 1000).catch(() => []);
       let list = pats || [];
       if (isDoctor && user?.id) {
         list = list.filter((p) => [String(user.id), String(user.name)].includes(String(p.main_treatment_provider)) || String(p.created_by_id) === String(user.id));
@@ -156,7 +158,7 @@ export default function MobileDashboardV2() {
         <div className="grid grid-cols-3 gap-2">
           <button onClick={() => navigate('/appointments')} className={`${card} p-3 text-left min-h-[124px]`}>
             <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><Calendar className="w-[18px] h-[18px]" /></span>
-            <p className="text-[11px] font-bold text-slate-500 uppercase mt-2 leading-tight">Bugungi uchrashuvlar</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase mt-2 leading-tight break-words pr-1">Bugungi uchrashuvlar</p>
             <p className="text-[22px] font-extrabold text-slate-900 leading-tight mt-1">{loading ? '…' : today.length}</p>
             <p className="text-[11px] text-slate-500">{dayShort}</p>
           </button>
