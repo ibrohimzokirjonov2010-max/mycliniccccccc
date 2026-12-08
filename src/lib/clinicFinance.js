@@ -88,6 +88,34 @@ export function commissionRateOf(payment, staff) {
   return 0;
 }
 
+export const COMMISSION_UNSET_LABEL = 'Foiz kiritilmagan';
+
+/** Null, undefined, and blank are unset. An explicit 0 is a real rate. */
+export function commissionRateSpecified(record) {
+  if (!record) return false;
+  const primary = record.commission_rate;
+  const raw = primary == null || primary === '' ? record.commission : primary;
+  return !(raw == null || raw === '');
+}
+
+/** Display for a doctor's own percentage. The number is commissionRateOf. */
+export function commissionRateLabel(staff) {
+  if (!commissionRateSpecified(staff)) {
+    return { text: COMMISSION_UNSET_LABEL, unset: true, rate: 0 };
+  }
+  const rate = commissionRateOf(null, staff);
+  return { text: `${rate}%`, unset: false, rate };
+}
+
+/** Display for one payment's share rate. Unset doctor and payment stay at 0. */
+export function paymentCommissionLabel(payment, staff) {
+  const rate = commissionRateOf(payment, staff);
+  if (!commissionRateSpecified(payment) && !commissionRateSpecified(staff)) {
+    return { text: COMMISSION_UNSET_LABEL, unset: true, rate: 0 };
+  }
+  return { text: `${rate}%`, unset: false, rate };
+}
+
 export function commissionShare(payment, staff) {
   if (!isIncomePayment(payment)) return 0;
   const amount = Number(payment?.amount) || 0;

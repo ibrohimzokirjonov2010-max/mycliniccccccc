@@ -4,6 +4,7 @@
 // Bir implant = bir reja (xizmat qatorlaridagi implant_id orqali bog'lanadi), shuning uchun qayta saqlash
 // yangi reja/qarz yaratmaydi, balki mavjudini yangilaydi.
 import { base44 } from '@/api/base44Client';
+import { readAuthSession } from '@/api/supabaseClient';
 import { deleteTreatmentPlan, syncPatientBalance } from '@/lib/treatmentDelete';
 import {
   IMPLANT_PLAN_DEFAULT_NAME,
@@ -11,20 +12,19 @@ import {
   billedElsewhereTeeth,
   findAdoptableLines,
   findPlanForImplant,
+  hostPlansFor,
   implantPlanLines,
   implantPlanMarker,
   implantPlanName,
-  implantPlanTotal,
   isBackfillEligible,
-  isExtraServiceRecord,
-  isPlanOptedOut,
+  isImplantPlanDismissed,
   mergeImplantLines,
   pickHostPlan,
-  planImplantIds,
   planStatusFromServices,
   planTotalAfterDiscount,
   teethLabel,
 } from '@/lib/implantPlanModel';
+import { BACKFILL_PLAN_LIMIT, assessPlanList, previewImplantBackfill, runConfirmedBackfill } from '@/lib/implantBackfill';
 import { tashkentToday } from '@/lib/clinicTime';
 
 const LOCKED_PATIENT = 'patient-y2ii8ynf2';
@@ -164,10 +164,7 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
   // ochiq "Implantlar" rejasiga qo'shiladi (A + B bitta reja va bitta qarzda yig'iladi). Har bir holat
   // qatorlari implant_id bilan ajralib turadi, shuning uchun bir-birini o'chirmaydi.
   if (!existing && createPlan) {
-    const hosts = isExtraServiceRecord(implant)
-      ? plans
-      : plans.filter((plan) => !/complet|yakun|bajaril|tugal/i.test(String(plan?.status || '')));
-    existing = pickHostPlan(hosts, implant);
+    existing = pickHostPlan(hostPlansFor(plans, implant), implant);
   }
 
   if (!existing) {
@@ -294,66 +291,66 @@ export async function renameImplantPlan(plan, name) {
  * qarzga yozishni rad etmagan bo'lsa, reja yo'q bo'lganda yaratadi; bor bo'lsa yangilaydi.
  */
 export function autoSyncImplantPlan(implant, options = {}) {
-  const createPlan = isBackfillEligible(implant) && !isPlanOptedOut(implant?.id);
+  const createPlan = isBackfillEligible(implant) && !isImplantPlanDismissed(implant);
   return syncImplantPlan(implant, { ...options, createPlan });
 }
 
-let backfillRun = null;
-const backfillDone = new Set();
+/** Full plan list, or a hard stop. A thrown or unsigned list is never "no plans". */
+export async function loadPlansForBackfill(listFn) {
+  const list = listFn || (async (order, limit) => {
+    const session = await readAuthSession();
+    if (!session) throw new Error('no-session');
+    return base44.entities.TreatmentPlan.list(order, limit);
+  });
+  try {
+    const plans = await list('-created_date', BACKFILL_PLAN_LIMIT);
+    return assessPlanList(plans, { limit: BACKFILL_PLAN_LIMIT });
+  } catch {
+    return { ok: false, error: 'failed', plans: null };
+  }
+}
 
 /**
- * Mavjud implantlar uchun (PR #50 dan oldin yaratilgan) "Implantlar" rejasi va bog'langan qarzni bir marta,
- * takrorlamasdan yaratadi. Allaqachon rejaga bog'langan implantlarga tegmaydi.
- * Natija: { created, total, errors }
+ * Writes only the ticked preview rows, and only for an owner or admin.
+ * Reloads treatment plans first. A failed or truncated list creates nothing.
  */
-export async function backfillImplantPlans(implants, { patients = [] } = {}) {
-  if (backfillRun) await backfillRun.catch(() => {});
-  const task = (async () => {
-    const result = { created: 0, total: 0, errors: 0, patientIds: [] };
-    const candidates = (implants || []).filter((item) => (
-      item?.id && !backfillDone.has(String(item.id)) && isBackfillEligible(item) && !isPlanOptedOut(item.id)
-      && item.patient_id !== LOCKED_PATIENT
-    ));
-    if (candidates.length === 0) return result;
+export function executeConfirmedBackfill({ actor, implants, patients = [], selectedIds = null, onRow } = {}) {
+  return runConfirmedBackfill({
+    actor,
+    implants,
+    patients,
+    selectedIds,
+    onRow,
+    loadPlans: () => loadPlansForBackfill(),
+    syncImplant: (implant, patient) => syncImplantPlan(implant, {
+      createPlan: true,
+      onlyIfMissing: true,
+      patient,
+    }),
+  });
+}
 
-    // Bir so'rov bilan barcha rejalar: allaqachon bog'langan implantlar chetlab o'tiladi.
-    const allPlans = (await base44.entities.TreatmentPlan.list('-created_date', 3000).catch(() => null)) || [];
-    const linked = new Set();
-    allPlans.forEach((plan) => planImplantIds(plan).forEach((id) => linked.add(id)));
-    const missing = candidates.filter((item) => !linked.has(String(item.id)));
-    candidates.filter((item) => linked.has(String(item.id))).forEach((item) => backfillDone.add(String(item.id)));
-
-    // Avval asosiy implantlar (reja yaratadi), keyin qo'shimcha xizmatlar (shu rejaga qo'shiladi).
-    missing.sort((a, b) => Number(isExtraServiceRecord(a)) - Number(isExtraServiceRecord(b)));
-    const patientsById = new Map((patients || []).map((p) => [String(p.id), p]));
-    const touched = new Set();
-    for (const item of missing) {
-      try {
-        const res = await syncImplantPlan(item, {
-          createPlan: true,
-          onlyIfMissing: true,
-          patient: patientsById.get(String(item.patient_id)) || { full_name: item.patient_name || '' },
-        });
-        backfillDone.add(String(item.id));
-        if (res.action === 'created' || (res.action === 'updated' && res.total > 0)) {
-          result.created += 1;
-          result.total += implantPlanTotal(item);
-          touched.add(String(item.patient_id));
-        }
-      } catch (err) {
-        result.errors += 1;
-        console.error('Implant plan backfill failed:', item.id, err);
-      }
+/**
+ * Viewing a page must not call this. Without `confirmed` and an owner/admin actor
+ * it returns the dry-run and writes nothing. The Implantlar dialog is the entry point.
+ */
+export async function backfillImplantPlans(implants, { patients = [], actor = null, confirmed = false, selectedIds = null } = {}) {
+  if (!confirmed) {
+    const loaded = await loadPlansForBackfill();
+    if (!loaded.ok) {
+      return { ok: false, error: loaded.error, created: 0, total: 0, errors: 0, rows: [], wrote: false };
     }
-    result.patientIds = [...touched];
-    return result;
-  })();
-  backfillRun = task;
-  try {
-    return await task;
-  } finally {
-    if (backfillRun === task) backfillRun = null;
+    const preview = previewImplantBackfill(implants, { plans: loaded.plans, patients });
+    return { ...preview, created: 0, total: 0, errors: 0, wrote: false };
   }
+  const result = await executeConfirmedBackfill({ actor, implants, patients, selectedIds });
+  const created = (result.results || []).filter((row) => row.ok && (row.action === 'created' || row.action === 'updated')).length;
+  return {
+    ...result,
+    created,
+    total: (result.results || []).reduce((sum, row) => sum + (Number(row.total) || 0), 0),
+    errors: (result.results || []).filter((row) => !row.ok).length,
+  };
 }
 
 export { IMPLANT_PLAN_DEFAULT_NAME };
