@@ -658,7 +658,7 @@ export default function Implants() {
           </div>
 
           {/* Filter Tabs matching Services & Logic */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+          <div className="flex flex-wrap items-center gap-1.5 max-w-full pb-1 lg:pb-0">
             {[
               { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: totalCount, icon: TableIcon, activeColor: "text-slate-200", defaultColor: "text-slate-500" },
               { id: 'incomplete', label: language === 'ru' ? "Требует ввода" : language === 'en' ? "Needs Entry" : "Ma'lumot to'ldirilmagan", count: incompleteList.length, alert: incompleteList.length > 0, icon: KiritishTalabIcon, activeColor: "text-amber-300", defaultColor: "text-amber-500" },

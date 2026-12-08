@@ -1,4 +1,4 @@
-import { PageHeader } from '@/components/compact/ListCard';
+import { CardMenu, ListCard, PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion } from 'framer-motion';
@@ -298,56 +298,22 @@ export default function MobileLeadsV6() {
     const sourceInfo = getSourceBadgeInfo(lead.source);
     
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: Math.min(index, 6) * 0.02 }}
-        className="mx-3 mb-2.5 bg-white rounded-2xl p-3 shadow-sm border border-slate-200/70 flex flex-col gap-2.5 active:scale-[0.99] hover:border-slate-200 transition-all duration-200 content-visibility-auto"
+      <ListCard
         onClick={() => setSelectedLead(lead)}
-      >
-        <div className="flex items-start gap-3">
-          <div className={`w-12 h-12 rounded-full grid place-items-center text-[15px] font-bold shrink-0 ${['bg-emerald-50 text-emerald-700','bg-violet-50 text-violet-700','bg-amber-50 text-amber-700','bg-blue-50 text-blue-700'][index % 4]}`}>
-            {String(lead.name || lead.full_name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="font-bold text-slate-900 text-[16px] leading-snug truncate">{lead.name || lead.full_name || 'Ismsiz'}</h3>
-            <button type="button" onClick={(e) => copyPhoneNumber(e, lead.phone)} className="block text-[14px] text-slate-700 tabular-nums">{formatPhone(lead.phone)}</button>
-            {(lead.created_date || lead.created_at) && (
-              <p className="text-[13px] text-slate-400 inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{new Date(lead.created_date || lead.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '')}</p>
-            )}
-          </div>
-          <div className="flex items-center gap-0.5 shrink-0">
-            <button
-              onClick={(e) => { e.stopPropagation(); setStatusSelectionLead(lead); setShowStatusModal(true); }}
-              className={`flex items-center gap-1.5 px-2.5 h-8 rounded-full border text-[12px] font-bold uppercase ${badgeStyle.bg}`}>
-              <span className={`w-2 h-2 rounded-full ${badgeStyle.dot}`} />
-              <span>{status.label}</span>
-            </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                <button aria-label="Amallar" className="w-9 h-11 rounded-lg flex items-center justify-center text-slate-400"><ChevronRight className="w-5 h-5" /></button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="rounded-xl border border-slate-100 shadow-xl bg-white p-1">
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }} className="font-semibold px-4 py-3 text-[14px] rounded-lg cursor-pointer">Batafsil</DropdownMenuItem>
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleEditInit(lead); }} className="font-semibold px-4 py-3 text-[14px] rounded-lg cursor-pointer">Tahrirlash</DropdownMenuItem>
-                {mayDeleteLead && (
-                <DropdownMenuItem onClick={async (e) => { e.stopPropagation(); if(confirm("O'chirishni tasdiqlaysizmi?")) { await base44.entities.Lead.delete(lead.id); loadLeads(); toast.success("O'chirildi"); } }} className="text-red-500 font-semibold px-4 py-3 text-[14px] rounded-lg cursor-pointer">O'chirish</DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex-1 min-w-0 h-11 rounded-xl bg-slate-50 px-3 flex items-center gap-2 text-[13px] text-slate-500">
-            <FileText className="w-4 h-4 shrink-0 text-slate-400" />
-            <span className="truncate">{lead.notes || sourceInfo.label || '—'}</span>
-          </div>
-          <button aria-label="Qo'ng'iroq" onClick={(e) => { e.stopPropagation(); window.open(`tel:${lead.phone}`, '_self'); }}
-            className="w-12 h-11 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center"><Phone className="w-5 h-5" /></button>
-          <button aria-label="Xabar" onClick={(e) => { e.stopPropagation(); const phoneClean = lead.phone?.replace(/\D/g, ''); window.open(`https://t.me/+${phoneClean}`, '_blank'); }}
-            className="w-12 h-11 bg-slate-100 text-slate-600 rounded-xl flex items-center justify-center"><MessageSquareText className="w-5 h-5" /></button>
-        </div>
-      </motion.div>
+        avatar={<span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-[13px] font-semibold text-slate-700">{String(lead.name || lead.full_name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>}
+        title={lead.name || lead.full_name || 'Ismsiz'}
+        subtitle={[formatPhone(lead.phone), sourceInfo.label, timeAgo].filter(Boolean).join(' · ')}
+        trailing={<span className="max-w-[88px] truncate text-[13px] font-semibold text-slate-600">{status.label}</span>}
+        menu={(
+          <CardMenu actions={[
+            { label: 'Batafsil', onClick: () => setSelectedLead(lead) },
+            { label: 'Tahrirlash', onClick: () => handleEditInit(lead) },
+            { label: "Qo'ng'iroq", icon: <Phone className="h-4 w-4" />, onClick: () => window.open(`tel:${lead.phone}`, '_self') },
+            { label: 'Xabar', icon: <MessageSquareText className="h-4 w-4" />, onClick: () => window.open(`https://t.me/+${String(lead.phone || '').replace(/\D/g, '')}`, '_blank') },
+            ...(mayDeleteLead ? [{ label: "O'chirish", onClick: async () => { if (confirm("O'chirishni tasdiqlaysizmi?")) { await base44.entities.Lead.delete(lead.id); loadLeads(); toast.success("O'chirildi"); } } }] : []),
+          ]} />
+        )}
+      />
     );
   };
 

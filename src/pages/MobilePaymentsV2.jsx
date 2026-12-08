@@ -27,7 +27,7 @@ import { toast } from 'sonner';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { useTranslation } from '@/i18n/LanguageContext';
 import PullToRefresh from '@/components/ui/PullToRefresh';
-import { KpiCard, PageHeader, PrimaryAdd } from '@/components/compact/ListCard';
+import { KpiCard, ListCard, PageHeader, PrimaryAdd } from '@/components/compact/ListCard';
 import MobilePayView from '@/components/payments/MobilePayView';
 import '@/components/payments/paymentAddModal.css';
 
@@ -832,79 +832,18 @@ export default function MobilePaymentsV2() {
       return formatCategory(cleaned);
     })();
 
+    const named = namesFromPayment(payment, { patients, doctors });
     return (
-      <motion.div
+      <ListCard
         onClick={() => setSelectedPayment(payment)}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: searchQuery ? 0 : Math.min(index, 6) * 0.02, duration: 0.18 }}
-        className="bg-white rounded-2xl px-3 py-2.5 mb-2 border border-slate-200/70 shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-transform content-visibility-auto"
-      >
-        <div className="flex items-center gap-2.5">
-          {/* Colored icon */}
-          <div className={`w-11 h-11 rounded-full ${style.bg} ${style.text} flex items-center justify-center flex-shrink-0 text-[14px] font-bold`}>
-            {String(payment.patient_name || '').trim() ? String(payment.patient_name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : <TypeIcon className="w-4 h-4" />}
-          </div>
-
-          {/* Left info block */}
-          <div className="flex-1 min-w-0 space-y-0.5">
-
-            {/* Row 1: patient name + type badge + Chek badge */}
-            <div className="flex items-start gap-1.5">
-              <span className="flex-1 wrap-words text-[15px] font-bold text-slate-900 leading-snug min-w-0">
-                {payment.patient_name || '—'}
-              </span>
-              {(payment.receipt_url || payment.receipt_image || payment.check_image) && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPreviewReceiptUrl(payment.receipt_url || payment.receipt_image || payment.check_image);
-                  }}
-                  className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black tracking-wide bg-blue-100 text-blue-700 hover:bg-blue-200 flex items-center gap-0.5 shadow-xs active:scale-90 transition-transform"
-                >
-                  <Receipt className="w-2.5 h-2.5" /> Chek
-                </button>
-              )}
-            </div>
-
-            <span className={`inline-block px-2 py-0.5 rounded-md text-[12px] font-semibold ${style.bg} ${style.text}`}>{style.label}</span>
-
-            {/* Row 2: service / category */}
-            {category ? (
-              <div className="flex items-center gap-1">
-                <span className="wrap-words text-[13px] font-medium text-slate-500 leading-tight">
-                  {category}
-                </span>
-              </div>
-            ) : null}
-
-            {/* Row 3: date + time */}
-            {dateTime ? (
-              <div className="flex items-center gap-1">
-                <span className="text-[13px] text-slate-400 leading-none font-medium inline-flex items-center gap-1">
-                  <CalendarDays className="w-3.5 h-3.5" />{dateTime}
-                </span>
-              </div>
-            ) : null}
-          </div>
-          <div className="text-right shrink-0 ml-1">
-            {(() => {
-              const pat = patients.find(pt => pt.id === payment.patient_id);
-              const bal = patientBalances[payment.id];
-              const qarz = bal ? bal.debtAtTime : (payment.debt_amount !== undefined && payment.debt_amount !== null ? Number(payment.debt_amount) : Number(pat?.total_debt || 0));
-              return (
-                <>
-                  <p className={`text-[16px] font-extrabold leading-none whitespace-nowrap ${Number(payment.amount || 0) < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    {formatCurrency(payment.amount || 0)}
-                  </p>
-                </>
-              );
-            })()}
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
-        </div>
-      </motion.div>
+        avatar={<span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${style.bg} ${style.text}`}>{String(named.patientName || '').trim() ? String(named.patientName).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : <TypeIcon className="h-4 w-4" />}</span>}
+        title={named.patientName || '—'}
+        subtitle={[category, dateTime].filter(Boolean).join(' · ')}
+        trailing={<span className={`max-w-[96px] truncate text-[15px] font-semibold ${Number(payment.amount || 0) < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatCurrency(payment.amount || 0)}</span>}
+        menu={(payment.receipt_url || payment.receipt_image || payment.check_image) ? (
+          <button type="button" aria-label="Chek" className="grid h-10 w-10 place-items-center rounded-xl border border-[#E3E8EF]" onClick={(e) => { e.stopPropagation(); setPreviewReceiptUrl(payment.receipt_url || payment.receipt_image || payment.check_image); }}><Receipt className="h-4 w-4" /></button>
+        ) : null}
+      />
     );
   };
 

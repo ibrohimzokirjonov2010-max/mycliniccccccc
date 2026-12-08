@@ -11,6 +11,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { CardMenu, ListCard } from '@/components/compact/ListCard';
 import { Button } from '@/components/ui/button';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import PullToRefresh from '@/components/ui/PullToRefresh';
@@ -357,107 +358,22 @@ export default function MobileDebts() {
           ) : (
             <AnimatePresence mode="popLayout">
               {filtered.map((patient, index) => (
-                <motion.div
+                <ListCard
                   key={patient.id}
-                  layout
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, delay: Math.min(index, 6) * 0.02 }}
-                  className="bg-white rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
-                >
-                  <div className="px-3.5 pt-3.5 pb-2.5">
-                    {/* Top row: avatar + info + debt */}
-                    <div className="flex items-center gap-3 mb-2.5">
-                      {/* Avatar */}
-                      <div className="relative shrink-0">
-                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center">
-                          <User className="w-5 h-5 text-slate-400" />
-                        </div>
-                        {(patient.total_debt || 0) > 5000000 && (
-                          <div className="absolute -top-1 -right-1 w-4 h-4 bg-rose-500 border-2 border-white rounded-full flex items-center justify-center">
-                            <AlertCircle className="w-2.5 h-2.5 text-white" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Name + phone */}
-                      <div
-                        className="flex-1 min-w-0 cursor-pointer"
-                        onClick={() => openPatientDebtDetail(patient)}
-                      >
-                        <h3 className="wrap-words text-[13px] font-black text-slate-900 tracking-tight leading-tight">
-                          {patient.full_name}
-                        </h3>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <p className="text-[11px] font-semibold text-slate-400 leading-none">
-                            {formatPhone(patient.phone)}
-                          </p>
-                          {patient.phone && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); handleCopy(patient.phone, patient.id); }}
-                              className="text-slate-300 hover:text-slate-700 transition-colors"
-                            >
-                              {copiedId === patient.id
-                                ? <Check className="w-2.5 h-2.5 text-emerald-500" />
-                                : <Copy className="w-2.5 h-2.5" />
-                              }
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Debt amount */}
-                      <div 
-                        className="text-right shrink-0 cursor-pointer active:scale-95 transition-transform"
-                        onClick={() => handlePayDebt(patient)}
-                        title="To'lov oynasini ochish"
-                      >
-                        <p className={`text-[14px] font-black tracking-tight leading-none ${
-                          (patient.total_debt || 0) > 1000000 ? 'text-rose-600' : 'text-amber-600'
-                        }`}>
-                          {formatCurrency(patient.total_debt || 0)}
-                        </p>
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
-                          Qarz
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Action buttons — compact 4-col */}
-                    <div className="grid grid-cols-4 gap-1.5">
-                      <button
-                        onClick={() => handlePayDebt(patient)}
-                        className="h-9 flex items-center justify-center gap-1 rounded-xl bg-emerald-600 text-white text-[11px] font-black shadow-sm active:scale-95 transition-transform"
-                      >
-                        <CreditCard className="w-3.5 h-3.5" />
-                        To'lov
-                      </button>
-                      <button
-                        onClick={() => handleCall(patient.phone)}
-                        disabled={!patient.phone}
-                        className="h-9 flex items-center justify-center gap-1 rounded-xl bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100 active:bg-emerald-100 transition-colors disabled:opacity-40"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        Qo'ng'iroq
-                      </button>
-                      <button
-                        onClick={() => handleSMS(patient.phone, patient.full_name, patient.total_debt)}
-                        disabled={!patient.phone}
-                        className="h-9 flex items-center justify-center gap-1 rounded-xl bg-blue-50 text-blue-700 text-[11px] font-bold border border-blue-100 active:bg-blue-100 transition-colors disabled:opacity-40"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        Xabar
-                      </button>
-                      <button
-                        onClick={() => openPatientDebtDetail(patient)}
-                        className="h-9 flex items-center justify-center rounded-xl bg-slate-900 text-white active:scale-95 transition-transform"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
+                  onClick={() => openPatientDebtDetail(patient)}
+                  avatar={<span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500"><User className="h-4 w-4" /></span>}
+                  title={patient.full_name}
+                  subtitle={formatPhone(patient.phone)}
+                  trailing={<span className={`max-w-[96px] truncate text-[15px] font-semibold ${(patient.total_debt || 0) > 1000000 ? 'text-rose-600' : 'text-amber-700'}`}>{formatCurrency(patient.total_debt || 0)}</span>}
+                  menu={(
+                    <CardMenu actions={[
+                      { label: "To'lov", icon: <CreditCard className="h-4 w-4" />, onClick: () => handlePayDebt(patient) },
+                      { label: "Qo'ng'iroq", icon: <Phone className="h-4 w-4" />, onClick: () => handleCall(patient.phone) },
+                      { label: 'Xabar', icon: <MessageSquare className="h-4 w-4" />, onClick: () => handleSMS(patient.phone, patient.full_name, patient.total_debt) },
+                      { label: 'Nusxa', icon: <Copy className="h-4 w-4" />, onClick: () => handleCopy(patient.phone, patient.id) },
+                    ]} />
+                  )}
+                />
               ))}
             </AnimatePresence>
           )}

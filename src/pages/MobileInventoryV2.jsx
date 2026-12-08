@@ -1,4 +1,4 @@
-import { PageHeader } from '@/components/compact/ListCard';
+import { ListCard, PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -208,67 +208,15 @@ export default function MobileInventoryV2() {
     const CategoryIcon = style.icon;
     
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: Math.min(index, 6) * 0.02 }}
+      <ListCard
         onClick={() => startEdit(item)}
-        className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5 active:bg-slate-50 transition-colors relative content-visibility-auto cursor-pointer"
-      >
-       <div className="flex items-center gap-3.5">
-        {/* Left: Icon Avatar */}
-        <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${style.color} flex items-center justify-center text-white shrink-0 shadow-sm`}>
-          <CategoryIcon className="w-6 h-6" />
-        </div>
-
-        {/* Middle: Info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="font-black text-[15px] text-slate-900 leading-tight line-clamp-2">
-              {item.name}
-            </h3>
-            {isLowStock && (
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-            )}
-          </div>
-          <p className="text-[13px] font-bold text-slate-700 mt-1 uppercase tracking-wide truncate">{item.category}</p>
-        </div>
-
-        {/* Right: Stock */}
-        <div className="flex items-center gap-2">
-          <div className="text-right">
-             <p className={`text-[15px] font-black ${isLowStock ? 'text-rose-500' : 'text-slate-850'}`}>
-               {item.quantity} <span className="text-[13px] font-bold text-slate-500 uppercase">{formatItemUnit(item.unit)}</span>
-             </p>
-             <p className="text-[13px] font-bold text-slate-400 mt-0.5 break-all">{item.price ? `${formatMoneyAmount(item.price)} so'm` : 'Narxsiz'}</p>
-          </div>
-          <button
-            type="button"
-            aria-label="Tahrirlash"
-            onClick={(e) => { e.stopPropagation(); startEdit(item); }}
-            className="w-9 h-11 -mr-1.5 border-l border-slate-100 flex items-center justify-center text-slate-500"
-          >
-            <MoreVertical className="w-5 h-5" />
-          </button>
-        </div>
-       </div>
-       <div className="grid grid-cols-3 gap-2 mt-3">
-         <div className="rounded-xl bg-blue-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
-           <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-blue-600 shrink-0"><Package className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[11px] text-slate-500 leading-tight truncate">Min. miqdor</span><span className="block text-[14px] font-black text-slate-800 leading-tight">{item.min_quantity || 10}</span></span>
-         </div>
-         <div className="rounded-xl bg-emerald-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
-           <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-emerald-600 shrink-0"><Tag className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[13px] font-black text-slate-800 leading-tight break-all tabular-nums">{formatMoneyAmount(item.price || 0)}</span><span className="block text-[11px] text-slate-500 leading-tight">narxi</span></span>
-         </div>
-         <div className="rounded-xl bg-violet-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
-           <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-violet-600 shrink-0"><Coins className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[12px] font-black text-violet-700 leading-tight break-all tabular-nums">{formatMoneyAmount((item.price || 0) * (item.quantity || 0))} so'm</span><span className="block text-[11px] text-slate-500 leading-tight">qiymati</span></span>
-         </div>
-       </div>
-      </motion.div>
+        title={item.name}
+        subtitle={`${item.category || '—'} · min ${item.min_quantity || 10}`}
+        trailing={<span className={`max-w-[88px] truncate text-[15px] font-semibold ${isLowStock ? 'text-rose-600' : 'text-slate-800'}`}>{item.quantity} {formatItemUnit(item.unit)}</span>}
+      />
     );
   };
+
 
   // Skeleton
   const SkeletonCard = () => (
