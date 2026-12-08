@@ -180,6 +180,26 @@ class HybridEntityLoader {
     return USER_PUBLIC_COLUMNS.join(',');
   }
 
+  /** List rows omit portraits and receipt images. A single filter by id still uses the full row. */
+  _listProjection() {
+    if (this.entityName === 'Patient') {
+      return [
+        'id', 'clinic_id', 'branch_id', 'full_name', 'first_name', 'last_name', 'phone',
+        'email', 'address', 'gender', 'birth_date', 'status', 'important_info',
+        'total_paid', 'total_debt', 'main_treatment_provider', 'doctor_name', 'contact',
+        'created_date', 'created_at', 'created_by_id',
+      ].join(',');
+    }
+    if (this.entityName === 'Payment') {
+      return [
+        'id', 'clinic_id', 'branch_id', 'patient_id', 'patient_name', 'doctor_id', 'doctor_name',
+        'type', 'category', 'amount', 'method', 'date', 'notes', 'created_date', 'plan_id',
+        'commission_rate', 'debt_amount',
+      ].join(',');
+    }
+    return this._projection();
+  }
+
   _userProtectedColumn(column) {
     return this.entityName === 'User' && ['password', 'role', 'username', 'clinic_id', 'id'].includes(column);
   }
@@ -613,7 +633,7 @@ class HybridEntityLoader {
         if (isMultiplexed) {
           return supabase.from('notes').select('*').eq('clinic_id', clinicId);
         }
-        let q = supabase.from(tableName).select(this._projection());
+        let q = supabase.from(tableName).select(this._listProjection());
         // BotConfig: ko‘p klinika uchun bitta bot ishlatilishi mumkin.
         if (this.entityName !== 'BotConfig') {
           q = q.eq('clinic_id', clinicId);

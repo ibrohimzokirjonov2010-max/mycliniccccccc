@@ -20,7 +20,7 @@ export function minutesOf(time) {
  * Place appointments in one day column.
  * Overlaps share the width. The row height stays HOUR_ROW_PX.
  */
-export function layoutDayCards(appointments, { startHour = 9, endHour = 18 } = {}) {
+export function layoutDayCards(appointments, { startHour = 9, endHour = 18, rowPx = HOUR_ROW_PX } = {}) {
   const origin = startHour * 60;
   const rows = [];
   (appointments || []).forEach((appointment) => {
@@ -30,8 +30,8 @@ export function layoutDayCards(appointments, { startHour = 9, endHour = 18 } = {
       appointment,
       start,
       end: start + duration,
-      top: ((start - origin) / 60) * HOUR_ROW_PX,
-      height: Math.max(22, (duration / 60) * HOUR_ROW_PX),
+      top: ((start - origin) / 60) * rowPx,
+      height: Math.max(22, (duration / 60) * rowPx),
     });
   });
   rows.sort((a, b) => a.start - b.start || a.end - b.end);

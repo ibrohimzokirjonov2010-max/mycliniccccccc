@@ -1045,7 +1045,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       }
       
       // Lead yaratish - agar "Qayerdan topdi" (contact) tanlangan bo'lsa
-      if (patientForm.contact) {
+      if (patientForm.contact && String(user?.role || '').toLowerCase() !== 'doctor') {
         try {
           await base44.entities.Lead.create({
             name: normalizedPatientName,
@@ -1143,6 +1143,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       });
 
       const price = consolidatedServices.reduce((s, sv) => s + (sv.price || 0), 0);
+      if (price <= 0) {
+        toast.error("0 so'mlik hisob-faktura yaratilmaydi");
+        setSaving(false);
+        return;
+      }
       const teethSuffix = teethNumbersUsed.length > 0 ? ` (#${teethNumbersUsed.join(', ')})` : '';
 
       // Consolidate name

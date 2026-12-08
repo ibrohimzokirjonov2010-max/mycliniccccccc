@@ -480,17 +480,13 @@ export default function MobileAppointmentsV2() {
         </div>
         <div
           onClick={() => onCardClick && onCardClick(app)}
-          className={`flex-1 min-w-0 rounded-2xl px-3 py-2.5 border ${cardBg} relative ${onCardClick ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''}`}
+          className={`flex-1 min-w-0 h-[72px] overflow-hidden rounded-2xl px-3 py-2 border ${cardBg} relative ${onCardClick ? 'cursor-pointer' : ''}`}
         >
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
               <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
               <p className="wrap-words text-[13px] text-slate-600 mt-0.5">{app.service_name || "Xizmat ko'rsatilmagan"}</p>
-              <div className="flex items-center gap-3 mt-1 text-[13px] text-slate-500">
-                <span className="flex items-center gap-1 shrink-0"><Clock4 className="w-3.5 h-3.5" />{app.duration || 30} min</span>
-                {docName && <span className="flex items-center gap-1 min-w-0 truncate"><User className="w-3.5 h-3.5 shrink-0" />{docName}</span>}
-              </div>
-              <div className="mt-1"><AppointmentConfirmationBadge appointment={app} size="sm" /></div>
+              {docName && <p className="mt-0.5 text-[13px] text-slate-700 break-words">{docName}</p>}
             </div>
             <div className="flex items-center gap-0.5 shrink-0">
               <span className={`flex items-center gap-1 px-2 py-1 rounded-full bg-white border ${style.border}`}>
@@ -498,25 +494,6 @@ export default function MobileAppointmentsV2() {
                 <span className={`text-[12px] font-bold uppercase ${style.text}`}>{style.label}</span>
               </span>
             </div>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5" data-testid="mobile-card-quick-status" onClick={(e) => e.stopPropagation()}>
-            {QUICK_STATUS_ACTIONS.map((qa) => {
-              const active = normalizeAppointmentStatus(app.status) === qa.status;
-              return (
-                <button
-                  key={qa.status}
-                  type="button"
-                  onClick={() => handleQuickStatus(app, qa.status)}
-                  className={`flex-1 min-w-[30%] h-10 rounded-xl text-[12px] font-black border ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}
-                >
-                  {qa.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-1.5 grid grid-cols-2 gap-1.5" data-testid="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => handlePay(app)} className="h-10 rounded-xl bg-emerald-50 text-emerald-700 text-[12px] font-black border border-emerald-200">To&apos;lov qo&apos;shish</button>
-            <button type="button" onClick={() => handleRebook(app)} className="h-10 rounded-xl bg-sky-50 text-sky-700 text-[12px] font-black border border-sky-200">Yana qabulga yozish</button>
           </div>
         </div>
       </motion.div>
@@ -707,7 +684,7 @@ export default function MobileAppointmentsV2() {
                                 setFormData(prev => ({ ...prev, date: toLocalDateStr(selectedDate), time: hour }));
                                 setShowAddModal(true);
                               }}
-                              className="flex-1 min-w-0 flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-3 h-[60px] text-left active:bg-emerald-50"
+                              className="flex-1 min-w-0 flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-3 h-[72px] text-left active:bg-emerald-50"
                             >
                               <span className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><Plus className="w-5 h-5" /></span>
                               <span className="flex-1 min-w-0"><span className="block text-[14px] font-bold text-slate-800">Bo'sh vaqt</span><span className="block text-[13px] text-slate-500">Uchrashuv qo'shish</span></span>
@@ -730,6 +707,7 @@ export default function MobileAppointmentsV2() {
                                   index={idx}
                                   isContinuing={isCont}
                                   displayTime={hour}
+                                  onCardClick={(row) => { setEditingAppointment(row); setShowEditModal(true); }}
                                 />
                               );
                             })}

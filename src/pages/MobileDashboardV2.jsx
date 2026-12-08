@@ -209,7 +209,7 @@ export default function MobileDashboardV2() {
                     </div>
                     <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[13px] font-bold flex items-center justify-center shrink-0">{initials(a.patient_name)}</div>
                     <div className="flex-1 min-w-0">
-                      <p className="wrap-words text-[14px] font-bold text-slate-900">{a.patient_name}</p>
+                      <p className="line-clamp-2 text-[14px] font-bold leading-tight text-slate-900">{a.patient_name}</p>
                       <p className="text-[13px] text-slate-500 truncate">{getTreatmentTypeLabel(a.service_name || a.treatment_type, 'uz') || 'Uchrashuv'}</p>
                     </div>
                     {isNext ? (

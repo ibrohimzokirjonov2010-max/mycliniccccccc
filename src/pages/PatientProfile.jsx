@@ -2865,9 +2865,9 @@ export default function PatientProfile() {
                   {patientGenderLabel(patient.gender, language)}
                 </span>
               )}
-              {medicalAlerts?.length > 0 && (
-                <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-rose-600 text-white shrink-0">
-                  Allergiya: {medicalAlerts.map((alert) => alert.labelUz || alert.type).join(', ')}
+              {savedAllergyText(patient) && (
+                <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-rose-600 text-white shrink-0 max-w-[240px] truncate" title={savedAllergyText(patient)}>
+                  Allergiya: {savedAllergyText(patient)}
                 </span>
               )}
               <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/70 rounded-lg text-[10px] font-black tracking-wide hidden sm:inline">

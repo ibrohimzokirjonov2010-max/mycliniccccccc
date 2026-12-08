@@ -652,6 +652,11 @@ export default function DoctorDayGrid({
     return hourLabels(start, end);
   }, [appointments, selectedDate, workStartHour, workEndHour]);
 
+  const rowPx = useMemo(() => {
+    if (!gridMaxH || !hourRows.length) return HOUR_ROW_PX;
+    return Math.max(HOUR_ROW_PX, Math.floor(gridMaxH / hourRows.length));
+  }, [gridMaxH, hourRows.length]);
+
   const cardsByDoctor = useMemo(() => {
     const startHour = Number(hourRows[0]?.slice(0, 2)) || 0;
     const endHour = startHour + hourRows.length;
@@ -664,10 +669,10 @@ export default function DoctorDayGrid({
         const matchName = appointment.doctor_name && doc.name && appointment.doctor_name.toLowerCase().trim() === doc.name.toLowerCase().trim();
         return matchId || matchName;
       });
-      map[doc.id] = layoutDayCards(rows, { startHour, endHour });
+      map[doc.id] = layoutDayCards(rows, { startHour, endHour, rowPx });
     });
     return map;
-  }, [appointments, visibleDoctors, selectedDate, hourRows]);
+  }, [appointments, visibleDoctors, selectedDate, hourRows, rowPx]);
 
   const isTodayView = selectedDate === tashkentDateKey();
   // Slot that contains "now" and the fraction of an hour inside it.
@@ -685,8 +690,8 @@ export default function DoctorDayGrid({
     const start = minutesOf(hourRows[0]);
     const firstCard = visibleDoctors.flatMap((doc) => cardsByDoctor[doc.id] || []).sort((a, b) => a.start - b.start)[0];
     const target = isTodayView ? minutesOf(nowHM) : (firstCard?.start ?? start);
-    node.scrollTop = Math.max(0, ((target - start) / 60) * HOUR_ROW_PX - HOUR_ROW_PX);
-  }, [selectedDate, hourRows, isTodayView, cardsByDoctor, visibleDoctors, nowHM]);
+    node.scrollTop = Math.max(0, ((target - start) / 60) * rowPx - rowPx);
+  }, [selectedDate, hourRows, isTodayView, cardsByDoctor, visibleDoctors, nowHM, rowPx]);
 
   const changeDate = (offset) => {
     onViewDateChange?.(addDaysKey(selectedDate, offset));
@@ -784,7 +789,7 @@ export default function DoctorDayGrid({
                     </div>
 
                     <div className="min-w-0 text-left lg:flex lg:items-baseline lg:gap-1">
-                      <h4 className="text-xs lg:text-[11px] font-black text-slate-900 tracking-tight leading-tight uppercase truncate max-w-[130px] lg:max-w-full lg:min-w-0 lg:shrink-0">
+                      <h4 className="text-xs lg:text-[11px] font-black text-slate-900 tracking-tight leading-tight uppercase break-words lg:max-w-full lg:min-w-0 lg:shrink-0">
                         {doc.name}
                       </h4>
                       <p className="text-[9px] lg:text-[8px] font-bold uppercase tracking-wider truncate max-w-[130px] lg:max-w-none lg:min-w-0 lg:shrink" style={{ color: palette.primary }}>
@@ -810,14 +815,18 @@ export default function DoctorDayGrid({
           </div>
 
 
-          <div className="sticky left-0 z-20 border-r border-slate-200 bg-white" style={{ height: hourRows.length * HOUR_ROW_PX }}>
-            {hourRows.map((time, index) => (
-              <div key={time} data-hour={time} className="absolute left-0 right-0 border-b border-slate-200 px-1 pt-0.5 text-center text-[12px] font-bold text-slate-700" style={{ top: index * HOUR_ROW_PX, height: HOUR_ROW_PX }}>
-                <span>{time}</span>
+          <div className="sticky left-0 z-20 border-r border-slate-200 bg-white" style={{ height: hourRows.length * rowPx }}>
+            {hourRows.map((time, index) => {
+              const nowMinute = isTodayView && nowHM ? minutesOf(nowHM) % 60 : 60;
+              const covered = nowMinute < 18 && time.slice(0, 2) === String(nowHM || '').slice(0, 2);
+              return (
+              <div key={time} data-hour={time} className="absolute left-0 right-0 border-b border-slate-200 px-1 pt-0.5 text-center text-[12px] font-bold text-slate-700" style={{ top: index * rowPx, height: rowPx }}>
+                {covered ? null : <span>{time}</span>}
               </div>
-            ))}
+              );
+            })}
             {isTodayView && nowHM && (
-              <span data-testid="grid-now-pill" className="absolute right-0.5 z-10 -translate-y-1/2 rounded-md bg-[#1499AD] px-1 py-0.5 text-[10px] font-black tabular-nums text-white" style={{ top: ((minutesOf(nowHM) - minutesOf(hourRows[0] || '09:00')) / 60) * HOUR_ROW_PX }}>{nowHM}</span>
+              <span data-testid="grid-now-pill" className="absolute right-0.5 z-10 -translate-y-1/2 rounded-md bg-[#1499AD] px-1 py-0.5 text-[10px] font-black tabular-nums text-white" style={{ top: ((minutesOf(nowHM) - minutesOf(hourRows[0] || '09:00')) / 60) * rowPx }}>{nowHM}</span>
             )}
           </div>
           {visibleDoctors.map((doc, docIdx) => {
@@ -825,7 +834,7 @@ export default function DoctorDayGrid({
             const cards = cardsByDoctor[doc.id] || [];
             const startMin = minutesOf(hourRows[0] || '09:00');
             return (
-              <div key={doc.id} className="relative border-r border-slate-200 last:border-r-0" style={{ height: hourRows.length * HOUR_ROW_PX }}>
+              <div key={doc.id} className="relative border-r border-slate-200 last:border-r-0" style={{ height: hourRows.length * rowPx }}>
                 {hourRows.map((time, index) => {
                   const offSchedule = scheduleSlotKind(doc.workingHours, selectedDate, time, clinicWindow) !== 'ok';
                   return (
@@ -837,13 +846,13 @@ export default function DoctorDayGrid({
                         onSlotClick?.(selectedDate, time, doc.id);
                       }}
                       className={cn('absolute inset-x-0 border-b border-slate-200', offSchedule ? 'bg-slate-100' : 'bg-white hover:bg-[#1499AD]/10', offSchedule && !allowScheduleOverride && 'cursor-not-allowed')}
-                      style={{ top: index * HOUR_ROW_PX, height: HOUR_ROW_PX }}
+                      style={{ top: index * rowPx, height: rowPx }}
                       aria-label={`${doc.name || ''} ${time}`}
                     />
                   );
                 })}
                 {isTodayView && nowHM && (
-                  <div className="pointer-events-none absolute inset-x-0 z-20 border-t border-dashed border-[#1499AD]" style={{ top: ((minutesOf(nowHM) - startMin) / 60) * HOUR_ROW_PX }} />
+                  <div className="pointer-events-none absolute inset-x-0 z-20 border-t border-dashed border-[#1499AD]" style={{ top: ((minutesOf(nowHM) - startMin) / 60) * rowPx }} />
                 )}
                 {cards.map((card) => {
                   const appointment = card.appointment;

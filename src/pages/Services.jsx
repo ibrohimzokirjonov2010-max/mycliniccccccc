@@ -289,7 +289,7 @@ export default function Services() {
   const [services, setServices] = useState([]);
   const [dbCategories, setDbCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useRestorableState('search', '');
+  const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useRestorableState('selectedCategory', 'all');
   
   const [modalOpen, setModalOpen] = useState(false);

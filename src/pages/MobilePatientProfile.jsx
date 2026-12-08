@@ -18,6 +18,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import { compressPatientPhoto } from '@/utils/imageUpload';
 import PatientConsentPanel from '@/components/patients/PatientConsentPanel';
+import PatientXrays from '@/components/patients/PatientXrays';
 import ClinicalChartSection from '@/components/patients/ClinicalChartSection';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { toast } from 'sonner';
@@ -190,7 +191,7 @@ export default function MobilePatientProfile() {
   const [loading, setLoading]                   = useState(true);
   // Tab URL'da (?tab=) saqlanadi — Orqaga/yangilashda tiklanadi
   const [rawTab, setActiveTab]                  = useUrlState('tab', 'main');
-  const activeTab = ['tarix', 'plan', 'payments', 'implant', 'consent'].includes(rawTab) ? rawTab : 'main';
+  const activeTab = ['tarix', 'plan', 'payments', 'implant', 'xray', 'consent'].includes(rawTab) ? rawTab : 'main';
   const isMain = activeTab === 'main';
   const [mainSub, setMainSub] = useState('chart');
   const [clinicalTab, setClinicalTab] = useState('tashxis');
@@ -504,6 +505,7 @@ export default function MobilePatientProfile() {
     { id: 'tarix',    label: t('patientProfile.tabs.historyShort', 'Tarix') },
     { id: 'payments', label: t('patientProfile.tabs.payShort', "To'lov") },
     ...(canImplants ? [{ id: 'implant', label: t('patientProfile.tabs.implantShort', 'Implant') }] : []),
+    { id: 'xray', label: 'Rentgen' },
     { id: 'consent', label: t('consent.tab', 'Rozilik') },
   ]), [t, canImplants]);
 
@@ -1568,6 +1570,10 @@ export default function MobilePatientProfile() {
               </div>
               );
             })()}
+
+            {activeTab === 'xray' && patient && (
+              <PatientXrays patientId={patient.id} />
+            )}
 
             {activeTab === 'consent' && patient && (
               <div className="space-y-3">

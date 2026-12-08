@@ -14,6 +14,7 @@ import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import EmptyState from '../components/ui/EmptyState';
 import { openQuickPatient } from '../components/patients/QuickPatientModal';
+import PersonAvatar from '@/components/ui/PersonAvatar';
 const PatientModal = lazyWithRetry(() => import('../components/patients/PatientModal'), 'chunk_patient_modal');
 const NewPatientFlow = lazyWithRetry(() => import('../components/patients/NewPatientFlow'), 'chunk_new_patient_flow');
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -30,7 +31,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency, formatDate, formatPhone } from '@/lib/utils';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
-import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { tashkentToday } from '@/lib/clinicTime';
 
 // Clean single-line phone number formatter (e.g. +998 90 123 45 67)
@@ -155,11 +156,10 @@ export default function Patients() {
     enabled: !!user && !isLoading,
     queryFn: async () => {
       try {
-        const [allPatsRaw, appts, plans, pays] = await Promise.all([
+        const [allPatsRaw, appts, plans] = await Promise.all([
           base44.entities.Patient.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
           base44.entities.Appointment.list('-date', FINANCE_LIST_LIMIT).catch(() => []),
           base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
-          base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT).catch(() => []),
         ]);
         let allPats = allPatsRaw || [];
         if (isDoctor && user?.id) {
@@ -170,7 +170,18 @@ export default function Patients() {
           );
         }
         const visitIndex = buildVisitIndex(appts, plans);
-        const debt = summarizeClinicDebt(allPats, pays, plans);
+        // Stored total_debt on every patient in this branch. A payment window
+        // of 2 000 rows was replacing that with a partial ledger (150 000
+        // instead of the card's 1 930 000).
+        let debtTotal = 0;
+        let debtorCount = 0;
+        for (const patient of allPats) {
+          const value = Math.max(0, Number(patient?.total_debt) || 0);
+          if (value <= 0) continue;
+          debtTotal += value;
+          debtorCount += 1;
+        }
+        const debt = { totalDebt: debtTotal, debtorCount, byPatient: {} };
         const totalPaid = allPats.reduce((sum, p) => sum + Math.max(0, Number(p.total_paid) || 0), 0);
         const total = allPats.length || (isDoctor ? 0 : await base44.entities.Patient.count().catch(() => 0));
         return {
@@ -775,13 +786,7 @@ export default function Patients() {
                         <td className={`border-r border-slate-200/70 ${isCompact ? 'py-1.5 px-3' : 'py-3 px-3.5'}`}>
                           <div className="flex items-center gap-2.5 min-w-0">
                             {/* Avatar */}
-                            <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 font-black text-[11px] shrink-0 border border-slate-200 overflow-hidden group-hover:bg-[#1499AD] group-hover:text-white transition-colors">
-                              {(p.photo_url || p.photo) ? (
-                                <img src={p.photo_url || p.photo} alt={p.full_name} className="w-full h-full object-cover" />
-                              ) : (
-                                <span>{(p.full_name || 'B').substring(0, 2).toUpperCase()}</span>
-                              )}
-                            </div>
+                            <PersonAvatar name={p.full_name} src={p.photo_url || p.photo} className="h-7 w-7 rounded-lg text-[11px]" />
 
                             {/* Name & Debtor badge */}
                             <div className="min-w-0 flex-1">

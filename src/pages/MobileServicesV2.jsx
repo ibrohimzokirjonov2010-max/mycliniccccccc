@@ -126,7 +126,7 @@ export default function MobileServicesV2() {
 
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useRestorableState('search', '');
+  const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useRestorableState('selectedCategory', 'all');
   const categoryScrollerRef = useRef(null);
   useEffect(() => {
