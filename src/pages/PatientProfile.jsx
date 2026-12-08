@@ -20,7 +20,7 @@ import { createJsPdf } from '@/lib/loadJsPdf';
 import { toast } from 'sonner';
 import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
-import { resolveTreatingDoctor } from '@/lib/treatingDoctor';
+import { resolveAssignedDoctorName, resolveTreatingDoctor } from '@/lib/treatingDoctor';
 import { acceptedPlanBalances, computePatientBalances, isAcceptedPlan, isUnallocatedDeposit, ledgerForPatient } from '@/lib/paymentDebt';
 import { clinicDateTimeLocalValue, formatClinicDateTime, toClinicUtcIso } from '@/lib/clinicTime';
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
@@ -2879,7 +2879,7 @@ export default function PatientProfile() {
                 {age != null && formatBirthDate(patient.birth_date) ? ` (${age} yosh)` : ''}
                 {' · '}
                 {patient.address || 'Manzil yo‘q'}
-                {patient.doctor_name ? ` · ${formatDoctorName(patient.doctor_name)}` : ''}
+                {resolveAssignedDoctorName(patient, doctors) ? ` · ${formatDoctorName(resolveAssignedDoctorName(patient, doctors))}` : ''}
               </p>
             </div>
           </div>

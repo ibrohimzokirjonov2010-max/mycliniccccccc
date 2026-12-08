@@ -180,21 +180,29 @@ class HybridEntityLoader {
     return USER_PUBLIC_COLUMNS.join(',');
   }
 
-  /** List rows omit portraits and receipt images. A single filter by id still uses the full row. */
+  /**
+   * List rows skip the portrait. Payments skip only receipt_url.
+   * patients has doctor_id, not doctor_name. payments has no plan_id;
+   * the plan link is in notes and form_data.
+   */
   _listProjection() {
     if (this.entityName === 'Patient') {
       return [
         'id', 'clinic_id', 'branch_id', 'full_name', 'first_name', 'last_name', 'phone',
-        'email', 'address', 'gender', 'birth_date', 'status', 'important_info',
-        'total_paid', 'total_debt', 'main_treatment_provider', 'doctor_name', 'contact',
-        'created_date', 'created_at', 'created_by_id',
+        'phone_secondary', 'email', 'birth_date', 'gender', 'address', 'city', 'region',
+        'status', 'source', 'notes', 'last_visit', 'total_paid', 'total_debt',
+        'created_date', 'updated_date', 'card_number', 'comment', 'contact',
+        'discount_percent', 'important_info', 'main_treatment_provider', 'payer',
+        'registration_date', 'doctor_id',
       ].join(',');
     }
     if (this.entityName === 'Payment') {
       return [
-        'id', 'clinic_id', 'branch_id', 'patient_id', 'patient_name', 'doctor_id', 'doctor_name',
-        'type', 'category', 'amount', 'method', 'date', 'notes', 'created_date', 'plan_id',
-        'commission_rate', 'debt_amount',
+        'id', 'clinic_id', 'branch_id', 'patient_id', 'patient_name', 'doctor_id',
+        'doctor_name', 'commission_rate', 'doctor_commission', 'amount', 'date',
+        'payment_method', 'method', 'type', 'category', 'description', 'notes',
+        'form_data', 'paid_services', 'total_price', 'paid_amount', 'debt_amount',
+        'discount', 'service_name', 'created_date', 'created_at', 'updated_date',
       ].join(',');
     }
     return this._projection();
@@ -652,6 +660,15 @@ class HybridEntityLoader {
       let { data, error } = await this._scopeQuery(buildBaseQuery())
         .order(actualOrder, { ascending })
         .range(offset, offset + limit - 1);
+
+      if (error && (error.code === '42703' || String(error.message || '').includes('42703'))) {
+        console.warn(`[${this.entityName}] list select returned 42703 (${error.message}). Retrying once with select *.`);
+        let star = supabase.from(tableName).select('*');
+        if (this.entityName !== 'BotConfig') star = star.eq('clinic_id', clinicId);
+        const wide = await this._scopeQuery(star).order(actualOrder, { ascending }).range(offset, offset + limit - 1);
+        data = wide.data;
+        error = wide.error;
+      }
 
       if (isMissingColumnError(error) && /branch_id/i.test(String(error?.message || ''))) {
         rememberAbsentColumn(tableName, error);
