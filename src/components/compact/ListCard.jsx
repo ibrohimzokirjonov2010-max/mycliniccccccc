@@ -23,8 +23,8 @@ export function KpiCard({ label, value, onClick }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick} className="flex min-h-16 min-w-0 flex-col justify-center rounded-xl border border-[#E3E8EF] bg-slate-50 px-3 py-2 text-left md:min-h-[88px]">
-      <p className="break-words text-[11px] font-semibold uppercase leading-tight tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 break-words text-[15px] font-semibold leading-tight text-slate-900 md:text-[20px]">{value}</p>
+      <p className="whitespace-normal text-[11px] font-semibold uppercase leading-tight text-slate-500 [overflow-wrap:normal] [word-break:normal]">{label}</p>
+      <p className="mt-1 whitespace-normal text-[15px] font-semibold leading-tight text-slate-900 [overflow-wrap:normal] [word-break:normal] md:text-[20px]">{value}</p>
     </Tag>
   );
 }
@@ -34,8 +34,8 @@ export function PageHeader({ title, subtitle, action, overflow = [] }) {
   return (
     <div className="mb-3 flex flex-col items-stretch gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
       <div className="min-w-0">
-        <h1 className="break-words text-[20px] font-semibold text-slate-900">{title}</h1>
-        {subtitle ? <p className="break-words text-[13px] text-slate-500">{subtitle}</p> : null}
+        <h1 className="whitespace-normal text-[20px] font-semibold text-slate-900 [overflow-wrap:normal] [word-break:normal]">{title}</h1>
+        {subtitle ? <p className="whitespace-normal text-[13px] text-slate-500 [overflow-wrap:normal] [word-break:normal]">{subtitle}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {action}

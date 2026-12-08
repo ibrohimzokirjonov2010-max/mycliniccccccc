@@ -24,7 +24,7 @@ import ErrorBoundary from './components/layout/ErrorBoundary';
 import NoAccess from './components/layout/NoAccess';
 import { accessDecision } from '@/lib/roleNav';
 import { canonicalAppPath, loginPathFor } from '@/lib/authSession';
-import { useFeature } from './hooks/useFeature';
+import { useTariffGate } from './hooks/useFeature';
 import { useIsMobile } from './hooks/useIsMobile';
 import { MyClinicLogoImage } from './components/ui/ShifoCrmLogo';
 
@@ -174,16 +174,17 @@ const AdminRoute = memo(({ children, pageKey }) => {
 const DoctorRoute = memo(({ children }) => {
   const { user, isDoctor, isLoadingAuth } = useAuth();
   const location = useLocation();
-  const doctorAccounts = useFeature('doctor_accounts');
-  if (isLoadingAuth) return <RouteSkeleton />;
+  const gate = useTariffGate('doctor_accounts');
+  if (isLoadingAuth || gate === 'loading' || gate === 'onboarding') return <RouteSkeleton />;
   if (!user || !isDoctor) return <Navigate to={loginPathFor(location.pathname, location.search)} replace />;
-  if (!doctorAccounts) return <Paywall featureName="doctor_accounts" />;
+  if (gate === 'upgrade') return <Paywall featureName="doctor_accounts" />;
   return children;
 });
 
 const PlanRoute = memo(({ feature, children }) => {
-  const hasAccess = useFeature(feature);
-  if (!hasAccess) return <Paywall featureName={feature} />;
+  const gate = useTariffGate(feature);
+  if (gate === 'loading' || gate === 'onboarding') return <RouteSkeleton />;
+  if (gate === 'upgrade') return <Paywall featureName={feature} />;
   return children;
 });
 

@@ -157,7 +157,7 @@ export default function MobileDashboardV2() {
 
         {/* Stats */}
         <div className="grid grid-cols-3 gap-2">
-          <KpiCard onClick={() => navigate('/appointments')} label="Bugungi uchrashuvlar" value={loading ? '…' : today.length} />
+          <KpiCard onClick={() => navigate('/appointments')} label="Bugungi qabullar" value={loading ? '…' : today.length} />
           <KpiCard onClick={() => navigate('/payments')} label="Bugungi daromad" value={loading ? '…' : formatCurrency(data?.stats?.todayRevenue || 0)} />
           <KpiCard onClick={() => navigate('/debts')} label="Qarzdorlar" value={debtLoading ? '…' : `${debt.count}`} />
         </div>

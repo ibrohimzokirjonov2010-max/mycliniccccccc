@@ -12,6 +12,8 @@ import {
   planFromStorage,
   planRequiredFor,
   resolveClinicPlan,
+  storedPlanState,
+  tariffDecision,
 } from './planAccess.js';
 
 function token(payload) {
@@ -105,4 +107,26 @@ test('session storage prefers the copy that still has the clinic claim', () => {
   }, 200);
   assert.equal(pickStoredSession(older, newer), newer);
   assert.equal(pickStoredSession(null, null), null);
+});
+
+test('an unknown tariff does not show the upgrade screen', () => {
+  const empty = storedPlanState(() => null);
+  assert.equal(empty.known, false);
+  assert.equal(tariffDecision(empty, 'doctor_accounts'), 'onboarding');
+  const waiting = storedPlanState((key) => (key === 'current_clinic_id' ? 'clinic-1' : null));
+  assert.equal(tariffDecision(waiting, 'doctor_accounts'), 'loading');
+  const basic = storedPlanState((key) => {
+    if (key === 'clinic_plan') return 'basic';
+    if (key === 'current_clinic_id') return 'clinic-1';
+    if (key === 'has_completed_onboarding') return 'true';
+    return null;
+  });
+  assert.equal(tariffDecision(basic, 'doctor_accounts'), 'upgrade');
+  const pro = storedPlanState((key) => {
+    if (key === 'clinic_plan') return 'pro';
+    if (key === 'current_clinic_id') return 'clinic-1';
+    if (key === 'has_completed_onboarding') return 'true';
+    return null;
+  });
+  assert.equal(tariffDecision(pro, 'doctor_accounts'), 'allow');
 });

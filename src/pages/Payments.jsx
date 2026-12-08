@@ -1353,11 +1353,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         total: figures.total,
         totalPaid: figures.paid,
         currentDebt: figures.debt,
-        totalDiscount: discountAmount > 0 ? discountAmount : totalDiscounts,
-        discountPercent: discountPercent,
-        originalPrice: figures.total || originalPrice,
-        finalPlanTotal: figures.total || finalPlanTotal,
-        totalDebts: figures.total || finalPlanTotal,
+        totalDiscount: figures.discount,
+        discountPercent: figures.percent,
+        originalPrice: figures.original,
+        finalPlanTotal: figures.discounted,
+        totalDebts: figures.discounted,
       });
       // Viewing does not write. patients.total_paid and total_debt change only from Saqlash.
     } catch (err) {

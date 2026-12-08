@@ -269,10 +269,10 @@ export default function MobilePaymentsV2() {
           total: figures.total,
           totalPaid: figures.paid,
           currentDebt: figures.debt,
-          originalPrice: figures.total || originalPrice,
-          finalPlanTotal: figures.total || finalPlanTotal,
-          totalDiscount: discountAmount,
-          discountPercent,
+          originalPrice: figures.original,
+          finalPlanTotal: figures.discounted,
+          totalDiscount: figures.discount,
+          discountPercent: figures.percent,
         });
       } catch (err) {
         console.error('Error loading mobile payment patient data:', err);
@@ -1177,10 +1177,10 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                     {/* 4 Financial Cards: Reja (asl narxi), Qo'llanilgan chegirma, Chegirmali jami summa, Qolgan qarz */}
                     {(() => {
                       const detailReady = selectedPaymentPatientData?.ready === true;
-                      const origPrice = detailReady ? selectedPaymentPatientData.total : null;
-                      const discAmt = selectedPaymentPatientData?.totalDiscount ?? 0;
-                      const discPct = selectedPaymentPatientData?.discountPercent ?? (origPrice > 0 && discAmt > 0 ? Math.round((discAmt / origPrice) * 100) : 0);
-                      const finTotal = detailReady ? selectedPaymentPatientData.total : null;
+                      const origPrice = detailReady ? selectedPaymentPatientData.originalPrice : null;
+                      const discAmt = detailReady ? Number(selectedPaymentPatientData.totalDiscount) || 0 : 0;
+                      const discPct = detailReady ? Number(selectedPaymentPatientData.discountPercent) || 0 : 0;
+                      const finTotal = detailReady ? selectedPaymentPatientData.finalPlanTotal : null;
                       const qarzVal = detailReady ? Number(selectedPaymentPatientData.currentDebt) : null;
 
                       return (
@@ -1189,10 +1189,12 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Reja (asl narxi)</p>
                             <p className="text-[12px] font-[900] text-slate-800 break-words">{origPrice == null ? '…' : formatCurrency(origPrice)}</p>
                           </div>
+                          {discAmt > 0 ? (
                           <div className="rounded-2xl bg-purple-50/60 border border-purple-100 p-3">
                             <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-1">Qo'llanilgan chegirma</p>
                             <p className="text-[12px] font-[900] text-purple-700">{discPct}% ({discAmt.toLocaleString('ru-RU')} UZS)</p>
                           </div>
+                          ) : null}
                           <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3">
                             <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">Chegirmali jami summa</p>
                             <p className="text-[12px] font-[900] text-blue-700 break-words">{finTotal == null ? '…' : formatCurrency(finTotal)}</p>
