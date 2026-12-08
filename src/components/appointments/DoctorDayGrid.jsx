@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import AppointmentConfirmationBadge from './AppointmentConfirmationBadge';
 import { APPOINTMENT_STATUS_CARD_CLASS, QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
+import { HOUR_ROW_PX, hourLabels, layoutDayCards, minutesOf } from '@/lib/dayGridLayout';
 import { scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
 import { appointmentWall } from '@/lib/appointmentWall';
 import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
@@ -637,6 +638,37 @@ export default function DoctorDayGrid({
     return Array.from(slotSet).sort((a, b) => getClinicTimeWeight(a) - getClinicTimeWeight(b));
   }, [appointments, visibleDoctors, selectedDate, workStartHour, workEndHour]);
 
+  const hourRows = useMemo(() => {
+    let start = Number(workStartHour) || 9;
+    let end = Number(workEndHour) || 18;
+    appointments.forEach((appointment) => {
+      const wall = appointmentWall(appointment.date, appointment.time);
+      if (wall.day !== selectedDate || appointment.status === 'Cancelled' || !wall.time) return;
+      const begin = Math.floor(minutesOf(wall.time) / 60);
+      const finish = Math.ceil((minutesOf(wall.time) + (Number(appointment.duration) || 30)) / 60);
+      start = Math.min(start, begin);
+      end = Math.max(end, finish);
+    });
+    return hourLabels(start, end);
+  }, [appointments, selectedDate, workStartHour, workEndHour]);
+
+  const cardsByDoctor = useMemo(() => {
+    const startHour = Number(hourRows[0]?.slice(0, 2)) || 0;
+    const endHour = startHour + hourRows.length;
+    const map = {};
+    visibleDoctors.forEach((doc) => {
+      const rows = appointments.filter((appointment) => {
+        if (appointmentWall(appointment.date, appointment.time).day !== selectedDate) return false;
+        if (appointment.status === 'Cancelled') return false;
+        const matchId = appointment.doctor_id && String(appointment.doctor_id) === String(doc.id);
+        const matchName = appointment.doctor_name && doc.name && appointment.doctor_name.toLowerCase().trim() === doc.name.toLowerCase().trim();
+        return matchId || matchName;
+      });
+      map[doc.id] = layoutDayCards(rows, { startHour, endHour });
+    });
+    return map;
+  }, [appointments, visibleDoctors, selectedDate, hourRows]);
+
   const isTodayView = selectedDate === tashkentDateKey();
   // Slot that contains "now" and the fraction of an hour inside it.
   const nowSlot = useMemo(() => {
@@ -646,6 +678,15 @@ export default function DoctorDayGrid({
     if (!displayTimeSlots.includes(key)) return null;
     return { key, pct: (m / 60) * 100 };
   }, [isTodayView, nowHM, displayTimeSlots]);
+
+  useEffect(() => {
+    const node = gridRef.current;
+    if (!node || !hourRows.length) return;
+    const start = minutesOf(hourRows[0]);
+    const firstCard = visibleDoctors.flatMap((doc) => cardsByDoctor[doc.id] || []).sort((a, b) => a.start - b.start)[0];
+    const target = isTodayView ? minutesOf(nowHM) : (firstCard?.start ?? start);
+    node.scrollTop = Math.max(0, ((target - start) / 60) * HOUR_ROW_PX - HOUR_ROW_PX);
+  }, [selectedDate, hourRows, isTodayView, cardsByDoctor, visibleDoctors, nowHM]);
 
   const changeDate = (offset) => {
     onViewDateChange?.(addDaysKey(selectedDate, offset));
@@ -694,7 +735,7 @@ export default function DoctorDayGrid({
           <ChevronRight className="w-4 h-4" />
         </button>
       )}
-      <div ref={gridRef} data-testid="doctor-day-grid-scroll" className="flex-1 overflow-auto doc-grid-scroll scroll-smooth bg-white" style={gridMaxH ? { maxHeight: gridMaxH } : undefined}>
+      <div ref={gridRef} data-testid="doctor-day-grid-scroll" className="flex-1 overflow-auto doc-grid-scroll scroll-smooth bg-white" style={gridMaxH ? { height: gridMaxH, maxHeight: gridMaxH } : undefined}>
         <div 
           className="grid w-full min-w-[calc(56px_+_var(--doc-n)_*_210px)] lg:min-w-[calc(56px_+_var(--doc-n)_*_150px)] [grid-template-columns:56px_repeat(var(--doc-n),minmax(210px,1fr))] lg:[grid-template-columns:56px_repeat(var(--doc-n),minmax(150px,1fr))]"
           style={{ '--doc-n': Math.max(visibleDoctors.length, 1) }}
@@ -768,177 +809,54 @@ export default function DoctorDayGrid({
             })}
           </div>
 
-          {/* ══════════════════════════════════════════════
-              ROWS 1..N: TIME SLOTS & DOCTOR CELLS
-              ══════════════════════════════════════════════ */}
-          {displayTimeSlots.map((time) => {
-            const isHour = time.endsWith(':00');
-            // Bo'sh soat qatori past, uchrashuv bor qator kontentga qarab
-            const rowFilled = visibleDoctors.some((d) => !!gridData[d.id]?.[time]);
-            const rowH = rowFilled ? "min-h-[56px] lg:min-h-[44px]" : "h-14 lg:h-auto lg:min-h-[36px]";
-            const nowHere = nowSlot && nowSlot.key === time;
+
+          <div className="sticky left-0 z-20 border-r border-slate-200 bg-white" style={{ height: hourRows.length * HOUR_ROW_PX }}>
+            {hourRows.map((time, index) => (
+              <div key={time} data-hour={time} className="absolute left-0 right-0 border-b border-slate-200 px-1 pt-0.5 text-center text-[12px] font-bold text-slate-700" style={{ top: index * HOUR_ROW_PX, height: HOUR_ROW_PX }}>
+                <span>{time}</span>
+              </div>
+            ))}
+            {isTodayView && nowHM && (
+              <span data-testid="grid-now-pill" className="absolute right-0.5 z-10 -translate-y-1/2 rounded-md bg-[#1499AD] px-1 py-0.5 text-[10px] font-black tabular-nums text-white" style={{ top: ((minutesOf(nowHM) - minutesOf(hourRows[0] || '09:00')) / 60) * HOUR_ROW_PX }}>{nowHM}</span>
+            )}
+          </div>
+          {visibleDoctors.map((doc, docIdx) => {
+            const palette = DOCTOR_PALETTES[docIdx % DOCTOR_PALETTES.length];
+            const cards = cardsByDoctor[doc.id] || [];
+            const startMin = minutesOf(hourRows[0] || '09:00');
             return (
-              <div key={time} className="contents">
-                {/* Time column cell: Sticky Left */}
-                <div className={cn(
-                  rowH, "relative flex flex-col items-center justify-center border-r border-b border-slate-200 bg-white sticky left-0 z-20",
-                  isHour ? "text-slate-700 font-bold text-[11px] lg:text-[12px]" : "text-slate-400 font-bold text-[9.5px] lg:text-[11px]"
-                )}>
-                  <span>{time}</span>
-                  {nowHere && (
-                    <span data-testid="grid-now-pill" className="absolute left-1 z-30 px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white text-[10px] font-black tabular-nums -translate-y-1/2" style={{ top: `${nowSlot.pct}%` }}>{nowHM}</span>
-                  )}
-                </div>
-
-                {/* Doctor schedule slots */}
-                {visibleDoctors.map((doc, docIdx) => {
-                  const palette = DOCTOR_PALETTES[docIdx % DOCTOR_PALETTES.length];
-                  const appointment = gridData[doc.id]?.[time];
-                  const isEvenCol = docIdx % 2 === 0;
-                  const offSchedule = !appointment && scheduleSlotKind(doc.workingHours, selectedDate, time, clinicWindow) !== 'ok';
-
+              <div key={doc.id} className="relative border-r border-slate-200 last:border-r-0" style={{ height: hourRows.length * HOUR_ROW_PX }}>
+                {hourRows.map((time, index) => {
+                  const offSchedule = scheduleSlotKind(doc.workingHours, selectedDate, time, clinicWindow) !== 'ok';
                   return (
-                    <div
-                      key={doc.id}
+                    <button
+                      key={time}
+                      type="button"
                       onClick={() => {
-                        if (appointment) return;
                         if (offSchedule && !allowScheduleOverride) return;
                         onSlotClick?.(selectedDate, time, doc.id);
                       }}
-                      title={offSchedule
-                        ? `${doc.name} — ${time} ish jadvalidan tashqarida`
-                        : (!appointment ? `${doc.name} — ${time} ga yangi uchrashuv belgilash` : undefined)}
-                      className={cn(
-                        rowH, "flex border-r border-b border-slate-200 last:border-r-0 p-1 lg:px-1.5 lg:py-1 relative transition-all group/slot",
-                        offSchedule ? "bg-slate-100 text-slate-300" : (isEvenCol ? "bg-white" : "bg-white"),
-                        !appointment && !offSchedule && "hover:bg-[#1499AD]/10 cursor-pointer",
-                        offSchedule && allowScheduleOverride && "cursor-pointer",
-                        offSchedule && !allowScheduleOverride && "cursor-not-allowed"
-                      )}
+                      className={cn('absolute inset-x-0 border-b border-slate-200', offSchedule ? 'bg-slate-100' : 'bg-white hover:bg-[#1499AD]/10', offSchedule && !allowScheduleOverride && 'cursor-not-allowed')}
+                      style={{ top: index * HOUR_ROW_PX, height: HOUR_ROW_PX }}
+                      aria-label={`${doc.name || ''} ${time}`}
+                    />
+                  );
+                })}
+                {isTodayView && nowHM && (
+                  <div className="pointer-events-none absolute inset-x-0 z-20 border-t border-dashed border-[#1499AD]" style={{ top: ((minutesOf(nowHM) - startMin) / 60) * HOUR_ROW_PX }} />
+                )}
+                {cards.map((card) => {
+                  const appointment = card.appointment;
+                  const width = 100 / card.laneCount;
+                  return (
+                    <div
+                      key={appointment.id}
+                      onClick={(e) => handleAppointmentClick(e, appointment)}
+                      className={cn('absolute z-30 overflow-hidden rounded-lg border-l-[3px] px-1.5 py-1 cursor-pointer', statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled)}
+                      style={{ top: card.top + 2, height: Math.max(22, card.height - 4), left: `calc(${card.lane * width}% + 2px)`, width: `calc(${width}% - 4px)`, borderLeftColor: palette.primary }}
                     >
-                      {nowHere && (
-                        <div className="absolute inset-x-0 z-20 border-t border-dashed border-[#1499AD] pointer-events-none" style={{ top: `${nowSlot.pct}%` }}>
-                          {docIdx === 0 && <span className="absolute -left-[3px] -top-[3px] w-1.5 h-1.5 rounded-full bg-[#1499AD]" />}
-                        </div>
-                      )}
-                      {/* Subtle doctor watermark tag on hover for empty slot */}
-                      {!appointment && (
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/slot:opacity-100 transition-opacity pointer-events-none z-10">
-                          <span 
-                            className="text-[9px] font-black uppercase tracking-wider px-2 py-1 lg:py-px rounded-lg bg-white/95 shadow-sm border border-slate-200"
-                            style={{ color: palette.primary }}
-                          >
-                            + {doc.name} ({time})
-                          </span>
-                        </div>
-                      )}
-
-                      {appointment && (() => {
-                        const isMatch = searchQuery && (
-                          (appointment.patient_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          (appointment.service_name || '').toLowerCase().includes(searchQuery.toLowerCase())
-                        );
-                        const endTimeLabel = (() => {
-                          const [h, m] = (appointment.time || '00:00').split(':').map(Number);
-                          const dur = Number(appointment.duration) || 30;
-                          const endMin = h * 60 + m + dur;
-                          return `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
-                        })();
-                        const serviceLabel = `${appointment.tooth_number ? `${appointment.tooth_number}-tish: ` : ''}${appointment.service_name || t('appointments.defaultService') || 'Maslahat'}`;
-
-                        return (
-                          <div
-                            onClick={(e) => handleAppointmentClick(e, appointment)}
-                            className={cn(
-                              "flex-1 min-w-0 rounded-lg border-l-[3px] px-1.5 py-1 lg:px-2 lg:py-1 flex flex-col gap-0.5 justify-center transition-all hover:brightness-95 active:scale-[0.98] cursor-pointer group/card relative overflow-visible lg:shadow-sm",
-                              statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled,
-                              isMatch && "ring-2 ring-[#1499AD] ring-offset-1 animate-pulse scale-[1.02] z-10 shadow-lg shadow-[#1499AD]/20"
-                            )}
-                            style={{ borderLeftColor: palette.primary }}
-                          >
-                            {/* 1-qator: ism + to'lov/yana (vaqt xizmat qatorida — ism o'qiladi) */}
-                            <div className="flex items-center gap-0.5 min-w-0">
-                              {(appointment.patient_photo || appointment.photo_url || appointment.photo || appointment.avatar_url) && (
-                                <img
-                                  src={appointment.patient_photo || appointment.photo_url || appointment.photo || appointment.avatar_url}
-                                  alt={appointment.patient_name}
-                                  className="w-3.5 h-3.5 rounded-full object-cover shrink-0 border border-white/80"
-                                />
-                              )}
-                              <span title={appointment.patient_name} className="text-[11px] lg:text-[12px] font-black truncate leading-tight uppercase tracking-tight text-slate-900 min-w-0 flex-1">
-                                {appointment.patient_name}
-                              </span>
-                              {appointment.is_paid ? <Wallet className="w-2.5 h-2.5 text-emerald-600 shrink-0" /> : null}
-                              <button
-                                type="button"
-                                title="To'lov qo'shish"
-                                aria-label="To'lov qo'shish"
-                                data-testid="grid-card-pay"
-                                onClick={(e) => { e.stopPropagation(); onPayClick?.(appointment); }}
-                                className="shrink-0 h-4 w-4 lg:h-[18px] lg:w-[18px] justify-center rounded border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 inline-flex items-center"
-                              >
-                                <CreditCard className="w-2.5 h-2.5" />
-                              </button>
-                              <button
-                                type="button"
-                                title="Yana qabulga yozish"
-                                aria-label="Yana qabulga yozish"
-                                data-testid="grid-card-rebook"
-                                onClick={(e) => { e.stopPropagation(); onRebookClick?.(appointment); }}
-                                className="shrink-0 h-4 w-4 lg:h-[18px] lg:w-[18px] justify-center rounded border bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100 inline-flex items-center"
-                              >
-                                <Calendar className="w-2.5 h-2.5" />
-                              </button>
-                            </div>
-
-                            {/* 2-qator: vaqt + xizmat */}
-                            <div className="flex items-center gap-1 min-w-0">
-                              <span className="shrink-0 text-[9px] lg:text-[10px] font-bold text-slate-500 tabular-nums whitespace-nowrap">
-                                {appointment.time}–{endTimeLabel}
-                              </span>
-                              <div title={serviceLabel} className="px-1.5 py-px bg-white/80 rounded text-[8px] lg:text-[9px] font-black uppercase tracking-wide truncate border border-black/5 min-w-0 flex-1">
-                                {serviceLabel}
-                              </div>
-                              <AppointmentConfirmationBadge appointment={appointment} size="sm" className="!text-[8px] !px-1 !py-px shrink-0" />
-                            </div>
-
-                            {appointment.patient_allergy && (
-                              <div
-                                data-testid="grid-card-allergy"
-                                title={`Allergiya: ${appointment.patient_allergy}`}
-                                className="px-1 py-px rounded bg-rose-50 border border-rose-200 text-rose-700 text-[8px] lg:text-[9px] font-black leading-tight truncate min-w-0"
-                              >
-                                ⚠ {appointment.patient_allergy}
-                              </div>
-                            )}
-
-                            {/* 3-qator: faqat holat — to'liq yorliq, butun kenglik */}
-                            {onStatusChange && (
-                              <div className="flex items-stretch gap-0.5 w-full" data-testid="grid-card-quick-status">
-                                {QUICK_STATUS_ACTIONS.map((qa) => {
-                                  const active = normalizeAppointmentStatus(appointment.status) === qa.status;
-                                  return (
-                                    <button
-                                      key={qa.status}
-                                      type="button"
-                                      title={qa.label}
-                                      aria-label={qa.label}
-                                      aria-pressed={active}
-                                      onClick={(e) => { e.stopPropagation(); if (!active) onStatusChange(appointment, qa.status); }}
-                                      className={cn(
-                                        "flex-1 h-[18px] lg:h-5 px-0.5 rounded text-[9px] lg:text-[10px] font-black tracking-tight whitespace-nowrap border transition-colors overflow-visible",
-                                        active ? "bg-slate-900 border-slate-900 text-white" : "bg-white/90 border-black/10 text-slate-700 hover:bg-white"
-                                      )}
-                                    >
-                                      {qa.label}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
+                      <span className="block truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
+                      <span className="block truncate text-[10px] font-bold text-slate-500">{appointment.time}</span>
                     </div>
                   );
                 })}

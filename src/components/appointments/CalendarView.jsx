@@ -167,7 +167,7 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
           <div className="grid grid-cols-[52px_repeat(7,1fr)]">
             {timeSlots.map(time => {
               // Desktop: har bir soat qatori kamida 64px
-                            const rowMin = "min-h-[52px] lg:min-h-[64px]";
+                            const rowMin = "h-[56px] max-h-[56px] overflow-hidden";
               return (
               <div key={time} className="contents group">
                 <div className={cn(rowMin, "py-2.5 lg:py-1 px-2 text-[9px] lg:text-[12px] font-black text-slate-500 border-r border-b border-slate-300 bg-white text-right tracking-tight whitespace-nowrap leading-none transition-colors group-hover:bg-slate-50")}>
