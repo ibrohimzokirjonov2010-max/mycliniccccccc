@@ -1,0 +1,16 @@
+export const UZ_CITIES = [
+  'Toshkent sh.',
+  'Toshkent vil.',
+  'Andijon',
+  'Buxoro',
+  "Farg'ona",
+  'Jizzax',
+  'Xorazm',
+  'Namangan',
+  'Navoiy',
+  'Qashqadaryo',
+  "Qoraqalpog'iston R.",
+  'Samarqand',
+  'Sirdaryo',
+  'Surxondaryo',
+];

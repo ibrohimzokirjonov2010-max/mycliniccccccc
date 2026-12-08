@@ -26,7 +26,7 @@ function formatDate(date) {
  * Karta raqami faqat shu komponentning xotirasida (React state) turadi va Click'ga ketadi;
  * tasdiqlangach darhol tozalanadi. CVV so'ralmaydi.
  */
-export default function CardBindingStep({ plan, mode, trialDays, submitting, submitError, onBack, onComplete }) {
+export default function CardBindingStep({ plan, mode, trialDays, submitting, submitError, onBack, onComplete, authToken = '' }) {
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [phase, setPhase] = useState('card'); // card | sms | verified
@@ -58,7 +58,7 @@ export default function CardBindingStep({ plan, mode, trialDays, submitting, sub
     if (!/^\d{2}\/\d{2}$/.test(expiry) || m < 1 || m > 12) return setError("Amal qilish muddatini OO/YY ko'rinishida kiriting");
     setBusy(true);
     try {
-      const r = await requestCard(mode, { cardNumber: digits, expiry });
+      const r = await requestCard(mode, { cardNumber: digits, expiry, token: authToken });
       setCardToken(r.card_token);
       setPhoneMask(r.phone_mask || '');
       setPhase('sms');
@@ -75,7 +75,7 @@ export default function CardBindingStep({ plan, mode, trialDays, submitting, sub
     if (!/^\d{4,8}$/.test(smsCode)) return setError("SMS-kodni kiriting");
     setBusy(true);
     try {
-      const r = await verifyCard(mode, { cardToken, smsCode, expiry });
+      const r = await verifyCard(mode, { cardToken, smsCode, expiry, token: authToken });
       setProof(r.proof);
       setMaskedPan(r.masked_pan || '');
       setCardNumber(''); // karta raqamini xotiradan olib tashlaymiz

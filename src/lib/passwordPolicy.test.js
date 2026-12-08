@@ -10,3 +10,10 @@ test('new passwords must be 8 to 72 characters', () => {
   assert.equal(passwordError('a'.repeat(MAX_PASSWORD_LENGTH)), '');
   assert.equal(passwordError('a'.repeat(MAX_PASSWORD_LENGTH + 1)), 'weak_password');
 });
+
+test('SIGNUP_V3 new passwords also need one digit; existing checks do not', () => {
+  assert.equal(passwordError('abcdefgh'), '');
+  assert.equal(passwordError('abcdefgh', { requireDigit: true }), 'weak_password');
+  assert.equal(passwordError('abcdefg1', { requireDigit: true }), '');
+  assert.equal(passwordError(`a1${'b'.repeat(80)}`, { requireDigit: true }), 'weak_password');
+});

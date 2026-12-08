@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { passwordError } from '../src/lib/passwordPolicy.js';
+import { concealLoginBlock, enforceLimits, subjectHash } from '../src/lib/signupRules.js';
 import { sanitizeUser as toPublicUser, scrubTechNotes } from '../src/utils/password.js';
 import { decodeExt, encodeExt, publicLogo } from './_lib/clinicExt.js';
 import { clinicApiKey, storeClinicWebhookKey } from './_lib/clinicSecrets.js';
@@ -14,6 +15,11 @@ import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
 import { deleteAccount } from './_lib/deleteAccount.js';
 import { findLoginCandidates } from './_lib/loginLookup.js';
 import { googleFinish, googleSignIn } from './_lib/googleAuth.js';
+import { trialEndDate } from './_lib/dates.js';
+import { signupV3Enabled, requestContext } from './_lib/signupFlag.js';
+import { registerV3 } from './_lib/registerV3.js';
+import { createSignupSession } from './_lib/signupSession.js';
+import { consumeDbLimit } from './_lib/rateLimit.js';
 
 /**
  * Klinika foydalanuvchilari uchun server auth + RLS yoqilganda kerak bo'ladigan ochiq (public) amallar.
@@ -33,7 +39,7 @@ const BCRYPT_RE = /^\$2[aby]\$\d{2}\$/;
 const PRIVATE_EXT = new Set(['api_key', 'license_key', 'payme_merchant_id', 'click_service_id', 'click_merchant_id',
   'payment_ledger', 'pending_order', 'owner_email', 'owner_phone', 'webhook_status', 'last_webhook_at', 'billing_status',
   'payment_provider', 'billing_cycle']);
-const TRIAL_DAYS = 14; // src/config/landingPricing.js bilan bir xil
+const TRIAL_DAYS = 14; // src/config/landingPricing.js va api/_lib/dates.js bilan bir xil
 const BILLING_EXT = new Set(['tariff', 'subscription_status', 'trial_ends_at', 'payment_ledger', 'pending_order', 'billing_status',
   'billing_cycle', 'payment_provider', 'charge_failures', 'card_token', 'masked_pan', 'payment_method_id', 'period_ends_at',
   'first_charge_date', 'last_payment_date', 'expires_at', 'monthly_fee', 'plan', 'status', 'api_key', 'license_key']);
@@ -177,13 +183,14 @@ async function login(sb, body) {
 
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(user.clinic_id)).limit(1).maybeSingle();
   const blocked = clinicSignInBlock(clinic);
-  if (blocked) return blocked;
+  if (blocked) return signupV3Enabled() ? concealLoginBlock(blocked) : blocked;
 
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });
   return [200, { ok: true, user: sanitizeUser(user), clinic: safeClinic(clinic, { full: true }), session }];
 }
 
-async function register(sb, body) {
+async function register(sb, body, ctx) {
+  if (signupV3Enabled()) return registerV3(sb, body, ctx);
   const c = body.clinic && typeof body.clinic === 'object' ? body.clinic : null;
   const a = body.admin && typeof body.admin === 'object' ? body.admin : null;
   const id = str(c?.id, 60).toLowerCase();
@@ -203,7 +210,7 @@ async function register(sb, body) {
   // Tarif/sinov/billing maydonlari FAQAT serverda belgilanadi (klientdan kelgani e'tiborsiz).
   const plan = normalizePlan(c.plan);
   const now = new Date();
-  const trialEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + TRIAL_DAYS)).toISOString().slice(0, 10);
+  const trialEnd = trialEndDate(now, TRIAL_DAYS);
   const { ext: clientExt, rawLogo } = decodeExt(c.logo);
   const ext = {};
   Object.entries(clientExt).forEach(([k, v]) => { if (!BILLING_EXT.has(k) && !PRIVATE_EXT.has(k)) ext[k] = v; });
@@ -245,6 +252,26 @@ async function register(sb, body) {
     return [500, { ok: false, error: 'db_error' }];
   }
   return [200, { ok: true, clinic_id: id, user_id: userRow.id }];
+}
+
+async function clinicLookup(sb, q, req) {
+  const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'ip').split(',')[0].trim();
+  const limited = await enforceLimits(
+    (args) => consumeDbLimit(sb, args),
+    'lookup',
+    { ip: subjectHash('ip', ip, process.env.CARD_BINDING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'signup-v3') },
+  );
+  if (!limited.ok) return [limited.status === 429 ? 429 : 503, { ok: false, error: limited.status === 429 ? 'too_many_requests' : 'unavailable' }];
+  const id = str(q.id, 80);
+  if (!id) return [400, { ok: false, error: 'missing_fields' }];
+  const prefix = norm(id).replace(/[%\\]/g, '');
+  const listed = await sb.rpc('clinic_norm_ids', { p_prefix: prefix });
+  if (listed.error) return [503, { ok: false, error: 'unavailable' }];
+  const exact = (listed.data || []).find((rowId) => norm(rowId) === norm(id));
+  if (!exact) return [404, { ok: false, error: 'not_found' }];
+  const { data, error } = await sb.from('clinics').select('name').eq('id', exact).maybeSingle();
+  if (error || !data) return [404, { ok: false, error: 'not_found' }];
+  return [200, { ok: true, name: String(data.name || '') }];
 }
 
 async function publicClinic(sb, q) {
@@ -301,7 +328,7 @@ async function doctorRegister(sb, b) {
   const password = String(b.password || '');
   if (!clinicId || !name || !username || !password) return [400, { ok: false, error: 'missing_fields' }];
   if (!/^[A-Za-z0-9._@-]{3,60}$/.test(username)) return [400, { ok: false, error: 'bad_username' }];
-  if (passwordError(password)) return [400, { ok: false, error: 'weak_password' }];
+  if (passwordError(password, { requireDigit: signupV3Enabled() })) return [400, { ok: false, error: 'weak_password' }];
   const { data: clinic } = await sb.from('clinics').select('id,name,status,expires_at,plan,logo').ilike('id', likeId(clinicId)).limit(1).maybeSingle();
   const blocked = clinicSignInBlock(clinic);
   if (blocked) return blocked;
@@ -430,7 +457,7 @@ async function changePassword(sb, req, body) {
   const actor = await actorFrom(req, sb);
   if (!actor) return [401, { ok: false, error: 'unauthorized' }];
   const password = String(body.password || '');
-  if (passwordError(password)) return [400, { ok: false, error: 'weak_password' }];
+  if (passwordError(password, { requireDigit: signupV3Enabled() })) return [400, { ok: false, error: 'weak_password' }];
   const userId = str(body.user_id || actor.userId, 80);
   if (!userId) return [400, { ok: false, error: 'missing_fields' }];
   if (userId !== actor.userId && !canManageStaff(actor)) return [403, { ok: false, error: 'forbidden' }];
@@ -456,7 +483,7 @@ async function saveStaff(sb, req, body) {
   if (!['admin', 'owner', 'doctor', 'receptionist'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
   if ((role === 'admin' || role === 'owner') && !actor.admin && !actor.platform) return [403, { ok: false, error: 'forbidden' }];
   const password = input.password ? String(input.password) : '';
-  if (password && passwordError(password)) return [400, { ok: false, error: 'weak_password' }];
+  if (password && passwordError(password, { requireDigit: signupV3Enabled() })) return [400, { ok: false, error: 'weak_password' }];
   if (role === 'doctor') {
     const { data: clinic } = await sb.from('clinics').select('id,plan,logo').eq('id', clinicId).maybeSingle();
     if (clinic && !planAllows(accessPlan(clinic), 'doctor_accounts')) return [403, { ok: false, error: 'plan_required' }];
@@ -502,15 +529,24 @@ async function saveStaff(sb, req, body) {
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
-  const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots'].includes(action);
-  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20 };
+  const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
+  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 5, 'clinic-lookup': 30 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) return;
   const sb = supabaseAdmin();
   if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
   try {
     let out;
     if (action === 'login') out = await login(sb, bodyOf(req));
-    else if (action === 'register') out = await register(sb, bodyOf(req));
+    else if (action === 'register') out = await register(sb, bodyOf(req), requestContext(req));
+    else if (action === 'signup-session') {
+      out = signupV3Enabled()
+        ? await createSignupSession(sb, bodyOf(req), requestContext(req))
+        : [400, { ok: false, error: 'bad_request' }];
+    } else if (action === 'clinic-lookup') {
+      out = signupV3Enabled()
+        ? await clinicLookup(sb, req.query || {}, req)
+        : [400, { ok: false, error: 'bad_request' }];
+    }
     else if (action === 'public-clinic') out = await publicClinic(sb, req.query || {});
     else if (action === 'public-slots') out = await publicSlots(sb, req.query || {});
     else if (action === 'public-book') out = await publicBook(sb, bodyOf(req));
@@ -521,7 +557,7 @@ export default async function handler(req, res) {
     else if (action === 'save-staff') out = await saveStaff(sb, req, bodyOf(req));
     else if (action === 'delete-account') out = await deleteAccount(sb, req, bodyOf(req));
     else if (action === 'google-auth') out = await googleSignIn(sb, bodyOf(req));
-    else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register });
+    else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register, ctx: requestContext(req) });
     else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
     else if (action === 'login-available') {
       if (req.method !== 'GET') out = [405, { ok: false, error: 'method_not_allowed' }];
@@ -531,6 +567,15 @@ export default async function handler(req, res) {
         if (!username) out = [400, { ok: false, error: 'missing_fields' }];
         else if (username === 'admin' || username === 'root' || username === 'administrator') {
           out = [200, { ok: true, available: false }];
+        } else if (signupV3Enabled()) {
+          const clinicId = str(req.query?.clinic_id, 80);
+          if (!clinicId) {
+            out = [200, { ok: true, available: true }];
+          } else {
+            const { data } = await sb.from('users').select('id,username').eq('clinic_id', clinicId).limit(2000);
+            const taken = (data || []).some((row) => String(row.username || '').toLowerCase().trim() === username);
+            out = [200, { ok: true, available: !taken }];
+          }
         } else {
           const { data } = await sb.from('users').select('id').ilike('username', username).limit(1);
           out = [200, { ok: true, available: !(data && data.length) }];

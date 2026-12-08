@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Building2, UserPlus, Loader2, 
@@ -20,7 +20,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 import { normalizeClinicBilling } from '@/utils/superAdminBilling';
 import { LANDING_PLANS, TRIAL_DAYS } from '@/config/landingPricing';
-import { CARD_BINDING_REQUIRED } from '@/config/cardBinding';
+import { CARD_BINDING_REQUIRED, CONSENT_VERSION } from '@/config/cardBinding';
+import { SIGNUP_V3, UZ_CITIES } from '@/config/signupV3';
 import { attachCard, getBindingStatus, precheckCard } from '@/api/cardBindingClient';
 import CardBindingStep from '@/components/register/CardBindingStep';
 
@@ -60,11 +61,19 @@ export default function Register() {
   const [fieldErrors, setFieldErrors] = useState({});
   // Karta biriktirish qadami (VITE_CARD_BINDING_REQUIRED yoki ?card_demo=1). Default: o'chiq.
   const cardDemo = searchParams.get('card_demo') === '1';
-  const bindingWanted = CARD_BINDING_REQUIRED || cardDemo;
+  const bindingWanted = SIGNUP_V3 || CARD_BINDING_REQUIRED || cardDemo;
   const [step, setStep] = useState('form'); // 'form' | 'card'
   const [bindMode, setBindMode] = useState('live'); // live | mock | local-mock
   const [cardError, setCardError] = useState('');
   const createdClinicRef = useRef(null); // klinika yaratilgan bo'lsa (attach xatosida qayta yaratmaslik uchun)
+  const [signupToken, setSignupToken] = useState('');
+  const [signupSource, setSignupSource] = useState('register');
+  const [googleDraft, setGoogleDraft] = useState(null);
+  const [createdClinicId, setCreatedClinicId] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const [city, setCity] = useState('');
+  const [termsOk, setTermsOk] = useState(false);
+  const [clinicLookup, setClinicLookup] = useState({ state: '', name: '' });
   
   // Registration Forms
   const [adminForm, setAdminForm] = useState({
@@ -115,9 +124,85 @@ export default function Register() {
     navigate('/login');
   };
 
+  useEffect(() => {
+    if (!SIGNUP_V3 || role !== 'doctor') return undefined;
+    const id = String(doctorForm.clinicId || '').trim();
+    if (id.length < 2) {
+      setClinicLookup({ state: '', name: '' });
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const res = await crmAuthApi('clinic-lookup', { method: 'GET', query: { id } });
+      if (cancelled) return;
+      if (res.status === 200 && res.data?.name) setClinicLookup({ state: 'found', name: String(res.data.name) });
+      else setClinicLookup({ state: 'missing', name: '' });
+    }, 500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [doctorForm.clinicId, role]);
+
+  const handleSignupV3 = async () => {
+    const fields = registerFieldErrors(adminForm, { requireDigit: true });
+    if (ownerName.trim().length < 2) fields.ownerName = 'Ism familiyani kiriting';
+    if (!termsOk) fields.terms = 'Davom etish uchun rozilik kerak';
+    if (Object.keys(fields).length) {
+      setFieldErrors(fields);
+      return;
+    }
+    setFieldErrors({});
+    setLoading(true);
+    try {
+      const opened = await crmAuthApi('signup-session', {
+        method: 'POST',
+        body: {
+          role: 'owner',
+          clinic_name: adminForm.clinicName.trim(),
+          name: ownerName.trim(),
+          username: adminForm.username.trim().toLowerCase(),
+          phone: formatUzPhone(adminForm.phone),
+          city,
+          password: adminForm.password,
+          plan: selectedPlan.id,
+          terms_version: CONSENT_VERSION,
+          consent: true,
+          auto_charge_consent: true,
+        },
+      });
+      if (opened.status !== 200 || !opened.data?.signup_token) {
+        const known = {
+          weak_password: 'Parol kamida 8 ta belgi va 1 ta raqamdan iborat bo‘lsin',
+          bad_username: 'Bu login band yoki noto‘g‘ri',
+          consent_required: 'Davom etish uchun rozilik kerak',
+          phone_format: 'Telefon +998 XX XXX XX XX ko‘rinishida bo‘lsin',
+          too_many_requests: 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring',
+        };
+        setError(known[opened.data?.error] || 'Ro‘yxatdan o‘tishni boshlab bo‘lmadi');
+        return;
+      }
+      const status = await getBindingStatus();
+      if (status.mode === 'unavailable') {
+        setError('Karta tekshiruvi xizmati hozircha mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.');
+        return;
+      }
+      setSignupSource('register');
+      setSignupToken(opened.data.signup_token);
+      setBindMode(status.mode);
+      setCardError('');
+      setStep('card');
+    } catch (err) {
+      setError(err.message || 'Xatolik yuz berdi');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleAdminRegister = async (e) => {
     e.preventDefault();
     setError('');
+    if (SIGNUP_V3) {
+      await handleSignupV3();
+      return;
+    }
     if (!adminForm.clinicId || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(adminForm.clinicId)) {
       const auto = slugifyClinic(adminForm.clinicName) || ('clinic-' + Math.random().toString(36).slice(2, 7));
       adminForm.clinicId = auto;
@@ -195,6 +280,50 @@ export default function Register() {
   const handleCardComplete = async ({ proof, consentVersion }) => {
     setCardError('');
     setLoading(true);
+    if (SIGNUP_V3) {
+      try {
+        const created = signupSource === 'google'
+          ? await crmAuthApi('google-complete', {
+            method: 'POST',
+            body: {
+              proof: googlePending?.proof,
+              signup_token: signupToken,
+              card_proof: proof,
+              name: googleDraft?.name,
+              phone: googleDraft?.phone,
+              clinic: { name: googleDraft?.clinicName, plan: selectedPlan.id },
+              consent: true,
+              auto_charge_consent: true,
+              terms_version: CONSENT_VERSION,
+            },
+          })
+          : await crmAuthApi('register', {
+            method: 'POST',
+            body: { signup_token: signupToken, proof },
+          });
+        const clinicId = String(created.data?.clinic_id || created.data?.clinic?.id || '');
+        if (created.status !== 200 || !created.data?.ok || !clinicId) {
+          const known = {
+            card_required: 'Karta tasdiqlanmadi. Qayta urinib ko‘ring',
+            signup_expired: 'Sessiya tugadi. Ro‘yxatdan o‘tishni qaytadan boshlang',
+            clinic_taken: 'Bu klinika nomi band. Nomni biroz o‘zgartiring',
+          };
+          setCardError(known[created.data?.error] || 'Klinika yaratilmadi');
+          return;
+        }
+        await attachCard(bindMode, { clinicId, proof, consentVersion, token: signupToken });
+        if (signupSource === 'google' && created.data.user) {
+          const accepted = await acceptServerLogin(created.data);
+          if (accepted.success && setAuthData) setAuthData(accepted.user);
+        }
+        setCreatedClinicId(clinicId);
+      } catch (err) {
+        setCardError(err.message || 'Xatolik yuz berdi. Qayta urinib ko‘ring');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     const clinicId = adminForm.clinicId.toLowerCase();
     try {
       if (!createdClinicRef.current) {
@@ -223,8 +352,12 @@ export default function Register() {
       setError('Iltimos, barcha maydonlarni to\'ldiring');
       return;
     }
-    if (String(doctorForm.password).length < 8) {
-      setError("Parol kamida 8 ta belgidan iborat bo'lishi kerak");
+    if (String(doctorForm.password).length < 8 || (SIGNUP_V3 && !/\d/.test(String(doctorForm.password)))) {
+      setError(SIGNUP_V3 ? "Parol kamida 8 ta belgi va 1 ta raqamdan iborat bo'lsin" : "Parol kamida 8 ta belgidan iborat bo'lishi kerak");
+      return;
+    }
+    if (SIGNUP_V3 && clinicLookup.state !== 'found') {
+      setError('Bunday Klinika ID topilmadi');
       return;
     }
 
@@ -381,13 +514,21 @@ export default function Register() {
               )}
             </AnimatePresence>
 
-            {role === 'admin' && step === 'card' ? (
+            {createdClinicId ? (
+              <div className="space-y-3 text-center" data-testid="clinic-created">
+                <h3 className="text-lg font-black text-slate-900">Klinika yaratildi</h3>
+                <p className="text-sm font-semibold text-slate-500">Kirish uchun Klinika ID</p>
+                <p className="rounded-xl bg-slate-50 px-3 py-3 text-lg font-black tracking-wide text-slate-900" data-testid="created-clinic-id">{createdClinicId}</p>
+                <Button type="button" onClick={() => navigate('/login')} className="h-11 w-full rounded-xl bg-teal-600 font-black text-white">Kirish oynasiga</Button>
+              </div>
+            ) : role === 'admin' && step === 'card' ? (
               <CardBindingStep
                 plan={selectedPlan}
                 mode={bindMode}
                 trialDays={TRIAL_DAYS}
                 submitting={loading}
                 submitError={cardError}
+                authToken={signupToken}
                 onBack={() => {
                   if (createdClinicRef.current) { setCardError('Klinika allaqachon yaratilgan. Karta biriktirishni yakunlang.'); return; }
                   setStep('form'); setCardError('');
@@ -398,6 +539,15 @@ export default function Register() {
               <GoogleSignupFinish
                 pending={googlePending}
                 plan={selectedPlan.id}
+                signupV3={SIGNUP_V3}
+                onNeedsCard={(draft) => {
+                  setGoogleDraft(draft);
+                  setSignupSource('google');
+                  setSignupToken(draft.signupToken);
+                  setRole('admin');
+                  setStep('card');
+                  getBindingStatus().then((status) => setBindMode(status.mode === 'live' ? 'live' : 'mock'));
+                }}
                 onDone={async (payload) => {
                   const accepted = await acceptServerLogin(payload);
                   if (!accepted.success) { setError('Sessiya ochilmadi'); return; }
@@ -419,6 +569,26 @@ export default function Register() {
                   />
                   {fieldErrors.clinicName && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.clinicName}</p>}
                 </div>
+                {SIGNUP_V3 && (
+                  <div className="space-y-1">
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Ism familiya</Label>
+                    <Input
+                      value={ownerName}
+                      onChange={(e) => { setFieldErrors((prev) => ({ ...prev, ownerName: '' })); setOwnerName(e.target.value); }}
+                      className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
+                    />
+                    {fieldErrors.ownerName && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.ownerName}</p>}
+                  </div>
+                )}
+                {SIGNUP_V3 && (
+                  <div className="space-y-1">
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Shahar / viloyat</Label>
+                    <select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 sm:h-12 w-full rounded-xl border-none bg-slate-50 px-3 text-sm font-semibold">
+                      <option value="">Tanlanmagan</option>
+                      {UZ_CITIES.map((item) => <option key={item} value={item}>{item}</option>)}
+                    </select>
+                  </div>
+                )}
                 <div className="space-y-1">
                   <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Telefon raqamingiz (yordam uchun)</Label>
                   <Input 
@@ -464,6 +634,13 @@ export default function Register() {
                 >
                   {loading ? <Loader2 className="animate-spin w-4 h-4" /> : (bindingWanted ? 'Davom etish' : `${TRIAL_DAYS} kun bepul boshlash`)}
                 </Button>
+                {SIGNUP_V3 && (
+                  <label className="flex items-start gap-2 text-[12px] font-semibold text-slate-600">
+                    <input type="checkbox" checked={termsOk} onChange={(e) => { setTermsOk(e.target.checked); setFieldErrors((prev) => ({ ...prev, terms: '' })); }} className="mt-0.5 h-4 w-4 accent-teal-600" />
+                    <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
+                  </label>
+                )}
+                {fieldErrors.terms && <p className="text-[11px] font-semibold text-rose-600">{fieldErrors.terms}</p>}
                 {!bindingWanted && (
                   <p className="text-center text-[11.5px] font-medium text-slate-500 leading-snug" data-testid="register-no-card">
                     Karta so'ralmaydi. {TRIAL_DAYS} kundan keyin avtomatik pul yechilmaydi.
@@ -477,9 +654,11 @@ export default function Register() {
                   <Input 
                     placeholder="Klinika bergan IDni yozing" 
                     value={doctorForm.clinicId}
-                    onChange={e => setDoctorForm({...doctorForm, clinicId: e.target.value})}
+                    onChange={e => { setClinicLookup({ state: '', name: '' }); setDoctorForm({...doctorForm, clinicId: e.target.value}); }}
                     className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                   />
+                  {SIGNUP_V3 && clinicLookup.state === 'found' && <p className="ml-1 text-[11px] font-semibold text-emerald-700">Klinika topildi: {clinicLookup.name}</p>}
+                  {SIGNUP_V3 && clinicLookup.state === 'missing' && <p className="ml-1 text-[11px] font-semibold text-rose-600">Bunday Klinika ID topilmadi</p>}
                 </div>
                 <div className="space-y-1">
                   <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">To'liq ismingiz</Label>

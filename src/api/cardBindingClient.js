@@ -11,10 +11,12 @@
  */
 import { MOCK_SMS_CODE } from '@/config/cardBinding';
 
-async function post(path, body) {
+async function post(path, body, token) {
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers,
     body: JSON.stringify(body),
     credentials: 'same-origin',
     cache: 'no-store',
@@ -59,32 +61,32 @@ export async function getBindingStatus() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function requestCard(mode, { cardNumber, expiry }) {
+export async function requestCard(mode, { cardNumber, expiry, token }) {
   if (mode === 'local-mock') {
     await sleep(500);
     return { card_token: `MOCK-local-${Math.random().toString(36).slice(2, 10)}`, phone_mask: '+998 ** *** ** 00' };
   }
-  return post('/api/card/request', { card_number: cardNumber, expire_date: expiry });
+  return post('/api/card/request', { card_number: cardNumber, expire_date: expiry }, token);
 }
 
-export async function verifyCard(mode, { cardToken, smsCode, expiry }) {
+export async function verifyCard(mode, { cardToken, smsCode, expiry, token }) {
   if (mode === 'local-mock') {
     await sleep(500);
     if (String(smsCode) !== MOCK_SMS_CODE) throw new Error(`TEST REJIM: SMS-kod ${MOCK_SMS_CODE}`);
     return { masked_pan: '8600 **** **** 0000', expiry, proof: `local-mock.${cardToken}` };
   }
-  return post('/api/card/verify', { card_token: cardToken, sms_code: smsCode, expire_date: expiry });
+  return post('/api/card/verify', { card_token: cardToken, sms_code: smsCode, expire_date: expiry }, token);
 }
 
 /** Klinika yaratishdan OLDIN: karta isboti haqiqiyligini serverda tekshirish (hech narsa saqlanmaydi). */
-export async function precheckCard(mode, { clinicId, proof }) {
+export async function precheckCard(mode, { clinicId, proof, token }) {
   if (mode === 'local-mock') return { ok: true };
-  return post('/api/card/attach', { clinic_id: clinicId, proof, consent: true, consent_version: 'precheck', precheck: true });
+  return post('/api/card/attach', { clinic_id: clinicId, proof, consent: true, consent_version: 'precheck', precheck: true }, token);
 }
 
-export async function attachCard(mode, { clinicId, proof, consentVersion }) {
+export async function attachCard(mode, { clinicId, proof, consentVersion, token }) {
   if (mode === 'local-mock') return { ok: true, stored: false };
-  return post('/api/card/attach', { clinic_id: clinicId, proof, consent: true, consent_version: consentVersion });
+  return post('/api/card/attach', { clinic_id: clinicId, proof, consent: true, consent_version: consentVersion }, token);
 }
 
 /** Luhn (Uzcard/Humo kartalari uchun ham amal qiladi) — faqat yozuv xatolarini ushlash uchun. */

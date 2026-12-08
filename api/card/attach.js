@@ -1,8 +1,10 @@
+import { resolveCardActor } from '../_lib/cardGate.js';
 import { clickConfig } from '../_lib/click.js';
 import { decodeExt } from '../_lib/clinicExt.js';
 import { bodyOf, guard, send } from '../_lib/http.js';
 import { planPrice } from '../_lib/plans.js';
 import { verifyProof } from '../_lib/proof.js';
+import { signupV3Enabled } from '../_lib/signupFlag.js';
 import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
 
 const FRESH_CLINIC_MS = 60 * 60 * 1000;
@@ -24,6 +26,14 @@ export default async function handler(req, res) {
 
   const proof = verifyProof(body.proof);
   if (!proof) return send(res, 400, { ok: false, error: 'invalid_or_expired_proof' });
+
+  if (signupV3Enabled()) {
+    const gateSb = supabaseAdmin();
+    if (!gateSb) return send(res, 503, { ok: false, error: 'server_not_configured' });
+    const actor = await resolveCardActor(gateSb, req, { allowConsumed: true });
+    if (!actor) return send(res, 401, { ok: false, error: 'unauthorized' });
+    if (actor.kind === 'signup' && proof.sid !== actor.id) return send(res, 400, { ok: false, error: 'invalid_or_expired_proof' });
+  }
 
   const cfg = clickConfig();
   if (body.precheck === true) {

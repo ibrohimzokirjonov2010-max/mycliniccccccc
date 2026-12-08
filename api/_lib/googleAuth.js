@@ -13,6 +13,8 @@ import {
 import { phoneKey as phoneKeyOf } from '../../src/lib/phoneNumber.js';
 import { resolveGoogleClientId } from '../../src/lib/googleClientId.js';
 import { clinicSignInBlock } from './payments.js';
+import { signupV3Enabled } from './signupFlag.js';
+import { createSignupSession, generatedPassword, hashSignupToken } from './signupSession.js';
 
 const USER_COLS = 'id,clinic_id,username,name,full_name,phone,role,notes,login_disabled,specialty';
 
@@ -36,6 +38,12 @@ async function phoneTaken(sb, phone) {
 function pickUsername(email) {
   const base = usernameFromGoogleEmail(email) || `g${crypto.randomBytes(4).toString('hex')}`;
   return base.slice(0, 40);
+}
+
+function ownerUsername(email) {
+  const raw = pickUsername(email).toLowerCase().replace(/-/g, '').replace(/[^a-z0-9._]/g, '');
+  if (raw.length >= 3 && !['admin', 'root', 'administrator'].includes(raw)) return raw.slice(0, 30);
+  return `g${crypto.randomBytes(4).toString('hex')}`;
 }
 
 export async function googleSignIn(sb, body, deps = {}) {
@@ -86,6 +94,42 @@ export async function googleFinish(sb, body, deps = {}) {
   if (googleNameError(name)) return [400, { ok: false, error: 'name_required' }];
   if (googlePhoneError(body.phone)) return [400, { ok: false, error: 'phone_format' }];
   const clinic = body.clinic && typeof body.clinic === 'object' ? body.clinic : {};
+  if (signupV3Enabled()) {
+    if (!String(clinic.name || '').trim()) return [400, { ok: false, error: 'invalid_payload' }];
+    if (body.consent !== true || body.auto_charge_consent !== true) return [400, { ok: false, error: 'consent_required' }];
+    const phone = await phoneTaken(sb, body.phone);
+    if (phone.error) return [500, { ok: false, error: 'db_error' }];
+    if (phone.taken) return [409, { ok: false, error: 'phone_taken' }];
+    if (!body.signup_token) {
+      const opened = await createSignupSession(sb, {
+        role: 'owner',
+        clinic_name: String(clinic.name),
+        name,
+        username: ownerUsername(proof.email),
+        phone: body.phone,
+        city: body.city,
+        password: generatedPassword(),
+        plan: clinic.plan,
+        terms_version: body.terms_version,
+        consent: true,
+        auto_charge_consent: true,
+        external_sub: proof.sub,
+      }, deps.ctx || {});
+      if (opened[0] !== 200) return opened;
+      return [200, { ok: true, needs_card: true, signup_token: opened[1].signup_token }];
+    }
+    const open = await sb.from('signup_sessions').select('external_sub,consumed_at').eq('token_hash', hashSignupToken(body.signup_token)).maybeSingle();
+    if (open.error || !open.data || open.data.consumed_at || open.data.external_sub !== proof.sub) {
+      return [401, { ok: false, error: 'invalid_token' }];
+    }
+    const created = await registerOwner(sb, {
+      signup_token: body.signup_token,
+      proof: body.card_proof,
+      clinic: { name: clinic.name, plan: clinic.plan, logo: clinic.logo },
+    }, { ...(deps.ctx || {}), source: 'google' });
+    if (created[0] !== 200) return created;
+    return finishLinked(sb, created[1], proof, issue, body.phone);
+  }
   if (googleClinicIdError(clinic.id) || !String(clinic.name || '').trim()) return [400, { ok: false, error: 'invalid_payload' }];
   const phone = await phoneTaken(sb, body.phone);
   if (phone.error) return [500, { ok: false, error: 'db_error' }];
@@ -105,9 +149,13 @@ export async function googleFinish(sb, body, deps = {}) {
     });
   }
   if (created[0] !== 200) return created;
-  const userId = created[1].user_id;
-  const clinicId = created[1].clinic_id;
-  const phoneWrite = await sb.from('users').update({ phone: canonicalGooglePhone(body.phone) }).eq('id', userId).select('id');
+  return finishLinked(sb, created[1], proof, issue, body.phone);
+}
+
+async function finishLinked(sb, created, proof, issue, phone) {
+  const userId = created.user_id;
+  const clinicId = created.clinic_id;
+  const phoneWrite = await sb.from('users').update({ phone: canonicalGooglePhone(phone) }).eq('id', userId).select('id');
   if (phoneWrite.error) {
     await sb.from('users').delete().eq('id', userId);
     await sb.from('clinics').delete().eq('id', clinicId);

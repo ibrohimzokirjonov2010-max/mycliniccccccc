@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🕐 Sinov muddati 00:00–05:00 Toshkentda 13 kun
+- **Sana:** 2026-12-08
+- **Tuzatilgan Fayllar:**
+  - [`api/_lib/dates.js`](api/_lib/dates.js)
+  - [`api/auth.js`](api/auth.js)
+  - [`api/cron/charge-trials.js`](api/cron/charge-trials.js)
+- **Muammo Tavsifi:** 00:00 dan 05:00 gacha (Toshkent) ro'yxatdan o'tgan klinika 14 kun o'rniga 13 kun olardi.
+- **Sababi:** `trial_ends_at` UTC sanasidan hisoblangan. Toshkent UTC+5, shu oyna hali oldingi UTC kuni.
+- **Qanday tuzatildi:** Sinov tugashi `tashkentToday() + 14`. Cron `isTrialChargeDue` bilan o'sha Toshkent kunida solishtiradi.
+- **Qaytalamaslik choralari:** `node --test src/lib/signupFoundation.test.js` o'tsin. `Date.UTC(...getUTCDate() + 14)` ni sinov oxiri deb qaytarmang. `20261208100000`–`20261208100200` ni prodga o'zi qo'llamang.
+
+
+
 ### 📱 Mobil implantlar bo'sh, filtr va kesilgan yozuvlar — 07.12
 - **Sana:** 2026-12-07
 - **Tuzatilgan Fayllar:**
