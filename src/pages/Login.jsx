@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -21,6 +21,7 @@ import { clinicAccessClosed } from '@/lib/clinicExpiry';
 import { useAuth } from '@/lib/AuthContext';
 import { pathAfterLogin } from '@/lib/authSession';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
+import { mergeLoginFields } from '@/lib/loginForm';
 
 /**
  * Production-ready Login Page with Clinic ID + Username
@@ -56,6 +57,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [loginRole, setLoginRole] = useState('admin'); // 'admin' or 'doctor'
+  const formRef = useRef(null);
   const [form, setForm] = useState({
     clinicId: '',
     username: '',
@@ -149,18 +151,30 @@ export default function Login() {
     navigate(pathAfterLogin(window.location.pathname, window.location.search, user.role), { replace: true });
   }, [isAuthenticated, isLoadingAuth, navigate, user]);
 
+  const readDomFields = (formEl = formRef.current) => {
+    const read = (name) => {
+      const node = formEl?.elements?.namedItem?.(name);
+      return node && 'value' in node ? String(node.value || '') : '';
+    };
+    return { clinicId: read('clinicId'), username: read('username'), password: read('password') };
+  };
+
+  const switchLoginRole = (role) => {
+    // Copy browser-filled values into state in the same render as the tab
+    // change. Otherwise the controlled inputs write "" over the DOM.
+    setForm((prev) => mergeLoginFields(prev, readDomFields()));
+    setLoginRole(role);
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
 
     const formEl = e.currentTarget;
-    const read = (name) => {
-      const node = formEl?.elements?.namedItem?.(name);
-      return node && 'value' in node ? String(node.value || '') : '';
-    };
-    const clinicId = String(form.clinicId || read('clinicId')).trim();
-    const username = String(form.username || read('username')).trim();
-    const password = String(form.password || read('password'));
+    const merged = mergeLoginFields(form, readDomFields(formEl));
+    const clinicId = String(merged.clinicId || '').trim();
+    const username = String(merged.username || '').trim();
+    const password = String(merged.password || '');
     const rememberNode = formEl?.querySelector?.('#remember');
     const remember = form.rememberMe
       || rememberNode?.getAttribute?.('data-state') === 'checked'
@@ -171,6 +185,7 @@ export default function Login() {
       return;
     }
 
+    setForm({ ...merged, clinicId, username, password, rememberMe: remember });
     setLoading(true);
     const watchdog = setTimeout(() => setLoading(false), 15000);
 
@@ -623,14 +638,16 @@ export default function Login() {
         <div className="bg-white rounded-[2rem] p-6 sm:p-8 shadow-2xl shadow-slate-200/60 border border-white relative overflow-hidden">
           {/* Role Switcher Tabs */}
           <div className="flex bg-slate-50 p-1 rounded-xl mb-6 relative z-10">
-            <button 
-              onClick={() => setLoginRole('admin')}
+            <button
+              type="button"
+              onClick={() => switchLoginRole('admin')}
               className={`flex-1 py-2 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all duration-200 ${loginRole === 'admin' ? 'bg-white shadow-md text-teal-600' : 'text-slate-400 hover:text-slate-600'}`}
             >
               Klinika egasi
             </button>
-            <button 
-              onClick={() => setLoginRole('doctor')}
+            <button
+              type="button"
+              onClick={() => switchLoginRole('doctor')}
               className={`flex-1 py-2 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all duration-200 ${loginRole === 'doctor' ? 'bg-white shadow-md text-teal-600' : 'text-slate-400 hover:text-slate-600'}`}
             >
               Shifokor
@@ -651,7 +668,7 @@ export default function Login() {
             )}
           </AnimatePresence>
           
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form ref={formRef} onSubmit={handleLogin} className="space-y-4">
             <GoogleAuthButton
               mode="signin"
               onLinked={async (payload) => {
@@ -679,7 +696,7 @@ export default function Login() {
                   autoComplete="organization"
                   placeholder="clinic-id" 
                   value={form.clinicId}
-                  onChange={e => setForm({...form, clinicId: e.target.value})}
+                  onChange={e => setForm((prev) => ({ ...prev, clinicId: e.target.value }))}
                   className="h-11 pl-11 bg-slate-50 border-none rounded-xl focus-visible:ring-1 focus-visible:ring-teal-500/20 text-slate-700 placeholder:text-slate-450 font-semibold transition-all"
                 />
               </div>
@@ -698,7 +715,7 @@ export default function Login() {
                   autoComplete="username"
                   placeholder="username" 
                   value={form.username}
-                  onChange={e => setForm({...form, username: e.target.value})}
+                  onChange={e => setForm((prev) => ({ ...prev, username: e.target.value }))}
                   className="h-11 pl-11 bg-slate-50 border-none rounded-xl focus-visible:ring-1 focus-visible:ring-teal-500/20 text-slate-700 placeholder:text-slate-450 font-semibold transition-all"
                 />
               </div>
@@ -717,7 +734,7 @@ export default function Login() {
                   type={showPassword ? "text" : "password"} 
                   placeholder="••••••••" 
                   value={form.password}
-                  onChange={e => setForm({...form, password: e.target.value})}
+                  onChange={e => setForm((prev) => ({ ...prev, password: e.target.value }))}
                   className="h-11 pl-11 pr-11 bg-slate-50 border-none rounded-xl focus-visible:ring-1 focus-visible:ring-teal-500/20 text-slate-700 placeholder:text-slate-450 font-semibold transition-all"
                 />
                 <button 
@@ -735,7 +752,7 @@ export default function Login() {
                 <Checkbox 
                   id="remember" 
                   checked={form.rememberMe}
-                  onCheckedChange={(checked) => setForm({...form, rememberMe: checked})}
+                  onCheckedChange={(checked) => setForm((prev) => ({ ...prev, rememberMe: !!checked }))}
                   className="rounded-md border-slate-200 data-[state=checked]:bg-teal-600 data-[state=checked]:border-teal-600"
                 />
                 <label htmlFor="remember" className="text-xs font-bold text-slate-500 cursor-pointer select-none">Eslab qolish</label>

@@ -1,7 +1,10 @@
 
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Bell, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/lib/AuthContext';
+import { shouldShowPushPrompt } from '@/lib/pushPrompt';
 
 /**
  * NativePushManager - Handles browser-level push notifications
@@ -12,20 +15,25 @@ import { motion, AnimatePresence } from 'framer-motion';
  * - Mock/Local notification triggering
  */
 export default function NativePushManager() {
+  const { isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
   const [permission, setPermission] = useState('default');
   const [showPrompt, setShowPrompt] = useState(false);
+  const supported = typeof window !== 'undefined' && 'Notification' in window;
+  const allowed = supported && shouldShowPushPrompt({ isAuthenticated, pathname, permission });
 
   useEffect(() => {
-    if ('Notification' in window) {
-      setPermission(Notification.permission);
-      
-      // If not granted or denied, show prompt after a delay
-      if (Notification.permission === 'default') {
-        const timer = setTimeout(() => setShowPrompt(true), 5000);
-        return () => clearTimeout(timer);
-      }
-    }
+    if ('Notification' in window) setPermission(Notification.permission);
   }, []);
+
+  useEffect(() => {
+    if (!allowed) {
+      setShowPrompt(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setShowPrompt(true), 5000);
+    return () => clearTimeout(timer);
+  }, [allowed]);
 
   const requestPermission = async () => {
     if (!('Notification' in window)) return;

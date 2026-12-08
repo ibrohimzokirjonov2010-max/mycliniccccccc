@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🔐 Login tabi Klinika ID ni tozalaydi, push banneri kirishda
+- **Sana:** 2026-12-08
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`src/lib/loginForm.js`](src/lib/loginForm.js)
+  - [`src/components/notifications/NativePushManager.jsx`](src/components/notifications/NativePushManager.jsx)
+  - [`src/lib/pushPrompt.js`](src/lib/pushPrompt.js)
+- **Muammo Tavsifi:** Kirish jarayonida Shifokor tabiga o'tish Klinika ID ni bo'shatardi va "Iltimos, barcha maydonlarni to'ldiring" chiqardi. Mobilida "Eslatmalarni oling" banneri login va ro'yxat sahifasining ustini yopardi.
+- **Sababi:** Maydonlar boshqariladi, brauzer to'ldirgan qiymat esa state da yo'q. Tab (yoki loading) qayta chizganda React `value=""` ni DOM ga yozadi. Push banneri har bir marshrutda, kirishdan oldin ham, 5 soniyadan keyin ochilardi.
+- **Qanday tuzatildi:** Tab almashtirish va kirish DOM dagi qiymatni state ga oladi, bo'sh DOM yozilgan qiymatni o'chirmaydi. Banner faqat kirilgandan keyin va auth sahifasida emas.
+- **Qaytalamaslik choralari:** `node --test src/lib/loginForm.test.js` o'tsin. Login maydonini `value=""` bilan qayta chizib, brauzer qiymatini tashlab yubormang. `NativePushManager` ni `/login` va `/register` da ochmang.
+
+
+
 ### 🕐 Sinov muddati 00:00–05:00 Toshkentda 13 kun
 - **Sana:** 2026-12-08
 - **Tuzatilgan Fayllar:**
