@@ -5,7 +5,7 @@ export function ListCard({ avatar, title, subtitle, trailing, menu, onClick, chi
   return (
     <article
       onClick={onClick}
-      className="mb-2 flex min-h-16 max-h-[88px] items-center gap-2 rounded-xl border border-[#E3E8EF] bg-white px-3 py-2"
+      className="mb-2 flex h-16 items-center gap-2 overflow-hidden rounded-xl border border-[#E3E8EF] bg-white px-3"
     >
       {avatar}
       <div className="min-w-0 flex-1">

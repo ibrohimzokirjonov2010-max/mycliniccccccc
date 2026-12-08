@@ -293,7 +293,7 @@ export default function MobilePatientsV2() {
                   <ListCard
                     key={patient.id}
                     onClick={() => navigate(`/patients/${patient.id}`, { state: profileState() })}
-                    avatar={<PersonAvatar name={patient.full_name} src={patient.photo_url || patient.photo} className="h-10 w-10 text-[13px]" />}
+                    avatar={<PersonAvatar name={patient.full_name} src={patient.photo_url || patient.photo} className="h-9 w-9 text-[12px]" />}
                     title={capitalizeName(patient.full_name)}
                     subtitle={`${patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"} · ${lastVisit ? formatDate(lastVisit) : "Tashrif yo'q"}`}
                     trailing={<span className={`max-w-[88px] truncate text-[13px] font-semibold ${hasDebt ? 'text-rose-600' : 'text-emerald-700'}`}>{hasDebt ? compactSom(patient.total_debt) : status.label}</span>}
