@@ -30,8 +30,9 @@ function partsOf(date) {
 export function parseClinicValue(value) {
   if (value == null || value === '') return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  const raw = String(value).trim();
+  let raw = String(value).trim();
   if (!raw) return null;
+  raw = raw.replace(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)([+-]\d{2})$/, '$1T$2$3:00');
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { dateOnly: raw };
   if (/^\d{2}\.\d{2}\.\d{4}$/.test(raw)) {
     const [d, m, y] = raw.split('.');

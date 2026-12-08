@@ -26,6 +26,9 @@ test('an implant doctor menu for a doctor is only that doctor, and test staff st
 
 test('a timed instant uses the Asia/Tashkent calendar day', () => {
   assert.equal(dateKeyOf('2026-12-07T19:05:00.000Z'), '2026-12-08');
+  assert.equal(dateKeyOf('2026-12-07T21:28:00.000Z'), '2026-12-08');
+  assert.equal(dateKeyOf('2026-12-07T21:28:00+00:00'), '2026-12-08');
+  assert.equal(dateKeyOf('2026-12-07 21:28:00+00'), '2026-12-08');
   assert.equal(dateKeyOf('2026-12-07T00:00:00.000Z'), '2026-12-07');
   assert.equal(dateKeyOf('2026-12-07'), '2026-12-07');
 });
