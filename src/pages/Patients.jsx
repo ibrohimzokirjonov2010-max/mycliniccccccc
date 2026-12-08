@@ -31,6 +31,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency, formatDate, formatPhone } from '@/lib/utils';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
 import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // Clean single-line phone number formatter (e.g. +998 90 123 45 67)
 const formatPhoneSingleLine = (phone) => formatPhone(phone);
@@ -435,7 +436,7 @@ export default function Patients() {
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const dateStr = new Date().toISOString().split("T")[0];
+      const dateStr = tashkentToday();
       link.setAttribute("href", url);
       link.setAttribute("download", `Bemorlar_Royxati_${dateStr}.csv`);
       document.body.appendChild(link);

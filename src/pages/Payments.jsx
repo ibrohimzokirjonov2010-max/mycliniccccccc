@@ -40,7 +40,8 @@ import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerForPatient, receiptLedger, unionPayments, isListedPayment } from '@/lib/paymentDebt';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
-import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices, stripHiddenTags } from '@/lib/paymentPlanServices';
+import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices } from '@/lib/paymentPlanServices';
+import { namesFromPayment, noteForDisplay } from '@/lib/noteDisplay';
 import { toast } from 'sonner';
 import '@/components/payments/paymentAddModal.css';
 
@@ -785,7 +786,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const dateStr = new Date().toISOString().split("T")[0];
+      const dateStr = tashkentToday();
       link.setAttribute("href", url);
       link.setAttribute("download", `Tolovlar_Royxati_${dateStr}.csv`);
       document.body.appendChild(link);
@@ -1188,7 +1189,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     // The edit form shows the absolute amount, so compare against it (an expense is stored negative).
     if (newAmount !== Math.abs(oldAmount)) changes.push(`summa: ${formatMoneyDigits(Math.abs(oldAmount))} → ${formatCurrency(newAmount)}`);
     if ((values.method || '') !== (sp.method || '')) changes.push(`usul: ${getPaymentMethodLabel(sp.method, t)} → ${getPaymentMethodLabel(values.method, t)}`);
-    if ((values.notes || '') !== (stripHiddenTags(sp.notes) || '')) changes.push('izoh');
+    if ((values.notes || '') !== (noteForDisplay(sp.notes) || '')) changes.push('izoh');
     if (changes.length === 0) {
       toast.info("O'zgarish yo'q");
       setPaymentEdit(null);
@@ -1204,7 +1205,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     const storedAmount = oldAmount < 0 ? -newAmount : newAmount;
     setPaymentEditSaving(true);
     try {
-      const patch = { amount: storedAmount, method: values.method || sp.method, notes: stripHiddenTags(values.notes ?? sp.notes ?? '') };
+      const patch = { amount: storedAmount, method: values.method || sp.method, notes: noteForDisplay(values.notes ?? sp.notes ?? '') };
       // paid_services is kept by the data layer on update; only re-cap it when the amount changed
       const oldLines = normalizePaidServices(sp.paid_services);
       if (oldLines.length > 0 && Math.abs(storedAmount) !== Math.abs(oldAmount)) {
@@ -3430,7 +3431,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                             }}
                             className="hover:text-[#1499AD] hover:underline cursor-pointer"
                           >
-                            {sp.patient_name || '—'}
+                            {namesFromPayment(sp, { patients, doctors }).patientName || '—'}
                           </span>
                         </td>
                         <td className="w-1/4 bg-slate-50/80 px-3 py-1.5 font-bold text-slate-500 uppercase text-[9.5px] border-r border-slate-200">
@@ -3457,7 +3458,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                           Shifokor:
                         </td>
                         <td className="px-3 py-1.5 font-bold text-slate-800 border-r border-slate-200 text-[11px]">
-                          {doc?.name || doc?.full_name || 'Biriktirilmagan'}
+                          {namesFromPayment(sp, { patients, doctors }).doctorName || 'Biriktirilmagan'}
                         </td>
                         <td className="bg-slate-50/80 px-3 py-1.5 font-bold text-slate-500 uppercase text-[9.5px] border-r border-slate-200">
                           To'lov Usuli:
@@ -3707,15 +3708,13 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                 )}
 
                 {/* ─── 5. Izoh / Reja ─── */}
-                {stripHiddenTags(sp.notes) && (
+                {noteForDisplay(sp.notes) && (
                   <div className="p-3 bg-white rounded-xl border border-slate-200 text-xs">
                     <span className="text-[9.5px] font-black text-slate-400 uppercase tracking-wider block mb-1">
                       Izoh / Qo'shimcha ma'lumot:
                     </span>
                     <p className="font-semibold text-slate-800 whitespace-pre-wrap">
-                      {stripHiddenTags(sp.notes).startsWith('Linked to Plan: ')
-                        ? 'Davolash rejasiga biriktirilgan: ' + stripHiddenTags(sp.notes).replace('Linked to Plan: ', '')
-                        : stripHiddenTags(sp.notes)}
+                      {noteForDisplay(sp.notes)}
                     </p>
                   </div>
                 )}
@@ -3727,7 +3726,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                 <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setPaymentEdit({ amount: String(Math.abs(Number(sp.amount) || 0)), method: sp.method || 'Cash', notes: stripHiddenTags(sp.notes) || '' })}
+                  onClick={() => setPaymentEdit({ amount: String(Math.abs(Number(sp.amount) || 0)), method: sp.method || 'Cash', notes: noteForDisplay(sp.notes) || '' })}
                   data-testid="payment-edit-btn"
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-amber-700 hover:bg-amber-50 text-xs font-bold transition-all border border-amber-300 bg-white cursor-pointer"
                 >

@@ -33,6 +33,7 @@ import { implantCasePrice, implantHasFormik, implantUnitPrice, summarizeImplantS
 import { implantBrandNames } from '@/components/implants/implantFactura';
 import { toast } from 'sonner';
 import { autoSyncImplantPlan, backfillImplantPlans, removeImplantPlan } from '@/lib/implantPlan';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // Defensive rendering helper
 const safeRender = (val, fallback = '—') => {
@@ -506,7 +507,7 @@ export default function Implants() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Implantlar_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Implantlar_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

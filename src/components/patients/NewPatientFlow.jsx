@@ -45,6 +45,7 @@ import {
   jawsCoveringFdi,
   toothSlotLabel,
 } from '@/lib/jawServices';
+import { tashkentToday } from '@/lib/clinicTime';
 
 function useIsPhone() {
   const q = '(max-width: 767px)';
@@ -563,7 +564,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   const [isInstallment, setIsInstallment] = useState(false);
   const [installmentMonths, setInstallmentMonths] = useState(3);
   const [installmentAdvance, setInstallmentAdvance] = useState('');
-  const [installmentStartDate, setInstallmentStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [installmentStartDate, setInstallmentStartDate] = useState(tashkentToday());
   const [installmentDay, setInstallmentDay] = useState(new Date().getDate());
   const [installmentServiceKeys, setInstallmentServiceKeys] = useState([]); // Array of strings like "toothId:serviceId"
 
@@ -672,7 +673,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       setIsInstallment(false);
       setInstallmentMonths(3);
       setInstallmentAdvance('');
-      setInstallmentStartDate(new Date().toISOString().split('T')[0]);
+      setInstallmentStartDate(tashkentToday());
       setInstallmentDay(new Date().getDate());
       setInstallmentServiceKeys([]);
     }

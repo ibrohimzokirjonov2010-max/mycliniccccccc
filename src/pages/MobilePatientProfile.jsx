@@ -21,6 +21,7 @@ import PatientConsentPanel from '@/components/patients/PatientConsentPanel';
 import ClinicalChartSection from '@/components/patients/ClinicalChartSection';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { toast } from 'sonner';
+import { savedAllergyText } from '@/lib/allergyText';
 import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
 import { patientGenderLabel } from '@/lib/patientGender';
 import { formatClinicDate } from '@/lib/clinicTime';
@@ -1081,7 +1082,7 @@ export default function MobilePatientProfile() {
           </div>
           <div className="mt-2.5 grid grid-cols-4 gap-1.5" data-testid="profile-allergy-row">
             {(() => {
-              const allergy = String(patient.important_info || '').trim() || (medicalAlerts.length ? medicalAlerts.join(', ') : '');
+              const allergy = savedAllergyText(patient);
               const noteCount = String(patient.notes || '').split('\n\n').filter((x) => x.trim()).length;
               const blood = patient.blood_group || patient.blood_type || '';
               const chip = 'rounded-xl px-1.5 py-2 min-h-[56px] flex flex-col items-center justify-center gap-1 text-center active:scale-[0.98]';

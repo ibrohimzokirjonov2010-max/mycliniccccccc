@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import { notificationStore } from '@/lib/notificationStore';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /**
  * AppointmentAlerter Component
@@ -27,7 +28,7 @@ export default function AppointmentAlerter() {
     if (!user) return;
 
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = tashkentToday();
       const appointments = await base44.entities.Appointment.list('time', 100);
       
       const now = new Date();

@@ -25,9 +25,10 @@ import {
   planTotalAfterDiscount,
   teethLabel,
 } from '@/lib/implantPlanModel';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const LOCKED_PATIENT = 'patient-y2ii8ynf2';
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => tashkentToday();
 
 // Bir bemor bo'yicha sinxronlash ketma-ket bajariladi (ro'yxat, tafsilot va profil bir vaqtda ochilganda
 // bir implant uchun ikki reja/qarz yaratilib ketmasligi uchun).

@@ -2,9 +2,10 @@ import { base44 } from '@/api/base44Client';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { isDoneStatus } from '@/lib/planGroups';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const LOCKED_PATIENT = 'patient-y2ii8ynf2';
-const todayIso = () => new Date().toISOString().split('T')[0];
+const todayIso = () => tashkentToday();
 
 export const isServiceDone = (svc) => svc?.completed === true || isDoneStatus(svc?.status);
 export const svcPrice = (svc) => Number(svc?.price || svc?.cost || 0) || 0;

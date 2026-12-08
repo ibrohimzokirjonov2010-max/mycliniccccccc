@@ -76,6 +76,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatPhone, capitalizeName, formatCurrency } from '@/lib/utils';
 import { compressClinicalImage, compressPatientPhoto } from '@/utils/imageUpload';
 import { deleteTreatmentRow } from '@/lib/treatmentDelete';
+import { tashkentToday } from '@/lib/clinicTime';
+import { savedAllergyText } from '@/lib/allergyText';
 const formatPlanName = (name) => {
   if (!name) return 'Davolash rejasi';
   const toothMatch = name.match(/\s*\(#\d+\)$/);
@@ -676,7 +678,7 @@ export default function PatientProfile() {
           patient_name: patient?.full_name || '',
           image_url: dataUrl,
           file_name: file.name,
-          date: new Date().toISOString().split('T')[0],
+          date: tashkentToday(),
           created_date: new Date().toISOString(),
           xray_type: 'xray',
           tooth_number: tooth || null,
@@ -2688,7 +2690,7 @@ export default function PatientProfile() {
         amount: 0, 
         method: 'Cash', 
         category: '', 
-        date: new Date().toISOString().split('T')[0], 
+        date: tashkentToday(), 
         notes: '', 
         planId: '', 
         selectedServiceIds: [], 
@@ -3058,7 +3060,7 @@ export default function PatientProfile() {
                 <div className="min-w-0 flex-1">
                   <p className={`text-[9px] font-black uppercase leading-none ${medicalAlerts?.length ? 'text-rose-600' : 'text-slate-500'}`}>ALLERGIYA</p>
                   <p className={`wrap-words text-xs font-black leading-snug mt-0.5 ${patient.important_info || medicalAlerts?.length ? 'text-rose-700' : 'text-slate-900'}`}>
-                    {String(patient.important_info || '').trim() || (medicalAlerts?.length ? medicalAlerts.map((alert) => alert.labelUz || alert.type).join(', ') : 'Yo‘q')}
+                    {savedAllergyText(patient) || 'Yo‘q'}
                   </p>
                 </div>
               </div>

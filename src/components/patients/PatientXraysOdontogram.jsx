@@ -10,6 +10,7 @@ import {
   Image, Trash2, Loader2, ZoomIn, Upload, X,
   Camera, Info
 } from 'lucide-react';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Tish ma'lumotlari (FDI raqamlar bilan)
@@ -166,7 +167,7 @@ export default function PatientXraysOdontogram({ patientId }) {
     setUploading(true);
     try {
       const fdiValue = uploadTooth ? String(uploadTooth.fdi) : 'all';
-      const today = new Date().toISOString().split('T')[0];
+      const today = tashkentToday();
       
       // Parallel upload
       await Promise.all(previewUrls.map((pUrl, idx) => {

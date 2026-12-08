@@ -55,6 +55,7 @@ import ImplantToothChart from '../components/implants/ImplantToothChart';
 import { createJsPdf } from '@/lib/loadJsPdf';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { formatClinicDate } from '@/lib/clinicTime';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // Defensive rendering helper
 const safeRender = (val, fallback = '—') => {
@@ -116,7 +117,7 @@ export default function ImplantDetail() {
   // New Service Form State
   const [serviceForm, setServiceForm] = useState({
     service_name: 'Metallokeramika Karonka',
-    date: new Date().toISOString().split('T')[0],
+    date: tashkentToday(),
     tooth_number: '',
     firma: '',
     price: 800000,
@@ -128,7 +129,7 @@ export default function ImplantDetail() {
   const [addMilestoneOpen, setAddMilestoneOpen] = useState(false);
   const [milestoneForm, setMilestoneForm] = useState({
     status: 'Integratsiya bosqichi',
-    date: new Date().toISOString().split('T')[0],
+    date: tashkentToday(),
     note: '',
     doctor: ''
   });
@@ -617,7 +618,7 @@ export default function ImplantDetail() {
   const handleOpenAddService = () => {
     setServiceForm({
       service_name: 'Metallokeramika Karonka',
-      date: activeTooth.placement_date || new Date().toISOString().split('T')[0],
+      date: activeTooth.placement_date || tashkentToday(),
       tooth_number: activeToothNumberFdi,
       firma: firmaNom,
       price: 800000,
@@ -643,7 +644,7 @@ export default function ImplantDetail() {
     const newSvc = {
       id: 'svc-' + Date.now(),
       service_name: serviceForm.service_name.trim(),
-      date: serviceForm.date || new Date().toISOString().split('T')[0],
+      date: serviceForm.date || tashkentToday(),
       tooth_number: serviceForm.tooth_number || activeToothNumberFdi,
       firma: serviceForm.firma || firmaNom,
       price: Number(serviceForm.price) || 0,

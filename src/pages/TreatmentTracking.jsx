@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { cn, formatCurrency } from '@/lib/utils';
 import { formatDoctorName } from '@/lib/displayText';
 import { toast } from 'sonner';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /**
  * TreatmentTracking Page - Professional Excel Spreadsheet View
@@ -282,7 +283,7 @@ export default function TreatmentTracking() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Davolash_Kuzatuvi_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Davolash_Kuzatuvi_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

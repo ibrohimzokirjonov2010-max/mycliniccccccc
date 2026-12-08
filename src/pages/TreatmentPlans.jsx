@@ -32,6 +32,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { deleteTreatmentPlan, planAllocatedPaid } from '@/lib/treatmentDelete';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /**
  * TreatmentPlans Page - Professional Excel Spreadsheet View with Interactive Detail Modal
@@ -470,7 +471,7 @@ export default function TreatmentPlans() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Davolash_Rejalari_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Davolash_Rejalari_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

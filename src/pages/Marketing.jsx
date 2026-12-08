@@ -30,6 +30,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { canDeleteLead } from '@/lib/leadAccess';
 import { leadPhoneError, normalizeLeadPhone } from '@/lib/leadPhone';
 import { listSurface } from '@/lib/listSurface';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /**
  * Marketing Page - Professional Excel Spreadsheet View
@@ -573,7 +574,7 @@ export default function Marketing() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Marketing_Lidlar_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Marketing_Lidlar_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

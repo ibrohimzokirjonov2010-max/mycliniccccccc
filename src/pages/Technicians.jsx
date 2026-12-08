@@ -33,6 +33,7 @@ import PatientSelect from '@/components/patients/PatientSelect';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram';
 import { motion, AnimatePresence } from 'framer-motion';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const statusConfig = {
   Draft: { label: 'Qoralama', color: 'bg-slate-100 text-slate-600 border-slate-200', icon: Clock },
@@ -75,7 +76,7 @@ export default function Technicians() {
     tooth_number: '',
     cost: '',
     deadline: '',
-    impression_date: new Date().toISOString().split('T')[0],
+    impression_date: tashkentToday(),
     status: 'Sent',
     notes: '',
     photo_urls: []
@@ -148,7 +149,7 @@ export default function Technicians() {
       setJobForm({ 
         patient_id: '', patient_name: '', work_type: '', construction_type: '', shade: '',
         technician_id: '', technician_name: '', doctor_id: '', doctor_name: '',
-        tooth_number: '', cost: '', deadline: '', impression_date: new Date().toISOString().split('T')[0],
+        tooth_number: '', cost: '', deadline: '', impression_date: tashkentToday(),
         status: 'Sent', notes: '', photo_urls: [] 
       });
     } catch (e) {
@@ -685,7 +686,7 @@ Sizni kutib qolamiz! 🏥`;
         setJobModalOpen(open);
         if (!open) {
           setJobStep(1);
-          setJobForm({ patient_id: '', patient_name: '', work_type: '', construction_type: '', shade: '', technician_id: '', technician_name: '', doctor_id: '', doctor_name: '', tooth_number: '', cost: '', deadline: '', impression_date: new Date().toISOString().split('T')[0], status: 'Sent', notes: '', photo_urls: [] });
+          setJobForm({ patient_id: '', patient_name: '', work_type: '', construction_type: '', shade: '', technician_id: '', technician_name: '', doctor_id: '', doctor_name: '', tooth_number: '', cost: '', deadline: '', impression_date: tashkentToday(), status: 'Sent', notes: '', photo_urls: [] });
         }
       }}>
         <DialogContent className="fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] w-[95vw] max-w-4xl h-[85vh] sm:h-[90vh] p-0 border-none rounded-[2rem] overflow-hidden bg-white flex flex-col shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2">

@@ -25,6 +25,7 @@ import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const formatMoney = (val) => Number(val || 0).toLocaleString('ru-RU') + " so'm";
 
@@ -428,7 +429,7 @@ export default function Debts() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Qarzdorliklar_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Qarzdorliklar_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

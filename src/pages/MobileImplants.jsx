@@ -23,7 +23,7 @@ const ImplantGlyph = ({ className = '' }) => (
 );
 import Paywall from '@/components/layout/Paywall';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { formatClinicDate } from '@/lib/clinicTime';
+import { addDaysKey, formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
@@ -547,7 +547,7 @@ export default function MobileImplants() {
   // ── Stats ──
   const stats = useMemo(() => {
     const total = implants.length;
-    const thirtyAgo = new Date(today.getTime() - 30 * 86400000).toISOString().split('T')[0];
+    const thirtyAgo = addDaysKey(tashkentToday(), -30);
     const recent = implants.filter(i => i.placement_date >= thirtyAgo).length;
     const failures = implants.filter(i => getLifecycleKey(i.lifecycle_status) === 'failure').length;
     const completed = implants.filter(i => getLifecycleKey(i.lifecycle_status) === 'completed').length;
