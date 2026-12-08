@@ -62,12 +62,14 @@ export async function deleteTreatmentPlan(plan) {
   return { balance, paidAmount };
 }
 
-export async function syncPatientBalance(patientId) {
+export async function syncPatientBalance(patientId, cache) {
   if (!patientId || patientId === LOCKED_PATIENT) return null;
-  const [payments, plans] = await Promise.all([
-    base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000),
-    base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50),
-  ]);
+  const [payments, plans] = (cache?.payments && cache?.plans)
+    ? [cache.payments, cache.plans]
+    : await Promise.all([
+      base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000),
+      base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50),
+    ]);
   const sum = (type) => (payments || [])
     .filter((p) => String(p.type || '').toLowerCase() === type)
     .reduce((total, p) => total + (Number(p.amount) || 0), 0);

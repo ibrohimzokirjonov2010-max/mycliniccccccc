@@ -59,6 +59,7 @@ import {
   formatMoney,
   webhookStatusFor,
 } from '@/utils/superAdminBilling';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // SuperAdmin login server tomonida (/api/admin). Parol bundle'da saqlanmaydi.
 const adminToken = () => { try { return JSON.parse(localStorage.getItem('admin_auth') || '{}').token || ''; } catch { return ''; } };
@@ -441,7 +442,7 @@ export default function SuperAdmin() {
     setPaySaving(true);
     try {
       const expires = extendExpiry(clinic.expires_at, days);
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = tashkentToday();
       const entry = buildPaymentEntry({
         clinic,
         amount,
@@ -490,7 +491,7 @@ export default function SuperAdmin() {
     setPaySaving(true);
     try {
       const newExpiryStr = extendExpiry(renewingClinic.expires_at, periodDays);
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = tashkentToday();
       const entry = buildPaymentEntry({
         clinic: renewingClinic,
         amount,
@@ -546,7 +547,7 @@ export default function SuperAdmin() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `myclinic_backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `myclinic_backup_${tashkentToday()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('💾 Tizim zaxira nusxasi (backup) muvaffaqiyatli yuklab olindi!');
@@ -926,8 +927,8 @@ export default function SuperAdmin() {
       setForm({
         id: '', name: '', password: Math.random().toString(36).substring(2, 8), 
         monthly_fee: shifoTariffs.legacyPortalMonthlyFee.pro, plan: 'pro', status: 'Active', 
-        expires_at: start.toISOString().split('T')[0],
-        last_payment_date: new Date().toISOString().split('T')[0],
+        expires_at: tashkentToday(start),
+        last_payment_date: tashkentToday(),
         admin_username: '', admin_password: '', admin_name: '',
         owner_email: '', owner_phone: '', signup_source: 'manual',
         subscription_status: 'active', trial_ends_at: '',

@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { displayServiceName } from '@/lib/serviceLabel';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   Plus, Search, Stethoscope, Trash2, 
@@ -125,8 +126,14 @@ export default function MobileServicesV2() {
 
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useRestorableState('search', '');
+  const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useRestorableState('selectedCategory', 'all');
+  const categoryScrollerRef = useRef(null);
+  useEffect(() => {
+    const root = categoryScrollerRef.current;
+    const tab = root?.querySelector(`[data-cat-tab="${CSS.escape(String(selectedCategory))}"]`);
+    tab?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [selectedCategory]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editService, setEditService] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -278,7 +285,7 @@ export default function MobileServicesV2() {
       </div>
 
       {/* Sticky search + category chips */}
-      <div className="z-20 -mx-4 px-4 pt-1 pb-3 mb-3 bg-[#F8FAFC]/95 backdrop-blur-md border-b border-slate-100/80">
+      <div className="z-20 -mx-3 px-3 pt-1 pb-3 mb-3 bg-[#F8FAFC]/95 backdrop-blur-md border-b border-slate-100/80">
       {/* Search Input */}
       <div className="relative mb-3">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -318,8 +325,12 @@ export default function MobileServicesV2() {
           )}
         </div>
 
-        <div className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 -mx-4 px-4 no-scrollbar items-center snap-x snap-mandatory" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="relative">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-4 bg-gradient-to-r from-[#F8FAFC] to-transparent" aria-hidden="true" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#F8FAFC] to-transparent" aria-hidden="true" />
+        <div ref={categoryScrollerRef} className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 no-scrollbar items-center snap-x snap-mandatory" style={{ WebkitOverflowScrolling: 'touch' }}>
           <button
+            data-cat-tab="all"
             onClick={() => setSelectedCategory('all')}
             className={cn(
               "shrink-0 snap-start flex items-center gap-1.5 whitespace-nowrap px-4 min-h-[44px] rounded-xl font-semibold text-[13px] transition-all border",
@@ -329,7 +340,7 @@ export default function MobileServicesV2() {
               isReordering && "opacity-50 grayscale pointer-events-none"
             )}
           >
-            <span>{t('services.sidebar.all')}</span>
+            <span className="max-w-[9.5rem] truncate" title={t('services.sidebar.all')}>{t('services.sidebar.all')}</span>
           </button>
 
           <Reorder.Group 
@@ -346,6 +357,7 @@ export default function MobileServicesV2() {
                 <Reorder.Item key={cat} value={cat} dragListener={isReordering} className="shrink-0">
                   <div className="relative">
                     <button
+                      data-cat-tab={cat}
                       onClick={() => !isReordering && setSelectedCategory(cat)}
                       className={cn(
                         "shrink-0 snap-start flex items-center gap-1.5 whitespace-nowrap px-4 min-h-[44px] rounded-xl font-semibold text-[13px] transition-all border",
@@ -357,7 +369,7 @@ export default function MobileServicesV2() {
                           : "touch-pan-x"
                       )}
                     >
-                      <span>{cat}</span>
+                      <span className="max-w-[11rem] truncate" title={cat}>{cat}</span>
                     </button>
                     {isReordering && (
                       <div className="absolute -top-2.5 -right-1.5 flex gap-1 z-10">
@@ -381,6 +393,7 @@ export default function MobileServicesV2() {
             })}
           </Reorder.Group>
         </div>
+        </div>
       </div>
 
       </div>{/* end sticky search+chips */}
@@ -389,19 +402,19 @@ export default function MobileServicesV2() {
       <div className="space-y-2" data-testid="services-list">
         {grouped.flatMap(([catName, items]) => items.map(s => ({ s, catName }))).map(({ s, catName }) => {
           const style = getCategoryStyle(catName);
-          const Icon = style.icon || Stethoscope;
           return (
-            <div key={s.id} className={cn("bg-white rounded-2xl border border-slate-200/70 shadow-sm px-3 py-2.5 flex items-center gap-3", !s.is_active && "opacity-60")}>
-              <span className={cn("w-12 h-12 rounded-xl grid place-items-center shrink-0", style.bg)}><Icon className={cn("w-6 h-6", style.color)} /></span>
+            <div key={s.id} className={cn("bg-white rounded-2xl border border-slate-200/70 shadow-sm px-3 h-[68px] flex items-center gap-2 min-w-0", !s.is_active && "opacity-60")}>
               <div className="flex-1 min-w-0">
-                <h4 className="font-bold text-slate-900 text-[15px] leading-snug line-clamp-2">{s.name}</h4>
-                <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                  <span className={cn("px-2 py-0.5 rounded-md text-[12px] font-semibold max-w-full truncate", style.bg, style.color)}>{String(catName).charAt(0).toUpperCase() + String(catName).slice(1).toLowerCase()}</span>
-                  {s.requires_tooth && <span className="px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-800 text-white">Tish</span>}
-                  {!s.is_active && <span className="px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-500">Faol emas</span>}
+                <div className="flex items-center gap-2 min-w-0">
+                  <h4 className="min-w-0 flex-1 truncate font-bold text-slate-900 text-[15px] leading-none" title={displayServiceName(s.name)}>{displayServiceName(s.name)}</h4>
+                  <span className="shrink-0 font-extrabold text-emerald-600 text-[14px] whitespace-nowrap tabular-nums">{Number(s.price).toLocaleString('ru-RU').replace(/,/g, ' ')}</span>
+                </div>
+                <div className="flex items-center gap-1.5 mt-1 min-w-0">
+                  <span className={cn("min-w-0 max-w-[70%] truncate px-2 py-0.5 rounded-md text-[12px] font-semibold", style.bg, style.color)} title={catName}>{catName}</span>
+                  {s.requires_tooth && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-800 text-white">Tish</span>}
+                  {!s.is_active && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-500">Faol emas</span>}
                 </div>
               </div>
-              <span className="font-extrabold text-emerald-600 text-[15px] whitespace-nowrap tabular-nums">{Number(s.price).toLocaleString('ru-RU').replace(/,/g, ' ')} so'm</span>
               {isAdmin && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

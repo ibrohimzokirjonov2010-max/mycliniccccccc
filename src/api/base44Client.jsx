@@ -25,6 +25,7 @@ import { BRANCH_EVENT } from '@/lib/clinicBranches';
 import { BRANCH_SCOPED_ENTITIES, PATIENT_BRANCH_ENTITIES, branchIdForWrite, branchQueryOr, branchScopeFromStorage, inheritedBranchId, scopeRowsToBranch } from '@/lib/branchScope';
 import { sqlOrderColumn } from '@/lib/listOrder';
 import { preferClinicAddress } from '@/lib/clinicAddress';
+import { stripPackedPhoto } from '@/lib/techNotesPhoto';
 
 export { PLAN_FEATURES };
 
@@ -179,6 +180,34 @@ class HybridEntityLoader {
     return USER_PUBLIC_COLUMNS.join(',');
   }
 
+  /**
+   * List rows skip the portrait. Payments skip only receipt_url.
+   * patients has doctor_id, not doctor_name. payments has no plan_id;
+   * the plan link is in notes and form_data.
+   */
+  _listProjection() {
+    if (this.entityName === 'Patient') {
+      return [
+        'id', 'clinic_id', 'branch_id', 'full_name', 'first_name', 'last_name', 'phone',
+        'phone_secondary', 'email', 'birth_date', 'gender', 'address', 'city', 'region',
+        'status', 'source', 'notes', 'last_visit', 'total_paid', 'total_debt',
+        'created_date', 'updated_date', 'card_number', 'comment', 'contact',
+        'discount_percent', 'important_info', 'main_treatment_provider', 'payer',
+        'registration_date', 'doctor_id',
+      ].join(',');
+    }
+    if (this.entityName === 'Payment') {
+      return [
+        'id', 'clinic_id', 'branch_id', 'patient_id', 'patient_name', 'doctor_id',
+        'doctor_name', 'commission_rate', 'doctor_commission', 'amount', 'date',
+        'payment_method', 'method', 'type', 'category', 'description', 'notes',
+        'form_data', 'paid_services', 'total_price', 'paid_amount', 'debt_amount',
+        'discount', 'service_name', 'created_date', 'created_at', 'updated_date',
+      ].join(',');
+    }
+    return this._projection();
+  }
+
   _userProtectedColumn(column) {
     return this.entityName === 'User' && ['password', 'role', 'username', 'clinic_id', 'id'].includes(column);
   }
@@ -305,7 +334,9 @@ class HybridEntityLoader {
       return ['botToken', 'botUsername', 'isActive', 'welcomeMessage', 'availableServices', 'workingHours', 'bookingAdvanceDays', 'slotDuration', 'requirePhone', 'allowSameDay', 'leadChatId', 'lead_chat_id'];
     }
     if (this.entityName === 'Patient') {
-      return ['full_name', 'phone', 'email', 'birth_date', 'gender', 'address', 'city', 'status', 'notes', 'photo_url', 'source', 'first_name', 'last_name', 'total_paid', 'total_debt', 'telegram_chat_id', 'telegram_username', 'phone_secondary', 'important_info', 'comment', 'payer', 'discount_percent', 'contact', 'main_treatment_provider', 'card_number', 'registration_date'];
+      // photo_url is a real TEXT column. Packing it into notes duplicated a
+      // multi-megabyte data URL onto every later patient write.
+      return ['full_name', 'phone', 'email', 'birth_date', 'gender', 'address', 'city', 'status', 'notes', 'source', 'first_name', 'last_name', 'total_paid', 'total_debt', 'telegram_chat_id', 'telegram_username', 'phone_secondary', 'important_info', 'comment', 'payer', 'discount_percent', 'contact', 'main_treatment_provider', 'card_number', 'registration_date'];
     }
     if (this.entityName === 'Case') {
       // Live cases table has these columns directly and has no notes column.
@@ -320,6 +351,10 @@ class HybridEntityLoader {
 
   // Encode all tech data into the notes string for guaranteed Supabase persistence  
   _encodeNotes(payload) {
+    if (this.entityName === 'Patient' && payload && typeof payload.notes === 'string') {
+      const notes = stripPackedPhoto(payload.notes);
+      if (notes !== payload.notes) payload = { ...payload, notes };
+    }
     const fields = this._techFields();
     if (fields.length === 0) return payload;
     
@@ -606,7 +641,7 @@ class HybridEntityLoader {
         if (isMultiplexed) {
           return supabase.from('notes').select('*').eq('clinic_id', clinicId);
         }
-        let q = supabase.from(tableName).select(this._projection());
+        let q = supabase.from(tableName).select(this._listProjection());
         // BotConfig: ko‘p klinika uchun bitta bot ishlatilishi mumkin.
         if (this.entityName !== 'BotConfig') {
           q = q.eq('clinic_id', clinicId);
@@ -625,6 +660,15 @@ class HybridEntityLoader {
       let { data, error } = await this._scopeQuery(buildBaseQuery())
         .order(actualOrder, { ascending })
         .range(offset, offset + limit - 1);
+
+      if (error && (error.code === '42703' || String(error.message || '').includes('42703'))) {
+        console.warn(`[${this.entityName}] list select returned 42703 (${error.message}). Retrying once with select *.`);
+        let star = supabase.from(tableName).select('*');
+        if (this.entityName !== 'BotConfig') star = star.eq('clinic_id', clinicId);
+        const wide = await this._scopeQuery(star).order(actualOrder, { ascending }).range(offset, offset + limit - 1);
+        data = wide.data;
+        error = wide.error;
+      }
 
       if (isMissingColumnError(error) && /branch_id/i.test(String(error?.message || ''))) {
         rememberAbsentColumn(tableName, error);
@@ -1224,15 +1268,24 @@ class HybridEntityLoader {
         else delete cleanPayload.gender;
       }
 
+      // Balance bookkeeping must not re-read or rewrite the patient portrait.
+      const payloadKeys = Object.keys(cleanPayload);
+      const balanceOnly = this.entityName === 'Patient'
+        && payloadKeys.length > 0
+        && payloadKeys.every((key) => key === 'total_paid' || key === 'total_debt');
+
       // Preserve previously encoded tech fields on partial updates.
       // Without this, updates like { paid_amount } can overwrite notes-encoded
       // fields such as installment_plan and make muddatli data disappear.
-      const techFields = this._techFields();
+      const techFields = balanceOnly ? [] : this._techFields();
       if (techFields.length > 0) {
         try {
+          // Patient photos live on photo_url. Selecting "*" downloaded that
+          // data URL on every name or balance edit.
+          const preserveSelect = this.entityName === 'Patient' ? 'id,notes' : this._projection();
           const { data: existingRecord } = await supabase
             .from(tableName)
-            .select(this._projection())
+            .select(preserveSelect)
             .eq('id', id)
             .single();
 
@@ -1250,6 +1303,15 @@ class HybridEntityLoader {
 
             if (!Object.prototype.hasOwnProperty.call(cleanPayload, 'notes')) {
               cleanPayload.notes = existingEnriched.notes || '';
+            }
+            const packedPhoto = String(existingEnriched.photo_url || '');
+            if (
+              this.entityName === 'Patient'
+              && packedPhoto.startsWith('data:')
+              && packedPhoto.length <= 120000
+              && !cleanPayload.photo_url
+            ) {
+              cleanPayload.photo_url = packedPhoto;
             }
           }
         } catch (preserveError) {
@@ -1272,8 +1334,9 @@ class HybridEntityLoader {
       if (tableName === 'inventory') cleanPayload = prepareInventoryWrite(cleanPayload);
 
       // NOTES-ENCODING: pack ALL tech fields into notes for guaranteed Supabase persistence
-      // This is CRITICAL for fields like doctor_id and commission_rate
-      cleanPayload = this._encodeNotes(cleanPayload);
+      // This is CRITICAL for fields like doctor_id and commission_rate.
+      // A balance-only patient write leaves notes (and the portrait) untouched.
+      if (!balanceOnly) cleanPayload = this._encodeNotes(cleanPayload);
 
       // For implants: pack into tooth_data too if it's an implant
       if (tableName === 'implants') {

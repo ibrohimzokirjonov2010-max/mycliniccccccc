@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { normalizeCategoryInput, normalizeCategoryName } from '@/lib/planDraft';
+import { displayServiceName } from '@/lib/serviceLabel';
 import { 
   Plus, Search, Stethoscope, Edit2, Trash2, Clock, 
   Activity, Scissors, Layers, Baby, Syringe, 
@@ -288,7 +289,7 @@ export default function Services() {
   const [services, setServices] = useState([]);
   const [dbCategories, setDbCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useRestorableState('search', '');
+  const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useRestorableState('selectedCategory', 'all');
   
   const [modalOpen, setModalOpen] = useState(false);
@@ -425,6 +426,9 @@ export default function Services() {
         ...s,
         category: getServiceCategory(s)
       }));
+      setServices(rawList);
+      setDbCategories(catData || []);
+      setLoading(false);
 
       // Check if TERAPIYA or other categories are missing or if total list is low
       const therapyCount = rawList.filter(s => normalizeCategory(getServiceCategory(s)) === 'TERAPIYA (ENDO + PLOMBA)').length;
@@ -1042,8 +1046,6 @@ export default function Services() {
                     {selectedCategory === 'all' ? (
                       grouped.map(([catName, catItems]) => {
                         const sortedCatItems = sortItems(catItems);
-                        const style = getCategoryStyle(catName);
-                        const Icon = style.icon || Activity;
                         return (
                           <React.Fragment key={catName}>
                             {/* Category Group Header Row */}
@@ -1093,7 +1095,7 @@ export default function Services() {
                                     <div className="flex items-center gap-2 min-w-0">
                                       <div className="min-w-0 flex-1">
                                         <span className="font-bold text-slate-900 group-hover:text-[#1499AD] transition-colors block text-[12.5px] truncate">
-                                          {s.name}
+                                          {displayServiceName(s.name)}
                                         </span>
                                         {s.requires_tooth && (
                                           <span className="inline-flex items-center gap-1 text-[9.5px] font-black text-[#1499AD] bg-[#1499AD]/10 px-2 py-0.2 rounded-md mt-0.5">
@@ -1201,7 +1203,7 @@ export default function Services() {
                               <div className="flex items-center gap-2 min-w-0">
                                 <div className="min-w-0 flex-1">
                                   <span className="font-bold text-slate-900 group-hover:text-[#1499AD] transition-colors block text-[12.5px] truncate">
-                                    {s.name}
+                                    {displayServiceName(s.name)}
                                   </span>
                                   {s.requires_tooth && (
                                     <span className="inline-flex items-center gap-1 text-[9.5px] font-black text-[#1499AD] bg-[#1499AD]/10 px-2 py-0.2 rounded-md mt-0.5">

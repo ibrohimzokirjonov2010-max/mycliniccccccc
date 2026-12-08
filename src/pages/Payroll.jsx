@@ -768,7 +768,7 @@ export default function Payroll() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Maoshlar_Hisoboti_${selectedMonth}_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Maoshlar_Hisoboti_${selectedMonth}_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

@@ -14,6 +14,7 @@ import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
 import { deleteAccount } from './_lib/deleteAccount.js';
 import { findLoginCandidates } from './_lib/loginLookup.js';
 import { googleFinish, googleSignIn } from './_lib/googleAuth.js';
+import { addDays, tashkentToday } from './_lib/dates.js';
 
 /**
  * Klinika foydalanuvchilari uchun server auth + RLS yoqilganda kerak bo'ladigan ochiq (public) amallar.
@@ -203,7 +204,7 @@ async function register(sb, body) {
   // Tarif/sinov/billing maydonlari FAQAT serverda belgilanadi (klientdan kelgani e'tiborsiz).
   const plan = normalizePlan(c.plan);
   const now = new Date();
-  const trialEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + TRIAL_DAYS)).toISOString().slice(0, 10);
+  const trialEnd = addDays(tashkentToday(now), TRIAL_DAYS);
   const { ext: clientExt, rawLogo } = decodeExt(c.logo);
   const ext = {};
   Object.entries(clientExt).forEach(([k, v]) => { if (!BILLING_EXT.has(k) && !PRIVATE_EXT.has(k)) ext[k] = v; });

@@ -14,10 +14,35 @@ export function safeInternalPath(value) {
   return path;
 }
 
+/**
+ * Owner and doctor deep links are opened as /admin/patient-<id> or
+ * /doctor/patients/<id>. The card lives at /patients/<id>.
+ */
+export function canonicalAppPath(value) {
+  const path = safeInternalPath(value);
+  if (!path) return '';
+  const q = path.indexOf('?');
+  const pathname = q === -1 ? path : path.slice(0, q);
+  const search = q === -1 ? '' : path.slice(q);
+  const match = pathname.match(/^\/(?:admin|doctor)\/(?:patients\/)?(patient-[A-Za-z0-9_-]+)\/?$/);
+  if (!match) return path;
+  return `/patients/${match[1]}${search}`;
+}
+
 export function pathAfterLogin(pathname, search, role) {
-  const here = safeInternalPath(`${pathname || ''}${search || ''}`);
+  const params = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+  const requested = canonicalAppPath(safeInternalPath(params.get('next') || ''));
+  if (requested) return requested;
+  const here = canonicalAppPath(safeInternalPath(`${pathname || ''}${search || ''}`));
   if (here) return here;
   return role === 'doctor' ? '/doctor/dashboard' : '/admin/dashboard';
+}
+
+/** Login URL that comes back to this page after a successful sign-in. */
+export function loginPathFor(pathname, search) {
+  const next = canonicalAppPath(safeInternalPath(`${pathname || ''}${search || ''}`));
+  if (!next) return '/login';
+  return `/login?next=${encodeURIComponent(next)}`;
 }
 
 export function claimsFromAccessToken(token) {

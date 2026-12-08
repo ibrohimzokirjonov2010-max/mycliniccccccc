@@ -40,6 +40,7 @@ import {
   jawServiceSelected,
   toothSlotLabel,
 } from '@/lib/jawServices';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const idToFdi = (idStr) => {
   if (!idStr) return '';
@@ -302,7 +303,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
   const [isInstallment, setIsInstallment] = useState(false);
   const [installmentMonths, setInstallmentMonths] = useState(6);
   const [installmentAdvance, setInstallmentAdvance] = useState('');
-  const [installmentStartDate, setInstallmentStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [installmentStartDate, setInstallmentStartDate] = useState(tashkentToday());
   const [installmentServiceKeys, setInstallmentServiceKeys] = useState([]);
   const [removedToothFdis, setRemovedToothFdis] = useState([]);
   const [mobileSubTab, setMobileSubTab] = useState('plan'); // 'plan' or 'services'
@@ -404,7 +405,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         setIsInstallment(true);
         setInstallmentMonths(plan.installment_plan.months || 6);
         setInstallmentAdvance((Number(plan.installment_plan.advance_payment) || 0) > 0 ? Number(plan.installment_plan.advance_payment) : '');
-        setInstallmentStartDate(plan.installment_plan.start_date || new Date().toISOString().split('T')[0]);
+        setInstallmentStartDate(plan.installment_plan.start_date || tashkentToday());
         setInstallmentServiceKeys(plan.installment_plan.service_keys || []);
       } else {
         setIsInstallment(false);
@@ -436,7 +437,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
     setIsInstallment(false);
     setInstallmentMonths(6);
     setInstallmentAdvance('');
-    setInstallmentStartDate(new Date().toISOString().split('T')[0]);
+    setInstallmentStartDate(tashkentToday());
     setInstallmentServiceKeys([]);
     // intentionally omit `patients` — refetch must not wipe in-progress selection
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -889,7 +890,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
             amount: finalTotal,
             doctor_id: doctorId,
             category: `Reja yangilandi: ${scopeLabel}${discount > 0 ? ` (-${discount}% chegirma)` : ''}`,
-            date: new Date().toISOString().split('T')[0]
+            date: tashkentToday()
           });
         } else {
           // Create new linked debt with discounted price
@@ -901,7 +902,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
             category: `Reja: ${scopeLabel}${discount > 0 ? ` (-${discount}% chegirma)` : ''}`,
             amount: finalTotal,
             method: '—',
-            date: new Date().toISOString().split('T')[0],
+            date: tashkentToday(),
             notes: linkedContext
           });
         }
@@ -923,7 +924,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
             category: `Boshlang'ich to'lov: ${currentPlan.name}`,
             amount: installmentAdvance,
             method: 'Cash',
-            date: new Date().toISOString().split('T')[0],
+            date: tashkentToday(),
             notes: linkedContext
           });
           
@@ -1025,7 +1026,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         await base44.entities.Payment.update(debtPayment.id, {
           amount: newFinalTotal,
           category: `Reja yangilandi${newDiscount > 0 ? ` (-${newDiscount}% chegirma)` : ''}`,
-          date: new Date().toISOString().split('T')[0]
+          date: tashkentToday()
         });
       }
       // Legacy discount payment ni o'chirish

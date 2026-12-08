@@ -6,8 +6,8 @@
  *   treatment plans  →  saved tooth records  →  implants (last, wins).
  * Pure UI helper: it never writes anything and has no schema dependency.
  */
-import { internalIdToFdi } from '@/lib/fdiNotation';
-import { matchIllustrationKind, pickIllustrationKindFromServices } from '@/utils/toothIllustration';
+import { internalIdToFdi } from './fdiNotation.js';
+import { matchIllustrationKind, pickIllustrationKindFromServices } from '../utils/toothIllustration.js';
 
 /** "ur1" / "#11" / 11 → "11". Empty string when it is not a tooth token. */
 export function chartToothFdi(raw) {
@@ -31,6 +31,20 @@ function statusForKind(kind) {
   if (kind === 'caries') return 'caries';
   if (kind === 'implant' || kind === 'protez-implant') return 'implant';
   return 'completed';
+}
+
+function lineDone(row) {
+  const status = String(row?.status || row?.payment_status || '').toLowerCase();
+  return row?.completed === true || status === 'completed' || status === 'bajarildi' || status === 'done';
+}
+
+function internalKey(fdi) {
+  const n = parseInt(fdi, 10);
+  if (n >= 11 && n <= 18) return `ur${n - 10}`;
+  if (n >= 21 && n <= 28) return `ul${n - 20}`;
+  if (n >= 31 && n <= 38) return `ll${n - 30}`;
+  if (n >= 41 && n <= 48) return `lr${n - 40}`;
+  return '';
 }
 
 function put(map, fdi, kind, name) {
@@ -84,14 +98,29 @@ export function buildImplantChartStatuses({ plans = [], toothRecords = [], impla
       if (!teeth.length) return;
       const name = svc.service_name || svc.name || parent.service_name || plan?.name || plan?.title || '';
       const category = svc.category || parent.category || plan?.category;
+      const done = lineDone(svc) || lineDone(parent) || lineDone(plan);
       teeth.forEach((fdi) => {
-        (perTooth[fdi] = perTooth[fdi] || []).push({ service_name: name, category });
+        (perTooth[fdi] = perTooth[fdi] || []).push({ service_name: name, category, done });
       });
     });
   });
   Object.entries(perTooth).forEach(([fdi, items]) => {
     const kind = pickIllustrationKindFromServices(items, { preferLast: false });
-    put(statuses, fdi, kind, items.map((i) => i.service_name).filter(Boolean).join(', '));
+    const name = items.map((i) => i.service_name).filter(Boolean).join(', ');
+    if (kind) {
+      put(statuses, fdi, kind, name);
+      return;
+    }
+    // A planned or treated tooth still has to leave the "100% healthy" chart,
+    // even when the service name does not match an illustration.
+    if (!statuses[fdi]) {
+      const done = items.some((item) => item.done);
+      statuses[fdi] = {
+        status: done ? 'completed' : 'planned',
+        serviceName: name,
+        treatment: name,
+      };
+    }
   });
 
   // 2) Saved tooth records (chart edits) override plan guesses.
@@ -126,6 +155,11 @@ export function buildImplantChartStatuses({ plans = [], toothRecords = [], impla
         treatment: 'Implant',
       };
     });
+  });
+
+  Object.entries({ ...statuses }).forEach(([fdi, value]) => {
+    const key = internalKey(fdi);
+    if (key) statuses[key] = value;
   });
 
   return { statuses, implantFdis };

@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { autoSyncImplantPlan } from '@/lib/implantPlan';
 import { cn } from '@/lib/utils';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // Preset Extra Services with Categories and Default Prices
 export const PRESET_EXTRA_SERVICES = [
@@ -70,7 +71,7 @@ export default function ExtraServiceModal({
   onSaved
 }) {
   const { language } = useTranslation();
-  const today = new Date().toISOString().split('T')[0];
+  const today = tashkentToday();
 
   const [selectedCategory, setSelectedCategory] = useState('Barchasi');
   const [searchPreset, setSearchPreset] = useState('');

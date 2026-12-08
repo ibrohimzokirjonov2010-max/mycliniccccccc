@@ -29,7 +29,7 @@ export function doctorSeesClinicalRow(row, doctor, patient) {
 export function doctorsForImplantForm(doctors, user) {
   const list = (doctors || []).filter((person) => person && (person.role === 'doctor' || person.role === 'admin'));
   const role = String(user?.role || '').toLowerCase();
-  if (role !== 'doctor') return list.filter((person) => !isTestStaff(person) || String(person.id) === String(user?.id));
+  if (role !== 'doctor') return list;
   const mine = list.filter((person) => (
     String(person.id) === String(user.id)
     || clinicianName(person).toLowerCase() === clinicianName(user).toLowerCase()

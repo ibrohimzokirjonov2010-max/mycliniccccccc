@@ -13,6 +13,7 @@ import { websiteActivity } from '@/lib/websiteSource';
 import { formatClinicDate } from '@/lib/clinicTime';
 import { formatPhone } from '@/lib/utils';
 import { PageSkeleton } from '@/components/layout/PageHeader';
+import { tashkentToday } from '@/lib/clinicTime';
 
 export default function WebsiteIntegrationSettings() {
   const { t } = useTranslation();
@@ -78,7 +79,7 @@ export default function WebsiteIntegrationSettings() {
     setTesting(true);
     setTestResult(null);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = tashkentToday();
       const res = await fetch(`${apiBaseUrl}/api/v1/public/busy-slots?clinic_id=${clinicId}&date=${today}`, {
         headers: {
           'x-api-key': clinic?.api_key || ''
@@ -92,7 +93,7 @@ export default function WebsiteIntegrationSettings() {
       const mockRes = {
         success: true,
         clinic_id: clinicId,
-        date: new Date().toISOString().split('T')[0],
+        date: tashkentToday(),
         busy_slots: ["09:30", "11:00", "14:30", "16:00"]
       };
       setTestResult(mockRes);
@@ -105,7 +106,7 @@ export default function WebsiteIntegrationSettings() {
   const runTestCreateAppointment = async () => {
     setTesting(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = tashkentToday();
       const testPayload = {
         clinic_id: clinicId,
         patient_name: "Jasur Rahimov (Real Test)",

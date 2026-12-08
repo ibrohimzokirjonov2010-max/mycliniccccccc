@@ -140,6 +140,8 @@ export default function NativeMobileLayout({ children }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const contentRef = useRef(null);
+  const headerRef = useRef(null);
+  const [headerH, setHeaderH] = useState(54);
   // Orqaga qaytganda scroll joyi tiklanadi, yangi sahifa tepadan boshlanadi
   useScrollRestoration(() => contentRef.current);
   const showBack = !['/', '/chairside', '/admin/dashboard', '/doctor/dashboard', '/patients', '/appointments', '/payments'].includes(location.pathname);
@@ -176,6 +178,16 @@ export default function NativeMobileLayout({ children }) {
     window.addEventListener(CLINIC_SESSION_EVENT, fetchClinic);
     return () => window.removeEventListener(CLINIC_SESSION_EVENT, fetchClinic);
   }, []);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return undefined;
+    const measure = () => setHeaderH(el.offsetHeight || 54);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [location.pathname, showBack, currentClinic?.name]);
 
   // Track scroll for header blur effect
   useEffect(() => {
@@ -239,14 +251,15 @@ export default function NativeMobileLayout({ children }) {
       {/* iOS-style Premium Header — hidden on patient profile (owns a full-bleed teal header) */}
       {!isPatientProfile && (
       <header 
+        ref={headerRef}
         data-testid="mobile-app-header"
         className={`fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200/70 transition-shadow duration-300 ${
           isScrolled ? 'shadow-[0_2px_10px_rgba(15,23,42,0.06)]' : ''
         }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="flex items-center justify-between min-h-[54px] h-auto py-1 px-4 gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center justify-between min-h-[54px] h-auto w-full max-w-full min-w-0 box-border py-1 px-3 gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {showBack ? (
               <BackButton
                 fallback={location.pathname.startsWith('/implants/') ? '/implants' : '/'}
@@ -268,7 +281,7 @@ export default function NativeMobileLayout({ children }) {
                 </div>
             )}
             <div className={showBack ? 'hidden' : 'flex flex-col min-w-0'}>
-              <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-tight whitespace-normal break-words">{currentClinic?.name || 'Klinika'}</span>
+              <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-tight truncate">{currentClinic?.name || 'Klinika'}</span>
               <BranchSwitcher compact />
             </div>
           </div>
@@ -309,13 +322,13 @@ export default function NativeMobileLayout({ children }) {
       {/* Main Content with Page Transitions */}
       <main 
         ref={contentRef} 
-        className="absolute inset-0 w-full min-w-0 overflow-y-auto overflow-x-hidden no-scrollbar"
+        className="absolute inset-0 w-full min-w-0 overflow-y-auto overflow-x-auto no-scrollbar"
         style={{ 
           WebkitOverflowScrolling: 'touch',
           overscrollBehavior: 'contain',
           paddingTop: isPatientProfile
             ? 0
-            : 'calc(54px + env(safe-area-inset-top, 0px))',
+            : `${headerH}px`,
           paddingBottom: 'calc(54px + env(safe-area-inset-bottom, 0px))'
         }}
       >
@@ -328,7 +341,7 @@ export default function NativeMobileLayout({ children }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
-            className="w-full min-w-0 max-w-none overflow-x-hidden px-4"
+            className="w-full min-w-0 max-w-full px-3"
             initial={{ x: 12 }}
             animate={{ x: 0 }}
             exit={{ x: -8 }}

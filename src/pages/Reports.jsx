@@ -7,6 +7,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { dateKey, fmtMoney, isIncomePayment, roleLabel } from '@/utils/clinicMetrics';
 import { FINANCE_LIST_LIMIT, earnsCommission, financeExpenseTotal, matchStaff, recordInFinancePeriod, sumCommission } from '@/lib/clinicFinance';
 import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
+import { tashkentToday } from '@/lib/clinicTime';
 const ReportsDashboard = lazy(() => import('@/pages/reports/ReportsDashboard'));
 
 // Standard Uzbek Months
@@ -502,7 +503,7 @@ export default function Reports() {
     try {
       let headers = [];
       let rows = [];
-      let filename = `Hisobot_${activeReportTab}_${new Date().toISOString().slice(0, 10)}.csv`;
+      let filename = `Hisobot_${activeReportTab}_${tashkentToday()}.csv`;
 
       if (activeReportTab === 'doctors' || activeReportTab === 'overview') {
         headers = ["№", "Shifokor (F.I.Sh)", "Mutaxassislik", "Qabullar Soni", "Bajarilgan", "Noyob Bemorlar", "Umumiy Tushum (UZS)", "O'rtacha Chek (UZS)", "Ulush (%)"];
