@@ -18,6 +18,7 @@ import { openQuickPatient } from '@/components/patients/QuickPatientModal';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
+import { BRANCH_EVENT } from '@/lib/clinicBranches';
 
 /**
  * Premium SaaS Mobile Patients List
@@ -123,7 +124,11 @@ export default function MobilePatientsV2() {
 
   useEffect(() => {
     window.addEventListener('crm-data-updated', loadPatients);
-    return () => window.removeEventListener('crm-data-updated', loadPatients);
+    window.addEventListener(BRANCH_EVENT, loadPatients);
+    return () => {
+      window.removeEventListener('crm-data-updated', loadPatients);
+      window.removeEventListener(BRANCH_EVENT, loadPatients);
+    };
   }, [loadPatients]);
 
   const filteredPatients = patients.filter(p => {
@@ -196,7 +201,7 @@ export default function MobilePatientsV2() {
     <PullToRefresh onRefresh={loadPatients}>
       <div className="min-h-screen bg-[#F4F7F9]">
         <div className="bg-[#F4F7F9] sticky top-0 z-10">
-          <div className="px-4 pt-3 pb-3">
+          <div className="pt-3 pb-3">
             <div className="flex flex-col gap-3 mb-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1FB59A] to-[#13917C] text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
@@ -286,7 +291,7 @@ export default function MobilePatientsV2() {
           </div>
         </div>
 
-        <div className="px-4 pt-3 pb-4">
+        <div className="pt-3 pb-4">
           {loading ? (
             <>
               <SkeletonCard />
@@ -308,7 +313,7 @@ export default function MobilePatientsV2() {
                     animate={{ opacity: 1 }}
                     transition={{ delay: searchQuery ? 0 : Math.min(index, 6) * 0.02 }}
                     onClick={() => navigate(`/patients/${patient.id}`, { state: profileState() })}
-                    className="bg-white rounded-[20px] p-3.5 mb-3 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
+                    className="bg-white rounded-[20px] p-3 mb-3 border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
                   >
                     <div className="flex items-start gap-2.5">
                       <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-700 text-[16px] font-bold overflow-hidden shrink-0">

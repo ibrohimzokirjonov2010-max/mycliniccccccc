@@ -245,8 +245,8 @@ export default function NativeMobileLayout({ children }) {
         }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="flex items-center justify-between min-h-[54px] h-auto py-1 px-4 gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center justify-between min-h-[54px] h-auto w-full max-w-full min-w-0 box-border py-1 px-3 gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             {showBack ? (
               <BackButton
                 fallback={location.pathname.startsWith('/implants/') ? '/implants' : '/'}
@@ -268,7 +268,7 @@ export default function NativeMobileLayout({ children }) {
                 </div>
             )}
             <div className={showBack ? 'hidden' : 'flex flex-col min-w-0'}>
-              <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-tight whitespace-normal break-words">{currentClinic?.name || 'Klinika'}</span>
+              <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-tight truncate">{currentClinic?.name || 'Klinika'}</span>
               <BranchSwitcher compact />
             </div>
           </div>
@@ -309,7 +309,7 @@ export default function NativeMobileLayout({ children }) {
       {/* Main Content with Page Transitions */}
       <main 
         ref={contentRef} 
-        className="absolute inset-0 w-full min-w-0 overflow-y-auto overflow-x-hidden no-scrollbar"
+        className="absolute inset-0 w-full min-w-0 overflow-y-auto overflow-x-auto no-scrollbar"
         style={{ 
           WebkitOverflowScrolling: 'touch',
           overscrollBehavior: 'contain',
@@ -328,7 +328,7 @@ export default function NativeMobileLayout({ children }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
-            className="w-full min-w-0 max-w-none overflow-x-hidden px-4"
+            className="w-full min-w-0 max-w-full px-3"
             initial={{ x: 12 }}
             animate={{ x: 0 }}
             exit={{ x: -8 }}
