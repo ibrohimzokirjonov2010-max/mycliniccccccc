@@ -420,7 +420,7 @@ export default function PatientExcelView({
               { label: "Yashash manzili", val: patient.address || '—', icon: "📍" },
               { label: "Bemor Statusi", val: patient.status || 'Faol', icon: "🏷️", badge: true },
               { label: "Biriktirilgan shifokor", val: doctors.find(d => d.id === patient.main_treatment_provider)?.name || patient.main_treatment_provider || 'Belgilanmagan', icon: "👨‍⚕️" },
-              { label: "Ro'yxatdan o'tgan sana", val: patient.created_date ? new Date(patient.created_date).toLocaleDateString('uz-UZ') : '—', icon: "📅" },
+              { label: "Ro'yxatdan o'tgan sana", val: formatTableDate(patient.created_date), icon: "📅" },
               { label: "Telegram Bot holati", val: patient.telegram_chat_id ? '✅ Ulangan' : '⚠️ Ulanmagan', icon: "🤖" },
             ].map(item => (
               <div key={item.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start gap-2.5">
@@ -643,7 +643,7 @@ export default function PatientExcelView({
                   </tr>
                 ) : (
                   filteredPayments.map((pm, idx) => {
-                    const dateStr = pm.date ? new Date(pm.date).toLocaleDateString('uz-UZ') : '—';
+                    const dateStr = formatTableDate(pm.date);
                     const timeStr = pm.date?.includes('T') ? new Date(pm.date).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) : '';
                     
                     const isIncome = pm.type === 'Income' || !pm.type;
@@ -751,7 +751,7 @@ export default function PatientExcelView({
                   </tr>
                 ) : (
                   filteredAppointments.map((ap, idx) => {
-                    const dateStr = ap.date ? new Date(ap.date).toLocaleDateString('uz-UZ') : (ap.appointment_date || '—');
+                    const dateStr = formatTableDate(ap.date || ap.appointment_date);
                     const timeStr = ap.time || ap.start_time || '09:00';
                     const serviceStr = ap.service_name || ap.service || ap.title || 'Qabul';
                     const doc = doctors.find(d => d.id === ap.doctor_id || d.id === ap.doctor);

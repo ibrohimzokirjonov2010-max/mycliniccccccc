@@ -12,8 +12,22 @@ export function hourLabels(startHour, endHour) {
 }
 
 export function minutesOf(time) {
-  const [hour, minute] = String(time || '00:00').split(':').map((part) => Number(part) || 0);
+  const clean = String(time || '00:00').replace(/[^\d:]/g, '');
+  const [hour, minute] = clean.split(':').map((part) => Number(part) || 0);
   return hour * 60 + minute;
+}
+
+/** Keep the now badge below the hour label when their boxes would overlap. */
+export function nowBadgeTop({ now, start, rowPx, badgeHeight = 18, labelHeight = 16 } = {}) {
+  const origin = minutesOf(start || '09:00');
+  const nowMin = minutesOf(now);
+  const line = ((nowMin - origin) / 60) * rowPx;
+  const labelTop = ((Math.floor(nowMin / 60) * 60 - origin) / 60) * rowPx;
+  let top = line - badgeHeight / 2;
+  if (top < labelTop + labelHeight && top + badgeHeight > labelTop) {
+    top = labelTop + labelHeight + 2;
+  }
+  return top;
 }
 
 /**

@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import AppointmentConfirmationBadge from './AppointmentConfirmationBadge';
 import { APPOINTMENT_STATUS_CARD_CLASS, QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
-import { HOUR_ROW_PX, hourLabels, layoutDayCards, minutesOf } from '@/lib/dayGridLayout';
+import { HOUR_ROW_PX, hourLabels, layoutDayCards, minutesOf, nowBadgeTop } from '@/lib/dayGridLayout';
 import { scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
 import { appointmentWall } from '@/lib/appointmentWall';
 import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
@@ -816,17 +816,13 @@ export default function DoctorDayGrid({
 
 
           <div className="sticky left-0 z-20 border-r border-slate-200 bg-white" style={{ height: hourRows.length * rowPx }}>
-            {hourRows.map((time, index) => {
-              const nowMinute = isTodayView && nowHM ? minutesOf(nowHM) % 60 : 60;
-              const covered = nowMinute < 18 && time.slice(0, 2) === String(nowHM || '').slice(0, 2);
-              return (
-              <div key={time} data-hour={time} className="absolute left-0 right-0 border-b border-slate-200 px-1 pt-0.5 text-center text-[12px] font-bold text-slate-700" style={{ top: index * rowPx, height: rowPx }}>
-                {covered ? null : <span>{time}</span>}
+            {hourRows.map((time, index) => (
+              <div key={time} data-hour={time} className="absolute left-0 right-0 border-b border-slate-200 px-1 pt-0.5 text-left text-[12px] font-bold text-slate-700" style={{ top: index * rowPx, height: rowPx }}>
+                <span>{time}</span>
               </div>
-              );
-            })}
+            ))}
             {isTodayView && nowHM && (
-              <span data-testid="grid-now-pill" className="absolute right-0.5 z-10 -translate-y-1/2 rounded-md bg-[#1499AD] px-1 py-0.5 text-[10px] font-black tabular-nums text-white" style={{ top: ((minutesOf(nowHM) - minutesOf(hourRows[0] || '09:00')) / 60) * rowPx }}>{nowHM}</span>
+              <span data-testid="grid-now-pill" className="absolute right-0.5 z-10 rounded-md bg-[#1499AD] px-1 py-0.5 text-[10px] font-black tabular-nums text-white" style={{ top: nowBadgeTop({ now: nowHM, start: hourRows[0], rowPx }) }}>{nowHM}</span>
             )}
           </div>
           {visibleDoctors.map((doc, docIdx) => {

@@ -22,7 +22,7 @@ import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
 import { resolveAssignedDoctorName, resolveTreatingDoctor } from '@/lib/treatingDoctor';
 import { acceptedPlanBalances, computePatientBalances, isAcceptedPlan, isUnallocatedDeposit, ledgerForPatient } from '@/lib/paymentDebt';
-import { clinicDateTimeLocalValue, formatClinicDateTime, toClinicUtcIso } from '@/lib/clinicTime';
+import { clinicDateTimeLocalValue, formatClinicDate, formatClinicDateTime, toClinicUtcIso } from '@/lib/clinicTime';
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
 import { notifyFinanceChanged } from '@/lib/clinicFinance';
 import { useQueryClient } from '@tanstack/react-query';
@@ -3780,7 +3780,7 @@ export default function PatientProfile() {
                                           <span className={`text-[10px] font-black uppercase tracking-widest ${
                                             isPaid ? 'text-emerald-400' : isPartial ? 'text-amber-500' : 'text-slate-300'
                                           }`}>{i + 1}-oy</span>
-                                          <span className="text-[11px] font-bold text-slate-500 uppercase">{date.toLocaleDateString('uz-UZ', { month: 'long', year: 'numeric' })}</span>
+                                          <span className="text-[11px] font-bold text-slate-500 uppercase">{formatClinicDate(date)}</span>
                                        </div>
                                        <div className={`px-2 py-1 rounded-full text-[9px] font-black uppercase ${
                                          isPaid ? 'bg-emerald-500 text-white' : isPartial ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'
@@ -4657,7 +4657,7 @@ export default function PatientProfile() {
             <div className="p-2 space-y-1">
               <div><strong>Yashash manzili:</strong> {card043Data.passport.address || '—'}</div>
               <div><strong>Kasbi / Ish joyi:</strong> {card043Data.passport.occupation || '—'}</div>
-              <div><strong>Sanasi:</strong> {new Date().toLocaleDateString('uz-UZ')}</div>
+              <div><strong>Sanasi:</strong> {formatClinicDate(new Date())}</div>
             </div>
           </div>
         </div>

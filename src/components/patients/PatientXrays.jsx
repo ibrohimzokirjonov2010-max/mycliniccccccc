@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import EmptyState from '../ui/EmptyState';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { tashkentToday } from '@/lib/clinicTime';
+import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 
 /**
  * PatientXrays Component
@@ -195,11 +195,7 @@ export default function PatientXrays({ patientId }) {
                   {xray.description || "Tavsif yo'q"}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {new Date(xray.date).toLocaleDateString('uz-UZ', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                  })}
+                  {formatClinicDate(xray.date)}
                 </p>
               </div>
             </div>
@@ -282,11 +278,7 @@ export default function PatientXrays({ patientId }) {
                   {selectedXray.description || "Rentgen rasmi"}
                 </DialogTitle>
                 <p className="text-xs text-muted-foreground">
-                  {new Date(selectedXray.date).toLocaleDateString('uz-UZ', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                  })}
+                  {formatClinicDate(selectedXray.date)}
                 </p>
               </DialogHeader>
               <div className="flex-1 overflow-auto p-4 bg-muted/50">

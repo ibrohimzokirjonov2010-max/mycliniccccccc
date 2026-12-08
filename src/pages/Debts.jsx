@@ -25,7 +25,7 @@ import { FINANCE_LIST_LIMIT, summarizeClinicDebt } from '@/lib/clinicFinance';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
-import { tashkentToday } from '@/lib/clinicTime';
+import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 
 const formatMoney = (val) => Number(val || 0).toLocaleString('ru-RU') + " so'm";
 
@@ -1209,7 +1209,7 @@ export default function Debts() {
                                   {h.type === 'Income' ? 'Kirim to\'lov' : h.type}
                                 </span>
                                 <span className="text-[10px] text-slate-400">
-                                  {h.date ? new Date(h.date).toLocaleDateString('uz-UZ') : '—'} • {h.payment_method || 'Naqd'}
+                                  {h.date ? formatClinicDate(h.date) : '—'} • {h.payment_method || 'Naqd'}
                                 </span>
                               </div>
                               <span className="font-black text-emerald-600 text-sm">

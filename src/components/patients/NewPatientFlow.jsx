@@ -46,6 +46,7 @@ import {
   toothSlotLabel,
 } from '@/lib/jawServices';
 import { tashkentToday } from '@/lib/clinicTime';
+import { planAdvanceDecision, withTimeout } from '@/lib/wizardPlanAdvance';
 
 function useIsPhone() {
   const q = '(max-width: 767px)';
@@ -1094,7 +1095,15 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     }
     setSaving(true);
     setSavingError(null);
-    const patientRecord = createdPatient?.id ? createdPatient : await persistPatient();
+    let patientRecord;
+    try {
+      patientRecord = createdPatient?.id ? createdPatient : await withTimeout(persistPatient(), 12000, 'Bemor');
+    } catch (error) {
+      setSavingError(error.message || String(error));
+      toast.error(error.message || "Saqlash vaqti tugadi");
+      setSaving(false);
+      return;
+    }
     if (!patientRecord?.id) {
       setSaving(false);
       return;
@@ -1143,9 +1152,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       });
 
       const price = consolidatedServices.reduce((s, sv) => s + (sv.price || 0), 0);
-      if (price <= 0) {
-        toast.error("0 so'mlik hisob-faktura yaratilmaydi");
-        setSaving(false);
+      const advance = planAdvanceDecision({ serviceCount: consolidatedServices.length, price });
+      if (!advance.createPlan) {
+        setStep(advance.step);
         return;
       }
       const teethSuffix = teethNumbersUsed.length > 0 ? ` (#${teethNumbersUsed.join(', ')})` : '';
@@ -1164,7 +1173,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const planFinalPrice = Math.max(0, price - planDiscountAmt);
 
       const selectedDoc = doctors.find(d => d.id === patientForm.main_treatment_provider);
-      const plan = await base44.entities.TreatmentPlan.create({
+      const plan = await withTimeout(base44.entities.TreatmentPlan.create({
         name: displayCategory,
         patient_id: patientRecord.id,
         patient_name: patientRecord.full_name,
@@ -1189,7 +1198,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           monthly_amount: Math.round((installmentTotal - installmentAdvance) / installmentMonths),
           service_ids: consolidatedServices.map(s => s.service_id)
         } : null
-      });
+      }), 12000, 'Reja');
 
       if (!plan || plan.error) {
         throw new Error(plan?.error || 'Reja yaratishda xatolik yuz berdi');
@@ -2683,7 +2692,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                         <p className="text-xs font-bold text-slate-500 uppercase whitespace-normal">Rejada: {allSelectedServices.length} ta xizmat</p>
                         <p className="text-[18px] font-extrabold text-slate-900 whitespace-nowrap tabular-nums">{formatCurrency(discountedGrandTotal)}</p>
                       </div>
-                      <button type="button" onClick={handleSavePlan} disabled={saving || allSelectedServices.length === 0} data-testid="wizard-save-plan"
+                      <button type="button" onClick={handleSavePlan} disabled={saving} data-testid="wizard-save-plan"
                         className="h-12 px-4 rounded-xl text-white text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-emerald-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 shrink-0">
                         {saving ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <><Check className="w-4 h-4" />Keyingi: Yakunlash<ChevronRight className="w-4 h-4" /></>}
                       </button>

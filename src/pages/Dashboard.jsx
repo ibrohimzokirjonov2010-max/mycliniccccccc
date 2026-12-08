@@ -24,6 +24,7 @@ import { formatDoctorName } from '@/lib/displayText';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import BranchComparisonCard from '@/components/dashboard/BranchComparisonCard';
+import NativePushManager from '@/components/notifications/NativePushManager';
 
 
 
@@ -127,6 +128,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-3 pb-4">
+      <NativePushManager />
       {/* Premium Dynamic Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>

@@ -5,6 +5,7 @@ import {
   UserPlus, CalendarPlus, ArrowRight, Activity, Stethoscope, CalendarDays,
 } from 'lucide-react';
 import PullToRefresh from '@/components/ui/PullToRefresh';
+import NativePushManager from '@/components/notifications/NativePushManager';
 import { formatCurrency, getTreatmentTypeLabel } from '@/lib/utils';
 import { formatClinicDate, formatClinicDateWithWeekday, paymentStamp, tashkentToday, dashboardGreetName } from '@/lib/clinicTime';
 import { isDemoName } from '@/lib/utils';
@@ -101,6 +102,7 @@ export default function MobileDashboardV2() {
   return (
     <PullToRefresh onRefresh={loadData}>
       <div className="min-h-screen bg-[#F4F7F9] px-3.5 pt-3 pb-28 space-y-3">
+        <NativePushManager />
         {/* Welcome */}
         <div className={`${card} flex items-center gap-3.5 p-3.5`}>
           <div className="w-[60px] h-[60px] rounded-2xl bg-gradient-to-br from-[#1BA0B0] to-[#11808F] flex items-center justify-center text-white shadow-lg shadow-[#1499AD]/25 shrink-0">

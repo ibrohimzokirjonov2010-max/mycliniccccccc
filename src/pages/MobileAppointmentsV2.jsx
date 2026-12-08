@@ -69,7 +69,6 @@ export default function MobileAppointmentsV2() {
     time: '09:00'
   });
   const [prefillPat, setPrefillPat] = useState(null);
-  const [menuFor, setMenuFor] = useState(null);
 
   const openAddAppointmentModal = useCallback(() => {
     setFormData((prev) => ({
@@ -460,11 +459,8 @@ export default function MobileAppointmentsV2() {
     const style = getStatusStyle(app.status);
     const StatusIcon = style.icon;
     const docName = doctors.find(d => String(d.id) === String(app.doctor_id))?.name || app.doctor_name;
-    const isOpen = menuFor === `${app.id}-${displayTime || ''}`;
     const dotCls = app.status === 'Completed' ? 'bg-emerald-500' : app.status === 'Cancelled' || app.status === 'No-Show' ? 'bg-slate-300' : 'bg-blue-600';
     const cardBg = app.status === 'Completed' ? 'bg-white border-slate-200' : app.status === 'Cancelled' || app.status === 'No-Show' ? 'bg-slate-50 border-slate-200' : 'bg-[#EEF4FF] border-[#D6E3FB]';
-    const tg = () => { const p = app.patient_phone?.replace(/\D/g, ''); if (p) window.open(`https://t.me/+${p}`, '_blank'); else toast.error("Raqam kiritilmagan"); };
-    const call = () => { if (app.patient_phone) window.open(`tel:${app.patient_phone}`, '_self'); else toast.error("Raqam yo'q"); };
     return (
       <motion.div
         initial={{ opacity: 0, x: -12 }}
@@ -478,22 +474,31 @@ export default function MobileAppointmentsV2() {
           </span>
           <span className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${dotCls}`} />
         </div>
-        <div
-          onClick={() => onCardClick && onCardClick(app)}
-          className={`flex-1 min-w-0 h-[72px] overflow-hidden rounded-2xl px-3 py-2 border ${cardBg} relative ${onCardClick ? 'cursor-pointer' : ''}`}
-        >
-          <div className="flex items-start gap-2">
-            <div className="flex-1 min-w-0">
-              <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
-              <p className="wrap-words text-[13px] text-slate-600 mt-0.5">{app.service_name || "Xizmat ko'rsatilmagan"}</p>
-              {docName && <p className="mt-0.5 text-[13px] text-slate-700 break-words">{docName}</p>}
-            </div>
-            <div className="flex items-center gap-0.5 shrink-0">
+        <div className={`flex-1 min-w-0 rounded-2xl px-3 py-2 border ${cardBg} relative`}>
+          <div onClick={() => onCardClick && onCardClick(app)} className={onCardClick ? 'cursor-pointer' : ''}>
+            <div className="flex items-start gap-2">
+              <div className="flex-1 min-w-0">
+                <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
+                <p className="mt-0.5 break-words text-[13px] text-slate-700">{docName || '—'}</p>
+              </div>
               <span className={`flex items-center gap-1 px-2 py-1 rounded-full bg-white border ${style.border}`}>
                 <StatusIcon className={`w-3.5 h-3.5 ${style.text}`} />
                 <span className={`text-[12px] font-bold uppercase ${style.text}`}>{style.label}</span>
               </span>
             </div>
+          </div>
+          <div className="mt-1.5 flex gap-1.5">
+            {QUICK_STATUS_ACTIONS.map((action) => (
+              <button
+                key={action.status}
+                type="button"
+                aria-label={action.label}
+                onClick={(event) => { event.stopPropagation(); handleQuickStatus(app, action.status); }}
+                className="h-8 flex-1 rounded-lg border border-slate-200 bg-white text-[12px] font-bold text-slate-700"
+              >
+                {action.label}
+              </button>
+            ))}
           </div>
         </div>
       </motion.div>
