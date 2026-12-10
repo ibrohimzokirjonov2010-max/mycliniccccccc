@@ -12,7 +12,7 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
-import { paymentDayKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
+import { commissionRateOf, commissionRateSpecified, paymentDayKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForPatient, paymentDetailFigures } from '@/lib/paymentDebt';
 import { Input } from '@/components/ui/input';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
@@ -732,7 +732,7 @@ export default function MobilePaymentsV2() {
         patient_id: formData.patient_id || null,
         patient_name: patient?.full_name || '',
         doctor_id: selectedDocId || null,
-        commission_rate: selectedDoc ? (selectedDoc.commission_rate || selectedDoc.commission || 30) : null,
+        commission_rate: selectedDoc && commissionRateSpecified(selectedDoc) ? commissionRateOf(null, selectedDoc) : null,
         type: formData.type,
         amount: parsedAmount,
         method: formData.method,

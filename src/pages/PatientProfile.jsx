@@ -1299,8 +1299,7 @@ export default function PatientProfile() {
       }
 
       setImplants(implantsRes || []);
-      // TODO(ceo): owner-only dry-run + confirm before calling backfillImplantPlans.
-      // Viewing must not create treatment_plans, Debt payments, or update patients.total_debt.
+      // Viewing must not create treatment plans or debt. Backfill is confirmed on Implantlar.
       setToothRecords(toothRes || []);
       setDoctors(doctorsRes || []);
       setXrays(xraysRes || []);

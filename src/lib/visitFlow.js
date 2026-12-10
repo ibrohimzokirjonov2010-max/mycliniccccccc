@@ -3,6 +3,7 @@ import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { isDoneStatus } from '@/lib/planGroups';
 import { tashkentToday } from '@/lib/clinicTime';
+import { commissionRateOf, commissionRateSpecified } from '@/lib/clinicFinance';
 
 const LOCKED_PATIENT = 'patient-y2ii8ynf2';
 const todayIso = () => tashkentToday();
@@ -146,7 +147,7 @@ export async function saveVisitIncome({ patient, doctor, amount, method, categor
     patient_id: patient.id,
     patient_name: patient.full_name || '',
     doctor_id: doctor?.id || null,
-    commission_rate: doctor ? (doctor.commission_rate || doctor.commission || 30) : null,
+    commission_rate: doctor && commissionRateSpecified(doctor) ? commissionRateOf(null, doctor) : null,
     type: 'Income',
     amount: value,
     method,

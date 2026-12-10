@@ -4,7 +4,10 @@ import {
   appointmentBucket,
   bookedAdSpend,
   commissionRateOf,
+  commissionRateLabel,
+  commissionShare,
   earnsCommission,
+  paymentCommissionLabel,
   estimatedLeadAdSpend,
   formatRevenueAxis,
   isRemovedPatient,
@@ -63,6 +66,27 @@ test('commission uses the payment rate, then the staff rate, and never invents 3
     { type: 'Debt', amount: 999999, doctor_id: 'doc' },
   ];
   assert.equal(sumCommission(payments, doctors), Math.round(100000 * 0.3 + 50000 * 0.2));
+});
+
+test('an unset commission rate is labeled and the share stays 0', () => {
+  const unset = commissionRateLabel({ commission_rate: null });
+  assert.equal(unset.text, 'Foiz kiritilmagan');
+  assert.equal(unset.unset, true);
+  assert.equal(unset.rate, 0);
+  assert.equal(commissionShare({ type: 'Income', amount: 100000 }, { commission_rate: null }), 0);
+  assert.equal(paymentCommissionLabel({ type: 'Income', amount: 100000 }, { name: 'Dr' }).text, 'Foiz kiritilmagan');
+
+  const zero = commissionRateLabel({ commission_rate: 0 });
+  assert.equal(zero.text, '0%');
+  assert.equal(zero.unset, false);
+  assert.equal(zero.rate, 0);
+  assert.equal(commissionShare({ type: 'Income', amount: 100000 }, { commission_rate: 0 }), 0);
+
+  const quarter = commissionRateLabel({ commission_rate: 25 });
+  assert.equal(quarter.text, '25%');
+  assert.equal(quarter.rate, 25);
+  assert.equal(commissionShare({ type: 'Income', amount: 100000 }, { commission_rate: 25 }), 25000);
+  assert.equal(commissionRateOf({ type: 'Income', amount: 100000 }, { commission_rate: 25 }), 25);
 });
 
 test('current-month income follows Asia/Tashkent and does not require a YYYY-MM date prefix', () => {

@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { doctorSeesClinicalRow } from '@/lib/doctorScope';
 import { autoSyncImplantPlan } from '@/lib/implantPlan';
+import ImplantBackfillPanel from '@/components/implants/ImplantBackfillPanel';
 import { implantMatchesBrand, isAllBrands, mobileImplantTab } from '@/lib/implantListFilters';
 import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { implantUnitPrice } from '@/components/implants/linkedImplantServices';
@@ -514,8 +515,8 @@ export default function MobileImplants() {
         base44.entities.Service.filter({ is_active: true }, 'name', 100),
         getOrSeedImplantBrands(),
       ]);
-      // TODO(ceo): owner-only dry-run + confirm before calling backfillImplantPlans.
-      // Viewing must not create treatment_plans, Debt payments, or update patients.total_debt.
+      // Viewing must not create treatment plans, debt payments, or update patients.total_debt.
+      // The owner dialog on this page is the only backfill entry.
       setServices(svcs || []);
       setBrands(brnds || []);
       hasLoadedInitial.current = true;
@@ -627,6 +628,13 @@ export default function MobileImplants() {
                 {filtered.length} ta amaliyot · {stats.successRate == null ? '—' : `${stats.successRate}%`} muvaffaqiyat
               </p>
             </div>
+            <ImplantBackfillPanel
+              user={user}
+              implants={implants}
+              patients={patients}
+              ready={!loading}
+              onChanged={load}
+            />
             <div className="flex items-center gap-2">
               <motion.button
                 whileTap={{ scale: 0.92 }}

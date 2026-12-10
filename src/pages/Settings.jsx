@@ -25,6 +25,7 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { applyPhoneMask, formatPhone } from '@/lib/utils';
 import TariffCard from '@/components/settings/TariffCard';
 import { formatClinicHoursLabel, normalizeWorkHours } from '@/lib/clinicHours';
+import { commissionRateLabel } from '@/lib/clinicFinance';
 import { firstSettingsTab } from '@/lib/settingsTabs';
 
 const defaultSchedule = {
@@ -851,7 +852,9 @@ export default function Settings() {
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 border-r border-slate-200 font-mono font-bold text-indigo-700">
-                                {doctor.commission_rate || 0}%
+                                <span className={commissionRateLabel(doctor).unset ? 'font-semibold text-slate-400' : undefined} title={commissionRateLabel(doctor).unset ? 'Foizni xodimni tahrirlashda kiriting' : undefined}>
+                                  {commissionRateLabel(doctor).text}
+                                </span>
                               </td>
                               <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-700">
                                 {doctor.username || doctor.name?.toLowerCase().replace(/\s+/g, '.')}
@@ -1078,7 +1081,7 @@ export default function Settings() {
                     )}
                     {(currentUser?.role === 'doctor' || isDoctor) && (
                       <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 font-mono">
-                        {currentUser.commission_rate ?? currentUser.commission ?? 40}% ulush
+                        {commissionRateLabel(currentUser).unset ? commissionRateLabel(currentUser).text : `${commissionRateLabel(currentUser).text} ulush`}
                       </span>
                     )}
                   </div>

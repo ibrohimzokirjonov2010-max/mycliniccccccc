@@ -21,6 +21,7 @@ import TariffCard from '@/components/settings/TariffCard';
 import { useClinic } from '@/lib/ClinicContext';
 import { formatClinicHoursLabel, normalizeWorkHours } from '@/lib/clinicHours';
 import { applyPhoneMask } from '@/lib/utils';
+import { commissionRateLabel } from '@/lib/clinicFinance';
 
 const defaultSchedule = {
   monday: { active: true, start: '09:00', end: '18:00' },
@@ -456,7 +457,7 @@ export default function MobileSettings() {
                 )}
                 {isDoctor && (
                   <span className="text-[10px] font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
-                    {currentUser.commission_rate ?? currentUser.commission ?? 40}% ulush
+                    {commissionRateLabel(currentUser).unset ? commissionRateLabel(currentUser).text : `${commissionRateLabel(currentUser).text} ulush`}
                   </span>
                 )}
               </div>
@@ -852,7 +853,9 @@ export default function MobileSettings() {
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="text-xs font-black bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
-                        {u.commission_rate ?? u.commission ?? 0}%
+                        <span className={commissionRateLabel(u).unset ? 'font-semibold text-slate-400' : undefined}>
+                          {commissionRateLabel(u).text}
+                        </span>
                       </span>
                       <Button 
                         variant="ghost" 
