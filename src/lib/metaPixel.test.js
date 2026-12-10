@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildCapiPayload,
   handleCompleteRegistration,
+  readTestEventCode,
   resetMetaCapiForTests,
   stripEventSourceUrl,
 } from '../../api/_lib/metaCapi.js';
@@ -186,8 +187,8 @@ test('CompleteRegistration payload has no PII and shares one event id', () => {
     plan: 'pro',
     eventId: EVENT,
     loadScript() {},
-    fetchImpl: (_url, init) => {
-      fetches.push(JSON.parse(init.body));
+    fetchImpl: (url, init) => {
+      fetches.push({ url, body: JSON.parse(init.body) });
       return Promise.resolve({ status: 204 });
     },
   });
@@ -208,13 +209,14 @@ test('CompleteRegistration payload has no PII and shares one event id', () => {
   assert.deepEqual(complete[2], { content_name: 'signup', content_category: 'pro' });
   assert.deepEqual(complete[3], { eventID: EVENT });
   assert.equal(fetches.length, 1);
-  assert.equal(fetches[0].event_id, EVENT);
-  assert.equal(fetches[0].event_name, 'CompleteRegistration');
-  assert.deepEqual(fetches[0].custom_data, { content_name: 'signup', content_category: 'pro' });
-  assert.equal(fetches[0].fbp, 'fb.1.1596403881668.1116446470');
-  assert.deepEqual(forbiddenPiiKeys(fetches[0]), []);
+  assert.equal(fetches[0].url, '/api/agent?action=meta-registration');
+  assert.equal(fetches[0].body.event_id, EVENT);
+  assert.equal(fetches[0].body.event_name, 'CompleteRegistration');
+  assert.deepEqual(fetches[0].body.custom_data, { content_name: 'signup', content_category: 'pro' });
+  assert.equal(fetches[0].body.fbp, 'fb.1.1596403881668.1116446470');
+  assert.deepEqual(forbiddenPiiKeys(fetches[0].body), []);
   assert.deepEqual(forbiddenPiiKeys(complete[2]), []);
-  assert.equal(JSON.stringify(fetches[0]).includes('owner@clinic.test'), false);
+  assert.equal(JSON.stringify(fetches[0].body).includes('owner@clinic.test'), false);
   assert.equal(JSON.stringify(commands).includes('owner@clinic.test'), false);
 
   const unsafe = registrationRequestBody({
@@ -254,6 +256,7 @@ test('CAPI payload builder omits PII, query strings, and client IP', async () =>
   assert.equal(payload.data[0].user_data.fbc, undefined);
   assert.equal(Object.hasOwn(payload.data[0].user_data, 'client_ip_address'), false);
   assert.deepEqual(payload.data[0].custom_data, { content_name: 'signup', content_category: 'premium' });
+  assert.equal(Object.hasOwn(payload, 'test_event_code'), false);
   assert.deepEqual(forbiddenPiiKeys(payload), []);
   assert.equal(JSON.stringify(payload).includes('owner@clinic.test'), false);
 
@@ -322,6 +325,7 @@ test('CAPI payload builder omits PII, query strings, and client IP', async () =>
   assert.equal(JSON.stringify(sent).includes('owner@clinic.test'), false);
   assert.equal(JSON.stringify(sent).includes('Grand Dental'), false);
   assert.equal(JSON.stringify(sent).includes('998'), false);
+  assert.equal(Object.hasOwn(sent, 'test_event_code'), false);
 
   const duplicate = mockRes();
   await handleCompleteRegistration(mockReq({ event_name: 'CompleteRegistration', event_id: EVENT }), duplicate, {
@@ -331,4 +335,55 @@ test('CAPI payload builder omits PII, query strings, and client IP', async () =>
   });
   assert.equal(duplicate.statusCode, 204);
   assert.equal(fetches.length, 1);
+});
+
+test('META_TEST_EVENT_CODE is preview-only and omitted when unset', async () => {
+  reset();
+  assert.equal(readTestEventCode({}), '');
+  assert.equal(readTestEventCode({ META_TEST_EVENT_CODE: '' }), '');
+  assert.equal(readTestEventCode({ META_TEST_EVENT_CODE: '   ' }), '');
+  assert.equal(readTestEventCode({ VITE_META_TEST_EVENT_CODE: 'TEST12345' }), '');
+  assert.equal(readTestEventCode({ META_TEST_EVENT_CODE: 'owner@clinic.test' }), '');
+  assert.equal(readTestEventCode({ META_TEST_EVENT_CODE: 'TEST12345' }), 'TEST12345');
+
+  const marked = buildCapiPayload({
+    eventId: EVENT,
+    eventTime: 1700000000,
+    eventSourceUrl: 'https://app-shahobidin-4.vercel.app/register',
+    plan: 'pro',
+    testEventCode: 'TEST12345',
+  });
+  assert.equal(marked.test_event_code, 'TEST12345');
+  assert.deepEqual(forbiddenPiiKeys(marked), []);
+
+  const plain = buildCapiPayload({
+    eventId: EVENT,
+    eventTime: 1700000000,
+    eventSourceUrl: 'https://app-shahobidin-4.vercel.app/register',
+    testEventCode: '',
+  });
+  assert.equal(Object.hasOwn(plain, 'test_event_code'), false);
+
+  const fetches = [];
+  const fetchImpl = async (_url, init) => {
+    fetches.push(JSON.parse(init.body));
+    return { ok: true };
+  };
+  const eventId = '22222222-2222-4222-8222-222222222222';
+  const res = mockRes();
+  await handleCompleteRegistration(mockReq({
+    event_name: 'CompleteRegistration',
+    event_id: eventId,
+    test_event_code: 'TEST99999',
+    email: 'owner@clinic.test',
+  }), res, {
+    env: { META_PIXEL_ID: PIXEL, META_CAPI_ACCESS_TOKEN: 'server-token', META_TEST_EVENT_CODE: 'TEST12345' },
+    fetch: fetchImpl,
+    limit: 20,
+  });
+  assert.equal(res.statusCode, 204);
+  assert.equal(fetches[0].test_event_code, 'TEST12345');
+  assert.equal(JSON.stringify(fetches[0]).includes('TEST99999'), false);
+  assert.equal(JSON.stringify(fetches[0]).includes('owner@clinic.test'), false);
+  assert.deepEqual(forbiddenPiiKeys(fetches[0]), []);
 });

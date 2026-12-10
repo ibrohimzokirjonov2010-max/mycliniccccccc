@@ -291,7 +291,7 @@ export function reportSignupComplete(options = {}) {
     }
     const send = options.fetchImpl || (typeof fetch === 'function' ? fetch : null);
     if (send && options.skipCapi !== true) {
-      Promise.resolve(send('/api/meta/complete-registration', {
+      Promise.resolve(send('/api/agent?action=meta-registration', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',

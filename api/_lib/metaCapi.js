@@ -7,6 +7,9 @@
  * to forward. fbp/fbc plus the user agent are the only match keys.
  * META_PIXEL_ID and META_CAPI_ACCESS_TOKEN are server env vars. If either is
  * missing the handler returns 204 and does not call Meta.
+ * META_TEST_EVENT_CODE is also server-only. Set it only on the Vercel Preview
+ * environment. A TEST… code is added as test_event_code; otherwise the field
+ * is omitted. A client-supplied code is never copied.
  */
 import { bodyOf, guard, send } from './http.js';
 import {
@@ -19,7 +22,15 @@ import {
 } from '../../src/lib/metaPixel.js';
 
 const GRAPH_VERSION = 'v19.0';
+const TEST_EVENT_CODE_RE = /^TEST[A-Z0-9]{3,24}$/;
 const seenEventIds = new Set();
+
+/** Preview-only Meta test code. Empty, or anything that is not TEST…, is omitted. */
+export function readTestEventCode(env = process.env) {
+  const code = String(env?.META_TEST_EVENT_CODE || '').trim();
+  if (!code || !TEST_EVENT_CODE_RE.test(code)) return '';
+  return code;
+}
 
 export function resetMetaCapiForTests() {
   seenEventIds.clear();
@@ -59,6 +70,7 @@ export function buildCapiPayload({
   fbp,
   fbc,
   plan,
+  testEventCode,
 } = {}) {
   const userData = {};
   const agent = String(userAgent || '').replace(/[\r\n]/g, '').trim().slice(0, 512);
@@ -78,7 +90,10 @@ export function buildCapiPayload({
   };
   const source = stripEventSourceUrl(eventSourceUrl);
   if (source) event.event_source_url = source;
-  return { data: [event] };
+  const payload = { data: [event] };
+  const code = readTestEventCode({ META_TEST_EVENT_CODE: testEventCode });
+  if (code) payload.test_event_code = code;
+  return payload;
 }
 
 function rememberEvent(eventId) {
@@ -106,9 +121,10 @@ function planFromBody(body) {
 }
 
 /**
- * POST /api/meta/complete-registration
- * Accepts only CompleteRegistration plus a UUID v4 event_id. Anything else
- * is rejected. Missing server secrets are a 204 no-op.
+ * POST /api/agent?action=meta-registration
+ * Served by the existing agent function so the Hobby plan stays at 12 functions.
+ * Accepts only CompleteRegistration plus a UUID v4 event_id. Missing server
+ * secrets are a 204 no-op. Does not read or write the database.
  */
 export async function handleCompleteRegistration(req, res, deps = {}) {
   if (req.method === 'OPTIONS') {
@@ -140,6 +156,7 @@ export async function handleCompleteRegistration(req, res, deps = {}) {
     fbp: validFbp(readCookie(cookie, '_fbp')) || body?.fbp,
     fbc: validFbc(readCookie(cookie, '_fbc')) || body?.fbc,
     plan: planFromBody(body),
+    testEventCode: env.META_TEST_EVENT_CODE,
   });
   if (forbiddenPiiKeys(payload).length || payload.data[0].user_data.client_ip_address) {
     send(res, 400, { ok: false, error: 'invalid_event' });
