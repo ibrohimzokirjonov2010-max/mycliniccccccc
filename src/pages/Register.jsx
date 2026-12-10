@@ -381,7 +381,6 @@ export default function Register() {
         },
       });
       if (status === 200 && data?.ok) {
-        reportSignupComplete();
         toast.success('Ro\'yxatdan o\'tdingiz! Endi kirishingiz mumkin.');
         navigate('/login');
         return;

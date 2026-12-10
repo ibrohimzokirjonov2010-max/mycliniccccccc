@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   buildCapiPayload,
@@ -335,6 +336,24 @@ test('CAPI payload builder omits PII, query strings, and client IP', async () =>
   });
   assert.equal(duplicate.statusCode, 204);
   assert.equal(fetches.length, 1);
+});
+
+test('CompleteRegistration fires for a new clinic only, not a doctor join', () => {
+  const src = readFileSync(new URL('../pages/Register.jsx', import.meta.url), 'utf8');
+  const calls = src.match(/reportSignupComplete\(/g) || [];
+  assert.equal(calls.length, 2);
+
+  const doctorStart = src.indexOf('const handleDoctorRegister');
+  const doctorEnd = src.indexOf('return (', doctorStart);
+  const doctor = src.slice(doctorStart, doctorEnd);
+  assert.equal(doctor.includes('reportSignupComplete'), false);
+
+  const finish = src.slice(src.indexOf('const finishRegistration'), src.indexOf('const handleAdminRegister'));
+  assert.match(finish, /reportSignupComplete\(\{ plan: explicitPlan \}\)/);
+
+  const googleStart = src.indexOf('onDone={async (payload)');
+  const google = src.slice(googleStart, src.indexOf('clearGooglePending', googleStart));
+  assert.match(google, /reportSignupComplete\(\{ plan: explicitPlan \}\)/);
 });
 
 test('META_TEST_EVENT_CODE is preview-only and omitted when unset', async () => {
