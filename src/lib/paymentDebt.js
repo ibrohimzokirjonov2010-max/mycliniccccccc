@@ -207,6 +207,15 @@ export function ledgerForPatient(payments, plans, patientId) {
   };
 }
 
+/**
+ * The only numbers a later save may write onto patients.total_debt / total_paid.
+ * A Planned implant's linked Debt row is not added on top of this ledger.
+ */
+export function storedPatientBalance(payments, plans, patientId) {
+  const ledger = ledgerForPatient(payments, plans, patientId);
+  return { total_paid: ledger.paid, total_debt: ledger.debt };
+}
+
 /** Receipt after save: the same ledger, including the row just written. */
 export function receiptLedger(payments, plans, patientId, savedPayment) {
   return ledgerForPatient(unionPayments(payments, savedPayment ? [savedPayment] : []), plans, patientId);

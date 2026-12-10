@@ -1,4 +1,5 @@
 // Owner preview of implant → treatment-plan backfill. This module does not write.
+import { implantPriceBasis } from '../components/implants/implantFactura.js';
 import { isTestRecord } from './testRecords.js';
 import {
   IMPLANT_PLAN_DEFAULT_NAME,
@@ -28,6 +29,8 @@ export const BACKFILL_SKIP_LABELS = {
   dismissed: 'Hisobga yozilmasin',
   incomplete: "Ma'lumoti to'liq emas",
   failure: 'Muvaffaqiyatsiz',
+  duplicate_tooth: 'Bu tish boshqa yozuvda bor',
+  needs_review: 'Tekshirish kerak',
 };
 
 const num = (value) => Number(value) || 0;
@@ -93,6 +96,7 @@ function emptyPreview(error) {
     error,
     rows: [],
     skipped: [],
+    review: [],
     amount: 0,
     debtChange: 0,
     plansAfter: null,
@@ -162,7 +166,16 @@ export function previewImplantBackfill(implants, {
   const patientsById = new Map((patients || []).map((patient) => [String(patient.id), patient]));
   const rows = [];
   const skipped = [];
+  const review = [];
   const seen = new Set();
+  const batchClaimed = new Set();
+  const claimTeeth = (list) => {
+    (list || []).forEach((line) => {
+      String(line?.tooth_number || '').split(/[,\s]+/).filter(Boolean).forEach((tooth) => {
+        batchClaimed.add(String(tooth));
+      });
+    });
+  };
   const ordered = [...(implants || [])].sort(
     (a, b) => Number(isExtraServiceRecord(a)) - Number(isExtraServiceRecord(b)),
   );
@@ -201,16 +214,46 @@ export function previewImplantBackfill(implants, {
       continue;
     }
 
+    const basis = implantPriceBasis(implant);
     const elsewhere = billedElsewhereTeeth(patientPlans(), implant);
-    const lines = implantPlanLines(implant, { skipPrimaryTeeth: elsewhere });
+    const extra = isExtraServiceRecord(implant);
+    const blockedByBatch = extra ? [] : (basis.teeth || []).filter((tooth) => batchClaimed.has(String(tooth)));
+    const lines = implantPlanLines(implant, {
+      skipPrimaryTeeth: [...new Set([...elsewhere, ...(extra ? [] : batchClaimed)])],
+    });
     const amount = lines.reduce((sum, line) => sum + num(line.price), 0);
     const hosts = hostPlansFor(patientPlans(), implant);
     const host = pickHostPlan(hosts, implant);
     const teeth = teethOf(implant, lines);
     const patientName = patientNameOf(implant, patientsById);
 
+    if (basis.ambiguous) {
+      if (amount <= 0) {
+        const reason = blockedByBatch.length
+          ? 'duplicate_tooth'
+          : (elsewhere.length ? 'billed_elsewhere' : 'zero_price');
+        skipped.push(skipRow(implant, patientsById, reason, lines));
+        continue;
+      }
+      review.push({
+        implantId: id,
+        patientId: String(implant.patient_id),
+        patientName,
+        teeth,
+        amount,
+        reason: 'needs_review',
+        action: 'review',
+      });
+      claimTeeth(lines);
+      continue;
+    }
+
+    const emptyReason = blockedByBatch.length
+      ? 'duplicate_tooth'
+      : (elsewhere.length ? 'billed_elsewhere' : 'zero_price');
+
     if (!host && amount <= 0) {
-      skipped.push(skipRow(implant, patientsById, elsewhere.length ? 'billed_elsewhere' : 'zero_price', lines));
+      skipped.push(skipRow(implant, patientsById, emptyReason, lines));
       continue;
     }
 
@@ -223,7 +266,7 @@ export function previewImplantBackfill(implants, {
       const total = Math.max(0, after.raw - discount);
       const debtChange = total - before.total;
       if (amount <= 0 && debtChange === 0) {
-        skipped.push(skipRow(implant, patientsById, elsewhere.length ? 'billed_elsewhere' : 'zero_price', lines));
+        skipped.push(skipRow(implant, patientsById, emptyReason, lines));
         continue;
       }
       const nextTeeth = teethLabel(applied.services) || teeth;
@@ -245,6 +288,7 @@ export function previewImplantBackfill(implants, {
         amount,
         debtChange,
       });
+      claimTeeth(lines);
       continue;
     }
 
@@ -276,6 +320,7 @@ export function previewImplantBackfill(implants, {
       amount,
       debtChange: amount - removed,
     });
+    claimTeeth(lines);
   }
 
   return {
@@ -283,6 +328,7 @@ export function previewImplantBackfill(implants, {
     error: null,
     rows,
     skipped,
+    review,
     amount: rows.reduce((sum, row) => sum + num(row.amount), 0),
     debtChange: rows.reduce((sum, row) => sum + num(row.debtChange), 0),
     plansAfter: working,

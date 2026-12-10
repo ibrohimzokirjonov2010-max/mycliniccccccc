@@ -13,6 +13,23 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 👁 Bemor profilini ochish yozadi va implant backfill narxni ko'paytiradi — 10.12
+- **Sana:** 2026-12-10
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/lib/treatmentDelete.js`](src/lib/treatmentDelete.js)
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/implantBackfill.js`](src/lib/implantBackfill.js)
+  - [`src/components/implants/implantFactura.js`](src/components/implants/implantFactura.js)
+  - [`src/components/implants/ImplantBackfillPanel.jsx`](src/components/implants/ImplantBackfillPanel.jsx)
+  - [`src/pages/MobilePayroll.jsx`](src/pages/MobilePayroll.jsx)
+- **Muammo Tavsifi:** Implantlar ro'yxatidan bemor profiliga o'tish `patients` jadvaliga PATCH yubordi (`total_debt` / `total_paid`). Saqlangan 1 270 000 ledgerdagi 20 000 ga yozildi. Rejaga bog'lanmagan implantlar oynasi bitta tish yozuvini 4 tishga ko'paytirib 6 000 000 qildi. 360px da ish haqi yorliqlari, Pasport tugmasi va umumiy summa kesildi.
+- **Sababi:** `PatientProfile` yuklangach `ledgerForPatient` ni saqlangan balans bilan solishtirib, farq bo'lsa `Patient.update` chaqirdi. `syncPatientBalance` esa barcha Debt qatorlarini, jumladan Planned implant qarzini, qo'shib hisoblardi. Legacy `tooth_numbers` (`ur5`, `lr6`, `ll5`, `ll6`) har tishga `price` ni qo'lladi.
+- **Qanday tuzatildi:** Profilni ochish yozmaydi. Balans faqat saqlashdan keyin va faqat ledger formulasi bilan yoziladi. Legacy ro'yxat bitta `tooth_number` sifatida baholanadi va "Tekshirish kerak" da qoladi. Plandagi tish qayta qo'shilmaydi. Dialogda Bekor bor.
+- **Qaytalamaslik choralari:** `node --test src/lib/profileViewWrite.test.js src/lib/patientBalance.test.js src/lib/implantBackfill.test.js` o'tsin. Ko'rish effektida `Patient.update` qaytarmang. `price` ni tish soniga faqat aniq FDI ro'yxatida ko'paytiring.
+
 ### 💳 To'lovni ko'rish yozadi va chiqarib yuboradi — 08.12
 - **Sana:** 2026-12-08
 - **Tuzatilgan Fayllar:**

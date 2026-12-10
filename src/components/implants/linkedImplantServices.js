@@ -12,6 +12,7 @@ import {
   isImplantLine,
   mapLineToExtraId,
   parseFacturaSnapshot,
+  implantPriceBasis,
   unchosenCatalogCrownIds,
 } from './implantFactura.js';
 import { getServiceLabel, looksLikeI18nKey, normalizeServiceId } from './implantWizardLabels.js';
@@ -34,6 +35,8 @@ function serviceDate(implant, factura) {
 }
 
 function toothKeysOf(implant) {
+  const basis = implantPriceBasis(implant);
+  if (basis.mode === 'single') return basis.teeth;
   const teeth = implant?.tooth_numbers
     || (implant?.tooth_number ? [implant.tooth_number] : (implant?.tooth_id ? [implant.tooth_id] : []));
   const list = Array.isArray(teeth) ? teeth : String(teeth || '').split(/[,·]/);

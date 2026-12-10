@@ -785,29 +785,29 @@ export default function MobilePayroll() {
           <div className="grid grid-cols-2 gap-2 pt-1 [&_span.w-10]:w-9 [&_span.w-10]:h-9">
             <div className="bg-emerald-50/90 border border-emerald-100 rounded-2xl p-3 flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-white/80 text-emerald-600 grid place-items-center shrink-0"><Wallet className="w-5 h-5" /></span>
-              <div className="min-w-0"><p className="text-[12px] font-bold text-emerald-600 uppercase truncate">Jami Maosh</p>
-              <p className="text-[14px] font-extrabold text-emerald-800 mt-0.5 whitespace-nowrap tracking-tight tabular-nums">
+              <div className="min-w-0"><p className="text-[11px] font-bold leading-tight text-emerald-600 uppercase whitespace-normal">Jami Maosh</p>
+              <p className="text-[14px] font-extrabold text-emerald-800 mt-0.5 whitespace-normal tracking-tight tabular-nums">
                 {formatCurrency(totals.salary)}
               </p></div>
             </div>
             <div className="bg-blue-50/90 border border-blue-100 rounded-2xl p-3 flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-white/80 text-blue-600 grid place-items-center shrink-0"><PieChart className="w-5 h-5" /></span>
-              <div className="min-w-0"><p className="text-[12px] font-bold text-blue-600 uppercase truncate">Klinika Tushumi</p>
-              <p className="text-[14px] font-extrabold text-blue-800 mt-0.5 whitespace-nowrap tracking-tight tabular-nums">
+              <div className="min-w-0"><p className="text-[11px] font-bold leading-tight text-blue-600 uppercase whitespace-normal">Klinika Tushumi</p>
+              <p className="text-[14px] font-extrabold text-blue-800 mt-0.5 whitespace-normal tracking-tight tabular-nums">
                 {formatCurrency(totals.revenue)}
               </p></div>
             </div>
             <div className="bg-purple-50/90 border border-purple-100 rounded-2xl p-3 flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-white/80 text-purple-600 grid place-items-center shrink-0"><ClipboardList className="w-5 h-5" /></span>
-              <div className="min-w-0"><p className="text-[12px] font-bold text-purple-600 uppercase truncate">Amallar / Ishlar</p>
-              <p className="text-[15px] font-extrabold text-purple-800 mt-0.5 whitespace-nowrap tabular-nums">
+              <div className="min-w-0"><p className="text-[11px] font-bold leading-tight text-purple-600 uppercase whitespace-normal">Amallar / Ishlar</p>
+              <p className="text-[15px] font-extrabold text-purple-800 mt-0.5 whitespace-normal tabular-nums">
                 {totals.treatments} ta muolaja
               </p></div>
             </div>
             <div className="bg-slate-100 border border-slate-200 rounded-2xl p-3 flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-white/80 text-slate-600 grid place-items-center shrink-0"><Users className="w-5 h-5" /></span>
-              <div className="min-w-0"><p className="text-[12px] font-bold text-slate-500 uppercase truncate">Bemorlar Soni</p>
-              <p className="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap">
+              <div className="min-w-0"><p className="text-[11px] font-bold leading-tight text-slate-500 uppercase whitespace-normal">Bemorlar Soni</p>
+              <p className="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-normal">
                 {totals.patients} ta bemor
               </p></div>
             </div>

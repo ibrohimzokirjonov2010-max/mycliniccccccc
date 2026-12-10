@@ -80,11 +80,26 @@ export function mergeImplantLines(existingServices, newLines, implantId) {
   const key = String(implantId);
   const existing = Array.isArray(existingServices) ? existingServices : [];
   const byRow = new Map();
+  const foreignTeeth = new Set();
   existing.forEach((srv) => {
     if (srv && String(srv.implant_id ?? '') === key && srv.implant_row_id) byRow.set(srv.implant_row_id, srv);
+    if (!srv || String(srv.implant_id ?? '') === key) return;
+    String(srv.tooth_number || '').split(/[,\s]+/).filter(Boolean).forEach((tooth) => {
+      const fdi = String(toImplantFdi(tooth) || tooth);
+      if (fdi) foreignTeeth.add(fdi);
+    });
   });
   const foreign = existing.filter((srv) => !(srv && String(srv.implant_id ?? '') === key));
-  const merged = newLines.map((line) => {
+  const incoming = (newLines || []).filter((line) => {
+    const rowId = String(line?.implant_row_id || '');
+    const label = String(line?.service_name || '');
+    // A crown or other extra on a tooth that already has an implant stays.
+    // A second implant on that same tooth does not.
+    if (!rowId.startsWith('primary-') || NOT_IMPLANT_RE.test(label) || !IMPLANT_LINE_RE.test(label)) return true;
+    const tooth = String(toImplantFdi(line?.tooth_number) || line?.tooth_number || '');
+    return !tooth || !foreignTeeth.has(tooth);
+  });
+  const merged = incoming.map((line) => {
     const prev = byRow.get(line.implant_row_id);
     if (!prev) return line;
     return {
@@ -233,21 +248,42 @@ export function isBackfillEligible(implant) {
  * Boshqa (implant bo'lmagan) rejalarda shu tish uchun allaqachon BAJARILGAN "Implant" qatori bo'lsa,
  * implant rejasiga asosiy implant qatorini qo'shmaymiz (aks holda bir narx ikki marta hisoblanadi).
  */
+function serviceTooth(srv) {
+  return String(toImplantFdi(srv?.tooth_number ?? srv?.tooth_id ?? srv?.tooth) || srv?.tooth_number || '');
+}
+
 export function billedElsewhereTeeth(plans, implant) {
+  const ownId = String(implant?.id || '');
   const primaryTeeth = new Set(
     (buildLinkedServiceModel(implant).rows || [])
       .filter((row) => row.is_primary && row.tooth_number)
       .map((row) => String(row.tooth_number)),
   );
   const result = new Set();
+  const claim = (tooth) => {
+    if (tooth && primaryTeeth.has(tooth)) result.add(tooth);
+  };
   (plans || []).forEach((plan) => {
-    if (!plan?.id || isImplantPlan(plan)) return;
+    if (!plan?.id) return;
+    if (isImplantPlan(plan)) {
+      // Another implant already on this tooth is not billed again.
+      // A crown or other extra is allowed onto that tooth.
+      if (isExtraServiceRecord(implant)) return;
+      (plan.services || []).forEach((srv) => {
+        if (!srv || Array.isArray(srv.items)) return;
+        const linked = String(srv.implant_id || '');
+        if (linked && linked === ownId) return;
+        const label = `${srv.service_name || srv.name || ''}`;
+        if (NOT_IMPLANT_RE.test(label) && !IMPLANT_LINE_RE.test(label)) return;
+        claim(serviceTooth(srv));
+      });
+      return;
+    }
     (plan.services || []).forEach((srv) => {
       if (!srv || Array.isArray(srv.items) || srv.implant_id) return;
       const label = `${srv.service_name || srv.name || ''}`;
       if (!IMPLANT_LINE_RE.test(label) || NOT_IMPLANT_RE.test(label)) return;
-      const tooth = String(toImplantFdi(srv.tooth_number ?? srv.tooth_id ?? srv.tooth) || srv.tooth_number || '');
-      if (tooth && primaryTeeth.has(tooth)) result.add(tooth);
+      claim(serviceTooth(srv));
     });
   });
   return [...result];

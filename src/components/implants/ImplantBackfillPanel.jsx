@@ -68,6 +68,7 @@ function ImplantBackfillInner({ user, implants, patients, ready, onChanged }) {
   useEffect(() => { reload(); }, [reload]);
 
   const rows = (preview?.rows || []).filter((row) => !dismissedIds.has(row.implantId));
+  const review = (preview?.review || []).filter((row) => !dismissedIds.has(row.implantId));
   const skipped = preview?.skipped || [];
   const ticked = useMemo(
     () => rows.filter((row) => selected.has(row.implantId)),
@@ -159,8 +160,23 @@ function ImplantBackfillInner({ user, implants, patients, ready, onChanged }) {
                 {backfillErrorText(error)}
               </p>
             )}
-            {!loading && !error && rows.length === 0 && (
+            {!loading && !error && rows.length === 0 && review.length === 0 && (
               <p className="text-sm font-semibold text-slate-500">Bog'lanmagan implant qolmadi.</p>
+            )}
+            {review.length > 0 && (
+              <div data-testid="implant-backfill-review" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+                <p className="text-xs font-bold text-amber-900">Tekshirish kerak ({review.length})</p>
+                <p className="text-[11px] font-medium text-amber-800">
+                  Tish ro'yxati aniq emas. Bu qatorlar belgilanmaydi va yozilmaydi.
+                </p>
+                {review.map((row) => (
+                  <div key={row.implantId} className="rounded-lg border border-amber-200 bg-white px-3 py-2">
+                    <span className="block text-sm font-bold text-slate-900">{row.patientName || 'Bemor'}</span>
+                    <span className="block text-xs text-slate-500">Tish: {row.teeth || '—'} · {BACKFILL_SKIP_LABELS.needs_review}</span>
+                    <span className="mt-0.5 block text-xs font-semibold text-slate-700 whitespace-normal">Summa {formatCurrency(row.amount)}</span>
+                  </div>
+                ))}
+              </div>
             )}
             {rows.map((row) => {
               const result = results[row.implantId];
@@ -230,9 +246,19 @@ function ImplantBackfillInner({ user, implants, patients, ready, onChanged }) {
               <span className="whitespace-nowrap">Jami {formatCurrency(tickedAmount)}</span>
               <span className="whitespace-nowrap text-xs font-semibold text-slate-500">qarz {tickedDebt >= 0 ? '+' : ''}{formatCurrency(tickedDebt)}</span>
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" className="h-9 rounded-xl" onClick={() => setOpen(false)} disabled={running}>
                 Yopish
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-testid="implant-backfill-cancel"
+                className="h-9 rounded-xl"
+                onClick={() => setOpen(false)}
+                disabled={running}
+              >
+                Bekor
               </Button>
               <Button
                 type="button"
