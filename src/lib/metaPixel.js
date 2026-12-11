@@ -46,10 +46,21 @@ export function resetSignupPixelForTests() {
   pixelState.initedId = '';
 }
 
-export function isSignupRoute(pathname) {
+/** v3 screens that are part of sign-up. Login, splash, reset, and support are not. */
+export const V3_SIGNUP_SCREENS = new Set([
+  'role', 'owner', 'doctor', 'tariff', 'order', 'card', 'sms', 'trial', 'cardError', 'created', 'pending',
+]);
+
+export function isV3SignupScreen(screen) {
+  return V3_SIGNUP_SCREENS.has(String(screen || ''));
+}
+
+export function isSignupRoute(pathname, { v3 = false } = {}) {
   const path = String(pathname || '').split('?')[0].split('#')[0];
   const clean = path.replace(/\/+$/, '') || '/';
-  return clean.toLowerCase() === SIGNUP_PATH;
+  const route = clean.toLowerCase();
+  if (route === SIGNUP_PATH) return true;
+  return Boolean(v3) && route === '/login';
 }
 
 export function normalizePixelId(value) {
@@ -223,7 +234,7 @@ export function activateSignupPixel(options = {}) {
   const pixelId = normalizePixelId(options.pixelId ?? readPixelId(options.env));
   if (options.stopped || pixelState.stopped) return { fired: false, loaded: false, reason: 'stopped' };
   if (!pixelId) return { fired: false, loaded: false, reason: 'no_pixel_id' };
-  if (!isSignupRoute(pathname)) return { fired: false, loaded: false, reason: 'not_signup' };
+  if (!isSignupRoute(pathname, { v3: options.v3 })) return { fired: false, loaded: false, reason: 'not_signup' };
 
   const now = options.now ?? Date.now();
   sanitizeAddressBar(win);
@@ -240,11 +251,11 @@ export function activateSignupPixel(options = {}) {
 }
 
 /** Mount helper. The returned function stops tracking when /register unmounts. */
-export function startSignupPixel() {
+export function startSignupPixel(options = {}) {
   if (pixelState.stopped) pixelState.completed = false;
   pixelState.stopped = false;
   try {
-    activateSignupPixel();
+    activateSignupPixel(options);
   } catch {
     /* A blocked third-party script must not break registration. */
   }
@@ -269,7 +280,7 @@ export function reportSignupComplete(options = {}) {
     const pixelId = normalizePixelId(options.pixelId ?? readPixelId(options.env));
     if (options.stopped || pixelState.stopped) return { fired: false, reason: 'stopped' };
     if (!pixelId) return { fired: false, reason: 'no_pixel_id' };
-    if (!isSignupRoute(pathname)) return { fired: false, reason: 'not_signup' };
+    if (!isSignupRoute(pathname, { v3: options.v3 })) return { fired: false, reason: 'not_signup' };
     if (pixelState.completed) return { fired: false, reason: 'duplicate' };
 
     const eventId = options.eventId && EVENT_ID_RE.test(options.eventId) ? options.eventId : createEventId();
@@ -303,4 +314,29 @@ export function reportSignupComplete(options = {}) {
   } catch {
     return { fired: false, reason: 'error' };
   }
+}
+
+/**
+ * CompleteRegistration for the v3 owner flow only, after the server created the clinic.
+ * A doctor joining an existing clinic, or a failed register call, does not send anything.
+ */
+export function reportV3Registration(options = {}) {
+  const role = String(options.role || '');
+  if (role === 'doctor' || role === 'staff') return { fired: false, reason: 'doctor_join' };
+  if (Number(options.status) !== 200 || !options.clinicId) return { fired: false, reason: 'not_success' };
+  return reportSignupComplete({
+    plan: options.plan,
+    v3: true,
+    eventId: options.eventId,
+    pathname: options.pathname,
+    pixelId: options.pixelId,
+    env: options.env,
+    window: options.window,
+    fetchImpl: options.fetchImpl,
+    loadScript: options.loadScript,
+    fbp: options.fbp,
+    fbc: options.fbc,
+    stopped: options.stopped,
+    skipCapi: options.skipCapi,
+  });
 }

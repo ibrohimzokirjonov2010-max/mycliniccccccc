@@ -553,9 +553,9 @@ export default function Register() {
                   getBindingStatus().then((status) => setBindMode(status.mode === 'live' ? 'live' : 'mock'));
                 }}
                 onDone={async (payload) => {
+                  reportSignupComplete({ plan: explicitPlan });
                   const accepted = await acceptServerLogin(payload);
                   if (!accepted.success) { setError('Sessiya ochilmadi'); return; }
-                  reportSignupComplete({ plan: explicitPlan });
                   clearGooglePending();
                   setAuthData(accepted.user);
                   navigate('/');
