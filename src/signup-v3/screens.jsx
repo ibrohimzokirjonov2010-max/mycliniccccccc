@@ -1,5 +1,5 @@
 import {
-  Building2, Check, Clock, Copy, CreditCard, Headphones, Info, Lock, RefreshCw, Send, Share2,
+  Building2, Check, ChevronRight, Clock, Copy, CreditCard, Headphones, Info, Lock, MapPin, RefreshCw, Send, Share2,
   Stethoscope, User, UserPlus, Users, X,
 } from 'lucide-react';
 import {
@@ -70,7 +70,7 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
       <p className="ev3-h2">Kim sifatida ro'yxatdan o'tasiz?</p>
       <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={22} />} />
       <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={22} />} />
-      <div className="ev3-note"><Clock size={18} color="#0e7a8b" /><div><b style={{ display: 'block' }}>14 kunlik bepul sinov</b><span>Klinika egalari uchun barcha tariflarda</span></div></div>
+      <div className="ev3-ban"><span className="ev3-ban-ic"><Clock size={22} /></span><div><b>14 kunlik bepul sinov</b><span>Klinika egalari uchun barcha tariflarda</span></div></div>
       <Primary disabled={!role} onClick={onNext}>Davom etish</Primary>
       {!role ? <p className="ev3-why">Davom etish uchun rolni tanlang</p> : null}
       <div className="ev3-or">yoki</div>
@@ -100,6 +100,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
         </Field>
         <Field label="Shahar / viloyat" extra={<span style={{ color: '#5b6577', fontWeight: 500 }}>(ixtiyoriy)</span>} error={errors.city}>
           <div className="ev3-input">
+            <MapPin size={18} color="#5b6577" />
             <select aria-label="Shahar / viloyat" value={form.city} onChange={(event) => set({ city: event.target.value })}>
               <option value="">Tanlang</option>
               {CITIES.map((city) => <option key={city} value={city}>{city}</option>)}
@@ -231,9 +232,11 @@ export function OrderScreen({ plan, until, consent, onConsent, onEdit, onNext, o
         <div className="ev3-kv"><span>Narx</span><b>{money(chosen.price)} so'm/oy</b></div>
         <div className="ev3-kv"><span>Bepul sinov</span><b>14 kun · {until} gacha</b></div>
       </div>
-      <div className="ev3-cardx">
-        <p className="ev3-sub" style={{ textAlign: 'left' }}>KARTA ULASH</p>
-        <div className="ev3-kv"><span className="ev3-click">Click</span><span>Click orqali kartani ulash · Bugun pul yechilmaydi</span></div>
+      <p className="ev3-kicker">KARTA ULASH</p>
+      <div className="ev3-clickcard">
+        <span className="ev3-click">Click</span>
+        <span><b>Click orqali kartani ulash</b><span className="sub">Bugun pul yechilmaydi</span></span>
+        <span className="ev3-radio" />
       </div>
       <button type="button" className="ev3-check" onClick={() => onConsent(!consent)}>
         <span className={`ev3-box${consent ? ' on' : ''}`}>{consent ? <Check size={14} /> : null}</span>
@@ -294,6 +297,7 @@ export function SmsScreen({ digits, phoneMask, seconds, error, onDigit, onResend
       {error ? <p className="ev3-err">{error}</p> : null}
       <div className="ev3-center">
         <button type="button" className="ev3-link" disabled={seconds > 0} onClick={onResend}>
+          <Send size={16} />
           {seconds > 0 ? `Qayta yuborish (0:${String(seconds).padStart(2, '0')})` : 'Qayta yuborish'}
         </button>
       </div>
@@ -356,9 +360,9 @@ export function CreatedScreen({ clinicId, onCopy, onShare, onDash, onInvite }) {
         <button type="button" className="ev3-link" onClick={onInvite}><span className="ev3-btnrow"><UserPlus size={16} /> Shifokorlarni taklif qilish</span></button>
       </div>
       <div className="ev3-steps">
-        <div><em>1</em>Shifokor qo'shish</div>
-        <div><em>2</em>Birinchi qabulni yozish</div>
-        <div><em>3</em>Kassani sozlash</div>
+        <div><em>1</em>Shifokor qo'shish<ChevronRight size={18} /></div>
+        <div><em>2</em>Birinchi qabulni yozish<ChevronRight size={18} /></div>
+        <div><em>3</em>Kassani sozlash<ChevronRight size={18} /></div>
       </div>
       <Primary onClick={onDash}>Boshqaruv paneliga o'tish</Primary>
     </Screen>
@@ -452,8 +456,8 @@ export function ResetOwnerScreen({ clinicId, username, password, onPassword, onS
         <PasswordInput value={password} onChange={onPassword} placeholder="Yangi parol" />
       </Field>
       <div className="ev3-rules">
-        <span className={rules.length ? 'yes' : ''}><span className={`ev3-dot${rules.length ? ' yes' : ''}`}>{rules.length ? <Check size={14} /> : null}</span> Kamida 8 ta belgi</span>
-        <span className={rules.digit ? 'yes' : ''}><span className={`ev3-dot${rules.digit ? ' yes' : ''}`}>{rules.digit ? <Check size={14} /> : null}</span> Kamida 1 ta raqam</span>
+        <span className={rules.length ? 'yes' : ''}><i className={`ev3-dot${rules.length ? ' yes' : ''}`}>{rules.length ? <Check size={14} /> : null}</i> Kamida 8 ta belgi</span>
+        <span className={rules.digit ? 'yes' : ''}><i className={`ev3-dot${rules.digit ? ' yes' : ''}`}>{rules.digit ? <Check size={14} /> : null}</i> Kamida 1 ta raqam</span>
       </div>
       <Primary disabled={!rules.length || !rules.digit} onClick={onSave}>Parolni saqlash</Primary>
       <button type="button" className="ev3-link" onClick={onLogin}>Kirish oynasiga qaytish</button>

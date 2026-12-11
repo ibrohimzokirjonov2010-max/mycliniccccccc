@@ -38,7 +38,7 @@ export default function SignupV3Preview() {
     setParams({ screen: id }, { replace: true });
   };
   const owner = { clinicName: '', name: '', phone: '', city: '', username: '', password: '', consent: false };
-  const doctor = { clinicId: 'smile-dent', clinicName: 'Smile Dent', name: 'Aziza Rahimova', phone: '90 123 45 67', specialty: 'terapevt', username: 'aziza.r', password: 'secret1' };
+  const doctor = { clinicId: 'smile-dent', clinicName: 'Smile Dent', name: '', phone: '', specialty: '', username: '', password: '' };
 
   let body = null;
   if (screen === 'splash') body = <SplashScreen />;
@@ -47,7 +47,7 @@ export default function SignupV3Preview() {
   else if (screen === 'owner') body = <OwnerScreen form={owner} errors={{}} set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onGoogle={noop} onBack={() => choose('role')} />;
   else if (screen === 'doctor') body = <DoctorScreen form={doctor} errors={{}} lookup="found" set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onMissing={noop} onBack={() => choose('role')} />;
   else if (screen === 'tariff') body = <TariffScreen plan="pro" onPlan={noop} onNext={() => choose('order')} onLater={noop} onBack={() => choose('owner')} />;
-  else if (screen === 'order') body = <OrderScreen plan="pro" until="22.12.2026" consent onConsent={noop} onEdit={() => choose('tariff')} onNext={() => choose('card')} onBack={() => choose('tariff')} onHelp={() => choose('support')} />;
+  else if (screen === 'order') body = <OrderScreen plan="pro" until="22.12.2026" consent={false} onConsent={noop} onEdit={() => choose('tariff')} onNext={() => choose('card')} onBack={() => choose('tariff')} onHelp={() => choose('support')} />;
   else if (screen === 'card') body = <CardScreen form={{ card: '', expiry: '' }} errors={{}} set={noop} onSubmit={(e) => e.preventDefault()} onBack={() => choose('order')} onHelp={() => choose('support')} plan="pro" until="22.12.2026" />;
   else if (screen === 'sms') body = <SmsScreen digits={['', '', '', '', '', '']} phoneMask="+998 •• ••• •• 67" seconds={59} error="" onDigit={noop} onResend={noop} onSubmit={noop} onBack={() => choose('card')} onHelp={() => choose('support')} />;
   else if (screen === 'trial') body = <TrialScreen plan="pro" until="22.12.2026" amount={189000} mask="•••• 0000" onNext={() => choose('created')} />;
@@ -56,12 +56,12 @@ export default function SignupV3Preview() {
   else if (screen === 'pending') body = <PendingScreen clinicId="smile-dent" clinicName="Smile Dent" onCheck={noop} onChange={() => choose('doctor')} onLogin={() => choose('login')} />;
   else if (screen === 'reset') body = <ResetIdentityScreen who="owner" setWho={noop} clinicId="" username="" onClinic={noop} onUser={noop} onNext={noop} onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('login')} />;
   else if (screen === 'resetStaff') body = <ResetStaffScreen onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('reset')} who="staff" onWho={() => choose('reset')} clinicId="smile-dent" username="aziza.r" />;
-  else if (screen === 'resetOwner') body = <ResetOwnerScreen clinicId="smile-dent" username="dilshod.k" password="dilshodk" onPassword={noop} onSave={noop} onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('reset')} />;
+  else if (screen === 'resetOwner') body = <ResetOwnerScreen clinicId="smile-dent" username="dilshod.k" password="dilshod1" onPassword={noop} onSave={noop} onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('reset')} />;
   else body = <SupportScreen topic="" message="" onTopic={noop} onMessage={noop} onSend={noop} onBack={() => choose('login')} />;
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#eef3f8' }}>
-      <nav aria-label="Ekranlar" style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', padding: '8px 12px', position: 'sticky', top: 0, zIndex: 5, background: '#eef3f8' }}>
+    <div className="ev3-gallery">
+      <nav className="ev3-gallery-nav" aria-label="Ekranlar">
         {SCREENS.map(([id, label]) => (
           <button key={id} type="button" onClick={() => choose(id)} style={{ height: 32, flex: 'none', whiteSpace: 'nowrap', borderRadius: 999, border: screen === id ? '0' : '1px solid #e3e8ef', background: screen === id ? '#0e7a8b' : '#fff', color: screen === id ? '#fff' : '#0c1222', fontWeight: 700, padding: '0 12px', cursor: 'pointer' }}>
             {label}
