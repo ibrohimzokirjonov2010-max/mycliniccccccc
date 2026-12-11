@@ -50,6 +50,9 @@ export const AuthProvider = ({ children }) => {
     clearServerSession();
     localStorage.removeItem('crm_auth_mode');
 
+    // The design gallery must stay put. A stale session used to send
+    // /dev/signup-v3?screen=login to /login and then back.
+    if (window.location.pathname.startsWith('/dev/signup-v3')) return;
     window.location.href = '/login';
   }, []);
 

@@ -23,8 +23,8 @@
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 18px 20px 12px;
-  gap: 12px;
+  padding: 8px 16px 8px;
+  gap: 8px;
 }
 .ev3-top {
   position: relative;
@@ -50,16 +50,29 @@
 .ev3-back { left: -10px; }
 .ev3-mark { position: absolute; right: 0; top: 8px; width: 28px; height: 28px; }
 .ev3-sub { margin: 0; text-align: center; font-size: 14px; line-height: 19px; color: #5b6577; font-weight: 500; }
-.ev3-body { display: flex; flex-direction: column; gap: 12px; }
+.ev3-body { display: flex; flex-direction: column; gap: 8px; }
 .ev3-grow { flex: 1; }
-.ev3-label { display: flex; align-items: center; gap: 4px; font-size: 14px; line-height: 18px; font-weight: 600; }
+.ev3-label { display: flex; align-items: center; gap: 4px; width: 100%; font-size: 14px; line-height: 18px; font-weight: 600; }
+.ev3-inline { margin-left: auto; min-height: 0; height: 20px; white-space: nowrap; }
+.ev3-qh {
+  width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #c2cad6; background: #fff;
+  color: #5b6577; font: 700 12px Inter, system-ui, sans-serif; display: inline-flex;
+  align-items: center; justify-content: center; padding: 0; cursor: pointer;
+}
+.ev3-chips { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: nowrap; }
+.ev3-center { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.ev3-btnrow { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.ev3-mini {
+  width: 40px; height: 40px; border-radius: 12px; background: #e8f6f8; color: #0e7a8b;
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
 .ev3-label i { color: #d92d20; font-style: normal; }
 .ev3-field { display: flex; flex-direction: column; gap: 4px; }
 .ev3-input {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 48px;
+  gap: 8px;
+  height: 44px;
   border-radius: 12px;
   background: #f3f5f8;
   border: 1px solid #e3e8ef;
@@ -94,13 +107,16 @@
 .ev3-ok { display: flex; align-items: center; gap: 6px; color: #067647; font-size: 14px; font-weight: 600; }
 .ev3-btn {
   width: 100%;
-  height: 50px;
+  height: 46px;
   border-radius: 12px;
   border: 0;
   background: #0e7a8b;
   color: #fff;
   font: 700 16px Inter, system-ui, sans-serif;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .ev3-btn:disabled, .ev3-btn.dis { background: #e3e8ee; color: #5b6577; cursor: default; }
 .ev3-why { margin: -6px 0 0; text-align: center; color: #5b6577; font-size: 14px; font-weight: 500; }
@@ -164,14 +180,14 @@
 .ev3-role {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   text-align: left;
-  padding: 16px;
+  padding: 10px 12px;
   border: 1.5px solid #e3e8ef;
   border-radius: 14px;
   background: #fff;
-  min-height: 96px;
+  min-height: 72px;
   cursor: pointer;
 }
 .ev3-role.on { border-color: #0e7a8b; background: #f4fbfc; }
@@ -201,7 +217,7 @@
 .ev3-trial { background: #fff4e0; color: #93370d; height: 32px; padding: 0 12px; }
 .ev3-plan {
   position: relative; width: 100%; text-align: left; border: 1.5px solid #e3e8ef; border-radius: 14px;
-  padding: 12px 14px; background: #fff; cursor: pointer;
+  padding: 8px 12px; background: #fff; cursor: pointer;
 }
 .ev3-plan.on { border-color: #0e7a8b; box-shadow: 0 0 0 3px rgba(20, 153, 173, 0.12); }
 .ev3-plan .ph { display: flex; gap: 12px; align-items: center; }
@@ -210,8 +226,8 @@
 .ev3-plan .price { margin-left: auto; text-align: right; }
 .ev3-plan .price b { font-size: 18px; }
 .ev3-plan .price span { display: block; color: #5b6577; font-size: 14px; font-weight: 500; }
-.ev3-plan ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.ev3-plan li { font-size: 14px; line-height: 19px; color: #334155; font-weight: 500; }
+.ev3-plan ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.ev3-plan li { font-size: 13px; line-height: 17px; color: #334155; font-weight: 500; }
 .ev3-pop {
   position: absolute; top: -11px; right: 14px; height: 22px; padding: 0 10px; border-radius: 999px;
   background: #0e7a8b; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center;
@@ -236,16 +252,32 @@
   display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex: none;
 }
 .ev3-id {
-  border: 1.5px solid #e3e8ef; border-radius: 14px; padding: 16px; text-align: center;
+  border: 1.5px dashed #9fd3da; background: #f7fcfd; border-radius: 14px; padding: 12px 14px; text-align: center;
 }
+.ev3-kicker { margin: 0; font-size: 14px; font-weight: 700; color: #5b6577; letter-spacing: 0.04em; }
 .ev3-id strong { display: block; font-size: 28px; letter-spacing: 0.04em; margin-top: 4px; }
 .ev3-actions { display: flex; gap: 10px; }
-.ev3-actions button { flex: 1; height: 48px; border-radius: 12px; border: 1.5px solid #cbd2dc; background: #fff; font-weight: 700; cursor: pointer; }
+.ev3-actions button { flex: 1; height: 44px; border-radius: 12px; border: 1.5px solid #cbd2dc; background: #fff; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #0e7a8b; }
 .ev3-sheet {
   margin-top: 8px; padding: 14px; border-radius: 14px; background: #f3f5f8; font-size: 14px; line-height: 20px;
 }
 .ev3-logo { display: flex; justify-content: center; }
-.ev3-logo img { height: 92px; width: auto; }
+.ev3-logo img { height: 56px; width: auto; }
+.ev3-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ev3-outline {
+  width: 100%; height: 48px; border-radius: 12px; border: 1.5px solid #cbd2dc;
+  background: #fff; color: #0c1222; font: 700 16px Inter, system-ui, sans-serif; cursor: pointer;
+}
+.ev3-dashed {
+  border: 1.5px dashed #c2cad6; border-radius: 14px; min-height: 72px;
+  display: flex; align-items: center; justify-content: center; color: #5b6577; font-weight: 600;
+}
+.ev3-dot {
+  width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #c2cad6;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; color: #5b6577;
+}
+.ev3-dot.yes { background: #067647; border-color: #067647; color: #fff; }
+.ev3-idrow { display: flex; align-items: center; width: 100%; gap: 4px; }
 .ev3-big {
   width: 96px; height: 96px; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center;
 }
@@ -258,8 +290,8 @@
 }
 .ev3-seg button.on { border-color: #0e7a8b; background: #f4fbfc; color: #0e7a8b; }
 .ev3-click {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 72px; height: 36px; border-radius: 9px;
-  background: #f3f5f8; border: 1px solid #e3e8ef; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 104px; height: 48px; border-radius: 10px;
+  background: #f3f5f8; border: 1px solid #e3e8ef; font-weight: 800; font-size: 22px; letter-spacing: -0.02em;
 }
 @media (max-width: 640px) {
   .ev3-stage { padding: 0; background: #fff; align-items: stretch; }

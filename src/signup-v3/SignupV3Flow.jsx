@@ -296,6 +296,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         onRegister={() => setScreen('role')}
         onHelp={() => setScreen('support')}
         onTip={() => setLogin((prev) => ({ ...prev, tip: !prev.tip }))}
+        onBack={() => navigate('/landing')}
       />
     );
   } else if (screen === 'role') {
@@ -306,6 +307,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         onNext={() => setScreen(role === 'staff' ? 'doctor' : 'owner')}
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
+        onBack={() => setScreen('login')}
       />
     );
   } else if (screen === 'owner') {
@@ -323,6 +325,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         onRole={() => setScreen('role')}
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
+        onBack={() => setScreen('role')}
       />
     );
   } else if (screen === 'doctor') {
@@ -340,6 +343,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
         onMissing={() => setDoctor((prev) => ({ ...prev, sheet: !prev.sheet }))}
+        onBack={() => setScreen('role')}
       />
     );
   } else if (screen === 'tariff') {
@@ -380,6 +384,8 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         onBack={() => setScreen('order')}
         onHelp={() => setScreen('support')}
         busy={busy}
+        plan={plan}
+        until={until}
       />
     );
   } else if (screen === 'sms') {
@@ -417,6 +423,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         clinicId={clinicId || slugifyClinicName(owner.clinicName)}
         onCopy={() => navigator.clipboard?.writeText(clinicId)}
         onShare={() => navigator.share?.({ text: `EvroDent CRM'da klinikamizga qo'shiling. Klinika ID: ${clinicId}` }).catch(() => {})}
+        onInvite={() => navigator.share?.({ text: `EvroDent CRM'da klinikamizga qo'shiling. Klinika ID: ${clinicId}` }).catch(() => {})}
         onDash={goDash}
       />
     );
@@ -450,10 +457,21 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         }}
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
+        onBack={() => setScreen('login')}
       />
     );
   } else if (screen === 'resetStaff') {
-    body = <ResetStaffScreen onLogin={() => setScreen('login')} onHelp={() => setScreen('support')} />;
+    body = (
+      <ResetStaffScreen
+        onLogin={() => setScreen('login')}
+        onHelp={() => setScreen('support')}
+        onBack={() => setScreen('reset')}
+        who={reset.who}
+        onWho={(who) => { setReset((prev) => ({ ...prev, who })); setScreen(who === 'owner' ? 'reset' : 'resetStaff'); }}
+        clinicId={reset.clinicId}
+        username={reset.username}
+      />
+    );
   } else if (screen === 'resetOwner') {
     body = (
       <ResetOwnerScreen
@@ -464,6 +482,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         onSave={() => setScreen('login')}
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
+        onBack={() => setScreen('reset')}
       />
     );
   } else if (screen === 'support') {

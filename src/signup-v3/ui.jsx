@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Building2, Check, Eye, EyeOff, HelpCircle, Lock, Stethoscope } from 'lucide-react';
+import { ArrowLeft, Building2, Check, Eye, EyeOff, Lock, Stethoscope } from 'lucide-react';
 import lockup from './brand/lockup-light.svg';
 import mark from './brand/mark-light.svg';
 import './ev3.css';
@@ -135,9 +135,7 @@ export function AccountLine({ prompt, action, onClick }) {
 
 export function Question({ label, onClick }) {
   return (
-    <button type="button" className="ev3-q" aria-label={label} onClick={onClick}>
-      <HelpCircle size={18} />
-    </button>
+    <button type="button" className="ev3-qh" aria-label={label} onClick={onClick}>?</button>
   );
 }
 
