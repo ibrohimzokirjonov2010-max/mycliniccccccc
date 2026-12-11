@@ -1,6 +1,6 @@
 import { clickConfig, payWithToken } from '../_lib/click.js';
 import { decodeExt, encodeExt } from '../_lib/clinicExt.js';
-import { addMonths, tashkentToday } from '../_lib/dates.js';
+import { addMonths, isTrialChargeDue, tashkentToday } from '../_lib/dates.js';
 import { send } from '../_lib/http.js';
 import { planPrice } from '../_lib/plans.js';
 import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
@@ -14,7 +14,7 @@ const MAX_ATTEMPTS = 3;
  *
  * Mantiq:
  *  - Faol karta tokeni (clinic_payment_methods.status='active', provider='click') bor klinikalar;
- *  - subscription_status='trialing' va trial_ends_at <= bugun (Asia/Tashkent) -> birinchi yechish;
+ *  - subscription_status='trialing' va trial_ends_at <= bugun (Asia/Tashkent, isTrialChargeDue) -> birinchi yechish;
  *  - faol (to'langan) klinika va expires_at <= bugun -> har oylik yechish;
  *  - muvaffaqiyatsiz bo'lsa ertasi kuni qayta urinish; ketma-ket MAX_ATTEMPTS (3) xatodan keyin 'past_due' va to'xtatiladi;
  *  - muvaffaqiyat: subscription_status='active', expires_at = bugun + 1 oy, last_payment_date, monthly_fee;
@@ -60,8 +60,8 @@ export async function runCharges({ sb, cfg, pay, today }) {
 
       const status = ext.subscription_status || 'active';
       const expiry = String(clinic.expires_at || '').slice(0, 10);
-      const trialDue = status === 'trialing' && ext.trial_ends_at && ext.trial_ends_at <= today;
-      const renewDue = status !== 'trialing' && status !== 'past_due' && status !== 'expired' && Boolean(expiry) && expiry <= today;
+      const trialDue = status === 'trialing' && isTrialChargeDue(ext.trial_ends_at, today);
+      const renewDue = status !== 'trialing' && status !== 'past_due' && status !== 'expired' && isTrialChargeDue(expiry, today);
       if (!(trialDue || renewDue) || failedCount >= MAX_ATTEMPTS || hasUnknown || alreadyToday) { summary.skipped += 1; continue; }
 
       const amount = planPrice(ext.tariff || clinic.plan);

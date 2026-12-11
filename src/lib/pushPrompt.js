@@ -9,7 +9,7 @@ export function isAuthRoute(pathname) {
 
 /**
  * Hide the prompt on auth screens and on the first visits.
- * Callers that only pass auth, path and permission keep the #99 rule.
+ * Callers that only pass auth, path and permission keep the signed-in rule.
  */
 export function shouldShowPushPrompt({ isAuthenticated, pathname, permission, sessions, hasAction, dismissed } = {}) {
   if (!isAuthenticated) return false;

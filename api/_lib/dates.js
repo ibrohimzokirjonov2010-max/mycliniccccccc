@@ -1,6 +1,23 @@
-/** Sana yordamchilari: barcha sanalar 'YYYY-MM-DD' (Asia/Tashkent kalendari). */
+/** Sana yordamchilari: barcha sanalar 'YYYY-MM-DD' (Asia/Tashkent kalendari, UTC+5). */
+export const TRIAL_DAYS = 14;
+
 export function tashkentToday(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/**
+ * First charge calendar day: Tashkent today + 14.
+ * UTC date is wrong between 00:00 and 05:00 Tashkent (that window is still the previous UTC day).
+ */
+export function trialEndDate(now = new Date(), days = TRIAL_DAYS) {
+  return addDays(tashkentToday(now), days);
+}
+
+/** Due on the Tashkent calendar day stored in trial_ends_at / expires_at, and every day after. */
+export function isTrialChargeDue(trialEndsAt, today) {
+  const end = String(trialEndsAt || '').slice(0, 10);
+  const day = String(today || '').slice(0, 10);
+  return Boolean(end) && Boolean(day) && end <= day;
 }
 
 function parse(day) {

@@ -2650,6 +2650,9 @@ export const base44 = {
       } else if (srv.status === 401 || srv.status === 400) {
         return { success: false, error: 'Klinika ID, login yoki parol noto\'g\'ri' };
       } else if (srv.status === 404 && srv.data?.error === 'clinic_not_found') {
+        if (['1', 'true', 'yes'].includes(String(import.meta.env.VITE_SIGNUP_V3 || '').toLowerCase())) {
+          return { success: false, error: 'Klinika ID, login yoki parol noto\'g\'ri' };
+        }
         return { success: false, error: 'Klinika topilmadi' };
       } else if (srv.status === 403 && srv.data?.error === 'clinic_inactive') {
         return { success: false, error: 'Klinika faol emas. Admin bilan bog\'laning!' };

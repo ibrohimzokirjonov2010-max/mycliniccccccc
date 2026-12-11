@@ -5,7 +5,18 @@ import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
+const vercelEnv = process.env.VERCEL_ENV || '';
+const signupPreviewFlag = vercelEnv === 'production'
+  ? ''
+  : vercelEnv === 'preview'
+    ? '1'
+    : (process.env.VITE_SIGNUP_V3_PREVIEW === '1' ? '1' : '');
+
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(vercelEnv),
+    'import.meta.env.VITE_SIGNUP_V3_PREVIEW': JSON.stringify(signupPreviewFlag),
+  },
   logLevel: 'warn',
   resolve: {
     alias: {

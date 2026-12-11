@@ -46,6 +46,28 @@ export function errorCode(status: number, data: Record<string, unknown> | null):
   return 'generic';
 }
 
+/**
+ * Clinic name only. Registration must not load the public clinic payload,
+ * because that payload includes the staff list.
+ */
+export async function lookupClinic(id: string): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(`${config.apiBaseUrl}/api/auth?action=clinic-lookup&id=${encodeURIComponent(id)}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+  } catch {
+    throw new ApiError('network', 0);
+  }
+  const parsed: unknown = await response.json().catch(() => null);
+  const data = isRecord(parsed) ? parsed : null;
+  if (!response.ok || typeof data?.name !== 'string') {
+    throw new ApiError(errorCode(response.status, data), response.status);
+  }
+  return data.name;
+}
+
 export function serverMessage(data: Record<string, unknown> | null): string | undefined {
   const message = data?.message;
   return typeof message === 'string' && message.trim() ? message.trim() : undefined;
