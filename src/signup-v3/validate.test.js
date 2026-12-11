@@ -13,7 +13,7 @@ import {
   smsError,
   usernameError,
 } from './validate.js';
-import { signupV3PreviewEnabled } from '../config/signupV3.js';
+import { showSignupV3, signupV3PreviewEnabled } from '../config/signupV3.js';
 
 test('owner and doctor forms follow the v3 field rules', () => {
   assert.equal(phoneDigits('90 123 45 67'), '901234567');
@@ -52,6 +52,13 @@ test('card number, expiry and sms match the in-app card form', () => {
   assert.equal(expiryError('12/30', new Date('2026-06-01T00:00:00Z')), '');
   assert.equal(smsError('12345'), '6 xonali kod');
   assert.equal(smsError('123456'), '');
+});
+
+test('?v3=1 opens the flow only outside production', () => {
+  assert.equal(showSignupV3({ flag: true, preview: false, search: '' }), true);
+  assert.equal(showSignupV3({ flag: false, preview: true, search: 'v3=1' }), true);
+  assert.equal(showSignupV3({ flag: false, preview: true, search: '' }), false);
+  assert.equal(showSignupV3({ flag: false, preview: false, search: 'v3=1' }), false);
 });
 
 test('the v3 preview route is on for Preview builds and off for production', () => {

@@ -15,7 +15,9 @@ import {
   publicSignupUrl,
   readPixelId,
   registrationRequestBody,
+  isV3SignupScreen,
   reportSignupComplete,
+  reportV3Registration,
   resetSignupPixelForTests,
   signupCustomData,
   stopSignupPixel,
@@ -354,6 +356,76 @@ test('CompleteRegistration fires for a new clinic only, not a doctor join', () =
   const googleStart = src.indexOf('onDone={async (payload)');
   const google = src.slice(googleStart, src.indexOf('clearGooglePending', googleStart));
   assert.match(google, /reportSignupComplete\(\{ plan: explicitPlan \}\)/);
+});
+
+test('v3 CompleteRegistration fires once, only after an owner clinic is created', () => {
+  reset();
+  assert.equal(isV3SignupScreen('owner'), true);
+  assert.equal(isV3SignupScreen('login'), false);
+  assert.equal(isV3SignupScreen('splash'), false);
+
+  const win = fakeWindow('https://app-shahobidin-4.vercel.app/login?v3=1');
+  const loaded = [];
+  const blocked = activateSignupPixel({
+    pathname: '/patients',
+    v3: true,
+    pixelId: PIXEL,
+    window: win,
+    loadScript: (src) => loaded.push(src),
+    now: 10_000,
+  });
+  assert.equal(blocked.reason, 'not_signup');
+  assert.equal(loaded.length, 0);
+
+  const page = activateSignupPixel({
+    pathname: '/login',
+    v3: true,
+    pixelId: PIXEL,
+    window: win,
+    loadScript: (src) => loaded.push(src),
+    now: 10_000,
+  });
+  assert.equal(page.fired, true);
+  assert.deepEqual(loaded, [FBEVENTS_SRC]);
+
+  const fetches = [];
+  const fetchImpl = (url, init) => {
+    fetches.push({ url, body: JSON.parse(init.body) });
+    return Promise.resolve({ status: 204 });
+  };
+  const shared = {
+    pixelId: PIXEL,
+    pathname: '/login',
+    v3: true,
+    window: win,
+    plan: 'pro',
+    eventId: EVENT,
+    fetchImpl,
+    loadScript() {},
+  };
+  assert.equal(reportV3Registration({ ...shared, role: 'doctor', status: 200, clinicId: 'smile-dent' }).reason, 'doctor_join');
+  assert.equal(reportV3Registration({ ...shared, role: 'owner', status: 400, clinicId: '' }).reason, 'not_success');
+  assert.equal(reportV3Registration({ ...shared, role: 'owner', status: 200, clinicId: 'smile-dent', pixelId: '' }).reason, 'no_pixel_id');
+  const done = reportV3Registration({ ...shared, role: 'owner', status: 200, clinicId: 'smile-dent' });
+  const again = reportV3Registration({ ...shared, role: 'owner', status: 200, clinicId: 'smile-dent', eventId: '33333333-3333-4333-8333-333333333333' });
+  assert.equal(done.fired, true);
+  assert.equal(done.eventId, EVENT);
+  assert.equal(again.reason, 'duplicate');
+  assert.equal(fetches.length, 1);
+  assert.equal(fetches[0].url, '/api/agent?action=meta-registration');
+  assert.equal(fetches[0].body.event_id, EVENT);
+  assert.deepEqual(fetches[0].body.custom_data, { content_name: 'signup', content_category: 'pro' });
+  assert.equal(fetches[0].body.clinic_id, undefined);
+  assert.deepEqual(forbiddenPiiKeys(fetches[0].body), []);
+  const complete = queued(win).find((args) => args[1] === 'CompleteRegistration');
+  assert.deepEqual(complete[3], { eventID: EVENT });
+
+  const flow = readFileSync(new URL('../signup-v3/SignupV3Flow.jsx', import.meta.url), 'utf8');
+  const doctor = flow.slice(flow.indexOf('const submitDoctor'), flow.indexOf('const goDash'));
+  assert.equal(doctor.includes('reportV3Registration'), false);
+  assert.equal(doctor.includes('reportSignupComplete'), false);
+  const sms = flow.slice(flow.indexOf('const submitSms'), flow.indexOf('const submitDoctor'));
+  assert.match(sms, /reportV3Registration\(\{ status: created\.status, clinicId: id, role: 'owner', plan \}\)/);
 });
 
 test('META_TEST_EVENT_CODE is preview-only and omitted when unset', async () => {
