@@ -7,7 +7,7 @@ import {
   Clock
 } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
-import { formatClinicDateTime } from '@/lib/clinicTime';
+import { formatClinicDate, formatClinicDateTime } from '@/lib/clinicTime';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { formatDoctorName, formatTableDate } from '@/lib/displayText';
 import { Button } from '@/components/ui/button';
@@ -561,7 +561,7 @@ function ExcelPaymentsView({
                           </div>
 
                           <div>
-                            <span className="text-[10px] text-slate-400 block">{monthDate.toLocaleDateString('uz-UZ', { month: 'short', year: 'numeric' })}</span>
+                            <span className="text-[10px] text-slate-400 block">{formatClinicDate(monthDate)}</span>
                             <span className="font-mono font-bold text-slate-800 text-[11px]">{formatCurrency(Number(inst.monthly_amount || 0))}</span>
                           </div>
 

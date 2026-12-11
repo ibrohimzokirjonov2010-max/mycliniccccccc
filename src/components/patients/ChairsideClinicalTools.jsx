@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { resolveDoctorLabel } from '@/lib/displayText';
 import ConsentForm from './ConsentForm';
 import ClinicalChartSection from './ClinicalChartSection';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const TEAL = '#14b8a6';
 
@@ -201,7 +202,7 @@ export default function ChairsideClinicalTools({
         description: selectedTooth ? `Rentgen #${selectedTooth}` : 'Rentgen',
         xray_type: 'xray',
         tooth_number: selectedTooth ? String(selectedTooth) : null,
-        date: new Date().toISOString().slice(0, 10),
+        date: tashkentToday(),
       });
       await loadXrays();
       toast.success(language === 'ru' ? 'Рентген загружен' : 'Rentgen yuklandi');

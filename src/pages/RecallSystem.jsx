@@ -96,7 +96,7 @@ export default function RecallSystem() {
     const date = new Date(fromDate || new Date());
     if (isNaN(date.getTime())) return null;
     date.setDate(date.getDate() + rule.days);
-    return date.toISOString().split('T')[0];
+    return tashkentToday(date);
   };
   
   // Data states
@@ -561,7 +561,7 @@ export default function RecallSystem() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Eslatmalar_Recall_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Eslatmalar_Recall_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

@@ -7,6 +7,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency } from '@/lib/utils';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /**
  * Professional Mobile Dashboard
@@ -30,7 +31,7 @@ export default function MobileDashboard() {
         base44.entities.Payment.filter({ type: 'Income' }, '-date', 100)
       ]);
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = tashkentToday();
       const todayApps = appointments.filter(a => {
         if (!a || !a.date) return false;
         const cleanDate = a.date.includes('T') ? a.date.split('T')[0] : a.date.split(' ')[0];

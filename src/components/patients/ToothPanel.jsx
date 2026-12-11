@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /**
  * Tish holatlari
@@ -122,7 +123,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
   const [saving, setSaving] = useState(false);
   const [newTreatment, setNewTreatment] = useState({
     type: '',
-    date: new Date().toISOString().split('T')[0],
+    date: tashkentToday(),
     doctor: '',
     notes: ''
   });
@@ -189,7 +190,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
     }));
     setNewTreatment({
       type: '',
-      date: new Date().toISOString().split('T')[0],
+      date: tashkentToday(),
       doctor: '',
       notes: ''
     });

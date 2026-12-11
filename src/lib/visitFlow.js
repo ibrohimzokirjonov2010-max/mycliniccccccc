@@ -2,9 +2,11 @@ import { base44 } from '@/api/base44Client';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { isDoneStatus } from '@/lib/planGroups';
+import { tashkentToday } from '@/lib/clinicTime';
+import { commissionRateOf, commissionRateSpecified } from '@/lib/clinicFinance';
 
 const LOCKED_PATIENT = 'patient-y2ii8ynf2';
-const todayIso = () => new Date().toISOString().split('T')[0];
+const todayIso = () => tashkentToday();
 
 export const isServiceDone = (svc) => svc?.completed === true || isDoneStatus(svc?.status);
 export const svcPrice = (svc) => Number(svc?.price || svc?.cost || 0) || 0;
@@ -145,7 +147,7 @@ export async function saveVisitIncome({ patient, doctor, amount, method, categor
     patient_id: patient.id,
     patient_name: patient.full_name || '',
     doctor_id: doctor?.id || null,
-    commission_rate: doctor ? (doctor.commission_rate || doctor.commission || 30) : null,
+    commission_rate: doctor && commissionRateSpecified(doctor) ? commissionRateOf(null, doctor) : null,
     type: 'Income',
     amount: value,
     method,

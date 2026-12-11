@@ -191,7 +191,7 @@ export default function PatientConsentPanel({ patient, onUpdated }) {
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-black text-slate-900">{displayConsentTitle(entry, language)}</span>
-                    <span className="block text-[11px] font-medium text-slate-500">{entry.date_display || entry.created_at?.slice(0, 10)} · {entry.doctor_name || '—'}</span>
+                    <span className="block text-[11px] font-medium text-slate-500">{entry.date_display || entry.created_at?.slice(0, 10)} · {entry.note || entry.doctor_name || '—'}</span>
                   </span>
                   {entry.patient_signature ? (
                     <img src={entry.patient_signature} alt="" className="h-8 w-16 rounded border border-slate-200 bg-white object-contain" />

@@ -26,7 +26,6 @@ import {
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { appointmentStatusLabel } from '@/lib/appointmentStatus';
 import { formatMoneyAmount } from '@/lib/utils';
-
 const durations = [15, 30, 45, 60, 90, 120];
 const appointmentStatuses = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'Cancelled', 'No-Show'];
 

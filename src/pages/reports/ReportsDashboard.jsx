@@ -271,12 +271,12 @@ export default function ReportsDashboard({
       {phone && (loading ? (
         <div className="mb-3 h-[72px] rounded-[18px] bg-slate-100 animate-pulse" aria-hidden="true" />
       ) : (
-        <div className="mb-3 bg-white border border-slate-200/80 rounded-[18px] p-3.5 grid grid-cols-2 divide-x divide-slate-100">
-          <div className="flex items-center gap-2.5 pr-2 min-w-0">
+        <div className="mb-3 bg-white border border-slate-200/80 rounded-[18px] p-3.5 grid grid-cols-2 gap-x-4">
+          <div className="flex items-center gap-2.5 min-w-0 pr-3 border-r border-slate-100">
             <span className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center shrink-0"><FileText className="w-5 h-5" /></span>
-            <div className="min-w-0"><p className="text-[13px] text-slate-500">{tx(language, "O'rtacha to'lov", 'Средний платёж', 'Avg. payment')}:</p><p className="text-[16px] font-extrabold text-slate-900 whitespace-nowrap">{stats.avgCheck ? fmtMoney(stats.avgCheck) : '—'}</p></div>
+            <div className="min-w-0"><p className="text-[13px] text-slate-500 wrap-words">{tx(language, "O'rtacha to'lov", 'Средний платёж', 'Avg. payment')}:</p><p className="wrap-words text-[15px] font-extrabold text-slate-900 leading-tight">{stats.avgCheck ? fmtMoney(stats.avgCheck) : '—'}</p></div>
           </div>
-          <div className="flex items-center gap-2.5 pl-3 min-w-0">
+          <div className="flex items-center gap-2.5 pl-1 min-w-0">
             <span className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center shrink-0"><Users className="w-5 h-5" /></span>
             <div className="min-w-0"><p className="text-[13px] text-slate-500">{tx(language, 'Yakunlangan', 'Завершено', 'Completed')}:</p><p className="text-[16px] font-extrabold text-slate-900">{stats.completedAppts} <small className="text-[13px] text-slate-400">ta</small></p></div>
           </div>

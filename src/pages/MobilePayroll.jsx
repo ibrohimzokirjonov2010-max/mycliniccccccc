@@ -9,7 +9,7 @@ import {
   CalendarDays, Wallet, PieChart, ClipboardList
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, commissionRateOf, commissionRateLabel, commissionShare, paymentCommissionLabel } from '@/lib/clinicFinance';
 import { compressImage } from '@/utils/imageUpload';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency } from '@/lib/utils';
@@ -338,7 +338,9 @@ export default function MobilePayroll() {
     try {
       const updatePayload = {
         salary_type: editForm.salary_type,
-        commission_rate: editForm.salary_type === 'percentage' ? Number(editForm.commission_rate || 30) : 0,
+        commission_rate: editForm.salary_type === 'percentage'
+          ? (editForm.commission_rate === '' || editForm.commission_rate == null ? null : Number(editForm.commission_rate))
+          : 0,
         base_salary: editForm.salary_type === 'fixed' ? Number(editForm.base_salary || 0) : 0
       };
       await base44.entities.User.update(editDoctorModal.id, updatePayload);
@@ -410,14 +412,9 @@ export default function MobilePayroll() {
 
     const baseSalary = Number(doctorObj?.base_salary || 0);
     const isFixed = doctorObj?.salary_type === 'fixed' || (baseSalary > 0 && !doctorObj?.commission_rate);
-    const doctorDefaultCommissionRate = Number(doctorObj?.commission_rate || doctorObj?.commission || 30);
-
     const computeSubset = (list, mode) => {
       const rev = list.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      const comm = list.reduce((sum, p) => {
-        const rate = p.commission_rate || doctorDefaultCommissionRate;
-        return sum + ((Number(p.amount) || 0) * (rate / 100));
-      }, 0);
+      const comm = list.reduce((sum, p) => sum + commissionShare(p, doctorObj), 0);
       let sal = comm;
       if (isFixed) {
         if (mode === 'today') sal = Math.round(baseSalary / 30);
@@ -493,7 +490,7 @@ export default function MobilePayroll() {
     const patientCount = uniquePatientCount > 0 ? uniquePatientCount : sortedActivePayments.length;
 
     const earnings = sortedActivePayments.reduce((acc, pay) => {
-      const commissionRate = pay.commission_rate || doctorDefaultCommissionRate;
+      const commissionRate = commissionRateOf(pay, doctorObj);
       const commission = (Number(pay.amount) || 0) * (commissionRate / 100);
       const category = pay.service_name || pay.category || 'Davolash';
       
@@ -604,7 +601,7 @@ export default function MobilePayroll() {
         `"${(d.name || d.full_name || '').replace(/"/g, '""')}"`,
         `"${(d.specialty || 'Stomatolog').replace(/"/g, '""')}"`,
         `"${d.salary_type === 'fixed' ? 'Oylik' : 'Foiz'}"`,
-        d.salary_type === 'fixed' ? 'Oylik' : `${d.commission_rate || 30}%`,
+        d.salary_type === 'fixed' ? 'Oylik' : commissionRateLabel(d).text,
         d.patientCount || d.treatments || 0,
         Number(d.totalRevenue || 0),
         Number(d.totalSalary || 0)
@@ -828,6 +825,7 @@ export default function MobilePayroll() {
               {payrollData.map((doctor) => {
                 const isExpanded = expandedDoctor === doctor.id;
                 const isFixed = doctor.salary_type === 'fixed' || (Number(doctor.base_salary) > 0 && !Number(doctor.commission_rate));
+                const rateLabel = commissionRateLabel(doctor);
 
                 return (
                   <div
@@ -884,8 +882,13 @@ export default function MobilePayroll() {
                               Oylik: {formatCurrency(doctor.base_salary)}
                             </span>
                           ) : (
-                            <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-md border border-emerald-200">
-                              {doctor.commission_rate || 30}% foizda
+                            <span
+                              className={rateLabel.unset
+                                ? 'text-[9px] font-semibold text-slate-400 px-1.5 py-0.2'
+                                : 'text-[9px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-md border border-emerald-200'}
+                              title={rateLabel.unset ? 'Foizni xodimni tahrirlashda kiriting' : undefined}
+                            >
+                              {rateLabel.unset ? rateLabel.text : `${rateLabel.text} foizda`}
                             </span>
                           )}
                           <span className="text-[9.5px] font-bold text-slate-400 uppercase">{doctor.specialty || 'Stomatolog'}</span>
@@ -953,7 +956,7 @@ export default function MobilePayroll() {
                               setEditDoctorModal(doctor);
                               setEditForm({
                                 salary_type: doctor.salary_type || 'percentage',
-                                commission_rate: doctor.commission_rate || 30,
+                                commission_rate: doctor.commission_rate ?? doctor.commission ?? '',
                                 base_salary: doctor.base_salary || 0
                               });
                             }}
@@ -1000,7 +1003,7 @@ export default function MobilePayroll() {
                           {activeDetailDoctor.name || activeDetailDoctor.full_name}
                         </DialogTitle>
                         <p className="text-[10px] font-bold text-slate-400">
-                          {activeDetailDoctor.specialty || 'Stomatolog'} • {activeDetailDoctor.salary_type === 'fixed' ? `Oylik: ${formatCurrency(activeDetailDoctor.base_salary)}` : `${activeDetailDoctor.commission_rate || 30}% foiz`}
+                          {activeDetailDoctor.specialty || 'Stomatolog'} • {activeDetailDoctor.salary_type === 'fixed' ? `Oylik: ${formatCurrency(activeDetailDoctor.base_salary)}` : (commissionRateLabel(activeDetailDoctor).unset ? commissionRateLabel(activeDetailDoctor).text : `${commissionRateLabel(activeDetailDoctor).text} foiz`)}
                         </p>
                       </div>
                     </div>
@@ -1161,8 +1164,8 @@ export default function MobilePayroll() {
                     {activeDetailDoctor.rawPayments?.length > 0 ? (
                       activeDetailDoctor.rawPayments.map((p, idx) => {
                         const paymentDate = parsePaymentDate(p);
-                        const rate = p.commission_rate || activeDetailDoctor.commission_rate || 30;
-                        const share = (Number(p.amount) || 0) * (rate / 100);
+                        const rateLabel = paymentCommissionLabel(p, activeDetailDoctor);
+                        const share = commissionShare(p, activeDetailDoctor);
 
                         return (
                           <div key={p.id || idx} className="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 space-y-1">
@@ -1180,7 +1183,7 @@ export default function MobilePayroll() {
                             </div>
                             <div className="flex items-center justify-between text-[9px] text-slate-400 border-t border-slate-200/60 pt-1 mt-1">
                               <span>Jami tushum: <strong>{formatCurrency(Number(p.amount || 0))}</strong></span>
-                              <span>Stavka: <strong>{rate}%</strong></span>
+                              <span>Stavka: <strong className={rateLabel.unset ? 'font-semibold text-slate-400' : ''} title={rateLabel.unset ? 'Foizni xodimni tahrirlashda kiriting' : undefined}>{rateLabel.text}</strong></span>
                             </div>
                           </div>
                         );

@@ -21,6 +21,7 @@ import { motion } from 'framer-motion';
 import { cn, formatCurrency } from '@/lib/utils';
 import { listSurface } from '@/lib/listSurface';
 import { toast } from 'sonner';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
   'Restavratsiya',
@@ -374,7 +375,7 @@ export default function Inventory() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Ombor_Materiallar_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Ombor_Materiallar_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

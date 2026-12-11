@@ -27,3 +27,13 @@ test('the list price stays the typed unit and formik is counted on its own', () 
   assert.equal(stats.formikCount, 1);
   assert.equal(stats.formikSum, 400000);
 });
+
+test('several teeth with no per-tooth price use the stored price on each tooth', () => {
+  const implant = {
+    price: 1500000,
+    tooth_numbers: ['11', '21'],
+    service_name: 'Implant',
+    firma: 'Osstem',
+  };
+  assert.equal(implantUnitPrice(implant), 3000000);
+});

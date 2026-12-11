@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { buildImplantChartStatuses } from '@/lib/implantChartStatuses';
 import { BackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 /* Technicians Management Module */
@@ -32,6 +33,7 @@ import PatientSelect from '@/components/patients/PatientSelect';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram';
 import { motion, AnimatePresence } from 'framer-motion';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const statusConfig = {
   Draft: { label: 'Qoralama', color: 'bg-slate-100 text-slate-600 border-slate-200', icon: Clock },
@@ -74,7 +76,7 @@ export default function Technicians() {
     tooth_number: '',
     cost: '',
     deadline: '',
-    impression_date: new Date().toISOString().split('T')[0],
+    impression_date: tashkentToday(),
     status: 'Sent',
     notes: '',
     photo_urls: []
@@ -111,27 +113,45 @@ export default function Technicians() {
 
   useEffect(() => { loadData(); }, []);
 
+  const [chartStatuses, setChartStatuses] = useState({});
+  useEffect(() => {
+    const pid = jobForm.patient_id;
+    if (!pid) {
+      setChartStatuses({});
+      return undefined;
+    }
+    let cancelled = false;
+    Promise.all([
+      base44.entities.TreatmentPlan.filter({ patient_id: pid }, '-created_date', 100).catch(() => []),
+      base44.entities.ToothRecord.filter({ patient_id: pid }, '-created_date', 200).catch(() => []),
+    ]).then(([plans, records]) => {
+      if (cancelled) return;
+      setChartStatuses(buildImplantChartStatuses({ plans, toothRecords: records }).statuses);
+    });
+    return () => { cancelled = true; };
+  }, [jobForm.patient_id]);
+
   const handleCreateJob = async () => {
     try {
       const patient = patients.find(p => p.id === jobForm.patient_id);
       const tech = technicians.find(t => t.id === jobForm.technician_id);
       const doc = doctors.find(d => d.id === jobForm.doctor_id);
 
-      await base44.entities.TechnicianJob.create({
+      const saved = await base44.entities.TechnicianJob.create({
         ...jobForm,
         patient_name: patient?.full_name || jobForm.patient_name,
         technician_name: tech?.name || jobForm.technician_name,
         doctor_name: doc?.name || doc?.full_name || jobForm.doctor_name,
         cost: parseFloat(jobForm.cost) || 0
       });
+      if (saved?.id) setJobs((prev) => [saved, ...(prev || []).filter((row) => row.id !== saved.id)]);
       setJobModalOpen(false);
       setJobForm({ 
         patient_id: '', patient_name: '', work_type: '', construction_type: '', shade: '',
         technician_id: '', technician_name: '', doctor_id: '', doctor_name: '',
-        tooth_number: '', cost: '', deadline: '', impression_date: new Date().toISOString().split('T')[0],
+        tooth_number: '', cost: '', deadline: '', impression_date: tashkentToday(),
         status: 'Sent', notes: '', photo_urls: [] 
       });
-      loadData();
     } catch (e) {
       console.error(e);
     }
@@ -666,7 +686,7 @@ Sizni kutib qolamiz! 🏥`;
         setJobModalOpen(open);
         if (!open) {
           setJobStep(1);
-          setJobForm({ patient_id: '', patient_name: '', work_type: '', construction_type: '', shade: '', technician_id: '', technician_name: '', doctor_id: '', doctor_name: '', tooth_number: '', cost: '', deadline: '', impression_date: new Date().toISOString().split('T')[0], status: 'Sent', notes: '', photo_urls: [] });
+          setJobForm({ patient_id: '', patient_name: '', work_type: '', construction_type: '', shade: '', technician_id: '', technician_name: '', doctor_id: '', doctor_name: '', tooth_number: '', cost: '', deadline: '', impression_date: tashkentToday(), status: 'Sent', notes: '', photo_urls: [] });
         }
       }}>
         <DialogContent className="fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] w-[95vw] max-w-4xl h-[85vh] sm:h-[90vh] p-0 border-none rounded-[2rem] overflow-hidden bg-white flex flex-col shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2">
@@ -798,6 +818,7 @@ Sizni kutib qolamiz! 🏥`;
                   {/* Dental chart - no scale on mobile, just let it scroll */}
                   <div className="overflow-visible mt-4">
                     <ProfessionalOdontogram 
+                      toothStatuses={chartStatuses}
                       selectedTeeth={jobForm.tooth_number ? jobForm.tooth_number.split(', ').map(fdi => {
                         const n = parseInt(fdi);
                         if (n >= 11 && n <= 18) return `ur${n - 10}`;
@@ -914,7 +935,7 @@ Sizni kutib qolamiz! 🏥`;
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Narxi</Label>
-                        <Input type="number" placeholder="0" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm" value={jobForm.cost} onChange={e => setJobForm({...jobForm, cost: e.target.value})} />
+                        <Input inputMode="numeric" placeholder="0" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm" value={jobForm.cost ? String(jobForm.cost).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : ''} onChange={e => setJobForm({...jobForm, cost: e.target.value.replace(/\D/g, '')})} />
                       </div>
                       <div className="space-y-1.5">
                         <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Muddat</Label>

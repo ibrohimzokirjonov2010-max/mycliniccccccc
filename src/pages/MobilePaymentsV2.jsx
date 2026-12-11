@@ -12,12 +12,13 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
-import { sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
-import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForPatient } from '@/lib/paymentDebt';
+import { commissionRateOf, commissionRateSpecified, paymentDayKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
+import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForPatient, paymentDetailFigures } from '@/lib/paymentDebt';
 import { Input } from '@/components/ui/input';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { getPlanPayRows } from '@/lib/paymentPlanServices';
+import { namesFromPayment, noteForDisplay } from '@/lib/noteDisplay';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -156,6 +157,7 @@ export default function MobilePaymentsV2() {
   const [patientBalances, setPatientBalances] = useState({});
   const [patientCurrentTotals, setPatientCurrentTotals] = useState({});
   const [stats, setStats] = useState({ totalRevenue: 0, monthRevenue: 0, todayRevenue: 0 });
+  const [balanceSource, setBalanceSource] = useState([]);
 
   const loadStats = useCallback(async () => {
     try {
@@ -173,6 +175,7 @@ export default function MobilePaymentsV2() {
       const monthRevenue = sumIncomeInMonth(incomePays, today.slice(0, 7));
       const todayRevenue = sumIncomeOnDay(incomePays, today);
 
+      setBalanceSource(filteredStats);
       setStats({ totalRevenue, monthRevenue, todayRevenue });
     } catch (err) {
       console.error('Stats load error:', err);
@@ -180,15 +183,12 @@ export default function MobilePaymentsV2() {
   }, [isDoctor, user]);
 
   useEffect(() => {
-    if (!payments.length) return;
+    if (!payments.length && !balanceSource.length) return;
     let active = true;
     (async () => {
       try {
-        const [allPays, allPlans] = await Promise.all([
-          base44.entities.Payment.list('-created_date', 1000).catch(() => payments),
-          base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []),
-        ]);
-        const { balances, totals } = computePatientBalances(unionPayments(allPays, payments), allPlans || []);
+        const allPlans = await base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []);
+        const { balances, totals } = computePatientBalances(unionPayments(balanceSource, payments), allPlans || []);
         if (active) {
           setPatientBalances(balances);
           setPatientCurrentTotals(totals);
@@ -198,7 +198,7 @@ export default function MobilePaymentsV2() {
       }
     })();
     return () => { active = false; };
-  }, [payments]);
+  }, [payments, balanceSource]);
 
   const [selectedPaymentPatientData, setSelectedPaymentPatientData] = useState(null);
 
@@ -262,9 +262,14 @@ export default function MobilePaymentsV2() {
           discountPercent = originalPrice > 0 ? Math.round((discountAmount / originalPrice) * 100) : 0;
         }
 
+        const figures = paymentDetailFigures(unionPayments(paysList, [selectedPayment]), plansList, selectedPayment.patient_id);
         setSelectedPaymentPatientData({
-          originalPrice,
-          finalPlanTotal,
+          ready: true,
+          total: figures.total,
+          totalPaid: figures.paid,
+          currentDebt: figures.debt,
+          originalPrice: figures.total || originalPrice,
+          finalPlanTotal: figures.total || finalPlanTotal,
           totalDiscount: discountAmount,
           discountPercent,
         });
@@ -369,13 +374,13 @@ export default function MobilePaymentsV2() {
       }
       const filter = isDoctor ? { doctor_id: user.id } : {};
       const [pays, pats, allUsers] = await Promise.all([
-        base44.entities.Payment.filter(filter, '-date', 100),
+        base44.entities.Payment.filter(filter, '-date', 500),
         base44.entities.Patient.list('-created_date', 50),
         base44.entities.User.list('name', 100).catch(() => base44.entities.User.filter({ role: 'doctor' }, 'name', 50)),
         loadStats()
       ]);
       const docs = (allUsers || []).filter(u => u.role?.toLowerCase() === 'doctor' || u.role?.toLowerCase() === 'admin');
-      setPayments(pays);
+      setPayments([...(pays || [])].sort((a, b) => paymentDayKey(b).localeCompare(paymentDayKey(a)) || String(b.created_date || '').localeCompare(String(a.created_date || ''))));
       setPatients(pats);
       setDoctors(docs.length > 0 ? docs : (allUsers || []));
       hasLoadedInitial.current = true;
@@ -727,7 +732,7 @@ export default function MobilePaymentsV2() {
         patient_id: formData.patient_id || null,
         patient_name: patient?.full_name || '',
         doctor_id: selectedDocId || null,
-        commission_rate: selectedDoc ? (selectedDoc.commission_rate || selectedDoc.commission || 30) : null,
+        commission_rate: selectedDoc && commissionRateSpecified(selectedDoc) ? commissionRateOf(null, selectedDoc) : null,
         type: formData.type,
         amount: parsedAmount,
         method: formData.method,
@@ -821,14 +826,7 @@ export default function MobilePaymentsV2() {
       // If category is a generic placeholder, try extracting from notes
       const generic = ['treatment', 'income', 'expense', 'debt', 'discount', 'refund', ''];
       if (generic.includes(cleaned.toLowerCase())) {
-        // notes often look like "Rejadan to'lov: Plan Name" — extract the plan/service part
-        const notes = payment.notes || '';
-        const colonIdx = notes.indexOf(':');
-        if (colonIdx !== -1) {
-          const afterColon = notes.slice(colonIdx + 1).trim();
-          if (afterColon) return formatCategory(afterColon);
-        }
-        return notes || '';
+        return noteForDisplay(payment.notes);
       }
       return formatCategory(cleaned);
     })();
@@ -946,43 +944,18 @@ export default function MobilePaymentsV2() {
             </div>
 
             {/* Financial Overview Cards */}
-            <div className="space-y-2.5 mb-5">
-              {/* Total Income */}
-              <div className="bg-gradient-to-br from-[#1499AD] to-[#0E7A8A] rounded-2xl p-4 text-white shadow-lg shadow-cyan-200/50">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-cyan-100/80 text-[10px] font-black uppercase tracking-wider">{t('payments.totalIncome')}</p>
-                    <p className="text-2xl font-[900] mt-1 tracking-tight">
-                      {formatCurrency(stats.totalRevenue || 0)}
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5" />
-                  </div>
-                </div>
+            <div className="grid grid-cols-3 gap-2 mb-3">
+              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.totalIncome')}</p>
+                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
               </div>
-
-              {/* Stats Row */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-4 text-white shadow-md shadow-emerald-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-emerald-100 text-[10px] font-black uppercase tracking-wider">{t('payments.thisMonth')}</span>
-                    <Calendar className="w-4 h-4 text-emerald-200" />
-                  </div>
-                  <p className="text-lg font-[900] tracking-tight">
-                    {formatCurrency(stats.monthRevenue || 0)}
-                  </p>
-                </div>
-
-                <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-4 text-white shadow-md shadow-blue-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-blue-100 text-[10px] font-black uppercase tracking-wider">{t('payments.todayIncome')}</span>
-                    <Clock className="w-4 h-4 text-blue-200" />
-                  </div>
-                  <p className="text-lg font-[900] tracking-tight">
-                    {formatCurrency(stats.todayRevenue || 0)}
-                  </p>
-                </div>
+              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.thisMonth')}</p>
+                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
+              </div>
+              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.todayIncome')}</p>
+                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
               </div>
             </div>
             
@@ -1191,7 +1164,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
         )}
 
         <Dialog open={!!selectedPayment} onOpenChange={(open) => !open && setSelectedPayment(null)}>
-          <DialogContent className="sm:max-w-md w-[95%] rounded-3xl p-0 overflow-hidden border-none shadow-2xl [&>button]:hidden">
+          <DialogContent className="w-full max-w-[calc(100vw-24px)] rounded-3xl p-0 overflow-x-hidden border-none shadow-2xl [&>button]:hidden">
             <DialogHeader className="sr-only">
               <DialogTitle>To'lov tafsilotlari</DialogTitle>
               <DialogDescription>Tanlangan to'lov summasi, bemor va holati</DialogDescription>
@@ -1199,10 +1172,9 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
             {selectedPayment && (() => {
               const sp = selectedPayment;
               const pat = patients.find(pt => pt.id === sp.patient_id);
-              const doc = doctors.find(d => d.id === sp.doctor_id);
+              const named = namesFromPayment(sp, { patients, doctors });
+              const doc = doctors.find(d => d.id === sp.doctor_id) || (named.doctorName ? { name: named.doctorName } : null);
               const procedures = extractPaymentProcedures(sp);
-              const bal = patientBalances[sp.id];
-              const qarzAtTime = bal ? bal.debtAtTime : pat?.total_debt;
               const typeStyle = getTypeStyle(sp.type);
               const TypeIcon = typeStyle.icon;
               const rawAmt = Number(sp.amount || 0);
@@ -1263,7 +1235,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                             <span className="text-[11px] text-slate-500 font-semibold">Bemor</span>
                           </div>
                           <div className="text-right">
-                            <p className="text-[13px] font-black text-slate-900">{sp.patient_name || pat?.full_name || '—'}</p>
+                            <p className="text-[13px] font-black text-slate-900 break-words">{named.patientName || pat?.full_name || '—'}</p>
                             {pat?.phone && <p className="text-[10px] text-slate-400 font-medium mt-0.5">📞 {pat.phone}</p>}
                           </div>
                         </div>
@@ -1283,17 +1255,18 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
 
                     {/* 4 Financial Cards: Reja (asl narxi), Qo'llanilgan chegirma, Chegirmali jami summa, Qolgan qarz */}
                     {(() => {
-                      const origPrice = selectedPaymentPatientData?.originalPrice ?? (Number(pat?.total_debt) + Number(pat?.total_paid) || rawAmt);
+                      const detailReady = selectedPaymentPatientData?.ready === true;
+                      const origPrice = detailReady ? selectedPaymentPatientData.total : null;
                       const discAmt = selectedPaymentPatientData?.totalDiscount ?? 0;
                       const discPct = selectedPaymentPatientData?.discountPercent ?? (origPrice > 0 && discAmt > 0 ? Math.round((discAmt / origPrice) * 100) : 0);
-                      const finTotal = selectedPaymentPatientData?.finalPlanTotal ?? Math.max(0, origPrice - discAmt);
-                      const qarzVal = qarzAtTime != null ? Number(qarzAtTime) : (Number(pat?.total_debt) || 0);
+                      const finTotal = detailReady ? selectedPaymentPatientData.total : null;
+                      const qarzVal = detailReady ? Number(selectedPaymentPatientData.currentDebt) : null;
 
                       return (
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 min-w-0 gap-2">
                           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Reja (asl narxi)</p>
-                            <p className="text-[12px] font-[900] text-slate-800">{formatCurrency(origPrice)}</p>
+                            <p className="text-[12px] font-[900] text-slate-800 break-words">{origPrice == null ? '…' : formatCurrency(origPrice)}</p>
                           </div>
                           <div className="rounded-2xl bg-purple-50/60 border border-purple-100 p-3">
                             <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-1">Qo'llanilgan chegirma</p>
@@ -1301,12 +1274,12 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                           </div>
                           <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3">
                             <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">Chegirmali jami summa</p>
-                            <p className="text-[12px] font-[900] text-blue-700">{formatCurrency(finTotal)}</p>
+                            <p className="text-[12px] font-[900] text-blue-700 break-words">{finTotal == null ? '…' : formatCurrency(finTotal)}</p>
                           </div>
-                          <div className={`rounded-2xl border p-3 ${qarzVal > 0 ? 'bg-rose-50 border-rose-100' : 'bg-emerald-50 border-emerald-100'}`}>
-                            <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${qarzVal > 0 ? 'text-rose-400' : 'text-emerald-500'}`}>Qolgan qarz</p>
-                            <p className={`text-[12px] font-[900] ${qarzVal > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-                              {qarzVal > 0 ? `${formatCurrency(qarzVal)}` : "✓ To'liq yopilgan"}
+                          <div className={`rounded-2xl border p-3 ${qarzVal > 0 ? 'bg-rose-50 border-rose-100' : 'bg-slate-50 border-slate-100'}`}>
+                            <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${qarzVal > 0 ? 'text-rose-400' : 'text-slate-500'}`}>Qolgan qarz</p>
+                            <p className={`text-[12px] font-[900] break-words ${qarzVal > 0 ? 'text-rose-700' : 'text-slate-700'}`}>
+                              {qarzVal == null ? '…' : qarzVal > 0 ? formatCurrency(qarzVal) : "✓ To'liq yopilgan"}
                             </p>
                           </div>
                         </div>
@@ -1317,14 +1290,13 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
 
                     {/* Jami to'langan + To'langan sana va vaqt */}
                     {(() => {
-                      const patTotals = pat ? patientCurrentTotals[sp.patient_id] : null;
-                      const displayPaid = patTotals?.totalPaid ?? (Number(pat?.total_paid) || 0);
+                      const displayPaid = selectedPaymentPatientData?.ready ? selectedPaymentPatientData.totalPaid : null;
 
                       return (
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 min-w-0 gap-2">
                           <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-3">
                             <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest mb-1">Jami to'langan</p>
-                            <p className="text-[12px] font-[900] text-emerald-700">{formatCurrency(displayPaid)}</p>
+                            <p className="text-[12px] font-[900] text-emerald-700 break-words" data-testid="payment-detail-paid">{displayPaid == null ? '…' : formatCurrency(displayPaid)}</p>
                           </div>
                           <div className="rounded-2xl border p-3 bg-amber-50 border-amber-100">
                             <p className="text-[8px] font-black uppercase tracking-widest mb-1 text-amber-500">To'langan sana va vaqt</p>
@@ -1369,7 +1341,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                         <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
                           <FileText className="w-3 h-3" /> Izoh / Reja
                         </p>
-                        <p className="text-[12px] font-bold text-blue-800 whitespace-pre-wrap break-words leading-5">{sp.notes}</p>
+                        <p className="text-[12px] font-bold text-blue-800 whitespace-pre-wrap break-words leading-5">{noteForDisplay(sp.notes) || '—'}</p>
                       </div>
                     )}
                   </div>

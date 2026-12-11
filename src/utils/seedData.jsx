@@ -1,5 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
 
 /**
  * Barcha kategoriyalar uchun to'liq test ma'lumotlari
@@ -14,9 +15,9 @@ export const runSeeder = async () => {
     return;
   }
   toast.loading("DEMO: test ma'lumotlari kiritilmoqda...");
-  const today = new Date().toISOString().split('T')[0];
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-  const lastWeek = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+  const today = tashkentToday();
+  const yesterday = addDaysKey(today, -1);
+  const lastWeek = addDaysKey(today, -7);
   
   try {
     // ==================== 1. XIZMATLAR (Services) ====================
@@ -169,9 +170,9 @@ export const runSeeder = async () => {
 
     // ==================== 9. ESLATMALAR (Recalls) ====================
     const recalls = [
-      { patient_id: createdPatients[0]?.id, patient_name: 'Rustamov Alisher', type: 'Follow-up', date: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0], time: '10:00', status: 'Scheduled', notes: 'Plomba tekshiruvi', send_sms: true, send_telegram: false },
-      { patient_id: createdPatients[6]?.id, patient_name: 'Ismoilov Bekzod', type: 'Treatment', date: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0], time: '14:00', status: 'Scheduled', notes: 'Kanal davolashni davom ettirish', send_sms: true, send_telegram: true },
-      { patient_id: createdPatients[4]?.id, patient_name: 'Nazarov Dilshod', type: 'Consultation', date: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0], time: '11:00', status: 'Pending', notes: 'Implant konsultatsiyasi', send_sms: false, send_telegram: true },
+      { patient_id: createdPatients[0]?.id, patient_name: 'Rustamov Alisher', type: 'Follow-up', date: addDaysKey(today, 7), time: '10:00', status: 'Scheduled', notes: 'Plomba tekshiruvi', send_sms: true, send_telegram: false },
+      { patient_id: createdPatients[6]?.id, patient_name: 'Ismoilov Bekzod', type: 'Treatment', date: addDaysKey(today, 3), time: '14:00', status: 'Scheduled', notes: 'Kanal davolashni davom ettirish', send_sms: true, send_telegram: true },
+      { patient_id: createdPatients[4]?.id, patient_name: 'Nazarov Dilshod', type: 'Consultation', date: addDaysKey(today, 14), time: '11:00', status: 'Pending', notes: 'Implant konsultatsiyasi', send_sms: false, send_telegram: true },
     ];
     for (const r of recalls) await base44.entities.Recall.create(r);
     toast.success(`${recalls.length} ta eslatma yaratildi.`);

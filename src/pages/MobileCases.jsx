@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { mediaStorage } from '@/utils/mediaStorage';
 import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { tashkentToday } from '@/lib/clinicTime';
 
 export default function MobileCases() {
   const { t } = useTranslation();
@@ -673,7 +674,7 @@ function MobileUploadModal({ isOpen, onClose, onSave, existingTags = [], patient
       doctor: selectedDoctor || "Noma'lum",
       patientname: selectedPatient.full_name || selectedPatient.name,
       patient_id: selectedPatient.id,
-      date: new Date().toISOString().split('T')[0],
+      date: tashkentToday(),
       tags: selectedTags.length > 0 ? selectedTags : ["Yangi"],
       images: {
         before: beforeImg || afterImg,

@@ -1,9 +1,15 @@
 import { base44 } from '@/api/base44Client';
 import { isPlanLocked } from '@/lib/planLock';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
-import { planImplantIds, setPlanOptOut } from '@/lib/implantPlanModel';
+import { planImplantIds } from '@/lib/implantPlanModel';
+import { rememberImplantDismissed } from '@/lib/implantPlanDismiss';
 
 const LOCKED_PATIENT = 'patient-y2ii8ynf2';
+
+async function dismissPlanImplants(plan) {
+  const ids = planImplantIds(plan);
+  await Promise.all(ids.map((implantId) => rememberImplantDismissed(implantId).catch(() => false)));
+}
 
 function servicePrice(service) {
   return Number(service?.price || service?.cost || 0) || 0;
@@ -54,7 +60,7 @@ export async function deleteTreatmentPlan(plan) {
   }
   await base44.entities.TreatmentPlan.delete(plan.id);
   // Implant rejasi qo'lda o'chirilsa, avtomatik backfill uni qayta ochmaydi.
-  planImplantIds(plan).forEach((implantId) => setPlanOptOut(implantId, true));
+  await dismissPlanImplants(plan);
   const balance = await syncPatientBalance(patientId);
   const paidAmount = linked
     .filter((payment) => String(payment.type || '').toLowerCase() === 'income')
@@ -62,12 +68,14 @@ export async function deleteTreatmentPlan(plan) {
   return { balance, paidAmount };
 }
 
-export async function syncPatientBalance(patientId) {
+export async function syncPatientBalance(patientId, cache) {
   if (!patientId || patientId === LOCKED_PATIENT) return null;
-  const [payments, plans] = await Promise.all([
-    base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000),
-    base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50),
-  ]);
+  const [payments, plans] = (cache?.payments && cache?.plans)
+    ? [cache.payments, cache.plans]
+    : await Promise.all([
+      base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000),
+      base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50),
+    ]);
   const sum = (type) => (payments || [])
     .filter((p) => String(p.type || '').toLowerCase() === type)
     .reduce((total, p) => total + (Number(p.amount) || 0), 0);
@@ -155,7 +163,7 @@ export async function deleteTreatmentRow({ patientId, plan, serviceIndex }) {
 
   if (nextServices.length === 0) {
     await base44.entities.TreatmentPlan.delete(plan.id);
-    planImplantIds(plan).forEach((implantId) => setPlanOptOut(implantId, true));
+    await dismissPlanImplants(plan);
   } else {
     const teeth = [...new Set(nextServices.map((service) => service.tooth_number).filter(Boolean))];
     const done = nextServices.filter(isDone).length;

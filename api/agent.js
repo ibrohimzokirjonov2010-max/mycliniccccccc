@@ -60,13 +60,18 @@ const toMin = (hhmm) => {
 const fromMin = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const dayOf = (d) => String(d || '').slice(0, 10);
 function tashkentNow() {
-  const d = new Date(Date.now() + TZ_OFFSET_MIN * 60_000);
-  return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() };
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((part) => part.type === type)?.value || '00';
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, min: Number(get('hour')) * 60 + Number(get('minute')) };
 }
 function validDate(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 const last9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
 const fmtPhone = (l9) => `+998 ${l9.slice(0, 2)} ${l9.slice(2, 5)} ${l9.slice(5, 7)} ${l9.slice(7, 9)}`;

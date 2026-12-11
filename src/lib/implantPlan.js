@@ -4,6 +4,7 @@
 // Bir implant = bir reja (xizmat qatorlaridagi implant_id orqali bog'lanadi), shuning uchun qayta saqlash
 // yangi reja/qarz yaratmaydi, balki mavjudini yangilaydi.
 import { base44 } from '@/api/base44Client';
+import { readAuthSession } from '@/api/supabaseClient';
 import { deleteTreatmentPlan, syncPatientBalance } from '@/lib/treatmentDelete';
 import {
   IMPLANT_PLAN_DEFAULT_NAME,
@@ -11,23 +12,23 @@ import {
   billedElsewhereTeeth,
   findAdoptableLines,
   findPlanForImplant,
+  hostPlansFor,
   implantPlanLines,
   implantPlanMarker,
   implantPlanName,
-  implantPlanTotal,
   isBackfillEligible,
-  isExtraServiceRecord,
-  isPlanOptedOut,
+  isImplantPlanDismissed,
   mergeImplantLines,
   pickHostPlan,
-  planImplantIds,
   planStatusFromServices,
   planTotalAfterDiscount,
   teethLabel,
 } from '@/lib/implantPlanModel';
+import { BACKFILL_PLAN_LIMIT, assessPlanList, previewImplantBackfill, runConfirmedBackfill } from '@/lib/implantBackfill';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const LOCKED_PATIENT = 'patient-y2ii8ynf2';
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => tashkentToday();
 
 // Bir bemor bo'yicha sinxronlash ketma-ket bajariladi (ro'yxat, tafsilot va profil bir vaqtda ochilganda
 // bir implant uchun ikki reja/qarz yaratilib ketmasligi uchun).
@@ -47,8 +48,13 @@ export async function loadPatientPlans(patientId) {
   return (await base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 200).catch(() => [])) || [];
 }
 
-async function planDebts(patientId, planId) {
-  const payments = await base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000).catch(() => []);
+async function planDebts(patientId, planId, cache) {
+  if (cache && !cache.payments) {
+    cache.payments = (await base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000).catch(() => [])) || [];
+  }
+  const payments = cache
+    ? cache.payments
+    : ((await base44.entities.Payment.filter({ patient_id: patientId }, '-date', 5000).catch(() => [])) || []);
   return (payments || []).filter((p) => (
     String(p.type || '').toLowerCase() === 'debt'
     && (String(p.notes || '').includes(planId) || p.plan_id === planId)
@@ -56,14 +62,26 @@ async function planDebts(patientId, planId) {
 }
 
 /** Rejaga bog'langan bitta Debt yozuvi: summa o'zgarsa yangilanadi, 0 bo'lsa o'chadi, yo'q bo'lsa yaratiladi. */
-async function upsertPlanDebt({ plan, patient, total, doctor, teeth }) {
-  const debts = await planDebts(plan.patient_id, plan.id);
+function rememberPayment(cache, row) {
+  if (!cache || !row) return;
+  const list = cache.payments || [];
+  const idx = list.findIndex((item) => item?.id && row.id && item.id === row.id);
+  if (idx === -1) cache.payments = [row, ...list];
+  else cache.payments = list.map((item, i) => (i === idx ? { ...item, ...row } : item));
+}
+
+async function upsertPlanDebt({ plan, patient, total, doctor, teeth, cache }) {
+  const debts = await planDebts(plan.patient_id, plan.id, cache);
   if (total <= 0) {
-    for (const debt of debts) await base44.entities.Payment.delete(debt.id);
+    await Promise.all(debts.map((debt) => base44.entities.Payment.delete(debt.id)));
+    if (cache?.payments) {
+      const gone = new Set(debts.map((debt) => debt.id));
+      cache.payments = cache.payments.filter((row) => !gone.has(row.id));
+    }
     return;
   }
   if (debts.length === 0) {
-    await base44.entities.Payment.create({
+    const created = await base44.entities.Payment.create({
       patient_id: plan.patient_id,
       patient_name: patient?.full_name || plan.patient_name || '',
       doctor_id: doctor?.id || plan.doctor_id || '',
@@ -74,11 +92,26 @@ async function upsertPlanDebt({ plan, patient, total, doctor, teeth }) {
       date: today(),
       notes: `Linked to Plan: ${plan.id}`,
     });
+    rememberPayment(cache, created || {
+      patient_id: plan.patient_id,
+      type: 'Debt',
+      amount: total,
+      notes: `Linked to Plan: ${plan.id}`,
+    });
     return;
   }
   const [keep, ...extra] = debts;
-  if (Number(keep.amount) !== total) await base44.entities.Payment.update(keep.id, { amount: total });
-  for (const dup of extra) await base44.entities.Payment.delete(dup.id);
+  if (Number(keep.amount) !== total) {
+    await base44.entities.Payment.update(keep.id, { amount: total });
+    rememberPayment(cache, { ...keep, amount: total });
+  }
+  if (extra.length) {
+    await Promise.all(extra.map((dup) => base44.entities.Payment.delete(dup.id)));
+    if (cache?.payments) {
+      const gone = new Set(extra.map((dup) => dup.id));
+      cache.payments = cache.payments.filter((row) => !gone.has(row.id));
+    }
+  }
 }
 
 /** Boshqa rejadan implant qatorini olib tashlaydi (qarz ham shunga kamayadi). */
@@ -119,6 +152,7 @@ const lifecycleOf = (implant) => implant?.lifecycle_status || implant?.status ||
 async function syncImplantPlanLocked(implant, { planName, createPlan = true, onlyIfMissing = false, doctor = null, patient = null } = {}) {
   const patientId = implant.patient_id;
   const plans = await loadPatientPlans(patientId);
+  const cache = { payments: null, plans };
   let existing = findPlanForImplant(plans, implant.id);
   if (existing && onlyIfMissing) return { action: 'exists', plan: existing, total: Number(existing.total_price) || 0, adopted: 0 };
   const ownPlan = !!existing;
@@ -130,10 +164,7 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
   // ochiq "Implantlar" rejasiga qo'shiladi (A + B bitta reja va bitta qarzda yig'iladi). Har bir holat
   // qatorlari implant_id bilan ajralib turadi, shuning uchun bir-birini o'chirmaydi.
   if (!existing && createPlan) {
-    const hosts = isExtraServiceRecord(implant)
-      ? plans
-      : plans.filter((plan) => !/complet|yakun|bajaril|tugal/i.test(String(plan?.status || '')));
-    existing = pickHostPlan(hosts, implant);
+    existing = pickHostPlan(hostPlansFor(plans, implant), implant);
   }
 
   if (!existing) {
@@ -161,7 +192,7 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
           tooth_number: teeth,
           paid_amount: Math.min(Number(other.paid_amount) || 0, total),
         });
-        await upsertPlanDebt({ plan: other, patient, total, doctor: null, teeth });
+        await upsertPlanDebt({ plan: other, patient, total, doctor: null, teeth, cache });
       }
     }
 
@@ -185,20 +216,10 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
       installment_plan: null,
     });
     if (!plan?.id) throw new Error('Implant rejasi yaratilmadi');
-    await upsertPlanDebt({ plan, patient, total: rawTotal, doctor, teeth });
-
-    // Parallel (boshqa tab/qurilma) chaqiruv bir implant uchun ikkinchi reja ochgan bo'lsa - eng eskisi qoladi.
-    const after = await loadPatientPlans(patientId);
-    const twins = after
-      .filter((candidate) => planImplantIds(candidate).includes(String(implant.id)))
-      .sort((a, b) => String(a.created_date || '').localeCompare(String(b.created_date || '')) || String(a.id).localeCompare(String(b.id)));
-    let finalPlan = plan;
-    if (twins.length > 1) {
-      finalPlan = twins[0];
-      for (const twin of twins.slice(1)) await deleteTreatmentPlan(twin).catch(() => {});
-    }
-    await syncPatientBalance(patientId);
-    return { action: 'created', plan: finalPlan, total: rawTotal, adopted: adoptable.length };
+    await upsertPlanDebt({ plan, patient, total: rawTotal, doctor, teeth, cache });
+    cache.plans = [...(cache.plans || []), plan];
+    await syncPatientBalance(patientId, cache);
+    return { action: 'created', plan, total: rawTotal, adopted: adoptable.length };
   }
 
   const lifecycle = applyLifecycleToLines(
@@ -224,8 +245,9 @@ async function syncImplantPlanLocked(implant, { planName, createPlan = true, onl
   if (ownPlan && planName != null && String(planName).trim()) patch.name = implantPlanName(planName);
   const plan = await base44.entities.TreatmentPlan.update(existing.id, patch);
   const merged = { ...existing, ...patch, ...(plan && typeof plan === 'object' ? plan : {}), id: existing.id };
-  await upsertPlanDebt({ plan: merged, patient, total, doctor, teeth });
-  await syncPatientBalance(patientId);
+  cache.plans = (cache.plans || []).map((row) => (row.id === merged.id ? merged : row));
+  await upsertPlanDebt({ plan: merged, patient, total, doctor, teeth, cache });
+  await syncPatientBalance(patientId, cache);
   return { action: 'updated', plan: merged, total, adopted: 0 };
 }
 
@@ -269,66 +291,66 @@ export async function renameImplantPlan(plan, name) {
  * qarzga yozishni rad etmagan bo'lsa, reja yo'q bo'lganda yaratadi; bor bo'lsa yangilaydi.
  */
 export function autoSyncImplantPlan(implant, options = {}) {
-  const createPlan = isBackfillEligible(implant) && !isPlanOptedOut(implant?.id);
+  const createPlan = isBackfillEligible(implant) && !isImplantPlanDismissed(implant);
   return syncImplantPlan(implant, { ...options, createPlan });
 }
 
-let backfillRun = null;
-const backfillDone = new Set();
+/** Full plan list, or a hard stop. A thrown or unsigned list is never "no plans". */
+export async function loadPlansForBackfill(listFn) {
+  const list = listFn || (async (order, limit) => {
+    const session = await readAuthSession();
+    if (!session) throw new Error('no-session');
+    return base44.entities.TreatmentPlan.list(order, limit);
+  });
+  try {
+    const plans = await list('-created_date', BACKFILL_PLAN_LIMIT);
+    return assessPlanList(plans, { limit: BACKFILL_PLAN_LIMIT });
+  } catch {
+    return { ok: false, error: 'failed', plans: null };
+  }
+}
 
 /**
- * Mavjud implantlar uchun (PR #50 dan oldin yaratilgan) "Implantlar" rejasi va bog'langan qarzni bir marta,
- * takrorlamasdan yaratadi. Allaqachon rejaga bog'langan implantlarga tegmaydi.
- * Natija: { created, total, errors }
+ * Writes only the ticked preview rows, and only for an owner or admin.
+ * Reloads treatment plans first. A failed or truncated list creates nothing.
  */
-export async function backfillImplantPlans(implants, { patients = [] } = {}) {
-  if (backfillRun) await backfillRun.catch(() => {});
-  const task = (async () => {
-    const result = { created: 0, total: 0, errors: 0, patientIds: [] };
-    const candidates = (implants || []).filter((item) => (
-      item?.id && !backfillDone.has(String(item.id)) && isBackfillEligible(item) && !isPlanOptedOut(item.id)
-      && item.patient_id !== LOCKED_PATIENT
-    ));
-    if (candidates.length === 0) return result;
+export function executeConfirmedBackfill({ actor, implants, patients = [], selectedIds = null, onRow } = {}) {
+  return runConfirmedBackfill({
+    actor,
+    implants,
+    patients,
+    selectedIds,
+    onRow,
+    loadPlans: () => loadPlansForBackfill(),
+    syncImplant: (implant, patient) => syncImplantPlan(implant, {
+      createPlan: true,
+      onlyIfMissing: true,
+      patient,
+    }),
+  });
+}
 
-    // Bir so'rov bilan barcha rejalar: allaqachon bog'langan implantlar chetlab o'tiladi.
-    const allPlans = (await base44.entities.TreatmentPlan.list('-created_date', 3000).catch(() => null)) || [];
-    const linked = new Set();
-    allPlans.forEach((plan) => planImplantIds(plan).forEach((id) => linked.add(id)));
-    const missing = candidates.filter((item) => !linked.has(String(item.id)));
-    candidates.filter((item) => linked.has(String(item.id))).forEach((item) => backfillDone.add(String(item.id)));
-
-    // Avval asosiy implantlar (reja yaratadi), keyin qo'shimcha xizmatlar (shu rejaga qo'shiladi).
-    missing.sort((a, b) => Number(isExtraServiceRecord(a)) - Number(isExtraServiceRecord(b)));
-    const patientsById = new Map((patients || []).map((p) => [String(p.id), p]));
-    const touched = new Set();
-    for (const item of missing) {
-      try {
-        const res = await syncImplantPlan(item, {
-          createPlan: true,
-          onlyIfMissing: true,
-          patient: patientsById.get(String(item.patient_id)) || { full_name: item.patient_name || '' },
-        });
-        backfillDone.add(String(item.id));
-        if (res.action === 'created' || (res.action === 'updated' && res.total > 0)) {
-          result.created += 1;
-          result.total += implantPlanTotal(item);
-          touched.add(String(item.patient_id));
-        }
-      } catch (err) {
-        result.errors += 1;
-        console.error('Implant plan backfill failed:', item.id, err);
-      }
+/**
+ * Viewing a page must not call this. Without `confirmed` and an owner/admin actor
+ * it returns the dry-run and writes nothing. The Implantlar dialog is the entry point.
+ */
+export async function backfillImplantPlans(implants, { patients = [], actor = null, confirmed = false, selectedIds = null } = {}) {
+  if (!confirmed) {
+    const loaded = await loadPlansForBackfill();
+    if (!loaded.ok) {
+      return { ok: false, error: loaded.error, created: 0, total: 0, errors: 0, rows: [], wrote: false };
     }
-    result.patientIds = [...touched];
-    return result;
-  })();
-  backfillRun = task;
-  try {
-    return await task;
-  } finally {
-    if (backfillRun === task) backfillRun = null;
+    const preview = previewImplantBackfill(implants, { plans: loaded.plans, patients });
+    return { ...preview, created: 0, total: 0, errors: 0, wrote: false };
   }
+  const result = await executeConfirmedBackfill({ actor, implants, patients, selectedIds });
+  const created = (result.results || []).filter((row) => row.ok && (row.action === 'created' || row.action === 'updated')).length;
+  return {
+    ...result,
+    created,
+    total: (result.results || []).reduce((sum, row) => sum + (Number(row.total) || 0), 0),
+    errors: (result.results || []).filter((row) => !row.ok).length,
+  };
 }
 
 export { IMPLANT_PLAN_DEFAULT_NAME };

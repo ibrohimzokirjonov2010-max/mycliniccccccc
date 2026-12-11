@@ -198,15 +198,16 @@ export default function Staff() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [allUsers, pays, appts, planList] = await Promise.all([
+      const [allUsers, pays, appts] = await Promise.all([
         base44.entities.User.list('name', 100),
         base44.entities.Payment.list('-date', FINANCE_LIST_LIMIT),
         base44.entities.Appointment.list('-date', 500),
-        base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
       ]);
       setUsers(allUsers || []);
       setPayments(pays || []);
       setAppointments(appts || []);
+      setLoading(false);
+      const planList = await base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []);
       setPlans(planList || []);
     } catch (error) {
       console.error('Staff loading error:', error);

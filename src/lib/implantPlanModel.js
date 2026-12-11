@@ -253,6 +253,15 @@ export function billedElsewhereTeeth(plans, implant) {
   return [...result];
 }
 
+const CLOSED_PLAN_RE = /complet|yakun|bajaril|tugal/i;
+
+/** Extra services may join a finished implant plan. A new implant only joins an open one. */
+export function hostPlansFor(plans, implant) {
+  const list = plans || [];
+  if (isExtraServiceRecord(implant)) return list;
+  return list.filter((plan) => !CLOSED_PLAN_RE.test(String(plan?.status || '')));
+}
+
 /** Qo'shimcha xizmat qaysi mavjud implant rejasiga qo'shiladi: shu tishli reja, bo'lmasa eng eskisi. */
 export function pickHostPlan(plans, implant) {
   const hosts = (plans || [])
@@ -294,4 +303,31 @@ export function setPlanOptOut(implantId, optedOut) {
   } catch {
     /* localStorage mavjud emas */
   }
+}
+
+/** Stored on the implant `audit_log` column (already in the schema). No new column. */
+export const PLAN_DISMISS_ACTION = 'plan_dismiss';
+
+export function auditLogDismissed(implant) {
+  const log = Array.isArray(implant?.audit_log) ? implant.audit_log : [];
+  return log.some((entry) => {
+    const action = String(entry?.action || '');
+    return action === PLAN_DISMISS_ACTION || action === 'plan_optout';
+  });
+}
+
+/** localStorage opt-out (this browser) or the persisted audit_log flag. */
+export function isImplantPlanDismissed(implant, optedOutIds) {
+  if (!implant) return false;
+  if (optedOutIds && optedOutIds.has(String(implant.id))) return true;
+  return isPlanOptedOut(implant.id) || auditLogDismissed(implant);
+}
+
+export function appendPlanDismiss(implant, userName, date = new Date().toISOString()) {
+  if (!implant || auditLogDismissed(implant)) return implant;
+  const log = Array.isArray(implant?.audit_log) ? implant.audit_log : [];
+  return {
+    ...implant,
+    audit_log: [...log, { date, user: userName || 'owner', action: PLAN_DISMISS_ACTION }],
+  };
 }

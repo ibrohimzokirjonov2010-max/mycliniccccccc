@@ -23,12 +23,13 @@ const ImplantGlyph = ({ className = '' }) => (
 );
 import Paywall from '@/components/layout/Paywall';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { formatClinicDate } from '@/lib/clinicTime';
+import { addDaysKey, formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { doctorSeesClinicalRow } from '@/lib/doctorScope';
-import { autoSyncImplantPlan, backfillImplantPlans } from '@/lib/implantPlan';
+import { autoSyncImplantPlan } from '@/lib/implantPlan';
+import ImplantBackfillPanel from '@/components/implants/ImplantBackfillPanel';
 import { implantMatchesBrand, isAllBrands, mobileImplantTab } from '@/lib/implantListFilters';
 import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { implantUnitPrice } from '@/components/implants/linkedImplantServices';
@@ -514,14 +515,8 @@ export default function MobileImplants() {
         base44.entities.Service.filter({ is_active: true }, 'name', 100),
         getOrSeedImplantBrands(),
       ]);
-      // Reja/qarzi hali bog'lanmagan eski implantlar uchun "Implantlar" rejasi bir marta, takrorlamasdan ochiladi.
-      backfillImplantPlans(filteredImps, { patients: pats || [] })
-        .then((res) => {
-          if (res?.created > 0) {
-            toast.success(`${res.created} ta implant uchun «Implantlar» rejasi va qarz yaratildi`);
-          }
-        })
-        .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
+      // Viewing must not create treatment plans, debt payments, or update patients.total_debt.
+      // The owner dialog on this page is the only backfill entry.
       setServices(svcs || []);
       setBrands(brnds || []);
       hasLoadedInitial.current = true;
@@ -547,7 +542,7 @@ export default function MobileImplants() {
   // ── Stats ──
   const stats = useMemo(() => {
     const total = implants.length;
-    const thirtyAgo = new Date(today.getTime() - 30 * 86400000).toISOString().split('T')[0];
+    const thirtyAgo = addDaysKey(tashkentToday(), -30);
     const recent = implants.filter(i => i.placement_date >= thirtyAgo).length;
     const failures = implants.filter(i => getLifecycleKey(i.lifecycle_status) === 'failure').length;
     const completed = implants.filter(i => getLifecycleKey(i.lifecycle_status) === 'completed').length;
@@ -633,6 +628,13 @@ export default function MobileImplants() {
                 {filtered.length} ta amaliyot · {stats.successRate == null ? '—' : `${stats.successRate}%`} muvaffaqiyat
               </p>
             </div>
+            <ImplantBackfillPanel
+              user={user}
+              implants={implants}
+              patients={patients}
+              ready={!loading}
+              onChanged={load}
+            />
             <div className="flex items-center gap-2">
               <motion.button
                 whileTap={{ scale: 0.92 }}

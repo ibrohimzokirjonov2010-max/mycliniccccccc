@@ -141,6 +141,13 @@ function toothMapEntry(record, fdi, key) {
   return hit ? map[hit] : {};
 }
 
+/** True when any tooth already stored its own price. The case `price` is not added on top. */
+function toothMapHasAnyPrice(record) {
+  const map = record?.tooth_data_map;
+  if (!map || typeof map !== 'object') return false;
+  return Object.values(map).some((entry) => readPriceValue(entry?.price) != null);
+}
+
 /** Unit price a saved factura already carried for this tooth (new brand rows, then the legacy single row). */
 function savedFacturaToothPrice(factura, fdi) {
   if (!factura) return null;
@@ -165,8 +172,17 @@ export function implantToothPrice(record, fdi, { key, teethCount, factura } = {}
     const stored = canonicalImplantPrice(record);
     if (stored != null) price = stored;
   }
-  if (price == null) price = savedFacturaToothPrice(factura, fdi) ?? 0;
-  return price;
+  if (price == null) {
+    const fromFactura = savedFacturaToothPrice(factura, fdi);
+    if (fromFactura != null) price = fromFactura;
+  }
+  // Several teeth and no per-tooth price used to ignore `price`, so the plan total was 0.
+  // The column is the unit the clinician typed, so each tooth uses it.
+  if (price == null && count > 1 && !toothMapHasAnyPrice(record)) {
+    const stored = canonicalImplantPrice(record);
+    if (stored != null) price = stored;
+  }
+  return price ?? 0;
 }
 
 /** Group teeth into one factura row per brand (and unit price), ordered by FDI number. */

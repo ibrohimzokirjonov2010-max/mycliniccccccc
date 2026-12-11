@@ -668,8 +668,9 @@ const StatsSummary = memo(({ toothStatuses, allTeeth }) => {
   const { t } = useTranslation();
   const counts = useMemo(() => {
     const c = {};
-    allTeeth.forEach(t => {
-      const stObj = toothStatuses[t.id];
+    allTeeth.forEach((tooth) => {
+      const fdi = internalIdToFdiNumber(tooth.id) ?? tooth.fdi;
+      const stObj = toothStatuses[tooth.id] || toothStatuses[String(fdi)] || toothStatuses[String(tooth.fdi)];
       const s = stObj?.status || 'healthy';
       if (s !== 'healthy') {
         c[s] = (c[s] || 0) + 1;

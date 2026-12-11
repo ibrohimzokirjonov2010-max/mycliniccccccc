@@ -670,9 +670,14 @@ img.tooth-illus {
 
 /* Toasts sit ABOVE every dialog/backdrop (owner request 2026-10-06).
    Marker: toast-above-dialogs-v1 */
+[role="dialog"],
+[data-radix-dialog-content] {
+  pointer-events: auto !important;
+}
+
 [data-sonner-toaster] {
   z-index: 2147483000 !important;
-  pointer-events: auto !important;
+  pointer-events: none !important;
   top: auto !important;
   bottom: 16px !important;
   right: 12px !important;
@@ -699,6 +704,7 @@ img.tooth-illus {
 [data-sonner-toast] {
   font-size: 13px !important;
   padding: 10px 12px !important;
+  pointer-events: auto !important;
 }
 
 [data-sonner-toast] [data-title] {

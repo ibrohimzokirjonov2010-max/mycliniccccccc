@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/AuthContext';
 import TelegramImageCropper from '@/components/ui/TelegramImageCropper';
 import { mediaStorage } from '@/utils/mediaStorage';
 import { PageFrame, PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { tashkentToday } from '@/lib/clinicTime';
 
 export default function Cases() {
   const { t, language } = useTranslation();
@@ -889,7 +890,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
       doctor: selectedDoctor || "Noma'lum",
       patientname: selectedPatient.full_name || selectedPatient.name,
       patient_id: selectedPatient.id,
-      date: new Date().toISOString().split('T')[0],
+      date: tashkentToday(),
       tags: selectedTags.length > 0 ? selectedTags : ["Yangi"],
       images: {
         before: beforeImg || afterImg, 

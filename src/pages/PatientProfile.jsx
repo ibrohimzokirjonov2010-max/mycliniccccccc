@@ -20,9 +20,9 @@ import { createJsPdf } from '@/lib/loadJsPdf';
 import { toast } from 'sonner';
 import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
-import { resolveTreatingDoctor } from '@/lib/treatingDoctor';
+import { resolveAssignedDoctorName, resolveTreatingDoctor } from '@/lib/treatingDoctor';
 import { acceptedPlanBalances, computePatientBalances, isAcceptedPlan, isUnallocatedDeposit, ledgerForPatient } from '@/lib/paymentDebt';
-import { clinicDateTimeLocalValue, formatClinicDateTime, toClinicUtcIso } from '@/lib/clinicTime';
+import { clinicDateTimeLocalValue, formatClinicDate, formatClinicDateTime, toClinicUtcIso } from '@/lib/clinicTime';
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
 import { notifyFinanceChanged } from '@/lib/clinicFinance';
 import { useQueryClient } from '@tanstack/react-query';
@@ -58,7 +58,7 @@ import ClinicalChartSection from '../components/patients/ClinicalChartSection';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
 import { isPlanLocked } from '../lib/planLock';
-import { renameImplantPlan, backfillImplantPlans } from '../lib/implantPlan';
+import { renameImplantPlan } from '../lib/implantPlan';
 import { findPlanForImplant } from '../lib/implantPlanModel';
 import TreatmentPlanModal from '../components/treatments/TreatmentPlanModal';
 import TreatmentPlanInvoice from '../components/treatments/TreatmentPlanInvoice';
@@ -74,8 +74,10 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { formatPhone, capitalizeName, formatCurrency } from '@/lib/utils';
-import { compressImage } from '@/utils/imageUpload';
+import { compressClinicalImage, compressPatientPhoto } from '@/utils/imageUpload';
 import { deleteTreatmentRow } from '@/lib/treatmentDelete';
+import { tashkentToday } from '@/lib/clinicTime';
+import { savedAllergyText } from '@/lib/allergyText';
 const formatPlanName = (name) => {
   if (!name) return 'Davolash rejasi';
   const toothMatch = name.match(/\s*\(#\d+\)$/);
@@ -497,7 +499,19 @@ export default function PatientProfile() {
         try {
           setXraysLoading(true);
           const list = await base44.entities.Xray.filter({ patient_id: id }, '-date', 100);
-          setXrays(list || []);
+          setXrays((prev) => {
+            const map = new Map();
+            (list || []).forEach((row) => {
+              if (row?.id) map.set(row.id, row);
+            });
+            (prev || []).forEach((row) => {
+              if (!row?.id) return;
+              const saved = map.get(row.id);
+              if (!saved) map.set(row.id, row);
+              else if (!saved.image_url && row.image_url) map.set(row.id, { ...saved, image_url: row.image_url });
+            });
+            return [...map.values()];
+          });
         } catch (e) {
           console.error("Failed to load xrays", e);
         } finally {
@@ -658,13 +672,13 @@ export default function PatientProfile() {
     setPhotoUploading(true);
     try {
       for (const file of files) {
-        const dataUrl = await compressImage(file, { maxWidth: 1600, maxHeight: 1600, quality: 0.75 });
+        const dataUrl = await compressClinicalImage(file);
         const newRecord = await base44.entities.Xray.create({
           patient_id: id,
           patient_name: patient?.full_name || '',
           image_url: dataUrl,
           file_name: file.name,
-          date: new Date().toISOString().split('T')[0],
+          date: tashkentToday(),
           created_date: new Date().toISOString(),
           xray_type: 'xray',
           tooth_number: tooth || null,
@@ -676,7 +690,6 @@ export default function PatientProfile() {
         }
       }
       toast.success(`${files.length} ta tasvir muvaffaqiyatli yuklandi`);
-      await load();
     } catch (err) {
       console.error(err);
       toast.error('Rasm yuklashda xatolik yuz berdi');
@@ -691,17 +704,10 @@ export default function PatientProfile() {
     if (!file) return;
     setPhotoUploading(true);
     try {
-      const reader = new FileReader();
-      await new Promise((resolve) => {
-        reader.onload = async (ev) => {
-          const dataUrl = ev.target.result;
-          await base44.entities.Patient.update(id, { photo_url: dataUrl });
-          setPatient(prev => prev ? { ...prev, photo_url: dataUrl } : prev);
-          toast.success('Profil rasmi yangilandi');
-          resolve();
-        };
-        reader.readAsDataURL(file);
-      });
+      const dataUrl = await compressPatientPhoto(file);
+      const saved = await base44.entities.Patient.update(id, { photo_url: dataUrl });
+      setPatient(prev => prev ? { ...prev, photo_url: saved?.photo_url || dataUrl } : prev);
+      toast.success('Profil rasmi yangilandi');
     } catch (err) {
       console.error(err);
       toast.error('Rasm yuklashda xatolik');
@@ -1179,7 +1185,7 @@ export default function PatientProfile() {
   };
 
 
-  const load = async () => {
+  const load = async (opts = {}) => {
     try {
       // ── PHASE 1: Critical data — renders the header & plans immediately ──
       const phase = Promise.all([
@@ -1245,6 +1251,7 @@ export default function PatientProfile() {
 
       // ── Unblock UI: hide skeleton now, render with partial data ──
       setLoading(false);
+      if (opts.core) return;
 
       // ── PHASE 2: Secondary data — load in background, no skeleton ──
       const [svcsRes, implantsRes, toothRes, doctorsRes, xraysRes] = await Promise.all([
@@ -1292,17 +1299,7 @@ export default function PatientProfile() {
       }
 
       setImplants(implantsRes || []);
-      // Reja/qarzi bog'lanmagan eski implantlar: "Implantlar" rejasi bir marta ochiladi, so'ng ro'yxat yangilanadi.
-      if (canImplants && id && id !== 'patient-y2ii8ynf2' && (implantsRes || []).length > 0) {
-        backfillImplantPlans(implantsRes, { patients: rawPatient ? [rawPatient] : [] })
-          .then((res) => {
-            if (res?.created > 0) {
-              toast.success(`«Implantlar» rejasi va qarz yaratildi: ${formatCurrency(Number(res.total))}`);
-              load();
-            }
-          })
-          .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
-      }
+      // Viewing must not create treatment plans or debt. Backfill is confirmed on Implantlar.
       setToothRecords(toothRes || []);
       setDoctors(doctorsRes || []);
       setXrays(xraysRes || []);
@@ -1935,15 +1932,46 @@ export default function PatientProfile() {
     setSharedPay({ patient, mode: 'deposit', key: Date.now() });
   };
 
+  const [advanceApplyOpen, setAdvanceApplyOpen] = useState(false);
+  const [advanceApplyAmount, setAdvanceApplyAmount] = useState('');
+
   const allocateDepositToDebt = async () => {
     if (!patient?.id || patient.id === 'patient-y2ii8ynf2') return;
     const target = (payments || []).find(isUnallocatedDeposit);
     if (!target?.id) return;
-    const notes = `${target.notes || ''}\n[ALLOCATED]`.trim();
-    const next = { ...target, notes, allocates_debt: true };
-    setPayments((prev) => (prev || []).map((row) => (row.id === target.id ? next : row)));
+    const advance = Math.round(Number(target.amount) || 0);
+    const debtLeft = Math.round(Number(totalDebt) || 0);
+    const apply = Math.round(Number(String(advanceApplyAmount).replace(/\s/g, '')) || 0);
+    if (!(apply > 0) || apply > advance || apply > debtLeft) {
+      toast.error("Summa 0 dan katta bo'lishi va avans ham qarzdan oshmasligi kerak");
+      return;
+    }
+    const tagged = `${String(target.notes || '').replace(/\[ALLOCATED\]/gi, '').trim()}\n[ALLOCATED]`.trim();
     try {
-      await base44.entities.Payment.update(target.id, { notes });
+      if (apply === advance) {
+        const next = { ...target, notes: tagged, allocates_debt: true };
+        setPayments((prev) => (prev || []).map((row) => (row.id === target.id ? next : row)));
+        await base44.entities.Payment.update(target.id, { notes: tagged });
+      } else {
+        await base44.entities.Payment.update(target.id, { amount: advance - apply });
+        const created = await base44.entities.Payment.create({
+          patient_id: target.patient_id,
+          patient_name: target.patient_name,
+          type: 'Income',
+          amount: apply,
+          category: target.category || "Avans to'lovi",
+          method: target.method || target.payment_method || 'Cash',
+          date: target.date,
+          notes: tagged,
+          doctor_id: target.doctor_id || '',
+        });
+        setPayments((prev) => [
+          { ...target, amount: advance - apply },
+          { ...(created || {}), amount: apply, notes: tagged, allocates_debt: true, type: 'Income' },
+          ...(prev || []).filter((row) => row.id !== target.id),
+        ]);
+      }
+      setAdvanceApplyOpen(false);
       toast.success("Avans qarzga qo'llandi");
       notifyFinanceChanged();
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
@@ -2615,21 +2643,32 @@ export default function PatientProfile() {
 
       if (!deposit && (cleanForm.type || 'Income').toLowerCase() === 'income' && id !== 'patient-y2ii8ynf2') {
         const slices = allocateInvoicePayment(plans, amount, planId && planId !== 'none' ? planId : '');
-        Promise.resolve().then(async () => {
-          for (const slice of slices) {
-            const plan = plans.find(p => p.id === slice.id);
-            const updatedServices = plan && plan.id === planId
+        Promise.all(slices.map((slice) => {
+          const plan = plans.find(p => p.id === slice.id);
+          const updatedServices = plan && plan.id === planId
+            ? (plan.services || []).map((s, idx) => {
+              const sId = s.id || s.service_id || String(idx);
+              if ((selectedServiceIds || []).includes(sId)) return { ...s, payment_status: 'paid' };
+              return s;
+            })
+            : undefined;
+          return base44.entities.TreatmentPlan.update(slice.id, {
+            paid_amount: slice.paid_amount,
+            ...(updatedServices ? { services: updatedServices } : {}),
+          }).catch(() => {});
+        })).then(() => {
+          setPlans((prev) => (prev || []).map((plan) => {
+            const slice = slices.find((row) => row.id === plan.id);
+            if (!slice) return plan;
+            const updatedServices = plan.id === planId
               ? (plan.services || []).map((s, idx) => {
                 const sId = s.id || s.service_id || String(idx);
                 if ((selectedServiceIds || []).includes(sId)) return { ...s, payment_status: 'paid' };
                 return s;
               })
-              : undefined;
-            await base44.entities.TreatmentPlan.update(slice.id, {
-              paid_amount: slice.paid_amount,
-              ...(updatedServices ? { services: updatedServices } : {}),
-            }).catch(() => {});
-          }
+              : plan.services;
+            return { ...plan, paid_amount: slice.paid_amount, ...(updatedServices ? { services: updatedServices } : {}) };
+          }));
         });
       }
 
@@ -2641,13 +2680,12 @@ export default function PatientProfile() {
         amount: 0, 
         method: 'Cash', 
         category: '', 
-        date: new Date().toISOString().split('T')[0], 
+        date: tashkentToday(), 
         notes: '', 
         planId: '', 
         selectedServiceIds: [], 
         doctor_id: '' 
       });
-      load();
     } catch (error) {
       console.error("Failed to save payment or update patient:", error);
       setPayingSaving(false);
@@ -2817,9 +2855,9 @@ export default function PatientProfile() {
                   {patientGenderLabel(patient.gender, language)}
                 </span>
               )}
-              {medicalAlerts?.length > 0 && (
-                <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-rose-600 text-white shrink-0">
-                  Allergiya: {medicalAlerts.map((alert) => alert.labelUz || alert.type).join(', ')}
+              {savedAllergyText(patient) && (
+                <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-rose-600 text-white shrink-0 max-w-[240px] truncate" title={savedAllergyText(patient)}>
+                  Allergiya: {savedAllergyText(patient)}
                 </span>
               )}
               <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/70 rounded-lg text-[10px] font-black tracking-wide hidden sm:inline">
@@ -2831,7 +2869,7 @@ export default function PatientProfile() {
                 {age != null && formatBirthDate(patient.birth_date) ? ` (${age} yosh)` : ''}
                 {' · '}
                 {patient.address || 'Manzil yo‘q'}
-                {patient.doctor_name ? ` · ${formatDoctorName(patient.doctor_name)}` : ''}
+                {resolveAssignedDoctorName(patient, doctors) ? ` · ${formatDoctorName(resolveAssignedDoctorName(patient, doctors))}` : ''}
               </p>
             </div>
           </div>
@@ -2954,9 +2992,29 @@ export default function PatientProfile() {
                 {totalPrepayment > 0 && (
                   <div className="mt-1.5">
                     <p className="text-[10px] font-black text-emerald-700">Avans {formatCurrency(totalPrepayment)}</p>
-                    <button type="button" onClick={allocateDepositToDebt} className="mt-1 text-[10px] font-black text-emerald-800 underline">
-                      Qarzga qo'llash
-                    </button>
+                    {advanceApplyOpen ? (
+                      <div className="mt-1 space-y-1">
+                        <input
+                          inputMode="numeric"
+                          value={advanceApplyAmount}
+                          onChange={(e) => setAdvanceApplyAmount(e.target.value.replace(/[^\d]/g, ''))}
+                          className="w-full h-8 rounded-lg border border-emerald-200 px-2 text-[12px] font-bold text-slate-800"
+                          aria-label="Avans summasi"
+                        />
+                        <button type="button" onClick={allocateDepositToDebt} className="text-[10px] font-black text-emerald-800 underline">
+                          Qo'llash
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => {
+                        const target = (payments || []).find(isUnallocatedDeposit);
+                        const cap = Math.min(Math.round(Number(target?.amount) || 0), Math.round(Number(totalDebt) || 0));
+                        setAdvanceApplyAmount(String(cap));
+                        setAdvanceApplyOpen(true);
+                      }} className="mt-1 text-[10px] font-black text-emerald-800 underline">
+                        Qarzga qo'llash
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -2991,8 +3049,8 @@ export default function PatientProfile() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className={`text-[9px] font-black uppercase leading-none ${medicalAlerts?.length ? 'text-rose-600' : 'text-slate-500'}`}>ALLERGIYA</p>
-                  <p className={`text-xs font-black leading-snug mt-0.5 ${medicalAlerts?.length ? 'text-rose-700' : 'text-slate-900'}`}>
-                    {medicalAlerts?.length ? medicalAlerts.map((alert) => alert.labelUz || alert.type).join(', ') : 'Yo‘q'}
+                  <p className={`wrap-words text-xs font-black leading-snug mt-0.5 ${patient.important_info || medicalAlerts?.length ? 'text-rose-700' : 'text-slate-900'}`}>
+                    {savedAllergyText(patient) || 'Yo‘q'}
                   </p>
                 </div>
               </div>
@@ -3195,7 +3253,7 @@ export default function PatientProfile() {
               implants={implants}
               toothRecords={toothRecords}
               search={toothSearchQuery}
-              onReload={load}
+              onReload={() => load({ core: true })}
               onBookAppointment={() => setApptModalOpen(true)}
               onOpenPlan={() => setTreatmentModalOpen(true)}
             />
@@ -3272,7 +3330,10 @@ export default function PatientProfile() {
               patient={patient}
               xrays={xrays}
               onPhotoUpload={handlePhotoUpload}
-              onReload={load}
+              onReload={async () => {
+                const list = await base44.entities.Xray.filter({ patient_id: id }, '-date', 100);
+                setXrays(list || []);
+              }}
             />
           )}
         </TabsContent>
@@ -3709,7 +3770,7 @@ export default function PatientProfile() {
                                           <span className={`text-[10px] font-black uppercase tracking-widest ${
                                             isPaid ? 'text-emerald-400' : isPartial ? 'text-amber-500' : 'text-slate-300'
                                           }`}>{i + 1}-oy</span>
-                                          <span className="text-[11px] font-bold text-slate-500 uppercase">{date.toLocaleDateString('uz-UZ', { month: 'long', year: 'numeric' })}</span>
+                                          <span className="text-[11px] font-bold text-slate-500 uppercase">{formatClinicDate(date)}</span>
                                        </div>
                                        <div className={`px-2 py-1 rounded-full text-[9px] font-black uppercase ${
                                          isPaid ? 'bg-emerald-500 text-white' : isPartial ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'
@@ -4586,7 +4647,7 @@ export default function PatientProfile() {
             <div className="p-2 space-y-1">
               <div><strong>Yashash manzili:</strong> {card043Data.passport.address || '—'}</div>
               <div><strong>Kasbi / Ish joyi:</strong> {card043Data.passport.occupation || '—'}</div>
-              <div><strong>Sanasi:</strong> {new Date().toLocaleDateString('uz-UZ')}</div>
+              <div><strong>Sanasi:</strong> {formatClinicDate(new Date())}</div>
             </div>
           </div>
         </div>
