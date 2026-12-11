@@ -56,7 +56,7 @@ export default function SignupV3Preview() {
   else if (screen === 'pending') body = <PendingScreen clinicId="smile-dent" clinicName="Smile Dent" onCheck={noop} onChange={() => choose('doctor')} onLogin={() => choose('login')} />;
   else if (screen === 'reset') body = <ResetIdentityScreen who="owner" setWho={noop} clinicId="" username="" onClinic={noop} onUser={noop} onNext={noop} onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('login')} />;
   else if (screen === 'resetStaff') body = <ResetStaffScreen onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('reset')} who="staff" onWho={() => choose('reset')} clinicId="smile-dent" username="aziza.r" />;
-  else if (screen === 'resetOwner') body = <ResetOwnerScreen clinicId="smile-dent" username="dilshod.k" password="dilshod1" onPassword={noop} onSave={noop} onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('reset')} />;
+  else if (screen === 'resetOwner') body = <ResetOwnerScreen clinicId="smile-dent" username="dilshod.k" password="dilshodk" onPassword={noop} onSave={noop} onLogin={() => choose('login')} onHelp={() => choose('support')} onBack={() => choose('reset')} />;
   else body = <SupportScreen topic="" message="" onTopic={noop} onMessage={noop} onSend={noop} onBack={() => choose('login')} />;
 
   return (

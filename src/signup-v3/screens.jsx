@@ -3,7 +3,7 @@ import {
   Stethoscope, User, UserPlus, Users, X,
 } from 'lucide-react';
 import {
-  AccountLine, Field, Help, Lockup, PasswordInput, PhoneInput, Primary, Question, RoleCard, Screen, TextInput,
+  AccountLine, Field, GoogleMark, Help, Lockup, PasswordInput, PhoneInput, Primary, Question, RoleCard, Screen, TextInput,
 } from './ui';
 import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById } from './validate';
 
@@ -56,7 +56,7 @@ export function LoginScreen({ form, set, error, onSubmit, onForgot, onRegister, 
         {form.tip ? <p className="ev3-note">Klinika ID'ni administratoringizdan oling</p> : null}
         <Primary type="submit">Kirish</Primary>
         <div className="ev3-or">yoki</div>
-        <button type="button" className="ev3-google" onClick={onGoogle}>Google bilan davom etish</button>
+        <button type="button" className="ev3-google" onClick={onGoogle}><GoogleMark /> Google bilan davom etish</button>
       </form>
       <Foot onRegister={onRegister} onHelp={onHelp} />
     </Screen>
@@ -90,10 +90,10 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
       </div>
       <form className="ev3-body" onSubmit={onSubmit}>
         <Field label="Klinika nomi" required error={errors.clinicName}>
-          <TextInput name="clinicName" value={form.clinicName} onChange={(v) => set({ clinicName: v })} placeholder="Klinikangiz nomi" bad={!!errors.clinicName} />
+          <TextInput name="clinicName" value={form.clinicName} onChange={(v) => set({ clinicName: v })} placeholder="Klinikangiz nomi" bad={!!errors.clinicName} icon={<Building2 size={18} color="#5b6577" />} />
         </Field>
         <Field label="Ism familiya" required error={errors.name}>
-          <TextInput name="name" value={form.name} onChange={(v) => set({ name: v })} placeholder="Ism va familiyangiz" bad={!!errors.name} />
+          <TextInput name="name" value={form.name} onChange={(v) => set({ name: v })} placeholder="Ism va familiyangiz" bad={!!errors.name} icon={<User size={18} color="#5b6577" />} />
         </Field>
         <Field label="Telefon raqami" required error={errors.phone}>
           <PhoneInput value={form.phone} onChange={(v) => set({ phone: formatPhone(v) })} bad={!!errors.phone} />
@@ -109,7 +109,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
         </Field>
         <div className="ev3-pair">
           <Field label="Login" required error={errors.username}>
-            <TextInput name="username" value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="dilshod.k" autoComplete="username" bad={!!errors.username} />
+            <TextInput name="username" value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="dilshod.k" autoComplete="username" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
           </Field>
           <Field label="Parol" required error={errors.password}>
             <PasswordInput name="new-password" value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
@@ -163,7 +163,7 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
           </div>
         ) : null}
         <Field label="Ism familiya" required error={errors.name}>
-          <TextInput value={form.name} onChange={(v) => set({ name: v })} placeholder="Ism va familiyangiz" bad={!!errors.name} />
+          <TextInput value={form.name} onChange={(v) => set({ name: v })} placeholder="Ism va familiyangiz" bad={!!errors.name} icon={<User size={18} color="#5b6577" />} />
         </Field>
         <Field label="Telefon raqami" required error={errors.phone}>
           <PhoneInput value={form.phone} onChange={(v) => set({ phone: formatPhone(v) })} bad={!!errors.phone} />
@@ -183,7 +183,7 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
         ) : null}
         <div className="ev3-pair">
           <Field label="Login" required error={errors.username}>
-            <TextInput value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="aziza.r" bad={!!errors.username} />
+            <TextInput value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="aziza.r" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
           </Field>
           <Field label="Parol" required error={errors.password}>
             <PasswordInput value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
@@ -279,6 +279,7 @@ export function CardScreen({ form, errors, set, onSubmit, onBack, onHelp, busy, 
 export function SmsScreen({ digits, phoneMask, seconds, error, onDigit, onResend, onSubmit, onBack, onHelp }) {
   return (
     <Screen title="SMS kodni kiriting" onBack={onBack}>
+      <div className="ev3-big" style={{ width: 72, height: 72, background: '#e8f6f8', color: '#0e7a8b' }}><Send size={34} /></div>
       <h2 className="ev3-h2">Tasdiqlash kodi</h2>
       <p className="ev3-sub">Click {phoneMask || '+998 •• ••• •• 67'} raqamiga kod yubordi</p>
       <div className="ev3-otp">
