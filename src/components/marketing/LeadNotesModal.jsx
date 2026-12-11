@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
+import { formatClinicDate } from '@/lib/clinicTime';
 
 const QUICK_TEMPLATES = [
   "3 kundan keyin qo'ng'iroq qilish",
@@ -341,7 +342,7 @@ export default function LeadNotesModal({
                       {item.follow_up_date && (
                         <div className="mt-2 pl-4 text-[10.5px] font-bold text-amber-700 flex items-center gap-1.5">
                           <Calendar className="w-3 h-3" />
-                          <span>Eslatma belgilangan: {new Date(item.follow_up_date).toLocaleDateString('uz-UZ')}</span>
+                          <span>Eslatma belgilangan: {formatClinicDate(item.follow_up_date)}</span>
                         </div>
                       )}
                     </motion.div>

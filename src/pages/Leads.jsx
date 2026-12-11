@@ -41,6 +41,7 @@ import { formatPhone } from '@/lib/utils';
 import { leadMatchesStatus, leadStatusChips } from '@/lib/leadStatus';
 import { newVisitDateError } from '@/lib/dateSanity';
 import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { tashkentToday } from '@/lib/clinicTime';
 
 export default function Leads() {
   const { t, language } = useTranslation();
@@ -417,7 +418,7 @@ export default function Leads() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", `Lidlar_Baza_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `Lidlar_Baza_${tashkentToday()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

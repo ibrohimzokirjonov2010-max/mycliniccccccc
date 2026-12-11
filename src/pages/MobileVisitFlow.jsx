@@ -222,7 +222,7 @@ export default function MobileVisitFlow() {
         if (doneRows.length) await markPlanRowsDone(doneRows);
         if (added.length) await createDonePlan({ patient, doctor, lines: added });
         if (photo && base44.entities.Xray) {
-          await base44.entities.Xray.create({ patient_id: patient.id, image_url: photo, description: 'Qabul surati', tooth_number: String(activeTooth || ''), date: new Date().toISOString().split('T')[0] });
+          await base44.entities.Xray.create({ patient_id: patient.id, image_url: photo, description: 'Qabul surati', tooth_number: String(activeTooth || ''), date: tashkentToday() });
         }
         setCommitted(true);
       }

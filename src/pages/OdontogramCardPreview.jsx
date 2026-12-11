@@ -74,7 +74,7 @@ export default function OdontogramCardPreview() {
         .limit(1);
       const apptRes = await supabase
         .from('appointments')
-        .select('id,date,appointment_date,status,patient_id')
+        .select('id,date,status,patient_id')
         .eq('patient_id', best.patientId)
         .limit(30);
       const appointments = apptRes.error ? [] : (apptRes.data || []);

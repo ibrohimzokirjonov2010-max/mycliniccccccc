@@ -119,7 +119,9 @@ export default function AppLayout() {
     const schedule = () => { if (!timer) timer = window.setTimeout(check, 350); };
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { attributes: true, attributeFilter: ['style'], childList: true });
-    return () => { observer.disconnect(); if (timer) window.clearTimeout(timer); };
+    check();
+    const poll = window.setInterval(check, 1000);
+    return () => { observer.disconnect(); window.clearInterval(poll); if (timer) window.clearTimeout(timer); };
   }, []);
 
   // After the shell is up, quietly warm the heaviest lazy routes (Bemorlar first-click chunk crash).

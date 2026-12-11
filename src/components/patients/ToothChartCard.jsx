@@ -14,6 +14,7 @@ import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/ut
 import { clinicianDisplayName, isTreatingClinician } from '@/lib/treatingDoctor';
 import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight, internalIdToFdi } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, matchIllustrationKind } from '@/utils/toothIllustration';
+import { compressClinicalImage } from '@/utils/imageUpload';
 import { displayServiceName, formatDoctorName } from '@/lib/displayText';
 import { implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { toothGroupBilling, toothGroupCharge, withOncePricing } from '@/lib/toothPlanCharge';
@@ -39,6 +40,7 @@ import {
   jawServiceName,
   priceForJawService,
 } from '@/lib/jawServices';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const ADULT_UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
 const ADULT_LOWER = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
@@ -757,7 +759,7 @@ export default function ToothChartCard({
         installment_plan: null,
       });
       if (planTotal > 0 && plan?.id) {
-        await base44.entities.Payment.create({
+        const debt = await base44.entities.Payment.create({
           patient_id: patient.id,
           patient_name: patient.full_name || '',
           doctor_id: doc.doctor_id,
@@ -765,10 +767,13 @@ export default function ToothChartCard({
           category: `Reja: ${toothLabel.join(', ')}`,
           amount: planTotal,
           method: '—',
-          date: new Date().toISOString().split('T')[0],
+          date: tashkentToday(),
           notes: `Linked to Plan: ${plan.id}`,
         });
-        await syncPatientBalance(patient.id);
+        await syncPatientBalance(patient.id, {
+          payments: [...(payments || []), debt].filter(Boolean),
+          plans: [...(plans || []), plan].filter(Boolean),
+        });
       }
       if (opts.removeRecordId) {
         try { await base44.entities.ToothRecord.delete(opts.removeRecordId); } catch (err) { console.error(err); }
@@ -961,12 +966,7 @@ export default function ToothChartCard({
 
   const uploadXray = async (file) => {
     if (!file || !patient?.id || !active) return;
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+    const dataUrl = await compressClinicalImage(file);
     setBusy(true);
     try {
       await base44.entities.Xray.create({
@@ -974,11 +974,11 @@ export default function ToothChartCard({
         image_url: dataUrl,
         description: `${active}-tish rentgeni`,
         tooth_number: String(active),
-        date: new Date().toISOString().split('T')[0],
+        xray_type: 'xray',
+        date: tashkentToday(),
       });
       toast.success('Rentgen yuklandi');
       await loadXrays();
-      if (onReload) await onReload();
     } catch (err) {
       console.error(err);
       toast.error('Rentgen yuklanmadi');

@@ -53,7 +53,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
         const rawName = s.service_name || s.name || '';
         const cleanName = rawName.replace(/^#general/i, '').trim();
         const category = s.category || item.category || s.category_name || item.category_name || (s.service_name?.toLowerCase().includes('plomba') ? 'filling' : s.service_name?.toLowerCase().includes('tozalash') ? 'cleaning' : 'filling');
-        const status = s.completed || s.payment_status === 'paid' || plan.status === 'completed' ? 'completed' : (s.status || 'completed');
+        const status = s.completed || s.payment_status === 'paid' || plan.status === 'completed'
+          ? 'completed'
+          : (s.status || 'planned');
         
         return {
           ...s,
@@ -180,7 +182,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
       return [
         {
           date: dateFormatted,
-          method: language === 'ru' ? 'Карта / Наличные' : 'Karta / Naqd',
+          method: language === 'ru' ? 'Оплата' : "To'lov",
           status: language === 'ru' ? 'Оплачено' : language === 'en' ? 'Paid' : "To'langan",
           amount: totalPaidSum
         }

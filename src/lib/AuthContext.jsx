@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { clearServerSession, ensureClinicSession } from '@/api/supabaseClient';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser } from '@/utils/password';
-import { profileFromSession } from '@/lib/authSession';
+import { loginPathFor, profileFromSession } from '@/lib/authSession';
 import { applyClinicSession, clearClinicSessionCache, readClinicPlan } from '@/lib/clinicPlan';
 
 const AuthContext = createContext(null);
@@ -53,7 +53,7 @@ export const AuthProvider = ({ children }) => {
     // The design gallery must stay put. A stale session used to send
     // /dev/signup-v3?screen=login to /login and then back.
     if (window.location.pathname.startsWith('/dev/signup-v3')) return;
-    window.location.href = '/login';
+    window.location.href = loginPathFor(window.location.pathname, window.location.search);
   }, []);
 
   useEffect(() => {

@@ -69,7 +69,6 @@ export default function MobileAppointmentsV2() {
     time: '09:00'
   });
   const [prefillPat, setPrefillPat] = useState(null);
-  const [menuFor, setMenuFor] = useState(null);
 
   const openAddAppointmentModal = useCallback(() => {
     setFormData((prev) => ({
@@ -138,19 +137,7 @@ export default function MobileAppointmentsV2() {
           setLoading(true);
         }, 150);
       }
-      const [apps, rawPats, servs, users] = await Promise.all([
-        base44.entities.Appointment.list('-date', 500),
-        base44.entities.Patient.list(isDoctor ? '-created_date' : 'full_name', isDoctor ? 500 : 50),   // ⚡ tez yuklash
-        base44.entities.Service.list('name', 100),
-        base44.entities.User.list('name', 50)
-      ]);
-      const pats = isDoctor && user?.id
-        ? (rawPats || []).filter(p =>
-            String(p.main_treatment_provider) === String(user.id) ||
-            String(p.main_treatment_provider) === String(user.name) ||
-            String(p.created_by_id) === String(user.id)
-          )
-        : (rawPats || []);
+      const apps = await base44.entities.Appointment.list('-date', 500);
       const normalizedApps = apps.map(a => {
         let tStr = a.time || '08:00';
         const parts = tStr.split(':');
@@ -175,6 +162,20 @@ export default function MobileAppointmentsV2() {
         return { ...a, time: tStr, date: dStr };
       });
       setAppointments(normalizedApps);
+      if (isDoctor && user?.id) setSelectedDoctorId(user.id);
+      setLoading(false);
+      const [rawPats, servs, users] = await Promise.all([
+        base44.entities.Patient.list(isDoctor ? '-created_date' : 'full_name', isDoctor ? 500 : 50),
+        base44.entities.Service.list('name', 100),
+        base44.entities.User.list('name', 50),
+      ]);
+      const pats = isDoctor && user?.id
+        ? (rawPats || []).filter(p =>
+            String(p.main_treatment_provider) === String(user.id) ||
+            String(p.main_treatment_provider) === String(user.name) ||
+            String(p.created_by_id) === String(user.id)
+          )
+        : (rawPats || []);
       setPatients(pats);
       setServices(servs);
       const filteredDocs = isDoctor && user?.id
@@ -458,11 +459,8 @@ export default function MobileAppointmentsV2() {
     const style = getStatusStyle(app.status);
     const StatusIcon = style.icon;
     const docName = doctors.find(d => String(d.id) === String(app.doctor_id))?.name || app.doctor_name;
-    const isOpen = menuFor === `${app.id}-${displayTime || ''}`;
     const dotCls = app.status === 'Completed' ? 'bg-emerald-500' : app.status === 'Cancelled' || app.status === 'No-Show' ? 'bg-slate-300' : 'bg-blue-600';
     const cardBg = app.status === 'Completed' ? 'bg-white border-slate-200' : app.status === 'Cancelled' || app.status === 'No-Show' ? 'bg-slate-50 border-slate-200' : 'bg-[#EEF4FF] border-[#D6E3FB]';
-    const tg = () => { const p = app.patient_phone?.replace(/\D/g, ''); if (p) window.open(`https://t.me/+${p}`, '_blank'); else toast.error("Raqam kiritilmagan"); };
-    const call = () => { if (app.patient_phone) window.open(`tel:${app.patient_phone}`, '_self'); else toast.error("Raqam yo'q"); };
     return (
       <motion.div
         initial={{ opacity: 0, x: -12 }}
@@ -476,45 +474,31 @@ export default function MobileAppointmentsV2() {
           </span>
           <span className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${dotCls}`} />
         </div>
-        <div
-          onClick={() => onCardClick && onCardClick(app)}
-          className={`flex-1 min-w-0 rounded-2xl px-3 py-2.5 border ${cardBg} relative ${onCardClick ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''}`}
-        >
-          <div className="flex items-start gap-2">
-            <div className="flex-1 min-w-0">
-              <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
-              <p className="wrap-words text-[13px] text-slate-600 mt-0.5">{app.service_name || "Xizmat ko'rsatilmagan"}</p>
-              <div className="flex items-center gap-3 mt-1 text-[13px] text-slate-500">
-                <span className="flex items-center gap-1 shrink-0"><Clock4 className="w-3.5 h-3.5" />{app.duration || 30} min</span>
-                {docName && <span className="flex items-center gap-1 min-w-0 truncate"><User className="w-3.5 h-3.5 shrink-0" />{docName}</span>}
+        <div className={`flex-1 min-w-0 rounded-2xl px-3 py-2 border ${cardBg} relative`}>
+          <div onClick={() => onCardClick && onCardClick(app)} className={onCardClick ? 'cursor-pointer' : ''}>
+            <div className="flex items-start gap-2">
+              <div className="flex-1 min-w-0">
+                <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
+                <p className="mt-0.5 break-words text-[13px] text-slate-700">{docName || '—'}</p>
               </div>
-              <div className="mt-1"><AppointmentConfirmationBadge appointment={app} size="sm" /></div>
-            </div>
-            <div className="flex items-center gap-0.5 shrink-0">
               <span className={`flex items-center gap-1 px-2 py-1 rounded-full bg-white border ${style.border}`}>
                 <StatusIcon className={`w-3.5 h-3.5 ${style.text}`} />
                 <span className={`text-[12px] font-bold uppercase ${style.text}`}>{style.label}</span>
               </span>
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5" data-testid="mobile-card-quick-status" onClick={(e) => e.stopPropagation()}>
-            {QUICK_STATUS_ACTIONS.map((qa) => {
-              const active = normalizeAppointmentStatus(app.status) === qa.status;
-              return (
-                <button
-                  key={qa.status}
-                  type="button"
-                  onClick={() => handleQuickStatus(app, qa.status)}
-                  className={`flex-1 min-w-[30%] h-10 rounded-xl text-[12px] font-black border ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}`}
-                >
-                  {qa.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-1.5 grid grid-cols-2 gap-1.5" data-testid="mobile-card-actions" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => handlePay(app)} className="h-10 rounded-xl bg-emerald-50 text-emerald-700 text-[12px] font-black border border-emerald-200">To&apos;lov qo&apos;shish</button>
-            <button type="button" onClick={() => handleRebook(app)} className="h-10 rounded-xl bg-sky-50 text-sky-700 text-[12px] font-black border border-sky-200">Yana qabulga yozish</button>
+          <div className="mt-1.5 flex gap-1.5">
+            {QUICK_STATUS_ACTIONS.map((action) => (
+              <button
+                key={action.status}
+                type="button"
+                aria-label={action.label}
+                onClick={(event) => { event.stopPropagation(); handleQuickStatus(app, action.status); }}
+                className="h-8 flex-1 rounded-lg border border-slate-200 bg-white text-[12px] font-bold text-slate-700"
+              >
+                {action.label}
+              </button>
+            ))}
           </div>
         </div>
       </motion.div>
@@ -705,7 +689,7 @@ export default function MobileAppointmentsV2() {
                                 setFormData(prev => ({ ...prev, date: toLocalDateStr(selectedDate), time: hour }));
                                 setShowAddModal(true);
                               }}
-                              className="flex-1 min-w-0 flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-3 h-[60px] text-left active:bg-emerald-50"
+                              className="flex-1 min-w-0 flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-3 h-[72px] text-left active:bg-emerald-50"
                             >
                               <span className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><Plus className="w-5 h-5" /></span>
                               <span className="flex-1 min-w-0"><span className="block text-[14px] font-bold text-slate-800">Bo'sh vaqt</span><span className="block text-[13px] text-slate-500">Uchrashuv qo'shish</span></span>
@@ -728,6 +712,7 @@ export default function MobileAppointmentsV2() {
                                   index={idx}
                                   isContinuing={isCont}
                                   displayTime={hour}
+                                  onCardClick={(row) => { setEditingAppointment(row); setShowEditModal(true); }}
                                 />
                               );
                             })}

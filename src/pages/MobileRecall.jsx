@@ -50,7 +50,7 @@ export default function MobileRecall() {
     const d = new Date(baseDate || new Date());
     if (isNaN(d.getTime())) return getTodayStr();
     d.setMonth(d.getMonth() + months);
-    return d.toISOString().split('T')[0];
+    return tashkentToday(d);
   };
 
   const [newRecall, setNewRecall] = useState(() => {

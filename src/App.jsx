@@ -20,13 +20,13 @@ import Login     from './pages/Login';
 import GlobalAlerter from './components/notifications/GlobalAlerter';
 import RecallAlerter from './components/notifications/RecallAlerter';
 import ImplantAlerter from './components/notifications/ImplantAlerter';
-import NativePushManager from './components/notifications/NativePushManager';
 import TelegramReminderWorker from './components/notifications/TelegramReminderWorker';
 import Paywall   from './components/layout/Paywall';
 import PageNotFound from './lib/PageNotFound';
 import ErrorBoundary from './components/layout/ErrorBoundary';
 import NoAccess from './components/layout/NoAccess';
 import { accessDecision } from '@/lib/roleNav';
+import { canonicalAppPath, loginPathFor } from '@/lib/authSession';
 import { useFeature } from './hooks/useFeature';
 import { useIsMobile } from './hooks/useIsMobile';
 import { MyClinicLogoImage } from './components/ui/ShifoCrmLogo';
@@ -126,10 +126,19 @@ function ImplantPassportRedirect() {
   return <Navigate to={id ? `/implants/${id}` : '/implants'} replace />;
 }
 
+function RolePatientRedirect() {
+  const { patientId } = useParams();
+  const { search } = useLocation();
+  const next = canonicalAppPath(`/admin/${patientId || ''}${search}`);
+  if (next.startsWith('/patients/')) return <Navigate to={next} replace />;
+  return <PageNotFound />;
+}
+
 // ─── Route guards ─────────────────────────────────────────────────────────────
 const DashboardSwitcher = memo(() => {
   const { user, isAdmin, isDoctor } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (!user) return <Navigate to={loginPathFor(location.pathname, location.search)} replace />;
   if (isAdmin)  return <Navigate to="/admin/dashboard" replace />;
   if (isDoctor) return <Navigate to="/doctor/dashboard" replace />;
   return <Navigate to="/login" replace />;
@@ -157,18 +166,20 @@ const LandingGate = memo(() => {
 
 const AdminRoute = memo(({ children, pageKey }) => {
   const { user, isLoadingAuth, isAuthenticated } = useAuth();
+  const location = useLocation();
   if (isLoadingAuth || (isAuthenticated && !user)) return <RouteSkeleton />;
   const decision = accessDecision({ user, pageKey });
-  if (decision === 'login') return isAuthenticated ? null : <Navigate to="/login" replace />;
+  if (decision === 'login') return isAuthenticated ? null : <Navigate to={loginPathFor(location.pathname, location.search)} replace />;
   if (decision === 'denied') return <NoAccess />;
   return children;
 });
 
 const DoctorRoute = memo(({ children }) => {
   const { user, isDoctor, isLoadingAuth } = useAuth();
+  const location = useLocation();
   const doctorAccounts = useFeature('doctor_accounts');
   if (isLoadingAuth) return <RouteSkeleton />;
-  if (!user || !isDoctor) return <Navigate to="/login" replace />;
+  if (!user || !isDoctor) return <Navigate to={loginPathFor(location.pathname, location.search)} replace />;
   if (!doctorAccounts) return <Paywall featureName="doctor_accounts" />;
   return children;
 });
@@ -204,7 +215,6 @@ const AuthenticatedApp = memo(() => {
       <GlobalAlerter />
       <RecallAlerter />
       <ImplantAlerter />
-      <NativePushManager />
       {/* 🤖 Telegram Reminder Worker — 2 soat oldin va 07:00 da eslatmalar yuboradi */}
       <TelegramReminderWorker />
       {/* ErrorBoundary + Suspense — catch ChunkLoadError and remount/retry */}
@@ -249,6 +259,10 @@ const AuthenticatedApp = memo(() => {
               {/* ── Doctor ── */}
               <Route path="/doctor/dashboard"
                 element={<DoctorRoute>{M(<Dashboard />, <MobileDashboardV2 />)}</DoctorRoute>} />
+              <Route path="/admin/patients/:patientId" element={<RolePatientRedirect />} />
+              <Route path="/doctor/patients/:patientId" element={<RolePatientRedirect />} />
+              <Route path="/admin/:patientId" element={<RolePatientRedirect />} />
+              <Route path="/doctor/:patientId" element={<RolePatientRedirect />} />
 
               {/* ── Shared clinical ── */}
               <Route path="/technicians"

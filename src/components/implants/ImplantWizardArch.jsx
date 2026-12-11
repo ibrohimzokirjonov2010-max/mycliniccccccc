@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import './implantWizard.css';
 import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight } from '@/lib/fdiNotation';
-import { getToothIllustrationSrc } from '@/utils/toothIllustration';
+import { getToothIllustrationSrc, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { useIsMobile } from '@/hooks/useIsMobile';
 
 /** Same adult FDI order as the profile Tish kartasi. */
@@ -12,7 +12,17 @@ const LOWER_FDI = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 4
 /** Profile implant status color — dot on the drawing, no digit. */
 const IMPLANT_BADGE = '#64748B';
 
-function WizardTooth({ fdi, selected, active, onClick }) {
+function toothArt(fdi, statuses) {
+  const status = statuses?.[String(fdi)];
+  if (!status || status.status === 'healthy') return { kind: 'healthy', marked: false, status: 'healthy' };
+  return {
+    kind: resolveToothIllustrationKind(status) || 'healthy',
+    marked: true,
+    status: status.status,
+  };
+}
+
+function WizardTooth({ fdi, selected, active, onClick, art }) {
   const crownDown = fdiCrownDown(fdi);
   const picked = selected || active;
   return (
@@ -20,6 +30,7 @@ function WizardTooth({ fdi, selected, active, onClick }) {
       type="button"
       onClick={() => onClick(String(fdi))}
       data-fdi={fdi}
+      data-chart-status={art?.status || 'healthy'}
       aria-pressed={selected}
       aria-current={active ? 'true' : undefined}
       aria-label={`${fdi}-tish`}
@@ -36,12 +47,12 @@ function WizardTooth({ fdi, selected, active, onClick }) {
           boxSizing: 'border-box',
           border: '2px solid transparent',
           background: 'transparent',
-          boxShadow: picked ? 'inset 0 0 0 2px #0F172A' : 'none',
+          boxShadow: picked ? 'inset 0 0 0 2px #0F172A' : (art?.marked ? 'inset 0 0 0 2px #4f46e5' : 'none'),
           alignItems: crownDown ? 'flex-end' : 'flex-start',
         }}
       >
         <img
-          src={getToothIllustrationSrc(fdi, 'healthy')}
+          src={getToothIllustrationSrc(fdi, art?.kind || 'healthy')}
           alt=""
           draggable={false}
           className="h-[94%] w-full max-w-full min-w-0 object-contain pointer-events-none"
@@ -59,7 +70,7 @@ function WizardTooth({ fdi, selected, active, onClick }) {
   );
 }
 
-function Half({ fdis, phone, selectedSet, activeFdi, onToggle }) {
+function Half({ fdis, phone, selectedSet, activeFdi, onToggle, toothStatuses }) {
   return (
     <div
       className="odonto-quad"
@@ -75,6 +86,7 @@ function Half({ fdis, phone, selectedSet, activeFdi, onToggle }) {
           fdi={n}
           selected={selectedSet.has(String(n))}
           active={String(activeFdi || '') === String(n)}
+          art={toothArt(n, toothStatuses)}
           onClick={onToggle}
         />
       ))}
@@ -91,7 +103,7 @@ function splitAt(list) {
  * Uses the same FDI order, width weights, illustrations, and tooth-face
  * metrics as Tish kartasi. Selection is an inset ring plus a number badge.
  */
-export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', onToggle, scrollHint }) {
+export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', onToggle, scrollHint, toothStatuses = {} }) {
   const phone = useIsMobile(768);
   const selectedSet = new Set((selectedFdis || []).map(String));
   const scrollRef = useRef(null);
@@ -109,11 +121,12 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
           {list.map((n) => {
             const sel = selectedSet.has(String(n));
             const act = String(activeFdi || '') === String(n);
+            const art = toothArt(n, toothStatuses);
             return (
-              <button key={n} type="button" data-fdi={n} aria-pressed={sel} aria-label={`${n}-tish`} onClick={() => onToggle(String(n))}
-                className={cn('flex flex-col items-center rounded-lg min-h-[72px] pt-0.5', (sel || act) && 'bg-teal-50 ring-2 ring-[#0d9488]')}>
-                <img src={getToothIllustrationSrc(n, 'healthy')} alt="" draggable={false} className="h-[52px] w-full object-contain pointer-events-none" style={{ objectPosition: upper ? 'center bottom' : 'center top' }} />
-                <span className={cn('mt-0.5 text-[13px] font-semibold tabular-nums', sel ? 'text-[#0d9488] font-extrabold' : 'text-slate-700')}>{n}</span>
+              <button key={n} type="button" data-fdi={n} data-chart-status={art.status} aria-pressed={sel} aria-label={`${n}-tish`} onClick={() => onToggle(String(n))}
+                className={cn('flex flex-col items-center rounded-lg min-h-[72px] pt-0.5', (sel || act) && 'bg-teal-50 ring-2 ring-[#0d9488]', art.marked && !sel && !act && 'ring-2 ring-indigo-400')}>
+                <img src={getToothIllustrationSrc(n, art.kind)} alt="" draggable={false} className="h-[52px] w-full object-contain pointer-events-none" style={{ objectPosition: upper ? 'center bottom' : 'center top' }} />
+                <span className={cn('mt-0.5 text-[13px] font-semibold tabular-nums', sel ? 'text-[#0d9488] font-extrabold' : art.marked ? 'text-indigo-700' : 'text-slate-700')}>{n}</span>
               </button>
             );
           })}
@@ -201,9 +214,9 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
                 <span className="odonto-side odonto-side-r">O‘NG</span>
                 <span className="odonto-side odonto-side-l">CHAP</span>
                 <div className="odonto-jaw odonto-jaw-upper">
-                  <Half fdis={UPPER_FDI.slice(0, splitAt(UPPER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} />
+                  <Half fdis={UPPER_FDI.slice(0, splitAt(UPPER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                   <div className="odonto-midline" aria-hidden="true" />
-                  <Half fdis={UPPER_FDI.slice(splitAt(UPPER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} />
+                  <Half fdis={UPPER_FDI.slice(splitAt(UPPER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                 </div>
               </div>
               <div className="odonto-bite-line" aria-hidden="true" />
@@ -211,9 +224,9 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
                 <span className="odonto-side odonto-side-r">O‘NG</span>
                 <span className="odonto-side odonto-side-l">CHAP</span>
                 <div className="odonto-jaw odonto-jaw-lower">
-                  <Half fdis={LOWER_FDI.slice(0, splitAt(LOWER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} />
+                  <Half fdis={LOWER_FDI.slice(0, splitAt(LOWER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                   <div className="odonto-midline" aria-hidden="true" />
-                  <Half fdis={LOWER_FDI.slice(splitAt(LOWER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} />
+                  <Half fdis={LOWER_FDI.slice(splitAt(LOWER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                 </div>
               </div>
             </div>

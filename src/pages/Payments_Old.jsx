@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import StatCard from '../components/ui/StatCard';
 import EmptyState from '../components/ui/EmptyState';
 import PatientModal from '../components/patients/PatientModal';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const TYPE_LABELS = { Income: "To'lov", Debt: "Qarz", Expense: "Chiqim", Refund: "Qaytarish" };
 const METHOD_LABELS = { Cash: "Naqd", Card: "Karta", Transfer: "O'tkazma" };
@@ -28,7 +29,7 @@ export default function Payments() {
   const [selectedServices, setSelectedServices] = useState([]);
   const [form, setForm] = useState({
     patient_id: '', patient_name: '', type: 'Income', category: '',
-    amount: 0, method: 'Cash', date: new Date().toISOString().split('T')[0], notes: ''
+    amount: 0, method: 'Cash', date: tashkentToday(), notes: ''
   });
   const [saving, setSaving] = useState(false);
 
@@ -80,7 +81,7 @@ export default function Payments() {
   const resetModal = () => {
     setModalOpen(false);
     setSelectedServices([]);
-    setForm({ patient_id: '', patient_name: '', type: 'Income', category: '', amount: 0, method: 'Cash', date: new Date().toISOString().split('T')[0], notes: '' });
+    setForm({ patient_id: '', patient_name: '', type: 'Income', category: '', amount: 0, method: 'Cash', date: tashkentToday(), notes: '' });
   };
 
   const recalcPatient = async (patientId) => {

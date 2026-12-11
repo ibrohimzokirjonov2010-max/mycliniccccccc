@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { assertServerFeature } from '@/lib/clinicPlan';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /** Rentgen rows use xray_type "xray". Clinic cases reuse that table because it already accepts server writes. */
 export const CLINIC_CASE_TYPE = 'clinic_case';
@@ -119,7 +120,7 @@ export async function createCaseOnServer(payload, clinicId) {
   const doctor = payload.doctor || '';
   // Anonymous cases use a local id such as "anon-…". xrays.patient_id is a foreign key.
   const patientId = String(payload.patient_id || '').startsWith('patient-') ? payload.patient_id : null;
-  const date = String(payload.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const date = String(payload.date || tashkentToday()).slice(0, 10);
   const created = new Date().toISOString();
 
   if (!images.after) {

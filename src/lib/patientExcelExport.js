@@ -4,6 +4,7 @@ import { appointmentStatusLabel } from '@/lib/appointmentStatus';
  * Utility to export complete patient EHR data to Excel (.csv with UTF-8 BOM).
  */
 import { patientGenderLabel } from '@/lib/patientGender';
+import { tashkentToday } from '@/lib/clinicTime';
 
 export function exportPatientToExcel({
   patient,
@@ -207,7 +208,7 @@ export function exportPatientToExcel({
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   const cleanName = (patient.full_name || 'Bemor').replace(/[^a-zA-Z0-9_\u0400-\u04FF]/g, '_');
-  const dateStamp = new Date().toISOString().slice(0, 10);
+  const dateStamp = tashkentToday();
   
   link.setAttribute("href", url);
   link.setAttribute("download", `Bemor_${cleanName}_Excel_${dateStamp}.csv`);

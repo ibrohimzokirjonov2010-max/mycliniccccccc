@@ -1,5 +1,6 @@
 import { withOncePricing } from './toothPlanCharge.js';
 import { allocatePaymentsToPlans } from './planPaymentAllocation.js';
+import { isImplantPlan } from './implantPlanModel.js';
 
 /**
  * Debt rule — the only balance the card, plans tab, payment dialog,
@@ -33,6 +34,13 @@ export function isAcceptedPlan(plan) {
   if (CANCELLED_PLAN.has(status)) return false;
   const fromAppointment = String(plan.notes || '').includes('Uchrashuv orqali yaratilgan');
   if (fromAppointment && !STARTED_PLAN.has(status)) return false;
+  if (isImplantPlan(plan) && !STARTED_PLAN.has(status)) {
+    const startedLine = (plan.services || []).some((svc) => {
+      const line = String(svc?.status || '').trim().toLowerCase();
+      return svc?.completed === true || STARTED_PLAN.has(line);
+    });
+    if (!startedLine) return false;
+  }
   return true;
 }
 
@@ -202,6 +210,22 @@ export function ledgerForPatient(payments, plans, patientId) {
 /** Receipt after save: the same ledger, including the row just written. */
 export function receiptLedger(payments, plans, patientId, savedPayment) {
   return ledgerForPatient(unionPayments(payments, savedPayment ? [savedPayment] : []), plans, patientId);
+}
+
+/**
+ * Plan total, paid, and remaining for one payment dialog.
+ * All three come from the accepted-plan ledger. A stored total_paid of 0 is ignored.
+ */
+export function paymentDetailFigures(payments, plans, patientId) {
+  const id = String(patientId || '');
+  const ledger = ledgerForPatient(payments, plans, id);
+  const acceptedTotal = planLedgerRows(plans, payments)
+    .filter((row) => row.accepted && String(row.plan?.patient_id || '') === id)
+    .reduce((sum, row) => sum + (Number(row.total) || 0), 0);
+  const paid = ledger.paid;
+  const debt = ledger.debt;
+  const total = acceptedTotal > 0 ? acceptedTotal : paid + debt;
+  return { total, paid, debt };
 }
 
 /**

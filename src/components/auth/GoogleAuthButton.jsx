@@ -56,12 +56,13 @@ export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete
         },
       });
       host.current.innerHTML = '';
+      const available = host.current.parentElement?.clientWidth || 320;
       window.google.accounts.id.renderButton(host.current, {
         theme: 'outline',
         size: 'large',
         text: mode === 'signup' ? 'signup_with' : 'signin_with',
         shape: 'pill',
-        width: 320,
+        width: Math.max(180, Math.min(320, available)),
         locale: hl,
       });
     };
@@ -82,7 +83,7 @@ export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete
   return (
     <div className="space-y-2" data-testid={mode === 'signup' ? 'google-signup' : 'google-signin'}>
       <p className="text-center text-xs font-black text-slate-700">{label}</p>
-      <div ref={host} className="flex justify-center" />
+      <div ref={host} className="flex max-w-full justify-center overflow-hidden" />
       {failed ? <p className="text-center text-[11px] font-bold text-rose-600">{failed}</p> : null}
     </div>
   );

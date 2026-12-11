@@ -23,7 +23,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
-import { FINANCE_LIST_LIMIT, commissionRateOf, doctorPatientIds, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
+import { FINANCE_LIST_LIMIT, commissionRateOf, commissionRateLabel, commissionShare, doctorPatientIds, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
 import { tashkentToday } from '@/lib/clinicTime';
 
 // Standard Uzbek Months
@@ -661,8 +661,8 @@ export default function Payroll() {
           valB = b.totalRevenue || 0;
           return sortOrder === 'asc' ? valA - valB : valB - valA;
         case 'commission':
-          valA = a.salary_type === 'fixed' ? 0 : Number(a.commission_rate || 30);
-          valB = b.salary_type === 'fixed' ? 0 : Number(b.commission_rate || 30);
+          valA = a.salary_type === 'fixed' ? 0 : commissionRateOf(null, a);
+          valB = b.salary_type === 'fixed' ? 0 : commissionRateOf(null, b);
           return sortOrder === 'asc' ? valA - valB : valB - valA;
         case 'salary':
         default:
@@ -757,7 +757,7 @@ export default function Payroll() {
         `"${(d.name || d.full_name || '').replace(/"/g, '""')}"`,
         `"${(d.specialty || 'Stomatolog').replace(/"/g, '""')}"`,
         `"${d.salary_type === 'fixed' ? 'Oylikka' : 'Foizga'}"`,
-        d.salary_type === 'fixed' ? 'Oylik' : `${d.commission_rate || 30}%`,
+        d.salary_type === 'fixed' ? 'Oylik' : commissionRateLabel(d).text,
         d.patientCount || d.treatments || 0,
         Number(d.totalRevenue || 0),
         Number(d.totalSalary || 0)
@@ -768,7 +768,7 @@ export default function Payroll() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Maoshlar_Hisoboti_${selectedMonth}_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Maoshlar_Hisoboti_${selectedMonth}_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -804,6 +804,10 @@ export default function Payroll() {
     const printDate = new Date();
     const printDateFormatted = `${String(printDate.getDate()).padStart(2, '0')}.${String(printDate.getMonth() + 1).padStart(2, '0')}.${printDate.getFullYear()}, ${String(printDate.getHours()).padStart(2, '0')}:${String(printDate.getMinutes()).padStart(2, '0')}`;
     const finalSalary = Number(doc.totalSalary || 0) + Number(payForm.bonus || 0) - Number(payForm.deduction || 0);
+    const printedRate = commissionRateLabel(doc);
+    const printedPay = doc.salary_type === 'fixed'
+      ? 'Oylik maosh'
+      : (printedRate.unset ? printedRate.text : `Foiz bo'yicha (${printedRate.text})`);
 
     const html = `
       <!DOCTYPE html>
@@ -843,7 +847,7 @@ export default function Payroll() {
             </tr>
             <tr>
               <th>Maosh Toifasi:</th>
-              <td>${doc.salary_type === 'fixed' ? 'Oylik maosh' : `Foiz bo'yicha (${doc.commission_rate || 30}%)`}</td>
+              <td>${printedPay}</td>
             </tr>
             <tr>
               <th>Bemorlar soni:</th>
@@ -1219,9 +1223,13 @@ export default function Payroll() {
                           <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200">
                             {language === 'ru' ? 'Оклад' : 'Oylik'}
                           </span>
+                        ) : commissionRateLabel(doc).unset ? (
+                          <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold text-slate-400" title="Foizni xodimni tahrirlashda kiriting">
+                            {commissionRateLabel(doc).text}
+                          </span>
                         ) : (
                           <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-black text-emerald-700 bg-emerald-100/80 border border-emerald-300">
-                            {doc.commission_rate || 30}%
+                            {commissionRateLabel(doc).text}
                           </span>
                         )}
                       </td>
@@ -1337,7 +1345,7 @@ export default function Payroll() {
                         {activeDetailDoctor.name || activeDetailDoctor.full_name} — {language === 'ru' ? 'Детализация зарплаты и пациентов' : 'Maosh & Bemorlar Tafsiloti'}
                       </DialogTitle>
                       <p className="text-[11px] font-bold text-slate-400">
-                        {activeDetailDoctor.specialty || 'Stomatolog'} • {activeDetailDoctor.salary_type === 'fixed' ? `Oylik: ${formatCurrency(Number(activeDetailDoctor.base_salary))}` : `${activeDetailDoctor.commission_rate || 30}% foizda`}
+                        {activeDetailDoctor.specialty || 'Stomatolog'} • {activeDetailDoctor.salary_type === 'fixed' ? `Oylik: ${formatCurrency(Number(activeDetailDoctor.base_salary))}` : (commissionRateLabel(activeDetailDoctor).unset ? commissionRateLabel(activeDetailDoctor).text : `${commissionRateLabel(activeDetailDoctor).text} foizda`)}
                       </p>
                     </div>
                   </div>
@@ -1554,8 +1562,7 @@ export default function Payroll() {
                         {activeDetailDoctor.rawPayments?.length > 0 ? (
                           activeDetailDoctor.rawPayments.map((p, idx) => {
                             const paymentDate = parsePaymentDate(p);
-                            const rate = p.commission_rate || activeDetailDoctor.commission_rate || 30;
-                            const share = (Number(p.amount) || 0) * (rate / 100);
+                            const share = commissionShare(p, activeDetailDoctor);
 
                             return (
                               <tr key={p.id || idx} className="hover:bg-slate-50">

@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { resolveClinicHours } from '@/lib/clinicHours';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // ─── Official Authentic Telegram Vector Icon ────────────────────────────────
 function TelegramOfficialIcon({ className = "w-10 h-10" }) {
@@ -71,7 +72,7 @@ export default function PublicClinicPage() {
   const [showBooking, setShowBooking] = useState(false);
   const [step, setStep] = useState(1); // 1: Doctor, 2: Date/Time, 3: Contact Info
   const [selectedDoctor, setSelectedDoctor] = useState(null);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(tashkentToday());
   const [selectedTime, setSelectedTime] = useState(null);
   const [availableSlots, setAvailableSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
@@ -745,7 +746,7 @@ export default function PublicClinicPage() {
                       <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Sana</Label>
                       <ClinicDateField
                         value={selectedDate}
-                        min={new Date().toISOString().split('T')[0]}
+                        min={tashkentToday()}
                         onChange={(e) => setSelectedDate(e.target.value)}
                         className="h-12 rounded-xl border-slate-200 font-bold text-base"
                       />

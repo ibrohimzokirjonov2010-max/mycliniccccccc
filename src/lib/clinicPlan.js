@@ -1,4 +1,5 @@
 import { ensureClinicSession, supabase } from '@/api/supabaseClient';
+import { shouldAbandonSession } from '@/lib/authSession';
 import { clinicIdFromAccessToken } from '@/lib/authSession';
 import { assertClinicNotExpired } from '@/lib/clinicExpiry';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
@@ -146,9 +147,8 @@ export async function fetchServerPlan(clinicId) {
   if (hit && Date.now() - hit.at < 15000) return hit.plan;
 
   const { data, error } = await supabase.from('clinics').select('id,plan,logo').eq('id', id).maybeSingle();
-  const status = Number(error?.status || error?.code || 0);
-  const message = String(error?.message || '').toLowerCase();
-  if (status === 401 || message.includes('jwt') || message.includes('session')) throw sessionExpired();
+  const status = Number(error?.status || 0);
+  if (shouldAbandonSession({ status, code: error?.code, message: error?.message })) throw sessionExpired();
   if (error || !data) {
     // The row was not readable. Keep the stored tariff and refuse to grant from it.
     const denied = new Error('clinic_unreadable');

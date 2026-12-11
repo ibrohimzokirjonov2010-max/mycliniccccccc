@@ -14,10 +14,35 @@ export function safeInternalPath(value) {
   return path;
 }
 
+/**
+ * Owner and doctor deep links are opened as /admin/patient-<id> or
+ * /doctor/patients/<id>. The card lives at /patients/<id>.
+ */
+export function canonicalAppPath(value) {
+  const path = safeInternalPath(value);
+  if (!path) return '';
+  const q = path.indexOf('?');
+  const pathname = q === -1 ? path : path.slice(0, q);
+  const search = q === -1 ? '' : path.slice(q);
+  const match = pathname.match(/^\/(?:admin|doctor)\/(?:patients\/)?(patient-[A-Za-z0-9_-]+)\/?$/);
+  if (!match) return path;
+  return `/patients/${match[1]}${search}`;
+}
+
 export function pathAfterLogin(pathname, search, role) {
-  const here = safeInternalPath(`${pathname || ''}${search || ''}`);
+  const params = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+  const requested = canonicalAppPath(safeInternalPath(params.get('next') || ''));
+  if (requested) return requested;
+  const here = canonicalAppPath(safeInternalPath(`${pathname || ''}${search || ''}`));
   if (here) return here;
   return role === 'doctor' ? '/doctor/dashboard' : '/admin/dashboard';
+}
+
+/** Login URL that comes back to this page after a successful sign-in. */
+export function loginPathFor(pathname, search) {
+  const next = canonicalAppPath(safeInternalPath(`${pathname || ''}${search || ''}`));
+  if (!next) return '/login';
+  return `/login?next=${encodeURIComponent(next)}`;
 }
 
 export function claimsFromAccessToken(token) {
@@ -81,6 +106,17 @@ export function clinicIdFromAccessToken(token) {
  * reissue — a token exists but has no clinic claim, so clinics SELECT returns no row.
  * read — query clinics.id with this claim. Do not use a different id from localStorage.
  */
+/**
+ * Only a rejected credential ends the session. A 403, a 500, a missing column,
+ * or a network failure must leave the owner signed in.
+ */
+export function shouldAbandonSession({ status, code, message } = {}) {
+  const text = String(message || '').toLowerCase();
+  const marker = String(code || status || '');
+  if (status === 401 || marker === '401' || marker === 'PGRST301') return true;
+  return /jwt expired|invalid jwt|invalid claim/.test(text);
+}
+
 export function clinicSessionAction(session) {
   if (!session?.access_token) return { action: 'login' };
   const claims = claimsFromAccessToken(session.access_token);

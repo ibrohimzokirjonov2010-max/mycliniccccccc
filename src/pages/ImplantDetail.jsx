@@ -24,7 +24,7 @@ import { toImplantFdi, uniqueImplantToothKeys } from '@/lib/fdiNotation';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
-import { syncImplantPlan, removeImplantPlan, backfillImplantPlans, autoSyncImplantPlan } from '@/lib/implantPlan';
+import { syncImplantPlan, removeImplantPlan, autoSyncImplantPlan } from '@/lib/implantPlan';
 import { uploadImage } from '@/utils/imageUpload';
 import { cn, formatCurrency } from '@/lib/utils';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
@@ -55,6 +55,7 @@ import ImplantToothChart from '../components/implants/ImplantToothChart';
 import { createJsPdf } from '@/lib/loadJsPdf';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { formatClinicDate } from '@/lib/clinicTime';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // Defensive rendering helper
 const safeRender = (val, fallback = '—') => {
@@ -116,7 +117,7 @@ export default function ImplantDetail() {
   // New Service Form State
   const [serviceForm, setServiceForm] = useState({
     service_name: 'Metallokeramika Karonka',
-    date: new Date().toISOString().split('T')[0],
+    date: tashkentToday(),
     tooth_number: '',
     firma: '',
     price: 800000,
@@ -128,7 +129,7 @@ export default function ImplantDetail() {
   const [addMilestoneOpen, setAddMilestoneOpen] = useState(false);
   const [milestoneForm, setMilestoneForm] = useState({
     status: 'Integratsiya bosqichi',
-    date: new Date().toISOString().split('T')[0],
+    date: tashkentToday(),
     note: '',
     doctor: ''
   });
@@ -160,14 +161,7 @@ export default function ImplantDetail() {
           // Keep selection on current route implant (or the tooth picked on another case)
           setSelectedRelatedTooth(pendingToothRef.current || currentImplant.id);
           pendingToothRef.current = null;
-          // Shu bemorning reja/qarzi hali bog'lanmagan implantlari uchun "Implantlar" rejasi (bir marta, takrorlamasdan).
-          backfillImplantPlans(uniqueRelated, { patients: pats || [] })
-            .then((res) => {
-              if (res?.created > 0) {
-                toast.success(`«Implantlar» rejasi va qarz yaratildi: ${formatCurrency(Number(res.total))}`);
-              }
-            })
-            .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
+          // Viewing must not create treatment plans or debt. Backfill is confirmed on Implantlar.
         } catch {
           setRelatedTeeth([]);
         }
@@ -617,7 +611,7 @@ export default function ImplantDetail() {
   const handleOpenAddService = () => {
     setServiceForm({
       service_name: 'Metallokeramika Karonka',
-      date: activeTooth.placement_date || new Date().toISOString().split('T')[0],
+      date: activeTooth.placement_date || tashkentToday(),
       tooth_number: activeToothNumberFdi,
       firma: firmaNom,
       price: 800000,
@@ -643,7 +637,7 @@ export default function ImplantDetail() {
     const newSvc = {
       id: 'svc-' + Date.now(),
       service_name: serviceForm.service_name.trim(),
-      date: serviceForm.date || new Date().toISOString().split('T')[0],
+      date: serviceForm.date || tashkentToday(),
       tooth_number: serviceForm.tooth_number || activeToothNumberFdi,
       firma: serviceForm.firma || firmaNom,
       price: Number(serviceForm.price) || 0,

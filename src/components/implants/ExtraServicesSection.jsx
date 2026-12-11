@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn, formatCurrency } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
+import { formatClinicDate } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { getOrSeedExtraServices } from './ExtraServicesManagerModal';
 
@@ -660,7 +661,7 @@ export default function ExtraServicesSection({
                           {formatMoneyDigits(price)} so'm
                         </td>
                         <td className="py-3 px-3 text-center text-slate-500 font-mono text-[11px] border-r border-slate-200/70">
-                          {imp.placement_date || imp.created_date ? new Date(imp.placement_date || imp.created_date).toLocaleDateString('uz-UZ') : '—'}
+                          {imp.placement_date || imp.created_date ? formatClinicDate(imp.placement_date || imp.created_date) : '—'}
                         </td>
                         <td className="py-3 px-3 text-center">
                           <div className="flex items-center justify-center gap-1">

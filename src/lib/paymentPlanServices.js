@@ -38,11 +38,11 @@ export function getPlanPayRows(plans, payments) {
     if (!plan || isCancelledPlan(plan)) continue;
     const total = num(plan.total_price);
     const ledger = ledgerById?.get(String(plan.id));
-    // Accepted plans use the shared allocation. paid_amount on the plan
-    // has been counting unallocated advances, which is why one plan showed
-    // 120 000 paid while the card showed 110 000.
-    const paid = ledger?.accepted ? ledger.paid : 0;
-    const remaining = ledger?.accepted ? ledger.debt : Math.max(0, total);
+    // Only plans that count toward debt are payable. Appointment plans still
+    // planned, and implants that are not placed yet, stay off this list.
+    if (!ledger?.accepted) continue;
+    const paid = ledger.paid;
+    const remaining = ledger.debt;
     if (remaining <= 0 && paid <= 0) continue;
     if (remaining <= 0) continue;
 
@@ -195,5 +195,7 @@ export function stripHiddenTags(notes) {
   return notes
     .replace(/\[TECH_DATA\][\s\S]*?\[END_TECH\]\n?/g, '')
     .replace(/\[PAID_SERVICES\][\s\S]*?\[END_PAID_SERVICES\]\n?/g, '')
+    .replace(/\[ALLOCATED\]/gi, '')
+    .replace(/\[\[plan_id:[^\]]+\]\]/g, '')
     .trim();
 }

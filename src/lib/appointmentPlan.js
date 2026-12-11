@@ -1,6 +1,7 @@
 import { base44 } from '@/api/base44Client';
 import { syncPatientBalance } from '@/lib/treatmentDelete';
 import { clinicianDisplayName } from '@/lib/treatingDoctor';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const PLAN_ID_RE = /\[\[plan_id:([^\]]+)\]\]/;
 
@@ -140,7 +141,7 @@ async function ensureDebtForPlan(appointment, planId) {
     category: plan?.name || plan?.title || 'Uchrashuv rejasi',
     amount,
     method: '—',
-    date: new Date().toISOString().slice(0, 10),
+    date: tashkentToday(),
     notes: `Linked to Plan: ${planId}`,
   });
 }

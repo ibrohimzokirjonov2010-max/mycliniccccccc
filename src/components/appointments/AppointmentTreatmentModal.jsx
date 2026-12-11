@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { isPlanLocked, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
 import { toast } from 'sonner';
+import { tashkentToday } from '@/lib/clinicTime';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
   'Endodontiya',
@@ -442,7 +443,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
     
     setUploadingXray(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = tashkentToday();
       
       let teethArr = [];
       const planIdsWithSelections = Object.keys(selectedItems).filter(pid => selectedItems[pid].length > 0);

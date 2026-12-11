@@ -38,9 +38,10 @@ import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime
 import { notifyFinanceChanged, paymentDayKey, paymentMatchesSearch, paymentMonthKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { dateKeyOf, paymentBusinessValue } from '@/lib/clinicTime';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
-import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerForPatient, receiptLedger, unionPayments, isListedPayment } from '@/lib/paymentDebt';
+import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerForPatient, paymentDetailFigures, receiptLedger, unionPayments, isListedPayment } from '@/lib/paymentDebt';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
-import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices, stripHiddenTags } from '@/lib/paymentPlanServices';
+import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices } from '@/lib/paymentPlanServices';
+import { namesFromPayment, noteForDisplay } from '@/lib/noteDisplay';
 import { toast } from 'sonner';
 import '@/components/payments/paymentAddModal.css';
 
@@ -319,12 +320,6 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     queryFn: () => base44.entities.TreatmentPlan.list('-created_date', 500),
     enabled: !!user && !embedded,
     staleTime: 3 * 60 * 1000,
-  });
-  const { data: balancePayments = [] } = useQuery({
-    queryKey: ['payment-balance-source'],
-    queryFn: () => base44.entities.Payment.list('-created_date', 1000),
-    enabled: !!user && !embedded,
-    staleTime: 60 * 1000,
   });
 
   // Seed / merge patients from query cache as soon as available
@@ -620,7 +615,6 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   // onSaved: to'lov saqlangandan keyin keshni yangilash
   const invalidatePayments = () => {
     queryClient.invalidateQueries({ queryKey: ['payments'] });
-    queryClient.invalidateQueries({ queryKey: ['payment-balance-source'] });
     queryClient.invalidateQueries({ queryKey: ['allTreatmentPlansForPayments'] });
     queryClient.invalidateQueries({ queryKey: ['paymentStats'] });
     queryClient.invalidateQueries({ queryKey: ['payment-stats'] });
@@ -785,7 +779,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const dateStr = new Date().toISOString().split("T")[0];
+      const dateStr = tashkentToday();
       link.setAttribute("href", url);
       link.setAttribute("download", `Tolovlar_Royxati_${dateStr}.csv`);
       document.body.appendChild(link);
@@ -802,11 +796,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
   useEffect(() => {
     // On-screen rows (including a payment just saved) must win over the 60s balance cache.
-    const source = unionPayments(balancePayments, payments);
+    const source = unionPayments(statsData || [], payments);
     const { balances, totals } = computePatientBalances(source, allTreatmentPlans);
     setPatientBalances(balances);
     setPatientCurrentTotals(totals);
-  }, [payments, balancePayments, allTreatmentPlans]);
+  }, [payments, statsData, allTreatmentPlans]);
 
 
   // ── To'lov oynasi: faqat qoldig'i bor reja va xizmatlar ───────────────────
@@ -1030,15 +1024,18 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       }
       resetModal();
       if (embedded) onEmbeddedSaved?.({ ...newPayment, qoldiq, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
-      invalidatePayments();
 
       // Plan slices are not part of the receipt. A deposit never touches plans.
+      // The receipt ledger was already written onto the patient, so this does not
+      // download the patient's payments again.
       if (!explicitDeposit && !isUnallocatedDeposit(newPayment)) Promise.resolve().then(async () => {
         try {
           // Tanlangan xizmatni yoki rejani "to'langan" deb belgilash va paid_amount ni sinxronlashtirish
           if (savedType.toLowerCase() === 'income' && savedPatientId !== 'patient-y2ii8ynf2') {
             try {
-              const plans = await base44.entities.TreatmentPlan.filter({ patient_id: savedPatientId }, 'created_date', 50);
+              const plans = basePlans?.length
+                ? basePlans
+                : await base44.entities.TreatmentPlan.filter({ patient_id: savedPatientId }, 'created_date', 50);
               let slices;
               const coveredByPlan = new Map(); // planId -> [{ index, name }] to flag as paid
               if (savedSelectedServices.length > 0) {
@@ -1066,7 +1063,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
               } else {
                 slices = allocateInvoicePayment(plans, savedAmount, savedInvoiceId || savedServiceObj?.plan_id || '');
               }
-              for (const slice of slices) {
+              await Promise.all(slices.map((slice) => {
                 const targetPlan = (plans || []).find(pl => pl.id === slice.id);
                 let services = targetPlan?.services;
                 const covered = coveredByPlan.get(String(slice.id));
@@ -1088,44 +1085,16 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                     return svc;
                   });
                 }
-                await base44.entities.TreatmentPlan.update(slice.id, {
+                return base44.entities.TreatmentPlan.update(slice.id, {
                   paid_amount: slice.paid_amount,
                   ...(services ? { services } : {}),
                 });
-              }
+              }));
             } catch (planErr) {
               console.error('Plan update error:', planErr);
             }
           }
 
-          // Bemor qarzi = reja jami − barcha to'lovlar (bog'langan qarz qatori ikkinchi marta qo'shilmaydi)
-          if (savedPatientId && savedPatientId !== 'patient-y2ii8ynf2') {
-            const [allPays, allPlans] = await Promise.all([
-              base44.entities.Payment.filter({ patient_id: savedPatientId }, 'date', 5000),
-              base44.entities.TreatmentPlan.filter({ patient_id: savedPatientId }, '-created_date', 100).catch(() => []),
-            ]);
-            const { totals } = computePatientBalances(
-              unionPayments(allPays, [newPayment]),
-              allPlans || [],
-            );
-            const planTotal = (allPlans || []).reduce((sum, plan) => sum + (Number(plan.total_price) || 0), 0);
-            const row = totals[savedPatientId];
-            const finalDebt = row ? row.currentDebt : Math.max(0, planTotal);
-            const finalPaid = row ? row.totalPaid : 0;
-
-            await base44.entities.Patient.update(savedPatientId, {
-              total_paid: finalPaid,
-              total_debt: finalDebt,
-            });
-
-            setPatients(prev => prev.map(pt =>
-              pt.id === savedPatientId
-                ? { ...pt, total_paid: finalPaid, total_debt: finalDebt }
-                : pt
-            ));
-          }
-
-          // Stats va ro'yxatni yangilash
           invalidatePayments();
         } catch (bgErr) {
           console.error('Background update error:', bgErr);
@@ -1213,7 +1182,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     // The edit form shows the absolute amount, so compare against it (an expense is stored negative).
     if (newAmount !== Math.abs(oldAmount)) changes.push(`summa: ${formatMoneyDigits(Math.abs(oldAmount))} → ${formatCurrency(newAmount)}`);
     if ((values.method || '') !== (sp.method || '')) changes.push(`usul: ${getPaymentMethodLabel(sp.method, t)} → ${getPaymentMethodLabel(values.method, t)}`);
-    if ((values.notes || '') !== (stripHiddenTags(sp.notes) || '')) changes.push('izoh');
+    if ((values.notes || '') !== (noteForDisplay(sp.notes) || '')) changes.push('izoh');
     if (changes.length === 0) {
       toast.info("O'zgarish yo'q");
       setPaymentEdit(null);
@@ -1229,7 +1198,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     const storedAmount = oldAmount < 0 ? -newAmount : newAmount;
     setPaymentEditSaving(true);
     try {
-      const patch = { amount: storedAmount, method: values.method || sp.method, notes: stripHiddenTags(values.notes ?? sp.notes ?? '') };
+      const patch = { amount: storedAmount, method: values.method || sp.method, notes: noteForDisplay(values.notes ?? sp.notes ?? '') };
       // paid_services is kept by the data layer on update; only re-cap it when the amount changed
       const oldLines = normalizePaidServices(sp.paid_services);
       if (oldLines.length > 0 && Math.abs(storedAmount) !== Math.abs(oldAmount)) {
@@ -1374,35 +1343,23 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
 
       // Qoldiq shu to'lovning o'zini ham ichiga oladi. Ro'yxat kechiksa ham kvitansiya eski qarzni ko'rsatmaydi.
       const rowsForBalance = unionPayments(paysList, [p]);
-      const { balances } = computePatientBalances(rowsForBalance, plansList);
-      const ledger = ledgerForPatient(rowsForBalance, plansList, p.patient_id);
-      const debtAtThisTime = balances[p.id]?.debtAtTime ?? ledger.debt;
-      setSelectedPaymentDebt(debtAtThisTime);
+      const figures = paymentDetailFigures(rowsForBalance, plansList, p.patient_id);
+      setSelectedPaymentDebt(figures.debt);
 
-      const totalDebts = paysList.filter(pay => pay.type?.toLowerCase() === 'debt').reduce((s, pay) => s + (Number(pay.amount) || 0), 0);
-      const totalIncomes = ledger.paid;
       const totalDiscounts = paysList.filter(pay => pay.type?.toLowerCase() === 'discount').reduce((s, pay) => s + Math.abs(Number(pay.amount) || 0), 0);
-      const currentDebt = ledger.debt;
 
       setSelectedPaymentPatientData({
-        totalPaid: totalIncomes,
-        currentDebt: currentDebt,
+        ready: true,
+        total: figures.total,
+        totalPaid: figures.paid,
+        currentDebt: figures.debt,
         totalDiscount: discountAmount > 0 ? discountAmount : totalDiscounts,
         discountPercent: discountPercent,
-        originalPrice: originalPrice,
-        finalPlanTotal: finalPlanTotal,
-        totalDebts: totalDebts > 0 ? totalDebts : finalPlanTotal,
+        originalPrice: figures.total || originalPrice,
+        finalPlanTotal: figures.total || finalPlanTotal,
+        totalDebts: figures.total || finalPlanTotal,
       });
-
-      // DB bilan sinxronlash (profildan ochilganda yozilmaydi: profil o'z hisobini sinxronlaydi)
-      if (p.patient_id && !detailOnly) {
-        base44.entities.Patient.update(p.patient_id, {
-          total_paid: totalIncomes,
-          total_debt: currentDebt,
-        }).catch(() => {});
-
-        setPatients(prev => prev.map(pt => pt.id === p.patient_id ? { ...pt, total_paid: totalIncomes, total_debt: currentDebt } : pt));
-      }
+      // Viewing does not write. patients.total_paid and total_debt change only from Saqlash.
     } catch (err) {
       console.error('Error opening payment detail:', err);
       // fallback — bemorning hozirgi qarzi
@@ -3370,9 +3327,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           const paymentAmount = Number(sp.amount) || 0;
           const paidServiceLines = normalizePaidServices(sp.paid_services);
           const paidServicesOther = Math.max(0, Math.abs(paymentAmount) - paidServiceLines.reduce((sum, l) => sum + l.amount, 0));
-          const debtAtPaymentTime = selectedPaymentDebt != null
-            ? Number(selectedPaymentDebt)
-            : Number(patientBalances[sp.id]?.debtAtTime ?? pat?.total_debt) || 0;
+          const detailReady = selectedPaymentPatientData?.ready === true;
+          const debtAtPaymentTime = detailReady ? Number(selectedPaymentPatientData.currentDebt) : null;
+          const detailPaid = detailReady ? Number(selectedPaymentPatientData.totalPaid) : null;
           const stamp = paymentStamp(sp);
           const paidWhen = stamp.time ? `${stamp.date}, ${stamp.time}` : stamp.date;
 
@@ -3380,8 +3337,6 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           const discAmt = selectedPaymentPatientData?.totalDiscount ?? 0;
           const discPct = selectedPaymentPatientData?.discountPercent ?? (origPrice > 0 && discAmt > 0 ? Math.round((discAmt / origPrice) * 100) : 0);
           const finTotal = selectedPaymentPatientData?.finalPlanTotal ?? Math.max(0, origPrice - discAmt);
-          const patTotals = patientCurrentTotals[sp.patient_id];
-          const displayPaid = selectedPaymentPatientData?.totalPaid ?? patTotals?.totalPaid ?? (Number(pat?.total_paid) || 0);
 
           return (
             <DialogContent className="w-[96vw] max-w-4xl lg:max-w-5xl p-0 overflow-hidden rounded-2xl border border-slate-300 shadow-2xl [&>button]:hidden bg-white">
@@ -3455,7 +3410,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                             }}
                             className="hover:text-[#1499AD] hover:underline cursor-pointer"
                           >
-                            {sp.patient_name || '—'}
+                            {namesFromPayment(sp, { patients, doctors }).patientName || '—'}
                           </span>
                         </td>
                         <td className="w-1/4 bg-slate-50/80 px-3 py-1.5 font-bold text-slate-500 uppercase text-[9.5px] border-r border-slate-200">
@@ -3482,7 +3437,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                           Shifokor:
                         </td>
                         <td className="px-3 py-1.5 font-bold text-slate-800 border-r border-slate-200 text-[11px]">
-                          {doc?.name || doc?.full_name || 'Biriktirilmagan'}
+                          {namesFromPayment(sp, { patients, doctors }).doctorName || 'Biriktirilmagan'}
                         </td>
                         <td className="bg-slate-50/80 px-3 py-1.5 font-bold text-slate-500 uppercase text-[9.5px] border-r border-slate-200">
                           To'lov Usuli:
@@ -3498,21 +3453,27 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                 </div>
 
                 {/* ─── Asosiy natija: ushbu to'lov + qoldiq qarz ─── */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="payment-headline">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-testid="payment-headline">
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
                     <span className="block text-[10px] font-black uppercase tracking-widest text-emerald-700">Ushbu to'lov</span>
-                    <span className="block text-2xl font-black font-mono text-emerald-700 mt-0.5">
+                    <span className="block text-2xl font-black font-mono text-emerald-700 mt-0.5 break-words">
                       {paymentAmount < 0 ? '-' : '+'}{formatMoneyDigits(Math.abs(paymentAmount))} <small className="text-xs font-sans font-bold">so'm</small>
                     </span>
                     <span className="block text-[11px] font-semibold text-emerald-800/80 mt-0.5">{methodLabel} · {paidWhen}</span>
                   </div>
-                  <div className={`rounded-xl border px-4 py-3 ${debtAtPaymentTime > 0 ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50'}`}>
-                    <span className={`block text-[10px] font-black uppercase tracking-widest ${debtAtPaymentTime > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>Qoldiq qarz</span>
-                    <span className={`block text-2xl font-black font-mono mt-0.5 ${debtAtPaymentTime > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                      {debtAtPaymentTime > 0 ? formatMoneyDigits(debtAtPaymentTime) : '0'} <small className="text-xs font-sans font-bold">so'm</small>
+                  <div className="rounded-xl border border-emerald-200 bg-white px-4 py-3">
+                    <span className="block text-[10px] font-black uppercase tracking-widest text-emerald-700">Jami to'langan</span>
+                    <span className="block text-2xl font-black font-mono text-emerald-700 mt-0.5 break-words" data-testid="payment-detail-paid">
+                      {detailPaid == null ? '…' : formatMoneyDigits(detailPaid)} <small className="text-xs font-sans font-bold">so'm</small>
                     </span>
-                    <span className={`block text-[11px] font-semibold mt-0.5 ${debtAtPaymentTime > 0 ? 'text-rose-800/80' : 'text-emerald-800/80'}`}>
-                      {debtAtPaymentTime > 0 ? "Hali to'lanishi kerak" : "✓ To'liq to'langan"}
+                  </div>
+                  <div className={`rounded-xl border px-4 py-3 ${debtAtPaymentTime > 0 ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-white'}`}>
+                    <span className={`block text-[10px] font-black uppercase tracking-widest ${debtAtPaymentTime > 0 ? 'text-rose-700' : 'text-slate-500'}`}>Qoldiq qarz</span>
+                    <span className={`block text-2xl font-black font-mono mt-0.5 break-words ${debtAtPaymentTime > 0 ? 'text-rose-600' : 'text-slate-700'}`} data-testid="payment-detail-debt">
+                      {debtAtPaymentTime == null ? '…' : formatMoneyDigits(debtAtPaymentTime)} <small className="text-xs font-sans font-bold">so'm</small>
+                    </span>
+                    <span className={`block text-[11px] font-semibold mt-0.5 ${debtAtPaymentTime > 0 ? 'text-rose-800/80' : 'text-slate-500'}`}>
+                      {debtAtPaymentTime == null ? 'Yuklanmoqda' : debtAtPaymentTime > 0 ? "Hali to'lanishi kerak" : "✓ To'liq to'langan"}
                     </span>
                   </div>
                 </div>
@@ -3732,15 +3693,13 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                 )}
 
                 {/* ─── 5. Izoh / Reja ─── */}
-                {stripHiddenTags(sp.notes) && (
+                {noteForDisplay(sp.notes) && (
                   <div className="p-3 bg-white rounded-xl border border-slate-200 text-xs">
                     <span className="text-[9.5px] font-black text-slate-400 uppercase tracking-wider block mb-1">
                       Izoh / Qo'shimcha ma'lumot:
                     </span>
                     <p className="font-semibold text-slate-800 whitespace-pre-wrap">
-                      {stripHiddenTags(sp.notes).startsWith('Linked to Plan: ')
-                        ? 'Davolash rejasiga biriktirilgan: ' + stripHiddenTags(sp.notes).replace('Linked to Plan: ', '')
-                        : stripHiddenTags(sp.notes)}
+                      {noteForDisplay(sp.notes)}
                     </p>
                   </div>
                 )}
@@ -3752,7 +3711,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                 <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setPaymentEdit({ amount: String(Math.abs(Number(sp.amount) || 0)), method: sp.method || 'Cash', notes: stripHiddenTags(sp.notes) || '' })}
+                  onClick={() => setPaymentEdit({ amount: String(Math.abs(Number(sp.amount) || 0)), method: sp.method || 'Cash', notes: noteForDisplay(sp.notes) || '' })}
                   data-testid="payment-edit-btn"
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-amber-700 hover:bg-amber-50 text-xs font-bold transition-all border border-amber-300 bg-white cursor-pointer"
                 >
@@ -3770,6 +3729,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                     <span>Chop etish</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => setSelectedPayment(null)}
                     className="px-6 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all"
                   >

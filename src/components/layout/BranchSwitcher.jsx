@@ -36,7 +36,7 @@ export default function BranchSwitcher({ compact = false }) {
             aria-label={t('settings.branches.current', 'Joriy filial')}
             data-testid="branch-switcher"
             className={compact
-              ? 'inline-flex min-w-0 max-w-[10.5rem] items-center gap-1.5 rounded-lg text-left'
+              ? 'inline-flex w-full min-w-0 max-w-full items-center gap-1.5 rounded-lg text-left'
               : 'inline-flex min-h-11 min-w-0 max-w-[16rem] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 text-left'}
           >
             {compact ? null : (
@@ -45,7 +45,7 @@ export default function BranchSwitcher({ compact = false }) {
               </span>
             )}
             <Building2 className="h-3.5 w-3.5 shrink-0 text-[#1499AD]" />
-            <span className="min-w-0 flex-1 text-xs font-bold leading-tight text-slate-800 whitespace-normal break-words">{currentName}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-bold leading-tight text-slate-800">{currentName}</span>
             <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           </button>
         </DropdownMenuTrigger>

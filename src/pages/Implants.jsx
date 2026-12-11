@@ -26,13 +26,15 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { IMPLANT_STATUS_ORDER, implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { doctorSeesClinicalRow } from '@/lib/doctorScope';
-import { cn, formatPhone, formatCurrency  } from '@/lib/utils';
+import { cn, formatPhone } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { implantRecordFdis } from '@/lib/fdiNotation';
 import { implantCasePrice, implantHasFormik, implantUnitPrice, summarizeImplantServices } from '@/components/implants/linkedImplantServices';
 import { implantBrandNames } from '@/components/implants/implantFactura';
 import { toast } from 'sonner';
-import { autoSyncImplantPlan, backfillImplantPlans, removeImplantPlan } from '@/lib/implantPlan';
+import { autoSyncImplantPlan, removeImplantPlan } from '@/lib/implantPlan';
+import ImplantBackfillPanel from '@/components/implants/ImplantBackfillPanel';
+import { tashkentToday } from '@/lib/clinicTime';
 
 // Defensive rendering helper
 const safeRender = (val, fallback = '—') => {
@@ -252,14 +254,8 @@ export default function Implants() {
         getOrSeedImplantBrands(),
         getOrSeedExtraServices(),
       ]);
-      // Reja/qarzi hali bog'lanmagan eski implantlar uchun "Implantlar" rejasi bir marta, takrorlamasdan ochiladi.
-      backfillImplantPlans(filteredImps, { patients: pats || [] })
-        .then((res) => {
-          if (res?.created > 0) {
-            toast.success(`${res.created} ta implant uchun «Implantlar» rejasi va qarz yaratildi (${formatCurrency(Number(res.total))})`);
-          }
-        })
-        .catch((planErr) => console.error('Implant plan backfill failed:', planErr));
+      // Viewing must not create treatment_plans, Debt payments, or update patients.total_debt.
+      // The owner dialog on this page is the only backfill entry.
       setServices(svcs || []);
       setBrands(brnds || []);
       setExtraServicesCatalog(extraCatalog || []);
@@ -506,7 +502,7 @@ export default function Implants() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Implantlar_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", `Implantlar_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -535,7 +531,14 @@ export default function Implants() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ImplantBackfillPanel
+            user={user}
+            implants={implants}
+            patients={patients}
+            ready={!loading}
+            onChanged={load}
+          />
           <Button 
             variant="outline" 
             size="sm"

@@ -12,6 +12,7 @@ import ChairsideClinicalTools, { ChairsideClinicalTabBar } from './ChairsideClin
 import { withOncePricing } from '@/lib/toothPlanCharge';
 import { setPlanStepInProgress } from '@/lib/planStepAdvance';
 import { toast } from 'sonner';
+import { savedAllergyText } from '@/lib/allergyText';
 
 const TEAL = '#14b8a6';
 const TEAL_DARK = '#0d9488';
@@ -141,8 +142,7 @@ export default function ChairsidePatientProfile({
     ? (language === 'ru' ? `Есть долг · ${debtAmount}` : language === 'en' ? `Has debt · ${debtAmount}` : `Qarz bor · ${debtAmount}`)
     : null;
   const birthLabel = formatBirthDate(patient?.birth_date);
-  const allergyText = (medicalAlerts || []).map((alert) => alertLabel(alert, language)).filter(Boolean).join(', ')
-    || String(patient?.important_info || '').trim();
+  const allergyText = savedAllergyText(patient);
   const addressLabel = String(patient?.address || '').trim();
   const doctorLabel = resolveDoctorLabel(
     patient?.doctor_name || patient?.main_treatment_provider,
