@@ -6,11 +6,11 @@ import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, Plus, X,
-  User, Calendar, Phone, ChevronRight, Users, SlidersHorizontal, Send, Wallet, AlarmClock, BadgeCheck
+  User, Phone, Users, SlidersHorizontal, Wallet
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PullToRefresh from '@/components/ui/PullToRefresh';
-import { formatCurrency, capitalizeName, formatDate, formatPhone } from '@/lib/utils';
+import { capitalizeName, formatDate, formatPhone } from '@/lib/utils';
 import { patientMatchesDoctorFilter } from '@/utils/doctorMatch';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
 import NewPatientFlow from '@/components/patients/NewPatientFlow';
@@ -314,38 +314,21 @@ export default function MobilePatientsV2() {
                     animate={{ opacity: 1 }}
                     transition={{ delay: searchQuery ? 0 : Math.min(index, 6) * 0.02 }}
                     onClick={() => navigate(`/patients/${patient.id}`, { state: profileState() })}
-                    className="bg-white rounded-[20px] p-3 mb-3 border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
+                    className="bg-white rounded-2xl px-2.5 py-2 mb-2 border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
                   >
-                    <div className="flex items-start gap-2.5">
-                      <PersonAvatar name={patient.full_name} src={patient.photo_url || patient.photo} className="h-10 w-10 text-[13px]" />
+                    <div className="flex items-center gap-2 min-h-[64px] max-h-[88px]">
+                      <PersonAvatar name={patient.full_name} src={patient.photo_url || patient.photo} className="h-9 w-9 text-[12px]" />
                       <div className="flex-1 min-w-0">
-                        <h3 className="block w-full wrap-words font-extrabold text-[16px] text-slate-900 leading-snug">{capitalizeName(patient.full_name)}</h3>
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
-                          <Phone className="w-3 h-3 text-slate-500 shrink-0" />
-                          <span className="text-[13px] font-semibold text-slate-600">{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span className="text-[13px] text-slate-500">{lastVisit ? formatDate(lastVisit) : "Tashrif yo'q"}</span>
-                          {hasDebt ? (
-                            <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-rose-50 text-[13px] font-bold text-rose-500">Qarz</span>
-                          ) : (
-                            <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[13px] font-bold uppercase ${status.bg} ${status.text}`}>{status.label}</span>
-                          )}
-                        </div>
-                        <div className={`mt-1.5 inline-flex max-w-full items-center gap-1 rounded-xl px-2 py-1.5 ${hasDebt ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
-                          {hasDebt ? <AlarmClock className="w-4 h-4 shrink-0" /> : <BadgeCheck className="w-4 h-4 shrink-0" />}
-                          <span className="text-[12px] font-semibold">{hasDebt ? 'Qarz' : 'Qarzsiz'}</span>
-                          <span className="text-[13px] font-extrabold leading-tight whitespace-normal">{hasDebt ? compactSom(patient.total_debt) : "0 so'm"}</span>
+                        <h3 className="block w-full font-extrabold text-[14px] text-slate-900 leading-tight line-clamp-2 whitespace-normal" title={`${capitalizeName(patient.full_name)}${lastVisit ? ` · ${formatDate(lastVisit)}` : ''}`}>{capitalizeName(patient.full_name)}</h3>
+                        <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
+                          <span className="text-[12px] font-semibold text-slate-600 truncate" title={patient.phone ? formatPhone(patient.phone) : ''}>{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
+                          <span className={`shrink-0 text-[11px] font-bold ${hasDebt ? 'text-rose-500' : 'text-emerald-700'}`}>{hasDebt ? compactSom(patient.total_debt) : (status.label)}</span>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-2">
-                      <button aria-label="Qo'ng'iroq" onClick={(e) => { e.stopPropagation(); if (patient.phone) { const cleaned = patient.phone.replace(/\D/g, ''); window.open(`tel:+${cleaned.startsWith('998') ? cleaned : '998' + cleaned}`, '_self'); } else toast.error("Raqam yo'q"); }} className="h-10 w-10 rounded-xl bg-[#17A588] text-white grid place-items-center"><Phone className="w-4 h-4" /></button>
-                      <button aria-label="Telegram" onClick={(e) => { e.stopPropagation(); const phone = patient.phone?.replace(/\D/g, ''); if (phone) window.open(`https://t.me/+${phone.startsWith('998') ? phone : '998' + phone}`, '_blank'); else toast.error("Raqam kiritilmagan"); }} className="h-10 w-10 rounded-xl bg-sky-50 text-sky-700 border border-sky-100 grid place-items-center"><Send className="w-4 h-4" /></button>
-                      <button aria-label="Uchrashuv" onClick={(e) => { e.stopPropagation(); navigate('/appointments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name } }); }} className="h-10 w-10 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center"><Calendar className="w-4 h-4" /></button>
-                      <button aria-label="To'lov" onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }} className="h-10 w-10 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center"><Wallet className="w-4 h-4" /></button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button aria-label="Qo'ng'iroq" onClick={(e) => { e.stopPropagation(); if (patient.phone) { const cleaned = patient.phone.replace(/\D/g, ''); window.open(`tel:+${cleaned.startsWith('998') ? cleaned : '998' + cleaned}`, '_self'); } else toast.error("Raqam yo'q"); }} className="h-8 w-8 rounded-lg bg-[#17A588] text-white grid place-items-center"><Phone className="w-3.5 h-3.5" /></button>
+                        <button aria-label="To'lov" onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }} className="h-8 w-8 rounded-lg bg-white border border-slate-200 text-slate-700 grid place-items-center"><Wallet className="w-3.5 h-3.5" /></button>
+                      </div>
                     </div>
                   </motion.div>
                 );

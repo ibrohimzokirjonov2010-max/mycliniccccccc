@@ -817,17 +817,17 @@ export default function MobilePatientProfile() {
                       </button>
                       <div className="px-3.5 pb-2">
                           <div className="grid grid-cols-3 gap-2">
-                            <div className="rounded-xl border border-slate-200/80 px-2.5 py-2">
+                            <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
                               <p className="text-[10.5px] font-bold text-slate-700 uppercase">Jami</p>
-                              <p className="text-[13px] font-extrabold text-slate-900 leading-tight mt-0.5 whitespace-nowrap tracking-tight">{formatCurrency(total)}</p>
+                              <p className="text-[12px] font-extrabold text-slate-900 leading-tight mt-0.5 whitespace-normal break-words">{formatCurrency(total)}</p>
                             </div>
-                            <div className="rounded-xl border border-slate-200/80 px-2.5 py-2">
+                            <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
                               <p className="text-[10.5px] font-bold text-emerald-600 uppercase">To‘langan</p>
-                              <p className="text-[13px] font-extrabold text-emerald-600 leading-tight mt-0.5 whitespace-nowrap tracking-tight">{formatCurrency(paid)}</p>
+                              <p className="text-[12px] font-extrabold text-emerald-600 leading-tight mt-0.5 whitespace-normal break-words">{formatCurrency(paid)}</p>
                             </div>
-                            <div className="rounded-xl border border-slate-200/80 px-2.5 py-2">
+                            <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
                               <p className={`text-[10.5px] font-bold uppercase ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>Qarz</p>
-                              <p className={`text-[13px] font-extrabold leading-tight mt-0.5 whitespace-nowrap tracking-tight ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>{formatCurrency(debt)}</p>
+                              <p className={`text-[12px] font-extrabold leading-tight mt-0.5 whitespace-normal break-words ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>{formatCurrency(debt)}</p>
                             </div>
                           </div>
                           <div className="mt-3">

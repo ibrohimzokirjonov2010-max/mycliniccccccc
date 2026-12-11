@@ -369,7 +369,7 @@ export default function MobileTreatmentPlansV2() {
                 <div key={k.l} className={`rounded-2xl border ${k.cls} p-2 flex items-center gap-1.5 min-w-0`}>
                   <span className={`w-8 h-8 rounded-full ${k.ic} flex items-center justify-center shrink-0`}><k.icon className="w-4 h-4" /></span>
                   <span className="min-w-0">
-                    <span className="block text-[12px] font-extrabold text-slate-900 leading-tight break-all tabular-nums">{k.v}</span>
+                    <span className="block text-[12px] font-extrabold text-slate-900 leading-tight whitespace-normal break-normal tabular-nums">{k.v}</span>
                     <span className="block text-[11px] font-bold text-slate-500 uppercase leading-tight">{k.l}</span>
                   </span>
                 </div>
@@ -392,7 +392,7 @@ export default function MobileTreatmentPlansV2() {
         </div>
 
         {/* Status Filters */}
-        <div className="flex gap-2 overflow-x-auto px-4 pb-3 no-scrollbar items-center">
+        <div className="flex flex-wrap gap-2 px-4 pb-3 items-center">
            {[
               { id: 'all', label: 'Barchasi', count: plans.length },
               { id: 'Planned', label: 'Rejalangan', count: plans.filter(p => p.status === 'Planned').length },
@@ -447,7 +447,7 @@ export default function MobileTreatmentPlansV2() {
                              <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                   <p className="wrap-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
-                                  {pat?.phone && <p className="text-[13px] text-slate-500 truncate">{formatPhone(pat.phone)}</p>}
+                                  {pat?.phone && <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal" title={formatPhone(pat.phone)}>{formatPhone(pat.phone)}</p>}
                                 </div>
                                 <div className="text-right shrink-0">
                                   <span className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[12px] font-bold uppercase ${st.pill}`}><span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />{st.label}</span>
@@ -460,7 +460,7 @@ export default function MobileTreatmentPlansV2() {
                                 )}
                                 <span className="wrap-words">{plan.name || (t ? t('patientProfile.treatmentPlanSingular') : 'Davolash rejasi')}</span>
                              </p>
-                             <p className="text-[13px] text-slate-500 truncate">{svcs.length} ta xizmat · {teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'} · <b className="text-slate-700">{formatCurrency(plan.total_price || 0)}</b></p>
+                             <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal" title={teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'}>{svcs.length} ta xizmat · {teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'} · <b className="text-slate-700">{formatCurrency(plan.total_price || 0)}</b></p>
                              <div className="flex items-center gap-2 mt-1.5">
                                 <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                                    <div className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-[#1499AD]'}`} style={{ width: `${progress}%` }} />

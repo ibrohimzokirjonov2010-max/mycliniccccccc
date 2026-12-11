@@ -1,9 +1,10 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
-import { clearServerSession, ensureClinicSession } from '@/api/supabaseClient';
+import { supabase, ensureClinicSession } from '@/api/supabaseClient';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser } from '@/utils/password';
-import { loginPathFor, profileFromSession } from '@/lib/authSession';
+import { profileFromSession } from '@/lib/authSession';
+import { endClinicSession } from '@/lib/logoutSession';
 import { applyClinicSession, clearClinicSessionCache, readClinicPlan } from '@/lib/clinicPlan';
 
 const AuthContext = createContext(null);
@@ -32,28 +33,18 @@ export const AuthProvider = ({ children }) => {
     setIsAdmin(false);
     setIsDoctor(false);
     setToken(null);
-
-    [
-      'auth_token',
-      'is_authenticated',
-      'user_id',
-      'user_name',
-      'user_role',
-      'clinic_id',
-      'current_clinic_id',
-      'clinic_plan',
-      'clinic_settings',
-      'is_super_admin',
-      'user_data'
-    ].forEach((key) => localStorage.removeItem(key));
     clearClinicSessionCache();
-    clearServerSession();
-    localStorage.removeItem('crm_auth_mode');
-
+    // Await Supabase sign-out, then replace /login. A href to
+    // /login?next=/doctor/dashboard let the token survive and sent the doctor back.
     // The design gallery must stay put. A stale session used to send
     // /dev/signup-v3?screen=login to /login and then back.
-    if (window.location.pathname.startsWith('/dev/signup-v3')) return;
-    window.location.href = loginPathFor(window.location.pathname, window.location.search);
+    const stayOnGallery = window.location.pathname.startsWith('/dev/signup-v3');
+    void endClinicSession({
+      localStore: window.localStorage,
+      sessionStore: window.sessionStorage,
+      signOut: () => supabase.auth.signOut({ scope: 'local' }),
+      replace: stayOnGallery ? undefined : (url) => window.location.replace(url),
+    });
   }, []);
 
   useEffect(() => {

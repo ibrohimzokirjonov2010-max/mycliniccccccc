@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🚪 Chiqish sessiyani yopmaydi — 11.12
+- **Sana:** 2026-12-11
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/logoutSession.js`](src/lib/logoutSession.js)
+  - [`src/lib/AuthContext.jsx`](src/lib/AuthContext.jsx)
+- **Muammo Tavsifi:** Shifokor «Chiqish» bosganda `/doctor/dashboard` ochiq qoladi. Yon panel va foydalanuvchi menyusi bir xil.
+- **Sababi:** `logout` `signOut` ni kutmaydi va `location.href` ni `/login?next=/doctor/dashboard` ga qo'yadi. Token `myclinic-crm-auth` da qolsa, login sahifasi `next` bo'yicha dashboardga qaytaradi. Bu `main` (6817737) da ham bor, #103 keltirmagan.
+- **Qanday tuzatildi:** `myclinic-crm` va `sb-` kalitlari tozalanadi, Supabase `signOut` kutiladi, keyin `location.replace('/login')`.
+- **Qaytalamaslik choralari:** `node --test src/lib/logoutSession.test.js`. Chiqishni `loginPathFor` ga qaytarmang.
+
+
+
 ### 👁 Bemor profilini ochish yozadi va implant backfill narxni ko'paytiradi — 10.12
 - **Sana:** 2026-12-10
 - **Tuzatilgan Fayllar:**
