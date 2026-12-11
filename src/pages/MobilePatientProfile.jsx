@@ -23,6 +23,7 @@ import ClinicalChartSection from '@/components/patients/ClinicalChartSection';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { toast } from 'sonner';
 import { savedAllergyText } from '@/lib/allergyText';
+import { IconActionRow, KpiCard, PageHeader } from '@/components/compact/ListCard';
 import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
 import { patientGenderLabel } from '@/lib/patientGender';
 import { formatClinicDate } from '@/lib/clinicTime';
@@ -1044,32 +1045,19 @@ export default function MobilePatientProfile() {
             </button>
             <input id="mob-avatar-input" data-testid="profile-photo-input" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
             <button type="button" onClick={() => setPatientModalOpen(true)} className="min-w-0 flex-1 text-left pt-0.5">
-              <h1 className="wrap-words text-[18px] font-extrabold leading-tight text-slate-900">{patient.full_name}</h1>
-              <p className="mt-0.5 wrap-words text-[13px] font-medium text-slate-500" data-testid="patient-card-header-meta">
-                {[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, formatBirthDate(patient.birth_date) || null].filter(Boolean).join(' · ') || "Ma'lumot kiritilmagan"}
-              </p>
+              <PageHeader
+                title={patient.full_name}
+                subtitle={[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, formatBirthDate(patient.birth_date) || null].filter(Boolean).join(' · ') || "Ma'lumot kiritilmagan"}
+              />
             </button>
           </div>
           {(financials.debt > 0 || financials.prepay > 0) && (
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
               {financials.debt > 0 && (
-                <button type="button" data-testid="profile-debt-banner"
-                  onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-rose-50 border border-rose-100 px-2.5 py-2 text-left active:scale-[0.98]">
-                  <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0"><AlertCircle className="w-4 h-4" /></span>
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-rose-600">{t('patientProfile.mobile.debt', 'Qarzdorlik')}</span>
-                    <span className="block text-[15px] font-extrabold text-rose-700 tabular-nums leading-tight whitespace-normal">{formatCurrency(financials.debt)}</span>
-                  </span>
-                </button>
+                <KpiCard label={t('patientProfile.mobile.debt', 'Qarzdorlik')} value={formatCurrency(financials.debt)} onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }} />
               )}
               {financials.prepay > 0 && (
-                <div data-testid="profile-advance" className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-100 px-2.5 py-2">
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-emerald-700">Avans</span>
-                    <span className="block text-[15px] font-extrabold text-emerald-800 tabular-nums leading-tight whitespace-normal">{formatCurrency(financials.prepay)}</span>
-                  </span>
-                </div>
+                <KpiCard label="Avans" value={formatCurrency(financials.prepay)} />
               )}
             </div>
           )}

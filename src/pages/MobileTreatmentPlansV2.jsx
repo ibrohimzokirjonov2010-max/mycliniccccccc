@@ -1,3 +1,4 @@
+import { ListCard, PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { toast } from 'sonner';
@@ -351,7 +352,7 @@ export default function MobileTreatmentPlansV2() {
         <div className="px-4 pt-4 pb-3">
            <div className="flex items-center justify-between mb-3 gap-2">
               <div className="min-w-0">
-                <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">Davolash Rejalari</h1>
+                <PageHeader title="Davolash Rejalari" />
                 <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-widest">{t('navigation.systemName')}</p>
               </div>
               <div className="flex gap-2 shrink-0">
@@ -433,44 +434,14 @@ export default function MobileTreatmentPlansV2() {
                  const st = statusColors[plan.status] || statusColors['Planned'];
                  const pat = patients.find((p) => String(p.id) === String(plan.patient_id));
                  return (
-                    <motion.div
+                    <ListCard
                       key={plan.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
                       onClick={() => { setSelectedPlan(plan); setShowDetailModal(true); }}
-                      className="bg-white rounded-2xl pl-4 pr-3 py-3 border border-slate-100 shadow-sm relative overflow-hidden active:scale-[0.99] transition-all cursor-pointer"
-                    >
-                       <div className={`absolute top-0 left-0 w-1.5 h-full ${st.bar}`} />
-                       <div className="flex gap-3 items-start">
-                          <div className={`w-12 h-12 rounded-full ${st.av} flex items-center justify-center shrink-0 text-[16px] font-bold`}>{initials}</div>
-                          <div className="flex-1 min-w-0">
-                             <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p className="wrap-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
-                                  {pat?.phone && <p className="text-[13px] text-slate-500 truncate">{formatPhone(pat.phone)}</p>}
-                                </div>
-                                <div className="text-right shrink-0">
-                                  <span className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[12px] font-bold uppercase ${st.pill}`}><span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />{st.label}</span>
-                                  {plan.created_date && <p className="text-[13px] text-slate-500 mt-0.5">{formatDate(plan.created_date)}</p>}
-                                </div>
-                             </div>
-                             <p className="mt-1 wrap-words text-[13px] font-bold text-slate-800 uppercase flex items-start gap-1">
-                                {isPlanLocked(plan) && (
-                                  <span data-testid="plan-locked-icon" title={PLAN_LOCKED_TOOLTIP} aria-label={PLAN_LOCKED_BADGE} className="inline-flex text-amber-600 shrink-0"><Lock className="w-3.5 h-3.5" /></span>
-                                )}
-                                <span className="wrap-words">{plan.name || (t ? t('patientProfile.treatmentPlanSingular') : 'Davolash rejasi')}</span>
-                             </p>
-                             <p className="text-[13px] text-slate-500 truncate">{svcs.length} ta xizmat · {teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'} · <b className="text-slate-700">{formatCurrency(plan.total_price || 0)}</b></p>
-                             <div className="flex items-center gap-2 mt-1.5">
-                                <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                   <div className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-[#1499AD]'}`} style={{ width: `${progress}%` }} />
-                                </div>
-                                <span className="text-[13px] font-bold text-slate-700 w-10 text-right">{progress}%</span>
-                             </div>
-                          </div>
-                          <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 self-center" />
-                       </div>
-                    </motion.div>
+                      avatar={<span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-[13px] font-semibold text-slate-700">{initials}</span>}
+                      title={plan.patient_name || 'Bemor'}
+                      subtitle={`${plan.name || 'Davolash rejasi'} · ${progress}% · ${formatCurrency(plan.total_price || 0)}`}
+                      trailing={<span className="max-w-[88px] truncate text-[13px] font-semibold text-slate-600">{st.label}</span>}
+                    />
                  );
               })
            ) : (

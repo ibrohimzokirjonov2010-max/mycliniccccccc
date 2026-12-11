@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 💳 Reja asl narxi va PRO ekrani — 08.12
+- **Sana:** 2026-12-08
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/planAccess.js`](src/lib/planAccess.js)
+  - [`src/components/compact/ListCard.jsx`](src/components/compact/ListCard.jsx)
+  - [`src/App.jsx`](src/App.jsx)
+- **Muammo Tavsifi:** Chegirma 8 169 000 bo'lsa ham asl narx va chegirmali jami ikkalasi 19 061 000. "BUGUNGI UCHRASHUVLAR" so'z o'rtasidan sinadi. Sayt ma'lumoti tozalangach shifokor panelida PRO ekrani miltillaydi.
+- **Sababi:** `total_price` allaqachon chegirmali narx, ikkala katak ham shu raqamni oldi. `break-words` uzun so'zni sindirdi. Tarif yo'qligi `basic` deb o'qildi.
+- **Qanday tuzatildi:** Asl narx saqlangan chegirma yoki foizdan. Chegirma 0 bo'lsa qator yashirin. Yorliq so'zlar orasidan o'raladi, "Bugungi qabullar". Tarif noma'lum yoki onboarding tugamaganda skelet, PRO faqat yuklangan basic da.
+- **Qaytalamaslik choralari:** `node --test src/lib/paymentView.test.js src/lib/planAccess.test.js` o'tsin. `total_price` ni asl narx deb ko'rsatmang. Tarif yo'qligini `basic` deb Paywall chizmang.
+
+
 ### 💳 To'lovni ko'rish yozadi va chiqarib yuboradi — 08.12
 - **Sana:** 2026-12-08
 - **Tuzatilgan Fayllar:**

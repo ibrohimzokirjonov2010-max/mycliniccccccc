@@ -85,6 +85,33 @@ export function planFromStorage(getItem) {
   return stored || 'basic';
 }
 
+/** Missing storage is unknown. An explicit basic plan is still basic. */
+export function storedPlanState(getItem) {
+  const read = typeof getItem === 'function' ? getItem : () => null;
+  const planRaw = read('clinic_plan');
+  let settingsPlan = '';
+  try {
+    settingsPlan = normalizePlan(JSON.parse(read('clinic_settings') || 'null')?.plan);
+  } catch {
+    settingsPlan = '';
+  }
+  const hasPlanKey = planRaw != null && String(planRaw).trim() !== '';
+  const known = hasPlanKey || Boolean(settingsPlan);
+  return {
+    known,
+    plan: known ? planFromStorage(read) : '',
+    clinicReady: Boolean(String(read('current_clinic_id') || read('clinic_id') || '').trim()),
+    onboardingPending: read('has_completed_onboarding') !== 'true',
+  };
+}
+
+/** loading and onboarding come before the upgrade screen. */
+export function tariffDecision(state, feature) {
+  if (!state?.clinicReady && state?.onboardingPending) return 'onboarding';
+  if (!state?.known) return 'loading';
+  return planAllows(state.plan, feature) ? 'allow' : 'upgrade';
+}
+
 export function isPathLocked(plan, path, pathFeatures) {
   const feature = pathFeatures?.[path];
   if (!feature) return false;

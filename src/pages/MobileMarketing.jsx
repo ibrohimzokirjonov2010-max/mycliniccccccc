@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useMemo } from 'react';
 import { 
   Target, Users, Facebook, Instagram, Zap, RefreshCw, 
@@ -188,7 +189,7 @@ export default function MobileMarketing() {
       {/* Executive Mobile Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900 tracking-tight uppercase">Marketing</h1>
+          <PageHeader title="Marketing" />
           <div className="flex items-center gap-1.5 mt-0.5">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('marketing.realtime')}</p>

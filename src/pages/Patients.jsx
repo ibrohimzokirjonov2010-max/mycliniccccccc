@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { prefetchPatientProfileChunk } from '@/utils/routeChunkPrefetch';
@@ -476,7 +477,10 @@ export default function Patients() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('patients.title') || "Bemorlar"}</h1>
+              <PageHeader
+                title={t('patients.title') || "Bemorlar"}
+                overflow={[{ label: 'Tezkor', onClick: openQuickPatient }]}
+              />
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-[11px] font-bold text-slate-500">
@@ -491,17 +495,6 @@ export default function Patients() {
         </motion.div>
 
         <div className="flex items-center gap-2">
-          {/* Tezkor (quick add) Button */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={openQuickPatient}
-            data-testid="patients-tezkor"
-            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-white rounded-xl text-[11px] font-black uppercase tracking-wider shadow-md shadow-orange-500/20 transition-all border-none"
-          >
-            <span aria-hidden>⚡</span>
-            Tezkor
-          </motion.button>
           {/* Add Patient Button */}
           <motion.button
             whileHover={{ scale: 1.02 }}

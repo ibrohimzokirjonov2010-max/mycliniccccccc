@@ -1,3 +1,4 @@
+import { ListCard, PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { isIncomePayment } from '@/utils/clinicMetrics';
 import { useRestorableState } from '@/hooks/useRestorableState';
@@ -368,7 +369,7 @@ export default function MobileExpenses() {
         <div className="bg-white px-4 pt-4 pb-4 rounded-b-[2rem] shadow-sm border-b border-slate-100 relative z-20 w-full overflow-hidden">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight leading-none mb-1">Xarajatlar</h1>
+              <PageHeader title="Xarajatlar" />
               <p className="text-[9px] font-black text-emerald-600 uppercase tracking-wider">Moliyaviy Nazorat</p>
             </div>
           </div>
@@ -553,38 +554,13 @@ export default function MobileExpenses() {
                         : (expense.date || '—');
 
                       return (
-                         <motion.div
+                         <ListCard
                            key={expense.id}
-                           layout
-                           initial={{ opacity: 0, y: 10 }}
-                           animate={{ opacity: 1, y: 0 }}
-                           exit={{ opacity: 0, scale: 0.95 }}
-                           transition={{ delay: Math.min(index, 6) * 0.02 }}
-                           className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center gap-3 active:scale-[0.98] transition-all group content-visibility-auto cursor-pointer hover:shadow-md w-full"
                            onClick={() => { setEditingExpense(expense); setForm(expense); setModalOpen(true); }}
-                         >
-                            <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${cat.bg} ${cat.color} ${cat.border} border`}>
-                               <cat.icon className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                               <div className="flex items-center justify-between mb-0.5">
-                                  <h4 className="text-[14px] font-bold text-slate-800 truncate tracking-tight">
-                                     {expense.description || displayLabel}
-                                  </h4>
-                                  <p className="text-[14px] font-black text-rose-500 tracking-tight whitespace-nowrap">
-                                     -{formatCurrency(expense.amount || 0)}
-                                  </p>
-                               </div>
-                               <div className="flex items-center gap-1.5 leading-none">
-                                  <p className="text-[13px] font-semibold text-slate-400">
-                                     {formattedDateText}
-                                  </p>
-                                  <div className="w-0.5 h-0.5 rounded-full bg-slate-200" />
-                                  <p className="text-[13px] font-bold text-slate-400 uppercase tracking-wide truncate">{displayLabel}</p>
-                                </div>
-                            </div>
-                            <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
-                         </motion.div>
+                           title={expense.description || displayLabel}
+                           subtitle={`${formattedDateText} · ${displayLabel}`}
+                           trailing={<span className="max-w-[96px] truncate text-[15px] font-semibold text-rose-600">-{formatCurrency(expense.amount || 0)}</span>}
+                         />
                       );
                    })}
                 </AnimatePresence>

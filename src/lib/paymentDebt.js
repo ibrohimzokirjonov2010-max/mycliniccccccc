@@ -213,19 +213,52 @@ export function receiptLedger(payments, plans, patientId, savedPayment) {
 }
 
 /**
+ * total_price is the price after discount. discount_amount and discount_percent
+ * are the only stored discount fields. A missing field stays zero.
+ */
+export function planPriceParts(plan) {
+  const discounted = Math.max(0, Number(plan?.total_price) || 0);
+  const amount = Math.max(0, Number(plan?.discount_amount) || 0);
+  const percent = Number(plan?.discount_percent);
+  if (amount > 0) {
+    const original = discounted + amount;
+    return {
+      original,
+      discounted,
+      discount: amount,
+      percent: original > 0 ? Math.round((amount / original) * 100) : 0,
+    };
+  }
+  if (Number.isFinite(percent) && percent > 0 && percent < 100 && discounted > 0) {
+    const original = Math.round(discounted / (1 - percent / 100));
+    return { original, discounted, discount: Math.max(0, original - discounted), percent };
+  }
+  return { original: discounted, discounted, discount: 0, percent: 0 };
+}
+
+/**
  * Plan total, paid, and remaining for one payment dialog.
- * All three come from the accepted-plan ledger. A stored total_paid of 0 is ignored.
+ * original − discount = discounted. A stored total_paid of 0 is ignored.
  */
 export function paymentDetailFigures(payments, plans, patientId) {
   const id = String(patientId || '');
   const ledger = ledgerForPatient(payments, plans, id);
-  const acceptedTotal = planLedgerRows(plans, payments)
-    .filter((row) => row.accepted && String(row.plan?.patient_id || '') === id)
-    .reduce((sum, row) => sum + (Number(row.total) || 0), 0);
-  const paid = ledger.paid;
-  const debt = ledger.debt;
-  const total = acceptedTotal > 0 ? acceptedTotal : paid + debt;
-  return { total, paid, debt };
+  const parts = (plans || [])
+    .filter((plan) => String(plan?.patient_id || '') === id)
+    .map(planPriceParts);
+  const original = parts.reduce((sum, part) => sum + part.original, 0);
+  const discounted = parts.reduce((sum, part) => sum + part.discounted, 0);
+  const discount = parts.reduce((sum, part) => sum + part.discount, 0);
+  const percent = original > 0 && discount > 0 ? Math.round((discount / original) * 100) : 0;
+  return {
+    total: discounted,
+    original,
+    discounted,
+    discount,
+    percent,
+    paid: ledger.paid,
+    debt: ledger.debt,
+  };
 }
 
 /**

@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { useTranslation } from '@/i18n/LanguageContext';
 import PullToRefresh from '@/components/ui/PullToRefresh';
+import { KpiCard, ListCard, PageHeader, PrimaryAdd } from '@/components/compact/ListCard';
 import MobilePayView from '@/components/payments/MobilePayView';
 import '@/components/payments/paymentAddModal.css';
 
@@ -268,10 +269,10 @@ export default function MobilePaymentsV2() {
           total: figures.total,
           totalPaid: figures.paid,
           currentDebt: figures.debt,
-          originalPrice: figures.total || originalPrice,
-          finalPlanTotal: figures.total || finalPlanTotal,
-          totalDiscount: discountAmount,
-          discountPercent,
+          originalPrice: figures.original,
+          finalPlanTotal: figures.discounted,
+          totalDiscount: figures.discount,
+          discountPercent: figures.percent,
         });
       } catch (err) {
         console.error('Error loading mobile payment patient data:', err);
@@ -831,79 +832,18 @@ export default function MobilePaymentsV2() {
       return formatCategory(cleaned);
     })();
 
+    const named = namesFromPayment(payment, { patients, doctors });
     return (
-      <motion.div
+      <ListCard
         onClick={() => setSelectedPayment(payment)}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: searchQuery ? 0 : Math.min(index, 6) * 0.02, duration: 0.18 }}
-        className="bg-white rounded-2xl px-3 py-2.5 mb-2 border border-slate-200/70 shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-transform content-visibility-auto"
-      >
-        <div className="flex items-center gap-2.5">
-          {/* Colored icon */}
-          <div className={`w-11 h-11 rounded-full ${style.bg} ${style.text} flex items-center justify-center flex-shrink-0 text-[14px] font-bold`}>
-            {String(payment.patient_name || '').trim() ? String(payment.patient_name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : <TypeIcon className="w-4 h-4" />}
-          </div>
-
-          {/* Left info block */}
-          <div className="flex-1 min-w-0 space-y-0.5">
-
-            {/* Row 1: patient name + type badge + Chek badge */}
-            <div className="flex items-start gap-1.5">
-              <span className="flex-1 wrap-words text-[15px] font-bold text-slate-900 leading-snug min-w-0">
-                {payment.patient_name || '—'}
-              </span>
-              {(payment.receipt_url || payment.receipt_image || payment.check_image) && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPreviewReceiptUrl(payment.receipt_url || payment.receipt_image || payment.check_image);
-                  }}
-                  className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black tracking-wide bg-blue-100 text-blue-700 hover:bg-blue-200 flex items-center gap-0.5 shadow-xs active:scale-90 transition-transform"
-                >
-                  <Receipt className="w-2.5 h-2.5" /> Chek
-                </button>
-              )}
-            </div>
-
-            <span className={`inline-block px-2 py-0.5 rounded-md text-[12px] font-semibold ${style.bg} ${style.text}`}>{style.label}</span>
-
-            {/* Row 2: service / category */}
-            {category ? (
-              <div className="flex items-center gap-1">
-                <span className="wrap-words text-[13px] font-medium text-slate-500 leading-tight">
-                  {category}
-                </span>
-              </div>
-            ) : null}
-
-            {/* Row 3: date + time */}
-            {dateTime ? (
-              <div className="flex items-center gap-1">
-                <span className="text-[13px] text-slate-400 leading-none font-medium inline-flex items-center gap-1">
-                  <CalendarDays className="w-3.5 h-3.5" />{dateTime}
-                </span>
-              </div>
-            ) : null}
-          </div>
-          <div className="text-right shrink-0 ml-1">
-            {(() => {
-              const pat = patients.find(pt => pt.id === payment.patient_id);
-              const bal = patientBalances[payment.id];
-              const qarz = bal ? bal.debtAtTime : (payment.debt_amount !== undefined && payment.debt_amount !== null ? Number(payment.debt_amount) : Number(pat?.total_debt || 0));
-              return (
-                <>
-                  <p className={`text-[16px] font-extrabold leading-none whitespace-nowrap ${Number(payment.amount || 0) < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    {formatCurrency(payment.amount || 0)}
-                  </p>
-                </>
-              );
-            })()}
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
-        </div>
-      </motion.div>
+        avatar={<span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${style.bg} ${style.text}`}>{String(named.patientName || '').trim() ? String(named.patientName).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : <TypeIcon className="h-4 w-4" />}</span>}
+        title={named.patientName || '—'}
+        subtitle={[category, dateTime].filter(Boolean).join(' · ')}
+        trailing={<span className={`max-w-[96px] truncate text-[15px] font-semibold ${Number(payment.amount || 0) < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatCurrency(payment.amount || 0)}</span>}
+        menu={(payment.receipt_url || payment.receipt_image || payment.check_image) ? (
+          <button type="button" aria-label="Chek" className="grid h-10 w-10 place-items-center rounded-xl border border-[#E3E8EF]" onClick={(e) => { e.stopPropagation(); setPreviewReceiptUrl(payment.receipt_url || payment.receipt_image || payment.check_image); }}><Receipt className="h-4 w-4" /></button>
+        ) : null}
+      />
     );
   };
 
@@ -928,35 +868,16 @@ export default function MobilePaymentsV2() {
         <div className="bg-white border-b border-slate-100 relative z-10">
           <div className="px-5 pt-3 pb-4">
             {/* Title Row */}
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
-                <p className="text-sm text-slate-500 mt-0.5">{t('payments.subtitle')}</p>
-              </div>
+            <PageHeader
+              title={t('payments.title')}
+              subtitle={t('payments.subtitle')}
+              action={<PrimaryAdd onClick={() => setShowAddModal(true)}><Plus className="h-4 w-4" />Qo'shish</PrimaryAdd>}
+            />
 
-              <Button 
-                onClick={() => setShowAddModal(true)}
-                className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-4 h-11 shadow-lg shadow-slate-200 flex items-center gap-1.5 active:scale-95 transition-all text-xs font-bold"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>To'lov qo'shish</span>
-              </Button>
-            </div>
-
-            {/* Financial Overview Cards */}
             <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.totalIncome')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
-              </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.thisMonth')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
-              </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.todayIncome')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
-              </div>
+              <KpiCard label={t('payments.totalIncome')} value={formatCurrency(stats.totalRevenue || 0)} />
+              <KpiCard label={t('payments.thisMonth')} value={formatCurrency(stats.monthRevenue || 0)} />
+              <KpiCard label={t('payments.todayIncome')} value={formatCurrency(stats.todayRevenue || 0)} />
             </div>
             
             {/* Search */}
@@ -1256,10 +1177,10 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                     {/* 4 Financial Cards: Reja (asl narxi), Qo'llanilgan chegirma, Chegirmali jami summa, Qolgan qarz */}
                     {(() => {
                       const detailReady = selectedPaymentPatientData?.ready === true;
-                      const origPrice = detailReady ? selectedPaymentPatientData.total : null;
-                      const discAmt = selectedPaymentPatientData?.totalDiscount ?? 0;
-                      const discPct = selectedPaymentPatientData?.discountPercent ?? (origPrice > 0 && discAmt > 0 ? Math.round((discAmt / origPrice) * 100) : 0);
-                      const finTotal = detailReady ? selectedPaymentPatientData.total : null;
+                      const origPrice = detailReady ? selectedPaymentPatientData.originalPrice : null;
+                      const discAmt = detailReady ? Number(selectedPaymentPatientData.totalDiscount) || 0 : 0;
+                      const discPct = detailReady ? Number(selectedPaymentPatientData.discountPercent) || 0 : 0;
+                      const finTotal = detailReady ? selectedPaymentPatientData.finalPlanTotal : null;
                       const qarzVal = detailReady ? Number(selectedPaymentPatientData.currentDebt) : null;
 
                       return (
@@ -1268,10 +1189,12 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Reja (asl narxi)</p>
                             <p className="text-[12px] font-[900] text-slate-800 break-words">{origPrice == null ? '…' : formatCurrency(origPrice)}</p>
                           </div>
+                          {discAmt > 0 ? (
                           <div className="rounded-2xl bg-purple-50/60 border border-purple-100 p-3">
                             <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-1">Qo'llanilgan chegirma</p>
                             <p className="text-[12px] font-[900] text-purple-700">{discPct}% ({discAmt.toLocaleString('ru-RU')} UZS)</p>
                           </div>
+                          ) : null}
                           <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3">
                             <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">Chegirmali jami summa</p>
                             <p className="text-[12px] font-[900] text-blue-700 break-words">{finTotal == null ? '…' : formatCurrency(finTotal)}</p>

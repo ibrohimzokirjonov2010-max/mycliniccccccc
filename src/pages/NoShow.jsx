@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatCurrency, formatPhone } from '@/lib/utils';
 import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { CardMenu, ListCard } from '@/components/compact/ListCard';
 import { toast } from 'sonner';
 
 export default function NoShow() {
@@ -261,7 +262,7 @@ export default function NoShow() {
         ) : (
           <div className="space-y-4">
             {/* Desktop Table View */}
-            <div className="hidden sm:block bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div className="hidden">
               <div className="overflow-x-auto no-scrollbar">
                 <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
                   <thead>
@@ -362,45 +363,22 @@ export default function NoShow() {
             </div>
 
             {/* Mobile View - Sleek Cards */}
-            <div className="sm:hidden space-y-3">
-              {mobilePageRows.map((appt, index) => {
+            <div className="space-y-0">
+              {mobilePageRows.map((appt) => {
                 const n = daysAgo(appt);
                 return (
-                  <div key={appt.id} className="bg-white border border-slate-100 rounded-2xl shadow-sm p-3.5 content-visibility-auto">
-                    <div className="flex items-start gap-3">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-[16px] font-black ${AVATAR_TONES[index % AVATAR_TONES.length]}`}>
-                        {initialsOf(appt.patient_name)}
-                      </div>
-                      <div className="flex-1 min-w-0 pt-0.5">
-                        <h3 className="text-[16px] font-black text-slate-900 truncate">{appt.patient_name}</h3>
-                        <p className="text-[13px] text-slate-500 mt-0.5 truncate">{showPhone(appt.phone)}</p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[12px] font-bold">{t('noShow.statusBadge', 'Kelmagan')}</span>
-                        <p className="mt-1 text-[13px] text-slate-700 flex items-center justify-end gap-1"><Calendar className="w-3.5 h-3.5" />{showDate(appt.date)}{appt.time ? `, ${appt.time}` : ''}</p>
-                        {n != null && n >= 0 && (
-                          <p className="text-[12px] text-rose-500 flex items-center justify-end gap-1"><Clock className="w-3 h-3" />{n === 0 ? t('noShow.today', 'bugun') : t('noShow.daysAgo', '{count} kun oldin').replace('{count}', n)}</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="mt-2.5 flex items-center gap-3 text-[13px] text-slate-500 min-w-0">
-                      <span className="flex items-center gap-1.5 min-w-0 truncate"><UserRound className="w-4 h-4 shrink-0" />{appt.doctor_name || '—'}</span>
-                      {appt.service_name && <span className="flex items-center gap-1.5 min-w-0 truncate"><Smile className="w-4 h-4 shrink-0" />{appt.service_name}</span>}
-                      <span className="ml-auto flex items-center gap-1 text-rose-600 font-bold shrink-0"><Coins className="w-4 h-4" />{fmtSom(appt.price)}</span>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => handleCall(appt.phone)} className="h-12 rounded-xl border border-[#0F8F86]/40 text-[#0F8F86] text-[14px] font-bold inline-flex items-center justify-center gap-2">
-                        <Phone className="w-4.5 h-4.5" /> {t('noShow.callAction', "Qo'ng'iroq qilish")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/appointments', { state: { openAddModal: true, prefillPatient: appt.patient_id, prefillPatientName: appt.patient_name } })}
-                        className="h-12 rounded-xl bg-[#0F8F86] text-white text-[14px] font-bold inline-flex items-center justify-center gap-2"
-                      >
-                        <CalendarPlus className="w-4.5 h-4.5" /> {t('noShow.rebook', 'Qayta yozish')}
-                      </button>
-                    </div>
-                  </div>
+                  <ListCard
+                    key={appt.id}
+                    title={appt.patient_name}
+                    subtitle={[showPhone(appt.phone), showDate(appt.date), appt.doctor_name, appt.service_name].filter(Boolean).join(' · ')}
+                    trailing={<span className="max-w-[88px] truncate text-[13px] font-semibold text-rose-600">{fmtSom(appt.price)}</span>}
+                    menu={(
+                      <CardMenu actions={[
+                        { label: t('noShow.callAction', "Qo'ng'iroq"), icon: <Phone className="h-4 w-4" />, onClick: () => handleCall(appt.phone) },
+                        { label: t('noShow.rebook', 'Qayta yozish'), icon: <CalendarPlus className="h-4 w-4" />, onClick: () => navigate('/appointments', { state: { openAddModal: true, prefillPatient: appt.patient_id, prefillPatientName: appt.patient_name } }) },
+                      ]} />
+                    )}
+                  />
                 );
               })}
               <div className="bg-white border border-slate-100 rounded-2xl shadow-sm py-7 flex flex-col items-center text-center">

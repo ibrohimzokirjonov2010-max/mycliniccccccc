@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
@@ -393,7 +394,7 @@ export default function Inventory() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('inventory.title') || "Ombor"}</h1>
+            <PageHeader title={t('inventory.title') || "Ombor"} />
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
               {language === 'ru' ? `• СКЛАД И МАТЕРИАЛЫ: ${stats.totalItems} ЗАПИСЕЙ` : language === 'en' ? `• INVENTORY: ${stats.totalItems} RECORDS` : `• OMBOR VA MATERIALLAR: ${stats.totalItems} TA MAHSULOT`}
             </span>
@@ -529,7 +530,7 @@ export default function Inventory() {
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex flex-wrap items-center gap-1.5 max-w-full pb-1">
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}

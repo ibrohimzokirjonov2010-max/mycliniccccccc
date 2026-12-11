@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { displayServiceName } from '@/lib/serviceLabel';
+import { ListCard, PageHeader, PrimaryAdd } from '@/components/compact/ListCard';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   Plus, Search, Stethoscope, Trash2, 
@@ -248,41 +249,16 @@ export default function MobileServicesV2() {
 
   return (
     <div className="pb-24 pt-4 px-4 bg-[#F8FAFC] min-h-screen" data-catalog={isDoctorCatalog ? "doctor" : (showAdminChrome ? "admin" : "catalog")}>
-      {/* Header — clinical price catalog */}
-      <div className="flex flex-col gap-2 mb-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-extrabold text-slate-900 tracking-tight leading-none mb-1">Xizmatlar</h1>
-          <p className="text-slate-400 font-medium text-[13px] whitespace-nowrap">
-            {showAdminChrome ? 'Katalog boshqaruvi' : 'Xizmatlar va narxlar'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setManageMode(v => !v)}
-              className={cn(
-                "w-12 h-12 rounded-2xl grid place-items-center border transition-all active:scale-95",
-                manageMode
-                  ? "bg-slate-800 border-slate-800 text-white shadow-md"
-                  : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
-              )}
-              title="Katalogni boshqarish"
-            >
-              {manageMode ? <Check className="w-5 h-5" /> : <Settings2 className="w-5 h-5" />}
-            </button>
-          )}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => { setEditService(null); setModalOpen(true); }}
-              className="h-12 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl inline-flex items-center gap-2 text-[14px] font-semibold shadow-md shadow-emerald-500/20 active:scale-95 transition-all"
-            >
-              <Plus className="w-5 h-5 stroke-[2.5]" />Xizmat qo'shish
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Xizmatlar"
+        subtitle={showAdminChrome ? 'Katalog boshqaruvi' : 'Xizmatlar va narxlar'}
+        action={isAdmin ? (
+          <PrimaryAdd onClick={() => { setEditService(null); setModalOpen(true); }}>
+            <Plus className="h-4 w-4" />Qo'shish
+          </PrimaryAdd>
+        ) : null}
+        overflow={isAdmin ? [{ label: manageMode ? 'Boshqaruvni yopish' : 'Katalogni boshqarish', onClick: () => setManageMode((value) => !value) }] : []}
+      />
 
       {/* Sticky search + category chips */}
       <div className="z-20 -mx-3 px-3 pt-1 pb-3 mb-3 bg-[#F8FAFC]/95 backdrop-blur-md border-b border-slate-100/80">
@@ -400,35 +376,25 @@ export default function MobileServicesV2() {
 
       {/* Services List (flat cards) */}
       <div className="space-y-2" data-testid="services-list">
-        {grouped.flatMap(([catName, items]) => items.map(s => ({ s, catName }))).map(({ s, catName }) => {
-          const style = getCategoryStyle(catName);
-          return (
-            <div key={s.id} className={cn("bg-white rounded-2xl border border-slate-200/70 shadow-sm px-3 h-[68px] flex items-center gap-2 min-w-0", !s.is_active && "opacity-60")}>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h4 className="min-w-0 flex-1 truncate font-bold text-slate-900 text-[15px] leading-none" title={displayServiceName(s.name)}>{displayServiceName(s.name)}</h4>
-                  <span className="shrink-0 font-extrabold text-emerald-600 text-[14px] whitespace-nowrap tabular-nums">{Number(s.price).toLocaleString('ru-RU').replace(/,/g, ' ')}</span>
-                </div>
-                <div className="flex items-center gap-1.5 mt-1 min-w-0">
-                  <span className={cn("min-w-0 max-w-[70%] truncate px-2 py-0.5 rounded-md text-[12px] font-semibold", style.bg, style.color)} title={catName}>{catName}</span>
-                  {s.requires_tooth && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-800 text-white">Tish</span>}
-                  {!s.is_active && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-500">Faol emas</span>}
-                </div>
-              </div>
-              {isAdmin && (
+        {grouped.flatMap(([catName, items]) => items.map(s => ({ s, catName }))).map(({ s, catName }) => (
+            <ListCard
+              key={s.id}
+              title={displayServiceName(s.name)}
+              subtitle={[catName, s.requires_tooth ? 'Tish' : '', s.is_active ? '' : 'Faol emas'].filter(Boolean).join(' · ')}
+              trailing={<span className="shrink-0 text-[14px] font-semibold tabular-nums text-emerald-700">{Number(s.price).toLocaleString('ru-RU').replace(/,/g, ' ')}</span>}
+              menu={isAdmin ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button type="button" aria-label="Amallar" className="w-11 h-11 rounded-xl border border-slate-200 grid place-items-center text-slate-600 shrink-0"><MoreVertical className="w-5 h-5" /></button>
+                    <button type="button" aria-label="Amallar" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#E3E8EF] text-slate-600"><MoreVertical className="h-5 w-5" /></button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="rounded-xl p-1">
                     <DropdownMenuItem onClick={() => { setEditService(s); setModalOpen(true); }} className="px-4 py-3 text-[14px] font-semibold"><Pencil className="w-4 h-4 mr-2" />Tahrirlash</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleDelete(s.id)} className="px-4 py-3 text-[14px] font-semibold text-rose-600"><Trash2 className="w-4 h-4 mr-2" />O'chirish</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              )}
-            </div>
-          );
-        })}
+              ) : null}
+            />
+        ))}
         {!loading && grouped.length === 0 && (
           <div className="py-14 text-center text-slate-400"><Stethoscope className="w-10 h-10 mx-auto mb-2 opacity-40" /><p className="text-[14px] font-semibold">Xizmatlar topilmadi</p></div>
         )}

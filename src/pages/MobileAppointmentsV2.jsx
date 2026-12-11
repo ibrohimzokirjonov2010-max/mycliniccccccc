@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { profileState } from '@/hooks/useBack';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -520,7 +521,7 @@ export default function MobileAppointmentsV2() {
             <div className="flex flex-col items-stretch gap-2 mb-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
               <button onClick={() => setShowMonthView(!showMonthView)} className="flex flex-col items-start text-left active:opacity-60 transition-opacity min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-[26px] font-extrabold text-slate-900 leading-tight">{t('appointments.calendar')}</h1>
+                  <PageHeader title={t('appointments.calendar')} />
                   <motion.div animate={{ rotate: showMonthView ? 180 : 0 }} transition={{ duration: 0.3 }}><ChevronDown className="w-5 h-5 text-slate-500" /></motion.div>
                 </div>
                 <p className="text-[13px] text-slate-500 font-bold uppercase tracking-wide truncate">{selectedDate.getDate()} {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}, {UZ_DAYS_LONG[selectedDate.getDay()]}</p>

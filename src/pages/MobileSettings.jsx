@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -385,7 +386,7 @@ export default function MobileSettings() {
       {/* Header */}
       <div className="px-4 pt-4 pb-1 flex items-center justify-between">
         <div>
-          <h1 className="text-[22px] font-black text-slate-900">{t('settings.title') || "Sozlamalar"}</h1>
+          <PageHeader title={t('settings.title') || "Sozlamalar"} />
           <p className="text-[13px] text-slate-500 font-medium">
             {isDoctor ? "Shaxsiy kabinet va ish jadvali" : "Tizim sozlamalari va boshqaruv"}
           </p>

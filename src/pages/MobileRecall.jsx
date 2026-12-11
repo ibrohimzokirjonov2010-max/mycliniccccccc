@@ -1,3 +1,4 @@
+import { CardMenu, ListCard, PageHeader } from '@/components/compact/ListCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useNavigate } from 'react-router-dom';
@@ -187,7 +188,7 @@ export default function MobileRecall() {
                   <Bell className="w-6 h-6" />
                </span>
                <div className="min-w-0">
-                  <h1 className="text-[22px] font-black text-slate-900 tracking-tight leading-none mb-1.5">Eslatmalar</h1>
+                  <PageHeader title="Eslatmalar" />
                   <div className="flex items-center gap-1.5">
                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                      <span className="text-[13px] font-semibold text-slate-500 leading-none truncate">Bemorlar bilan qayta aloqa</span>
@@ -406,71 +407,19 @@ export default function MobileRecall() {
                          const status = STATUS_CONFIG[String(recall.status || 'pending').toLowerCase()] || STATUS_CONFIG.pending;
                          
                          return (
-                            <motion.div
+                            <ListCard
                               key={recall.id}
-                              initial={{ opacity: 0, x: -20 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: Math.min(index, 6) * 0.02 }}
-                              className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative overflow-hidden group content-visibility-auto"
-                            >
-                               <div className="flex items-start justify-between mb-3 gap-2">
-                                  <div className="flex items-center gap-3 min-w-0">
-                                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${typeConfig.lightColor}`}>
-                                        {typeConfig.icon}
-                                     </div>
-                                     <div className="min-w-0">
-                                        <h3 className="text-[16px] font-black text-slate-900 tracking-tight flex items-center gap-1.5 truncate">
-                                           {recall.patient_name}
-                                           <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-                                        </h3>
-                                        <p className="text-[13px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">{typeConfig.label}</p>
-                                     </div>
-                                  </div>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                  <div className={`px-3 py-1 rounded-full text-[12px] font-black uppercase tracking-wide border ${status.color}`}>
-                                     {status.label}
-                                  </div>
-                                  <button
-                                    type="button"
-                                    aria-label="Bemor profili"
-                                    onClick={() => recall.patient_id && navigate(`/patients/${recall.patient_id}`)}
-                                    className="w-8 h-11 -mr-2 flex items-center justify-center text-slate-500"
-                                  >
-                                    <MoreVertical className="w-5 h-5" />
-                                  </button>
-                                  </div>
-                               </div>
-
-                               <div className="flex items-center gap-3 mb-3 bg-slate-50 rounded-xl p-3 min-h-[48px]">
-                                  <div className="flex items-center gap-2.5 shrink-0">
-                                     <Clock className="w-4.5 h-4.5 text-slate-400" />
-                                     <span className="text-[14px] font-bold text-slate-800">
-                                        {formatClinicDate(recall.recall_date)}
-                                     </span>
-                                  </div>
-                                  {recall.notes && (
-                                     <span className="text-[13px] font-medium text-slate-500 truncate border-l border-slate-200 pl-3 min-w-0">{recall.notes}</span>
-                                  )}
-                                </div>
-
-                               <div className="grid grid-cols-2 gap-2">
-                                  <button 
-                                    onClick={() => handleSendNotification(recall, 'call')}
-                                    className="h-12 bg-emerald-50 text-emerald-700 rounded-xl flex items-center justify-center gap-2 font-black text-[13px] uppercase tracking-wider transition-all active:scale-[0.98] border-none cursor-pointer"
-                                  >
-                                     <Phone className="w-4.5 h-4.5" /> QO'NG'IROQ
-                                  </button>
-                                  <button 
-                                    onClick={() => handleComplete(recall.id)}
-                                    className="h-12 bg-slate-900 text-white rounded-xl flex items-center justify-center gap-2 font-black text-[13px] uppercase tracking-wider transition-all active:scale-[0.98] border-none cursor-pointer"
-                                  >
-                                     <CheckCircle2 className="w-4.5 h-4.5 text-emerald-400" /> BAJARILDI
-                                  </button>
-                                </div>
-
-                               {/* Link Icon for Details */}
-
-                            </motion.div>
+                              onClick={() => recall.patient_id && navigate(`/patients/${recall.patient_id}`)}
+                              title={recall.patient_name}
+                              subtitle={`${typeConfig.label} · ${formatClinicDate(recall.recall_date)}`}
+                              trailing={<span className="max-w-[88px] truncate text-[13px] font-semibold text-slate-600">{status.label}</span>}
+                              menu={(
+                                <CardMenu actions={[
+                                  { label: "Qo'ng'iroq", icon: <Phone className="h-4 w-4" />, onClick: () => handleSendNotification(recall, 'call') },
+                                  { label: 'Bajarildi', onClick: () => handleComplete(recall.id) },
+                                ]} />
+                              )}
+                            />
                          );
                       })
                    )}

@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn, formatCurrency } from '@/lib/utils';
+import { ListCard } from '@/components/compact/ListCard';
 import { formatDoctorName } from '@/lib/displayText';
 import { toast } from 'sonner';
 import { tashkentToday } from '@/lib/clinicTime';
@@ -547,7 +548,7 @@ export default function TreatmentTracking() {
       </div>
 
       {/* ─── Mobile clinical cards ─────────────────────────────────── */}
-      <div className="md:hidden space-y-2.5 relative">
+      <div className="space-y-2.5 relative">
         {loading && (
           <div className="absolute inset-x-0 top-0 h-0.5 bg-slate-100 overflow-hidden z-20 rounded-full">
             <motion.div
@@ -573,66 +574,14 @@ export default function TreatmentTracking() {
             const initials = getInitials(p.patient_name);
 
             return (
-              <motion.button
-                type="button"
+              <ListCard
                 key={p.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(idx * 0.02, 0.2) }}
                 onClick={() => setSelectedDetailPlanId(p.id)}
-                className="w-full text-left bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm relative overflow-hidden active:scale-[0.99] transition-all"
-              >
-                <div className={`absolute top-0 left-0 w-1.5 h-full ${meta.accent}`} />
-
-                <div className="flex gap-3 pl-1">
-                  <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                    <span className="text-[11px] font-black text-slate-500 tracking-tight">{initials}</span>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <h3 className="text-[15px] font-black text-slate-900 leading-tight truncate">
-                        {p.patient_name || "Noma'lum bemor"}
-                      </h3>
-                      <span className={cn(
-                        "shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border",
-                        meta.pill
-                      )}>
-                        {meta.label}
-                      </span>
-                    </div>
-
-                    <p className="text-[13px] font-bold text-slate-600 truncate mb-0.5">
-                      {planDisplayName(p.name) || 'Davolash rejasi'}
-                    </p>
-
-                    {p.doctor_name && (
-                      <p className="text-[13px] font-medium text-slate-400 truncate mb-1">
-                        {language === 'ru' ? 'Врач: ' : 'Shifokor: '}{p.doctor_name}
-                      </p>
-                    )}
-
-                    {totalSrv > 0 && (
-                      <div className="space-y-1 pt-1">
-                        <div className="flex items-center justify-between text-[12px] font-bold">
-                          <span className="text-slate-500">{doneSrv}/{totalSrv} {language === 'ru' ? 'услуг' : 'xizmat'}</span>
-                          <span className="text-slate-700 tabular-nums">{pct}%</span>
-                        </div>
-                        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                          <div
-                            className={cn(
-                              "h-full rounded-full transition-all duration-500",
-                              pct === 100 ? "bg-emerald-500" : pct > 0 ? meta.bar : "bg-slate-300"
-                            )}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <TtChevron className="w-5 h-5 text-slate-400 self-center shrink-0" />
-                </div>
-              </motion.button>
+                avatar={<span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-[13px] font-semibold text-slate-700">{initials}</span>}
+                title={p.patient_name || "Noma'lum bemor"}
+                subtitle={`${planDisplayName(p.name) || 'Davolash rejasi'} · ${pct}%`}
+                trailing={<span className="max-w-[88px] truncate text-[13px] font-semibold text-slate-600">{meta.label}</span>}
+              />
             );
           })
         ) : (
@@ -658,7 +607,7 @@ export default function TreatmentTracking() {
       <motion.div 
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden relative"
+        className="hidden"
       >
         {loading && (
           <div className="absolute inset-x-0 top-0 h-0.5 bg-slate-100 overflow-hidden z-20">
