@@ -36,6 +36,7 @@ export default defineConfig({
   define: {
     'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(vercelEnv),
     'import.meta.env.VITE_SIGNUP_V3_PREVIEW': JSON.stringify(signupPreviewFlag),
+    'import.meta.env.VITE_BUILD_ID': JSON.stringify(swBuildToken),
   },
   logLevel: 'warn',
   resolve: {

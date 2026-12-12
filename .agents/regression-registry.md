@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📦 Eski chunk «Sahifa xatosi» — 12.12
+- **Sana:** 2026-12-12
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/chunkReload.js`](src/lib/chunkReload.js)
+  - [`src/utils/lazyWithRetry.js`](src/utils/lazyWithRetry.js)
+  - [`src/components/layout/ErrorBoundary.jsx`](src/components/layout/ErrorBoundary.jsx)
+  - [`src/main.jsx`](src/main.jsx)
+- **Muammo Tavsifi:** 360px da Ombor va Xizmatlar birinchi ochilishda `SAHIFA XATOSI: Failed to fetch dynamically imported module` chiqardi. Qo'lda yangilagach ketdi.
+- **Sababi:** `isChunkLoadError` uchala brauzer matnini taniydi. Ombor/Xizmatlar `lazyWithRetry` ichida. `vite:preloadError` tinglovchisi yo'q edi. Xato sahifasini `ErrorBoundary.jsx` chizadi (`Sahifa xatosi`, CSS `uppercase`). Uning bayrog'i `sessionStorage` da doimiy `chunk_eb_soft_reload=1` va muvaffaqiyatdan keyin o'chirilmaydi, shuning uchun shu tabdagi keyingi deploy qayta yuklamaydi va sahifa chiqadi.
+- **Qanday tuzatildi:** Bayroq `chunk_reload:<build id>`. Har bir buildda aynan bitta avtomatik reload. Ikkinchi marta shu buildda xato sahifasi. `vite:preloadError` ham shu bayroqdan o'tadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/chunkReload.test.js` o'tsin. `chunk_eb_soft_reload` ni qaytarmang. Muvaffaqiyatli import bayroqni o'chirmasin.
+
 ### 📡 Bemor saqlashda Failed to fetch va kalit o'lchami — 12.12
 - **Sana:** 2026-12-12
 - **Tuzatilgan Fayllar:**
