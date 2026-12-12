@@ -20,6 +20,7 @@ import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 
 const RECALL_TYPES = [
   { value: 'checkup', label: 'Tekshiruv', icon: <Stethoscope className="w-5 h-5" />, color: 'bg-blue-500', lightColor: 'bg-blue-50 text-blue-600' },
@@ -181,28 +182,26 @@ export default function MobileRecall() {
     <div className="min-h-screen bg-[#F8FAFC] pb-24">
       {/* Premium Header */}
       <div className="bg-white px-4 pt-5 pb-4 rounded-b-3xl shadow-md shadow-slate-100 relative z-20">
-         <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3 min-w-0">
-               <span className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                  <Bell className="w-6 h-6" />
+         <div className="mb-4 flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <Bell className="h-5 w-5" />
                </span>
                <div className="min-w-0">
-                  <h1 className="text-[22px] font-black text-slate-900 tracking-tight leading-none mb-1.5">Eslatmalar</h1>
-                  <div className="flex items-center gap-1.5">
-                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                     <span className="text-[13px] font-semibold text-slate-500 leading-none truncate">Bemorlar bilan qayta aloqa</span>
+                  <h1 className="truncate text-[22px] font-black leading-none tracking-tight text-slate-900">Eslatmalar</h1>
+                  <div className="mt-1.5 flex min-w-0 items-center gap-1.5">
+                     <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                     <span className="truncate text-[13px] font-semibold leading-none text-slate-500">Bemorlar bilan qayta aloqa</span>
                   </div>
                </div>
             </div>
-            <button 
+            <HeaderAction
               onClick={() => setShowAddForm(!showAddForm)}
-              className={`h-12 px-4 rounded-2xl flex items-center justify-center gap-1.5 transition-all active:scale-95 border-none shadow-md text-[14px] font-black uppercase tracking-wide shrink-0 ${
-                showAddForm ? 'bg-rose-500 text-white shadow-rose-500/20' : 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-emerald-500/25'
-              }`}
-            >
-               {showAddForm ? <X className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
-               {showAddForm ? 'Yopish' : 'Yangi'}
-            </button>
+              icon={showAddForm ? X : Plus}
+              label={showAddForm ? 'Yopish' : undefined}
+              ariaLabel={showAddForm ? 'Yopish' : (t('recall.newRecall') || 'Yangi qayta chaqirish')}
+              className={showAddForm ? 'bg-rose-500 shadow-rose-500/20 hover:bg-rose-600' : undefined}
+            />
          </div>
 
          {!showAddForm ? (

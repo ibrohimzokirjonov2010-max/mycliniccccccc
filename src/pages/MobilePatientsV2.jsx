@@ -5,7 +5,7 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Search, Plus, X,
+  Search, X,
   User, Phone, Users, SlidersHorizontal, Wallet
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { BRANCH_EVENT } from '@/lib/clinicBranches';
 import PersonAvatar from '@/components/ui/PersonAvatar';
+import { HeaderAction, PageHeader } from '@/components/layout/PageHeader';
 
 /**
  * Premium SaaS Mobile Patients List
@@ -203,36 +204,35 @@ export default function MobilePatientsV2() {
       <div className="min-h-screen bg-[#F4F7F9]">
         <div className="bg-[#F4F7F9] sticky top-0 z-10">
           <div className="pt-3 pb-3">
-            <div className="flex flex-col gap-3 mb-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1FB59A] to-[#13917C] text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
-                  <Users className="w-6 h-6" />
+            <PageHeader
+              className="mb-3"
+              actions={(
+                <>
+                  <button
+                    type="button"
+                    onClick={openQuickPatient}
+                    data-testid="mobile-patients-tezkor"
+                    aria-label="Tezkor"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-[15px] font-bold text-white shadow-sm shadow-orange-500/25 active:scale-[0.98]"
+                  >
+                    ⚡
+                  </button>
+                  <HeaderAction onClick={() => setShowFlow(true)} ariaLabel={t('patients.addNew') || "Yangi bemor qo'shish"} />
+                </>
+              )}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1FB59A] to-[#13917C] text-white shadow-md shadow-emerald-600/20">
+                  <Users className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">{t('patients.title')}</h1>
-                  <p className="text-[14px] text-slate-500 leading-tight">
+                  <h1 className="truncate text-[22px] font-extrabold leading-tight text-slate-900">{t('patients.title')}</h1>
+                  <p className="truncate text-[13px] leading-tight text-slate-500">
                     <span className="font-bold text-slate-800">{loading ? '…' : filteredPatients.length}</span> Bemorlar ro'yxati
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={openQuickPatient}
-                data-testid="mobile-patients-tezkor"
-                aria-label="Tezkor"
-                className="shrink-0 h-12 px-3.5 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white text-[15px] font-bold flex items-center gap-1 shadow-lg shadow-orange-500/25 active:scale-[0.98]"
-              >
-                ⚡
-              </button>
-              <button
-                onClick={() => setShowFlow(true)}
-                className="shrink-0 h-12 px-4 rounded-2xl bg-gradient-to-r from-[#1FB59A] to-[#13917C] text-white text-[15px] font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 active:scale-[0.98]"
-              >
-                <Plus className="w-5 h-5" />
-                Bemor qo'shish
-              </button>
-              </div>
-            </div>
+            </PageHeader>
 
             {doctorFilter && (
               <div className="mb-3 flex items-center justify-between gap-2 bg-[#1499AD]/10 border border-[#1499AD]/20 rounded-2xl px-4 py-2.5">

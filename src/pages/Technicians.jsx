@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/select";
 import { applyPhoneMask, cn, formatPhone } from '@/lib/utils';
 import { formatClinicDate } from '@/lib/clinicTime';
-import { PageFrame, PageHeader } from '@/components/layout/PageHeader';
+import { HeaderAction, PageFrame, PageHeader } from '@/components/layout/PageHeader';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import PatientSelect from '@/components/patients/PatientSelect';
@@ -245,30 +245,16 @@ export default function Technicians() {
 
   return (
     <PageFrame className="bg-[#F4F6F9] md:bg-transparent px-3 md:px-0">
-      <div className="flex items-center justify-between gap-3 pt-1 md:pt-0">
-        <PageHeader title="Laboratoriya" subtitle="Lab buyurtmalari va texniklar" />
-        <div className="flex items-center gap-2 shrink-0">
-          {activeTab === 'jobs' ? (
-            <button
-              type="button"
-              onClick={() => setJobModalOpen(true)}
-              className="min-h-11 px-3.5 md:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all shadow-md shadow-emerald-600/20"
-            >
-              <Plus className="w-4 h-4" />
-              Buyurtma
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setTechModalOpen(true)}
-              className="min-h-11 px-3.5 md:px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm flex items-center gap-1.5 active:scale-95 transition-all"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Texnik</span>
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        className="pt-1 md:pt-0"
+        title="Laboratoriya"
+        subtitle="Lab buyurtmalari va texniklar"
+        actions={activeTab === 'jobs' ? (
+          <HeaderAction onClick={() => setJobModalOpen(true)} ariaLabel="Yangi buyurtma" />
+        ) : (
+          <HeaderAction onClick={() => setTechModalOpen(true)} ariaLabel="Yangi texnik" icon={UserPlus} />
+        )}
+      />
 
       {/* Soft tabs */}
       <div className="flex items-center gap-1 p-1 bg-white rounded-xl border border-slate-200/80 shadow-sm">

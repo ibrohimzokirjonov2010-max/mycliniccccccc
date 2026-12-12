@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   DollarSign, Users, TrendingUp, Calendar, 
-  Plus, Search, Percent,
+  Search, Percent,
   Camera, Upload, Download, Eye, Printer,
   Receipt, Layers, ChevronDown, Activity, Check, Copy,
   CalendarDays, Wallet, PieChart, ClipboardList
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { useClinic } from '@/lib/ClinicContext';
 import { useAuth } from '@/lib/AuthContext';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
@@ -694,37 +695,33 @@ export default function MobilePayroll() {
         <div className="bg-white border-b border-slate-200/80 z-20 px-4 pt-4 pb-3 space-y-3 shadow-xs">
           
           {/* Top Title Row + Actions */}
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                <span>{t('navigation.payroll') || 'Ish haqi'}</span>
-                <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="flex min-w-0 items-center gap-2 text-xl font-black tracking-tight text-slate-900">
+                <span className="truncate">{t('navigation.payroll') || 'Ish haqi'}</span>
+                <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9.5px] font-black text-emerald-700">
                   {doctors.length} shifokor
                 </span>
               </h1>
-              <p className="text-[11px] font-semibold text-slate-400">
+              <p className="truncate text-[11px] font-semibold text-slate-400">
                 Komissiya va maosh hisob-kitobi
               </p>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {/* CSV Export */}
+            <div className="flex shrink-0 items-center gap-1.5">
               <button 
+                type="button"
                 onClick={exportCSV}
-                className="w-9 h-9 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl flex items-center justify-center transition-all active:scale-95 border border-slate-200/80"
+                aria-label="Excel (.csv) yuklash"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-100 text-slate-700 transition-all active:scale-95"
                 title="Excel (.csv) yuklash"
               >
-                <Download className="w-4 h-4" />
+                <Download className="h-4 w-4" />
               </button>
-
-              {/* Add Doctor Button */}
-              <button 
+              <HeaderAction
                 onClick={() => setAddDoctorOpen(true)}
-                className="flex items-center gap-1 px-3 py-2 bg-[#00D084] hover:bg-[#00B875] text-white rounded-xl text-xs font-black shadow-sm transition-all active:scale-95"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ Shifokor</span>
-              </button>
+                ariaLabel={t('payroll.addDoctor') || "Shifokor qo'shish"}
+              />
             </div>
           </div>
 

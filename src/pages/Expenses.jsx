@@ -13,6 +13,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { Input } from '@/components/ui/input';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { Label } from '@/components/ui/label';
@@ -584,43 +585,35 @@ export default function Expenses() {
     <div className="space-y-3.5">
       
       {/* ─── Excel Header Bar ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('expenses.title') || "Xarajatlar hisobi"}</h1>
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('expenses.title') || "Xarajatlar hisobi"}</h1>
             {ledgerRows.length > 0 && (
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+            <span className="shrink-0 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-rose-700">
               • {ledgerRows.length} ta
             </span>
             )}
           </div>
-          <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
             {t('expenses.subtitle') || "Klinika xarajatlari, chiqimlar va foyda/zarar hisob-kitobi"}
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          
-
-          <Button 
-            onClick={() => {
-              setEditingExpense(null);
-              setForm({
-                category: activeCategories[0]?.value || 'utilities',
-                custom_category: '',
-                amount: '',
-                description: '',
-                date: tashkentToday(),
-                receipt_url: ''
-              });
-              setModalOpen(true);
-            }} 
-            className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md shadow-[#1499AD]/20"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('expenses.add') || "Xarajat qo'shish"}</span>
-          </Button>
-        </div>
+        <HeaderAction
+          onClick={() => {
+            setEditingExpense(null);
+            setForm({
+              category: activeCategories[0]?.value || 'utilities',
+              custom_category: '',
+              amount: '',
+              description: '',
+              date: tashkentToday(),
+              receipt_url: ''
+            });
+            setModalOpen(true);
+          }}
+          ariaLabel={t('expenses.add') || "Xarajat qo'shish"}
+        />
       </div>
 
       {/* ─── Top Profit/Loss KPI Grid ───────────────────────────────── */}

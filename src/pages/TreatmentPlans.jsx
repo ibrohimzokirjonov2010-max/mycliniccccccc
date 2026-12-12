@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { 
-  Plus, Search, ClipboardList, FileDown, 
+  Search, ClipboardList, FileDown, 
   Edit2, Clock, Lock,
   TrendingUp, Trash2, X,
   ArrowUp, ArrowDown, ArrowUpDown, CheckCircle2, FileText, User,
@@ -22,6 +22,7 @@ import TreatmentPlanModal from '../components/treatments/TreatmentPlanModal';
 import TreatmentPlanInvoice from '../components/treatments/TreatmentPlanInvoice';
 import { downloadPlanPdf } from '@/lib/treatmentPlanPdf';
 import { motion } from 'framer-motion';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -486,30 +487,22 @@ export default function TreatmentPlans() {
   return (
     <div className="space-y-3.5 pb-4">
       {/* ─── Excel Header Bar ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('treatmentPlan.title') || "Davolash rejalari"}</h1>
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('treatmentPlan.title') || "Davolash rejalari"}</h1>
+            <span className="min-w-0 truncate rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
               {language === 'ru' ? `• ПЛАНЫ ЛЕЧЕНИЯ: ${plans.length} ПЛАНОВ` : language === 'en' ? `• TREATMENT PLANS: ${plans.length} PLANS` : `• DAVOLASH REJALARI: ${plans.length} TA REJA`}
             </span>
           </div>
-          <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
             {t('treatmentPlan.subtitle') || (language === 'ru' ? 'Сформированные планы лечения пациентов, этапы процедур и расчеты' : 'Bemorlar uchun shakllantirilgan davolash rejalari, muolaja bosqichlari va hisob-kitoblari')}
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          
-
-          <Button 
-            onClick={() => { setEditPlan(null); setModalOpen(true); }} 
-            className="bg-[#00D084] hover:bg-[#00B875] text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md shadow-[#00D084]/20 transition-all active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('treatmentPlan.createNew') || "Yangi reja yaratish"}</span>
-          </Button>
-        </div>
+        <HeaderAction
+          onClick={() => { setEditPlan(null); setModalOpen(true); }}
+          ariaLabel={t('treatmentPlan.createNew') || "Yangi reja yaratish"}
+        />
       </div>
 
       {/* ─── Top Executive KPI Grid ─────────────────────────────────── */}

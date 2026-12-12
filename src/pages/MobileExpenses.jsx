@@ -15,6 +15,7 @@ import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency } from '@/lib/utils';
 import { tashkentToday } from '@/lib/clinicTime';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -238,21 +239,22 @@ export default function MobileExpenses() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  useEffect(() => {
-    const handleOpenAdd = () => {
-      setEditingExpense(null);
-      setForm({
-        category: 'other',
-        amount: '',
-        description: '',
-        date: tashkentToday(),
-        receipt_url: ''
-      });
-      setModalOpen(true);
-    };
-    window.addEventListener('open-expenses-add', handleOpenAdd);
-    return () => window.removeEventListener('open-expenses-add', handleOpenAdd);
+  const openAddExpense = useCallback(() => {
+    setEditingExpense(null);
+    setForm({
+      category: 'other',
+      amount: '',
+      description: '',
+      date: tashkentToday(),
+      receipt_url: ''
+    });
+    setModalOpen(true);
   }, []);
+
+  useEffect(() => {
+    window.addEventListener('open-expenses-add', openAddExpense);
+    return () => window.removeEventListener('open-expenses-add', openAddExpense);
+  }, [openAddExpense]);
 
   const monthlyExpenses = useMemo(() => {
     if (selectedMonth === 'all') return expenses;
@@ -366,11 +368,12 @@ export default function MobileExpenses() {
         
         {/* Modern Header */}
         <div className="bg-white px-4 pt-4 pb-4 rounded-b-[2rem] shadow-sm border-b border-slate-100 relative z-20 w-full overflow-hidden">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight leading-none mb-1">Xarajatlar</h1>
-              <p className="text-[9px] font-black text-emerald-600 uppercase tracking-wider">Moliyaviy Nazorat</p>
+          <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="truncate text-xl font-black leading-none tracking-tight text-slate-900">Xarajatlar</h1>
+              <p className="mt-1 truncate text-[9px] font-black uppercase tracking-wider text-emerald-600">Moliyaviy Nazorat</p>
             </div>
+            <HeaderAction onClick={openAddExpense} ariaLabel="Xarajat qo'shish" />
           </div>
   
           {/* Month Selector */}

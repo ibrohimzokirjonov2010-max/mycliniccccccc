@@ -10,6 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { doctorCanSeeLead, doctorLeadEmptyCopy } from '@/lib/leadAccess';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -355,24 +356,24 @@ export default function MobileLeadsV6() {
       <div className="min-h-screen bg-slate-50/20 pb-24">
         {/* Top Header */}
         <div className="bg-white px-4 pt-4 pb-3 z-20 border-b border-slate-100/60 shadow-sm shadow-slate-100/5">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h1 className="text-[24px] font-extrabold text-slate-900 tracking-tight">Lidlar</h1>
-              <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-[0.15em] mt-0.5">Potensial Bemorlar</p>
+          <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="truncate text-[24px] font-extrabold tracking-tight text-slate-900">Lidlar</h1>
+              <p className="mt-0.5 truncate text-[13px] font-semibold uppercase tracking-[0.15em] text-slate-400">Potensial Bemorlar</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button 
+                type="button"
                 onClick={() => setShowSettingsModal(true)}
-                className="w-12 h-12 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-2xl flex items-center justify-center border border-slate-100 shadow-sm active:scale-95 transition-all"
+                aria-label="Sozlamalar"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 text-slate-500 shadow-sm transition-all active:scale-95"
               >
-                <SlidersHorizontal className="w-5 h-5" />
+                <SlidersHorizontal className="h-4 w-4" />
               </button>
-              <button 
+              <HeaderAction
                 onClick={() => { resetForm(); setShowAddModal(true); }}
-                className="w-12 h-12 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl flex items-center justify-center shadow-lg active:scale-95 transition-all"
-              >
-                <Plus className="w-5 h-5" />
-              </button>
+                ariaLabel={t('leads.addNew') || "Yangi lid qo'shish"}
+              />
             </div>
           </div>
 

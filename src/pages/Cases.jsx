@@ -11,7 +11,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import TelegramImageCropper from '@/components/ui/TelegramImageCropper';
 import { mediaStorage } from '@/utils/mediaStorage';
-import { PageFrame, PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { HeaderAction, PageFrame, PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 import { tashkentToday } from '@/lib/clinicTime';
 
 export default function Cases() {
@@ -156,20 +156,18 @@ export default function Cases() {
       <div className="relative z-10 w-full">
         
         {/* HEADER SECTION - Compact */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-          <div>
-            <PageHeader title={t('cases.title') || 'Klinik keyslar'} subtitle={t('cases.subtitle') || "Bemorlarning oldin va keyingi davolash natijalari"} icon={Camera} />
-          </div>
-
-          <Button 
-            onClick={() => setIsModalOpen(true)}
-            size="sm" 
-            className="bg-gradient-to-r from-[#1499AD] to-[#0E7A8A] hover:from-[#1acced] hover:to-[#1499AD] text-white shadow-md shadow-[#1499AD]/20 rounded-xl min-h-11 px-5 text-xs uppercase tracking-wider font-black shrink-0 flex items-center gap-2"
-          >
-            <Camera className="w-4 h-4" />
-            <span>{t('cases.addNewCase') || "Yangi Keys Qo'shish"}</span>
-          </Button>
-        </div>
+        <PageHeader
+          className="mb-3"
+          title={t('cases.title') || 'Klinik keyslar'}
+          subtitle={t('cases.subtitle') || "Bemorlarning oldin va keyingi davolash natijalari"}
+          icon={Camera}
+          actions={(
+            <HeaderAction
+              onClick={() => setIsModalOpen(true)}
+              ariaLabel={t('cases.addNewCase') || "Yangi keys qo'shish"}
+            />
+          )}
+        />
 
         {/* Memory Warning Alert Banner - Compact */}
         <div className="mb-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex items-center gap-2.5">

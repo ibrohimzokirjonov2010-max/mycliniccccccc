@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { useClinic } from '@/lib/ClinicContext';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { useAuth } from '@/lib/AuthContext';
@@ -349,14 +350,14 @@ export default function MobileTreatmentPlansV2() {
         
         {/* Page Header (design extra-06) */}
         <div className="px-4 pt-4 pb-3">
-           <div className="flex items-center justify-between mb-3 gap-2">
+           <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
               <div className="min-w-0">
-                <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">Davolash Rejalari</h1>
-                <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-widest">{t('navigation.systemName')}</p>
+                <h1 className="truncate text-[22px] font-extrabold leading-tight text-slate-900">Davolash rejalari</h1>
+                <p className="truncate text-[13px] font-semibold uppercase tracking-widest text-slate-400">{t('navigation.systemName')}</p>
               </div>
-              <div className="flex gap-2 shrink-0">
-                <button type="button" aria-label="Filtr" onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')} className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-[#1499AD] flex items-center justify-center"><SlidersHorizontal className="w-5 h-5" /></button>
-                <button type="button" aria-label="Yangi reja" onClick={openNewPlan} className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-md"><Plus className="w-6 h-6" /></button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button type="button" aria-label="Filtr" onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1499AD]"><SlidersHorizontal className="h-4 w-4" /></button>
+                <HeaderAction ariaLabel="Yangi reja" onClick={openNewPlan} />
               </div>
            </div>
 

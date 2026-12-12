@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { displayServiceName } from '@/lib/serviceLabel';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
-  Plus, Search, Stethoscope, Trash2, 
+  Search, Stethoscope, Trash2, 
   Activity, Scissors, Layers, Baby, 
   ShieldCheck, Syringe, Sparkles, TrendingUp,
   Pencil, Settings2, Check, X, MoreVertical
@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Reorder } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { HeaderAction } from '@/components/layout/PageHeader';
 
 const ALLOWED_CATEGORIES = [
   'TERAPIYA (ENDO + PLOMBA)',
@@ -249,39 +250,35 @@ export default function MobileServicesV2() {
   return (
     <div className="pb-24 pt-4 px-4 bg-[#F8FAFC] min-h-screen" data-catalog={isDoctorCatalog ? "doctor" : (showAdminChrome ? "admin" : "catalog")}>
       {/* Header — clinical price catalog */}
-      <div className="flex flex-col gap-2 mb-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
+      <div className="mb-3 flex min-w-0 flex-row items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-extrabold text-slate-900 tracking-tight leading-none mb-1">Xizmatlar</h1>
-          <p className="text-slate-400 font-medium text-[13px] whitespace-nowrap">
+          <h1 className="truncate text-[24px] font-extrabold leading-none tracking-tight text-slate-900">Xizmatlar</h1>
+          <p className="mt-1 truncate text-[13px] font-medium text-slate-400">
             {showAdminChrome ? 'Katalog boshqaruvi' : 'Xizmatlar va narxlar'}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {isAdmin && (
+        {isAdmin && (
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setManageMode(v => !v)}
+              aria-label="Katalogni boshqarish"
               className={cn(
-                "w-12 h-12 rounded-2xl grid place-items-center border transition-all active:scale-95",
+                "grid h-10 w-10 place-items-center rounded-xl border transition-all active:scale-95",
                 manageMode
-                  ? "bg-slate-800 border-slate-800 text-white shadow-md"
-                  : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                  ? "border-slate-800 bg-slate-800 text-white shadow-sm"
+                  : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
               )}
               title="Katalogni boshqarish"
             >
-              {manageMode ? <Check className="w-5 h-5" /> : <Settings2 className="w-5 h-5" />}
+              {manageMode ? <Check className="h-4 w-4" /> : <Settings2 className="h-4 w-4" />}
             </button>
-          )}
-          {isAdmin && (
-            <button
-              type="button"
+            <HeaderAction
               onClick={() => { setEditService(null); setModalOpen(true); }}
-              className="h-12 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-2xl inline-flex items-center gap-2 text-[14px] font-semibold shadow-md shadow-emerald-500/20 active:scale-95 transition-all"
-            >
-              <Plus className="w-5 h-5 stroke-[2.5]" />Xizmat qo'shish
-            </button>
-          )}
-        </div>
+              ariaLabel="Xizmat qo'shish"
+            />
+          </div>
+        )}
       </div>
 
       {/* Sticky search + category chips */}
