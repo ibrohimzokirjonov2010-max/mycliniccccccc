@@ -64,7 +64,7 @@ function DashboardMock() {
             <i className="h-2 w-2 rounded-full bg-white/20" />
             <i className="h-2 w-2 rounded-full bg-white/20" />
           </span>
-          <span>shifo.uz/panel</span>
+          <span>app.evrodent</span>
           <span className="font-semibold text-emerald-300">LIVE</span>
         </div>
         <div className="grid gap-0 md:grid-cols-[148px_1fr]">

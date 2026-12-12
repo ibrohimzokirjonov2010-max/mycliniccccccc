@@ -34,7 +34,7 @@ Copy `env.example` to `.env.local`.
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | CRM link on the success page and the handoff redirect |
 | `NEXT_PUBLIC_SITE_URL` | Public URL of this landing, used as the Payme/Click return URL |
-| `NEXT_PUBLIC_APP_LABEL` | Footer label, default `app.shifo.uz` |
+| `NEXT_PUBLIC_APP_LABEL` | Footer label, default `app.evrodent` |
 | `LICENSE_SIGNING_SECRET` | Signs the success token and the CRM handoff. Set this in production |
 | `VITE_LANDING_URL` | Set on the CRM app, not here. Public origin of this landing, so `/login#handoff=` can redeem a session |
 | `PAYME_MERCHANT_ID` | Payme checkout merchant id |

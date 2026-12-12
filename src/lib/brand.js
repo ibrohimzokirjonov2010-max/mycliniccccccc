@@ -1,7 +1,8 @@
 /**
  * EvroDent product brand.
- * Chrome (sidebar, top bar, mobile header, superadmin) always shows BRAND_TITLE.
- * Legacy product names stored on a clinic are displayed as EvroDent; real clinic names stay.
+ * The sidebar and login lockup always show the product.
+ * A clinic name slot shows the stored name. EvroDent is only the fallback when
+ * that stored name is empty or exactly an old product brand.
  */
 export const BRAND_NAME = 'EvroDent';
 export const BRAND_TITLE = 'EvroDent';

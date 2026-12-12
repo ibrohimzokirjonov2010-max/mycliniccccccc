@@ -13,7 +13,7 @@ import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useAuth } from '@/lib/AuthContext';
-import { BRAND_TITLE } from '@/lib/brand';
+import { useClinic } from '@/lib/ClinicContext';
 import BackButton from '@/components/ui/BackButton';
 import BranchSwitcher from '@/components/layout/BranchSwitcher';
 import { canGoBackInApp } from '@/hooks/useBack';
@@ -40,6 +40,7 @@ export default function Topbar({ onMenuClick, sidebarCollapsed }) {
     && !OWN_BACK.some((re) => re.test(pathname));
   const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const { clinicName } = useClinic();
   const [notificationCount, setNotificationCount] = useState(0);
 
   /**
@@ -106,8 +107,8 @@ export default function Topbar({ onMenuClick, sidebarCollapsed }) {
           <Menu className="w-5 h-5" />
         </button>
         {showBack && <BackButton fallback="/" className="h-8 px-2.5 rounded-lg" />}
-        <h1 data-testid="app-brand-title" className="text-lg font-semibold text-foreground hidden sm:block">
-          {BRAND_TITLE}
+        <h1 data-testid="clinic-name-title" className="text-lg font-semibold text-foreground hidden sm:block">
+          {clinicName}
         </h1>
         <BranchSwitcher />
       </div>

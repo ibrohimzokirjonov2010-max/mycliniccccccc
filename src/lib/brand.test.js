@@ -13,6 +13,9 @@ test('legacy product names display as EvroDent and real clinic names stay', () =
     assert.equal(displayBrandName(name), 'EvroDent', name);
     if (name) assert.equal(isLegacyBrandName(name), true, name);
   }
+  assert.equal(displayBrandName('Ibrohim Dent'), 'Ibrohim Dent');
+  assert.equal(displayBrandName(''), 'EvroDent');
+  assert.equal(displayBrandName('My Clinic'), 'EvroDent');
   assert.equal(displayBrandName('Smile Dental'), 'Smile Dental');
   assert.equal(isLegacyBrandName('Shifokor'), false);
   assert.equal(isLegacyBrandName('EvroDent'), false);
@@ -39,16 +42,15 @@ test('internal auth, storage, and mobile ids are unchanged', () => {
   assert.equal(landingPkg.name, 'shifo-crm-landing');
 });
 
-test('sidebar, top bar, mobile header, and superadmin title use EvroDent', () => {
+test('clinic headers show the stored name; the product lockup stays on the sidebar', () => {
   const topbar = fs.readFileSync(path.join(root, 'src/components/layout/Topbar.jsx'), 'utf8');
   const mobile = fs.readFileSync(path.join(root, 'src/components/layout/MobileLayout.jsx'), 'utf8');
   const native = fs.readFileSync(path.join(root, 'src/components/layout/NativeMobileLayout.jsx'), 'utf8');
-  const admin = fs.readFileSync(path.join(root, 'src/pages/SuperAdmin.jsx'), 'utf8');
   const sidebar = fs.readFileSync(path.join(root, 'src/components/layout/Sidebar.jsx'), 'utf8');
   const logo = fs.readFileSync(path.join(root, 'src/components/ui/ShifoCrmLogo.jsx'), 'utf8');
-  for (const source of [topbar, mobile, native, admin]) {
-    assert.match(source, /BRAND_TITLE|EvroDent/);
-    assert.match(source, /data-testid="app-brand-title"/);
+  for (const source of [topbar, mobile, native]) {
+    assert.match(source, /\{clinicName\}/);
+    assert.doesNotMatch(source, /\{BRAND_TITLE\}/);
   }
   assert.match(sidebar, /ShifoCrmLogo/);
   assert.match(logo, /\/brand\/lockup-on-light\.svg/);
