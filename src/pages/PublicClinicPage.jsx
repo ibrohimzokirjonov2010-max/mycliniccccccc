@@ -9,6 +9,7 @@ import {
   ShieldCheck, AlertCircle, Sparkles, ExternalLink
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { displayBrandName } from '@/lib/brand';
 import { supabase, crmAuthApi } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -387,7 +388,7 @@ export default function PublicClinicPage() {
             {clinic.logo ? (
               <img src={clinic.logo} alt="Logo" className="w-16 h-16 object-contain" />
             ) : (
-              <span className="text-3xl font-black text-white">{clinic.name?.[0]}</span>
+              <span className="text-3xl font-black text-white">{displayBrandName(clinic.name)[0]}</span>
             )}
           </div>
           <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-emerald-400 rounded-xl flex items-center justify-center border-2 border-white shadow-lg">
@@ -402,7 +403,7 @@ export default function PublicClinicPage() {
           transition={{ delay: 0.08 }}
           className="text-2xl font-black text-white mb-2 tracking-tight leading-tight"
         >
-          {clinic.name}
+          {displayBrandName(clinic.name)}
         </motion.h1>
 
         {/* Description */}

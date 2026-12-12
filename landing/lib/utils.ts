@@ -15,7 +15,7 @@ export function crmLoginUrl() {
 }
 
 export function appLabel() {
-  return process.env.NEXT_PUBLIC_APP_LABEL?.trim() || "app.shifo.uz";
+  return process.env.NEXT_PUBLIC_APP_LABEL?.trim() || "app.evrodent";
 }
 
 export function requestOrigin(request: Request) {

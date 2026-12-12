@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { ImplantIcon } from '@/components/ui/Icons';
 import { ShifoCrmLogoEmblem } from '@/components/ui/ShifoCrmLogo';
-import { BRAND_TITLE } from '@/lib/brand';
+import { useClinic } from '@/lib/ClinicContext';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -58,6 +58,7 @@ export default function MobileLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { t, changeLanguage, language, availableLanguages } = useTranslation();
+  const { clinicName } = useClinic();
   const plan = useClinicPlan();
   const [isInstalled, setIsInstalled] = useState(false);
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
@@ -115,7 +116,7 @@ export default function MobileLayout({ children }) {
             <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
               <ShifoCrmLogoEmblem variant="light" size={28} className="h-7 w-7" />
             </div>
-            <span data-testid="app-brand-title" className="font-bold text-lg">{BRAND_TITLE}</span>
+            <span data-testid="clinic-name-title" className="font-bold text-lg">{clinicName}</span>
           </div>
           <div className="flex items-center gap-2">
             {/* Language Switcher */}
@@ -170,7 +171,7 @@ export default function MobileLayout({ children }) {
                       <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
                         <ShifoCrmLogoEmblem variant="light" size={28} className="h-7 w-7" />
                       </div>
-                      <span className="font-bold">{BRAND_TITLE}</span>
+                      <span className="font-bold">{clinicName}</span>
                     </div>
                   </div>
                   <nav className="flex-1 p-2">
