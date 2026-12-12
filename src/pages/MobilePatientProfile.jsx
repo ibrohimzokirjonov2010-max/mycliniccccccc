@@ -47,7 +47,7 @@ import TodayPlanBar from '../components/patients/TodayPlanBar';
 import { buildPlanStepperGroups } from '../components/patients/planStepperModel';
 import { setPlanStepInProgress } from '@/lib/planStepAdvance';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
-import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
+import { withOncePricing } from '@/lib/toothPlanCharge';
 import { isAcceptedPlan, ledgerForPatient, planLedgerRows } from '@/lib/paymentDebt';
 import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 import { matchIllustrationKind } from '@/utils/toothIllustration';
@@ -257,15 +257,6 @@ export default function MobilePatientProfile() {
       setPatient(raw);
       const loadedPlans = plansRes || [];
       setPlans(loadedPlans);
-      if (id && id !== 'patient-y2ii8ynf2') {
-        loadedPlans.forEach((plan) => {
-          if (!plan?.id || !isOncePricingDirty(plan)) return;
-          base44.entities.TreatmentPlan.update(plan.id, {
-            services: plan.services,
-            total_price: plan.total_price,
-          }).catch((err) => console.error('[once-pricing]', err));
-        });
-      }
       setAppointments(apptRes || []);
       setPayments((paysRes || []).filter(p => {
         const tp = (p.type || '').toLowerCase();
@@ -826,17 +817,17 @@ export default function MobilePatientProfile() {
                       </button>
                       <div className="px-3.5 pb-2">
                           <div className="grid grid-cols-3 gap-2">
-                            <div className="rounded-xl border border-slate-200/80 px-2.5 py-2">
+                            <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
                               <p className="text-[10.5px] font-bold text-slate-700 uppercase">Jami</p>
-                              <p className="text-[13px] font-extrabold text-slate-900 leading-tight mt-0.5 whitespace-nowrap tracking-tight">{formatCurrency(total)}</p>
+                              <p className="text-[12px] font-extrabold text-slate-900 leading-tight mt-0.5 whitespace-normal break-words">{formatCurrency(total)}</p>
                             </div>
-                            <div className="rounded-xl border border-slate-200/80 px-2.5 py-2">
+                            <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
                               <p className="text-[10.5px] font-bold text-emerald-600 uppercase">To‘langan</p>
-                              <p className="text-[13px] font-extrabold text-emerald-600 leading-tight mt-0.5 whitespace-nowrap tracking-tight">{formatCurrency(paid)}</p>
+                              <p className="text-[12px] font-extrabold text-emerald-600 leading-tight mt-0.5 whitespace-normal break-words">{formatCurrency(paid)}</p>
                             </div>
-                            <div className="rounded-xl border border-slate-200/80 px-2.5 py-2">
+                            <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
                               <p className={`text-[10.5px] font-bold uppercase ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>Qarz</p>
-                              <p className={`text-[13px] font-extrabold leading-tight mt-0.5 whitespace-nowrap tracking-tight ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>{formatCurrency(debt)}</p>
+                              <p className={`text-[12px] font-extrabold leading-tight mt-0.5 whitespace-normal break-words ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>{formatCurrency(debt)}</p>
                             </div>
                           </div>
                           <div className="mt-3">
@@ -1442,14 +1433,14 @@ export default function MobilePatientProfile() {
                     <span className="w-10 h-10 rounded-xl bg-emerald-100/80 flex items-center justify-center shrink-0"><Wallet className="w-5 h-5 text-emerald-600" /></span>
                     <div className="min-w-0">
                       <p className="text-[10.5px] font-bold text-emerald-700 uppercase">{t('patientProfile.financialCard.totalPaid', "Jami to'langan")}</p>
-                      <p className="text-[14px] font-extrabold text-emerald-700 leading-tight whitespace-nowrap tracking-tight">{formatCurrency(financials.incomes)}</p>
+                      <p className="text-[13px] font-extrabold text-emerald-700 leading-tight whitespace-normal break-words tracking-tight">{formatCurrency(financials.incomes)}</p>
                     </div>
                   </div>
                   <div className={cn('rounded-2xl p-3 border flex items-center gap-2.5', financials.debt > 0 ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200')}>
                     <span className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', financials.debt > 0 ? 'bg-rose-100' : 'bg-slate-100')}><AlertTriangle className={cn('w-5 h-5', financials.debt > 0 ? 'text-rose-600' : 'text-slate-400')} /></span>
                     <div className="min-w-0">
                       <p className={cn('text-[10.5px] font-bold uppercase', financials.debt > 0 ? 'text-rose-600' : 'text-slate-500')}>{financials.debt > 0 ? 'Qarzdorlik' : 'Balans'}</p>
-                      <p className={cn('text-[14px] font-extrabold leading-tight whitespace-nowrap tracking-tight', financials.debt > 0 ? 'text-rose-600' : 'text-slate-400')}>{formatCurrency(financials.debt)}</p>
+                      <p className={cn('text-[13px] font-extrabold leading-tight whitespace-normal break-words tracking-tight', financials.debt > 0 ? 'text-rose-600' : 'text-slate-400')}>{formatCurrency(financials.debt)}</p>
                     </div>
                   </div>
                 </div>
@@ -1459,7 +1450,7 @@ export default function MobilePatientProfile() {
                     <span className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0"><Calendar className="w-5 h-5 text-slate-500" /></span>
                     <div className="min-w-0">
                       <p className="text-[10.5px] font-bold text-slate-500 uppercase">Umumiy summa</p>
-                      <p className="text-[15px] font-extrabold text-slate-900 tabular-nums truncate">{formatCurrency(payTotal)}</p>
+                      <p data-testid="profile-pay-total" className="text-[13px] font-extrabold text-slate-900 tabular-nums whitespace-normal break-words leading-tight">{formatCurrency(payTotal)}</p>
                       <p className="text-[11px] font-medium text-slate-500">Bemor bo'yicha jami hisob</p>
                     </div>
                   </div>
@@ -1649,9 +1640,9 @@ export default function MobilePatientProfile() {
                               {imp.placement_date ? `O'rnatilgan sana: ${formatStandardDate(imp.placement_date)}` : ''}{imp.doctor ? ` · ${formatDoctorName(imp.doctor)}` : ''}
                             </span>
                           </button>
-                          <button type="button" onClick={() => navigate(`/implants/${imp.id}`)} aria-label="Implant pasporti" title="Implant pasporti"
-                            className="w-10 h-10 rounded-xl border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
-                            <MoreHorizontal className="w-5 h-5" />
+                          <button type="button" onClick={() => navigate(`/implants/${imp.id}`)} data-testid="implant-passport"
+                            className="shrink-0 h-9 px-2.5 rounded-xl border border-purple-200 bg-purple-50 text-[11px] font-bold text-purple-700">
+                            Pasport
                           </button>
                         </div>
                         <div className="mt-3 flex gap-3">

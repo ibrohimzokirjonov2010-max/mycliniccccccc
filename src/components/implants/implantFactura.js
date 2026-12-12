@@ -141,6 +141,54 @@ function toothMapEntry(record, fdi, key) {
   return hit ? map[hit] : {};
 }
 
+const INTERNAL_TOOTH_RE = /^(ur|ul|lr|ll)\d+/i;
+
+function listedToothTokens(record) {
+  const raw = record?.tooth_numbers;
+  if (Array.isArray(raw)) return raw.map((item) => String(item || '').trim()).filter(Boolean);
+  if (typeof raw === 'string' && raw.trim()) return raw.split(/[,·]/).map((item) => item.trim()).filter(Boolean);
+  return [];
+}
+
+/**
+ * How `price` is allowed to fan out across teeth.
+ *
+ * Safest rule:
+ * 1. A per-tooth price in tooth_data_map is that tooth's price. The column is not multiplied on top.
+ * 2. An explicit multi-tooth job (every tooth_numbers entry is a plain FDI such as 11, 21,
+ *    with no legacy ur/lr id) uses the column as the per-tooth unit. That is the #101 rule.
+ * 3. Otherwise the column is one fee for tooth_number. A legacy list such as
+ *    ['ur5','lr6','ll5','ll6'] copied onto a single-tooth record is inconsistent:
+ *    bill tooth_number once and mark the record ambiguous ("tekshirish kerak").
+ *    Never multiply the column by that list.
+ */
+export function implantPriceBasis(record) {
+  const tokens = listedToothTokens(record);
+  const seen = new Set();
+  const listedFdis = [];
+  tokens.forEach((token) => {
+    const fdi = String(toImplantFdi(token) || '');
+    if (!fdi || seen.has(fdi)) return;
+    seen.add(fdi);
+    listedFdis.push(fdi);
+  });
+  const primary = String(toImplantFdi(record?.tooth_number || record?.tooth_id || '') || '');
+  const hasInternal = tokens.some((token) => INTERNAL_TOOTH_RE.test(token));
+  const explicitMulti = listedFdis.length > 1
+    && !hasInternal
+    && tokens.every((token) => /^\d{2}$/.test(String(token).replace(/^#/, '')));
+  if (toothMapHasAnyPrice(record)) {
+    const teeth = listedFdis.length ? listedFdis : (primary ? [primary] : []);
+    return { mode: 'map', ambiguous: false, teeth };
+  }
+  if (explicitMulti) {
+    return { mode: 'unit-each', ambiguous: false, teeth: listedFdis };
+  }
+  const tooth = primary || (listedFdis.length === 1 ? listedFdis[0] : '');
+  const ambiguous = listedFdis.length > 1 && (Boolean(primary) || hasInternal);
+  return { mode: 'single', ambiguous, teeth: tooth ? [tooth] : [] };
+}
+
 /** True when any tooth already stored its own price. The case `price` is not added on top. */
 function toothMapHasAnyPrice(record) {
   const map = record?.tooth_data_map;
@@ -176,9 +224,9 @@ export function implantToothPrice(record, fdi, { key, teethCount, factura } = {}
     const fromFactura = savedFacturaToothPrice(factura, fdi);
     if (fromFactura != null) price = fromFactura;
   }
-  // Several teeth and no per-tooth price used to ignore `price`, so the plan total was 0.
-  // The column is the unit the clinician typed, so each tooth uses it.
-  if (price == null && count > 1 && !toothMapHasAnyPrice(record)) {
+  // The column is a per-tooth unit only for an explicit multi-tooth job (plain FDIs).
+  // A legacy ur/lr list must not be multiplied — see implantPriceBasis.
+  if (price == null && count > 1 && !toothMapHasAnyPrice(record) && implantPriceBasis(record).mode === 'unit-each') {
     const stored = canonicalImplantPrice(record);
     if (stored != null) price = stored;
   }

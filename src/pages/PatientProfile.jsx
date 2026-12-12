@@ -26,7 +26,7 @@ import { clinicDateTimeLocalValue, formatClinicDate, formatClinicDateTime, toCli
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
 import { notifyFinanceChanged } from '@/lib/clinicFinance';
 import { useQueryClient } from '@tanstack/react-query';
-import { isOncePricingDirty, withOncePricing } from '@/lib/toothPlanCharge';
+import { withOncePricing } from '@/lib/toothPlanCharge';
 import { patientGenderLabel } from '@/lib/patientGender';
 import { formatBirthDate, formatDoctorName } from '@/lib/displayText';
 import { implantStatusClass, implantStatusLabel } from '@/lib/implantStatus';
@@ -1213,41 +1213,8 @@ export default function PatientProfile() {
         return tp;
       });
       setPlans(rawPlans);
-      if (id && id !== 'patient-y2ii8ynf2') {
-        rawPlans.forEach((plan) => {
-          if (!plan?.id || !isOncePricingDirty(plan)) return;
-          base44.entities.TreatmentPlan.update(plan.id, {
-            services: plan.services,
-            total_price: plan.total_price,
-          }).catch((err) => console.error('[once-pricing]', err));
-        });
-      }
-
-      // Auto-sanitize legacy linked plan payments (remove old dummy discount payments & fix undiscounted debt payments in DB)
-      const rawPays = paymentsRes || [];
-      const sanitizedPays = [];
-      for (const p of rawPays) {
-        const notesLower = (p.notes || '').toLowerCase();
-        const pType = (p.type || '').toLowerCase();
-        
-        // Agar bu reja bilan bog'liq eski soxta "Discount" to'lovi bo'lsa, DB dan tozalaymiz
-        if (pType === 'discount' && (p.plan_id || notesLower.includes('linked to plan') || notesLower.includes('avtomatik chegirma') || notesLower.includes('chegirma 30%'))) {
-          base44.entities.Payment.delete(p.id).catch(() => {});
-          continue;
-        }
-
-        // Agar bu reja bilan bog'liq eski "Debt" to'lovi bo'lsa va uning narxi rejaning haqiqiy chegirmali narxidan farq qilsa, DB ni to'g'rilaymiz
-        if (pType === 'debt' && (p.plan_id || notesLower.includes('linked to plan'))) {
-          const matchedPlan = rawPlans.find(pl => (p.plan_id && pl.id === p.plan_id) || (p.notes && p.notes.includes(pl.id)));
-          if (matchedPlan && matchedPlan.total_price && Number(p.amount) !== Number(matchedPlan.total_price)) {
-            p.amount = Number(matchedPlan.total_price);
-            base44.entities.Payment.update(p.id, { amount: Number(matchedPlan.total_price) }).catch(() => {});
-          }
-        }
-
-        sanitizedPays.push(p);
-      }
-      setPayments(sanitizedPays);
+      // Opening the profile is read-only. Plan prices and payment rows are not rewritten here.
+      setPayments(paymentsRes || []);
 
       // ── Unblock UI: hide skeleton now, render with partial data ──
       setLoading(false);
@@ -1981,23 +1948,6 @@ export default function PatientProfile() {
       toast.error("Avansni qarzga yozib bo'lmadi");
     }
   };
-
-  // ✅ DB dagi total_debt ni real hisoblangan qiymat bilan sinxronlash
-  // debt-sync-after-payments-loaded: bo'sh ro'yxat reja summasini qarz qilib yozmasin
-  useEffect(() => {
-    if (loading || paymentsLoading) return;
-    if (!patient?.id || patient.id === 'patient-y2ii8ynf2') return;
-    if (!Array.isArray(payments)) return;
-    const dbDebt = Number(patient.total_debt) || 0;
-    const dbPaid = Number(patient.total_paid) || 0;
-    if (payments.length === 0 && (dbDebt > 0 || dbPaid > 0)) return;
-    if (dbDebt !== totalDebt || dbPaid !== totalPaid) {
-      base44.entities.Patient.update(patient.id, {
-        total_debt: totalDebt,
-        total_paid: totalPaid,
-      }).catch(() => {});
-    }
-  }, [loading, paymentsLoading, totalDebt, totalPaid, patient?.id, patient?.total_debt, patient?.total_paid, payments]);
 
   const apptStats = useMemo(() => {
     const completedAppts = (appointments || []).filter(a => a.status === 'Completed').length;

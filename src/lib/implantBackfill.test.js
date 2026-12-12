@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { implantPlanTotal } from './implantPlanModel.js';
+import { implantPlanTotal, mergeImplantLines } from './implantPlanModel.js';
 import {
   assessPlanList,
   canRunImplantBackfill,
@@ -218,4 +218,63 @@ test('implant pages do not backfill while they are only being viewed', () => {
   const panel = readFileSync(new URL('../components/implants/ImplantBackfillPanel.jsx', import.meta.url), 'utf8');
   assert.equal(panel.includes('implantBackfillVisible'), true);
   assert.equal(panel.includes('executeConfirmedBackfill'), true);
+  assert.equal(panel.includes('Bekor'), true);
+  assert.equal(panel.includes('Tekshirish kerak'), true);
+});
+
+test('legacy copied tooth_numbers are one tooth, and a tooth already on the plan is skipped', () => {
+  const malika = { id: 'patient-hip5icujg', full_name: 'Malika Murodova' };
+  const plan = {
+    id: 'treatmentplan-z6peqk0jn',
+    patient_id: 'patient-hip5icujg',
+    name: 'Implantlar',
+    status: 'planned',
+    total_price: 6000000,
+    tooth_number: '25, 26, 27, 36',
+    services: ['25', '26', '27', '36'].map((tooth) => ({
+      implant_id: 'implant-ug4uww3kt',
+      service_name: 'Implant',
+      tooth_number: tooth,
+      price: 1500000,
+      status: 'planned',
+    })),
+    notes: '[implant:implant-ug4uww3kt]',
+  };
+  const legacyNumbers = ['ur5', 'lr6', 'll5', 'll6'];
+  const records = [
+    { id: 'implant-prefbucx2', tooth_number: '15', tooth_numbers: legacyNumbers },
+    { id: 'dj7o8cktd', tooth_number: '35', tooth_numbers: [...legacyNumbers, '35'] },
+    { id: 'zjsvaorew', tooth_number: '36', tooth_numbers: legacyNumbers },
+    { id: 'yd9177zby', tooth_number: '46', tooth_numbers: legacyNumbers },
+  ].map((row) => ({
+    ...row,
+    patient_id: 'patient-hip5icujg',
+    patient_name: 'Malika Murodova',
+    price: 1500000,
+    tooth_data_map: {},
+    service_name: 'Implant',
+  }));
+
+  for (const row of records) {
+    assert.equal(implantPlanTotal(row), 1500000, row.id);
+  }
+
+  const preview = previewImplantBackfill(records, { plans: [plan], patients: [malika] });
+  assert.equal(preview.rows.length, 0);
+  assert.equal(preview.amount, 0);
+  assert.deepEqual(preview.review.map((row) => row.teeth).sort(), ['15', '35', '46']);
+  for (const row of preview.review) {
+    assert.equal(row.amount, 1500000);
+    assert.equal(row.reason, 'needs_review');
+  }
+  const skipped36 = preview.skipped.find((row) => row.implantId === 'zjsvaorew');
+  assert.equal(skipped36.reason, 'billed_elsewhere');
+  assert.equal(preview.review.some((row) => row.teeth === '36'), false);
+
+  const merged = mergeImplantLines(plan.services, [
+    { implant_id: 'zjsvaorew', implant_row_id: 'primary-36', service_name: 'Implant', tooth_number: '36', price: 1500000 },
+    { implant_id: 'implant-prefbucx2', implant_row_id: 'primary-15', service_name: 'Implant', tooth_number: '15', price: 1500000 },
+  ], 'implant-prefbucx2');
+  assert.equal(merged.some((row) => row.tooth_number === '36' && row.implant_id !== 'implant-ug4uww3kt'), false);
+  assert.equal(merged.some((row) => row.tooth_number === '15'), true);
 });

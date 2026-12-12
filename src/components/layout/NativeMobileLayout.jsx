@@ -169,7 +169,14 @@ export default function NativeMobileLayout({ children }) {
         const currentClinicId = (localStorage.getItem('current_clinic_id') || '').toLowerCase();
         const clinic = clinics.find(c => (c.id || '').toLowerCase() === currentClinicId);
 
-        if (clinic) setCurrentClinic(clinic);
+        if (clinic) {
+          setCurrentClinic(clinic);
+          return;
+        }
+        try {
+          const cached = JSON.parse(localStorage.getItem('clinic_settings') || '{}');
+          if (cached?.name) setCurrentClinic({ id: currentClinicId, name: cached.name });
+        } catch { /* ignore */ }
       } catch (err) {
         console.error('Failed to fetch clinic in mobile layout:', err);
       }
@@ -280,9 +287,9 @@ export default function NativeMobileLayout({ children }) {
                     )}
                 </div>
             )}
-            <div className={showBack ? 'hidden' : 'flex flex-col min-w-0'}>
-              <span className="font-[900] text-[15px] text-slate-900 tracking-tight leading-tight truncate">{currentClinic?.name || 'Klinika'}</span>
-              <BranchSwitcher compact />
+            <div className="flex flex-col min-w-0">
+              <span className="font-[900] text-[13px] text-slate-900 tracking-tight leading-tight line-clamp-2 whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">{currentClinic?.name || 'Klinika'}</span>
+              {!showBack && <BranchSwitcher compact />}
             </div>
           </div>
           

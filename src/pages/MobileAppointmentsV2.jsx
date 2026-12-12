@@ -680,20 +680,20 @@ export default function MobileAppointmentsV2() {
                         {isEmpty ? (
                           // Empty slot row
                           <div className="flex gap-2 mb-2">
-                            <div className="flex items-start w-[58px] flex-shrink-0 pt-4 gap-1.5 justify-end">
-                              <span className="text-[15px] font-extrabold text-slate-900 tabular-nums">{hour}</span>
-                              <span className="mt-1.5 w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0" />
+                            <div className="flex items-center w-[52px] flex-shrink-0 gap-1 justify-end">
+                              <span className="text-[13px] font-extrabold text-slate-900 tabular-nums">{hour}</span>
+                              <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
                             </div>
                             <button
                               onClick={() => {
                                 setFormData(prev => ({ ...prev, date: toLocalDateStr(selectedDate), time: hour }));
                                 setShowAddModal(true);
                               }}
-                              className="flex-1 min-w-0 flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-3 h-[72px] text-left active:bg-emerald-50"
+                              className="flex-1 min-w-0 flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white/60 px-2.5 h-16 text-left active:bg-emerald-50"
                             >
-                              <span className="w-9 h-9 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><Plus className="w-5 h-5" /></span>
-                              <span className="flex-1 min-w-0"><span className="block text-[14px] font-bold text-slate-800">Bo'sh vaqt</span><span className="block text-[13px] text-slate-500">Uchrashuv qo'shish</span></span>
-                              <ChevronRight className="w-5 h-5 text-slate-400" />
+                              <span className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><Plus className="w-4 h-4" /></span>
+                              <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold text-slate-800 leading-tight">Bo'sh vaqt</span><span className="block text-[12px] text-slate-500 leading-tight">Uchrashuv qo'shish</span></span>
+                              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                             </button>
                           </div>
                         ) : (

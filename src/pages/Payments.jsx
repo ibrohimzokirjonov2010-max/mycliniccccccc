@@ -2007,10 +2007,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           }
           const ledger = ledgerForPatient(allPays, plans, patientId);
           setRealPatientDebt(ledger.debt);
-          if (currentPat && patientId !== 'patient-y2ii8ynf2' && (Number(currentPat.total_debt) !== ledger.debt || Number(currentPat.total_paid) !== ledger.paid)) {
-            base44.entities.Patient.update(patientId, { total_debt: ledger.debt, total_paid: ledger.paid }).catch(() => {});
-            setPatients(prev => prev.map(pt => pt.id === patientId ? { ...pt, total_debt: ledger.debt, total_paid: ledger.paid } : pt));
-          }
+          // Selecting a patient in the dialog is still a view. The balance is written on save.
         } catch (e) {
           console.error('Error fetching patient services:', e);
           if (!cancelled) {

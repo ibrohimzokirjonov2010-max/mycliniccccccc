@@ -25,7 +25,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { isLinkedPlanInternal } from '@/lib/paymentDebt';
+import { syncPatientBalance } from '@/lib/treatmentDelete';
 import { isCompletedVisitStatus } from '@/lib/clinicTime';
 import { findCatalogService, parsePriceInput, PRICE_MISSING_LABEL } from '@/lib/quickAddPricing';
 import JawChoice from '@/components/patients/JawChoice';
@@ -632,24 +632,6 @@ export default function ToothChartCard({
       doctor_id: doc?.id || '',
       doctor_name: clinicianDisplayName(doc),
     };
-  };
-
-  const syncPatientBalance = async (patientId) => {
-    const allPays = await base44.entities.Payment.filter({ patient_id: patientId }, 'date', 5000);
-    const totalOf = (type) => (allPays || [])
-      .filter((p) => String(p.type || '').toLowerCase() === type)
-      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-    const totalDebts = totalOf('debt');
-    const totalIncomes = totalOf('income');
-    const totalRefunds = totalOf('refund');
-    // Plan-linked discount rows (wizard "Avtomatik chegirma") are already inside that plan's Debt row.
-    const totalDiscounts = (allPays || [])
-      .filter((p) => String(p.type || '').toLowerCase() === 'discount' && !isLinkedPlanInternal(p, 'discount'))
-      .reduce((sum, p) => sum + Math.abs(Number(p.amount) || 0), 0);
-    await base44.entities.Patient.update(patientId, {
-      total_paid: totalIncomes,
-      total_debt: Math.max(0, (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts)),
-    });
   };
 
   const visibleJawTeeth = (scope) => {

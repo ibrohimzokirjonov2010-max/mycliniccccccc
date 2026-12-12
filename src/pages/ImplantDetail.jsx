@@ -987,13 +987,16 @@ export default function ImplantDetail() {
           <div className="space-y-3 -mx-1">
             {/* Patient */}
             <div className="rounded-[20px] border border-slate-200 bg-[#F3F7FC] p-3.5">
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 <div className="w-14 h-14 rounded-full bg-teal-50 border border-teal-100 text-[#0f766e] flex items-center justify-center text-[17px] font-bold shrink-0">{patientInitials}</div>
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-[18px] font-extrabold text-slate-900 truncate">{patientName}</h1>
-                  <p className="text-[13px] text-slate-500 truncate">BEMOR{phoneDigits ? ` · +${phoneIntl.replace(/^(\d{3})(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5')}` : ''}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <h1 className="text-[16px] font-extrabold text-slate-900 leading-tight line-clamp-2 whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] min-w-0">{patientName}</h1>
+                    <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"><span className="w-2 h-2 rounded-full bg-emerald-500" />{SHORT_STATUS_LABEL[normalizeLifecycleStatus(activeTooth?.lifecycle_status || activeTooth?.status)] || 'Faol'}</span>
+                  </div>
+                  <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal">{clinicName || 'Klinika'}</p>
+                  <p className="text-[12px] text-slate-500 leading-tight line-clamp-2 whitespace-normal">BEMOR{phoneDigits ? ` · +${phoneIntl.replace(/^(\d{3})(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5')}` : ''}</p>
                 </div>
-                <span className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-emerald-50 text-emerald-700 text-[13px] font-bold"><span className="w-2 h-2 rounded-full bg-emerald-500" />{SHORT_STATUS_LABEL[normalizeLifecycleStatus(activeTooth?.lifecycle_status || activeTooth?.status)] || 'Faol'}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 mt-3">
                 <a href={phoneIntl ? `tel:+${phoneIntl}` : undefined} onClick={(e) => { if (!phoneIntl) { e.preventDefault(); toast.error("Raqam yo'q"); } }} className="h-11 rounded-xl bg-white border border-blue-200 text-blue-700 text-[14px] font-bold flex items-center justify-center gap-1.5"><Phone className="w-4 h-4" />Qo'ng'iroq</a>
@@ -1185,7 +1188,7 @@ export default function ImplantDetail() {
               {patientInitials}
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight truncate leading-tight">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight line-clamp-2 whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal]">
                 {patientName}
               </h1>
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
