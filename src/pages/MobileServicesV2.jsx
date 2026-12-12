@@ -274,10 +274,12 @@ export default function MobileServicesV2() {
               {manageMode ? <Check className="h-4 w-4" /> : <Settings2 className="h-4 w-4" />}
             </button>
           )}
-          <HeaderAction
-            onClick={() => { setEditService(null); setModalOpen(true); }}
-            ariaLabel="Xizmat qo'shish"
-          />
+          {isAdmin && (
+            <HeaderAction
+              onClick={() => { setEditService(null); setModalOpen(true); }}
+              ariaLabel="Xizmat qo'shish"
+            />
+          )}
         </div>
       </div>
 
