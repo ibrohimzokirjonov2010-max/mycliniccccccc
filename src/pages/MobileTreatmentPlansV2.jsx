@@ -15,7 +15,7 @@ import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram
 import { formatCurrency, formatMoneyAmount, formatPhone } from '@/lib/utils';
 import { deleteTreatmentPlan, planAllocatedPaid } from '@/lib/treatmentDelete';
 import { formatClinicDate } from '@/lib/clinicTime';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { Input } from '@/components/ui/input';
@@ -350,15 +350,15 @@ export default function MobileTreatmentPlansV2() {
         
         {/* Page Header (design extra-06) */}
         <div className="px-4 pt-4 pb-3">
-           <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+           <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
               <div className="min-w-0">
-                <h1 className="truncate text-[22px] font-extrabold leading-tight text-slate-900">Davolash rejalari</h1>
+                <h1 className="whitespace-nowrap text-[22px] font-extrabold leading-tight text-slate-900">Davolash rejalari</h1>
                 <p className="truncate text-[13px] font-semibold uppercase tracking-widest text-slate-400">{t('navigation.systemName')}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button type="button" aria-label="Filtr" onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1499AD]"><SlidersHorizontal className="h-4 w-4" /></button>
-                <HeaderAction ariaLabel="Yangi reja" onClick={openNewPlan} />
-              </div>
+              <HeaderAction ariaLabel="Yangi reja" onClick={openNewPlan} />
+           </div>
+           <div className="mb-3">
+              <button type="button" aria-label="Filtr" onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-bold text-[#1499AD]"><SlidersHorizontal className="h-4 w-4" />Filtr</button>
            </div>
 
            <div className="grid grid-cols-3 gap-2 mb-3">
@@ -496,7 +496,7 @@ export default function MobileTreatmentPlansV2() {
                        <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><FilePlus2 className="w-6 h-6" /></span>
                     )}
                     <div className="flex-1 min-w-0">
-                       <h2 className="text-[19px] font-extrabold leading-tight">Yangi davolash rejasi</h2>
+                       <DialogTitle className="text-[19px] font-extrabold leading-tight text-white">Yangi davolash rejasi</DialogTitle>
                        <p className="text-[13px] text-white/80">Yangi reja qo'shish</p>
                     </div>
                     <button aria-label="Yopish" onClick={() => setShowAddModal(false)} className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 active:scale-95"><X className="w-5 h-5" /></button>

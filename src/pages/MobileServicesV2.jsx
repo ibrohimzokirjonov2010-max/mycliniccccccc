@@ -257,8 +257,8 @@ export default function MobileServicesV2() {
             {showAdminChrome ? 'Katalog boshqaruvi' : 'Xizmatlar va narxlar'}
           </p>
         </div>
-        {isAdmin && (
-          <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isAdmin && (
             <button
               type="button"
               onClick={() => setManageMode(v => !v)}
@@ -273,12 +273,12 @@ export default function MobileServicesV2() {
             >
               {manageMode ? <Check className="h-4 w-4" /> : <Settings2 className="h-4 w-4" />}
             </button>
-            <HeaderAction
-              onClick={() => { setEditService(null); setModalOpen(true); }}
-              ariaLabel="Xizmat qo'shish"
-            />
-          </div>
-        )}
+          )}
+          <HeaderAction
+            onClick={() => { setEditService(null); setModalOpen(true); }}
+            ariaLabel="Xizmat qo'shish"
+          />
+        </div>
       </div>
 
       {/* Sticky search + category chips */}

@@ -494,9 +494,9 @@ export default function MobileLeadsV6() {
                       <UserPlus className="w-5 h-5 text-white" />
                    </div>
                    <div>
-                      <h2 className="text-[15px] font-black text-white uppercase leading-none tracking-tight">
+                      <DialogTitle className="text-[15px] font-black text-white uppercase leading-none tracking-tight">
                          {editingLead ? 'Lidni tahrirlash' : 'Yangi lid'}
-                      </h2>
+                      </DialogTitle>
                       <p className="text-[9px] font-bold text-white/70 uppercase tracking-widest mt-0.5">{t('navigation.systemName')}</p>
                    </div>
                 </div>

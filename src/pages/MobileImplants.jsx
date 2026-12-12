@@ -613,41 +613,37 @@ export default function MobileImplants() {
   if (!hasImplantsAccess) return <Paywall featureName="implants" />;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-28">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] pb-28">
       <PullToRefresh onRefresh={load}>
         {/* ── Header ── */}
-        <div className="px-4 pt-2 pb-3">
+        <div className="overflow-x-hidden px-4 pt-2 pb-3">
           <PageHeader
-            className="mb-3"
-            actions={(
-              <>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.92 }}
-                  onClick={() => setExtraServicesManagerOpen(true)}
-                  aria-label="Qo'shimcha xizmatlar prays-listi"
-                  title="Qo'shimcha xizmatlar prays-listi"
-                  className="inline-flex h-10 items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-bold text-indigo-700 max-[359px]:w-10 max-[359px]:px-0"
-                >
-                  <Sparkles className="h-4 w-4 shrink-0 text-indigo-600" />
-                  <span className="max-[359px]:sr-only">Narxlar</span>
-                </motion.button>
-                <HeaderAction onClick={() => setAddOpen(true)} ariaLabel="Yangi implant qo'shish" />
-              </>
-            )}
+            className="mb-2"
+            actions={<HeaderAction onClick={() => setAddOpen(true)} ariaLabel="Yangi implant qo'shish" />}
           >
             <div className="min-w-0">
               <h1 className="flex min-w-0 items-center gap-2 text-xl font-[900] tracking-tight text-slate-900">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 shadow-md shadow-indigo-200">
                   <ImplantIcon className="h-4 w-4 text-white" />
                 </span>
-                <span className="min-w-0 truncate">Implantlar</span>
+                <span className="min-w-0">Implantlar</span>
               </h1>
               <p className="mt-1 truncate text-xs font-bold text-slate-500">
                 {filtered.length} ta amaliyot · {stats.successRate == null ? '—' : `${stats.successRate}%`} muvaffaqiyat
               </p>
             </div>
           </PageHeader>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
+            onClick={() => setExtraServicesManagerOpen(true)}
+            aria-label="Qo'shimcha xizmatlar prays-listi"
+            title="Qo'shimcha xizmatlar prays-listi"
+            className="mb-3 inline-flex h-9 items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-bold text-indigo-700"
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-indigo-600" />
+            <span>Narxlar</span>
+          </motion.button>
           <ImplantBackfillPanel
             user={user}
             implants={implants}
