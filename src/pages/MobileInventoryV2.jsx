@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatMoneyAmount } from '@/lib/utils';
+import { HeaderAction } from '@/components/layout/PageHeader';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
   'Restavratsiya',
@@ -292,24 +293,19 @@ export default function MobileInventoryV2() {
         <div className="bg-transparent">
           <div className="px-4 pt-4 pb-4">
             {/* Title Row */}
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-[26px] font-black text-slate-900 tracking-tight leading-none mb-1.5">Ombor</h1>
-                <p className="text-[13px] font-black text-emerald-600 uppercase tracking-wider">Materiallar boshqaruvi</p>
+            <div className="mb-4 flex min-w-0 items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h1 className="truncate text-[26px] font-black leading-none tracking-tight text-slate-900">Ombor</h1>
+                <p className="mt-1.5 truncate text-[13px] font-black uppercase tracking-wider text-emerald-600">Materiallar boshqaruvi</p>
               </div>
-              
-              {/* Primary CTA */}
-              <button 
+              <HeaderAction
                 onClick={() => {
                   setEditingItem(null);
                   resetForm();
                   setShowAddModal(true);
                 }}
-                className="bg-gradient-to-br from-emerald-500 to-teal-650 hover:from-emerald-600 hover:to-teal-750 text-white rounded-2xl px-5 h-12 shadow-md shadow-emerald-500/20 active:scale-95 transition-all text-[14px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 border-none cursor-pointer"
-              >
-                <Plus className="w-5 h-5 stroke-[2.5]" />
-                Yangi
-              </button>
+                ariaLabel="Yangi material"
+              />
             </div>
 
             {/* Enhanced Stats */}

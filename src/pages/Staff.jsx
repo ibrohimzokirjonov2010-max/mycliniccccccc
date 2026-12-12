@@ -19,6 +19,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from '@/components/ui/dialog';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { toast } from 'sonner';
 import { useFeature } from '@/hooks/useFeature';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -711,38 +712,39 @@ export default function Staff() {
 
   return (
     <div className={cn('min-w-0 max-w-full', inMobileShell && 'px-4', phone && 'pb-4')}>
-      <div className="flex items-end justify-between gap-3 mb-4 min-w-0">
+      <div className="mb-4 flex min-w-0 items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-[22px] sm:text-2xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
-            {!phone && <Users className="w-5 h-5 text-emerald-600 shrink-0" />}
+          <h1 className="flex min-w-0 items-center gap-2 text-[22px] font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+            {!phone && <Users className="h-5 w-5 shrink-0 text-emerald-600" />}
             <span className="truncate">{phone ? tx(language, 'Xodimlar', 'Сотрудники', 'Staff') : (t('staff.title') || 'Xodimlar va Shifokorlar')}</span>
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5 truncate">
+          <p className="mt-0.5 truncate text-xs text-slate-500">
             {phone
               ? tx(language, 'Klinika jamoasi va kirish huquqlari', 'Команда клиники и доступы', 'Clinic team and access')
               : (t('staff.subtitle') || 'Klinika jamoasi, ish jadvali, komissiya va kirish huquqlari')}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
           {phone && (
-            <button type="button" onClick={() => { if (openCreate()) setIsModalOpen(true); }} className="h-11 px-4 rounded-xl bg-emerald-600 text-white text-[14px] font-semibold inline-flex items-center gap-2 shadow-sm">
-              <UserPlus className="w-[18px] h-[18px]" />{tx(language, 'Yangi xodim', 'Новый сотрудник', 'New staff')}
-            </button>
+            <HeaderAction
+              icon={UserPlus}
+              ariaLabel={tx(language, 'Yangi xodim', 'Новый сотрудник', 'New staff')}
+              onClick={() => { if (openCreate()) setIsModalOpen(true); }}
+            />
           )}
-          {!phone && <button type="button" onClick={exportCsv} className={cn('h-10 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50', phone && 'w-10 px-0 justify-center')}>
-            <Download className="w-4 h-4" />
-            {!phone && 'Excel'}
+          {!phone && <button type="button" onClick={exportCsv} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <Download className="h-4 w-4" />
+            Excel
           </button>}
           {!phone && (
             <Dialog open={isModalOpen} onOpenChange={(open) => { if (open && !openCreate()) return; setIsModalOpen(open); }}>
               <DialogTrigger asChild>
-                <Button
-                  className={cn('text-white rounded-xl h-10 px-4', hasStaffAccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-400')}
+                <HeaderAction
+                  icon={UserPlus}
+                  ariaLabel={`${t('staff.addNew')}${hasStaffAccess ? '' : ' (PRO)'}`}
+                  className={hasStaffAccess ? undefined : 'bg-slate-400 hover:bg-slate-500'}
                   onClick={(e) => { if (!hasStaffAccess) { e.preventDefault(); openCreate(e); } }}
-                >
-                  <UserPlus className="w-4 h-4 mr-2" />
-                  {t('staff.addNew')} {!hasStaffAccess && '(PRO)'}
-                </Button>
+                />
               </DialogTrigger>
               {renderCreateForm()}
             </Dialog>

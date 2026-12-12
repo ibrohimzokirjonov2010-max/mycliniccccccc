@@ -23,6 +23,7 @@ const ImplantGlyph = ({ className = '' }) => (
 );
 import Paywall from '@/components/layout/Paywall';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction, PageHeader } from '@/components/layout/PageHeader';
 import { addDaysKey, formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -612,49 +613,44 @@ export default function MobileImplants() {
   if (!hasImplantsAccess) return <Paywall featureName="implants" />;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-28">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] pb-28">
       <PullToRefresh onRefresh={load}>
         {/* ── Header ── */}
-        <div className="px-4 pt-2 pb-3">
-          <div className="flex flex-col gap-3 mb-3">
+        <div className="overflow-x-hidden px-4 pt-2 pb-3">
+          <PageHeader
+            className="mb-2"
+            actions={<HeaderAction onClick={() => setAddOpen(true)} ariaLabel="Yangi implant qo'shish" />}
+          >
             <div className="min-w-0">
-              <h1 className="text-xl font-[900] text-slate-900 tracking-tight flex items-center gap-2">
-                <span className="w-11 h-11 shrink-0 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-200">
-                  <ImplantIcon className="w-5 h-5 text-white" />
+              <h1 className="flex min-w-0 items-center gap-2 text-xl font-[900] tracking-tight text-slate-900">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 shadow-md shadow-indigo-200">
+                  <ImplantIcon className="h-4 w-4 text-white" />
                 </span>
                 <span className="min-w-0">Implantlar</span>
               </h1>
-              <p className="text-xs font-bold text-slate-500 mt-1">
+              <p className="mt-1 truncate text-xs font-bold text-slate-500">
                 {filtered.length} ta amaliyot · {stats.successRate == null ? '—' : `${stats.successRate}%`} muvaffaqiyat
               </p>
             </div>
-            <ImplantBackfillPanel
-              user={user}
-              implants={implants}
-              patients={patients}
-              ready={!loading}
-              onChanged={load}
-            />
-            <div className="flex items-center gap-2">
-              <motion.button
-                whileTap={{ scale: 0.92 }}
-                onClick={() => setExtraServicesManagerOpen(true)}
-                className="min-h-11 px-3 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-2xl flex items-center gap-1.5 font-bold text-xs shadow-xs"
-                title="Qo'shimcha xizmatlar prays-listi"
-              >
-                <Sparkles className="w-4 h-4 text-indigo-600" />
-                <span>Narxlar</span>
-              </motion.button>
-              <motion.button
-                whileTap={{ scale: 0.92 }}
-                onClick={() => setAddOpen(true)}
-                className="min-h-11 min-w-11 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200/60 text-white"
-                title="Yangi implant qo'shish"
-              >
-                <Plus className="w-5 h-5" />
-              </motion.button>
-            </div>
-          </div>
+          </PageHeader>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
+            onClick={() => setExtraServicesManagerOpen(true)}
+            aria-label="Qo'shimcha xizmatlar prays-listi"
+            title="Qo'shimcha xizmatlar prays-listi"
+            className="mb-3 inline-flex h-9 items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-bold text-indigo-700"
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-indigo-600" />
+            <span>Narxlar</span>
+          </motion.button>
+          <ImplantBackfillPanel
+            user={user}
+            implants={implants}
+            patients={patients}
+            ready={!loading}
+            onChanged={load}
+          />
 
           {/* ── Tabs ── */}
           <div className="flex gap-2 mb-3">

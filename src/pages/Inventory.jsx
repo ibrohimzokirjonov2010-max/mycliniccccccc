@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -390,30 +391,22 @@ export default function Inventory() {
   return (
     <div className="space-y-3.5 pb-4">
       {/* ─── Excel Header Bar ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('inventory.title') || "Ombor"}</h1>
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="shrink-0 text-xl font-black tracking-tight text-slate-900">{t('inventory.title') || "Ombor"}</h1>
+            <span className="min-w-0 truncate rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
               {language === 'ru' ? `• СКЛАД И МАТЕРИАЛЫ: ${stats.totalItems} ЗАПИСЕЙ` : language === 'en' ? `• INVENTORY: ${stats.totalItems} RECORDS` : `• OMBOR VA MATERIALLAR: ${stats.totalItems} TA MAHSULOT`}
             </span>
           </div>
-          <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
             {t('inventory.subtitle') || (language === 'ru' ? 'Запас стоматологических инструментов и расходных материалов клиники' : 'Klinika stomatologik asbob-uskunalari va sarf materiallari zaxirasi')}
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          
-
-          <Button 
-            onClick={() => { setEditItem(null); setModalOpen(true); }} 
-            className="bg-[#00D084] hover:bg-[#00B875] text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md shadow-[#00D084]/20 transition-all active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('inventory.addNew') || "Yangi material"}</span>
-          </Button>
-        </div>
+        <HeaderAction
+          onClick={() => { setEditItem(null); setModalOpen(true); }}
+          ariaLabel={t('inventory.addNew') || "Yangi material"}
+        />
       </div>
 
       {/* ─── Top Inventory Dashboard KPI Grid ───────────────────────── */}

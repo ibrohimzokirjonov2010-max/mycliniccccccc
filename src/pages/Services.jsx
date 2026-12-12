@@ -15,6 +15,7 @@ import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';
 import { ensureJawCatalog } from '@/lib/jawServices';
 import { serviceCategoryList } from '@/lib/clinicFinance';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -642,41 +643,38 @@ export default function Services() {
   return (
     <div className="space-y-4 pb-6">
       {/* Top Banner Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div className="space-y-1 min-w-0 flex-1">
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="bg-[#1499AD]/10 text-[#1499AD] border-[#1499AD]/30 font-black px-2.5 py-0.5 uppercase tracking-widest text-[9.5px]">
               XIZMATLAR VA NARXLAR
             </Badge>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="truncate text-2xl font-black tracking-tight text-slate-900">
             {t('services.title') || "Klinika Xizmatlari Katalogi"}
           </h1>
-          <p className="text-xs font-medium text-slate-500 max-w-xl">
+          <p className="truncate text-xs font-medium text-slate-500">
             {t('services.subtitle') || "Xizmatlar va narxlar ro'yxati"}
           </p>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Button 
             variant="outline" 
             onClick={loadTemplates} 
             disabled={loadingTemplates} 
-            className="h-10 px-4 rounded-xl border-slate-200/90 hover:border-[#1499AD]/40 hover:bg-[#1499AD]/5 font-bold active:scale-95 transition-all text-xs text-slate-700 gap-2 shadow-2xs"
+            className="h-9 px-3 rounded-xl border-slate-200/90 hover:border-[#1499AD]/40 hover:bg-[#1499AD]/5 font-bold active:scale-95 transition-all text-xs text-slate-700 gap-2 shadow-2xs"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#1499AD]" />
-            <span>{loadingTemplates ? 'Yuklanmoqda...' : (t('services.loadTemplates') || "Shablonlarni yuklash")}</span>
+            <span className="max-[359px]:sr-only">{loadingTemplates ? 'Yuklanmoqda...' : (t('services.loadTemplates') || "Shablonlarni yuklash")}</span>
           </Button>
-          <Button 
+          <HeaderAction
             onClick={() => { 
               setEditService(null); 
               setForm(f => ({ ...f, category: selectedCategory === 'all' ? (categoryOrder[0] || 'TERAPIYA (ENDO + PLOMBA)') : selectedCategory }));
               setModalOpen(true); 
-            }} 
-            className="h-11 px-6 rounded-xl bg-gradient-to-r from-[#1499AD] to-[#0E7A8A] hover:from-[#118596] hover:to-[#0b6370] text-white font-black shadow-md hover:shadow-xl hover:scale-[1.02] gap-2 active:scale-95 transition-all text-xs sm:text-sm uppercase tracking-wider border-none cursor-pointer"
-          >
-            <Plus className="w-5 h-5 stroke-[2.5]" /> 
-            <span>{t('services.newService') || "Yangi Xizmat Qo'shish"}</span>
-          </Button>
+            }}
+            ariaLabel={t('services.newService') || "Yangi xizmat qo'shish"}
+          />
         </div>
       </div>
 

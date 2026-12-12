@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, CalendarDays, Search, ChevronLeft } from 'lucide-react';
+import { CalendarDays, Search, ChevronLeft } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { base44 } from '@/api/base44Client';
@@ -18,6 +18,7 @@ import AppointmentConfirmationBadge from '@/components/appointments/AppointmentC
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateWithWeekday, tashkentToday, weekdayName } from '@/lib/clinicTime';
 import { isTestStaff } from '@/lib/doctorScope';
 import { QUERY_KEYS } from '@/lib/queryKeys';
@@ -421,34 +422,25 @@ export default function Appointments() {
 
   return (
     <div className="space-y-3 lg:space-y-2 pb-3 lg:pb-2">
-      <div className="flex items-center justify-between px-1">
+      <div className="flex min-w-0 items-center justify-between gap-2 px-1">
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-3"
+          className="flex min-w-0 items-center gap-3"
         >
-          <div className="w-10 h-10 lg:w-8 lg:h-8 bg-white rounded-2xl lg:rounded-xl flex items-center justify-center shadow-sm border border-slate-100 text-[#1499AD]">
+          <div className="w-10 h-10 lg:w-8 lg:h-8 bg-white rounded-2xl lg:rounded-xl flex items-center justify-center shadow-sm border border-slate-100 text-[#1499AD] shrink-0">
             <CalendarDays className="w-5 h-5 lg:w-4 lg:h-4" />
           </div>
-          <div>
-            <h1 className="text-xl lg:text-base font-black text-slate-900 tracking-tight leading-none uppercase">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl lg:text-base font-black text-slate-900 tracking-tight leading-none uppercase">
                 {t('appointments.title')}
             </h1>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 lg:mt-0.5">
+            <p className="truncate text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 lg:mt-0.5">
                 {t('appointments.queueCount', { count: listedAppointments.length }) || `${listedAppointments.length} ta uchrashuv`}
             </p>
           </div>
         </motion.div>
-        
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => openNewAppt('', '', null)}
-          className="flex items-center gap-2 px-6 py-2.5 lg:px-4 lg:py-1.5 bg-[#1499AD] text-white rounded-2xl lg:rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-[#1499AD]/20 transition-all border-none"
-        >
-          <Plus className="w-4 h-4" />
-          {t('appointments.addNew')}
-        </motion.button>
+        <HeaderAction onClick={() => openNewAppt('', '', null)} ariaLabel={t('appointments.addNew')} />
       </div>
 
       {/* View Switcher & Date Navigation Unified Header */}

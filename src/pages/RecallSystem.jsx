@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Plus, Search, Bell, Send, MessageCircle, Smartphone, Settings, 
+  Search, Bell, Send, MessageCircle, Smartphone, Settings, 
   Loader2, CheckCircle2, XCircle, Phone,
   Clock, CheckSquare, X,
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, User
@@ -32,7 +32,7 @@ import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { toast } from 'sonner';
 import { doctorSeesClinicalRow } from '@/lib/doctorScope';
 import { recallDateKey, recallIsOverdue, recallPatientOptions, recallPriority } from '@/lib/recallList';
-import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { HeaderAction, PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 
 /**
  * RECALL_RULES - Avtomatik recall qoidalar
@@ -698,35 +698,36 @@ export default function RecallSystem() {
   return (
     <div className="space-y-3.5 pb-4">
       {/* ─── Excel Header Bar ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <PageHeader title={t('recall.title') || 'Eslatmalar va qayta chaqiruv'} subtitle={t('recall.subtitle') || "Bemorlarni profilaktik ko'riklar va eslatmalari"} />
-            <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <PageHeader
+              className="min-w-0 flex-1"
+              title={t('recall.title') || 'Eslatmalar va qayta chaqiruv'}
+              subtitle={t('recall.subtitle') || "Bemorlarni profilaktik ko'riklar va eslatmalari"}
+            />
+            <span className="shrink-0 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
               {loading ? <span className="inline-block h-3 w-5 rounded bg-emerald-100 animate-pulse" /> : recalls.length}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Button 
             variant="outline" 
             size="sm"
             onClick={() => setSettingsOpen(true)}
-            className="gap-1.5 h-9.5 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:text-[#1499AD] hover:bg-slate-50 bg-white shadow-xs cursor-pointer"
+            className="h-9 cursor-pointer gap-1.5 rounded-xl border-slate-200 bg-white text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-[#1499AD]"
             title={language === 'ru' ? 'Настройка правил авто-напоминаний (1, 3, 6 месяцев, Telegram/SMS)' : 'Avtomatik eslatma va qayta chaqirish qoidalari sozlamalari'}
+            aria-label={language === 'ru' ? 'Авто-правила и настройки' : language === 'en' ? 'Auto rules and settings' : 'Avtomatik eslatma sozlamalari'}
           >
-            <Settings className="w-3.5 h-3.5 text-[#1499AD]" />
-            <span>{language === 'ru' ? 'Авто-правила & Настройки' : language === 'en' ? 'Auto Rules & Settings' : "Avtomatik eslatma sozlamalari"}</span>
+            <Settings className="h-3.5 w-3.5 text-[#1499AD]" />
+            <span className="max-xl:sr-only">{language === 'ru' ? 'Авто-правила & Настройки' : language === 'en' ? 'Auto Rules & Settings' : "Avtomatik eslatma sozlamalari"}</span>
           </Button>
-
-          <Button 
-            onClick={handleOpenNewModal} 
-            className="bg-[#00D084] hover:bg-[#00B875] text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md shadow-[#00D084]/20 transition-all active:scale-95 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('recall.newRecall') || "Yangi recall"}</span>
-          </Button>
+          <HeaderAction
+            onClick={handleOpenNewModal}
+            ariaLabel={t('recall.newRecall') || 'Yangi qayta chaqirish'}
+          />
         </div>
       </div>
 
