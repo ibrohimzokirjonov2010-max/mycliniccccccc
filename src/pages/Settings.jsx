@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import {
   Camera, Table, Lock, Check, LogOut, Armchair, Building2
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PublicPageSettings from '@/components/settings/PublicPageSettings';
@@ -58,6 +59,8 @@ export default function Settings() {
   const [users, setUsers] = useState([]);
   const [newStaff, setNewStaff] = useState({ full_name: '', specialty: 'Stomatolog', commission: 40, password: '' });
   const [clinic, setClinic] = useState(null);
+  const storedClinicNameRef = useRef('');
+  const clinicNameTouchedRef = useRef(false);
   const [addressDraft, setAddressDraft] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -86,7 +89,9 @@ export default function Settings() {
         userId ? base44.auth.getUserById(userId).catch(() => null) : Promise.resolve(null),
         isAdmin ? base44.auth.getUsers(clinicId).catch(() => []) : Promise.resolve([]),
       ]);
-      setClinic(currentClinic);
+      storedClinicNameRef.current = clinicNameInputValue(currentClinic?.name);
+      clinicNameTouchedRef.current = false;
+      setClinic(currentClinic ? { ...currentClinic, name: clinicNameInputValue(currentClinic.name) } : currentClinic);
       setAddressDraft(null);
       if (foundUser) {
         setCurrentUser(foundUser);
@@ -120,6 +125,7 @@ export default function Settings() {
       const chairs = Number.parseInt(clinic.chairs_count, 10);
       const payload = {
         ...clinic,
+        name: clinicNameSaveValue(storedClinicNameRef.current, clinic?.name, { touched: clinicNameTouchedRef.current }),
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
         working_hours: formatClinicHoursLabel(hours.start, hours.end),
@@ -593,7 +599,7 @@ export default function Settings() {
                     <div className="col-span-7 p-2">
                       <Input 
                         value={clinic?.name || ''} 
-                        onChange={e => setClinic({...clinic, name: e.target.value})}
+                        onChange={e => { clinicNameTouchedRef.current = true; setClinic({...clinic, name: e.target.value}); }}
                         className="h-9 text-xs font-bold border-slate-200 rounded-lg focus:border-indigo-500" 
                       />
                     </div>

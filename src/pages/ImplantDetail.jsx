@@ -93,7 +93,7 @@ const PRESET_SERVICES = [
 
 export default function ImplantDetail() {
   const { t, language } = useTranslation();
-  const { clinicName } = useClinic();
+  const { clinicName, clinicNameRaw } = useClinic();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -362,8 +362,8 @@ export default function ImplantDetail() {
   }, [facturaOpen]);
 
   const facturaSnapshot = useMemo(
-    () => (implant ? facturaFromImplantRecord(implant, { clinicName }) : null),
-    [implant, clinicName],
+    () => (implant ? facturaFromImplantRecord(implant, { clinicName: clinicNameRaw }) : null),
+    [implant, clinicNameRaw],
   );
 
   if (loading) return (
@@ -1658,7 +1658,7 @@ export default function ImplantDetail() {
             </div>
             <ImplantWizardFactura
               snapshot={facturaSnapshot}
-              clinicName={clinicName}
+              clinicName={clinicNameRaw}
               catalogBrands={catalogBrands?.length ? catalogBrands : DEFAULT_IMPLANT_BRANDS}
               showPrintButton={false}
               onPrint={printImplantFactura}

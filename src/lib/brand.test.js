@@ -63,6 +63,7 @@ const SCAN_EXT = new Set(['.js', '.jsx', '.ts', '.tsx', '.json', '.html', '.md',
 const SKIP_FILES = new Set([
   'src/lib/brand.js',
   'src/lib/brand.test.js',
+  'src/lib/clinicNameSave.test.js',
   'src/pages/LegalDocs.jsx',
   'src/pages/StorePublicPage.jsx',
   'landing/app/maxfiylik/page.tsx',

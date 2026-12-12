@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Globe, LogOut, 
@@ -15,6 +15,7 @@ import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { notificationStore } from '@/lib/notificationStore';
+import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
 import { useAuth } from '@/lib/AuthContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import TariffCard from '@/components/settings/TariffCard';
@@ -68,8 +69,10 @@ export default function MobileSettings() {
   const [showStaffForm, setShowStaffForm] = useState(false);
   const [newStaff, setNewStaff] = useState({ full_name: '', role: 'Stomatolog', commission: 40, password: '', phone: '' });
   const [showWorkingHours, setShowWorkingHours] = useState(false);
+  const storedClinicNameRef = useRef('');
+  const clinicNameTouchedRef = useRef(false);
   const [clinicData, setClinicData] = useState({
-    name: 'EvroDent',
+    name: '',
     phone: '',
     working_hours: defaultSchedule
   });
@@ -104,8 +107,10 @@ export default function MobileSettings() {
       if (isAdmin) {
         const currentClinic = await base44.clinic.getCurrentClinic();
         if (currentClinic) {
+          storedClinicNameRef.current = clinicNameInputValue(currentClinic.name);
+          clinicNameTouchedRef.current = false;
           setClinicData({
-            name: currentClinic.name || 'EvroDent',
+            name: clinicNameInputValue(currentClinic.name),
             phone: currentClinic.phone || '',
             address: currentClinic.address || '',
             calendar_start_hour: currentClinic.calendar_start_hour,
@@ -201,6 +206,7 @@ export default function MobileSettings() {
       const chairs = Number.parseInt(clinicData.chairs_count, 10);
       await base44.clinic.updateClinic(clinicId, {
         ...clinicData,
+        name: clinicNameSaveValue(storedClinicNameRef.current, clinicData.name, { touched: clinicNameTouchedRef.current }),
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
         working_hours: formatClinicHoursLabel(hours.start, hours.end),
@@ -705,7 +711,7 @@ export default function MobileSettings() {
                   <div className="px-4 pb-4 space-y-3">
                     <div className="space-y-1">
                       <Label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Klinika nomi</Label>
-                      <Input value={clinicData.name} onChange={e => setClinicData({...clinicData, name: e.target.value})} className="h-11 rounded-xl bg-slate-50 border-none font-bold text-slate-900" />
+                      <Input value={clinicData.name} onChange={e => { clinicNameTouchedRef.current = true; setClinicData({...clinicData, name: e.target.value}); }} className="h-11 rounded-xl bg-slate-50 border-none font-bold text-slate-900" />
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Telefon</Label>
