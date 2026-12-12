@@ -3,9 +3,9 @@ import { lazyWithRetry as lazy } from '@/utils/lazyWithRetry';
 import { Toaster } from 'sonner';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClientInstance } from '@/lib/query-client';
-import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
-import { SIGNUP_V3, SIGNUP_V3_PREVIEW } from '@/config/signupV3';
+import { SIGNUP_V3_PREVIEW, showSignupV3 } from '@/config/signupV3';
 import SignupV3Flow from '@/signup-v3/SignupV3Flow';
 import SignupV3Preview from '@/signup-v3/SignupV3Preview';
 import { LanguageProvider } from '@/i18n/LanguageContext';
@@ -205,6 +205,8 @@ const AuthenticatedApp = memo(() => {
   // Kichik monitor, planshet, telefon — hammasi mobile versiyani ko'radi
   const isMobile = useIsMobile(1024);
   const { isAuthenticated, isLoadingAuth } = useAuth();
+  const [searchParams] = useSearchParams();
+  const showV3 = showSignupV3({ search: searchParams.toString() });
 
   if (isLoadingAuth) return <AuthLoadingScreen />;
 
@@ -221,8 +223,8 @@ const AuthenticatedApp = memo(() => {
       <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route path="/login" element={SIGNUP_V3 ? <SignupV3Flow initial="splash" /> : <Login />} />
-          <Route path="/register" element={SIGNUP_V3 ? <SignupV3Flow initial="role" /> : <Register />} />
+          <Route path="/login" element={showV3 ? <SignupV3Flow initial="splash" /> : <Login />} />
+          <Route path="/register" element={showV3 ? <SignupV3Flow initial="role" /> : <Register />} />
           {SIGNUP_V3_PREVIEW ? <Route path="/dev/signup-v3" element={<SignupV3Preview />} /> : null}
           <Route path="/landing"  element={<Landing />} />
           <Route path="/oferta" element={<LegalDocs doc="offer" />} />
@@ -309,7 +311,7 @@ const AuthenticatedApp = memo(() => {
           ) : (
             <>
               <Route path="/" element={<LandingGate />} />
-              <Route path="*" element={SIGNUP_V3 ? <SignupV3Flow initial="splash" /> : <Login />} />
+              <Route path="*" element={showV3 ? <SignupV3Flow initial="splash" /> : <Login />} />
             </>
           )}
         </Routes>

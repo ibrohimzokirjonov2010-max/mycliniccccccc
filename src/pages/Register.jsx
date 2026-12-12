@@ -17,6 +17,7 @@ import { acceptServerLogin } from '@/lib/acceptServerLogin';
 import GoogleAuthButton, { readGooglePending, clearGooglePending } from '@/components/auth/GoogleAuthButton';
 import GoogleSignupFinish from '@/components/auth/GoogleSignupFinish';
 import { useAuth } from '@/lib/AuthContext';
+import SignupMetaPixel, { reportSignupComplete } from '@/components/register/SignupMetaPixel';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 import { normalizeClinicBilling } from '@/utils/superAdminBilling';
 import { LANDING_PLANS, TRIAL_DAYS } from '@/config/landingPricing';
@@ -54,6 +55,8 @@ export default function Register() {
   // Landing'dan tanlangan tarif (basic | pro | premium). Bo'lmasa — mavjud standart: basic.
   const planParam = String(searchParams.get('plan') || '').toLowerCase();
   const selectedPlan = LANDING_PLANS.find((p) => p.id === planParam) || LANDING_PLANS[0];
+  // Only a plan the visitor actually picked (public ?plan=) is sent to Meta.
+  const explicitPlan = LANDING_PLANS.some((p) => p.id === planParam) ? planParam : '';
   const [role, setRole] = useState(fromLanding ? 'admin' : null); // 'admin' or 'doctor'
   const [googlePending, setGooglePending] = useState(() => readGooglePending());
   const [loading, setLoading] = useState(false);
@@ -109,6 +112,7 @@ export default function Register() {
 
   // Klinika yaratilgach: auto-login va CRM (karta bilan ham, kartasiz ham bir xil).
   const finishRegistration = async (clinicId) => {
+    reportSignupComplete({ plan: explicitPlan });
     try {
       const loginResult = await base44.auth.login(clinicId, adminForm.username, adminForm.password);
       if (loginResult?.success && loginResult.user) {
@@ -403,6 +407,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-start sm:items-center justify-center p-3 sm:p-6 relative overflow-hidden font-sans">
+      <SignupMetaPixel />
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-600/5 rounded-full blur-3xl" />
 
@@ -551,6 +556,7 @@ export default function Register() {
                 onDone={async (payload) => {
                   const accepted = await acceptServerLogin(payload);
                   if (!accepted.success) { setError('Sessiya ochilmadi'); return; }
+                  reportSignupComplete({ plan: explicitPlan });
                   clearGooglePending();
                   setAuthData(accepted.user);
                   navigate('/');

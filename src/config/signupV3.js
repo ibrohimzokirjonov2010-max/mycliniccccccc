@@ -15,4 +15,15 @@ export function signupV3PreviewEnabled(env = import.meta.env || {}) {
 
 export const SIGNUP_V3_PREVIEW = signupV3PreviewEnabled();
 
+/**
+ * Production uses VITE_SIGNUP_V3. A non-production build can open the same
+ * flow with ?v3=1. The query is ignored when the preview flag is off,
+ * which includes every production build.
+ */
+export function showSignupV3({ flag = SIGNUP_V3, preview = SIGNUP_V3_PREVIEW, search = '' } = {}) {
+  if (flag) return true;
+  if (!preview) return false;
+  return new URLSearchParams(String(search).replace(/^\?/, '')).get('v3') === '1';
+}
+
 export { UZ_CITIES } from '../lib/uzCities.js';

@@ -5,6 +5,8 @@ import { attachCard, requestCard, verifyCard } from '@/api/cardBindingClient';
 import { acceptServerLogin } from '@/lib/acceptServerLogin';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { useAuth } from '@/lib/AuthContext';
+import SignupMetaPixel from '@/components/register/SignupMetaPixel';
+import { isV3SignupScreen, reportV3Registration } from '@/lib/metaPixel';
 import { slugifyClinicName } from '@/lib/clinicSlug';
 import { Stage } from './ui';
 import {
@@ -238,6 +240,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         setScreen('cardError');
         return;
       }
+      reportV3Registration({ status: created.status, clinicId: id, role: 'owner', plan });
       await attachCard('mock', { clinicId: id, proof: verified.proof, consentVersion: CONSENT_VERSION, token });
       setClinicId(id);
       setScreen('trial');
@@ -498,5 +501,10 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
     );
   }
 
-  return <Stage>{body}</Stage>;
+  return (
+    <>
+      {isV3SignupScreen(screen) ? <SignupMetaPixel v3 /> : null}
+      <Stage>{body}</Stage>
+    </>
+  );
 }
