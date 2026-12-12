@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
@@ -385,13 +386,11 @@ export default function PublicPageSettings() {
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${isPublished ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
                 {isPublished ? '● Faol (Ochiq)' : '○ Nofaol (Yopiq)'}
               </span>
-              <div 
-                onClick={handleTogglePublished}
-                className={`w-11 h-6 rounded-full p-0.5 cursor-pointer transition-colors duration-200 ${isPublished ? 'bg-emerald-600' : 'bg-slate-300'}`}
-                title="Sahifani faollashtirish / o'chirish"
-              >
-                <div className={`w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 ${isPublished ? 'translate-x-5' : 'translate-x-0'}`} />
-              </div>
+              <Switch
+                checked={isPublished}
+                onCheckedChange={() => handleTogglePublished()}
+                aria-label="Sahifani faollashtirish / o'chirish"
+              />
             </div>
           </div>
 
