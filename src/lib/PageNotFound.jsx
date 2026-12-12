@@ -46,8 +46,9 @@ export default function PageNotFound() {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ delay: 0.2, type: "spring" }}
-          className="flex justify-center mb-6"
+          className="flex flex-col items-center mb-6"
         >
+          <img src="/brand/lockup-on-light.svg" alt="EvroDent CRM" className="mb-4 h-10 w-auto" />
           <div className="w-20 h-20 rounded-2xl bg-slate-100 flex items-center justify-center">
             <FileQuestion className="w-10 h-10 text-slate-400" />
           </div>

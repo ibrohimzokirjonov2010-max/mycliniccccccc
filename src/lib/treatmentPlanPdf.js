@@ -9,6 +9,7 @@ import { base44 } from '@/api/base44Client';
 import { internalIdToFdi } from '@/lib/fdiNotation';
 import { formatDoctorName } from '@/lib/displayText';
 import { planAllocatedPaid } from '@/lib/treatmentDelete';
+import { displayBrandName } from '@/lib/brand';
 
 const TEAL = '#0d9488';
 const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -114,7 +115,7 @@ async function loadClinic() {
   } catch { /* offline: use cache */ }
   const c = { ...cached, ...(clinic || {}) };
   return {
-    name: c.name || 'My Clinic',
+    name: displayBrandName(c.name),
     subtitle: c.subtitle || 'Stomatologiya tizimi',
     address: c.address || '',
     phone: fmtPhone(c.phone),
@@ -154,9 +155,7 @@ const SMALL = {
 };
 
 function logoSvg() {
-  return `<svg width="52" height="52" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs>
-  <path d="M18 6C9 6 4 13 4 22c0 10 5 15 7 24 2 9 3 14 8 14 6 0 5-16 13-16s7 16 13 16c5 0 6-5 8-14 2-9 7-14 7-24 0-9-5-16-14-16-6 0-9 3-14 3S24 6 18 6z" fill="url(#lg)"/>
-  <path d="M22 14c-6 0-9 4-9 9 0 7 4 10 5 17 1 6 2 9 4 9 3 0 3-11 10-11s7 11 10 11c2 0 3-3 4-9 1-7 5-10 5-17 0-5-3-9-9-9-4 0-6 2-10 2s-6-2-10-2z" fill="#fff"/></svg>`;
+  return `<img src="/brand/mark-navy.svg" alt="EvroDent" width="52" height="38" style="display:block;object-fit:contain"/>`;
 }
 
 function buildHtml(d) {

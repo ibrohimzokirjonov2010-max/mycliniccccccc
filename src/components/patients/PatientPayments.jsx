@@ -70,7 +70,7 @@ function PatientPayments({ payments = [] }) {
         .sig-line { border-top: 1px solid #cbd5e1; margin-top: 40px; text-align: center; font-size: 9px; font-weight: 900; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.05em; }
       </style></head><body>
       <div class="header">
-        <div class="logo">DentaCRM</div>
+        <div class="logo"><img src="/brand/lockup-on-light.svg" alt="EvroDent CRM" style="height:36px;width:auto"/></div>
         <div class="title">${title}</div>
       </div>
       <div class="details-grid">

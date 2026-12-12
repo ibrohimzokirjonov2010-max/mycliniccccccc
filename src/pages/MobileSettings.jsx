@@ -69,7 +69,7 @@ export default function MobileSettings() {
   const [newStaff, setNewStaff] = useState({ full_name: '', role: 'Stomatolog', commission: 40, password: '', phone: '' });
   const [showWorkingHours, setShowWorkingHours] = useState(false);
   const [clinicData, setClinicData] = useState({
-    name: 'My Clinic',
+    name: 'EvroDent',
     phone: '',
     working_hours: defaultSchedule
   });
@@ -105,7 +105,7 @@ export default function MobileSettings() {
         const currentClinic = await base44.clinic.getCurrentClinic();
         if (currentClinic) {
           setClinicData({
-            name: currentClinic.name || 'My Clinic',
+            name: currentClinic.name || 'EvroDent',
             phone: currentClinic.phone || '',
             address: currentClinic.address || '',
             calendar_start_hour: currentClinic.calendar_start_hour,

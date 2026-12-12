@@ -75,7 +75,7 @@
   cursor: pointer;
 }
 .ev3-back { left: -10px; }
-.ev3-mark { position: absolute; right: 0; top: 8px; width: 28px; height: 28px; }
+.ev3-mark { position: absolute; right: 0; top: 8px; width: 28px; height: 28px; object-fit: contain; }
 .ev3-sub { margin: 0; text-align: center; font-size: 14px; line-height: 19px; color: #5b6577; font-weight: 500; }
 .ev3-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ev3-grow { flex: 1; }

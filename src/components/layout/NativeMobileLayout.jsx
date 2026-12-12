@@ -15,6 +15,8 @@ import { doctorMaySeeNav } from '@/lib/roleNav';
 import { CLINIC_SESSION_EVENT, isPathLocked } from '@/lib/clinicPlan';
 import { useClinicPlan } from '@/hooks/useFeature';
 import { useClinic } from '@/lib/ClinicContext';
+import { BRAND_TITLE, displayBrandName } from '@/lib/brand';
+import { ShifoCrmLogoEmblem } from '@/components/ui/ShifoCrmLogo';
 import { toast } from 'sonner';
 import AdBanner from './AdBanner';
 import { openQuickPatient } from '@/components/patients/QuickPatientModal';
@@ -129,7 +131,8 @@ export default function NativeMobileLayout({ children }) {
   const navigate = useNavigate();
   const { user, isAdmin, isDoctor, logout } = useAuth();
   const { clinicName: drawerClinicNameRaw } = useClinic();
-  const drawerClinicName = drawerClinicNameRaw && drawerClinicNameRaw !== 'ShifoCRM' ? drawerClinicNameRaw : '';
+  const drawerClinicName = displayBrandName(drawerClinicNameRaw, '');
+  const drawerClinicLabel = drawerClinicName && drawerClinicName !== BRAND_TITLE ? drawerClinicName : '';
   const plan = useClinicPlan();
   const { t } = useTranslation();
   const [currentClinic, setCurrentClinic] = useState({ name: 'Klinika', logo: null });
@@ -273,22 +276,12 @@ export default function NativeMobileLayout({ children }) {
                 className="h-9 -ml-1 px-3 rounded-xl bg-white border-slate-200"
               />
             ) : (
-                <div className="w-8 h-8 shrink-0 bg-white rounded-xl flex items-center justify-center shadow-sm overflow-hidden p-0 ring-1 ring-slate-100">
-                    {currentClinic?.logo ? (
-                        <img 
-                            src={currentClinic.logo} 
-                            alt="Logo" 
-                            className="w-full h-full object-cover scale-110"
-                        />
-                    ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#1499AD] to-[#0E7A8A] rounded-xl flex items-center justify-center">
-                            <Stethoscope className="w-4 h-4 text-white" />
-                        </div>
-                    )}
+                <div className="w-8 h-8 shrink-0 bg-white rounded-xl flex items-center justify-center shadow-sm overflow-hidden p-0.5 ring-1 ring-slate-100">
+                    <ShifoCrmLogoEmblem variant="light" size={28} className="h-7 w-7" />
                 </div>
             )}
             <div className="flex flex-col min-w-0">
-              <span className="font-[900] text-[13px] text-slate-900 tracking-tight leading-tight line-clamp-2 whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">{currentClinic?.name || 'Klinika'}</span>
+              <span data-testid="app-brand-title" className="font-[900] text-[13px] text-slate-900 tracking-tight leading-tight line-clamp-2 whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">{BRAND_TITLE}</span>
               {!showBack && <BranchSwitcher compact />}
             </div>
           </div>
@@ -545,7 +538,8 @@ export default function NativeMobileLayout({ children }) {
                   <div className="min-w-0">
                     <p className="text-[15px] font-extrabold text-[#0b1f44] whitespace-normal break-words leading-tight">{displayUserName(user, 'User')}</p>
                     <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.08em] leading-tight mt-0.5">{user?.role === 'doctor' ? 'Yakka doktor' : 'Administrator'}</p>
-                    {drawerClinicName && <p className="text-[12px] font-semibold text-slate-600 truncate mt-1 leading-tight">{drawerClinicName}</p>}
+                    <p className="text-[12px] font-semibold text-slate-600 truncate mt-1 leading-tight">{BRAND_TITLE}</p>
+                    {drawerClinicLabel ? <p className="text-[12px] font-semibold text-slate-600 truncate mt-1 leading-tight">{drawerClinicLabel}</p> : null}
                     <p className="text-[11px] text-slate-400 leading-tight mt-0.5">Stomatologiya tizimi</p>
                   </div>
                 </div>

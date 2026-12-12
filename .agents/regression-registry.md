@@ -2144,7 +2144,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** 
   1. `TreatmentPlanInvoice.jsx` to'liq foydalanuvchi skrinshotidagi toza oq dizaynga o'tkazildi:
      - Headerda ko'k `Chop etish` tugmasi va `Hisob-faktura (PDF)` sarlavhasi
-     - Tish logotipi, `DentaCRM`, `Professional stomatologiya klinikasi` va telefon/manzil
+     - Tish logotipi, `EvroDent`, `Professional stomatologiya klinikasi` va telefon/manzil
      - O'ng burchakda `HISOB-FAKTURA`, sana va raqam
      - Moviy chiziq ajratgich
      - `BEMOR MA'LUMOTLARI` 2 ustunli toza blok

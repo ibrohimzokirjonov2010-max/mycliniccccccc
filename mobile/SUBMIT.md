@@ -1,4 +1,4 @@
-# My Clinic ilovasini do‘konga topshirish
+# EvroDent ilovasini do‘konga topshirish
 
 Bu qo‘llanma egasi uchun. Versiya `1.0.0`. iOS `buildNumber` va Android `versionCode` ni EAS production profili o‘zi oshiradi (`eas.json` → `autoIncrement`, `appVersionSource: remote`).
 

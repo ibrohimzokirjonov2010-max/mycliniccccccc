@@ -413,7 +413,7 @@ export default function PublicPageSettings() {
                   type="text"
                   value={clinicName}
                   onChange={(e) => handleClinicNameChange(e.target.value)}
-                  placeholder="Masalan: Shifo Denta Clinic"
+                  placeholder="Masalan: Smile Dental"
                   className="h-9 text-xs font-bold border-slate-200 rounded-lg focus:border-indigo-500"
                 />
               </div>

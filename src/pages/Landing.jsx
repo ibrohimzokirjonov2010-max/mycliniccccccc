@@ -47,7 +47,7 @@ function Navbar({ authed }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="#top" onClick={(e) => go(e, 'top')} aria-label="My Clinic — bosh sahifa"><Brand /></a>
+        <a href="#top" onClick={(e) => go(e, 'top')} aria-label="EvroDent — bosh sahifa"><Brand /></a>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Asosiy menyu">
           {NAV_LINKS.map((l) => (
@@ -199,7 +199,7 @@ function Problems() {
               <div className="mt-auto pt-4">
                 <div className="flex items-start gap-2.5 rounded-2xl bg-teal-50/70 p-3.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" strokeWidth={2.8} />
-                  <p className="text-[13.5px] font-semibold leading-snug text-teal-900"><span className="font-extrabold">My Clinic'da: </span>{p.fix}</p>
+                  <p className="text-[13.5px] font-semibold leading-snug text-teal-900"><span className="font-extrabold">EvroDent'da: </span>{p.fix}</p>
                 </div>
               </div>
             </article>
@@ -422,7 +422,7 @@ export default function Landing() {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = "My Clinic — stomatologik klinikalar uchun Dental CRM";
+    document.title = "EvroDent — stomatologik klinikalar uchun Dental CRM";
     return () => { document.title = prev; };
   }, []);
 

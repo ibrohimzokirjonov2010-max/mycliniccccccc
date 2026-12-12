@@ -118,7 +118,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-192x192.svg', 'icon-512x512.svg', 'icon-192x192.png', 'icon-512x512.png', 'favicon.png', 'logo-full.png', 'logo-full-dark.png', 'logo-icon.png', 'logo-icon-dark.png', 'logo.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'favicon.png', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192x192.png', 'icon-512x512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'og-image.png'],
       manifest: false, // manifest.json allaqachon public/ da bor
       workbox: {
         // Offline shell stays precached (navigateFallback: 'index.html').

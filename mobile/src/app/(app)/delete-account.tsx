@@ -46,7 +46,7 @@ export default function DeleteAccountScreen() {
   };
 
   const support = () => {
-    const text = encodeURIComponent(`My Clinic account deletion\nclinic: ${user?.clinic_id}\nusername: ${user?.username}`);
+    const text = encodeURIComponent(`EvroDent account deletion\nclinic: ${user?.clinic_id}\nusername: ${user?.username}`);
     void Linking.openURL(`${config.supportUrl}?text=${text}`);
   };
 

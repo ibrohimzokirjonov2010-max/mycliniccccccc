@@ -793,14 +793,14 @@ export default function Login() {
             </DialogHeader>
             <div className="space-y-3 text-sm text-slate-600">
               <p>Klinika xodimi bo‘lsangiz, yangi parolni klinika administratoridan so‘rang.</p>
-              <p>Klinika egasi bo‘lsangiz, MyClinic yordamiga so‘rov yuboring. Havola Telegramda ochiladi, xabar o‘zingiz yuborasiz.</p>
+              <p>Klinika egasi bo‘lsangiz, EvroDent yordamiga so‘rov yuboring. Havola Telegramda ochiladi, xabar o‘zingiz yuborasiz.</p>
               <a
                 href={`https://t.me/dentist_shaxin?text=${encodeURIComponent(`Parolni tiklash so'rovi. Klinika: ${form.clinicId || '—'}. Login: ${form.username || '—'}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex font-bold text-teal-700 underline"
               >
-                MyClinic yordamiga yozish
+                EvroDent yordamiga yozish
               </a>
             </div>
           </DialogContent>

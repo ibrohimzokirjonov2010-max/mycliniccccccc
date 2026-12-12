@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "My Clinic",
+    "name": "EvroDent",
     "slug": "my-clinic",
     "scheme": "myclinic",
     "version": "1.0.0",
@@ -14,14 +14,14 @@
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleDisplayName": "My Clinic"
+        "CFBundleDisplayName": "EvroDent"
       }
     },
     "android": {
       "package": "app.myclinic.crm",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#1499AD",
+        "backgroundColor": "#002868",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -39,7 +39,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1499AD",
+          "backgroundColor": "#002868",
           "image": "./assets/splash-icon.png",
           "imageWidth": 180
         }

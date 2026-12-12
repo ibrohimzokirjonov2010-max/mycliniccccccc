@@ -1,6 +1,6 @@
-# My Clinic mobil ilova
+# EvroDent mobil ilova
 
-My Clinic dental CRM ning iOS va Android ilovasi. Bu veb-ilovaning (Vite) o‘rnini bosadigan yupqa WebView emas: kirish, bosh sahifa, bemorlar, uchrashuvlar, shifokorlar, to‘lovlar va hisob alohida native ekranlar.
+EvroDent dental CRM ning iOS va Android ilovasi. Bu veb-ilovaning (Vite) o‘rnini bosadigan yupqa WebView emas: kirish, bosh sahifa, bemorlar, uchrashuvlar, shifokorlar, to‘lovlar va hisob alohida native ekranlar.
 
 Ilova mavjud serverless API dan foydalanadi:
 

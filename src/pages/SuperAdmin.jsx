@@ -532,7 +532,7 @@ export default function SuperAdmin() {
   // Full System Backup Export (JSON)
   const handleExportBackup = () => {
     const backupData = {
-      appName: 'MyClinic Dental CRM',
+      appName: 'EvroDent CRM',
       exportDate: new Date().toISOString(),
       version: '2.6.0',
       totalClinics: clinics.length,
@@ -1076,10 +1076,8 @@ export default function SuperAdmin() {
             <div className="absolute top-0 left-0 w-full h-1 bg-teal-400" />
             
             <div className="text-center mb-8">
-              <div className="w-16 h-16 mx-auto mb-4 bg-teal-500 rounded-2xl flex items-center justify-center shadow-xl shadow-teal-900/40 border border-white/15">
-                <ShieldCheck className="w-9 h-9 text-white drop-shadow" />
-              </div>
-              <h1 className="text-2xl font-black text-white tracking-tight">Nexus SuperAdmin</h1>
+              <img src="/brand/lockup-on-dark.svg" alt="EvroDent CRM" className="mx-auto mb-4 h-12 w-auto" />
+              <h1 data-testid="app-brand-title" className="text-2xl font-black text-white tracking-tight">EvroDent</h1>
               <p className="text-slate-400 font-bold uppercase text-[10px] tracking-[0.25em] mt-1">Tizim Boshqaruv Markazi</p>
             </div>
 
@@ -1143,14 +1141,12 @@ export default function SuperAdmin() {
       <header className="sticky top-0 z-40 bg-[#07090d]/90 backdrop-blur-xl border-b border-white/[0.06] px-4 md:px-8 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 bg-teal-500 rounded-xl flex items-center justify-center shadow-lg shadow-teal-950/50 flex-shrink-0">
-              <ShieldCheck className="w-5 h-5 text-[#04221e]" />
-            </div>
+            <img src="/brand/mark-white.svg" alt="" className="w-10 h-8 object-contain flex-shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-[15px] font-semibold text-white tracking-tight">SuperAdmin Nexus</h1>
+                <h1 data-testid="app-brand-title" className="text-[15px] font-semibold text-white tracking-tight">EvroDent</h1>
                 <span className="text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-300/25">
-                  Global
+                  SuperAdmin
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 truncate">Boshqaruv xonasi — klinikalar, obuna va to'lovlar</p>

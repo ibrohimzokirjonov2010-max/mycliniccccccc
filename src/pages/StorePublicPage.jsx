@@ -111,7 +111,7 @@ export default function StorePublicPage({ page = 'privacy' }) {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = `${title} — My Clinic`;
+    document.title = `${title} — EvroDent`;
     return () => { document.title = prev; };
   }, [title]);
 

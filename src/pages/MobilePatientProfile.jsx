@@ -625,7 +625,7 @@ export default function MobilePatientProfile() {
   /* ── back ── */
   const handleBack = useProfileBack('/patients');
 
-  const clinicLabel = clinicName && clinicName !== 'ShifoCRM'
+  const clinicLabel = clinicName && clinicName !== 'EvroDent'
     ? clinicName
     : t('patientProfile.mobile.clinicFallback', 'stomatolog kabineti');
 

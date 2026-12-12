@@ -3,7 +3,7 @@ import { LandingPage } from "@/components/landing-page";
 
 export const metadata: Metadata = {
   title: "Stomatolog CRM — bemor, implant, navbat va to'lov",
-  description: "SHIFO stomatolog CRM: klinika egasi uchun bemor kartochkasi, implant hisobi, navbat va to'lovlar bir tizimda.",
+  description: "EvroDent stomatolog CRM: klinika egasi uchun bemor kartochkasi, implant hisobi, navbat va to'lovlar bir tizimda.",
   alternates: { canonical: "/stomatolog-crm" },
 };
 

@@ -13,16 +13,13 @@ export function ToothMark({ className }: { className?: string }) {
 }
 
 export function Logo({ tone = "light" }: { tone?: "ink" | "light" | "dark" }) {
-  const light = tone === "light";
+  const onDark = tone === "light";
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <span className={`grid h-9 w-9 place-items-center rounded-xl text-white shadow-[0_10px_24px_-12px_#1760ff] ${tone === "dark" ? "bg-[#0f766e]" : "bg-[#1760ff]"}`}>
-        <ToothMark className="h-5 w-5" />
-      </span>
-      <span className={cn("font-body text-[1.2rem] font-semibold tracking-tight", light ? "text-white" : tone === "dark" ? "text-[#102033]" : "text-ink")}>
-        My <span className={tone === "dark" ? "text-[#0f766e]" : "text-[#8eb4ff]"}>Clinic</span>
-      </span>
-    </span>
+    <img
+      src={onDark ? "/brand/lockup-on-dark.svg" : "/brand/lockup-on-light.svg"}
+      alt="EvroDent CRM"
+      className="h-9 w-auto max-w-[168px] object-contain"
+    />
   );
 }
 

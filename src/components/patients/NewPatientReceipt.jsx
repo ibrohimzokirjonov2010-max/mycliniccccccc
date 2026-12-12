@@ -111,7 +111,7 @@ function ReceiptPaperMobile({ t, clinicInfo, patientName, patientPhone, dateLabe
         <div className="flex items-start gap-2.5 min-w-0">
           {clinicInfo?.logo ? <img src={clinicInfo.logo} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" /> : <span className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-[20px] shrink-0">🦷</span>}
           <div className="min-w-0">
-            <p className="text-[15px] font-bold text-slate-900 truncate">{clinicInfo?.name || 'DentaCRM'}</p>
+            <p className="text-[15px] font-bold text-slate-900 truncate">{clinicInfo?.name || 'EvroDent'}</p>
             <p className="text-[10.5px] font-semibold text-emerald-600 uppercase tracking-wide truncate">{t('patients.wizard.invoice')}</p>
           </div>
         </div>
@@ -201,7 +201,7 @@ function ReceiptPaper({
           )}
           <div className="min-w-0">
             <h1 className="text-base sm:text-lg font-bold text-slate-800 tracking-tight leading-tight">
-              {clinicInfo?.name || 'DentaCRM'}
+              {clinicInfo?.name || 'EvroDent'}
             </h1>
             <p className="text-[11px] text-slate-500 font-medium truncate">{clinicInfo?.description || t('clinic.description')}</p>
             <p className="text-[10px] text-slate-400 mt-0.5">

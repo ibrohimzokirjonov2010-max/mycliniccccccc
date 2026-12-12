@@ -5,7 +5,7 @@ export default function HomePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "My Clinic",
+    name: "EvroDent",
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     inLanguage: "uz",
