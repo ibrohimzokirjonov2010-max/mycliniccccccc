@@ -13,6 +13,8 @@ import { cliniciansForActor } from '@/lib/leadAccess';
 import { applyPhoneMask, capitalizeName, capitalizeAsYouType, formatMoneyAmount, cn } from '@/lib/utils';
 import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
+import { Switch } from '@/components/ui/switch';
+import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
 
 /** Global open event: window.dispatchEvent(new Event(OPEN_QUICK_PATIENT_EVENT)) */
 export const OPEN_QUICK_PATIENT_EVENT = 'myclinic:open-tezkor';
@@ -72,12 +74,19 @@ export default function QuickPatientModal() {
   const [doctorId, setDoctorId] = useState('');
   const [saving, setSaving] = useState(false);
   const firstRef = useRef(null);
+  const patientSaveIdRef = useRef('');
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     const on = () => setOpen(true);
     window.addEventListener(OPEN_QUICK_PATIENT_EVENT, on);
     return () => window.removeEventListener(OPEN_QUICK_PATIENT_EVENT, on);
   }, []);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) patientSaveIdRef.current = '';
+    wasOpenRef.current = open;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -158,7 +167,9 @@ export default function QuickPatientModal() {
     }
     setSaving(true);
     try {
+      if (!patientSaveIdRef.current) patientSaveIdRef.current = createPatientSaveId();
       const patient = await base44.entities.Patient.create({
+        id: patientSaveIdRef.current,
         photo_url: '', first_name: fName, last_name: lName, full_name: fullName,
         status: 'New', phone: canonicalPhone(phone) || phoneDigits, phone_secondary: '', email: '', address: '',
         birth_date: '', important_info: '', comment: '', payer: '', discount_percent: 0,
@@ -230,7 +241,7 @@ export default function QuickPatientModal() {
       navigate(`/patients/${patient.id}`);
     } catch (error) {
       console.error('[Tezkor] create failed:', error);
-      toast.error(error?.message || 'Xatolik yuz berdi');
+      if (!error?.notified) toast.error(patientSaveErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -290,17 +301,15 @@ export default function QuickPatientModal() {
         </div>
       </div>
 
-      <button type="button" data-testid="tezkor-plan-toggle" onClick={() => setWithPlan(v => !v)}
-        className={cn('mt-4 w-full flex items-center justify-between px-4 py-3 rounded-xl border text-left transition',
+      <div role="group" data-testid="tezkor-plan-toggle" onClick={() => setWithPlan(v => !v)}
+        className={cn('mt-4 w-full flex items-center justify-between px-4 py-3 rounded-xl border text-left transition cursor-pointer',
           withPlan ? 'border-[#1499AD]/30 bg-cyan-50/40' : 'border-dashed border-slate-200 bg-white')}>
         <span>
           <span className="block text-[13.5px] font-black text-slate-900">Reja qo'shish</span>
           <span className="block text-[11.5px] font-medium text-slate-500">Ixtiyoriy · tish va xizmatlar</span>
         </span>
-        <span className={cn('w-11 h-6 rounded-full p-0.5 transition', withPlan ? 'bg-[#1499AD]' : 'bg-slate-200')}>
-          <span className={cn('block w-5 h-5 rounded-full bg-white shadow transition-transform', withPlan && 'translate-x-5')} />
-        </span>
-      </button>
+        <Switch checked={withPlan} onCheckedChange={setWithPlan} onClick={(e) => e.stopPropagation()} aria-label="Reja qo'shish" />
+      </div>
 
       {withPlan && (
         <div className="mt-4 space-y-4">

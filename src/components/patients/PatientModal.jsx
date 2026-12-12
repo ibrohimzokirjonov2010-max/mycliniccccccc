@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import AllergyChips from './AllergyChips';
 import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -14,6 +14,7 @@ import { User, X } from 'lucide-react';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { useAuth } from '@/lib/AuthContext';
 import { cliniciansForActor } from '@/lib/leadAccess';
+import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
 
 /**
  * Patient status options
@@ -42,6 +43,8 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [doctors, setDoctors] = useState([]);
+  const patientSaveIdRef = useRef('');
+  const modalWasOpenRef = useRef(false);
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
@@ -112,6 +115,11 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
       setDoctorError('');
     }
   }, [patient, open]);
+
+  useEffect(() => {
+    if (open && !modalWasOpenRef.current) patientSaveIdRef.current = '';
+    modalWasOpenRef.current = open;
+  }, [open]);
 
   /**
    * Handle form field changes with masking
@@ -185,15 +193,15 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
       if (patient) {
         savedPatient = await base44.entities.Patient.update(patient.id, cleanForm);
       } else {
-        savedPatient = await base44.entities.Patient.create(cleanForm);
+        if (!patientSaveIdRef.current) patientSaveIdRef.current = createPatientSaveId();
+        savedPatient = await base44.entities.Patient.create({ ...cleanForm, id: patientSaveIdRef.current });
       }
       if (onSaved) onSaved(savedPatient);
       onClose();
     } catch (err) {
       console.error('Failed to save patient:', err);
       // Detailed professional error handling
-      const errorMessage = typeof err === 'object' && err.message ? err.message : t('patients.errorSave');
-      setError(errorMessage);
+      setError(patientSaveErrorMessage(err) || t('patients.errorSave'));
     } finally {
       setSaving(false);
     }

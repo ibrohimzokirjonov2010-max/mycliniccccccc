@@ -47,6 +47,22 @@ import {
 } from '@/lib/jawServices';
 import { tashkentToday } from '@/lib/clinicTime';
 import { planAdvanceDecision, withTimeout } from '@/lib/wizardPlanAdvance';
+import { createPatientSaveId, NETWORK_FAILURE_MESSAGE, patientSaveErrorMessage } from '@/lib/patientSave';
+
+function WizardSaveError({ message, onRetry, prefix, className }) {
+  if (!message) return null;
+  const offline = message === NETWORK_FAILURE_MESSAGE;
+  return (
+    <div role="alert" className={className || 'bg-rose-50 border border-rose-100 rounded-xl p-2.5 text-xs font-bold text-rose-600'}>
+      <p className="break-words text-left">{offline ? message : `${prefix}: ${message}`}</p>
+      {offline ? (
+        <button type="button" onClick={onRetry} className="mt-2 h-11 px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold">
+          Qayta urinish
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 function useIsPhone() {
   const q = '(max-width: 767px)';
@@ -359,6 +375,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   const [clinicInfo, setClinicInfo] = useState(null);
   const mobileTeethScrollRef = useRef(null);
   const fallbackReceiptNoRef = useRef(String(Date.now()).slice(-6));
+  const patientSaveIdRef = useRef('');
+  const wizardWasOpenRef = useRef(false);
 
   useEffect(() => {
     if (step === 2 && mobileTeethScrollRef.current) {
@@ -679,6 +697,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       setInstallmentServiceKeys([]);
     }
   }, [open, prefillData]);
+
+  useEffect(() => {
+    if (open && !wizardWasOpenRef.current) patientSaveIdRef.current = '';
+    wizardWasOpenRef.current = open;
+  }, [open]);
 
   useEffect(() => {
     if (!open || !user?.id) return;
@@ -1012,7 +1035,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
 
       const gender = patientGenderForDb(patientForm.gender);
 
+      if (!patientSaveIdRef.current) patientSaveIdRef.current = createPatientSaveId();
       const payload = {
+        id: patientSaveIdRef.current,
         photo_url: patientForm.photo_url || '',
         first_name: normalizedFirstName,
         last_name: normalizedLastName,
@@ -1064,8 +1089,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       return patient;
     } catch (error) {
       console.error('Failed to create patient:', error);
-      setSavingError(error.message || "Xatolik yuz berdi");
-      toast.error(error.message || "Xatolik yuz berdi");
+      const message = patientSaveErrorMessage(error);
+      setSavingError(message);
+      if (!error?.notified) toast.error(message);
       return null;
     }
   }, [createdPatient, patientForm, validatePatientFields, normalizedFirstName, normalizedLastName, normalizedPatientName, normalizedPatientPhone, t]);
@@ -1350,8 +1376,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       onSaved?.();
     } catch (error) {
       console.error('[NewPatientFlow] ' + t('patients.wizard.saveError') + ':', error);
-      setSavingError(error.message || String(error));
-      toast.error(t('patients.wizard.saveError') + ': ' + error.message);
+      const message = patientSaveErrorMessage(error);
+      setSavingError(message);
+      if (!error?.notified) {
+        toast.error(message === NETWORK_FAILURE_MESSAGE ? message : `${t('patients.wizard.saveError')}: ${message}`);
+      }
     } finally {
       setSaving(false);
     }
@@ -1877,9 +1906,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
               </div>
 
               <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-3 space-y-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
-                {savingError && (
-                  <div className="bg-rose-50 border border-rose-100 rounded-xl p-2.5 text-xs font-bold text-rose-600 break-all">{t('patients.wizard.saveError')}: {savingError}</div>
-                )}
+                <WizardSaveError message={savingError} onRetry={handleSavePatient} prefix={t('patients.wizard.saveError')} />
                 <div className="grid grid-cols-[0.8fr_1.2fr] gap-2.5">
                   <button type="button" onClick={handleClose} className="h-12 rounded-xl bg-slate-100 text-slate-800 text-[14px] font-semibold inline-flex items-center justify-center gap-2">
                     <ChevronLeft className="w-4 h-4" />{t('common.cancel')}
@@ -2122,14 +2149,12 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
               
               {/* Cancel / Save actions (Matching color of screenshot) */}
               <div className="flex-shrink-0 flex flex-col gap-3 p-4 border-t bg-slate-50 z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.03)] w-full max-md:sticky max-md:bottom-0" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
-                {savingError && (
-                  <div className="bg-rose-50 border border-rose-100 rounded-2xl p-3 text-xs font-bold text-rose-600 w-full flex items-start gap-2 shadow-inner">
-                    <span className="shrink-0 text-base">⚠️</span>
-                    <div className="flex-1 text-left break-all">
-                      {t('patients.wizard.saveError')}: {savingError}
-                    </div>
-                  </div>
-                )}
+                <WizardSaveError
+                  message={savingError}
+                  onRetry={handleSavePatient}
+                  prefix={t('patients.wizard.saveError')}
+                  className="bg-rose-50 border border-rose-100 rounded-2xl p-3 text-xs font-bold text-rose-600 w-full shadow-inner"
+                />
                 <div className="flex justify-center gap-3 w-full">
                   <Button 
                     variant="outline" 
@@ -2683,7 +2708,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </div>
 
                   <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-2.5 space-y-2" style={{ paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
-                    {savingError && <div className="bg-rose-50 border border-rose-100 rounded-xl p-2 text-xs font-bold text-rose-600 break-all">{t('patients.wizard.saveError')}: {savingError}</div>}
+                    <WizardSaveError message={savingError} onRetry={handleSavePlan} prefix={t('patients.wizard.saveError')} className="bg-rose-50 border border-rose-100 rounded-xl p-2 text-xs font-bold text-rose-600" />
                     <div className="flex items-center gap-2.5">
                       <button type="button" onClick={() => setStep(1)} aria-label="Oldingi bosqich" className="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center shrink-0">
                         <ChevronLeft className="w-5 h-5" />
@@ -2705,14 +2730,12 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 {/* Bottom Navigation buttons (Desktop / notebook) */}
 
                 <div className="wizard-reja-footer hidden lg:flex flex-shrink-0 flex-col gap-2 px-4 py-2.5 border-t bg-white z-30 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] w-full">
-                  {savingError && (
-                    <div className="bg-rose-50 border border-rose-100 rounded-2xl p-3 text-xs font-bold text-rose-600 w-full flex items-start gap-2 shadow-inner">
-                      <span className="shrink-0 text-base">⚠️</span>
-                      <div className="flex-1 text-left break-all">
-                        {t('patients.wizard.saveError')}: {savingError}
-                      </div>
-                    </div>
-                  )}
+                  <WizardSaveError
+                    message={savingError}
+                    onRetry={handleSavePlan}
+                    prefix={t('patients.wizard.saveError')}
+                    className="bg-rose-50 border border-rose-100 rounded-2xl p-3 text-xs font-bold text-rose-600 w-full shadow-inner"
+                  />
                   <div className="flex items-center justify-between w-full gap-2">
                     <Button 
                       variant="ghost" 
