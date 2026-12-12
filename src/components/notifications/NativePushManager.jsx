@@ -82,7 +82,7 @@ export default function NativePushManager() {
 
 export const sendNativeNotification = (title, body, icon) => {
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-    new Notification(title, { body, icon: icon || '/heart-icon.png' });
+    new Notification(title, { body, icon: icon || '/icon-192x192.png?v=evrodent' });
     return true;
   }
   return false;

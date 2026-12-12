@@ -46,7 +46,7 @@ export default function LoginScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
       <Screen>
         <View style={styles.hero}>
-          <Image source={require('../../assets/logo-icon.png')} style={styles.mark} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Image source={require('../../assets/brand/mark-navy.png')} style={styles.mark} resizeMode="contain" accessibilityIgnoresInvertColors />
           <Text style={styles.brand}>{t.brand}</Text>
           <Text style={styles.tagline}>{t.tagline}</Text>
         </View>

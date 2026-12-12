@@ -6,17 +6,6 @@ import { chargeAmount, formatUzs, TARIFFS, type BillingCycle, type PlanId } from
 const NAVY = "#0b2f45";
 const TEAL = "#0f766e";
 
-function ToothMark({ className = "h-7 w-7" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M24 4c-4.8 0-8.2 2.6-9.8 6.4-1.3 3-2.2 5.2-4.2 6.8C7.2 19.4 5 21.6 5 26.2 5 32.2 8.4 37.6 12 43c1.6 2.4 3.2 4 5.6 4 2.2 0 3.2-2.2 4.6-5.6.6-1.6 1.2-1.6 1.8 0C25.4 44.8 26.4 47 28.6 47c2.4 0 4-1.6 5.6-4 3.6-5.4 7-10.8 7-16.8 0-4.6-2.2-6.8-5-9-2-1.6-2.9-3.8-4.2-6.8C32.4 6.6 29 4 24 4z"
-      />
-    </svg>
-  );
-}
-
 function ToothArc({ light = false }: { light?: boolean }) {
   const teeth = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
   return (
@@ -96,10 +85,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <a href={standalone ? "/" : "#tariflar"} className="inline-flex items-center gap-2.5 text-[#0b3a4a]">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-white text-[#0f766e] shadow-sm ring-1 ring-slate-200">
-              <ToothMark />
-            </span>
-            <span className="text-lg font-semibold tracking-tight">My Clinic</span>
+            <img src="/brand/lockup-on-light.svg" alt="EvroDent CRM" className="h-10 w-auto object-contain" />
           </a>
           <div className="hidden flex-1 justify-center pt-1 lg:flex">
             <ToothArc />

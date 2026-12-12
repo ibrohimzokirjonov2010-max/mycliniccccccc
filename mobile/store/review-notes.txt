@@ -1,4 +1,4 @@
-App Review notes — My Clinic
+App Review notes — EvroDent
 
 This is a business app for dental clinic staff (B2B). It is not a consumer app. It does not create accounts and it does not offer Google, Facebook, or Sign in with Apple. The only sign-in is the clinic’s own clinic ID, username, and password. Sign in with Apple is not required. If a third-party social login is added later, Sign in with Apple must be added too.
 

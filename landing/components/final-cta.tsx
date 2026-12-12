@@ -1,6 +1,6 @@
 import { TrialButton } from "@/components/auth-forms";
 
-const chips = ["My Clinic", "Stomatologiya klinikalari", "14 kun bepul"];
+const chips = ["EvroDent", "Stomatologiya klinikalari", "14 kun bepul"];
 
 export function FinalCta() {
   return (
@@ -13,7 +13,7 @@ export function FinalCta() {
               Biz bilan boshlang
             </p>
             <h2 id="final-cta-title" className="mt-5 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-              Klinikangiz uchun SHIFO ni 14 kunga oching
+              Klinikangiz uchun EvroDent ni 14 kunga oching
             </h2>
             <p className="mt-4 max-w-xl text-lg text-[#c5d0e0]">
               Ro&apos;yxatdan o&apos;ting, parolni o&apos;zingiz qo&apos;ying va shu zahoti CRM ga kiring. Sinov tugasa, tarifni Payme yoki Click orqali uzaytirasiz.

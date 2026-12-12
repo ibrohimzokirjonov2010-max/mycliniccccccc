@@ -198,7 +198,7 @@ console.log('All Users:', users);
 
 // Faqat o'z klinikangiz foydalanuvchilarini ko'rish
 const myClinicUsers = users.filter(u => u.clinic_id === 'shahobidin_dental');
-console.log('My Clinic Users:', myClinicUsers);
+console.log('EvroDent Users:', myClinicUsers);
 ```
 
 Natija:

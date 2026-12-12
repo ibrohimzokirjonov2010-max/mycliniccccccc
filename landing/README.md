@@ -1,4 +1,4 @@
-# SHIFO CRM landing
+# EvroDent landing
 
 Marketing site for clinic owners. The clinic CRM stays at the repository root and is a separate Vite app. This Next.js app lives only in `landing/` and deploys as its own Vercel project.
 

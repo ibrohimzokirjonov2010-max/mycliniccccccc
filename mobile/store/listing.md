@@ -1,8 +1,8 @@
-# My Clinic — store listing copy
+# EvroDent — store listing copy
 
 Paste the block for the store’s language. Do not add a password anywhere in the listing.
 
-App name (all stores, 30 characters max): `My Clinic`
+App name (all stores, 30 characters max): `EvroDent`
 
 ## Uzbek
 
@@ -15,7 +15,7 @@ App name (all stores, 30 characters max): `My Clinic`
 
 Full description:
 
-My Clinic — stomatologiya klinikasi xodimlari uchun CRM.
+EvroDent — stomatologiya klinikasi xodimlari uchun CRM.
 
 Ilova yordamida:
 
@@ -43,7 +43,7 @@ Hisobni o‘chirish: ilovadagi Hisob bo‘limi yoki https://app-shahobidin-4.ver
 
 Full description:
 
-My Clinic — CRM для сотрудников стоматологической клиники.
+EvroDent — CRM для сотрудников стоматологической клиники.
 
 В приложении можно:
 
@@ -71,7 +71,7 @@ My Clinic — CRM для сотрудников стоматологическо
 
 Full description:
 
-My Clinic is a CRM for dental clinic staff.
+EvroDent is a CRM for dental clinic staff.
 
 The app lets staff:
 

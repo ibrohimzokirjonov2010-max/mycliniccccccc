@@ -57,7 +57,7 @@ export default function AppointmentAlerter() {
   const sendNotification = (app) => {
     const title = 'Qabul yaqinlashmoqda! 🦷';
     const body = `${app.time}da ${app.patient_name} uchun qabul boshlanishiga 20 daqiqa qoldi.`;
-    const icon = '/logo.png'; // Fallback if logo exists
+    const icon = '/icon-192x192.png?v=evrodent';
 
     // Browser Notification
     if (Notification && Notification.permission === 'granted') {

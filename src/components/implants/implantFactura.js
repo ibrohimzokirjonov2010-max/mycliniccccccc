@@ -3,6 +3,7 @@
 import { getServiceLabel, normalizeServiceId, looksLikeI18nKey } from './implantWizardLabels.js';
 import { toImplantFdi } from '../../lib/fdiNotation.js';
 import { canonicalImplantPrice } from '../../lib/implantRecord.js';
+import { isLegacyBrandName } from '../../lib/brand.js';
 
 export const IMPLANT_WIZARD_FACTURA_MARKER = 'implant-step3-factura-overlay-v2-0d9488';
 
@@ -101,7 +102,7 @@ export function isQtyStepperService(serviceOrId) {
   return Boolean(qtyStepperKeyFromName(service.name || service.label || service.service_name || ''));
 }
 
-const GENERIC_CLINIC = /^(shifocrm|my clinic|myclinic|dentacrm|denta crm|demo clinic)$/i;
+const GENERIC_CLINIC = /^(?:demo clinic|evrodent)$/i;
 
 export function formatSom(n) {
   const v = Math.round(Number(n) || 0);
@@ -317,7 +318,7 @@ export function toDMY(iso) {
 
 export function resolveClinicTitle(clinicName) {
   const raw = String(clinicName || '').trim();
-  if (!raw || GENERIC_CLINIC.test(raw)) return 'Implant Center';
+  if (!raw || isLegacyBrandName(raw) || GENERIC_CLINIC.test(raw)) return 'Implant Center';
   return raw;
 }
 

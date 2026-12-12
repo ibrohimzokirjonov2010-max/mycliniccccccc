@@ -279,7 +279,7 @@ export default function ImplantForm({
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { clinicName } = useClinic();
+  const { clinicNameRaw } = useClinic();
   const today = getToday();
   const tw = (key, fallback) => t(`implants.wizard.${key}`, fallback);
   const tf = (key, fallback) => t(`implants.wizard.factura.${key}`, fallback);
@@ -1139,7 +1139,7 @@ export default function ImplantForm({
       const facturaSnapshot = buildFacturaDocument({
         date: form.placement_date || today,
         patientName: form.patient_name,
-        clinicName,
+        clinicName: clinicNameRaw,
         selectedFdis: fdiNumbers,
         brandLabel: finalFirma === 'Boshqa' ? (finalFirmaCustom || finalBrend || 'Implant') : (finalFirma || finalBrend || 'Implant'),
         implantUnitPrice: (firstToothData.price != null && firstToothData.price !== '')
@@ -1335,7 +1335,7 @@ export default function ImplantForm({
   const facturaDoc = useMemo(() => buildFacturaDocument({
     date: form.placement_date || today,
     patientName: form.patient_name,
-    clinicName,
+    clinicName: clinicNameRaw,
     selectedFdis,
     brandLabel,
     implantUnitPrice,
@@ -1348,7 +1348,7 @@ export default function ImplantForm({
     toothLines: wizardToothLines(selectedFdis, toothDataMap, form),
     t,
   }), [
-    form, today, form.patient_name, clinicName, selectedFdis, toothDataMap,
+    form, today, form.patient_name, clinicNameRaw, selectedFdis, toothDataMap,
     brandLabel, implantUnitPrice, extraServicesList, form.extra_services,
     extraServicePrices, extractionPaidFdis, facturaEdits, t,
   ]);
@@ -2291,7 +2291,7 @@ export default function ImplantForm({
             </div>
             <ImplantWizardFactura
               snapshot={facturaDoc}
-              clinicName={clinicName}
+              clinicName={clinicNameRaw}
               onEdit={handleFacturaEdit}
               onPrint={printImplantFactura}
               tw={tf}

@@ -6,11 +6,12 @@ import {
   Menu, Plus, Stethoscope,
   Wallet, CreditCard, AlertTriangle, Activity, BarChart3, Briefcase, Globe, Wrench, Lock
 } from 'lucide-react';
-import { Tooth, ImplantIcon } from '@/components/ui/Icons';
+import { ImplantIcon } from '@/components/ui/Icons';
+import { ShifoCrmLogoEmblem } from '@/components/ui/ShifoCrmLogo';
+import { BRAND_TITLE } from '@/lib/brand';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { useClinic } from '@/lib/ClinicContext';
 import { isPathLocked } from '@/lib/clinicPlan';
 import { useClinicPlan } from '@/hooks/useFeature';
 import AdBanner from './AdBanner';
@@ -57,7 +58,6 @@ export default function MobileLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { t, changeLanguage, language, availableLanguages } = useTranslation();
-  const { clinicName } = useClinic();
   const plan = useClinicPlan();
   const [isInstalled, setIsInstalled] = useState(false);
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
@@ -112,10 +112,10 @@ export default function MobileLayout({ children }) {
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b md:hidden">
         <div className="flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm">
-              <Tooth className="w-5 h-5 text-slate-800" />
+            <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
+              <ShifoCrmLogoEmblem variant="light" size={28} className="h-7 w-7" />
             </div>
-            <span className="font-bold text-lg">{clinicName}</span>
+            <span data-testid="app-brand-title" className="font-bold text-lg">{BRAND_TITLE}</span>
           </div>
           <div className="flex items-center gap-2">
             {/* Language Switcher */}
@@ -167,10 +167,10 @@ export default function MobileLayout({ children }) {
                 <div className="flex flex-col h-full">
                   <div className="p-4 border-b">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm">
-                        <Tooth className="w-5 h-5 text-slate-800" />
+                      <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm overflow-hidden">
+                        <ShifoCrmLogoEmblem variant="light" size={28} className="h-7 w-7" />
                       </div>
-                      <span className="font-bold">{clinicName}</span>
+                      <span className="font-bold">{BRAND_TITLE}</span>
                     </div>
                   </div>
                   <nav className="flex-1 p-2">

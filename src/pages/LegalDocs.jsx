@@ -36,7 +36,7 @@ export default function LegalDocs({ doc = 'offer' }) {
   const data = DOCS[doc] || DOCS.offer;
   useEffect(() => {
     const prev = document.title;
-    document.title = `${data.title} — My Clinic`;
+    document.title = `${data.title} — EvroDent`;
     return () => { document.title = prev; };
   }, [data.title]);
 

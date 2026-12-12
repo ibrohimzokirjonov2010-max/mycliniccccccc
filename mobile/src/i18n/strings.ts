@@ -154,7 +154,7 @@ export type Dict = {
 };
 
 export const uz: Dict = {
-  brand: 'My Clinic',
+  brand: 'EvroDent',
   tagline: 'DENTAL CRM',
   locale: 'uz-UZ',
   login: {
@@ -287,7 +287,7 @@ export const uz: Dict = {
     title: 'Maxfiylik siyosati',
     open: 'To‘liq matnni ochish',
     sections: [
-      { title: 'Ilova', body: 'My Clinic — stomatologik klinika CRM. Ilova klinika xodimlari uchun. Hisobni klinika administratori veb-ilovada ochadi.' },
+      { title: 'Ilova', body: 'EvroDent — stomatologik klinika CRM. Ilova klinika xodimlari uchun. Hisobni klinika administratori veb-ilovada ochadi.' },
       { title: 'Qanday ma’lumot', body: 'Bemor ismi, telefoni, qabullar va to‘lovlar klinika hisobida saqlanadi. Sessiya shu qurilmaning himoyalangan xotirasida turadi. Supabase service kaliti ilovaga kiritilmaydi.' },
       { title: 'Karta', body: 'Ilova karta raqami va CVV ni so‘ramaydi va saqlamaydi. Obuna to‘lovi veb-ilova va to‘lov provayderi orqali amalga oshiriladi.' },
       { title: 'Hisobni o‘chirish', body: 'Hisob bo‘limida hisobni o‘chirish so‘rovi bor. Server amalni qo‘llasa, hisob o‘chiriladi. Aks holda so‘rov qayd etiladi va klinika administratori yoki qo‘llab-quvvatlash xizmati yakunlaydi.' },
@@ -335,7 +335,7 @@ export const uz: Dict = {
 };
 
 export const ru: Dict = {
-  brand: 'My Clinic',
+  brand: 'EvroDent',
   tagline: 'DENTAL CRM',
   locale: 'ru-RU',
   login: {
@@ -468,7 +468,7 @@ export const ru: Dict = {
     title: 'Политика конфиденциальности',
     open: 'Открыть полный текст',
     sections: [
-      { title: 'Приложение', body: 'My Clinic — CRM для стоматологических клиник. Приложение предназначено для сотрудников. Учётную запись создаёт администратор в веб-версии.' },
+      { title: 'Приложение', body: 'EvroDent — CRM для стоматологических клиник. Приложение предназначено для сотрудников. Учётную запись создаёт администратор в веб-версии.' },
       { title: 'Какие данные', body: 'Имя и телефон пациента, приёмы и оплаты хранятся в аккаунте клиники. Сессия хранится в защищённом хранилище устройства. Сервисный ключ Supabase в приложение не встраивается.' },
       { title: 'Карта', body: 'Приложение не запрашивает и не хранит номер карты и CVV. Оплата подписки проходит через веб-приложение и платёжного провайдера.' },
       { title: 'Удаление аккаунта', body: 'В разделе аккаунта есть запрос на удаление. Если сервер поддерживает действие, аккаунт удаляется. Иначе запрос фиксируется, а завершает его администратор клиники или поддержка.' },
@@ -516,7 +516,7 @@ export const ru: Dict = {
 };
 
 export const en: Dict = {
-  brand: 'My Clinic',
+  brand: 'EvroDent',
   tagline: 'DENTAL CRM',
   locale: 'en-US',
   login: {
@@ -649,7 +649,7 @@ export const en: Dict = {
     title: 'Privacy policy',
     open: 'Open the full policy',
     sections: [
-      { title: 'The app', body: 'My Clinic is a dental clinic CRM for staff. An administrator creates accounts in the web app. This app does not sign people up.' },
+      { title: 'The app', body: 'EvroDent is a dental clinic CRM for staff. An administrator creates accounts in the web app. This app does not sign people up.' },
       { title: 'Data', body: 'Patient names, phone numbers, visits, and payments stay in the clinic account. The session is stored in the device secure store. A Supabase service key is never embedded in the app.' },
       { title: 'Cards', body: 'The app does not ask for or store a card number or CVV. Subscription billing happens in the web app through the payment provider.' },
       { title: 'Account deletion', body: 'The account screen includes a deletion request. If the server supports the action, the account is deleted. Otherwise the request is recorded and a clinic administrator or support completes it.' },

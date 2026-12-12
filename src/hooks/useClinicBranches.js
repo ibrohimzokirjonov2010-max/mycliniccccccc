@@ -34,12 +34,12 @@ async function fetchRows(clinicId) {
 export function useClinicBranches() {
   const plan = useClinicPlan();
   const { user } = useAuth();
-  const { clinicName, clinicAddress, clinicPhone } = useClinic();
+  const { clinicNameRaw, clinicAddress, clinicPhone } = useClinic();
   const canManage = branchesAllowed(plan, user?.role);
   const canSwitch = branchSwitcherAllowed(plan, user?.role);
   const allowed = canManage;
   const clinicId = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '';
-  const clinic = { id: clinicId, name: clinicName, address: clinicAddress, phone: clinicPhone };
+  const clinic = { id: clinicId, name: clinicNameRaw, address: clinicAddress, phone: clinicPhone };
   const [branches, setBranches] = useState([]);
   const [activeId, setActiveId] = useState(() => readActiveBranchId(localStorage));
   const [missingTable, setMissingTable] = useState(false);
@@ -69,7 +69,7 @@ export function useClinicBranches() {
     } finally {
       setLoading(false);
     }
-  }, [canSwitch, clinicId, clinicName, clinicAddress, clinicPhone]);
+  }, [canSwitch, clinicId, clinicNameRaw, clinicAddress, clinicPhone]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -123,7 +123,7 @@ export function useClinicBranches() {
       return { missingTable: true, id: localId };
     }
     const loaded = await loadBranches({
-      clinic: { id: clinicId, name: clinicName, address: clinicAddress, phone: clinicPhone },
+      clinic: { id: clinicId, name: clinicNameRaw, address: clinicAddress, phone: clinicPhone },
       storage: localStorage,
       fetchRows,
     });
@@ -142,7 +142,7 @@ export function useClinicBranches() {
     setActiveId(String(newId));
     window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id: newId } }));
     return { missingTable: false, id: String(newId) };
-  }, [branches, clinicId, clinicName, clinicAddress, clinicPhone]);
+  }, [branches, clinicId, clinicNameRaw, clinicAddress, clinicPhone]);
 
   const update = useCallback(async (id, draft) => {
     const fields = branchDraftErrors(draft, { branches, ignoreId: id });
@@ -179,7 +179,7 @@ export function useClinicBranches() {
       return { missingTable: true };
     }
     const loaded = await loadBranches({
-      clinic: { id: clinicId, name: clinicName, address: clinicAddress, phone: clinicPhone },
+      clinic: { id: clinicId, name: clinicNameRaw, address: clinicAddress, phone: clinicPhone },
       storage: localStorage,
       fetchRows,
     });
@@ -189,7 +189,7 @@ export function useClinicBranches() {
     if (primary?.id) localStorage.setItem(PRIMARY_BRANCH_KEY, String(primary.id));
     window.dispatchEvent(new CustomEvent(BRANCH_EVENT, { detail: { id } }));
     return { missingTable: false };
-  }, [branches, clinicId, clinicName, clinicAddress, clinicPhone]);
+  }, [branches, clinicId, clinicNameRaw, clinicAddress, clinicPhone]);
 
   return {
     allowed,

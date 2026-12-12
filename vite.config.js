@@ -118,7 +118,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-192x192.svg', 'icon-512x512.svg', 'icon-192x192.png', 'icon-512x512.png', 'favicon.png', 'logo-full.png', 'logo-full-dark.png', 'logo-icon.png', 'logo-icon-dark.png', 'logo.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'favicon.png', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192x192.png', 'icon-512x512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'og-image.png'],
       manifest: false, // manifest.json allaqachon public/ da bor
       workbox: {
         // Offline shell stays precached (navigateFallback: 'index.html').
@@ -166,7 +166,7 @@ export default defineConfig({
             urlPattern: ({ url }) => !url.pathname.startsWith('/teeth/') && /\.(?:png|jpg|jpeg|svg|webp|gif)$/i.test(url.pathname),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'images-cache-v3',
+              cacheName: 'images-cache-v4-evrodent',
               expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
               cacheableResponse: { statuses: [200] }
             }

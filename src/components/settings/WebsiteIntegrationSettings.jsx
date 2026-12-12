@@ -192,7 +192,7 @@ export default function WebsiteIntegrationSettings() {
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium">
-              {t('settings.integration.description') || "Vebsayt shabloningiz Shifo CRM bilan 2 tomonlama ulangan."}
+              {t('settings.integration.description') || "Vebsayt shabloningiz EvroDent bilan 2 tomonlama ulangan."}
             </p>
           </div>
         </div>

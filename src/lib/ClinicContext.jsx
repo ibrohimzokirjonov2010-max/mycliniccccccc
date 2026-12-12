@@ -4,17 +4,21 @@
  * Ushbu context bir marta base44.clinic.getCurrentClinic() ni chaqiradi
  * va natijani barcha komponentlarga useClinic() hook orqali uzatadi.
  *
- * Bu orqali "DentaCRM" / "My Clinic" / "MY CLINIC" kabi hardcoded
- * qiymatlarga chek qo'yiladi — barcha joy sozlamalardan o'qiydi.
+ * clinicName is display-only (old product names show as EvroDent).
+ * clinicNameRaw is the stored clinics.name and is what settings and writes use.
  */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { readAuthSession } from '@/api/supabaseClient';
 import { CLINIC_SESSION_EVENT } from '@/lib/clinicPlan';
 import { resolveClinicHours } from '@/lib/clinicHours';
+import { BRAND_NAME, displayBrandName } from '@/lib/brand';
+
+const rawStoredName = (clinic) => (clinic?.name == null ? '' : String(clinic.name));
 
 const ClinicContext = createContext({
-  clinicName: 'ShifoCRM',
+  clinicName: BRAND_NAME,
+  clinicNameRaw: '',
   clinicPhone: '',
   clinicAddress: '',
   clinicLogo: null,
@@ -41,7 +45,8 @@ const pickExtras = (clinic) => {
  */
 export function ClinicProvider({ children }) {
   const [clinicData, setClinicData] = useState({
-    clinicName: 'ShifoCRM',
+    clinicName: BRAND_NAME,
+    clinicNameRaw: '',
     clinicPhone: '',
     clinicAddress: '',
     clinicLogo: null,
@@ -53,7 +58,8 @@ export function ClinicProvider({ children }) {
     const id = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id');
     if (!id) {
       setClinicData({
-        clinicName: 'ShifoCRM',
+        clinicName: BRAND_NAME,
+        clinicNameRaw: '',
         clinicPhone: '',
         clinicAddress: '',
         clinicLogo: null,
@@ -74,9 +80,10 @@ export function ClinicProvider({ children }) {
       if (clinic) {
         // localStorage'ga ham saqlaymiz — TreatmentPlanInvoice kabi
         // render-tashqari joylar uchun (PDF, print).
+        const storedName = rawStoredName(clinic);
         try {
           localStorage.setItem('clinic_settings', JSON.stringify({
-            name: clinic.name || 'ShifoCRM',
+            name: storedName,
             phone: clinic.phone || '',
             address: clinic.address || '',
             logo: clinic.logo || null,
@@ -88,7 +95,8 @@ export function ClinicProvider({ children }) {
         } catch { /* localStorage unavailable */ }
 
         setClinicData({
-          clinicName: clinic.name || 'ShifoCRM',
+          clinicName: displayBrandName(storedName),
+          clinicNameRaw: storedName,
           clinicPhone: clinic.phone || '',
           clinicAddress: clinic.address || '',
           clinicLogo: clinic.logo || null,
@@ -106,7 +114,8 @@ export function ClinicProvider({ children }) {
         const cached = JSON.parse(localStorage.getItem('clinic_settings') || '{}');
         if (cached.name) {
           setClinicData({
-            clinicName: cached.name,
+            clinicName: displayBrandName(cached.name),
+            clinicNameRaw: rawStoredName(cached),
             clinicPhone: cached.phone || '',
             clinicAddress: cached.address || '',
             clinicLogo: cached.logo || null,
@@ -127,7 +136,8 @@ export function ClinicProvider({ children }) {
       const clinic = event.detail?.clinic;
       if (clinic?.id) {
         setClinicData({
-          clinicName: clinic.name || 'ShifoCRM',
+          clinicName: displayBrandName(clinic.name),
+          clinicNameRaw: rawStoredName(clinic),
           clinicPhone: clinic.phone || '',
           clinicAddress: clinic.address || '',
           clinicLogo: clinic.logo || null,

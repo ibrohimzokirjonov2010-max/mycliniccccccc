@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import { 
   Globe, Copy, ExternalLink, Send, Instagram, MapPin, 
   Clock, Download, AlertCircle,
@@ -16,6 +16,7 @@ import { addressesMatchName, visibleClinicAddress } from '@/lib/clinicAddress';
 import { formatClinicHoursLabel, parseHoursText, resolveClinicHours } from '@/lib/clinicHours';
 import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
 import { useClinic } from '@/lib/ClinicContext';
+import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
 import LocationMapPickerModal from './LocationMapPickerModal';
 
 function TelegramIcon({ className = "w-4 h-4" }) {
@@ -143,6 +144,8 @@ export default function PublicPageSettings() {
   const [saving, setSaving] = useState(false);
   const [clinic, setClinic] = useState(null);
   const [clinicName, setClinicName] = useState('');
+  const storedClinicNameRef = useRef('');
+  const clinicNameTouchedRef = useRef(false);
   const [clinicLogo, setClinicLogo] = useState(null);
   const [slug, setSlug] = useState('');
   const [isPublished, setIsPublished] = useState(false);
@@ -218,6 +221,7 @@ export default function PublicPageSettings() {
   }, [clinicName, clinic?.name, aiVariantIndex]);
 
   const handleClinicNameChange = useCallback((newName) => {
+    clinicNameTouchedRef.current = true;
     setClinicName(newName);
     setAddress(prev => {
       if (prev?.trim()) {
@@ -244,7 +248,9 @@ export default function PublicPageSettings() {
         const data = await base44.clinic.getCurrentClinic();
         if (data) {
           setClinic(data);
-          setClinicName(data.name || '');
+          storedClinicNameRef.current = clinicNameInputValue(data.name);
+          clinicNameTouchedRef.current = false;
+          setClinicName(clinicNameInputValue(data.name));
           setClinicLogo(data.logo || null);
           setSlug(data.slug || '');
           setIsPublished(!!data.is_public);
@@ -314,7 +320,7 @@ export default function PublicPageSettings() {
       const hoursLabel = formatClinicHoursLabel(parsedHours.start, parsedHours.end);
       const updatePayload = {
         id: clinicId,
-        name: clinicName?.trim() || clinic?.name || 'Klinika',
+        name: clinicNameSaveValue(storedClinicNameRef.current, clinicName, { touched: clinicNameTouchedRef.current }) || clinic?.name || '',
         logo: clinicLogo,
         slug: finalSlug,
         is_public: isPublished,
@@ -413,7 +419,7 @@ export default function PublicPageSettings() {
                   type="text"
                   value={clinicName}
                   onChange={(e) => handleClinicNameChange(e.target.value)}
-                  placeholder="Masalan: Shifo Denta Clinic"
+                  placeholder="Masalan: Smile Dental"
                   className="h-9 text-xs font-bold border-slate-200 rounded-lg focus:border-indigo-500"
                 />
               </div>

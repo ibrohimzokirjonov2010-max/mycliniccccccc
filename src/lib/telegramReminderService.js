@@ -11,6 +11,7 @@
  */
 
 import { assertClinicNotExpired } from '@/lib/clinicExpiry';
+import { displayBrandName } from '@/lib/brand';
 import { serverAccessToken, CLINIC_PUBLIC_COLUMNS } from '@/api/supabaseClient';
 import { selectWithoutMissingColumn } from '@/api/missingColumn';
 import { supabaseUserHeaders } from '@/lib/supabaseUserHeaders';
@@ -103,7 +104,7 @@ async function fetchClinicInfo(clinicId) {
  */
 function buildStartWelcomeMessage(firstName, clinicInfo) {
   const name = firstName ? ` <b>${firstName}</b>` : '';
-  const clinicName = clinicInfo?.name || clinicInfo?.clinic_name || 'My Clinic';
+  const clinicName = displayBrandName(clinicInfo?.name || clinicInfo?.clinic_name || '');
   const phone = clinicInfo?.phone || clinicInfo?.contact_phone || '';
   const address = clinicInfo?.address || clinicInfo?.location || '';
   const workHours = clinicInfo?.work_hours || 'Du–Sha: 09:00–18:00';

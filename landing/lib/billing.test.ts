@@ -50,7 +50,7 @@ function clickBody(action: 0 | 1, extra: Record<string, string> = {}) {
   return fields;
 }
 
-describe("SHIFO billing", { concurrency: 1 }, () => {
+describe("EvroDent billing", { concurrency: 1 }, () => {
   beforeEach(async () => {
     clearMerchants();
     await resetStoreForTests();
