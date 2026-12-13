@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📣 Marketing lid manbasi Facebook ko'rinadi, chip esa Telegram — 13.12
+- **Sana:** 2026-12-13
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/leadSource.js`](src/lib/leadSource.js)
+  - [`src/components/ui/LeadSourceIcon.jsx`](src/components/ui/LeadSourceIcon.jsx)
+  - [`src/pages/MobileMarketing.jsx`](src/pages/MobileMarketing.jsx)
+  - [`src/pages/Marketing.jsx`](src/pages/Marketing.jsx)
+  - [`src/components/marketing/LeadQuickView.jsx`](src/components/marketing/LeadQuickView.jsx)
+- **Muammo Tavsifi:** Lidlar ro'yxatida belgi Facebook, chip esa TELEGRAM edi (`TEST E2E 0812 LID`, `TEST DOCADDED PATSIENT`). Ism va bo'lim sarlavhalari majburan katta harfda, telefon va sana xira edi.
+- **Sababi:** Ikonka va chip ikkalasi ham `lead.source` ni o'qirdi, lekin ikki xil qoida bilan. Chip xom matnni chiqardi. Ikonka faqat Instagram ni taniydi, qolgan har qanday qiymatni (Telegram, sayt, telefon, qo'lda, bo'sh) Facebook belgisiga tushirardi. `ad_name`, `campaign_name` va `form_data` o'qilmagan. Desktop `LeadSourceIcon` alohida qisqa bo'laklarni (`fb`, `ig`, `meta`, `wa`) qidirardi va bo'sh `source` da yozuvni `Facebook Ads` qilardi.
+- **Qanday tuzatildi:** Ikonka va chip bitta `resolveLeadSource(lead.source)` kalitidan. Noma'lum manba neytral belgi. Qidiruv va manba chiplari yuklangan ro'yxatni mijozda filtrlaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/leadSource.test.js` o'tsin. Ikonkani yana `instagram ? Instagram : Facebook` qilib qo'ymang. Chipni boshqa ustundan (`ad_name`) chizmang. `lead.source` bo'sh bo'lsa yozuvni `Facebook Ads` qaytarmang.
+
 ### 📦 Eski chunk «Sahifa xatosi» — 12.12
 - **Sana:** 2026-12-12
 - **Tuzatilgan Fayllar:**

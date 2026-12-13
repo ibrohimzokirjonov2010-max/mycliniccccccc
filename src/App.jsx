@@ -92,6 +92,9 @@ const ImplantWizardPreview = import.meta.env.DEV
 const OdontogramCardPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/OdontogramCardPreview'))
   : null;
+const MarketingPreview = import.meta.env.DEV
+  ? lazy(() => import('./pages/MarketingPreview'))
+  : null;
 
 // Yeni Cases Sahifalari
 const Cases               = lazy(() => import('./pages/Cases'));
@@ -204,9 +207,11 @@ const AuthenticatedApp = memo(() => {
   // 1024px — barcha qurilmalar uchun yagona breakpoint
   // Kichik monitor, planshet, telefon — hammasi mobile versiyani ko'radi
   const isMobile = useIsMobile(1024);
+  const location = useLocation();
   const { isAuthenticated, isLoadingAuth } = useAuth();
+  const devShot = import.meta.env.DEV && location.pathname.startsWith('/dev/marketing-preview');
 
-  if (isLoadingAuth) return <AuthLoadingScreen />;
+  if (isLoadingAuth && !devShot) return <AuthLoadingScreen />;
 
   const M = (desktop, mobile) => isMobile ? mobile : desktop;
 
@@ -238,6 +243,9 @@ const AuthenticatedApp = memo(() => {
           )}
           {import.meta.env.DEV && OdontogramCardPreview && (
             <Route path="/dev/odontogram-card" element={<OdontogramCardPreview />} />
+          )}
+          {import.meta.env.DEV && MarketingPreview && (
+            <Route path="/dev/marketing-preview" element={<MarketingPreview />} />
           )}
 
           {isAuthenticated ? (

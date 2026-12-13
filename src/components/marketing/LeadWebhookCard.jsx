@@ -45,7 +45,7 @@ export default function LeadWebhookCard() {
       {rows.map((item) => (
         <div key={item.id}>
           <div className="flex justify-between items-center mb-1">
-            <span className="text-[10px] font-black uppercase text-slate-500">{item.label}</span>
+            <span className="text-[11px] font-semibold text-slate-600">{item.label}</span>
             <button
               type="button"
               onClick={() => copy(item.value, item.label)}
@@ -54,7 +54,7 @@ export default function LeadWebhookCard() {
               <Copy className="w-3 h-3" /> Nusxa
             </button>
           </div>
-          <div className="bg-slate-50 border border-slate-200 p-2.5 rounded-xl overflow-hidden font-mono text-xs text-slate-700">
+          <div className="break-all rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs text-slate-700">
             {item.value || '…'}
           </div>
         </div>

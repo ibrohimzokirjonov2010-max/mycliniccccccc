@@ -54,7 +54,7 @@ export default function ClinicSecretField({ label = 'API kalit', allowRotate = f
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-[10px] font-black uppercase text-slate-500">{label}</span>
+        <span className="text-[11px] font-semibold text-slate-600">{label}</span>
         {allowed && revealed ? (
           <button type="button" onClick={copy} className="flex items-center gap-1 text-xs font-bold text-indigo-600">
             <Copy className="h-3 w-3" /> Nusxa
