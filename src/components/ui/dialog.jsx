@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 
 import { cn } from "@/lib/utils"
 import { useBackClose } from "@/hooks/useBackClose"
+import { useUpdateBlock } from "@/lib/unsavedGuard"
 
 // Telefon/brauzer "Orqaga" tugmasi avval modalni yopadi (useBackClose)
 const Dialog = ({ open, defaultOpen, onOpenChange, ...props }) => {
@@ -14,6 +15,7 @@ const Dialog = ({ open, defaultOpen, onOpenChange, ...props }) => {
     if (onOpenChange) onOpenChange(next)
   }, [controlled, onOpenChange])
   useBackClose(isOpen, () => handleOpenChange(false))
+  useUpdateBlock(isOpen)
   return <DialogPrimitive.Root open={isOpen} onOpenChange={handleOpenChange} {...props} />
 }
 

@@ -37,7 +37,7 @@ export function navigationFallbackApplies(mode) {
   return mode === 'navigate';
 }
 
-/** One reload flag per deployed service worker. An empty token does not reload. */
+/** One guard URL per deployed service worker. An empty token stores nothing. The page, not this flag, decides when to reload. */
 export function swReloadFlag(token) {
   const safe = String(token || '').trim();
   if (!safe) return null;
