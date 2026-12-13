@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { crmAuthApi } from '@/api/supabaseClient';
 import { attachCard, requestCard, verifyCard } from '@/api/cardBindingClient';
@@ -85,6 +85,11 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const [reset, setReset] = useState({ who: 'owner', clinicId: '', username: '', password: '' });
   const [support, setSupport] = useState({ topic: '', message: '', sent: false });
   const until = trialUntil();
+
+  useLayoutEffect(() => {
+    document.querySelector('.ev3-stage')?.scrollTo?.(0, 0);
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   useEffect(() => {
     if (initial !== 'splash') return undefined;

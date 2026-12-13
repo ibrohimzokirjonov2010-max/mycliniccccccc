@@ -26,6 +26,7 @@
   align-items: stretch;
   padding: 8px 16px 4px;
   overflow-y: auto;
+  overflow-anchor: none;
   background:
     radial-gradient(520px 240px at 50% -8%, rgba(14, 122, 139, 0.28), transparent 68%),
     linear-gradient(180deg, #d9eef2 0%, #eef6f8 28%, #f3f6f9 100%);
@@ -243,6 +244,26 @@ button.ev3-qh::after {
   cursor: pointer;
 }
 .ev3-google:hover { border-color: #0e7a8b; background: #f7fcfd; }
+.ev3-google-face {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 0 12px;
+}
+.ev3-google-face:disabled { cursor: default; }
+button.ev3-google-face:not(.odontogram-tooth):not(.compact-hit):not([role="switch"]) {
+  min-height: 0;
+  height: 100%;
+}
 .ev3-google-hit {
   position: absolute;
   inset: 0;
@@ -256,7 +277,7 @@ button.ev3-qh::after {
 }
 .ev3-google-host { pointer-events: none; }
 .ev3-google-host iframe { pointer-events: auto; }
-.ev3-google.dis { background: #fff; color: #5b6577; border-color: #e3e8ef; opacity: 0.72; cursor: default; }
+.ev3-google.dis { background: #fff; color: #3d4a5c; border-color: #d5dbe3; opacity: 1; cursor: default; }
 .ev3-google.dis .ev3-google-hit { pointer-events: none; }
 .ev3-or { display: flex; align-items: center; gap: 12px; color: #5b6577; font-size: 14px; font-weight: 500; }
 .ev3-or::before, .ev3-or::after { content: ""; flex: 1; height: 1px; background: #e3e8ef; }
@@ -295,16 +316,24 @@ button.ev3-qh::after {
   cursor: pointer;
 }
 .ev3-check > span { text-align: left; }
-.ev3-check .ev3-box { margin-top: 1px; }
-.ev3-box {
+.ev3-check .ev3-box { margin-top: 2px; }
+/* The mobile rule sets min-height: 44px on buttons and inputs. That height
+   belongs to the label. The mark itself stays a 20px checkbox. */
+button.ev3-check:not(.odontogram-tooth):not(.compact-hit):not([role="switch"]) .ev3-box {
+  box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
+  min-width: 20px;
+  max-width: 20px;
+  min-height: 20px;
+  max-height: 20px;
+  flex: 0 0 20px;
+  padding: 0;
+  border-radius: 5px;
   border: 1.5px solid #8a94a6;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
 }
 .ev3-box.on { background: #0e7a8b; border-color: #0e7a8b; color: #fff; }
 .ev3-link { min-height: 44px; display: inline-flex; align-items: center; color: #0e7a8b; font-weight: 600; font-size: 14px; background: none; border: 0; cursor: pointer; }

@@ -86,15 +86,10 @@ export default function GoogleContinue({ disabled = false, intent = 'login', onC
 
   return (
     <div className={`ev3-google${disabled ? ' dis' : ''}`}>
-      <GoogleMark /> Google bilan davom etish
-      {sameWindow ? (
-        <button type="button" className="ev3-google-hit" disabled={disabled} aria-label="Google bilan davom etish" onClick={startRedirect} />
-      ) : (
-        <>
-          <button type="button" className="ev3-google-hit" disabled={disabled} aria-label="Google bilan davom etish" onClick={() => onErrorRef.current?.()} />
-          <div ref={host} className="ev3-google-hit ev3-google-host" />
-        </>
-      )}
+      <button type="button" className="ev3-google-face" disabled={disabled} onClick={sameWindow ? startRedirect : undefined}>
+        <GoogleMark /> Google bilan davom etish
+      </button>
+      {sameWindow ? null : <div ref={host} className="ev3-google-hit ev3-google-host" />}
     </div>
   );
 }

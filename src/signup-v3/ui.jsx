@@ -1,4 +1,4 @@
-import { Children, isValidElement, useState } from 'react';
+import { Children, isValidElement, useLayoutEffect, useState } from 'react';
 import { ArrowLeft, Building2, Check, Eye, EyeOff, Lock, Phone, Stethoscope } from 'lucide-react';
 import lockup from './brand/lockup-light.svg';
 import mark from './brand/mark-light.svg';
@@ -9,6 +9,11 @@ function isFoot(child) {
 }
 
 export function Stage({ children }) {
+  useLayoutEffect(() => {
+    const stage = document.querySelector('.ev3-stage');
+    if (stage) stage.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, []);
   return (
     <div className="ev3-stage">
       <aside className="ev3-brand">
