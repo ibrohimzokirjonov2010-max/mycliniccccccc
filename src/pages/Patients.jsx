@@ -6,12 +6,13 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { patientMatchesDoctorFilter } from '@/utils/doctorMatch';
 import { 
-  Plus, Search, Edit2, Trash2, Users, UserPlus,
+  Search, Edit2, Trash2, Users, UserPlus,
   TrendingUp, Clock, ArrowUpDown, ArrowUp, ArrowDown, Copy, Check, 
   Phone, Eye, X
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import EmptyState from '../components/ui/EmptyState';
 import { openQuickPatient } from '../components/patients/QuickPatientModal';
 import PersonAvatar from '@/components/ui/PersonAvatar';
@@ -469,49 +470,37 @@ export default function Patients() {
   return (
     <div className="space-y-3 pb-8">
       {/* ─── Top Header & Primary Action ───────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <motion.div initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3.5">
-          <div className="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-md ring-2 ring-slate-900/10">
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <motion.div initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} className="flex min-w-0 flex-1 items-center gap-3.5">
+          <div className="w-10 h-10 shrink-0 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-md ring-2 ring-slate-900/10">
             <Users className="w-5 h-5 text-[#1499AD]" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('patients.title') || "Bemorlar"}</h1>
-            </div>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[11px] font-bold text-slate-500">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-black text-slate-900 tracking-tight">{t('patients.title') || "Bemorlar"}</h1>
+            <div className="flex min-w-0 items-center gap-2 mt-0.5">
+              <span className="truncate text-[11px] font-bold text-slate-500">
                 {stats?.total || allPatients.length} {t('patients.patientList') || "bemorlar bazasi"}
               </span>
-              <span className="w-1 h-1 rounded-full bg-slate-300" />
-              <span className="text-[11px] font-bold text-rose-600">
+              <span className="w-1 h-1 shrink-0 rounded-full bg-slate-300" />
+              <span className="shrink-0 text-[11px] font-bold text-rose-600">
                 {stats?.debtors || 0} {t('patients.debtorsOnly') || "qarzdor"}
               </span>
             </div>
           </div>
         </motion.div>
 
-        <div className="flex items-center gap-2">
-          {/* Tezkor (quick add) Button */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
             onClick={openQuickPatient}
             data-testid="patients-tezkor"
-            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-white rounded-xl text-[11px] font-black uppercase tracking-wider shadow-md shadow-orange-500/20 transition-all border-none"
+            aria-label="Tezkor"
+            className="inline-flex h-10 items-center gap-1 rounded-xl border-none bg-gradient-to-r from-amber-400 to-orange-500 px-3 text-[13px] font-bold text-white shadow-sm shadow-orange-500/20 max-[359px]:w-10 max-[359px]:px-0"
           >
             <span aria-hidden>⚡</span>
-            Tezkor
-          </motion.button>
-          {/* Add Patient Button */}
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setFlowOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-black uppercase tracking-wider shadow-md transition-all border-none"
-          >
-            <Plus className="w-4 h-4 text-[#1499AD]" />
-            {t('patients.addNew') || "Yangi bemor"}
-          </motion.button>
+            <span className="max-[359px]:sr-only">Tezkor</span>
+          </button>
+          <HeaderAction onClick={() => setFlowOpen(true)} ariaLabel={t('patients.addNew') || "Yangi bemor qo'shish"} />
         </div>
       </div>
 

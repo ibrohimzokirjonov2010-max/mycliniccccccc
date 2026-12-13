@@ -3,13 +3,12 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  ArrowUpRight, ArrowDownRight, Wallet, TrendingUp, TrendingDown,
-  Plus, Search, FileText, Stethoscope, X, User, Clock, Calendar, Receipt, Eye, Download, CalendarDays, ChevronRight
+  ArrowUpRight, ArrowDownRight, Wallet, TrendingDown,
+  Search, FileText, Stethoscope, X, User, Receipt, Eye, Download, CalendarDays, ChevronRight
 } from 'lucide-react';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { base44 } from '@/api/base44Client';
 import { compressImage, validateImage } from '@/utils/imageUpload';
-import { Button } from '@/components/ui/button';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
 import { commissionRateOf, commissionRateSpecified, paymentDayKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
@@ -27,6 +26,7 @@ import { toast } from 'sonner';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { useTranslation } from '@/i18n/LanguageContext';
 import PullToRefresh from '@/components/ui/PullToRefresh';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import MobilePayView from '@/components/payments/MobilePayView';
 import '@/components/payments/paymentAddModal.css';
 
@@ -928,19 +928,12 @@ export default function MobilePaymentsV2() {
         <div className="bg-white border-b border-slate-100 relative z-10">
           <div className="px-5 pt-3 pb-4">
             {/* Title Row */}
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
-                <p className="text-sm text-slate-500 mt-0.5">{t('payments.subtitle')}</p>
+            <div className="mb-5 flex min-w-0 items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h1 className="truncate text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
+                <p className="mt-0.5 truncate text-sm text-slate-500">{t('payments.subtitle')}</p>
               </div>
-
-              <Button 
-                onClick={() => setShowAddModal(true)}
-                className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-4 h-11 shadow-lg shadow-slate-200 flex items-center gap-1.5 active:scale-95 transition-all text-xs font-bold"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>To'lov qo'shish</span>
-              </Button>
+              <HeaderAction onClick={() => setShowAddModal(true)} ariaLabel="To'lov qo'shish" />
             </div>
 
             {/* Financial Overview Cards */}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useBackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Search, Image as ImageIcon, Sparkles, X, ChevronRight, ChevronLeft, Pen, Trash2, AlertCircle, Plus, UserRound, Stethoscope, LayoutGrid, AlignLeft, Info } from 'lucide-react';
+import { Camera, Search, Image as ImageIcon, Sparkles, X, ChevronRight, ChevronLeft, Pen, Trash2, Plus, UserRound, Stethoscope, LayoutGrid, AlignLeft, Info } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { mediaStorage } from '@/utils/mediaStorage';
 import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction, PageHeader } from '@/components/layout/PageHeader';
 import { tashkentToday } from '@/lib/clinicTime';
 
 export default function MobileCases() {
@@ -161,10 +162,20 @@ export default function MobileCases() {
       
       {/* HEADER */}
       <div className="z-40 bg-white/90 backdrop-blur-xl px-4 pt-4 pb-3">
-        <div className="mb-3">
-           <h1 className="text-[24px] font-extrabold tracking-tight text-slate-900">Davolash natijalari</h1>
-           <p className="text-[14px] font-medium text-[#1499AD]/80">Oldin/keyin rasmlari va bemor ishlari</p>
-        </div>
+        <PageHeader
+          className="mb-3"
+          actions={(
+            <HeaderAction
+              onClick={() => setIsModalOpen(true)}
+              ariaLabel={t('cases.addNewCase') || "Yangi keys qo'shish"}
+            />
+          )}
+        >
+          <div className="min-w-0">
+            <h1 className="truncate text-[22px] font-extrabold tracking-tight text-slate-900">Davolash natijalari</h1>
+            <p className="truncate text-[14px] font-medium text-[#1499AD]/80">Oldin/keyin rasmlari va bemor ishlari</p>
+          </div>
+        </PageHeader>
 
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />

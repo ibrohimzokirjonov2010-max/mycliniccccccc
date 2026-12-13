@@ -40,7 +40,7 @@ import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { formatPhone } from '@/lib/utils';
 import { leadMatchesStatus, leadStatusChips } from '@/lib/leadStatus';
 import { newVisitDateError } from '@/lib/dateSanity';
-import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { HeaderAction, PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 import { tashkentToday } from '@/lib/clinicTime';
 
 export default function Leads() {
@@ -502,19 +502,20 @@ export default function Leads() {
       <motion.div 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs"
+        className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-2xs"
       >
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-[#1499AD] flex items-center justify-center text-white shadow-xs shrink-0">
-            <Target className="w-4 h-4" />
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-tr from-cyan-600 to-[#1499AD] text-white shadow-xs">
+            <Target className="h-4 w-4" />
           </div>
           <PageHeader
+            className="min-w-0"
             title={t('leads.title') || 'Lidlar Boshqaruvi'}
             subtitle={t('leads.subtitle') || 'Potentsial mijozlar va murojaatlar'}
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <input 
             type="file" 
             accept=".csv" 
@@ -527,29 +528,28 @@ export default function Leads() {
             size="sm"
             onClick={() => fileInputRef.current?.click()}
             disabled={isImporting}
-            className="min-h-11 px-3 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200 rounded-lg shadow-2xs"
+            aria-label={t('leads.csvImport') || 'CSV Import'}
+            className="h-9 rounded-lg border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-100"
           >
-            <Upload className="w-3.5 h-3.5 mr-1.5 text-slate-500" /> 
-            {isImporting ? (language === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...') : (t('leads.csvImport') || 'CSV Import')}
+            <Upload className="mr-1.5 h-3.5 w-3.5 text-slate-500" /> 
+            <span className="max-xl:sr-only">{isImporting ? (language === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...') : (t('leads.csvImport') || 'CSV Import')}</span>
           </Button>
 
           <Button 
             size="sm"
-            className="bg-[#0088cc] hover:bg-[#0077b5] text-white rounded-lg min-h-11 px-3 text-xs font-bold shadow-2xs border-none"
+            className="h-9 rounded-lg border-none bg-[#0088cc] px-2.5 text-xs font-bold text-white shadow-2xs hover:bg-[#0077b5]"
             asChild
           >
-            <a href={`https://t.me/${botUsername}?start=admin_${clinicId}`} target="_blank" rel="noopener noreferrer">
-              <Bell className="w-3.5 h-3.5 mr-1.5" /> {t('leads.telegramBot') || 'Telegram Bot'}
+            <a href={`https://t.me/${botUsername}?start=admin_${clinicId}`} target="_blank" rel="noopener noreferrer" aria-label={t('leads.telegramBot') || 'Telegram Bot'}>
+              <Bell className="mr-1.5 h-3.5 w-3.5" /> <span className="max-xl:sr-only">{t('leads.telegramBot') || 'Telegram Bot'}</span>
             </a>
           </Button>
 
-          <Button 
-            size="sm"
+          <HeaderAction
+            icon={UserPlus}
             onClick={() => { setEditLead(null); setModalOpen(true); }}
-            className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white rounded-lg min-h-11 px-4 text-xs font-bold shadow-2xs border-none"
-          >
-            <UserPlus className="w-3.5 h-3.5 mr-1.5" /> {t('leads.newLead') || 'Yangi lead'}
-          </Button>
+            ariaLabel={t('leads.newLead') || 'Yangi lead'}
+          />
         </div>
       </motion.div>
 

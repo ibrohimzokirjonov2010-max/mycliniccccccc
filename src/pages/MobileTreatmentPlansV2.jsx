@@ -15,11 +15,12 @@ import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram
 import { formatCurrency, formatMoneyAmount, formatPhone } from '@/lib/utils';
 import { deleteTreatmentPlan, planAllocatedPaid } from '@/lib/treatmentDelete';
 import { formatClinicDate } from '@/lib/clinicTime';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { useClinic } from '@/lib/ClinicContext';
 import PatientSelect from '@/components/patients/PatientSelect';
 import { useAuth } from '@/lib/AuthContext';
@@ -349,15 +350,15 @@ export default function MobileTreatmentPlansV2() {
         
         {/* Page Header (design extra-06) */}
         <div className="px-4 pt-4 pb-3">
-           <div className="flex items-center justify-between mb-3 gap-2">
+           <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
               <div className="min-w-0">
-                <h1 className="text-[24px] font-extrabold text-slate-900 leading-tight">Davolash Rejalari</h1>
-                <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-widest">{t('navigation.systemName')}</p>
+                <h1 className="whitespace-nowrap text-[22px] font-extrabold leading-tight text-slate-900">Davolash rejalari</h1>
+                <p className="truncate text-[13px] font-semibold uppercase tracking-widest text-slate-400">{t('navigation.systemName')}</p>
               </div>
-              <div className="flex gap-2 shrink-0">
-                <button type="button" aria-label="Filtr" onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')} className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-[#1499AD] flex items-center justify-center"><SlidersHorizontal className="w-5 h-5" /></button>
-                <button type="button" aria-label="Yangi reja" onClick={openNewPlan} className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-md"><Plus className="w-6 h-6" /></button>
-              </div>
+              <HeaderAction ariaLabel="Yangi reja" onClick={openNewPlan} />
+           </div>
+           <div className="mb-3">
+              <button type="button" aria-label="Filtr" onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-bold text-[#1499AD]"><SlidersHorizontal className="h-4 w-4" />Filtr</button>
            </div>
 
            <div className="grid grid-cols-3 gap-2 mb-3">
@@ -495,7 +496,7 @@ export default function MobileTreatmentPlansV2() {
                        <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><FilePlus2 className="w-6 h-6" /></span>
                     )}
                     <div className="flex-1 min-w-0">
-                       <h2 className="text-[19px] font-extrabold leading-tight">Yangi davolash rejasi</h2>
+                       <DialogTitle className="text-[19px] font-extrabold leading-tight text-white">Yangi davolash rejasi</DialogTitle>
                        <p className="text-[13px] text-white/80">Yangi reja qo'shish</p>
                     </div>
                     <button aria-label="Yopish" onClick={() => setShowAddModal(false)} className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 active:scale-95"><X className="w-5 h-5" /></button>

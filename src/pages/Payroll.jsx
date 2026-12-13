@@ -3,7 +3,7 @@ import { formatCurrency } from '@/lib/utils';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   DollarSign, Users, TrendingUp, Calendar, 
-  Plus, Search, Trash2,
+  Search, Trash2,
   Shield,
   Camera, Upload, ArrowUp, ArrowDown, ArrowUpDown, Eye, Printer, X,
   Receipt, Layers
@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { useClinic } from '@/lib/ClinicContext';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
@@ -890,30 +891,22 @@ export default function Payroll() {
     <div className="space-y-3.5">
       
       {/* ─── Excel Header Bar ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('payroll.title') || "Ish haqi"}</h1>
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('payroll.title') || "Ish haqi"}</h1>
+            <span className="min-w-0 truncate rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700">
               {language === 'ru' ? `• РАСЧЁТЫ ${doctors.length} ВРАЧЕЙ` : language === 'en' ? `• PAYROLL ${doctors.length} DOCTORS` : `• Hisob-kitoblar ${doctors.length} Shifokor`}
             </span>
           </div>
-          <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
             {t('payroll.subtitle') || "Shifokorlar ulushi, bemorlar soni va umumiy daromad hisoboti"}
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          
-
-          <Button 
-            onClick={() => setAddDoctorOpen(true)} 
-            className="bg-[#00D084] hover:bg-[#00B875] text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md shadow-[#00D084]/20 transition-all active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('payroll.addDoctor') || "Shifokor qo'shish"}</span>
-          </Button>
-        </div>
+        <HeaderAction
+          onClick={() => setAddDoctorOpen(true)}
+          ariaLabel={t('payroll.addDoctor') || "Shifokor qo'shish"}
+        />
       </div>
 
       {/* ─── Top Financial Dashboard KPI Grid ───────────────────────── */}

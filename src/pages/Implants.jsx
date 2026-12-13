@@ -4,7 +4,7 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { desktopImplantTab, implantMatchesBrand, isAllBrands } from '@/lib/implantListFilters';
 import { useNavigate } from 'react-router-dom';
 import {
-  Plus, Search, Phone,
+  Search, Phone,
   Table as TableIcon, X,
   ArrowUp, ArrowDown, ArrowUpDown, Trash2, User, Layers, Eye, Sparkles, Edit2
 } from 'lucide-react';
@@ -23,6 +23,7 @@ import ExtraServicesManagerModal, { getOrSeedExtraServices } from '../components
 import ExtraServicesSection from '../components/implants/ExtraServicesSection';
 import ImplantBrandsModal, { getOrSeedImplantBrands, calculateBrandStockStats } from '@/components/implants/ImplantBrandsModal';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { useAuth } from '@/lib/AuthContext';
 import { IMPLANT_STATUS_ORDER, implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { doctorSeesClinicalRow } from '@/lib/doctorScope';
@@ -517,21 +518,21 @@ export default function Implants() {
   return (
     <div className="space-y-3.5 pb-6 min-w-0 max-w-full" data-implant-registry="notebook-scroll-v1">
       {/* ─── Header Bar ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{language === 'ru' ? 'Отделение имплантологии' : language === 'en' ? 'Implantology Department' : "Implantlar ro'yxati"}</h1>
-            <span className="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1.5">
-              <ImplantIcon className="w-3.5 h-3.5 text-teal-600" />
-              {language === 'ru' ? `${filteredImplants.length} операций` : language === 'en' ? `${filteredImplants.length} procedures` : `${filteredImplants.length} ta amaliyot`}
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{language === 'ru' ? 'Отделение имплантологии' : language === 'en' ? 'Implantology Department' : "Implantlar ro'yxati"}</h1>
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-md border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-teal-700">
+              <ImplantIcon className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+              <span className="truncate">{language === 'ru' ? `${filteredImplants.length} операций` : language === 'en' ? `${filteredImplants.length} procedures` : `${filteredImplants.length} ta amaliyot`}</span>
             </span>
           </div>
-          <p className="text-xs font-semibold text-slate-400 mt-0.5">
+          <p className="mt-0.5 truncate text-xs font-semibold text-slate-400">
             {language === 'ru' ? 'Реестр и мониторинг имплантов, формирователей, коронок и хирургических услуг' : 'Implantlar, formirovatellar va qo\'shimcha xizmatlar ro\'yxati'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
           <ImplantBackfillPanel
             user={user}
             implants={implants}
@@ -543,29 +544,26 @@ export default function Implants() {
             variant="outline" 
             size="sm"
             onClick={() => setBrandsModalOpen(true)}
-            className="gap-1.5 h-9.5 rounded-xl border-slate-200 text-xs font-bold text-slate-700 bg-white cursor-pointer shadow-xs"
+            className="h-9 gap-1.5 rounded-xl border-slate-200 bg-white text-xs font-bold text-slate-700 shadow-xs cursor-pointer"
           >
-            <BrandStockIcon className="w-4 h-4 text-indigo-600" />
-            <span>{language === 'ru' ? 'Бренды и склад' : language === 'en' ? 'Brands & Stock' : 'Firmalar va zaxira'}</span>
+            <BrandStockIcon className="h-4 w-4 text-indigo-600" />
+            <span className="max-xl:sr-only">{language === 'ru' ? 'Бренды и склад' : language === 'en' ? 'Brands & Stock' : 'Firmalar va zaxira'}</span>
           </Button>
 
           <Button 
             variant="outline" 
             size="sm"
             onClick={() => setExtraServicesManagerOpen(true)}
-            className="gap-1.5 h-9.5 rounded-xl border-indigo-200 text-xs font-black text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 hover:text-indigo-900 transition-all cursor-pointer shadow-xs"
+            className="h-9 gap-1.5 rounded-xl border-indigo-200 bg-indigo-50/70 text-xs font-black text-indigo-700 shadow-xs cursor-pointer hover:bg-indigo-100 hover:text-indigo-900"
           >
-            <Sparkles className="w-4 h-4 text-indigo-600" />
-            <span>{language === 'ru' ? 'Доп. услуги & Прайс-лист' : language === 'en' ? 'Extra Services & Prices' : "Qo'shimcha xizmatlar va narxlar"}</span>
+            <Sparkles className="h-4 w-4 text-indigo-600" />
+            <span className="max-xl:sr-only">{language === 'ru' ? 'Доп. услуги & Прайс-лист' : language === 'en' ? 'Extra Services & Prices' : "Qo'shimcha xizmatlar va narxlar"}</span>
           </Button>
 
-          <Button 
-            onClick={() => setAddOpen(true)} 
-            className="bg-[#00D084] hover:bg-[#00B875] text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md shadow-[#00D084]/20 transition-all active:scale-95 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{language === 'ru' ? '+ Добавить имплант' : language === 'en' ? '+ Add Implant' : '+ Yangi implant qo\'shish'}</span>
-          </Button>
+          <HeaderAction
+            onClick={() => setAddOpen(true)}
+            ariaLabel={language === 'ru' ? 'Добавить имплант' : language === 'en' ? 'Add implant' : "Yangi implant qo'shish"}
+          />
         </div>
       </div>
 

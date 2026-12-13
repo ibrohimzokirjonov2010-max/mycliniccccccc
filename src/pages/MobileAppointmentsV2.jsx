@@ -7,14 +7,13 @@ import { Clock, User, ChevronLeft, ChevronRight,
   Plus, CheckCircle2, XCircle, Clock4, Search, ChevronDown, SlidersHorizontal
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
+import { HeaderAction, PageHeader } from '@/components/layout/PageHeader';
 import AppointmentModal from '@/components/appointments/AppointmentModal';
 import AppointmentTreatmentModal from '@/components/appointments/AppointmentTreatmentModal';
-import AppointmentConfirmationBadge from '@/components/appointments/AppointmentConfirmationBadge';
 import { toast } from 'sonner';
 import { syncLinkedPlanForAppointmentStatus, getAppointmentPlanId } from '@/lib/appointmentPlan';
-import { QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
+import { QUICK_STATUS_ACTIONS, appointmentStatusLabel } from '@/lib/appointmentStatus';
 const PaymentsAddModal = lazy(() => import('./Payments'));
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -517,18 +516,18 @@ export default function MobileAppointmentsV2() {
       <div className="min-h-screen bg-[#F4F7F9] pb-20">
         <div className="bg-[#F4F7F9]">
           <div className="px-4 pt-3 pb-3">
-            <div className="flex flex-col items-stretch gap-2 mb-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
-              <button onClick={() => setShowMonthView(!showMonthView)} className="flex flex-col items-start text-left active:opacity-60 transition-opacity min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-[26px] font-extrabold text-slate-900 leading-tight">{t('appointments.calendar')}</h1>
-                  <motion.div animate={{ rotate: showMonthView ? 180 : 0 }} transition={{ duration: 0.3 }}><ChevronDown className="w-5 h-5 text-slate-500" /></motion.div>
+            <PageHeader
+              className="mb-3"
+              actions={<HeaderAction onClick={openAddAppointmentModal} ariaLabel={t('appointments.addNew')} />}
+            >
+              <button type="button" onClick={() => setShowMonthView(!showMonthView)} className="block w-full min-w-0 max-w-full text-left active:opacity-60 transition-opacity">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <h1 className="min-w-0 truncate text-[26px] font-extrabold leading-tight text-slate-900">{t('appointments.calendar')}</h1>
+                  <motion.div animate={{ rotate: showMonthView ? 180 : 0 }} transition={{ duration: 0.3 }} className="shrink-0"><ChevronDown className="w-5 h-5 text-slate-500" /></motion.div>
                 </div>
-                <p className="text-[13px] text-slate-500 font-bold uppercase tracking-wide truncate">{selectedDate.getDate()} {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}, {UZ_DAYS_LONG[selectedDate.getDay()]}</p>
+                <p className="truncate text-[13px] font-bold uppercase tracking-wide text-slate-500">{selectedDate.getDate()} {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}, {UZ_DAYS_LONG[selectedDate.getDay()]}</p>
               </button>
-              <Button onClick={openAddAppointmentModal} className="bg-slate-900 hover:bg-slate-800 text-white rounded-2xl px-4 h-12 text-[15px] font-bold shadow-lg shadow-slate-300 w-full min-[480px]:w-auto">
-                <Plus className="w-5 h-5 mr-1.5" />{t('appointments.addNew')}
-              </Button>
-            </div>
+            </PageHeader>
             <AnimatePresence mode="wait">
               {searchQuery.trim() ? (
                 <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="mb-4">

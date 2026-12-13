@@ -6,7 +6,7 @@ import { QUERY_KEYS } from '@/lib/queryKeys';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { offerNextAppointment } from '@/lib/nextAppointment';
 import { 
-  Plus, Search, TrendingUp, Wallet, Calendar, Receipt, X, Trash2, 
+  Search, TrendingUp, Wallet, Calendar, Receipt, X, Trash2, 
   Download, Clock, PlusCircle, Phone, FileText, Printer, 
   Camera, Eye, Loader2, Table as TableIcon,
   ArrowUp, ArrowDown, ArrowUpDown, Copy, Check, ChevronDown, Pencil
@@ -17,6 +17,7 @@ import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { supabase } from '@/api/supabaseClient';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';
+import { HeaderAction } from '@/components/layout/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -2105,52 +2106,39 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       )}
       {!embedded && (<>
       {/* Premium Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <motion.div 
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3"
-          >
-            <div className="w-10 h-10 bg-gradient-to-br from-[#1499AD] to-[#0E7A8A] rounded-xl flex items-center justify-center shadow-lg shadow-[#1499AD]/20 text-white">
-              <Wallet className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-black text-slate-900 tracking-tight">{t('payments.title')}</span>
+      <div className="flex min-w-0 flex-row items-center justify-between gap-2">
+        <motion.div 
+          initial={{ opacity: 0, x: -30 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="flex min-w-0 flex-1 items-center gap-3"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1499AD] to-[#0E7A8A] text-white shadow-lg shadow-[#1499AD]/20">
+            <Wallet className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-black tracking-tight text-slate-900">{t('payments.title')}</h1>
+            <div className="mt-0.5 flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-1">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="truncate text-[10px] font-black uppercase tracking-[0.1em] text-[#1499AD]">
+                      {t('common.finance')}
+                  </span>
               </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <div className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-[10px] font-black text-[#1499AD] uppercase tracking-[0.1em]">
-                        {t('common.finance')}
-                    </span>
-                </div>
-                <span className="w-1 h-1 rounded-full bg-slate-200" />
-                <span className="text-[10px] font-bold text-slate-500">
-                  {stats.listedCount == null ? '…' : stats.listedCount} {t('common.total')}
-                </span>
-              </div>
+              <span className="h-1 w-1 shrink-0 rounded-full bg-slate-200" />
+              <span className="shrink-0 text-[10px] font-bold text-slate-500">
+                {stats.listedCount == null ? '…' : stats.listedCount} {t('common.total')}
+              </span>
             </div>
-          </motion.div>
-        </div>
-        
-        <div className="flex items-center gap-2">
-
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => {
-              toast.dismiss('implant-incomplete-notification');
-              setFormError('');
-              setModalOpen(true);
-            }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-black uppercase tracking-wider shadow-md transition-all border-none"
-          >
-            <Plus className="w-4 h-4 text-[#1499AD]" />
-            {t('payments.addNew')}
-          </motion.button>
-        </div>
+          </div>
+        </motion.div>
+        <HeaderAction
+          onClick={() => {
+            toast.dismiss('implant-incomplete-notification');
+            setFormError('');
+            setModalOpen(true);
+          }}
+          ariaLabel={t('payments.addNew')}
+        />
       </div>
 
       {/* Analytics Mini Dashboard */}
