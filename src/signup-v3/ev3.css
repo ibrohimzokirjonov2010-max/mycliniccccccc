@@ -84,11 +84,37 @@
 .ev3-grow { flex: 1; }
 .ev3-label { display: flex; align-items: center; gap: 4px; width: 100%; font-size: 14px; line-height: 18px; font-weight: 600; }
 .ev3-inline { margin-left: auto; min-height: 0; height: 20px; white-space: nowrap; }
-.ev3-qh {
-  width: 22px; height: 22px; margin: 0 0 0 2px; flex: none; border-radius: 50%;
-  border: 1.5px solid #8a94a6; background: #fff; color: #5b6577;
-  font: 700 12px Inter, system-ui, sans-serif; display: inline-flex;
-  align-items: center; justify-content: center; padding: 0; cursor: pointer;
+/* The mobile rule sets button min-height to 44px, which stretched this
+   22px circle into an oval. The circle stays 22px; the ::after is the tap target. */
+button.ev3-qh:not(.odontogram-tooth):not(.compact-hit):not([role="switch"]) {
+  position: relative;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  margin: 0 0 0 2px;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid #8a94a6;
+  background: #fff;
+  color: #5b6577;
+  font: 700 12px/1 Inter, system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+button.ev3-qh::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 .ev3-chips { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: nowrap; }
 .ev3-center { display: flex; justify-content: center; align-items: center; gap: 6px; }
@@ -251,9 +277,10 @@
 }
 .ev3-role.on { border-color: #0e7a8b; background: #f4fbfc; }
 .ev3-role .ic {
-  width: 36px; height: 36px; border-radius: 10px; background: #f3f5f8; color: #5b6577;
-  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px; border-radius: 10px; background: #f3f5f8; color: #5b6577;
+  display: flex; align-items: center; justify-content: center; flex: none; line-height: 0;
 }
+.ev3-role .ic svg { display: block; width: 18px; height: 18px; }
 .ev3-role.on .ic { background: #1499ad; color: #fff; }
 .ev3-role h3 { margin: 0; font-size: 15px; line-height: 20px; }
 .ev3-role p { margin: 1px 0 0; font-size: 13px; line-height: 17px; color: #5b6577; font-weight: 500; }
@@ -265,12 +292,13 @@
 }
 .ev3-note { background: #f4fbfc; border: 1px solid #d3eef1; color: #334155; }
 .ev3-ban { align-items: center; gap: 10px; background: #fff8ec; border: 1px solid #fbddb0; border-radius: 12px; padding: 8px 10px; }
-.ev3-ban-ic {
-  width: 32px; height: 32px; border-radius: 8px; background: #ffe7c2; color: #93370d;
-  display: flex; align-items: center; justify-content: center; flex: none;
+.ev3-ban > .ev3-ban-ic {
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px; border-radius: 10px; background: #ffe7c2; color: #93370d;
+  display: flex; align-items: center; justify-content: center; flex: none; line-height: 0;
 }
+.ev3-ban > .ev3-ban-ic svg { display: block; width: 18px; height: 18px; flex: none; }
 .ev3-ban b { display: block; font-size: 14px; line-height: 18px; }
-.ev3-ban span { display: block; color: #5b4a33; font-weight: 500; }
+.ev3-ban span:not(.ev3-ban-ic) { display: block; color: #5b4a33; font-weight: 500; }
 .ev3-warn { background: #fff4e0; color: #93370d; border: 1px solid #fbddb0; font-weight: 700; }
 .ev3-chip, .ev3-trial {
   align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px;
