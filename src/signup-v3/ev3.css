@@ -296,9 +296,20 @@ button.ev3-google-face:not(.odontogram-tooth):not(.compact-hit):not([role="switc
   cursor: pointer;
 }
 .ev3-foot b, .ev3-help b { color: #0c1222; }
-.ev3-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ev3-row .ev3-check { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
-.ev3-row .ev3-link { flex: none; margin-left: auto; white-space: nowrap; }
+.ev3-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.ev3-row .ev3-check {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: max-content;
+  white-space: nowrap;
+}
+.ev3-row .ev3-link { flex: none; margin-left: 8px; white-space: nowrap; }
 .ev3-check {
   display: flex;
   align-items: flex-start;

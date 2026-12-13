@@ -18,6 +18,7 @@ import {
   parseGoogleReturn,
 } from '@/lib/googleStart';
 import GoogleContinue from './GoogleContinue';
+import { signupRoleControls } from './roleStep';
 import { Stage } from './ui';
 import {
   CardErrorScreen, CardScreen, CreatedScreen, DoctorScreen, LoginScreen, OrderScreen, OwnerScreen,
@@ -446,6 +447,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       />
     );
   } else if (screen === 'role') {
+    const roleControls = signupRoleControls(role, loginBusy);
     body = (
       <RoleScreen
         role={role}
@@ -457,7 +459,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         notice={notice}
         google={(
           <GoogleContinue
-            disabled={!role || loginBusy}
+            disabled={roleControls.googleDisabled}
             intent={googleIntent({ screen: 'role', role })}
             onCredential={applyGoogle}
             onError={() => setNotice(GOOGLE_FAIL)}

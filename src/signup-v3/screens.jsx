@@ -155,6 +155,7 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
             placeholder="smile-dent"
             bad={lookup === 'missing'}
             good={lookup === 'found'}
+            icon={<Building2 size={18} color="#5b6577" />}
             suffix={lookup === 'found' ? <Check size={18} color="#12B76A" /> : null}
           />
         </Field>
