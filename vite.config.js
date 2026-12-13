@@ -1,8 +1,28 @@
 import base44 from "@base44/vite-plugin"
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import fs from 'fs'
 import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
+import { runtimeCachingPatterns } from './src/lib/swRoutes.js'
+
+const swBuildToken = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+function swBuildTokenPlugin() {
+  const source = `self.SW_RELOAD_TOKEN = ${JSON.stringify(swBuildToken)};\n`;
+  return {
+    name: 'sw-build-token',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sw-build-token.js', source });
+    },
+    writeBundle(options) {
+      const dir = options.dir || path.resolve('dist');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'sw-build-token.js'), source);
+    },
+  };
+}
 
 // https://vite.dev/config/
 const vercelEnv = process.env.VERCEL_ENV || '';
@@ -16,6 +36,7 @@ export default defineConfig({
   define: {
     'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(vercelEnv),
     'import.meta.env.VITE_SIGNUP_V3_PREVIEW': JSON.stringify(signupPreviewFlag),
+    'import.meta.env.VITE_BUILD_ID': JSON.stringify(swBuildToken),
   },
   logLevel: 'warn',
   resolve: {
@@ -112,6 +133,7 @@ export default defineConfig({
       analyticsTracker: false,
       visualEditAgent: false
     }),
+    swBuildTokenPlugin(),
     react({
       // Babel o'rniga esbuild ishlatish — 20x tez
       babel: false,
@@ -125,15 +147,15 @@ export default defineConfig({
         // It is not sticky forever: sw-activate-reload.js navigates open windows
         // when a new worker activates, and the page reloads on controllerchange.
         globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
-        globIgnores: ['**/teeth/**', '**/sw-activate-reload.js'],
+        globIgnores: ['**/teeth/**', '**/sw-activate-reload.js', '**/sw-build-token.js'],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: 'index.html',
-        importScripts: ['sw-activate-reload.js'],
+        importScripts: [`sw-build-token.js?v=${swBuildToken}`, 'sw-activate-reload.js'],
         runtimeCaching: [
           {
-            urlPattern: /^\/api\//,
+            urlPattern: runtimeCachingPatterns.api,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-cache',
@@ -143,7 +165,7 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: /\/assets\/.*\.(?:js|css)$/,
+            urlPattern: runtimeCachingPatterns.assets,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'assets-cache-v17-lower-original',
@@ -154,7 +176,7 @@ export default defineConfig({
           },
           {
             // Tooth PNGs change in place. SWR + ?v= in the URL, never 30-day CacheFirst.
-            urlPattern: ({ url }) => url.pathname.startsWith('/teeth/') && /\.png$/i.test(url.pathname),
+            urlPattern: runtimeCachingPatterns.teethPng,
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'teeth-png-v5-lower-original',
@@ -163,7 +185,7 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: ({ url }) => !url.pathname.startsWith('/teeth/') && /\.(?:png|jpg|jpeg|svg|webp|gif)$/i.test(url.pathname),
+            urlPattern: runtimeCachingPatterns.images,
             handler: 'CacheFirst',
             options: {
               cacheName: 'images-cache-v4-evrodent',
@@ -172,7 +194,7 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com/,
+            urlPattern: runtimeCachingPatterns.googleFonts,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'google-fonts-cache' }
           }

@@ -5,9 +5,11 @@ import App from '@/App.jsx'
 import '@/index.css'
 import { bootstrapTelegramBotConfig } from '@/lib/telegramBotConfig'
 import { listenForAppUpdates } from '@/lib/swUpdate'
+import { installPreloadErrorReload } from '@/lib/chunkReload'
 
 bootstrapTelegramBotConfig()
 listenForAppUpdates()
+installPreloadErrorReload()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <App />

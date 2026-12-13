@@ -1,9 +1,11 @@
 import { toast } from 'sonner';
 import { missingColumnFromError } from './missingColumn.js';
+import { isNetworkFailure, NETWORK_FAILURE_MESSAGE } from '../lib/patientSave.js';
 
 /** Uzbek toast text for a shared create/update. An error is never a success. */
 export function entityWriteMessage(kind, error) {
   if (!error) return kind === 'update' ? "O'zgarish saqlandi" : 'Saqlandi';
+  if (isNetworkFailure(error)) return NETWORK_FAILURE_MESSAGE;
   const column = error.column || missingColumnFromError(error);
   if (column) return `Saqlanmadi: «${column}» ustuni bazada yo'q`;
   const code = String(error.code || '');

@@ -4,6 +4,7 @@ import { applyStaffOverride } from '@/lib/staffOverrides';
 import { createCaseOnServer, deleteCaseOnServer, isClinicCaseRow, listServerCases } from './caseServerStore';
 import { missingColumnFromError } from './missingColumn';
 import { notifyEntityWrite, rejectPostgrestError } from './entityWrite';
+import { isNetworkFailure, networkFailureError, patientCreatePlan } from '@/lib/patientSave';
 import { pickWritableColumns } from './entityWriteColumns';
 import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
 import { prepareToothRecordWrite } from '@/lib/toothRecord';
@@ -161,6 +162,21 @@ if (typeof window !== 'undefined') {
     RequestCache.flush();
     console.log('🔄 RLS Context updated, flushed API request cache.');
   });
+}
+
+async function readPatientById(id, projection) {
+  let result;
+  try {
+    result = await supabase.from('patients').select(projection).eq('id', id).maybeSingle();
+  } catch (error) {
+    if (isNetworkFailure(error)) throw networkFailureError(error);
+    throw error;
+  }
+  if (result?.error) {
+    if (isNetworkFailure(result.error)) throw networkFailureError(result.error);
+    throw result.error;
+  }
+  return result?.data || null;
 }
 
 /**
@@ -1014,6 +1030,22 @@ class HybridEntityLoader {
     return this.get(id);
   }
 
+  _failCreate(error) {
+    const wrapped = isNetworkFailure(error)
+      ? (error?.code === 'network' ? error : networkFailureError(error))
+      : error;
+    if (!wrapped?.notified) notifyEntityWrite('create', wrapped);
+    throw wrapped;
+  }
+
+  _acceptExistingPatient(existing) {
+    const enriched = this._enrich([existing])[0] || existing;
+    this._saveDeepLocal(enriched);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
+    notifyEntityWrite('create', null);
+    return enriched;
+  }
+
   async create(payload) {
     await this._checkAccess();
     if (this.entityName === 'User' && payload?.password) {
@@ -1169,20 +1201,51 @@ class HybridEntityLoader {
 
     if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
+    const callerPatientId = this.entityName === 'Patient' ? String(cleanPayload.id || '').trim() : '';
     let record = pickWritableColumns(this.entityName, {
       id: cleanPayload.id || this.entityName.toLowerCase() + '-' + Math.random().toString(36).substring(2, 11),
       ...cleanPayload,
       clinic_id: clinicId,
       [timestampCol]: new Date().toISOString()
     });
+    if (callerPatientId) record.id = callerPatientId;
 
-    const { data, error } = await supabase
-      .from(this._getTableName())
-      .insert([record])
-      .select(this._projection())
-      .single();
+    if (callerPatientId) {
+      let existing = null;
+      try {
+        existing = await readPatientById(callerPatientId, this._projection());
+      } catch (error) {
+        this._failCreate(error);
+      }
+      if (patientCreatePlan({ id: callerPatientId, existing, error: null }).action === 'reuse') {
+        return this._acceptExistingPatient(existing);
+      }
+    }
+
+    let insertResult;
+    try {
+      insertResult = await supabase
+        .from(this._getTableName())
+        .insert([record])
+        .select(this._projection())
+        .single();
+    } catch (error) {
+      this._failCreate(error);
+    }
+    if (!insertResult) throw new Error('Saqlanmadi');
+    const { data, error } = insertResult;
+
+    if (error && callerPatientId && patientCreatePlan({ id: callerPatientId, existing: null, error }).action === 'reuse') {
+      try {
+        const existing = await readPatientById(callerPatientId, this._projection());
+        if (existing) return this._acceptExistingPatient(existing);
+      } catch (readError) {
+        if (isNetworkFailure(readError)) this._failCreate(readError);
+      }
+    }
 
     if (error) {
+      if (isNetworkFailure(error)) this._failCreate(error);
       let wrapped;
       if (error.code === '23505') {
         const detail = error.detail || error.message;

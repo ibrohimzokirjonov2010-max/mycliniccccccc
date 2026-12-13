@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { entityWriteMessage, rejectPostgrestError, requiredFieldErrors } from './entityWrite.js';
+import { NETWORK_FAILURE_MESSAGE } from '../lib/patientSave.js';
 
 test('a PGRST204 error is thrown and is not turned into a successful save', () => {
   const error = rejectPostgrestError({
@@ -33,4 +34,6 @@ test('permission denied and a blank required field stay visible', () => {
   assert.equal(fields.name, "To'ldirish shart");
   assert.equal(fields.patient_id, "To'ldirish shart");
   assert.equal(fields.recall_date, undefined);
+  assert.equal(entityWriteMessage('create', new TypeError('Failed to fetch')), NETWORK_FAILURE_MESSAGE);
+  assert.equal(entityWriteMessage('create', { message: 'TypeError: Failed to fetch' }), NETWORK_FAILURE_MESSAGE);
 });

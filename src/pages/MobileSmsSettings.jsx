@@ -48,7 +48,7 @@ function ToggleRow({ icon: Icon, iconBg, iconColor, title, subtitle, checked, on
           <Switch
             checked={checked}
             onCheckedChange={onChange}
-            className="shrink-0 data-[state=checked]:bg-purple-600"
+            className="shrink-0"
           />
         </div>
       </div>
@@ -163,7 +163,7 @@ export default function MobileSmsSettings() {
               <Switch
                 checked={settings.sms_enabled}
                 onCheckedChange={v => update('sms_enabled', v)}
-                className="shrink-0 data-[state=checked]:bg-purple-600"
+                className="shrink-0"
               />
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import { useLocation } from 'react-router-dom';
 import { RefreshCw, AlertTriangle, Loader2 } from 'lucide-react';
-import { isChunkLoadError } from '@/utils/lazyWithRetry';
+import { claimChunkReload, chunkReloadClaimed, currentBuildToken, isChunkLoadError } from '@/lib/chunkReload';
 import { errorBoundaryShouldReset } from '@/lib/errorBoundaryReset';
 
 /**
@@ -17,12 +17,7 @@ class PageErrorBoundary extends Component {
 
   static getDerivedStateFromError(error) {
     const soft = typeof window !== 'undefined' && isChunkLoadError(error);
-    let already = false;
-    if (soft) {
-      try {
-        already = sessionStorage.getItem('chunk_eb_soft_reload') === '1';
-      } catch (_) { /* ignore */ }
-    }
+    const already = soft && chunkReloadClaimed(window.sessionStorage, currentBuildToken());
     return {
       hasError: true,
       error,
@@ -39,18 +34,8 @@ class PageErrorBoundary extends Component {
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary] Page error caught:', error?.message, info?.componentStack?.slice(0, 200));
 
-    if (typeof window !== 'undefined' && isChunkLoadError(error)) {
-      const key = 'chunk_eb_soft_reload';
-      let already = false;
-      try {
-        already = sessionStorage.getItem(key) === '1';
-      } catch (_) { /* ignore */ }
-      if (!already) {
-        try {
-          sessionStorage.setItem(key, '1');
-        } catch (_) { /* ignore */ }
-        window.location.reload();
-      }
+    if (typeof window !== 'undefined' && isChunkLoadError(error) && claimChunkReload(window.sessionStorage, currentBuildToken())) {
+      window.location.reload();
     }
   }
 

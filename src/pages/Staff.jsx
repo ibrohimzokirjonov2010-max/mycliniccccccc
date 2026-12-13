@@ -12,6 +12,7 @@ import {
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
@@ -1573,19 +1574,14 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
               </div>
               <div className="grid grid-cols-2 gap-x-4">
                 {access.map(([name, on, key]) => (
-                  <div key={name} className="flex items-center justify-between py-1.5 text-xs font-medium text-slate-700">
-                    {name}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={on}
-                      aria-label={name}
+                  <div key={name} className="flex items-center justify-between gap-2 py-1.5 text-xs font-medium text-slate-700">
+                    <span className="min-w-0">{name}</span>
+                    <Switch
+                      checked={on}
                       disabled={isAdminRole || !key}
-                      onClick={() => onToggleAccess(key, !on)}
-                      className={cn('w-8 h-[18px] rounded-full relative transition-colors', on ? 'bg-emerald-500' : 'bg-slate-300', (isAdminRole || !key) ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer')}
-                    >
-                      <i className={cn('absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-all', on ? 'left-4' : 'left-0.5')} />
-                    </button>
+                      aria-label={name}
+                      onCheckedChange={(next) => onToggleAccess(key, next)}
+                    />
                   </div>
                 ))}
               </div>

@@ -13,6 +13,33 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📦 Eski chunk «Sahifa xatosi» — 12.12
+- **Sana:** 2026-12-12
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/chunkReload.js`](src/lib/chunkReload.js)
+  - [`src/utils/lazyWithRetry.js`](src/utils/lazyWithRetry.js)
+  - [`src/components/layout/ErrorBoundary.jsx`](src/components/layout/ErrorBoundary.jsx)
+  - [`src/main.jsx`](src/main.jsx)
+- **Muammo Tavsifi:** 360px da Ombor va Xizmatlar birinchi ochilishda `SAHIFA XATOSI: Failed to fetch dynamically imported module` chiqardi. Qo'lda yangilagach ketdi.
+- **Sababi:** `isChunkLoadError` uchala brauzer matnini taniydi. Ombor/Xizmatlar `lazyWithRetry` ichida. `vite:preloadError` tinglovchisi yo'q edi. Xato sahifasini `ErrorBoundary.jsx` chizadi (`Sahifa xatosi`, CSS `uppercase`). Uning bayrog'i `sessionStorage` da doimiy `chunk_eb_soft_reload=1` va muvaffaqiyatdan keyin o'chirilmaydi, shuning uchun shu tabdagi keyingi deploy qayta yuklamaydi va sahifa chiqadi.
+- **Qanday tuzatildi:** Bayroq `chunk_reload:<build id>`. Har bir buildda aynan bitta avtomatik reload. Ikkinchi marta shu buildda xato sahifasi. `vite:preloadError` ham shu bayroqdan o'tadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/chunkReload.test.js` o'tsin. `chunk_eb_soft_reload` ni qaytarmang. Muvaffaqiyatli import bayroqni o'chirmasin.
+
+### 📡 Bemor saqlashda Failed to fetch va kalit o'lchami — 12.12
+- **Sana:** 2026-12-12
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/patientSave.js`](src/lib/patientSave.js)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/ui/switch.jsx`](src/components/ui/switch.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`public/sw-activate-reload.js`](public/sw-activate-reload.js)
+  - [`vite.config.js`](vite.config.js)
+- **Muammo Tavsifi:** Yangi bemorning 1-bosqichida ba'zan toast `TypeError: Failed to fetch` va qatorda `Bemor saqlashda xatolik: TypeError: Failed to fetch` chiqardi, bemor saqlanmadi. Toza profilada POST 201. Telefonda Kirish huquqlari kalitlari baland kapsula bo'lib, tugmasi yo'ldan chiqib turardi. Xizmat oynasidagi Faollik va Tish Raqami kalitlari boshqa (moviy) uslubda edi.
+- **Sababi:** So'rov to'g'ridan-to'g'ri `POST {VITE_SUPABASE_URL}/rest/v1/patients` (Supabase klient, `/api` emas). #106 va #107 API manzili, CSP, CORS yoki Supabase URL ni o'zgartirmagan. Joriy workbox marshrutlari `supabase.co` va POST ni ushlamaydi; `navigateFallback` faqat `mode=navigate`. Eski xizmat ishchisi yangilanishi zaif edi: qayta yuklash belgisi doimiy `lower-arch-unmirror-v1` bo'lib, keyingi deploylar ochiq oynani yangilamagan. 768px dan kichik ekranda `button { min-height: 44px }` kalitni cho'zgan, `flex-shrink` esa enini toraytirgan.
+- **Qanday tuzatildi:** Tarmoq uzilishida aniq o'zbek matn va «Qayta urinish». Qayta urinish shu mijoz `id` sini yuboradi; qator bor bo'lsa ikkinchi bemor yozilmaydi. Har bir build uchun yangi SW token. Bitta yashil Switch, o'lchami inline, barcha kalitlar shu komponentda.
+- **Qaytalamaslik choralari:** `node --test src/lib/patientSave.test.js src/lib/swRoutes.test.js src/components/ui/switch.test.js src/api/entityWrite.test.js` o'tsin. Bemor yaratishda yangi tasodifiy id ni har urinishda qayta tanlamang. `button { min-height: 44px }` dan `[role=switch]` ni chiqarmang. `sw-activate-reload.js` dagi tokenni yana bitta doimiy satrga qaytarmang. `runtimeCaching` ga `supabase.co` ni qo'shmang.
+
 ### 🚪 Chiqish sessiyani yopmaydi — 11.12
 - **Sana:** 2026-12-11
 - **Tuzatilgan Fayllar:**
