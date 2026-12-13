@@ -32,6 +32,10 @@ test('owner and doctor forms follow the v3 field rules', () => {
   assert.ok(owner.phone);
   assert.equal(owner.username, undefined);
   assert.equal(owner.consent, 'Davom etish uchun rozilik kerak');
+  const google = ownerErrors({
+    clinicName: 'EvroDent', name: 'Malika Karimova', phone: '901234567', username: '', password: '', consent: true,
+  }, { google: true });
+  assert.deepEqual(google, {});
 
   const doctor = doctorErrors({
     clinicId: '', name: 'Aziza Rahimova', phone: '901234567', specialty: 'boshqa', specialtyOther: '', username: 'aziza.r', password: 'secret1',

@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🔐 Kirish aylanib qoladi va Google tugmasi ishlamaydi — 13.12
+- **Sana:** 2026-12-13
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/authGuard.js`](src/lib/authGuard.js)
+  - [`src/lib/logoutSession.js`](src/lib/logoutSession.js)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/lib/AuthContext.jsx`](src/lib/AuthContext.jsx)
+  - [`src/signup-v3/SignupV3Flow.jsx`](src/signup-v3/SignupV3Flow.jsx)
+  - [`src/lib/googleStart.js`](src/lib/googleStart.js)
+- **Muammo Tavsifi:** Chiqib, qayta kirganda Kirish cheksiz aylanardi. Ro'yxatdagi «Google bilan davom etish» hech narsa qilmasdi.
+- **Sababi:** Muddati o'tgan sessiya yangilanishi auth qulfini ushlab turardi va `getSession` / `signOut` / `setSession` tugamasdi. Yuklanish ekrani shu va'dani kutardi. SignupV3 Google tugmasiga `onGoogle` ulanmagan edi. Google bu yerda Supabase OAuth emas, ID token.
+- **Qanday tuzatildi:** Auth so'rovi va o'qish vaqt bilan yopiladi. Chiqish sessiyani tozalaydi va osilgan `signOut` ni kutmaydi. Kechikkan yozuv sessiyani qayta yozmaydi. Kirish xato va «Qayta urinib ko'ring» bilan tugaydi. Google tugmasi ID token yuboradi. O'rnatilgan ilova oynani almashtirmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/authGuard.test.js src/lib/logoutSession.test.js src/lib/googleStart.test.js` o'tsin. `navigator.locks` ni qaytarmang. `signOut` ni cheksiz kutmang. SignupV3 Google tugmasini `onGoogle` siz qoldirmang. Shifokor Google orqali klinika ochmasin.
+
 ### 📦 Eski chunk «Sahifa xatosi» — 12.12
 - **Sana:** 2026-12-12
 - **Tuzatilgan Fayllar:**

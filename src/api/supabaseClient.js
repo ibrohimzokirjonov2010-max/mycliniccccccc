@@ -1,4 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
+import {
+  AUTH_FETCH_TIMEOUT_MS,
+  AUTH_READ_TIMEOUT_MS,
+  blockAuthPersist,
+  sessionFailureIsRetryable,
+  shouldWriteAuthStorage,
+  storedSessionRecord,
+  withTimeout,
+} from '@/lib/authGuard';
 import { clinicSessionAction, pickStoredSession, shouldAbandonSession } from '@/lib/authSession';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
@@ -70,6 +79,7 @@ const authStorage = {
   },
   setItem(key, value) {
     if (typeof window === 'undefined') return;
+    if (!shouldWriteAuthStorage(key)) return;
     const primary = rememberOn() ? window.localStorage : window.sessionStorage;
     const secondary = rememberOn() ? window.sessionStorage : window.localStorage;
     primary.setItem(key, value);
@@ -77,6 +87,7 @@ const authStorage = {
   },
   removeItem(key) {
     if (typeof window === 'undefined') return;
+    if (!shouldWriteAuthStorage(key)) return;
     window.localStorage.removeItem(key);
     window.sessionStorage.removeItem(key);
   },
@@ -88,7 +99,21 @@ async function authLock(_name, _acquireTimeout, fn) {
   return fn();
 }
 
+function fetchWithAuthDeadline(input, init) {
+  const url = typeof input === 'string' ? input : input?.url || '';
+  if (!String(url).includes('/auth/v1/')) return fetch(input, init);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_FETCH_TIMEOUT_MS);
+  const parent = init?.signal;
+  if (parent) {
+    if (parent.aborted) controller.abort();
+    else parent.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey || 'missing-anon-key', {
+  global: { fetch: fetchWithAuthDeadline },
   auth: {
     persistSession: true,
     autoRefreshToken: true,
@@ -99,11 +124,21 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey || 'missing-an
   },
 });
 
+function dropStoredAuth() {
+  blockAuthPersist(true);
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.removeItem('myclinic-crm-auth');
+    window.sessionStorage.removeItem('myclinic-crm-auth');
+  } catch { /* ignore */ }
+}
+
 export async function readAuthSession() {
   try {
-    const { data } = await supabase.auth.getSession();
-    return data?.session?.access_token ? data.session : null;
-  } catch {
+    const result = await withTimeout(supabase.auth.getSession(), AUTH_READ_TIMEOUT_MS, 'session_timeout');
+    return result?.data?.session?.access_token ? result.data.session : null;
+  } catch (error) {
+    if (error?.code === 'timeout') dropStoredAuth();
     return null;
   }
 }
@@ -177,37 +212,60 @@ export async function crmAuthApi(action, { method = 'POST', body, query, auth = 
     headers.Authorization = `Bearer ${token}`;
   }
   let res;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
     res = await fetch(`/api/auth?${qs}`, {
       method,
       headers: Object.keys(headers).length ? headers : undefined,
       body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
     });
   } catch {
     return { status: 0, data: null };
+  } finally {
+    clearTimeout(timer);
   }
   const data = await res.json().catch(() => null);
   return { status: res.status, data };
 }
 
 /** Server bergan sessiyani supabase klientiga o'rnatadi. */
+function persistMintedSession(session) {
+  const raw = storedSessionRecord(session);
+  if (!raw) return false;
+  blockAuthPersist(false);
+  authStorage.setItem('myclinic-crm-auth', raw);
+  // The in-flight refresh that timed out must not overwrite this session.
+  blockAuthPersist(true);
+  return true;
+}
+
 export async function applyServerSession(session) {
   if (!session?.access_token || !session?.refresh_token) return false;
+  blockAuthPersist(false);
   authStorage.removeItem('myclinic-crm-auth');
   try {
-    const result = await Promise.race([
+    const result = await withTimeout(
       supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('session_timeout')), 12000)),
-    ]);
-    if (result?.error) {
+      12000,
+      'session_timeout',
+    );
+    if (!result?.error && result?.data?.session?.access_token) return true;
+    if (result?.error && !sessionFailureIsRetryable(result.error)) {
       console.warn('[auth] setSession failed:', result.error.message);
       return false;
     }
-    return true;
   } catch (error) {
+    if (!sessionFailureIsRetryable(error)) {
+      console.warn('[auth] setSession failed:', error?.message || error);
+      return false;
+    }
     console.warn('[auth] setSession failed:', error?.message || error);
-    return false;
   }
+  if (!persistMintedSession(session)) return false;
+  if (typeof window !== 'undefined') window.location.replace('/');
+  return true;
 }
 
 export async function clearServerSession() {

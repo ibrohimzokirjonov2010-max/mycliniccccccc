@@ -10,7 +10,6 @@ import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById
 function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
   return (
     <>
-      <div className="ev3-grow" />
       {hasAccount ? (
         <AccountLine prompt="Hisobingiz bormi?" action="Kirish" onClick={onLogin} />
       ) : (
@@ -32,7 +31,7 @@ export function SplashScreen() {
   );
 }
 
-export function LoginScreen({ form, set, error, onSubmit, onForgot, onRegister, onHelp, onTip, onGoogle, onBack }) {
+export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegister, onHelp, onTip, onGoogle, onBack, google }) {
   return (
     <Screen title="Kirish" subtitle="Hisobingizga kirish uchun ma'lumotlarni kiriting" onBack={onBack}>
       <Lockup />
@@ -54,34 +53,38 @@ export function LoginScreen({ form, set, error, onSubmit, onForgot, onRegister, 
           <button type="button" className="ev3-link" onClick={onForgot}>Parolni unutdingizmi?</button>
         </div>
         {form.tip ? <p className="ev3-note">Klinika ID'ni administratoringizdan oling</p> : null}
-        <Primary type="submit">Kirish</Primary>
+        <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : 'Kirish'}</Primary>
         <div className="ev3-or">yoki</div>
-        <button type="button" className="ev3-google" onClick={onGoogle}><GoogleMark /> Google bilan davom etish</button>
+        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleMark /> Google bilan davom etish</button>}
       </form>
       <Foot onRegister={onRegister} onHelp={onHelp} />
     </Screen>
   );
 }
 
-export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, onBack }) {
+export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, onBack, google, notice }) {
   return (
     <Screen title="Ro'yxatdan o'tish" subtitle="1-qadam: o'zingizga mos rolni tanlang" onBack={onBack}>
       <Lockup />
       <p className="ev3-h2">Kim sifatida ro'yxatdan o'tasiz?</p>
-      <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={22} />} />
-      <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={22} />} />
-      <div className="ev3-ban"><span className="ev3-ban-ic"><Clock size={22} /></span><div><b>14 kunlik bepul sinov</b><span>Klinika egalari uchun barcha tariflarda</span></div></div>
+      <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={18} />} />
+      <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={18} />} />
+      <div className="ev3-ban"><span className="ev3-ban-ic"><Clock size={18} /></span><div><b>14 kunlik bepul sinov</b><span>Klinika egalari uchun barcha tariflarda</span></div></div>
       <Primary disabled={!role} onClick={onNext}>Davom etish</Primary>
       {!role ? <p className="ev3-why">Davom etish uchun rolni tanlang</p> : null}
       <div className="ev3-or">yoki</div>
-      <button type="button" className={`ev3-google${!role ? ' dis' : ''}`} disabled={!role} onClick={onGoogle}>Google bilan davom etish</button>
-      {!role ? <p className="ev3-why">Davom etish uchun rolni tanlang</p> : null}
+      {google || (
+        <button type="button" className={`ev3-google${!role ? ' dis' : ''}`} disabled={!role} onClick={onGoogle}>
+          <GoogleMark /> Google bilan davom etish
+        </button>
+      )}
+      {notice ? <p className="ev3-err" role="alert">{notice}</p> : null}
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
     </Screen>
   );
 }
 
-export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack }) {
+export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner }) {
   return (
     <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" showMark onBack={onBack}>
       <div className="ev3-chips">
@@ -89,6 +92,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
         <span className="ev3-trial"><Clock size={14} /> 14 kun bepul</span>
       </div>
       <form className="ev3-body" onSubmit={onSubmit}>
+        {banner ? <p className="ev3-err" role="alert">{banner}</p> : null}
         <Field label="Klinika nomi" required error={errors.clinicName}>
           <TextInput name="clinicName" value={form.clinicName} onChange={(v) => set({ clinicName: v })} placeholder="Klinikangiz nomi" bad={!!errors.clinicName} icon={<Building2 size={18} color="#5b6577" />} />
         </Field>
@@ -107,14 +111,16 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
             </select>
           </div>
         </Field>
-        <div className="ev3-pair">
-          <Field label="Login" required error={errors.username}>
-            <TextInput name="username" value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="dilshod.k" autoComplete="username" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
-          </Field>
-          <Field label="Parol" required error={errors.password}>
-            <PasswordInput name="new-password" value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
-          </Field>
-        </div>
+        {googleMode ? null : (
+          <div className="ev3-pair">
+            <Field label="Login" required error={errors.username}>
+              <TextInput name="username" value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="dilshod.k" autoComplete="username" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
+            </Field>
+            <Field label="Parol" required error={errors.password}>
+              <PasswordInput name="new-password" value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
+            </Field>
+          </div>
+        )}
         <button type="button" className="ev3-check" onClick={() => set({ consent: !form.consent })}>
           <span className={`ev3-box${form.consent ? ' on' : ''}`}>{form.consent ? <Check size={14} /> : null}</span>
           <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
@@ -122,7 +128,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
         {errors.consent ? <p className="ev3-err">{errors.consent}</p> : null}
         <Primary type="submit">14 kun bepul boshlash</Primary>
         <div className="ev3-or">yoki</div>
-        <button type="button" className="ev3-google" onClick={onGoogle}>Google bilan davom etish</button>
+        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleMark /> Google bilan davom etish</button>}
       </form>
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
     </Screen>

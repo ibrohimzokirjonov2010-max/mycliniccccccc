@@ -221,8 +221,8 @@ const AuthenticatedApp = memo(() => {
       <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route path="/login" element={SIGNUP_V3 ? <SignupV3Flow initial="splash" /> : <Login />} />
-          <Route path="/register" element={SIGNUP_V3 ? <SignupV3Flow initial="role" /> : <Register />} />
+          <Route path="/login" element={<div className="auth-screen-frame">{SIGNUP_V3 ? <SignupV3Flow initial="splash" /> : <Login />}</div>} />
+          <Route path="/register" element={<div className="auth-screen-frame">{SIGNUP_V3 ? <SignupV3Flow initial="role" /> : <Register />}</div>} />
           {SIGNUP_V3_PREVIEW ? <Route path="/dev/signup-v3" element={<SignupV3Preview />} /> : null}
           <Route path="/landing"  element={<Landing />} />
           <Route path="/oferta" element={<LegalDocs doc="offer" />} />
@@ -309,7 +309,7 @@ const AuthenticatedApp = memo(() => {
           ) : (
             <>
               <Route path="/" element={<LandingGate />} />
-              <Route path="*" element={SIGNUP_V3 ? <SignupV3Flow initial="splash" /> : <Login />} />
+              <Route path="*" element={<div className="auth-screen-frame">{SIGNUP_V3 ? <SignupV3Flow initial="splash" /> : <Login />}</div>} />
             </>
           )}
         </Routes>

@@ -50,17 +50,20 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 8px 16px 8px;
-  gap: 8px;
+  padding: 4px 16px 4px;
+  gap: 6px;
 }
 .ev3-top {
-  position: relative;
-  min-height: 44px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.ev3-top h1 { font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.ev3-top h1 { font-size: 16px; line-height: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 .ev3-back, .ev3-hit {
   position: absolute;
   top: 0;
@@ -76,7 +79,7 @@
 }
 .ev3-back { left: -10px; }
 .ev3-mark { position: absolute; right: 0; top: 8px; width: 28px; height: 28px; object-fit: contain; }
-.ev3-sub { margin: 0; text-align: center; font-size: 14px; line-height: 19px; color: #5b6577; font-weight: 500; }
+.ev3-sub { margin: 0; text-align: center; font-size: 13px; line-height: 18px; color: #5b6577; font-weight: 500; }
 .ev3-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ev3-grow { flex: 1; }
 .ev3-label { display: flex; align-items: center; gap: 4px; width: 100%; font-size: 14px; line-height: 18px; font-weight: 600; }
@@ -138,22 +141,32 @@
 .ev3-ok { display: flex; align-items: center; gap: 6px; color: #067647; font-size: 14px; font-weight: 600; }
 .ev3-btn {
   width: 100%;
-  height: 46px;
+  height: 44px;
   border-radius: 12px;
   border: 0;
   background: #0e7a8b;
   color: #fff;
-  font: 700 16px Inter, system-ui, sans-serif;
+  font: 700 15px Inter, system-ui, sans-serif;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
+.ev3-spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: ev3-spin 0.7s linear infinite;
+}
+@keyframes ev3-spin { to { transform: rotate(360deg); } }
 .ev3-btn:disabled, .ev3-btn.dis { background: #e3e8ee; color: #5b6577; cursor: default; }
-.ev3-why { margin: -6px 0 0; text-align: center; color: #5b6577; font-size: 14px; font-weight: 500; }
+.ev3-why { margin: 0; text-align: center; color: #5b6577; font-size: 13px; font-weight: 500; }
 .ev3-google {
+  position: relative;
   width: 100%;
-  height: 50px;
+  height: 44px;
   border-radius: 12px;
   border: 1.5px solid #d5dbe3;
   background: #fff;
@@ -162,9 +175,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
 }
+.ev3-google-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  opacity: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ev3-google-host { pointer-events: none; }
+.ev3-google-host iframe { pointer-events: auto; }
+.ev3-google.dis { background: #f3f5f8; color: #5b6577; cursor: default; }
+.ev3-google.dis .ev3-google-hit { pointer-events: none; }
 .ev3-or { display: flex; align-items: center; gap: 12px; color: #5b6577; font-size: 14px; font-weight: 500; }
 .ev3-or::before, .ev3-or::after { content: ""; flex: 1; height: 1px; background: #e3e8ef; }
 .ev3-foot, .ev3-help {
@@ -211,24 +239,24 @@
 .ev3-role {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   text-align: left;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1.5px solid #e3e8ef;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fff;
-  min-height: 72px;
+  min-height: 56px;
   cursor: pointer;
 }
 .ev3-role.on { border-color: #0e7a8b; background: #f4fbfc; }
 .ev3-role .ic {
-  width: 52px; height: 52px; border-radius: 14px; background: #f3f5f8; color: #5b6577;
+  width: 36px; height: 36px; border-radius: 10px; background: #f3f5f8; color: #5b6577;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
 .ev3-role.on .ic { background: #1499ad; color: #fff; }
-.ev3-role h3 { margin: 0; font-size: 17px; line-height: 22px; }
-.ev3-role p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: #5b6577; font-weight: 500; }
+.ev3-role h3 { margin: 0; font-size: 15px; line-height: 20px; }
+.ev3-role p { margin: 1px 0 0; font-size: 13px; line-height: 17px; color: #5b6577; font-weight: 500; }
 .ev3-radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c2cad6; flex: none; }
 .ev3-role.on .ev3-radio { border: 7px solid #1499ad; }
 .ev3-note, .ev3-ban, .ev3-warn {
@@ -236,12 +264,12 @@
   font-size: 14px; line-height: 20px; font-weight: 500;
 }
 .ev3-note { background: #f4fbfc; border: 1px solid #d3eef1; color: #334155; }
-.ev3-ban { align-items: center; gap: 12px; background: #fff8ec; border: 1px solid #fbddb0; border-radius: 14px; }
+.ev3-ban { align-items: center; gap: 10px; background: #fff8ec; border: 1px solid #fbddb0; border-radius: 12px; padding: 8px 10px; }
 .ev3-ban-ic {
-  width: 40px; height: 40px; border-radius: 12px; background: #ffe7c2; color: #93370d;
+  width: 32px; height: 32px; border-radius: 8px; background: #ffe7c2; color: #93370d;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
-.ev3-ban b { display: block; font-size: 15px; line-height: 20px; }
+.ev3-ban b { display: block; font-size: 14px; line-height: 18px; }
 .ev3-ban span { display: block; color: #5b4a33; font-weight: 500; }
 .ev3-warn { background: #fff4e0; color: #93370d; border: 1px solid #fbddb0; font-weight: 700; }
 .ev3-chip, .ev3-trial {
@@ -271,7 +299,7 @@
 .ev3-kv { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 36px; font-size: 15px; color: #5b6577; font-weight: 500; }
 .ev3-kv b { color: #0c1222; font-weight: 700; text-align: right; }
 .ev3-kv + .ev3-kv { border-top: 1px solid #eef1f5; }
-.ev3-h2 { margin: 0; font-size: 22px; line-height: 28px; text-align: center; }
+.ev3-h2 { margin: 0; font-size: 18px; line-height: 23px; text-align: center; }
 .ev3-center { text-align: center; }
 .ev3-otp { display: flex; gap: 8px; justify-content: center; }
 .ev3-otp input {
@@ -298,7 +326,7 @@
   margin-top: 8px; padding: 14px; border-radius: 14px; background: #f3f5f8; font-size: 14px; line-height: 20px;
 }
 .ev3-logo { display: flex; justify-content: center; flex: none; }
-.ev3-logo img { height: 70px; width: auto; display: block; }
+.ev3-logo img { height: 40px; width: auto; display: block; }
 .ev3-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
