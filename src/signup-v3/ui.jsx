@@ -1,31 +1,51 @@
-import { useState } from 'react';
+import { Children, isValidElement, useState } from 'react';
 import { ArrowLeft, Building2, Check, Eye, EyeOff, Lock, Phone, Stethoscope } from 'lucide-react';
 import lockup from './brand/lockup-light.svg';
 import mark from './brand/mark-light.svg';
 import './ev3.css';
 
+function isFoot(child) {
+  return isValidElement(child) && child.type?.ev3Foot === true;
+}
+
 export function Stage({ children }) {
   return (
     <div className="ev3-stage">
-      <div className="ev3-card">{children}</div>
+      <aside className="ev3-brand">
+        <img className="ev3-brand-logo ev3-brand-logo-light" src={lockup} alt="EvroDent CRM" />
+        <img className="ev3-brand-logo ev3-brand-logo-dark" src="/brand/lockup-on-dark.svg" alt="" />
+        <p className="ev3-brand-lead">Bemorlar, qabullar va to'lovlar bir joyda.</p>
+        <ul className="ev3-brand-list">
+          <li><Check size={16} /> Bemor kartasi, tish xaritasi va davolash rejasi</li>
+          <li><Check size={16} /> Qabul, to'lov va qarz bir joyda</li>
+          <li><Check size={16} /> 14 kunlik bepul sinov</li>
+        </ul>
+      </aside>
+      <div className="ev3-sheet">{children}</div>
     </div>
   );
 }
 
 export function Screen({ title, subtitle, onBack, showMark = false, children }) {
+  const items = Children.toArray(children);
+  const foot = items.filter(isFoot);
+  const body = items.filter((child) => !isFoot(child));
   return (
     <div className="ev3-screen">
-      <div className="ev3-top">
-        {onBack ? (
-          <button type="button" className="ev3-back" aria-label="Ortga" onClick={onBack}>
-            <ArrowLeft size={22} />
-          </button>
-        ) : null}
-        <h1>{title}</h1>
-        {showMark ? <img className="ev3-mark" src={mark} alt="" /> : null}
+      <div className="ev3-card">
+        <div className="ev3-top">
+          {onBack ? (
+            <button type="button" className="ev3-back" aria-label="Ortga" onClick={onBack}>
+              <ArrowLeft size={22} />
+            </button>
+          ) : null}
+          <h1>{title}</h1>
+          {showMark ? <img className="ev3-mark" src={mark} alt="" /> : null}
+        </div>
+        {subtitle ? <p className="ev3-sub">{subtitle}</p> : null}
+        {body}
       </div>
-      {subtitle ? <p className="ev3-sub">{subtitle}</p> : null}
-      {children}
+      {foot}
     </div>
   );
 }
@@ -148,7 +168,7 @@ export function RoleCard({ title, text, selected, onClick, icon }) {
         <h3>{title}</h3>
         <p>{text}</p>
       </span>
-      <span className="ev3-radio" />
+      <span className="ev3-radio">{selected ? <Check size={14} /> : null}</span>
     </button>
   );
 }

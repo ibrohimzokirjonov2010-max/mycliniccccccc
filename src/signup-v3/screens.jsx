@@ -3,30 +3,28 @@ import {
   Stethoscope, User, UserPlus, Users, X,
 } from 'lucide-react';
 import {
-  AccountLine, Field, GoogleMark, Help, Lockup, PasswordInput, PhoneInput, Primary, Question, RoleCard, Screen, TextInput,
+  AccountLine, Field, GoogleMark, Help, PasswordInput, PhoneInput, Primary, Question, RoleCard, Screen, TextInput,
 } from './ui';
 import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById } from './validate';
 
 function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
   return (
-    <>
+    <div className="ev3-footwrap">
       {hasAccount ? (
         <AccountLine prompt="Hisobingiz bormi?" action="Kirish" onClick={onLogin} />
       ) : (
         <AccountLine prompt="Hisobingiz yo'qmi?" action="Ro'yxatdan o'tish" onClick={onRegister} />
       )}
       <Help onClick={onHelp} />
-    </>
+    </div>
   );
 }
+Foot.ev3Foot = true;
 
 export function SplashScreen() {
   return (
     <Screen title="EvroDent CRM">
-      <div className="ev3-grow" />
-      <Lockup />
       <p className="ev3-sub">Yuklanmoqda…</p>
-      <div className="ev3-grow" />
     </Screen>
   );
 }
@@ -34,7 +32,6 @@ export function SplashScreen() {
 export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegister, onHelp, onTip, onGoogle, onBack, google }) {
   return (
     <Screen title="Kirish" subtitle="Hisobingizga kirish uchun ma'lumotlarni kiriting" onBack={onBack}>
-      <Lockup />
       <form className="ev3-body" onSubmit={onSubmit}>
         <Field label="Klinika ID" required error={error} extra={<Question label="Klinika ID ni administratoringizdan oling" onClick={onTip} />}>
           <TextInput name="clinicId" value={form.clinicId} onChange={(v) => set({ clinicId: v })} placeholder="smile-dent" autoComplete="organization" bad={!!error} icon={<Building2 size={18} color="#5b6577" />} />
@@ -65,7 +62,6 @@ export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegi
 export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, onBack, google, notice }) {
   return (
     <Screen title="Ro'yxatdan o'tish" subtitle="1-qadam: o'zingizga mos rolni tanlang" onBack={onBack}>
-      <Lockup />
       <p className="ev3-h2">Kim sifatida ro'yxatdan o'tasiz?</p>
       <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={18} />} />
       <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={18} />} />
