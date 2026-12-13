@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AppointmentModal from '@/components/appointments/AppointmentModal';
 import DayStageCard from '@/components/appointments/DayStageCard';
+import DoctorDayGrid from '@/components/appointments/DoctorDayGrid';
+import '@/components/appointments/appointmentSheet.css';
 
 const DOCTORS = [{ id: 'd1', name: 'TEST Mobil Doktor' }];
 
@@ -53,7 +55,7 @@ export default function MobileLayoutPreview() {
                 <div className="flex items-center gap-3">
                   <span className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 grid place-items-center shrink-0" />
                   <div className="flex-1 min-w-0 text-left">
-                    <DialogTitle title="Xizmat Ma'lumotlarini O'zgartirish" className="block truncate whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">Xizmat Ma'lumotlarini O'zgartirish</DialogTitle>
+                    <DialogTitle title="Xizmat Ma'lumotlarini O'zgartirish" className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">Xizmat Ma'lumotlarini O'zgartirish</DialogTitle>
                     <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Xizmatlar katalogi</p>
                   </div>
                   <button type="button" aria-label="Yopish" className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 grid place-items-center shrink-0">×</button>
@@ -62,6 +64,57 @@ export default function MobileLayoutPreview() {
             </DialogHeader>
           </DialogContent>
         </Dialog>
+      </div>
+    );
+  }
+
+  if (view === 'day') {
+    const rows = [
+      { id: 'd14', status: 'In Progress', time: '14:00' },
+      { id: 'd15', status: 'Waiting', time: '15:00' },
+    ];
+    return (
+      <div className="min-h-screen bg-[#F4F7F9] px-3 py-4" data-testid="day-preview">
+        {rows.map((row) => (
+          <DayStageCard
+            key={row.id}
+            app={{ ...row, patient_id: 'p1', patient_name: 'Botirlai Aliyev', doctor_name: 'Mobil Doktor' }}
+            doctorName="Mobil Doktor"
+            timeLabel={row.time}
+            onStatus={() => {}}
+            onTreat={() => {}}
+            onPay={() => {}}
+            onRebook={() => {}}
+          />
+        ))}
+        <div className="day-appt-row mb-2">
+          <div className="day-time-col flex items-center justify-end gap-1">
+            <span className="whitespace-nowrap text-[13px] font-extrabold tabular-nums leading-none">16:00</span>
+            <span className="h-2 w-2 shrink-0 rounded-full bg-slate-300" />
+          </div>
+          <div className="min-w-0 flex-1 rounded-xl border border-dashed border-slate-300 bg-white/60 px-2.5 h-16" />
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'desktop') {
+    return (
+      <div className="min-h-screen bg-white" data-testid="desktop-day">
+        <DoctorDayGrid
+          appointments={[{
+            id: 'desk-1',
+            patient_name: 'Botirlai Aliyev',
+            doctor_id: 'd1',
+            doctor_name: 'Mobil Doktor',
+            date: '2026-12-14',
+            time: '14:00',
+            duration: 60,
+            status: 'In Progress',
+          }]}
+          doctors={[{ id: 'd1', name: 'Mobil Doktor' }]}
+          viewDate="2026-12-14"
+        />
       </div>
     );
   }

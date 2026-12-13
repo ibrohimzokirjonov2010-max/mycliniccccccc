@@ -857,8 +857,8 @@ export default function DoctorDayGrid({
                     <div
                       key={appointment.id}
                       onClick={(e) => handleAppointmentClick(e, appointment)}
-                      className={cn('absolute z-30 overflow-hidden rounded-lg border-l-[3px] px-1.5 py-1 cursor-pointer', statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled)}
-                      style={{ top: card.top + 2, height: Math.max(22, card.height - 4), left: `calc(${card.lane * width}% + 2px)`, width: `calc(${width}% - 4px)`, borderLeftColor: palette.primary }}
+                      className={cn('absolute z-30 overflow-hidden rounded-lg border px-1.5 py-1 cursor-pointer', statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled)}
+                      style={{ top: card.top + 2, height: Math.max(22, card.height - 4), left: `calc(${card.lane * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                     >
                       <span className="block truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
                       <span className="block truncate text-[10px] font-bold text-slate-500">{appointment.time}</span>

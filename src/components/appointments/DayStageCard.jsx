@@ -1,16 +1,8 @@
 import { useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
-import { normalizeAppointmentStatus } from '@/lib/appointmentStatus';
+import { APPOINTMENT_STATUS_CARD_CLASS, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { nextStageActions, stageBadgeLabel, statusCorrections } from '@/lib/appointmentQuickActions';
-
-const CARD_TONE = {
-  Scheduled: 'bg-[#EEF4FF] border-[#D6E3FB] border-l-[4px] border-l-[#1d6ff2]',
-  Waiting: 'bg-emerald-50 border-emerald-200 border-l-[4px] border-l-emerald-600',
-  'In Progress': 'bg-purple-50 border-purple-200 border-l-[4px] border-l-purple-600',
-  Completed: 'bg-teal-50 border-teal-200 border-l-[4px] border-l-teal-700',
-  'No-Show': 'bg-rose-50 border-rose-200 border-l-[4px] border-l-rose-600',
-  Cancelled: 'bg-slate-50 border-slate-200 border-l-[4px] border-l-slate-400',
-};
+import './appointmentSheet.css';
 
 const BADGE_TONE = {
   Scheduled: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -72,24 +64,24 @@ export default function DayStageCard({
   };
 
   return (
-    <div className="flex gap-2 mb-2 min-w-0" data-testid="day-stage-card" data-stage={status}>
-      <div className="flex items-start w-[52px] flex-shrink-0 pt-3 gap-1.5 justify-end">
-        <span className={`tabular-nums ${isContinuing ? 'text-[13px] font-semibold text-slate-400' : 'text-[15px] font-extrabold text-slate-900'}`}>
+    <div className="day-appt-row mb-2" data-testid="day-stage-card" data-stage={status}>
+      <div className="day-time-col flex items-center justify-end gap-1 pt-3" data-testid="day-time-col">
+        <span className={`whitespace-nowrap tabular-nums leading-none ${isContinuing ? 'text-[13px] font-semibold text-slate-400' : 'text-[13px] font-extrabold text-slate-900'}`}>
           {isContinuing ? displayTime : timeLabel}
         </span>
-        <span className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${DOT[status] || DOT.Scheduled}`} />
+        <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[status] || DOT.Scheduled}`} />
       </div>
-      <div className={`flex-1 min-w-0 rounded-2xl px-3 py-2 border relative ${CARD_TONE[status] || CARD_TONE.Scheduled}`}>
-        <div className="flex items-start gap-2 min-w-0">
-          <button type="button" onClick={onOpen} className="compact-hit flex-1 min-w-0 text-left bg-transparent border-0 p-0 min-h-0">
-            <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">
+      <div className={`relative min-w-0 flex-1 rounded-2xl border px-2.5 py-2 ${APPOINTMENT_STATUS_CARD_CLASS[status] || APPOINTMENT_STATUS_CARD_CLASS.Scheduled}`}>
+        <div className="flex min-w-0 items-start gap-1.5">
+          <button type="button" onClick={onOpen} className="compact-hit min-h-0 min-w-0 flex-1 border-0 bg-transparent p-0 text-left">
+            <h3 className="truncate text-[15px] font-extrabold leading-tight text-slate-900">
               {app?.patient_name || 'Bemor'}
               {isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}
             </h3>
-            <p className="mt-0.5 break-words text-[13px] text-slate-700">{doctorName || '—'}</p>
+            <p className="mt-0.5 truncate text-[13px] text-slate-700">{doctorName || '—'}</p>
           </button>
-          <div className="flex items-start gap-1 shrink-0">
-            <span className={`px-2 py-1 rounded-full border text-[11px] font-bold uppercase leading-none whitespace-nowrap ${BADGE_TONE[status] || BADGE_TONE.Scheduled}`}>
+          <div className="flex shrink-0 items-start gap-1">
+            <span className={`whitespace-nowrap rounded-full border px-2 py-1 text-[11px] font-bold uppercase leading-none ${BADGE_TONE[status] || BADGE_TONE.Scheduled}`}>
               {stageBadgeLabel(app?.status)}
             </span>
             {!isContinuing && (
@@ -99,7 +91,7 @@ export default function DayStageCard({
                 aria-expanded={fixOpen}
                 disabled={pending}
                 onClick={() => setFixOpen((open) => !open)}
-                className="compact-hit w-7 h-7 min-h-0 rounded-lg border border-slate-200 bg-white text-slate-500 grid place-items-center"
+                className="grid h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>

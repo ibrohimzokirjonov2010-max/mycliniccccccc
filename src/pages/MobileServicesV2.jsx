@@ -443,7 +443,7 @@ export default function MobileServicesV2() {
               <div className="flex items-center gap-3">
                 <span className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 grid place-items-center shrink-0"><Sparkles className="w-7 h-7" /></span>
                 <div className="flex-1 min-w-0 text-left">
-                  <DialogTitle title={editService ? t('services.modals.editTitle') : "Yangi xizmat qo'shish"} className="block truncate whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">{editService ? t('services.modals.editTitle') : "Yangi xizmat qo'shish"}</DialogTitle>
+                  <DialogTitle title={editService ? t('services.modals.editTitle') : "Yangi xizmat qo'shish"} className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">{editService ? t('services.modals.editTitle') : "Yangi xizmat qo'shish"}</DialogTitle>
                   <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Xizmatlar katalogi</p>
                 </div>
                 <button onClick={() => setModalOpen(false)} aria-label="Yopish" className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 grid place-items-center shrink-0"><X className="w-5 h-5" /></button>

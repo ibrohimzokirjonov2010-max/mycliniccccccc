@@ -16,6 +16,7 @@ import { syncLinkedPlanForAppointmentStatus, getAppointmentPlanId } from '@/lib/
 import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { applyStatusOptimistic, mayOfferPayment } from '@/lib/appointmentQuickActions';
 import DayStageCard from '@/components/appointments/DayStageCard';
+import '@/components/appointments/appointmentSheet.css';
 const PaymentsAddModal = lazy(() => import('./Payments'));
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -455,7 +456,7 @@ export default function MobileAppointmentsV2() {
         initial={{ opacity: 0, x: -12 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: Math.min(index, 6) * 0.02 }}
-        className="content-visibility-auto"
+        className="w-full min-w-0"
       >
         <DayStageCard
           app={app}
@@ -611,7 +612,7 @@ export default function MobileAppointmentsV2() {
           </div>
         </div>
 
-        <div className="px-3 pt-1 pb-4">
+        <div className="px-0 pt-1 pb-4">
           {loading ? [1,2,3].map(i => <div key={i} className="h-20 bg-slate-100 rounded-2xl animate-pulse mb-4" />) : (
             <div className="space-y-1">
               {searchQuery.trim() || listAll ? (
@@ -646,9 +647,9 @@ export default function MobileAppointmentsV2() {
                       <div key={hour}>
                         {isEmpty ? (
                           // Empty slot row
-                          <div className="flex gap-2 mb-2">
-                            <div className="flex items-center w-[52px] flex-shrink-0 gap-1 justify-end">
-                              <span className="text-[13px] font-extrabold text-slate-900 tabular-nums">{hour}</span>
+                          <div className="day-appt-row mb-2">
+                            <div className="day-time-col flex items-center justify-end gap-1">
+                              <span className="whitespace-nowrap text-[13px] font-extrabold text-slate-900 tabular-nums leading-none">{hour}</span>
                               <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
                             </div>
                             <button
