@@ -21,7 +21,7 @@ export function Stage({ children }) {
           <li><Check size={16} /> 14 kunlik bepul sinov</li>
         </ul>
       </aside>
-      <div className="ev3-sheet">{children}</div>
+      <div className="ev3-pane">{children}</div>
     </div>
   );
 }

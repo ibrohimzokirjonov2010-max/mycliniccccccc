@@ -82,7 +82,7 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
 
 export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" showMark onBack={onBack}>
+    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack}>
       <div className="ev3-chips">
         <div className="ev3-chip">Klinika egasi <button type="button" onClick={onRole}>O'zgartirish</button></div>
         <span className="ev3-trial"><Clock size={14} /> 14 kun bepul</span>
@@ -133,7 +133,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
 
 export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLogin, onHelp, onMissing, onBack }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Mavjud klinikaga qo'shiling" showMark onBack={onBack}>
+    <Screen title="Ro'yxatdan o'tish" subtitle="Mavjud klinikaga qo'shiling" onBack={onBack}>
       <div className="ev3-chip"><Stethoscope size={16} /> Shifokor yoki xodim <button type="button" onClick={onRole}>O'zgartirish</button></div>
       <form className="ev3-body" onSubmit={onSubmit}>
         <Field

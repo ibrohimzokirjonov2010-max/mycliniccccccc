@@ -43,11 +43,15 @@
 .ev3-brand-logo { height: 56px; width: auto; display: block; }
 .ev3-brand-logo-dark { display: none; }
 .ev3-brand-lead, .ev3-brand-list { display: none; }
-.ev3-sheet {
+.ev3-pane {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
 }
 .ev3-gallery .ev3-stage {
   flex: 1 1 auto;
@@ -276,8 +280,11 @@ button.ev3-qh::after {
 .ev3-row .ev3-link { flex: none; margin-left: auto; white-space: nowrap; }
 .ev3-check {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
   font-size: 14px;
   font-weight: 500;
@@ -287,6 +294,8 @@ button.ev3-qh::after {
   color: #0c1222;
   cursor: pointer;
 }
+.ev3-check > span { text-align: left; }
+.ev3-check .ev3-box { margin-top: 1px; }
 .ev3-box {
   width: 20px;
   height: 20px;
@@ -471,18 +480,16 @@ button.ev3-qh::after {
     display: grid;
     grid-template-columns: minmax(300px, 1.05fr) minmax(360px, 0.95fr);
     padding: 0;
-    background: #e8eef3;
+    background: #eef3f8;
     align-items: stretch;
   }
   .ev3-brand {
     align-items: flex-start;
     justify-content: center;
     text-align: left;
-    padding: 56px 48px;
+    padding: 56px 48px 156px;
     color: #fff;
-    background:
-      radial-gradient(420px 280px at 18% 18%, rgba(255, 255, 255, 0.14), transparent 62%),
-      linear-gradient(165deg, #03182e 0%, #063056 46%, #0e7a8b 130%);
+    background: linear-gradient(180deg, #03182e 0%, #063056 62%, #0a4a62 100%);
   }
   .ev3-brand-logo-light { display: none; }
   .ev3-brand-logo-dark { display: block; height: 52px; }
@@ -509,12 +516,15 @@ button.ev3-qh::after {
   }
   .ev3-brand-list li { display: flex; align-items: flex-start; gap: 10px; }
   .ev3-brand-list svg { flex: none; margin-top: 2px; }
-  .ev3-sheet {
+  .ev3-pane {
     justify-content: center;
     align-items: center;
     padding: 32px 28px;
     overflow: auto;
-    background: linear-gradient(180deg, #f7fbfd 0%, #eef3f8 100%);
+    background: #eef3f8;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
   }
   .ev3-screen { width: min(420px, 100%); min-height: 0; flex: none; }
   .ev3-card {
