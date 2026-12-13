@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 📅 Mobil kun kartasi va yangi uchrashuv varag'i — 13.12
+- **Sana:** 2026-12-13
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/components/appointments/DayStageCard.jsx`](src/components/appointments/DayStageCard.jsx)
+  - [`src/lib/appointmentQuickActions.js`](src/lib/appointmentQuickActions.js)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/lib/appointmentServiceFilter.js`](src/lib/appointmentServiceFilter.js)
+- **Muammo Tavsifi:** Kun kartasidagi Keldi / Qabulda / Kelmadi tugmalari bir xil oq edi. Keldi nishoni «Kutilmoqda» bo'lib qolardi, chunki Rejalashtirilgan va Keldi bir xil tarjimani olardi. Yangi uchrashuv oynasi telefonda markazda suzib turardi, bemor maydoni vaqtlar ustiga yopishardi, xizmatlar ichida ikkinchi skroll bor edi.
+- **Sababi:** Kartochka foni faqat yakunlangan va kelmagan holatda o'zgarardi. Holat yozuvi `appointments.waiting` kalitidan o'qilardi. Bemor bloki skrolldan tashqarida `shrink-0` edi. Xizmat ro'yxati `max-h-[180px] overflow-y-auto` edi. Dialog `top/left 50%` bilan markazlashgan edi.
+- **Qanday tuzatildi:** Har bosqich o'z keyingi tugmalarini ko'rsatadi. Nishon va chap chekka holat rangida. Bosish darhol chiziladi, xato bo'lsa qaytadi. Telefon varag'i pastga yopishadi, bitta skroll, tanlangan xizmatlar footer ustida turadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/appointmentQuickActions.test.js src/lib/appointmentServiceFilter.test.js` o'tsin. Shifokorga To'lovni `mayOfferPayment` siz ochmang. Xizmat ro'yxatiga ichki `max-h` skroll qaytarmang. Bemor maydonini skrolldan tashqariga chiqarmang. Yangi holat qiymati qo'shmang.
+
 ### 📦 Eski chunk «Sahifa xatosi» — 12.12
 - **Sana:** 2026-12-12
 - **Tuzatilgan Fayllar:**

@@ -26,6 +26,8 @@ import {
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { appointmentStatusLabel } from '@/lib/appointmentStatus';
 import { formatMoneyAmount } from '@/lib/utils';
+import { filterAppointmentServices } from '@/lib/appointmentServiceFilter';
+import './appointmentSheet.css';
 const durations = [15, 30, 45, 60, 90, 120];
 const appointmentStatuses = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'Cancelled', 'No-Show'];
 
@@ -211,14 +213,6 @@ export const scheduleAppointmentNotifications = async (appointmentRecord, form) 
   }
 };
 
-const autoCategorize = (name) => {
-  const n = name?.toLowerCase() || '';
-  if (n.includes('olish') || n.includes('sug\'urish') || n.includes('implant') || n.includes('xirurg') || n.includes('anesteziya')) return 'XIRURGIYA';
-  if (n.includes('karonka') || n.includes('protez') || n.includes('vinir') || n.includes('sirkoniy') || n.includes('ko\'prik')) return 'ORTOPEDIYA';
-  if (n.includes('breket') || n.includes('reteyner') || n.includes('plastinka') || n.includes('ortodont')) return 'ORTODONTIYA';
-  return 'TERAPIYA( ENDO +PLOMBA)';
-};
-
 /**
  * AppointmentModal Component
  * 
@@ -262,7 +256,9 @@ export default function AppointmentModal({
   prefillPrice,
   prefillNotes,
   prefillToothNumber,
-  onSaved 
+  onSaved,
+  skipRemoteLoad = false,
+  initialDoctors,
 }) {
   const { t, language } = useTranslation();
   const { workStartHour, workEndHour } = useClinic();
@@ -294,12 +290,14 @@ export default function AppointmentModal({
   const [localAppointments, setLocalAppointments] = useState([]);
   const [showValidation, setShowValidation] = useState(false);
   const [showToothPicker, setShowToothPicker] = useState(false);
+  const [serviceQuery, setServiceQuery] = useState('');
+  const [serviceCategory, setServiceCategory] = useState('');
   const [schedulePrompt, setSchedulePrompt] = useState('');
   const [scheduleOverride, setScheduleOverride] = useState(false);
 
   // Fetch all appointments for conflict checking when the modal opens
   useEffect(() => {
-    if (open) {
+    if (open && !skipRemoteLoad) {
       base44.entities.Appointment.list('-date', 1000)
         .then(appts => {
           setLocalAppointments(appts || []);
@@ -308,7 +306,7 @@ export default function AppointmentModal({
     } else {
       setLocalAppointments([]);
     }
-  }, [open]);
+  }, [open, skipRemoteLoad]);
 
   const appointmentsToUse = localAppointments.length > 0 ? localAppointments : (allAppointments || []);
 
@@ -354,8 +352,13 @@ export default function AppointmentModal({
         console.error("Failed to fetch doctors:", e);
       }
     }
-    if (open) fetchDoctors();
-  }, [open]);
+    if (open && !skipRemoteLoad) fetchDoctors();
+  }, [open, skipRemoteLoad]);
+
+  useEffect(() => {
+    if (!open || !skipRemoteLoad || !initialDoctors) return;
+    setDoctors(initialDoctors);
+  }, [open, skipRemoteLoad, initialDoctors]);
 
   // Initialise the form ONLY on the closed -> open transition or when a different appointment is
   // opened. Re-running on prefill/doctors/parent re-renders used to wipe the user's date/time/patient.
@@ -420,6 +423,8 @@ export default function AppointmentModal({
     setBusyInfo(null);
     setShowValidation(false);
     setShowToothPicker(false);
+    setServiceQuery('');
+    setServiceCategory('');
   }, [open, appointmentId]);
 
   // Late-arriving data (async doctors list / auth user / prefilled patient) fills ONLY empty
@@ -814,6 +819,10 @@ export default function AppointmentModal({
     { label: 'Ertaga', value: addDaysStr(todayStr, 1) },
     { label: 'Indinga', value: addDaysStr(todayStr, 2) },
   ];
+  const serviceView = useMemo(
+    () => filterAppointmentServices(services, { query: serviceQuery, category: serviceCategory }),
+    [services, serviceQuery, serviceCategory],
+  );
 
   const renderToothButton = (num) => {
     const numStr = String(num);
@@ -853,7 +862,7 @@ export default function AppointmentModal({
   return (
     <>
       <Dialog open={open && !showNewPatient} onOpenChange={onClose}>
-        <DialogContent className="dialog-shell-fluid w-[95vw] sm:max-w-lg max-h-[min(90vh,calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-4.5rem))] p-0 rounded-[2.5rem] border-0 shadow-2xl bg-white/95 backdrop-blur-xl flex flex-col overflow-visible">
+        <DialogContent className="appointment-sheet dialog-shell-fluid w-[95vw] sm:max-w-lg max-h-[min(90vh,calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.25rem))] p-0 rounded-[2.5rem] border-0 shadow-2xl bg-white flex flex-col overflow-hidden !gap-0">
           
           {/* Header */}
           <div className="bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem]">
@@ -876,10 +885,10 @@ export default function AppointmentModal({
             </button>
           </div>
           
-          {/* Patient Selection — outside scroll area so dropdown can freely overflow */}
-          <div className="px-5 pt-4 relative z-50 shrink-0">
+          {/* Scrollable form body. Header and footer stay fixed; patient scrolls with the fields. */}
+          <div className="appointment-sheet-body px-4 sm:px-5 pt-4 pb-4 space-y-3 flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar">
             {(error || conflict) && (
-              <div className="text-xs font-bold p-3 rounded-xl bg-rose-50 border border-rose-100/50 flex items-center gap-3 text-rose-600 animate-in fade-in slide-in-from-top-2 duration-300 mb-4">
+              <div className="text-xs font-bold p-3 rounded-xl bg-rose-50 border border-rose-100/50 flex items-center gap-3 text-rose-600 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">
                   <X className="w-4 h-4 text-rose-600" />
                 </div>
@@ -888,7 +897,7 @@ export default function AppointmentModal({
                 </p>
               </div>
             )}
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                 {t('appointments.patient')} <span className="text-red-500 font-black ml-0.5">*</span>
               </Label>
@@ -914,12 +923,8 @@ export default function AppointmentModal({
                 error={showValidation && !form.patient_id}
               />
             </div>
-          </div>
 
-          {/* Scrollable form body */}
-          <div className="px-5 pb-5 space-y-4 flex-1 overflow-y-auto no-scrollbar">
-
-            {/* Doctor + compact Sana / Vaqt row */}
+            {/* Doctor + date, then chips and time on one row */}
             <div className="space-y-3">
               <div className="space-y-1">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
@@ -946,18 +951,19 @@ export default function AppointmentModal({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex flex-wrap items-end gap-x-2 gap-y-2">
-                <div className="space-y-1">
+              <div className="space-y-1.5 min-w-0">
+                <div className="space-y-1 min-w-0">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                     {t('appointments.date')} *
                   </Label>
                   <ClinicDateField
                     value={form.date}
                     onChange={e => applyDate(e.target.value)}
-                    className="h-9 w-[7.25rem] rounded-xl border-slate-100 bg-slate-50 px-2.5 font-bold text-xs"
+                    className="h-9 w-full max-w-[11rem] rounded-xl border-slate-100 bg-slate-50 px-2.5 font-bold text-xs"
                   />
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-end gap-1 min-w-0" data-testid="appointment-date-row">
+                <div className="flex min-w-0 flex-1 items-center gap-1">
                   {quickDateChips.map(chip => {
                     const active = normalizeToDateOnly(form.date) === chip.value;
                     return (
@@ -965,7 +971,7 @@ export default function AppointmentModal({
                         key={chip.label}
                         type="button"
                         onClick={() => applyDate(chip.value)}
-                        className={`h-9 px-2.5 rounded-xl border text-[10px] font-black uppercase tracking-wide transition-all active:scale-95 ${
+                        className={`h-9 min-w-0 flex-1 px-1 rounded-xl border text-[10px] font-black uppercase whitespace-nowrap overflow-hidden text-ellipsis transition-all active:scale-95 ${
                           active
                             ? 'bg-[#1499AD] border-[#1499AD] text-white shadow-sm'
                             : 'bg-white border-slate-100 text-slate-500 hover:border-[#1499AD] hover:text-[#1499AD]'
@@ -976,7 +982,7 @@ export default function AppointmentModal({
                     );
                   })}
                 </div>
-                <div className="space-y-1 ml-auto">
+                <div className="space-y-1 shrink-0">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                     {t('appointments.time')} *
                   </Label>
@@ -996,13 +1002,14 @@ export default function AppointmentModal({
                       setForm(prev => ({ ...prev, time: nextTime }));
                       setBusyInfo(null);
                     }}
-                    className="h-9 w-[6.25rem] rounded-xl border border-slate-100 bg-slate-50 px-2 font-bold text-xs"
+                    className="h-9 w-[5.25rem] max-w-[5.25rem] rounded-xl border border-slate-100 bg-slate-50 px-1.5 font-bold text-xs"
                   >
                     <option value="">—</option>
                     {timeSlots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
                   </select>
                 </div>
               </div>
+            </div>
             </div>
 
             {(() => {
@@ -1024,15 +1031,15 @@ export default function AppointmentModal({
 
             {/* Time Grid - only full hours */}
             {form.date && (
-              <div className="bg-slate-50/50 p-3 rounded-2xl border border-slate-100 shadow-inner">
-                <div className="flex items-center justify-between mb-2 px-1">
-                  <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+              <div className="bg-slate-50/50 p-2 rounded-xl border border-slate-100" data-testid="appointment-slots">
+                <div className="flex items-center justify-between gap-2 mb-1.5 min-w-0">
+                  <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 shrink-0">
                     {t('appointments.timeGrid') || 'Bo\'sh vaqtlar'}
                   </Label>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-[#1499AD]" /><span className="text-[10px] font-bold text-slate-400 uppercase">{t('appointments.legendSelected') || 'Tanlangan'}</span></div>
-                    <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-rose-300" /><span className="text-[10px] font-bold text-slate-400 uppercase">{t('appointments.legendBusy') || 'Band'}</span></div>
-                    <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-slate-300" /><span className="text-[10px] font-bold text-slate-400 uppercase">{t('appointments.legendAvailable') || "Bo'sh"}</span></div>
+                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap justify-end">
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-[#1499AD]" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendSelected') || 'Tanlangan'}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-rose-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendBusy') || 'Band'}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendAvailable') || "Bo'sh"}</span></div>
                   </div>
                 </div>
 
@@ -1042,7 +1049,7 @@ export default function AppointmentModal({
                   </div>
                 )}
 
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-1">
                   {timeSlots.filter((slotTime) => {
                     // New bookings: hide past slots for today. Editing: keep current time visible.
                     if (appointment?.id && form.time === slotTime) return true;
@@ -1101,7 +1108,7 @@ export default function AppointmentModal({
                               setBusyInfo(null);
                             }
                           }}
-                          className={`py-1.5 rounded-xl text-[10px] font-black transition-all border ${
+                          className={`compact-hit py-1 rounded-lg text-[10px] font-black transition-all border min-h-0 ${
                             offSchedule
                                 ? 'bg-slate-200 border-slate-200 text-slate-400 cursor-not-allowed'
                                 : busyAppt
@@ -1124,60 +1131,60 @@ export default function AppointmentModal({
               </div>
             )}
 
-            {/* Service Selection (multi) and Price */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between ml-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('appointments.service')} (bir nechta)</Label>
-                <span className="text-[10px] font-black text-slate-400">{selectedServices.length} ta · {formatMoneyAmount(form.price)} {t('common.currency')}</span>
-              </div>
-              {selectedServices.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedServices.map((s) => (
+            {/* Service Selection (multi) and Price. The list flows in the sheet scroll. */}
+            <div className="space-y-2 min-w-0" data-testid="appointment-services-multi">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.service')} (bir nechta)</Label>
+              <input
+                type="search"
+                value={serviceQuery}
+                onChange={(e) => setServiceQuery(e.target.value)}
+                placeholder="Xizmat qidirish"
+                data-testid="appointment-service-search"
+                className="w-full h-9 rounded-xl border border-slate-100 bg-slate-50 px-3 text-xs font-bold outline-none"
+              />
+              {serviceView.categories.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setServiceCategory('')}
+                    className={`compact-hit min-h-0 h-7 px-2 rounded-full border text-[10px] font-black ${serviceCategory ? 'bg-white border-slate-200 text-slate-500' : 'bg-[#1499AD] border-[#1499AD] text-white'}`}
+                  >
+                    Barchasi
+                  </button>
+                  {serviceView.categories.map((cat) => (
                     <button
-                      key={s.id}
+                      key={cat}
                       type="button"
-                      onClick={() => toggleSelectedService(s)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1499AD]/10 text-[#0f766e] text-[10px] font-black border border-[#1499AD]/20"
+                      onClick={() => setServiceCategory(cat)}
+                      className={`compact-hit min-h-0 h-7 max-w-full px-2 rounded-full border text-[10px] font-black truncate ${serviceCategory === cat ? 'bg-[#1499AD] border-[#1499AD] text-white' : 'bg-white border-slate-200 text-slate-500'}`}
                     >
-                      {s.name}
-                      <span className="opacity-60">×</span>
+                      {cat}
                     </button>
                   ))}
                 </div>
               )}
-              <div className="max-h-[180px] overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/80 p-2 space-y-1" data-testid="appointment-services-multi">
-                {(() => {
-                  const groups = {};
-                  const seen = new Set();
-                  services.forEach(s => {
-                    if (!s.name) return;
-                    const uniqueKey = `${s.name.toLowerCase().trim()}_${s.price}`;
-                    if (seen.has(uniqueKey)) return;
-                    seen.add(uniqueKey);
-                    const cat = s.category || autoCategorize(s.name);
-                    if (!groups[cat]) groups[cat] = [];
-                    groups[cat].push(s);
-                  });
-                  return Object.entries(groups).map(([cat, items]) => (
-                    <div key={cat}>
-                      <div className="px-2 py-1 text-[9px] font-black text-slate-400 uppercase tracking-widest">{cat}</div>
-                      {items.map((s) => {
-                        const on = selectedServices.some((x) => String(x.id) === String(s.id));
-                        return (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => toggleSelectedService(s)}
-                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs font-bold transition-colors ${on ? 'bg-[#1499AD] text-white' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-100'}`}
-                          >
-                            <span className="truncate">{s.name}</span>
-                            <span className={`shrink-0 tabular-nums ${on ? 'text-white/90' : 'text-slate-400'}`}>{formatMoneyAmount(s.price)}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ));
-                })()}
+              <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-2 space-y-1 min-w-0">
+                {serviceView.groups.length === 0 ? (
+                  <p className="px-2 py-2 text-[11px] font-bold text-slate-400">Xizmat topilmadi</p>
+                ) : serviceView.groups.map(([cat, items]) => (
+                  <div key={cat}>
+                    <div className="px-2 py-1 text-[9px] font-black text-slate-400 uppercase tracking-widest">{cat}</div>
+                    {items.map((s) => {
+                      const on = selectedServices.some((x) => String(x.id) === String(s.id));
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => toggleSelectedService(s)}
+                          className={`compact-hit min-h-0 w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs font-bold transition-colors ${on ? 'bg-[#1499AD] text-white' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-100'}`}
+                        >
+                          <span className="truncate">{s.name}</span>
+                          <span className={`shrink-0 tabular-nums ${on ? 'text-white/90' : 'text-slate-400'}`}>{formatMoneyAmount(s.price)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-1 space-y-1">
@@ -1297,8 +1304,30 @@ export default function AppointmentModal({
             </div>
           </div>
 
+          <div className="appointment-sheet-summary px-4 sm:px-5 py-2 bg-white border-t border-slate-100 shrink-0" data-testid="appointment-service-summary">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 truncate">Tanlangan</span>
+              <span className="text-[10px] font-black text-slate-500 shrink-0 tabular-nums">{selectedServices.length} ta · {formatMoneyAmount(form.price)} {t('common.currency')}</span>
+            </div>
+            {selectedServices.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {selectedServices.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => toggleSelectedService(s)}
+                    className="compact-hit min-h-0 inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-full bg-[#1499AD]/10 text-[#0f766e] text-[10px] font-black border border-[#1499AD]/20"
+                  >
+                    <span className="truncate">{s.name}</span>
+                    <span className="opacity-60 shrink-0">×</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Footer */}
-          <div className="px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0 rounded-b-[2.5rem]">
+          <div className="appointment-sheet-footer px-4 sm:px-6 pt-3 pb-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0 sm:rounded-b-[2.5rem]">
             <div>
               {appointment && (
                 <Button 
