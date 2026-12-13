@@ -300,16 +300,50 @@ button.ev3-google-face:not(.odontogram-tooth):not(.compact-hit):not([role="switc
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  container-type: inline-size;
 }
 .ev3-row .ev3-check {
   width: auto;
   flex: 0 1 auto;
-  min-width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  margin: 0;
+  padding: 0;
   white-space: nowrap;
 }
-.ev3-row .ev3-link { flex: none; margin-left: 8px; white-space: nowrap; }
+.ev3-row .ev3-check .ev3-box { margin-top: 0; }
+.ev3-row .ev3-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  align-self: center;
+  margin: 0 0 0 auto;
+  padding: 0;
+  white-space: nowrap;
+  box-sizing: border-box;
+  min-height: 44px;
+  line-height: 20px;
+}
+/* 14px nowrap of both labels is 302px, wider than the 296px field at 360.
+   13.5px keeps one row there. Narrower than that, the link wraps to the right.
+   The media query covers browsers that ignore container queries. */
+@container (max-width: 310px) {
+  .ev3-row .ev3-check,
+  .ev3-row .ev3-link { font-size: 13.5px; }
+}
+@media (max-width: 380px) {
+  .ev3-row .ev3-check,
+  .ev3-row .ev3-link { font-size: 13.5px; }
+}
 .ev3-check {
   display: flex;
   align-items: flex-start;
