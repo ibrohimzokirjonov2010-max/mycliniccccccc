@@ -109,7 +109,7 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
   );
 }
 
-export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner }) {
+export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner, busy = false }) {
   return (
     <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack} layout="wide" dock>
       <Steps current={2} />
@@ -152,7 +152,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
           <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
         </button>
         {errors.consent ? <p className="ev3-err">{errors.consent}</p> : null}
-        <div className="ev3-dock"><Primary type="submit">14 kun bepul boshlash</Primary></div>
+        <div className="ev3-dock"><Primary type="submit" disabled={busy}>{busy ? 'Tekshirilmoqda…' : '14 kun bepul boshlash'}</Primary></div>
         <div className="ev3-or">yoki</div>
         {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
       </form>

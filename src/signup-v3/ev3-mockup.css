@@ -142,7 +142,7 @@
   width: 100%;
   min-width: 0;
 }
-.ev3-plan { width: 100%; height: auto; align-self: start; text-align: left; min-width: 0; }
+.ev3-plan { width: 100%; height: auto; align-self: start; text-align: left; min-width: 0; padding: 12px; }
 .ev3-plan.on { border-color: #1d64f2; box-shadow: 0 0 0 3px rgba(29, 100, 242, 0.14); }
 .ev3-plan .ph { min-width: 0; }
 .ev3-plan .ph > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
@@ -349,6 +349,8 @@ button.ev3-pay.soon em {
   .ev3-screen { margin-top: auto; margin-bottom: auto; }
   .ev3-dock { position: static; padding: 0; background: none; box-shadow: none; }
   .ev3-screen.has-dock { padding-bottom: 0; }
+  .ev3-screen.is-plans .ev3-card { gap: 6px; padding-bottom: 8px; }
+  .ev3-screen.is-plans .ev3-plans { gap: 8px; }
   .ev3-screen.is-pay .ev3-card { gap: 4px; padding: 12px 20px 6px; }
   .ev3-screen.is-pay .ev3-sub { margin-top: 0; }
   .ev3-screen.is-pay .ev3-pay,

@@ -531,7 +531,14 @@ export default async function handler(req, res) {
   const action = String(req.query?.action || '');
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
   const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 5, 'clinic-lookup': 30 };
-  if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) return;
+  if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
+    if (action === 'signup-session') {
+      const status = res.statusCode;
+      const code = status === 429 ? 'too_many_requests' : status === 403 ? 'forbidden_origin' : status === 405 ? 'method_not_allowed' : 'rejected';
+      console.warn('signup-session', { code, status });
+    }
+    return;
+  }
   const sb = supabaseAdmin();
   if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
   try {
@@ -586,6 +593,9 @@ export default async function handler(req, res) {
       const { data } = await sb.from('clinics').select('id').ilike('id', likeId(id)).limit(1);
       out = [200, { ok: true, available: !(data && data.length) }];
     } else out = [400, { ok: false, error: 'bad_request' }];
+    if (action === 'signup-session' && out[0] !== 200) {
+      console.warn('signup-session', { code: out[1]?.error || 'unknown', status: out[0] });
+    }
     return send(res, out[0], out[1]);
   } catch (e) {
     const msg = String(e?.message || '');
