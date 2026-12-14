@@ -32,16 +32,26 @@ export function Stage({ children }) {
   return (
     <div className="ev3-stage">
       <aside className="ev3-brand">
-        <img className="ev3-brand-logo ev3-brand-logo-dark" src="/brand/lockup-on-dark.svg" alt="EvroDent CRM" />
+        <picture>
+          <source srcSet="/brand/auth-panel.webp" type="image/webp" />
+          <img
+            className="ev3-brand-art"
+            src="/brand/auth-panel.jpg"
+            alt="EvroDent CRM. Stomatologik klinikalar uchun to‘liq boshqaruv tizimi."
+          />
+        </picture>
         <h2 className="ev3-brand-lead">Stomatologik klinikalar uchun to‘liq boshqaruv tizimi</h2>
-        <p className="ev3-brand-copy">Klinika, bemorlar, qabul, davolash, moliya va jamoangizni bitta dasturda boshqaring.</p>
-        <ul className="ev3-brand-list">
-          <li><CalendarDays size={18} /> Qabul va jadval</li>
-          <li><Users size={18} /> Bemorlar bazasi (CRM)</li>
-          <li><ClipboardList size={18} /> Davolash rejalari</li>
-          <li><BarChart3 size={18} /> Hisobotlar va tahlil</li>
-        </ul>
-        <ChairArt />
+        <div className="ev3-brand-rest" aria-hidden="true">
+          <img className="ev3-brand-logo ev3-brand-logo-dark" src="/brand/lockup-on-dark.svg" alt="" />
+          <p className="ev3-brand-copy">Klinika, bemorlar, qabul, davolash, moliya va jamoangizni bitta dasturda boshqaring.</p>
+          <ul className="ev3-brand-list">
+            <li><CalendarDays size={18} /> Qabul va jadval</li>
+            <li><Users size={18} /> Bemorlar bazasi (CRM)</li>
+            <li><ClipboardList size={18} /> Davolash rejalari</li>
+            <li><BarChart3 size={18} /> Hisobotlar va tahlil</li>
+          </ul>
+          <ChairArt />
+        </div>
       </aside>
       <div className="ev3-pane">{children}</div>
     </div>
