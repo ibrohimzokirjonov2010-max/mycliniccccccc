@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { checkPassword } from '../src/lib/passwordCheck.js';
 import { passwordError } from '../src/lib/passwordPolicy.js';
 import { concealLoginBlock, enforceLimits, subjectHash } from '../src/lib/signupRules.js';
 import { sanitizeUser as toPublicUser, scrubTechNotes } from '../src/utils/password.js';
@@ -35,7 +36,6 @@ import { consumeDbLimit } from './_lib/rateLimit.js';
  * session = Supabase Auth sessiyasi (Supabase ES256 bilan imzolagan), app_metadata.clinic_id bilan.
  * Parollar/hashlar hech qachon javobga qo'shilmaydi.
  */
-const BCRYPT_RE = /^\$2[aby]\$\d{2}\$/;
 const PRIVATE_EXT = new Set(['api_key', 'license_key', 'payme_merchant_id', 'click_service_id', 'click_merchant_id',
   'payment_ledger', 'pending_order', 'owner_email', 'owner_phone', 'webhook_status', 'last_webhook_at', 'billing_status',
   'payment_provider', 'billing_cycle']);
@@ -59,14 +59,6 @@ function loginLookupAllowed(req) {
 const norm = (id) => String(id || '').toLowerCase().trim().replace(/-/g, '_');
 const likeId = (id) => String(id || '').toLowerCase().trim().replace(/[%\\]/g, '').replace(/[-_]/g, '_');
 const str = (v, max = 300) => String(v ?? '').trim().slice(0, max);
-
-async function checkPassword(plain, stored) {
-  if (!plain || !stored) return false;
-  if (BCRYPT_RE.test(stored)) {
-    try { return await bcrypt.compare(String(plain), stored); } catch { return false; }
-  }
-  return String(stored) === String(plain);
-}
 
 function sanitizeUser(u) {
   return toPublicUser(u);
@@ -175,11 +167,6 @@ async function login(sb, body) {
   }
   if (!user) return [401, { ok: false, error: 'invalid_credentials' }];
   if (accountLoginBlocked(user)) return [403, { ok: false, error: 'account_disabled' }];
-
-  const stored = await storedHash(sb, user);
-  if (stored && !BCRYPT_RE.test(stored)) {
-    try { await sb.from('users').update({ password: await bcrypt.hash(password, 10) }).eq('id', user.id); } catch { /* keyingi safar */ }
-  }
 
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(user.clinic_id)).limit(1).maybeSingle();
   const blocked = clinicSignInBlock(clinic);
