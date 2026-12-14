@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ADMIN_TTL_SEC,
+  CONFIRM_REUSE_GAP_SEC,
+  CONFIRM_TTL_SEC,
+  applyConsumeRateLimit,
+  applyConsumeRateLimitAtomic,
+  confirmConsumeArgs,
+  createRateLimitStore,
   legacySessionSecret,
   resolveSessionSecret,
   signAdminToken,
@@ -55,6 +61,39 @@ test('a refreshed token keeps the original expiry', () => {
 test('confirm tokens are not accepted as a session', () => {
   const confirm = signConfirmToken(secret, { username: 'root', purpose: 'backup', now });
   assert.equal(verifyAdminToken(confirm.token, secret, now), null);
-  assert.equal(verifyConfirmToken(confirm.token, secret, 'backup', now)?.purpose, 'backup');
+  const payload = verifyConfirmToken(confirm.token, secret, 'backup', now);
+  assert.equal(payload?.purpose, 'backup');
+  assert.equal(payload?.jti, confirm.jti);
+  assert.equal(confirm.jti.length, 32);
   assert.equal(verifyConfirmToken(confirm.token, secret, 'credentials', now), null);
+  assert.equal(confirmConsumeArgs(''), null);
+  assert.equal(confirmConsumeArgs(confirm.jti).minGapSeconds > CONFIRM_TTL_SEC, true);
+  assert.equal(CONFIRM_REUSE_GAP_SEC, CONFIRM_TTL_SEC + 60);
+});
+
+test('one confirm id is refused again after the rate-limit window rolls', () => {
+  const args = confirmConsumeArgs('jti-boundary');
+  const open = { ...args, minGapSeconds: 0 };
+  const bare = createRateLimitStore();
+  assert.equal(applyConsumeRateLimit(bare, open, 290_000).ok, true);
+  assert.equal(applyConsumeRateLimit(bare, open, 310_000).ok, true);
+
+  const guarded = createRateLimitStore();
+  assert.equal(applyConsumeRateLimit(guarded, args, 290_000).ok, true);
+  const again = applyConsumeRateLimit(guarded, args, 310_000);
+  assert.equal(again.ok, false);
+  assert.equal(again.reason, 'gap');
+});
+
+test('two concurrent uses of one confirm id let only the first through', async () => {
+  const store = createRateLimitStore();
+  const args = confirmConsumeArgs('jti-race');
+  const now = 1_700_000_000_000;
+  const [first, second] = await Promise.all([
+    applyConsumeRateLimitAtomic(store, args, now),
+    applyConsumeRateLimitAtomic(store, args, now),
+  ]);
+  const passed = [first, second].filter((row) => row.ok);
+  assert.equal(passed.length, 1);
+  assert.equal([first, second].some((row) => row.reason === 'gap'), true);
 });
