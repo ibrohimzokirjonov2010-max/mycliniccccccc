@@ -3,8 +3,8 @@ import { profileState } from '@/hooks/useBack';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useRestorableState, useRestorableDate } from '@/hooks/useRestorableState';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, User, ChevronLeft, ChevronRight,
-  Plus, CheckCircle2, XCircle, Clock4, Search, ChevronDown, SlidersHorizontal
+import { ChevronLeft, ChevronRight,
+  Plus, XCircle, Search, ChevronDown, SlidersHorizontal
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PullToRefresh from '@/components/ui/PullToRefresh';
@@ -13,7 +13,10 @@ import AppointmentModal from '@/components/appointments/AppointmentModal';
 import AppointmentTreatmentModal from '@/components/appointments/AppointmentTreatmentModal';
 import { toast } from 'sonner';
 import { syncLinkedPlanForAppointmentStatus, getAppointmentPlanId } from '@/lib/appointmentPlan';
-import { QUICK_STATUS_ACTIONS, appointmentStatusLabel } from '@/lib/appointmentStatus';
+import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
+import { applyStatusOptimistic, mayOfferPayment } from '@/lib/appointmentQuickActions';
+import DayStageCard from '@/components/appointments/DayStageCard';
+import '@/components/appointments/appointmentSheet.css';
 const PaymentsAddModal = lazy(() => import('./Payments'));
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -39,6 +42,10 @@ export default function MobileAppointmentsV2() {
   const [loading, setLoading] = useState(false);
   const loadingTimerRef = useRef(null);
   const hasLoadedInitial = useRef(false);
+  const loadGen = useRef(0);
+  const pendingIdsRef = useRef(new Set());
+  const [pendingIds, setPendingIds] = useState(() => new Set());
+  const [rebookDoctorId, setRebookDoctorId] = useState(null);
   // Orqaga qaytganda tanlangan sana/shifokor/qidiruv tiklanadi
   const [selectedDate, setSelectedDate] = useRestorableDate('selectedDate', () => new Date());
   const [showAddModal, setShowAddModal] = useState(false);
@@ -74,6 +81,8 @@ export default function MobileAppointmentsV2() {
       ...prev,
       date: toLocalDateStr(selectedDate)
     }));
+    setRebookDoctorId(null);
+    setPrefillPat(null);
     setShowAddModal(true);
   }, [selectedDate]);
 
@@ -129,6 +138,7 @@ export default function MobileAppointmentsV2() {
   }, [location.state, location.key, openAddAppointmentModal, appointments]);
 
   const loadData = useCallback(async () => {
+    const gen = ++loadGen.current;
     try {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
       if (!hasLoadedInitial.current) {
@@ -137,6 +147,7 @@ export default function MobileAppointmentsV2() {
         }, 150);
       }
       const apps = await base44.entities.Appointment.list('-date', 500);
+      if (gen !== loadGen.current) return;
       const normalizedApps = apps.map(a => {
         let tStr = a.time || '08:00';
         const parts = tStr.split(':');
@@ -160,6 +171,7 @@ export default function MobileAppointmentsV2() {
         
         return { ...a, time: tStr, date: dStr };
       });
+      if (gen !== loadGen.current) return;
       setAppointments(normalizedApps);
       if (isDoctor && user?.id) setSelectedDoctorId(user.id);
       setLoading(false);
@@ -168,6 +180,7 @@ export default function MobileAppointmentsV2() {
         base44.entities.Service.list('name', 100),
         base44.entities.User.list('name', 50),
       ]);
+      if (gen !== loadGen.current) return;
       const pats = isDoctor && user?.id
         ? (rawPats || []).filter(p =>
             String(p.main_treatment_provider) === String(user.id) ||
@@ -373,17 +386,8 @@ export default function MobileAppointmentsV2() {
     return map;
   }, [filteredAppointments, WORKING_HOURS]);
 
-  const statusConfig = {
-    'Scheduled': { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', icon: Clock4, label: t('appointments.waiting') },
-    'Waiting': { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700', icon: Clock, label: t('appointments.waiting') },
-    'In Progress': { bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-700', icon: User, label: t('appointments.inProgress') },
-    'Completed': { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-700', icon: CheckCircle2, label: t('appointments.completed') },
-    'Cancelled': { bg: 'bg-slate-100', border: 'border-slate-200', text: 'text-slate-600', icon: XCircle, label: t('appointments.cancelled') },
-    'No-Show': { bg: 'bg-rose-50', border: 'border-rose-200', text: 'text-rose-700', icon: XCircle, label: t('appointments.noShow') }
-  };
-
-  const getStatusStyle = (status) => statusConfig[status] || statusConfig['Scheduled'];
   const formatTime = (time) => { if (!time) return '--:--'; const [h, m] = time.split(':'); return `${h}:${m}`; };
+  const canPay = mayOfferPayment(user);
 
   
   const weekDaysShort = t('common.days', { returnObjects: true }) || ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
@@ -398,32 +402,15 @@ export default function MobileAppointmentsV2() {
     setShowEditModal(true);
   };
 
-  const handleStartAppointment = async (app) => {
-    try {
-      await base44.entities.Appointment.update(app.id, { status: 'In Progress', start_time: new Date().toISOString() });
-      toast.success(t('common.success'));
-      navigate(`/patients/${app.patient_id}`, { state: profileState() });
-    } catch (e) { toast.error(t('common.error')); }
-  };
-
-  const handleCompleteAppointment = async (id) => {
-    // If we have the full app object, we can show the treatment modal
-    const app = appointments.find(a => a.id === id);
-    if (app) {
-      setTreatmentAppointment(app);
-      setShowTreatmentModal(true);
-    } else {
-      // Fallback to simple completion if object not found (unlikely)
-      try {
-        await base44.entities.Appointment.update(id, { status: 'Completed', end_time: new Date().toISOString() });
-        toast.success(t('common.success'));
-        loadData();
-      } catch (e) { toast.error(t('common.error')); }
-    }
-  };
-
   const handleQuickStatus = async (app, status) => {
     if (!app?.id || !status) return;
+    if (pendingIdsRef.current.has(app.id)) return;
+    if (normalizeAppointmentStatus(app.status) === normalizeAppointmentStatus(status)) return;
+    const prev = app.status;
+    pendingIdsRef.current.add(app.id);
+    setPendingIds(new Set(pendingIdsRef.current));
+    loadGen.current += 1;
+    setAppointments((rows) => applyStatusOptimistic(rows, app.id, status));
     try {
       await base44.entities.Appointment.update(app.id, { status });
       try {
@@ -431,12 +418,18 @@ export default function MobileAppointmentsV2() {
         if (status === 'No-Show') toast.success(`${app.patient_name || 'Bemor'}: Kelmadi — reja otkaz`);
         else if (status === 'Waiting') toast.success(`${app.patient_name || 'Bemor'}: Keldi — reja aktiv`);
         else toast.success(`${app.patient_name || 'Bemor'}: ${appointmentStatusLabel(status)}`);
-      } catch {
+      } catch (planErr) {
+        console.error(planErr);
         toast.success(`${app.patient_name || 'Bemor'}: ${appointmentStatusLabel(status)}`);
+        toast.warning("Uchrashuv holati saqlandi, lekin rejani yangilab bo'lmadi");
       }
       loadData();
     } catch {
+      setAppointments((rows) => applyStatusOptimistic(rows, app.id, prev));
       toast.error("Holatni saqlab bo'lmadi");
+    } finally {
+      pendingIdsRef.current.delete(app.id);
+      setPendingIds(new Set(pendingIdsRef.current));
     }
   };
 
@@ -449,57 +442,39 @@ export default function MobileAppointmentsV2() {
 
   const handleRebook = (app) => {
     setPrefillPat({ id: app.patient_id, name: app.patient_name });
+    setRebookDoctorId(app.doctor_id || selectedDoctorId || null);
     setFormData((prev) => ({ ...prev, date: toLocalDateStr(selectedDate), time: '' }));
     setEditingAppointment(null);
     setShowAddModal(true);
   };
 
-  const AppointmentCard = ({ app, index, isContinuing, displayTime, onCardClick, isSearchMode }) => {
-    const style = getStatusStyle(app.status);
-    const StatusIcon = style.icon;
+  const renderStageCard = (app, { index = 0, isContinuing = false, displayTime = '', onCardClick } = {}) => {
     const docName = doctors.find(d => String(d.id) === String(app.doctor_id))?.name || app.doctor_name;
-    const dotCls = app.status === 'Completed' ? 'bg-emerald-500' : app.status === 'Cancelled' || app.status === 'No-Show' ? 'bg-slate-300' : 'bg-blue-600';
-    const cardBg = app.status === 'Completed' ? 'bg-white border-slate-200' : app.status === 'Cancelled' || app.status === 'No-Show' ? 'bg-slate-50 border-slate-200' : 'bg-[#EEF4FF] border-[#D6E3FB]';
     return (
       <motion.div
+        key={`${app.id}-${displayTime || index}`}
         initial={{ opacity: 0, x: -12 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: isSearchMode ? 0 : Math.min(index, 6) * 0.02 }}
-        className="flex gap-2 mb-2 content-visibility-auto"
+        transition={{ delay: Math.min(index, 6) * 0.02 }}
+        className="w-full min-w-0"
       >
-        <div className="flex items-start w-[58px] flex-shrink-0 pt-3 gap-1.5 justify-end">
-          <span className={`tabular-nums ${isContinuing ? 'text-[13px] font-semibold text-slate-400' : 'text-[15px] font-extrabold text-slate-900'}`}>
-            {isContinuing ? displayTime : formatTime(app.time)}
-          </span>
-          <span className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${dotCls}`} />
-        </div>
-        <div className={`flex-1 min-w-0 rounded-2xl px-3 py-2 border ${cardBg} relative`}>
-          <div onClick={() => onCardClick && onCardClick(app)} className={onCardClick ? 'cursor-pointer' : ''}>
-            <div className="flex items-start gap-2">
-              <div className="flex-1 min-w-0">
-                <h3 className="wrap-words font-extrabold text-slate-900 text-[15px] leading-tight">{app.patient_name}{isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}</h3>
-                <p className="mt-0.5 break-words text-[13px] text-slate-700">{docName || '—'}</p>
-              </div>
-              <span className={`flex items-center gap-1 px-2 py-1 rounded-full bg-white border ${style.border}`}>
-                <StatusIcon className={`w-3.5 h-3.5 ${style.text}`} />
-                <span className={`text-[12px] font-bold uppercase ${style.text}`}>{style.label}</span>
-              </span>
-            </div>
-          </div>
-          <div className="mt-1.5 flex gap-1.5">
-            {QUICK_STATUS_ACTIONS.map((action) => (
-              <button
-                key={action.status}
-                type="button"
-                aria-label={action.label}
-                onClick={(event) => { event.stopPropagation(); handleQuickStatus(app, action.status); }}
-                className="h-8 flex-1 rounded-lg border border-slate-200 bg-white text-[12px] font-bold text-slate-700"
-              >
-                {action.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <DayStageCard
+          app={app}
+          doctorName={docName}
+          isContinuing={isContinuing}
+          displayTime={displayTime}
+          timeLabel={formatTime(app.time)}
+          canPay={canPay}
+          pending={pendingIds.has(app.id)}
+          onOpen={() => onCardClick?.(app)}
+          onStatus={(status) => handleQuickStatus(app, status)}
+          onTreat={() => {
+            if (!app.patient_id) return;
+            navigate(`/patients/${app.patient_id}`, { state: profileState() });
+          }}
+          onPay={() => handlePay(app)}
+          onRebook={() => handleRebook(app)}
+        />
       </motion.div>
     );
   };
@@ -637,7 +612,7 @@ export default function MobileAppointmentsV2() {
           </div>
         </div>
 
-        <div className="px-3 pt-1 pb-4">
+        <div className="px-0 pt-1 pb-4">
           {loading ? [1,2,3].map(i => <div key={i} className="h-20 bg-slate-100 rounded-2xl animate-pulse mb-4" />) : (
             <div className="space-y-1">
               {searchQuery.trim() || listAll ? (
@@ -657,13 +632,7 @@ export default function MobileAppointmentsV2() {
                         <div className="absolute -top-2 left-4 z-10 bg-[#1499AD] text-white text-[8px] font-black px-2 py-0.5 rounded-full shadow-sm uppercase tracking-widest">
                           {app.date?.split('T')[0].split('-').reverse().join('.')}
                         </div>
-                        <AppointmentCard 
-                          app={app} 
-                          index={idx} 
-                          isContinuing={false} 
-                          isSearchMode={true}
-                          onCardClick={handleSearchResultClick}
-                        />
+                        {renderStageCard(app, { index: idx, onCardClick: handleSearchResultClick })}
                       </div>
                     ))
                   )}
@@ -678,9 +647,9 @@ export default function MobileAppointmentsV2() {
                       <div key={hour}>
                         {isEmpty ? (
                           // Empty slot row
-                          <div className="flex gap-2 mb-2">
-                            <div className="flex items-center w-[52px] flex-shrink-0 gap-1 justify-end">
-                              <span className="text-[13px] font-extrabold text-slate-900 tabular-nums">{hour}</span>
+                          <div className="day-appt-row mb-2">
+                            <div className="day-time-col flex items-center justify-end gap-1">
+                              <span className="whitespace-nowrap text-[13px] font-extrabold text-slate-900 tabular-nums leading-none">{hour}</span>
                               <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
                             </div>
                             <button
@@ -704,16 +673,12 @@ export default function MobileAppointmentsV2() {
                               const [sh, sm] = hour.split(':').map(Number);
                               const sMin = sh * 60 + sm;
                               const isCont = aStartMin < sMin;
-                              return (
-                                <AppointmentCard
-                                  key={`${app.id}-${hour}`}
-                                  app={app}
-                                  index={idx}
-                                  isContinuing={isCont}
-                                  displayTime={hour}
-                                  onCardClick={(row) => { setEditingAppointment(row); setShowEditModal(true); }}
-                                />
-                              );
+                              return renderStageCard(app, {
+                                index: idx,
+                                isContinuing: isCont,
+                                displayTime: hour,
+                                onCardClick: (row) => { setEditingAppointment(row); setShowEditModal(true); },
+                              });
                             })}
                           </div>
                         )}
@@ -727,14 +692,14 @@ export default function MobileAppointmentsV2() {
         </div>
         <AppointmentModal
           open={showAddModal || showEditModal}
-          onClose={() => { setShowAddModal(false); setShowEditModal(false); setEditingAppointment(null); setPrefillPat(null); }}
+          onClose={() => { setShowAddModal(false); setShowEditModal(false); setEditingAppointment(null); setPrefillPat(null); setRebookDoctorId(null); }}
           appointment={editingAppointment}
           patients={patients}
           services={services}
           allAppointments={appointments}
           prefillDate={formData.date}
           prefillTime={formData.time}
-          prefillDoctorId={selectedDoctorId}
+          prefillDoctorId={rebookDoctorId || selectedDoctorId}
           prefillPatientId={prefillPat?.id}
           prefillPatientName={prefillPat?.name}
           onSaved={loadData}
