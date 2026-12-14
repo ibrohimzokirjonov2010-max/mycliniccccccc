@@ -27,6 +27,23 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Auth so'rovi va o'qish vaqt bilan yopiladi. Chiqish sessiyani tozalaydi va osilgan `signOut` ni kutmaydi. Kechikkan yozuv sessiyani qayta yozmaydi. Kirish xato va «Qayta urinib ko'ring» bilan tugaydi. Google tugmasi ID token yuboradi. O'rnatilgan ilova oynani almashtirmaydi.
 - **Qaytalamaslik choralari:** `node --test src/lib/authGuard.test.js src/lib/logoutSession.test.js src/lib/googleStart.test.js` o'tsin. `navigator.locks` ni qaytarmang. `signOut` ni cheksiz kutmang. SignupV3 Google tugmasini `onGoogle` siz qoldirmang. Shifokor Google orqali klinika ochmasin.
 
+### 🔄 Deploy ochiq oynani ikki marta yangilaydi — 13.12
+- **Sana:** 2026-12-13
+- **Tuzatilgan Fayllar:**
+  - [`public/sw-activate-reload.js`](public/sw-activate-reload.js)
+  - [`src/lib/swUpdate.js`](src/lib/swUpdate.js)
+  - [`src/lib/swUpdatePolicy.js`](src/lib/swUpdatePolicy.js)
+  - [`src/lib/unsavedGuard.js`](src/lib/unsavedGuard.js)
+  - [`src/components/pwa/AppUpdateNotice.jsx`](src/components/pwa/AppUpdateNotice.jsx)
+  - [`src/components/ui/dialog.jsx`](src/components/ui/dialog.jsx)
+  - [`src/components/ui/sheet.jsx`](src/components/ui/sheet.jsx)
+  - [`src/components/ui/alert-dialog.jsx`](src/components/ui/alert-dialog.jsx)
+  - [`vite.config.js`](vite.config.js)
+- **Muammo Tavsifi:** Har bir production deploydan keyin ochiq tablar o'z-o'zidan, ko'pincha ikki marta, qayta yuklanardi. Yarim to'ldirilgan forma yoki ochiq oyna (masalan, «Yangi uchrashuv») o'chib ketardi.
+- **Sababi:** Ikki yo'l bir-birini bilmasdi. `sw-activate-reload.js` faollashganda har bir oynani `client.navigate` qilardi. `swUpdate.js` esa `controllerchange` da darhol `location.reload()` qilardi. Ikkalasi ham ochiq dialog va kirizilgan formani tekshirmasdi.
+- **Qanday tuzatildi:** Qayta yuklash faqat sahifa tomonida. Worker faqat klientlarni oladi va eskigan guard keshini tozalaydi, oynalarni navigate qilmaydi. Yangilanish tayyor bo'lsa «Yangi versiya tayyor» / «Yangilash» toasti chiqadi. Avtomatik yuklash dialog, varaq, ogohlantirish oynasi yoki kirizilgan forma ochiq bo'lsa kutadi; oyna yopilganda, marshrut o'zgaganda yoki tab 30 soniyadan ko'p yashiringanda qo'llanadi. 15 soniyalik qulf ikkinchi yuklashni to'xtatadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/swUpdatePolicy.test.js` o'tsin. `client.navigate` ni worker ga qaytarmang. `location.reload()` ni `swUpdate.js` ichida ikkinchi joyga qo'shmang. Ochiq `[role=dialog][data-state=open]` yoki `data-unsaved` formani e'tiborsiz qoldirib darhol reload qilmang. `navigateFallback: 'index.html'` va build tokeni (`VITE_BUILD_ID` / `SW_RELOAD_TOKEN`) qolsin — tokenni bitta doimiy satrga qaytarmang. Chunk reload (`chunk_reload:<build id>`) alohida, har buildda bir marta.
+
 ### 📦 Eski chunk «Sahifa xatosi» — 12.12
 - **Sana:** 2026-12-12
 - **Tuzatilgan Fayllar:**

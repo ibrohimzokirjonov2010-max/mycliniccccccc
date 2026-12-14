@@ -144,8 +144,8 @@ export default defineConfig({
       manifest: false, // manifest.json allaqachon public/ da bor
       workbox: {
         // Offline shell stays precached (navigateFallback: 'index.html').
-        // It is not sticky forever: sw-activate-reload.js navigates open windows
-        // when a new worker activates, and the page reloads on controllerchange.
+        // A new worker claims clients and does not navigate them. The page
+        // reloads once, from controllerchange, only when no dialog or dirty form is open.
         globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
         globIgnores: ['**/teeth/**', '**/sw-activate-reload.js', '**/sw-build-token.js'],
         cleanupOutdatedCaches: true,
