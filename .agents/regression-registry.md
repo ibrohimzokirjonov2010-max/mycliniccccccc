@@ -13,6 +13,32 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🕐 Kun vaqti kesilishi va Qabulda rangi — 13.12
+- **Sana:** 2026-12-13
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/DayStageCard.jsx`](src/components/appointments/DayStageCard.jsx)
+  - [`src/components/appointments/appointmentSheet.css`](src/components/appointments/appointmentSheet.css)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/lib/appointmentStatus.js`](src/lib/appointmentStatus.js)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+- **Muammo Tavsifi:** Qabuli bor qatorda `14:00` chapdan `.4:00` bo'lib ko'rinardi. 360px da ism va menyu siqilardi. Desktopdagi Qabulda kartasi och moviy edi.
+- **Sababi:** Vaqt ustuni 52px edi, 15px yozuv va nuqta sig'masdi, `justify-end` chapga chiqardi, `content-visibility: auto` esa shu chiqishni kesardi. Desktop foni `APPOINTMENT_STATUS_CARD_CLASS` dagi `#E1F5FE` va shifokor rangidagi chap chekka edi.
+- **Qanday tuzatildi:** Vaqt ustuni `3.25rem` va qisqarmaydi. Karta qolgan enni oladi, ism ellipsis. Menyu 44px. Desktop va mobil bitta palitra: Qabulda binafsha.
+- **Qaytalamaslik choralari:** Vaqt ustunidan `min-width` ni olmang va kartani `content-visibility: auto` ga qaytarmang. Qabulda fonini `#E1F5FE` qilmang. Desktopga bosqich tugmalarini shu palitra o'zgarishi bilan qo'shmang.
+
+### 📅 Mobil kun kartasi va yangi uchrashuv varag'i — 13.12
+- **Sana:** 2026-12-13
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/components/appointments/DayStageCard.jsx`](src/components/appointments/DayStageCard.jsx)
+  - [`src/lib/appointmentQuickActions.js`](src/lib/appointmentQuickActions.js)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/lib/appointmentServiceFilter.js`](src/lib/appointmentServiceFilter.js)
+- **Muammo Tavsifi:** Kun kartasidagi Keldi / Qabulda / Kelmadi tugmalari bir xil oq edi. Keldi nishoni «Kutilmoqda» bo'lib qolardi, chunki Rejalashtirilgan va Keldi bir xil tarjimani olardi. Yangi uchrashuv oynasi telefonda markazda suzib turardi, bemor maydoni vaqtlar ustiga yopishardi, xizmatlar ichida ikkinchi skroll bor edi.
+- **Sababi:** Kartochka foni faqat yakunlangan va kelmagan holatda o'zgarardi. Holat yozuvi `appointments.waiting` kalitidan o'qilardi. Bemor bloki skrolldan tashqarida `shrink-0` edi. Xizmat ro'yxati `max-h-[180px] overflow-y-auto` edi. Dialog `top/left 50%` bilan markazlashgan edi.
+- **Qanday tuzatildi:** Har bosqich o'z keyingi tugmalarini ko'rsatadi. Nishon va chap chekka holat rangida. Bosish darhol chiziladi, xato bo'lsa qaytadi. Telefon varag'i pastga yopishadi, bitta skroll, tanlangan xizmatlar footer ustida turadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/appointmentQuickActions.test.js src/lib/appointmentServiceFilter.test.js` o'tsin. Shifokorga To'lovni `mayOfferPayment` siz ochmang. Xizmat ro'yxatiga ichki `max-h` skroll qaytarmang. Bemor maydonini skrolldan tashqariga chiqarmang. Yangi holat qiymati qo'shmang.
+
 ### 🔄 Deploy ochiq oynani ikki marta yangilaydi — 13.12
 - **Sana:** 2026-12-13
 - **Tuzatilgan Fayllar:**
