@@ -3089,9 +3089,11 @@ export default function SuperAdmin() {
           <DialogHeader className="mb-2">
             <DialogTitle className="text-lg font-semibold">Amalni tasdiqlang</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              {stepUp?.purpose === 'backup'
-                ? 'Zaxira faylida egasi pochtasi, telefon, xodim telefoni, oylik va komissiya bo\'lmaydi. Davom etish uchun super-admin parolini kiriting.'
-                : 'Parol yoki login o\'zgartirishdan oldin super-admin parolini qayta kiriting.'}
+              {stepUp?.purpose === 'delete'
+                ? 'Klinikani o\'chirishdan oldin super-admin parolini kiriting.'
+                : stepUp?.purpose === 'backup'
+                  ? 'Zaxira faylida egasi pochtasi, telefon, xodim telefoni, oylik va komissiya bo\'lmaydi. Davom etish uchun super-admin parolini kiriting.'
+                  : 'Parol yoki login o\'zgartirishdan oldin super-admin parolini qayta kiriting.'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={submitStepUp} className="space-y-3">

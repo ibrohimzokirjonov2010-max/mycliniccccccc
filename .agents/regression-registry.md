@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Tasdiqlash tokeni bir marta, karta 320px da sig'adi
+- **Sana:** 2026-12-14
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/superadminSession.js`](src/lib/superadminSession.js)
+  - [`api/admin.js`](api/admin.js)
+  - [`src/components/superadmin/sa-cards.css`](src/components/superadmin/sa-cards.css)
+  - [`src/pages/SuperAdmin.jsx`](src/pages/SuperAdmin.jsx)
+- **Muammo Tavsifi:** Tasdiqlash tokeni 5 daqiqa oynasi yangilanganda ikkinchi marta qabul qilinardi. 320px da klinika kartasi o'z ramkasidan chiqardi. O'chirish oynasi parol matnini ko'rsatardi.
+- **Sababi:** `consume_rate_limit` hitlarni `floor(now/window)` oynasida sanaydi. Kartochka grid ustuni `min-width: auto` edi.
+- **Qanday tuzatildi:** Token `jti` si `p_limit` 1 va token umridan uzun `p_min_gap_seconds` bilan yoziladi. Kartochka `minmax(0, 1fr)`. O'chirish matni alohida.
+- **Qaytalamaslik choralari:** `node --test src/lib/superadminSession.test.js` o'tsin. Tasdiqlashni faqat oyna hisobiga qoldirmang. `default_clinic` va `ava-dent` ni o'chirmang.
+
 ### Super-admin sahifa o'zi skroll qiladi
 - **Sana:** 2026-12-14
 - **Tuzatilgan Fayllar:**

@@ -29,6 +29,12 @@
 }
 
 @media (max-width: 767px) {
+  .sa-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   .sa-cards,
   .sa-cards thead,
   .sa-cards tbody,
@@ -36,6 +42,9 @@
   .sa-cards td {
     display: block;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .sa-cards {
@@ -91,15 +100,40 @@
   /* Clinic cards: two columns, tighter rhythm. Every field stays. */
   .sa-clinic-card tr {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2px 8px;
     margin-bottom: 8px;
-    padding: 8px 10px;
+    padding: 8px;
+    width: 100%;
+    max-width: 100%;
   }
 
   .sa-clinic-card td {
     padding: 1px 0;
     gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .sa-clinic-card td > * {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sa-clinic-card td span,
+  .sa-clinic-card td p,
+  .sa-clinic-card td strong {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .sa-clinic-card .sa-actions > div {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    max-width: 100%;
   }
 
   .sa-clinic-card td.sa-card-title,

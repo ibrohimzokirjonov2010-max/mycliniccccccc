@@ -14,6 +14,7 @@ import {
   signConfirmToken,
   verifyAdminToken,
   verifyConfirmToken,
+  confirmConsumeArgs,
 } from '../src/lib/superadminSession.js';
 import { stripBackupValue } from '../src/utils/superAdminBilling.js';
 import { passwordError } from '../src/lib/passwordPolicy.js';
@@ -93,15 +94,11 @@ const PROTECTED_CLINICS = new Set(['default_clinic', 'ava-dent']);
 async function consumeConfirmToken(sb, c, token, purpose) {
   if (!CONFIRM_PURPOSES.has(purpose)) return { ok: false, status: 400, error: 'bad_request' };
   const payload = verifyConfirmToken(token, signing(c).key, purpose);
-  if (!payload) return { ok: false, status: 401, error: 'confirm_required' };
+  if (!payload?.jti) return { ok: false, status: 401, error: 'confirm_required' };
+  const args = confirmConsumeArgs(payload.jti);
+  if (!args) return { ok: false, status: 401, error: 'confirm_required' };
   if (!sb) return { ok: false, status: 503, error: 'server_not_configured' };
-  const subject = crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 80);
-  const used = await consumeDbLimit(sb, {
-    bucket: 'superadmin_confirm',
-    subject,
-    limit: 1,
-    windowSeconds: 5 * 60,
-  });
+  const used = await consumeDbLimit(sb, args);
   if (!used?.ok) {
     if (used?.unavailable) return { ok: false, status: 503, error: 'confirm_unavailable' };
     return { ok: false, status: 401, error: 'confirm_used' };
