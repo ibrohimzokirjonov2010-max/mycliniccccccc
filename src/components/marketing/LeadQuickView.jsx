@@ -6,13 +6,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from '@/i18n/LanguageContext';
 import LeadSourceIcon from '@/components/ui/LeadSourceIcon';
 import { 
-  X, CheckCircle2, Facebook, 
-  Phone, MessageSquare, Target, Instagram,
-  Zap, User, Globe, MessageCircle, Loader2, ClipboardList
+  X, CheckCircle2,
+  Phone, MessageSquare, Target,
+  Zap, User, MessageCircle, Loader2, ClipboardList
 } from 'lucide-react';
 import { supabase } from '@/api/supabaseClient';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import { branchIdForWrite, inheritedBranchId } from '@/lib/branchScope';
+import { displayLeadName, resolveLeadSource, sourceLabel } from '@/lib/leadSource';
+import { formatPhone } from '@/lib/utils';
 
 export default function LeadQuickView({ lead, isOpen, onClose }) {
   useBackClose(!!isOpen, onClose);
@@ -60,29 +62,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
 
   if (!lead) return null;
 
-  // Determine platform details
-  const srcLower = (lead.source || '').toLowerCase();
-  let platformName = "Facebook Ads";
-  let PlatformIcon = Facebook;
-  let iconBgClass = "bg-[#1877F2]/10 text-[#1877F2]";
-
-  if (srcLower.includes('instagram') || srcLower.includes('insta')) {
-    platformName = "Instagram Ads";
-    PlatformIcon = Instagram;
-    iconBgClass = "bg-rose-50 text-rose-500 border border-rose-100";
-  } else if (srcLower.includes('telegram') || srcLower.includes('tg')) {
-    platformName = "Telegram Bot / Ads";
-    PlatformIcon = MessageCircle;
-    iconBgClass = "bg-sky-50 text-sky-500 border border-sky-100";
-  } else if (srcLower.includes('phone') || srcLower.includes('qo\'ng\'iroq') || srcLower.includes('call')) {
-    platformName = "Telefon Qo'ng'irog'i";
-    PlatformIcon = Phone;
-    iconBgClass = "bg-emerald-50 text-emerald-600 border border-emerald-100";
-  } else if (srcLower.includes('website') || srcLower.includes('sayt') || srcLower.includes('google')) {
-    platformName = "Veb-sayt arizasi";
-    PlatformIcon = Globe;
-    iconBgClass = "bg-slate-50 text-slate-600 border border-slate-100";
-  }
+  const platformName = sourceLabel(resolveLeadSource(lead.source).key, language);
 
   return createPortal(
     <AnimatePresence>
@@ -109,8 +89,8 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                   <div className="flex items-center gap-3">
                     <LeadSourceIcon source={lead.source} className="w-10 h-10 rounded-xl shadow-xs" />
                     <div>
-                      <h3 className="text-sm font-[900] text-slate-900 uppercase tracking-tight">{platformName}</h3>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">Integration ID: FB-{String(lead.id || '').substring(0, 8)}</p>
+                      <h3 className="text-sm font-semibold text-slate-900">{platformName}</h3>
+                      <p className="mt-0.5 text-[11px] font-medium text-slate-500">ID {String(lead.id || '').slice(0, 8)}</p>
                     </div>
                   </div>
                   <button onClick={onClose} className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-slate-100 transition-all">
@@ -172,7 +152,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                             </div>
                             <div>
                               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Mijoz ismi</p>
-                              <p className="text-xs font-[900] text-slate-900 uppercase tracking-tight mt-0.5">{lead.name}</p>
+                              <p className="mt-0.5 text-sm font-semibold text-slate-900">{displayLeadName(lead.name)}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
@@ -182,7 +162,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                             <div className="flex-1 flex items-center justify-between">
                               <div>
                                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Telefon raqami</p>
-                                <p className="text-xs font-[900] text-slate-900 uppercase tracking-tight mt-0.5">{lead.phone}</p>
+                                <p className="mt-0.5 text-sm font-medium text-slate-700">{formatPhone(lead.phone)}</p>
                               </div>
                             </div>
                           </div>
@@ -195,8 +175,8 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                               </div>
                               <div>
                                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Reklama manbasi</p>
-                                <p className="text-xs font-[900] text-indigo-600 uppercase tracking-tight mt-0.5">
-                                  {lead.ad_name || lead.campaign_name || lead.source}
+                                <p className="mt-0.5 text-sm font-semibold text-indigo-800">
+                                  {lead.ad_name || lead.campaign_name || sourceLabel(resolveLeadSource(lead.source).key, language)}
                                 </p>
                                 {lead.campaign_name && lead.ad_name && (
                                   <p className="text-[8px] font-bold text-slate-400 mt-0.5 uppercase">Kampaniya: {lead.campaign_name}</p>
@@ -253,7 +233,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                 <button 
                   onClick={handleConvertToPatient}
                   disabled={isConverting}
-                  className="flex-1 h-11 bg-gradient-to-r from-emerald-500 to-emerald-400 text-white rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md shadow-emerald-500/10 disabled:opacity-50 hover:-translate-y-0.5"
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 px-2 text-xs font-semibold text-white shadow-sm transition-all active:scale-95 disabled:opacity-50"
                 >
                   {isConverting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4 text-white" />}
                   {t('leads.actionConvertToPatient') || "Bemorga O'tkazish"}
@@ -268,7 +248,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                     onClose();
                     navigate('/patients', { state: { openAddModal: true, leadData: { full_name: lead.name, phone: lead.phone, source: lead.source || lead.ad_name || 'Instagram/Facebook Ads', lead_id: lead.id, branch_id: inheritedBranchId(lead.branch_id, branchIdForWrite(localStorage)) } } });
                   }}
-                  className="px-4 h-11 bg-white border border-emerald-300 text-emerald-600 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all hover:bg-emerald-50 hover:-translate-y-0.5"
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 text-xs font-semibold text-emerald-700 transition-all active:scale-95"
                 >
                   <ClipboardList className="w-4 h-4 text-emerald-500" />
                   {t('leads.actionCreatePlan') || "Reja Yaratish"}
@@ -278,7 +258,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
               <div className="flex gap-2">
                 <button 
                   onClick={() => window.open(`tel:${lead.phone}`, '_self')}
-                  className="flex-1 h-11 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all hover:-translate-y-0.5"
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-2 text-xs font-semibold text-white transition-all active:scale-95"
                 >
                   <Phone className="w-3.5 h-3.5 text-emerald-400" />
                   {t('leads.actionCall') || "Qo'ng'iroq Qilish"}

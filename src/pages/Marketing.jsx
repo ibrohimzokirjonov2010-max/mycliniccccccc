@@ -23,7 +23,15 @@ import { assertServerFeature } from '@/lib/clinicPlan';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
 import LeadWebhookCard from '@/components/marketing/LeadWebhookCard';
 import LeadSourceIcon from '@/components/ui/LeadSourceIcon';
+import HorizontalFadeScroll from '@/components/marketing/HorizontalFadeScroll';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { cn, formatPhone, formatCurrency } from '@/lib/utils';
+import {
+  displayLeadName,
+  presentSourceKeys,
+  resolveLeadSource,
+  sourceLabel,
+} from '@/lib/leadSource';
 import { formatClinicDateTime } from '@/lib/clinicTime';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
@@ -35,18 +43,20 @@ import { tashkentToday } from '@/lib/clinicTime';
 /**
  * Marketing Page - Professional Excel Spreadsheet View
  */
-export default function Marketing() {
+export default function Marketing({ previewLeads = null } = {}) {
+  const isPreview = previewLeads != null;
   const { t, language } = useTranslation();
   const { user } = useAuth();
   const mayDeleteLead = canDeleteLead(user);
 
   // Data States
-  const [leads, setLeads] = useState([]);
+  const [leads, setLeads] = useState(() => (isPreview ? previewLeads : []));
   const [adExpenses, setAdExpenses] = useState([]);
   const statLeads = useMemo(() => excludeTestRecords(leads), [leads]);
   const statExpenses = useMemo(() => excludeTestRecords(adExpenses), [adExpenses]);
   const [chartData, setChartData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isPreview);
+  const [sourceKey, setSourceKey] = useState('all');
   const [syncing, setSyncing] = useState(false);
   const [activeTab, setActiveTab] = useRestorableState('activeTab', 'leads'); // leads, campaigns, analytics, targeting, automation
   const [selectedLead, setSelectedLead] = useState(null);
@@ -118,6 +128,10 @@ export default function Marketing() {
   }, [clinicId]);
 
   useEffect(() => {
+    if (isPreview) {
+      generateChartData(previewLeads || []);
+      return undefined;
+    }
     loadRealLeads();
     const onBranch = () => loadRealLeads();
     window.addEventListener(BRANCH_EVENT, onBranch);
@@ -139,7 +153,7 @@ export default function Marketing() {
       window.removeEventListener(BRANCH_EVENT, onBranch);
       supabase.removeChannel(channel);
     };
-  }, [clinicId, loadRealLeads]);
+  }, [clinicId, loadRealLeads, isPreview]);
 
   const generateChartData = (leadsData) => {
     const daysOfWeek = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
@@ -175,6 +189,7 @@ export default function Marketing() {
   };
 
   const handleSync = async () => {
+    if (isPreview) return;
     setSyncing(true);
     await loadRealLeads();
     toast.success("Ma'lumotlar muvaffaqiyatli yangilandi!");
@@ -497,7 +512,8 @@ export default function Marketing() {
         if (statusFilter === 'lost' && s !== 'lost' && s !== 'yo\'qotildi') return false;
       }
 
-      // Search
+      if (sourceKey !== 'all' && resolveLeadSource(l.source).key !== sourceKey) return false;
+
       const q = search.toLowerCase();
       if (!q) return true;
 
@@ -508,7 +524,7 @@ export default function Marketing() {
 
       return name.includes(q) || phone.includes(q) || src.includes(q) || notes.includes(q);
     });
-  }, [leads, statusFilter, search]);
+  }, [leads, statusFilter, search, sourceKey]);
 
   // Sorted Leads
   const sortedLeads = useMemo(() => {
@@ -587,49 +603,41 @@ export default function Marketing() {
   }, [sortedLeads]);
 
   return (
-    <div className="space-y-3.5 pb-4">
-      {/* ─── Excel Header Bar ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{language === 'ru' ? 'Маркетинговый Центр' : language === 'en' ? 'Marketing Center' : (t('marketing.title') || "Marketing & Reklama Markazi")}</h1>
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-              {t('marketing.leadsBadge').replace('{count}', String(leads.length))}
-            </span>
-          </div>
-          <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
-            {language === 'ru' ? 'Поток лидов, анализ рекламных кампаний, CPL/ROI и мониторинг конверсии' : 'Lidlar oqimi, reklama tahlili, bir lid narxi va bemorga aylanganlar ulushi'}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <input type="file" accept=".csv" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
-          <Button 
-            onClick={() => fileInputRef.current?.click()} 
-            disabled={isImporting} 
-            variant="outline" 
-            className="h-9.5 px-3.5 rounded-xl border-slate-200 text-slate-700 bg-white hover:bg-slate-50 font-bold text-xs shadow-xs"
-          >
-            <Upload className="w-3.5 h-3.5 mr-1.5 text-indigo-600" /> 
-            {isImporting ? (language === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...') : (language === 'ru' ? 'Импорт CSV' : 'Fayldan yuklash')}
-          </Button>
-
-          <Button
-            onClick={handleSync}
-            disabled={syncing}
-            className="h-9.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 text-xs font-bold"
-          >
-            <RefreshCw className={syncing ? "w-3.5 h-3.5 animate-spin" : "w-3.5 h-3.5"} />
-            <span>{syncing ? (language === 'ru' ? 'Обновление...' : 'Yangilanmoqda...') : (language === 'ru' ? 'Обновить' : 'Yangilash')}</span>
-          </Button>
-        </div>
-      </div>
+    <div className="min-w-0 space-y-3 pb-4">
+      <input type="file" accept=".csv" ref={fileInputRef} onChange={handleFileUpload} className="hidden" />
+      <PageHeader
+        title={t('marketing.title')}
+        subtitle={t('marketing.leadsBadge').replace('{count}', String(leads.length))}
+        actions={(
+          <>
+            <Button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isImporting || isPreview}
+              variant="outline"
+              className="h-9 rounded-xl border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              <Upload className="mr-1.5 h-3.5 w-3.5 text-indigo-600" />
+              {isImporting ? (language === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...') : (language === 'ru' ? 'Импорт CSV' : 'Fayldan yuklash')}
+            </Button>
+            <button
+              type="button"
+              onClick={handleSync}
+              disabled={syncing || isPreview}
+              aria-label={syncing ? t('marketing.syncing') : t('marketing.sync')}
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50"
+              style={{ width: 32, height: 32, minWidth: 32, minHeight: 32 }}
+            >
+              <RefreshCw className={syncing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
+            </button>
+          </>
+        )}
+      />
 
       {/* ─── Top Executive KPI Grid ─────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           { 
-            label: language === 'ru' ? "ВСЕГО ЛИДОВ" : language === 'en' ? "TOTAL LEADS" : "JAMI LIDLAR", 
+            label: language === 'ru' ? "Всего лидов" : language === 'en' ? "Total leads" : "Jami lidlar", 
             value: stats.totalLeads, 
             icon: Target, 
             color: "text-indigo-600", 
@@ -637,7 +645,7 @@ export default function Marketing() {
             countText: language === 'ru' ? "Все поступившие заявки" : "Barcha tushgan arizalar" 
           },
           { 
-            label: language === 'ru' ? "СРЕДНИЙ CPL" : language === 'en' ? "AVERAGE CPL" : "BIR LID NARXI", 
+            label: language === 'ru' ? "Средний CPL" : language === 'en' ? "Average CPL" : "Bir lid narxi", 
             value: stats.avgCpl, 
             icon: DollarSign, 
             color: "text-blue-600", 
@@ -646,7 +654,7 @@ export default function Marketing() {
             countText: language === 'ru' ? "Стоимость одного лида" : "Har bir lid tannarxi" 
           },
           { 
-            label: language === 'ru' ? "КОНВЕРСИЯ" : language === 'en' ? "CONVERSION" : "BEMORGA AYLANGANLAR", 
+            label: language === 'ru' ? "Конверсия" : language === 'en' ? "Conversion" : "Bemorga aylanganlar", 
             value: stats.conversionRate, 
             icon: TrendingUp, 
             color: "text-emerald-600", 
@@ -655,7 +663,7 @@ export default function Marketing() {
             countText: language === 'ru' ? `${stats.convertedLeads} конвертировано в пациентов` : `${stats.convertedLeads} ta bemorga aylandi` 
           },
           { 
-            label: language === 'ru' ? "ROI (ОКУПАЕМОСТЬ)" : language === 'en' ? "ROI (RETURN)" : "REKLAMA QAYTIMI", 
+            label: language === 'ru' ? "ROI (окупаемость)" : language === 'en' ? "ROI (return)" : "Reklama qaytimi", 
             value: `${stats.roi}x`, 
             icon: PieChartIcon, 
             color: "text-amber-600", 
@@ -663,7 +671,7 @@ export default function Marketing() {
             countText: language === 'ru' ? "Эффективность инвестиций" : "Investitsiya samaradorligi" 
           },
           { 
-            label: language === 'ru' ? "ОБЩИЙ РАСХОД" : language === 'en' ? "TOTAL EXPENSE" : "JAMI XARAJAT", 
+            label: language === 'ru' ? "Общий расход" : language === 'en' ? "Total expense" : "Jami xarajat", 
             value: stats.totalSpend, 
             icon: BarChart3, 
             color: "text-purple-600", 
@@ -680,7 +688,7 @@ export default function Marketing() {
             className="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs flex items-center justify-between relative overflow-hidden"
           >
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
+              <span className="mb-0.5 block text-[11px] font-semibold text-slate-600">
                 {s.label}
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
@@ -692,7 +700,7 @@ export default function Marketing() {
                   <span>{s.value}</span>
                 )}
               </div>
-              <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-slate-600">{s.countText}</p>
             </div>
 
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center border shadow-xs shrink-0 ${s.bg}`}>
@@ -783,6 +791,40 @@ export default function Marketing() {
 
         </div>
       </div>
+
+      {activeTab === 'leads' && (
+        <HorizontalFadeScroll activeKey={sourceKey} fade="#F8FAFC">
+          <button
+            type="button"
+            data-active={sourceKey === 'all' ? 'true' : 'false'}
+            aria-pressed={sourceKey === 'all'}
+            onClick={() => setSourceKey('all')}
+            className={cn(
+              'shrink-0 rounded-full border px-2.5 text-[12px] font-semibold',
+              sourceKey === 'all' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700',
+            )}
+            style={{ minHeight: 32 }}
+          >
+            {sourceLabel('all', language)}
+          </button>
+          {presentSourceKeys(leads).map((key) => (
+            <button
+              key={key}
+              type="button"
+              data-active={sourceKey === key ? 'true' : 'false'}
+              aria-pressed={sourceKey === key}
+              onClick={() => setSourceKey(key)}
+              className={cn(
+                'shrink-0 rounded-full border px-2.5 text-[12px] font-semibold',
+                sourceKey === key ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700',
+              )}
+              style={{ minHeight: 32 }}
+            >
+              {sourceLabel(key, language)}
+            </button>
+          ))}
+        </HorizontalFadeScroll>
+      )}
 
       {/* ─── TAB 1: BARCHA LIDLAR (EXCEL SPREADSHEET TABLE) ───────────── */}
       {activeTab === 'leads' && (
@@ -895,11 +937,6 @@ export default function Marketing() {
                 ) : sortedLeads.length > 0 ? (
                   sortedLeads.map((l, idx) => {
                     const isCompact = density === 'compact';
-                    const srcLower = (l.source || '').toLowerCase();
-                    const isInstagram = srcLower.includes('instagram') || srcLower.includes('insta');
-                    const isFacebook = srcLower.includes('facebook') || srcLower.includes('fb');
-                    const isTelegram = srcLower.includes('telegram') || srcLower.includes('tg');
-
                     const statusVal = (l.status || 'new').toLowerCase();
                     const statusClass = 
                       statusVal === 'new' || statusVal === 'yangi' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
@@ -933,11 +970,11 @@ export default function Marketing() {
                               )} 
                             />
                             <div className="min-w-0">
-                              <span className="font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors truncate block">
-                                {l.name || l.full_name || (language === 'ru' ? 'Неизвестный лид' : 'Noma\'lum Lid')}
+                              <span className="block truncate font-semibold text-slate-900 transition-colors group-hover:text-[#0E7A8A]">
+                                {displayLeadName(l.name || l.full_name) || (language === 'ru' ? 'Неизвестный лид' : "Noma'lum")}
                               </span>
-                              <span className="text-[10px] font-mono text-slate-400 block truncate">
-                                {l.phone ? formatPhone(l.phone) : (language === 'ru' ? 'Нет телефона' : 'Telefon yo\'q')}
+                              <span className="block truncate text-[13px] font-medium text-slate-600">
+                                {l.phone ? formatPhone(l.phone) : (language === 'ru' ? 'Нет телефона' : "Telefon yo'q")}
                               </span>
                             </div>
                           </div>
@@ -945,11 +982,11 @@ export default function Marketing() {
 
                         {/* MANBA / KAMPANIYA */}
                         <td className={`border-r border-slate-200/70 ${isCompact ? 'py-1.5 px-3' : 'py-2.5 px-3.5'}`}>
-                          <span className="font-bold text-slate-800 text-xs block truncate">
-                            {l.source || 'Facebook Ads'}
+                          <span className="block truncate text-xs font-semibold text-slate-800">
+                            {sourceLabel(resolveLeadSource(l.source).key, language)}
                           </span>
                           {l.ad_name && (
-                            <span className="text-[9.5px] font-semibold text-indigo-600 block truncate">
+                            <span className="block truncate text-[11px] font-medium text-slate-600">
                               {l.ad_name}
                             </span>
                           )}
@@ -985,7 +1022,7 @@ export default function Marketing() {
                             value={statusVal}
                             onChange={(e) => updateLeadStatus(l.id, e.target.value)}
                             className={cn(
-                              "h-7 px-2 rounded-lg font-bold text-[10px] uppercase tracking-wider mx-auto border transition-colors outline-none cursor-pointer",
+                              "h-7 px-2 rounded-lg font-semibold text-[12px] mx-auto border transition-colors outline-none cursor-pointer",
                               statusClass
                             )}
                           >
@@ -1052,9 +1089,9 @@ export default function Marketing() {
                         <p className="text-sm font-bold text-slate-500">
                           {search ? `"${search}" bo'yicha lid topilmadi` : "Ayni damda lidlar mavjud emas"}
                         </p>
-                        {(search || statusFilter !== 'all') && (
+                        {(search || statusFilter !== 'all' || sourceKey !== 'all') && (
                           <button
-                            onClick={() => { setSearch(''); setStatusFilter('all'); }}
+                            onClick={() => { setSearch(''); setStatusFilter('all'); setSourceKey('all'); }}
                             className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                           >
                             Filtrlarni tozalash
@@ -1102,7 +1139,7 @@ export default function Marketing() {
                     </td>
                     <td className="text-center border-r border-slate-200/70 py-2.5 px-3">
                       <span className={cn(
-                        "px-2 py-0.5 rounded-md text-[10px] font-black uppercase",
+                        "px-2 py-0.5 rounded-md text-[11px] font-semibold",
                         c.platform === 'Facebook' ? "bg-blue-50 text-blue-700 border border-blue-200" :
                         c.platform === 'Instagram' ? "bg-pink-50 text-pink-700 border border-pink-200" :
                         c.platform === 'Telegram' ? "bg-sky-50 text-sky-700 border border-sky-200" :
@@ -1121,7 +1158,7 @@ export default function Marketing() {
                       {formatCurrency(Number(c.cpl))}
                     </td>
                     <td className="text-center border-r border-slate-200/70 py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         {language === 'ru' ? 'Активна' : 'Faol'}
                       </span>
                     </td>
@@ -1148,7 +1185,7 @@ export default function Marketing() {
           <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">{language === 'ru' ? 'Динамика Роста' : 'O\'sish Dinamikasi'}</h3>
+                <h3 className="text-sm font-semibold text-slate-900">{language === 'ru' ? 'Динамика Роста' : 'O\'sish Dinamikasi'}</h3>
                 <p className="text-[10px] font-semibold text-slate-400 mt-0.5">{language === 'ru' ? 'Поток лидов и мониторинг расходов' : 'Lidlar oqimi va reklama xarajatlari'}</p>
               </div>
               <div className="flex gap-3">
@@ -1182,13 +1219,13 @@ export default function Marketing() {
 
           {/* Conversion Funnel */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-4">{language === 'ru' ? 'Воронка Конверсии' : 'Bosqichlar'}</h3>
+            <h3 className="text-sm font-semibold text-slate-900 mb-4">{language === 'ru' ? 'Воронка Конверсии' : 'Bosqichlar'}</h3>
             <div className="space-y-2.5">
               {funnelSteps.map((step, idx) => (
                 <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                   <div className="flex justify-between items-center">
                     <div>
-                      <p className="text-[10px] font-black uppercase text-slate-500 tracking-wider mb-0.5">{step.label}</p>
+                      <p className="mb-0.5 text-[12px] font-semibold text-slate-600">{step.label}</p>
                       <span className="text-base font-black font-mono text-slate-900">{step.value}</span>
                     </div>
                     <div className="text-right">
@@ -1207,13 +1244,13 @@ export default function Marketing() {
       {activeTab === 'targeting' && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-4 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
               <Users className="w-4 h-4 text-[#1499AD]" /> Bemorlar guruhlari
             </h3>
             <div className="h-[200px] w-full flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={audienceData} innerRadius={50} outerRadius={80} paddingAngle={6} dataKey="value">
+                  <Pie data={audienceData} innerRadius={50} outerRadius={80} paddingAngle={audienceData.length > 1 ? 6 : 0} dataKey="value">
                     {audienceData.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} />))}
                   </Pie>
                   <Tooltip />
@@ -1225,7 +1262,7 @@ export default function Marketing() {
                 <div key={i} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200/60">
                   <div className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: a.color }} />
-                    <span className="text-[10px] font-black uppercase text-slate-700">{a.name}</span>
+                    <span className="text-[12px] font-semibold text-slate-700">{a.name}</span>
                   </div>
                   <span className="text-sm font-black text-slate-900 font-mono">{a.value}%</span>
                 </div>
@@ -1234,7 +1271,7 @@ export default function Marketing() {
           </div>
 
           <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-1 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-slate-900 mb-1 flex items-center gap-2">
               <MapPin className="w-4 h-4 text-indigo-500" /> Top Lokatsiyalar
             </h3>
             <p className="text-[10px] font-semibold text-slate-400 mb-4">Arizalar qaysi hududlardan tushmoqda?</p>
@@ -1255,7 +1292,7 @@ export default function Marketing() {
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-white/10 rounded-xl shrink-0"><Zap className="w-5 h-5 text-amber-400" /></div>
                 <div>
-                  <p className="text-xs font-black uppercase">AI Marketing Tavsiyasi</p>
+                  <p className="text-sm font-semibold">AI marketing tavsiyasi</p>
                   <p className="text-[11px] text-white/60 leading-relaxed mt-0.5">35-50 yosh oralig'idagi mijozlar eng faol. Implantat va Vinir xizmatlari uchun byudjetni oshirish tavsiya etiladi.</p>
                 </div>
               </div>
@@ -1274,7 +1311,7 @@ export default function Marketing() {
                   <Server className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Integratsiya Sozlamalari</h3>
+                  <h3 className="text-sm font-semibold text-slate-900">Integratsiya Sozlamalari</h3>
                   <p className="text-[10px] font-semibold text-slate-400">Make.com / Webhook Parametrlari</p>
                 </div>
               </div>
@@ -1284,14 +1321,14 @@ export default function Marketing() {
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex gap-3 items-center">
               <CheckCircle className="w-6 h-6 text-emerald-600 shrink-0" />
               <div>
-                <p className="text-xs font-black text-emerald-900 uppercase">Tizim Faol & Tayyor</p>
+                <p className="text-sm font-semibold text-emerald-900">Tizim faol</p>
                 <p className="text-[10.5px] text-emerald-700">Facebook & Instagram Lead Ads arizalari avtomatik real-vaqtda qabul qilinadi.</p>
               </div>
             </div>
           </div>
 
           <div className="bg-slate-900 p-6 rounded-2xl text-white shadow-xl">
-            <h3 className="text-sm font-black uppercase mb-4 flex items-center gap-2">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
               <Workflow className="w-4 h-4 text-indigo-400" /> Make.com Ulanish Namunasi
             </h3>
             <pre className="text-xs font-mono text-emerald-400 bg-white/5 p-4 rounded-xl border border-white/10 overflow-x-auto leading-relaxed">{`{
@@ -1305,7 +1342,7 @@ export default function Marketing() {
                 href="https://developers.facebook.com/tools/lead-ads-testing" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="flex justify-center items-center gap-2 w-full py-3 bg-white text-slate-900 rounded-xl text-xs font-black uppercase hover:bg-slate-100 transition-all"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-xs font-semibold text-slate-900 transition-all hover:bg-slate-100"
               >
                 <Facebook className="w-4 h-4 text-[#1877F2]" /> {t('marketing.testingTool')}
               </a>
