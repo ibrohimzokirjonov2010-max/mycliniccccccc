@@ -43,7 +43,57 @@
 .ev3-btn.dis { background: rgba(29, 100, 242, 0.16); color: #1447b8; }
 .ev3-link { color: #1d64f2; }
 .ev3-help { text-decoration: none; min-height: 44px; }
-.ev3-g-d { display: none; }
+.ev3-kv a { color: #1d64f2; font-weight: 700; text-decoration: none; }
+.ev3-dock { width: 100%; }
+@media (max-width: 899px) {
+  .ev3-gallery,
+  .auth-screen-frame { max-height: 100dvh; overflow: hidden; }
+  .ev3-gallery .ev3-stage,
+  .auth-screen-frame .ev3-stage {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .ev3-pane { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; }
+  .ev3-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(243, 247, 253, 0.96);
+    box-shadow: 0 -8px 24px rgba(16, 42, 92, 0.08);
+  }
+  .ev3-stage:has(.ev3-screen.has-dock) {
+    box-sizing: border-box;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  .ev3-screen.has-dock { padding-bottom: 8px; }
+}
+.ev3-pay > span:nth-child(2) { min-width: 0; flex: 1; }
+.ev3-pay b,
+.ev3-pay .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev3-trialrow > span:first-child,
+.ev3-kv > span:first-child { white-space: nowrap; flex: none; }
+.ev3-btn-wrap {
+  white-space: normal;
+  flex-wrap: wrap;
+  text-align: center;
+  line-height: 1.2;
+  max-width: 100%;
+}
+.ev3-screen.is-pay .ev3-btn {
+  display: block;
+  height: auto;
+  min-height: 48px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+  padding: 8px 14px;
+}
+.ev3-btn-wrap { white-space: normal; }
 .ev3-role.on { border-color: #1d64f2; background: #f3f7ff; box-shadow: 0 0 0 3px rgba(29, 100, 242, 0.12); }
 .ev3-role.on .ic { background: #1d64f2; color: #fff; }
 .ev3-role.on .ev3-radio { border-color: #1d64f2; background: #1d64f2; color: #fff; }
@@ -115,10 +165,16 @@ button.ev3-pay.soon:disabled {
 }
 button.ev3-pay.soon em {
   margin-left: auto;
+  flex: none;
+  white-space: nowrap;
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 16px;
   font-weight: 700;
   color: #8a94a6;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #eef1f6;
 }
 .ev3-free {
   background: #fff6e8;
@@ -145,6 +201,7 @@ button.ev3-pay.soon em {
 }
 .ev3-trialrow {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
@@ -153,11 +210,22 @@ button.ev3-pay.soon em {
   background: #fff6e8;
   font-size: 13px;
 }
+.ev3-trialrow,
+.ev3-trialrow span,
+.ev3-trialrow b { white-space: nowrap; }
+@media (max-width: 360px) {
+  .ev3-trialrow { font-size: 12px; gap: 6px; padding: 6px 8px; }
+  .ev3-kv { font-size: 13px; }
+}
 
 @media (min-width: 900px) {
-  .ev3-stage {
+  .ev3-stage,
+  .ev3-gallery .ev3-stage {
     display: grid;
     grid-template-columns: minmax(300px, 0.78fr) minmax(560px, 1.22fr);
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
     padding: 0;
     overflow: hidden;
     background: #eef3fb;
@@ -200,7 +268,24 @@ button.ev3-pay.soon em {
     align-self: center;
   }
   .ev3-mobile-logo { display: none; }
-  .ev3-pane { background: #eef3fb; }
+  .ev3-pane {
+    background: #eef3fb;
+    min-height: 0;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .ev3-screen { margin-top: auto; margin-bottom: auto; }
+  .ev3-dock { position: static; padding: 0; background: none; box-shadow: none; }
+  .ev3-screen.has-dock { padding-bottom: 0; }
+  .ev3-screen.is-pay .ev3-card { gap: 4px; padding: 12px 20px 6px; }
+  .ev3-screen.is-pay .ev3-sub { margin-top: 0; }
+  .ev3-screen.is-pay .ev3-pay,
+  .ev3-screen.is-pay button.ev3-pay { min-height: 44px; padding: 4px 10px; }
+  .ev3-screen.is-pay .ev3-free { padding: 6px 10px; }
+  .ev3-screen.is-pay .ev3-secure { min-height: 24px; }
   .ev3-card {
     background: #fff;
     border-radius: 28px;
@@ -212,8 +297,6 @@ button.ev3-pay.soon em {
   .ev3-screen.is-wide { width: min(840px, 100%); }
   .ev3-screen.is-plans { width: min(1080px, 100%); }
   .ev3-screen.is-pay { width: min(560px, 100%); }
-  .ev3-g-m { display: none; }
-  .ev3-g-d { display: inline; }
   .ev3-steps3 { height: auto; gap: 0; }
   .ev3-steps3 li {
     height: auto;
@@ -251,7 +334,8 @@ button.ev3-pay.soon em {
   .ev3-steps3 li.on span,
   .ev3-steps3 li.done span { background: #1d64f2; color: #fff; }
   .ev3-roles { display: grid; grid-template-columns: 1fr 1fr; }
-  .ev3-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .ev3-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .ev3-plan { height: auto; align-self: start; }
   .ev3-ownerform {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -259,6 +343,7 @@ button.ev3-pay.soon em {
   }
   .ev3-ownerform .ev3-check,
   .ev3-ownerform .ev3-btn,
+  .ev3-ownerform .ev3-dock,
   .ev3-ownerform .ev3-or,
   .ev3-ownerform .ev3-google,
   .ev3-ownerform .ev3-err,

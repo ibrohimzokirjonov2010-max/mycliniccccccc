@@ -23,12 +23,11 @@ function Steps({ current }) {
 
 const CANCEL_TEXT = "Karta bog'lanadi. Sinov tugaguncha qo'llab-quvvatlash orqali bekor qilish mumkin.";
 
-function GoogleFace({ intent = 'signup' }) {
+function GoogleFace() {
   return (
     <>
       <GoogleMark />
-      <span className="ev3-g-m">Google bilan davom etish</span>
-      <span className="ev3-g-d">{intent === 'login' ? 'Google hisob orqali kirish' : "Google hisob orqali ro'yxatdan o'tish"}</span>
+      Google bilan davom etish
     </>
   );
 }
@@ -78,7 +77,7 @@ export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegi
         {form.tip ? <p className="ev3-note">Klinika ID'ni administratoringizdan oling</p> : null}
         <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : <span className="ev3-btnrow">Kirish <ChevronRight size={18} /></span>}</Primary>
         <div className="ev3-or">yoki</div>
-        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace intent="login" /></button>}
+        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
       </form>
       <Foot onRegister={onRegister} onHelp={onHelp} />
     </Screen>
@@ -111,7 +110,7 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
 
 export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack} layout="wide">
+    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack} layout="wide" dock>
       <Steps current={2} />
       <div className="ev3-chips">
         <div className="ev3-chip">Klinika egasi <button type="button" onClick={onRole}>O'zgartirish</button></div>
@@ -139,7 +138,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
         </Field>
         {googleMode ? null : (
           <div className="ev3-pair">
-            <Field label="Login" required error={errors.username}>
+            <Field label="Foydalanuvchi nomi" required error={errors.username}>
               <TextInput name="username" value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="dilshod.k" autoComplete="username" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
             </Field>
             <Field label="Parol" required error={errors.password}>
@@ -152,7 +151,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
           <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
         </button>
         {errors.consent ? <p className="ev3-err">{errors.consent}</p> : null}
-        <Primary type="submit">14 kun bepul boshlash</Primary>
+        <div className="ev3-dock"><Primary type="submit">14 kun bepul boshlash</Primary></div>
         <div className="ev3-or">yoki</div>
         {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
       </form>
@@ -163,7 +162,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
 
 export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLogin, onHelp, onMissing, onBack }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Mavjud klinikaga qo'shiling" onBack={onBack} layout="wide">
+    <Screen title="Ro'yxatdan o'tish" subtitle="Mavjud klinikaga qo'shiling" onBack={onBack} layout="wide" dock>
       <Steps current={2} />
       <div className="ev3-chip"><Stethoscope size={16} /> Shifokor yoki xodim <button type="button" onClick={onRole}>O'zgartirish</button></div>
       <form className="ev3-body" onSubmit={onSubmit}>
@@ -216,15 +215,17 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
           </Field>
         ) : null}
         <div className="ev3-pair">
-          <Field label="Login" required error={errors.username}>
+          <Field label="Foydalanuvchi nomi" required error={errors.username}>
             <TextInput value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="aziza.r" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
           </Field>
           <Field label="Parol" required error={errors.password}>
             <PasswordInput value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
           </Field>
         </div>
-        <Primary type="submit" disabled={lookup !== 'found'}>So'rov yuborish</Primary>
-        {lookup !== 'found' ? <p className="ev3-why">Klinika topilmaguncha so'rov yuborilmaydi</p> : null}
+        <div className="ev3-dock">
+          {lookup !== 'found' ? <p className="ev3-why">Klinika topilmaguncha so'rov yuborilmaydi</p> : null}
+          <Primary type="submit" disabled={lookup !== 'found'}>So'rov yuborish</Primary>
+        </div>
       </form>
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
     </Screen>
@@ -233,7 +234,7 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
 
 export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
   return (
-    <Screen title="Tarifni tanlang" subtitle="Klinikangiz ehtiyojiga mos tarifni tanlang" onBack={onBack} layout="plans">
+    <Screen title="Tarifni tanlang" subtitle="Klinikangiz ehtiyojiga mos tarifni tanlang" onBack={onBack} layout="plans" dock>
       <div className="ev3-ban"><Clock size={18} color="#b54708" /><div><b>14 kunlik bepul sinov</b><span>Bugun pul yechilmaydi. Birinchi to'lov 14 kundan keyin.</span></div></div>
       <div className="ev3-plans">
       {PLANS.map((item) => (
@@ -251,7 +252,7 @@ export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
         </button>
       ))}
       </div>
-      <Primary onClick={onNext}><span className="ev3-btnrow">{planById(plan).name} bilan davom etish <ChevronRight size={18} /></span></Primary>
+      <div className="ev3-dock"><Primary onClick={onNext}><span className="ev3-btnrow">{planById(plan).name} bilan davom etish <ChevronRight size={18} /></span></Primary></div>
       <button type="button" className="ev3-link" style={{ alignSelf: 'center' }} onClick={onLater}>Keyinroq tanlash</button>
     </Screen>
   );
@@ -270,7 +271,7 @@ function PaySoon({ name, note }) {
 export function OrderScreen({ plan, until, consent, onConsent, onEdit, onNext, onBack, onHelp }) {
   const chosen = planById(plan);
   return (
-    <Screen title="To'lovni tasdiqlash" subtitle="Tarif va karta ulashni tekshiring" onBack={onBack} layout="pay">
+    <Screen title="To'lovni tasdiqlash" subtitle="Tarif va karta ulashni tekshiring" onBack={onBack} layout="pay" dock>
       <div className="ev3-cardx">
         <div className="ev3-kv"><b>{chosen.name}</b><button type="button" className="ev3-link" onClick={onEdit}>O'zgartirish</button></div>
         <p className="ev3-sub" style={{ textAlign: 'left' }}>{chosen.blurb}</p>
@@ -295,7 +296,7 @@ export function OrderScreen({ plan, until, consent, onConsent, onEdit, onNext, o
         <span>Birinchi to'lov {until} sanada — {money(chosen.price)} so'm.</span>
       </div>
       <p className="ev3-cancel">{CANCEL_TEXT}</p>
-      <Primary disabled={!consent} onClick={onNext}><span className="ev3-btnrow">To'lovni amalga oshirish <ChevronRight size={18} /></span></Primary>
+      <div className="ev3-dock"><Primary disabled={!consent} onClick={onNext}><span className="ev3-btnrow">To'lovni amalga oshirish <ChevronRight size={18} /></span></Primary></div>
       {!consent ? <p className="ev3-why">Davom etish uchun shartlarga rozilik bildiring</p> : null}
       <p className="ev3-secure"><Shield size={16} /> Xavfsiz to'lov</p>
       <Help onClick={onHelp} />
@@ -326,7 +327,7 @@ export function CardScreen({ form, errors, set, onSubmit, onBack, onHelp, busy, 
           <span>14 kunlik bepul sinov davomida to'lov olinmaydi. Birinchi to'lov {until || '14 kundan keyin'} sanada — {money(chosen.price)} so'm.</span>
         </div>
         <p className="ev3-cancel">{CANCEL_TEXT}</p>
-        <Primary type="submit" disabled={busy}><span className="ev3-btnrow">Kartani ulash va sinovni boshlash <ChevronRight size={18} /></span></Primary>
+        <Primary type="submit" disabled={busy}><span className="ev3-btn-wrap">Kartani ulash va sinovni boshlash</span></Primary>
         <p className="ev3-secure"><Shield size={16} /> Xavfsiz to'lov</p>
       </form>
       <Help onClick={onHelp} />
@@ -551,8 +552,8 @@ export function SupportScreen({ topic, message, onTopic, onMessage, onSend, onBa
       <div className="ev3-grow" />
       <div className="ev3-cardx">
         <p className="ev3-sub" style={{ textAlign: 'left' }}>ALOQA</p>
-        <div className="ev3-kv"><span>Telefon</span><b>[ALOQA TELEFONI]</b></div>
-        <div className="ev3-kv"><span>Ish vaqti</span><b>[ISH VAQTI]</b></div>
+        <div className="ev3-kv"><span>Email</span><a href="mailto:hello@shifocrm.uz">hello@shifocrm.uz</a></div>
+        <div className="ev3-kv"><span>Telegram</span><a href="https://t.me/shifocrm" target="_blank" rel="noreferrer">t.me/shifocrm</a></div>
       </div>
     </Screen>
   );

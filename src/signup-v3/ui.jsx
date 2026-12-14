@@ -48,12 +48,12 @@ export function Stage({ children }) {
   );
 }
 
-export function Screen({ title, subtitle, onBack, showMark = false, layout, children }) {
+export function Screen({ title, subtitle, onBack, showMark = false, layout, dock = false, children }) {
   const items = Children.toArray(children);
   const foot = items.filter(isFoot);
   const body = items.filter((child) => !isFoot(child));
   return (
-    <div className={`ev3-screen${layout ? ` is-${layout}` : ''}`}>
+    <div className={`ev3-screen${layout ? ` is-${layout}` : ''}${dock ? ' has-dock' : ''}`}>
       <div className="ev3-mobile-logo"><Lockup /></div>
       <div className="ev3-card">
         <div className="ev3-top">
