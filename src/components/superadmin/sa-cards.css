@@ -97,57 +97,96 @@
     display: none;
   }
 
-  /* Clinic cards: two columns, tighter rhythm. Every field stays. */
-  .sa-clinic-card tr {
+  /* Clinic cards: same rows on every clinic. Short values stay whole words. */
+  .sa-clinic-card tbody tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 2px 8px;
+    grid-template-columns: minmax(7.25rem, 1fr) minmax(7.25rem, 1fr);
+    grid-template-rows: 4.75rem 2.75rem 4.5rem 2.25rem;
+    gap: 4px 8px;
     margin-bottom: 8px;
     padding: 8px;
     width: 100%;
     max-width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
   }
 
   .sa-clinic-card td {
-    padding: 1px 0;
-    gap: 6px;
-    min-width: 0;
-    max-width: 100%;
-    flex-wrap: wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .sa-clinic-card td > * {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .sa-clinic-card td span,
-  .sa-clinic-card td p,
-  .sa-clinic-card td strong {
-    max-width: 100%;
-    white-space: normal;
-  }
-
-  .sa-clinic-card .sa-actions > div {
-    flex-wrap: wrap;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     justify-content: flex-start;
+    gap: 2px;
+    padding: 0;
+    min-width: 0;
     max-width: 100%;
-  }
-
-  .sa-clinic-card td.sa-card-title,
-  .sa-clinic-card td[data-label=''] {
-    grid-column: 1 / -1;
+    overflow: hidden;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    flex-wrap: nowrap;
   }
 
   .sa-clinic-card td::before {
-    flex-basis: 34%;
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .sa-clinic-card td > * {
+    flex: 0 0 auto;
+    min-width: min-content;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .sa-clinic-card .sa-wrap-text {
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .sa-clinic-card td.sa-card-title,
+  .sa-clinic-card td.sa-actions {
+    grid-column: 1 / -1;
+  }
+
+  .sa-clinic-card td.sa-card-title {
+    height: 4.75rem;
+    max-height: 4.75rem;
+  }
+
+  .sa-clinic-card td[data-label='Ta\'rif'],
+  .sa-clinic-card td[data-label='Xodimlar'] {
+    height: 2.75rem;
+    max-height: 2.75rem;
+  }
+
+  .sa-clinic-card td[data-label='Obuna'],
+  .sa-clinic-card td[data-label='Oylik'] {
+    height: 4.5rem;
+    max-height: 4.5rem;
+  }
+
+  .sa-clinic-card td.sa-actions {
+    height: 2.25rem;
+    max-height: 2.25rem;
+  }
+
+  .sa-clinic-card .sa-actions > div {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .sa-clinic-card .sa-actions button {
     height: 1.75rem;
-    padding-left: 0.45rem;
-    padding-right: 0.45rem;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+    white-space: nowrap;
   }
 }

@@ -1760,32 +1760,27 @@ export default function SuperAdmin() {
                             
                             {/* 1. Name & ID */}
                             <td className="sa-card-title py-1.5 px-2 md:py-3.5 md:px-4" data-label="">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
                                 <div className="w-7 h-7 md:w-9 md:h-9 rounded-lg bg-teal-500/15 border border-teal-400/20 flex items-center justify-center font-semibold text-teal-100 text-xs flex-shrink-0">
                                   {c.name?.charAt(0).toUpperCase() || 'K'}
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-semibold text-white truncate">{c.name}</span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="sa-wrap-text font-semibold text-white truncate">{c.name}</span>
                                     <LifecycleBadge clinic={c} />
                                   </div>
-                                  {(c.doctor_name || c.phone || c.email) && (
-                                    <p className="text-[11px] text-slate-400 mt-0.5 max-w-[220px] truncate" title={[c.doctor_name, c.phone, c.email].filter(Boolean).join(' · ')}>
-                                      {[c.doctor_name, c.phone, c.email].filter(Boolean).join(' · ')}
-                                    </p>
-                                  )}
-                                  <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
-                                    <span className="font-mono text-slate-400">ID: {c.id}</span>
+                                  <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5 whitespace-nowrap">
+                                    <span className="font-mono text-slate-400 truncate">ID: {c.id}</span>
                                     <button 
                                       onClick={() => copyToClipboard(c.id, 'Klinika ID')}
-                                      className="p-0.5 hover:text-white transition-colors" 
+                                      className="p-0.5 hover:text-white transition-colors shrink-0" 
                                       title="ID nusxalash"
                                     >
                                       <Copy className="w-3 h-3" />
                                     </button>
                                   </div>
-                                  <p className="text-[10px] text-slate-500 mt-0.5 truncate max-w-[240px]">
-                                    {(c.owner_email || c.email) || 'Email yo\'q'} · {(c.owner_phone || c.phone) || 'Tel yo\'q'} · {SOURCE_LABELS[c.signup_source] || (c.tariff ? 'Landing' : 'Qo\'lda')}
+                                  <p className="sa-wrap-text text-[10px] text-slate-500 mt-0.5 truncate" title={[c.doctor_name, c.owner_email || c.email, c.owner_phone || c.phone].filter(Boolean).join(' · ')}>
+                                    {[c.doctor_name, (c.owner_email || c.email) || 'Email yo\'q', (c.owner_phone || c.phone) || 'Tel yo\'q', SOURCE_LABELS[c.signup_source] || (c.tariff ? 'Landing' : 'Qo\'lda')].filter(Boolean).join(' · ')}
                                   </p>
                                 </div>
                               </div>
@@ -1819,7 +1814,7 @@ export default function SuperAdmin() {
                                   title="Xodimlar ro'yxatini ko'rish"
                                 >
                                   <Users className="w-3 h-3 text-cyan-400" />
-                                  <span>{clinicUsers.length} xodim</span>
+                                  <span className="whitespace-nowrap">{clinicUsers.length} xodim</span>
                                 </button>
                                 <button 
                                   onClick={() => handleAddUser(c.id)}
@@ -1847,23 +1842,15 @@ export default function SuperAdmin() {
 
                             {/* 5. Monthly Fee */}
                             <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Oylik">
-                              <div>
-                                <p className="font-semibold text-white text-xs tabular-nums">{formatMoney(displayMonthlyFee({ ...c, plan: resolveClinicPlan(c) }))} <span className="text-[10px] text-slate-400 font-normal">UZS</span></p>
-                                {badge ? <span className="mt-1 inline-flex whitespace-nowrap rounded-md border border-slate-400/30 bg-slate-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100">{badge}</span> : null}
-                                {isCustomMonthly({ ...c, plan: resolveClinicPlan(c) }) && (
-                                  <p className="text-[10px] text-teal-300">Maxsus · katalog {formatMoney(catalogAmount(resolveClinicPlan(c)))}</p>
-                                )}
-                                <p className={`text-[10px] ${overdue ? 'text-orange-300' : 'text-emerald-400'}`}>
-                                  Oxirgi to'lov: {paidOn || 'To\'lanmagan'}
+                              <div className="min-w-0 max-w-full">
+                                <p className="font-semibold text-white text-xs tabular-nums whitespace-nowrap">{formatMoney(displayMonthlyFee({ ...c, plan: resolveClinicPlan(c) }))} <span className="text-[10px] text-slate-400 font-normal">UZS</span></p>
+                                <p className="mt-0.5 h-4 whitespace-nowrap text-[10px] text-teal-300">
+                                  {badge ? <span className="inline-flex whitespace-nowrap rounded-md border border-slate-400/30 bg-slate-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100">{badge}</span> : null}
+                                  {!badge && isCustomMonthly({ ...c, plan: resolveClinicPlan(c) }) ? `Maxsus · ${formatMoney(catalogAmount(resolveClinicPlan(c)))}` : null}
                                 </p>
-                                {landingPayLabel(c.payment_method) && (
-                                  <p className="text-[10px] text-slate-400">{landingPayLabel(c.payment_method)}</p>
-                                )}
-                                {c.billing_status && (
-                                  <p className={`text-[10px] font-semibold ${c.access_unlocked ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                    {c.access_unlocked ? 'Kirish ochiq' : 'Kirish yopiq'}
-                                  </p>
-                                )}
+                                <p className={`truncate whitespace-nowrap text-[10px] ${overdue ? 'text-orange-300' : 'text-emerald-400'}`}>
+                                  Oxirgi: {paidOn || 'To\'lanmagan'}{landingPayLabel(c.payment_method) ? ` · ${landingPayLabel(c.payment_method)}` : ''}{c.billing_status ? (c.access_unlocked ? ' · ochiq' : ' · yopiq') : ''}
+                                </p>
                               </div>
                             </td>
 
