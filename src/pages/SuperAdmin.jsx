@@ -1765,12 +1765,12 @@ export default function SuperAdmin() {
                                   {c.name?.charAt(0).toUpperCase() || 'K'}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="sa-wrap-text font-semibold text-white truncate">{c.name}</span>
+                                  <div className="flex items-start gap-1.5 min-w-0">
+                                    <span className="sa-clinic-name min-w-0 flex-1 font-semibold text-white">{c.name}</span>
                                     <LifecycleBadge clinic={c} />
                                   </div>
-                                  <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5 whitespace-nowrap">
-                                    <span className="font-mono text-slate-400 truncate">ID: {c.id}</span>
+                                  <div className="sa-clinic-id flex items-center gap-1 text-[11px] text-slate-400">
+                                    <span className="min-w-0 truncate font-mono text-slate-400">ID: {c.id}</span>
                                     <button 
                                       onClick={() => copyToClipboard(c.id, 'Klinika ID')}
                                       className="p-0.5 hover:text-white transition-colors shrink-0" 
@@ -1779,7 +1779,7 @@ export default function SuperAdmin() {
                                       <Copy className="w-3 h-3" />
                                     </button>
                                   </div>
-                                  <p className="sa-wrap-text text-[10px] text-slate-500 mt-0.5 truncate" title={[c.doctor_name, c.owner_email || c.email, c.owner_phone || c.phone].filter(Boolean).join(' · ')}>
+                                  <p className="sa-clinic-meta text-[10px] text-slate-500" title={[c.doctor_name, c.owner_email || c.email, c.owner_phone || c.phone].filter(Boolean).join(' · ')}>
                                     {[c.doctor_name, (c.owner_email || c.email) || 'Email yo\'q', (c.owner_phone || c.phone) || 'Tel yo\'q', SOURCE_LABELS[c.signup_source] || (c.tariff ? 'Landing' : 'Qo\'lda')].filter(Boolean).join(' · ')}
                                   </p>
                                 </div>
