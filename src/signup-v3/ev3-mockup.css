@@ -156,6 +156,39 @@
 .ev3-plan .price,
 .ev3-plan .price b,
 .ev3-plan .price span { white-space: nowrap; }
+.ev3-plan-hit {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ev3-plan-inherit { font-weight: 700; color: #0c1222; }
+button.ev3-plan-more:not(.odontogram-tooth):not(.compact-hit):not([role="switch"]) {
+  box-sizing: border-box;
+  min-height: 44px;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1d64f2;
+  font: 700 14px Inter, system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  cursor: pointer;
+}
+.ev3-plan ul { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ev3-plan ul { transition: opacity 0.15s ease; }
+}
 .ev3-pop { background: #1d64f2; }
 
 .ev3-pay,

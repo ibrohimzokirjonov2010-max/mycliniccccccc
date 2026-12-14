@@ -1,11 +1,12 @@
+import { useState } from 'react';
 import {
-  Building2, Check, ChevronRight, Clock, Copy, CreditCard, Headphones, Info, Lock, MapPin, RefreshCw, Send, Share2,
+  Building2, Check, ChevronDown, ChevronRight, ChevronUp, Clock, Copy, CreditCard, Headphones, Info, Lock, MapPin, RefreshCw, Send, Share2,
   Shield, Stethoscope, User, UserPlus, Users, X,
 } from 'lucide-react';
 import {
   AccountLine, Field, GoogleMark, Help, PasswordInput, PhoneInput, Primary, Question, RoleCard, Screen, TextInput,
 } from './ui';
-import { gatedPlanBullets } from './planBullets';
+import { gatedPlanBullets, planBulletWindow, togglePlanDetails } from './planBullets';
 import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById } from './validate';
 
 function Steps({ current }) {
@@ -233,24 +234,45 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
 }
 
 export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
+  const [open, setOpen] = useState({});
   return (
     <Screen title="Tarifni tanlang" subtitle="Klinikangiz ehtiyojiga mos tarifni tanlang" onBack={onBack} layout="plans" dock>
       <div className="ev3-ban"><Clock size={18} color="#b54708" /><div><b>14 kunlik bepul sinov</b><span>Bugun pul yechilmaydi. Birinchi to'lov 14 kundan keyin.</span></div></div>
       <div className="ev3-plans">
-      {PLANS.map((item) => (
-        <button key={item.id} type="button" className={`ev3-plan${plan === item.id ? ' on' : ''}`} onClick={() => onPlan(item.id)}>
-          {item.popular ? <span className="ev3-pop">Eng ommabop</span> : null}
-          <span className="ph">
-            <span className="ev3-radio" style={plan === item.id ? { border: '7px solid #1d64f2' } : undefined} />
-            <span><h3>{item.name}</h3><p className="blurb">{item.blurb}</p></span>
-            <span className="price"><b>{money(item.price)}</b><span>so'm/oy</span></span>
-          </span>
-          <ul>
-            {item.id !== 'basic' ? <li style={{ fontWeight: 700, color: '#0c1222' }}>{item.id === 'pro' ? "Basic'dagi hammasi" : "Pro'dagi hammasi"}</li> : null}
-            {gatedPlanBullets(item.id).map((feature) => <li key={feature}>✓ {feature}</li>)}
-          </ul>
-        </button>
-      ))}
+      {PLANS.map((item) => {
+        const bullets = gatedPlanBullets(item.id);
+        const expanded = !!open[item.id];
+        const windowed = planBulletWindow(bullets, expanded);
+        const listId = `plan-features-${item.id}`;
+        return (
+          <div key={item.id} className={`ev3-plan${plan === item.id ? ' on' : ''}`}>
+            <button type="button" className="ev3-plan-hit" aria-pressed={plan === item.id} onClick={() => onPlan(item.id)}>
+              {item.popular ? <span className="ev3-pop">Eng ommabop</span> : null}
+              <span className="ph">
+                <span className="ev3-radio" style={plan === item.id ? { border: '7px solid #1d64f2' } : undefined} />
+                <span><h3>{item.name}</h3><p className="blurb">{item.blurb}</p></span>
+                <span className="price"><b>{money(item.price)}</b><span>so'm/oy</span></span>
+              </span>
+            </button>
+            <ul id={listId}>
+              {item.id !== 'basic' ? <li className="ev3-plan-inherit">{item.id === 'pro' ? "Basic'dagi hammasi" : "Pro'dagi hammasi"}</li> : null}
+              {windowed.shown.map((feature) => <li key={feature}>✓ {feature}</li>)}
+            </ul>
+            {windowed.canToggle ? (
+              <button
+                type="button"
+                className="ev3-plan-more"
+                aria-expanded={expanded}
+                aria-controls={listId}
+                onClick={(event) => togglePlanDetails(event, item.id, setOpen)}
+              >
+                {expanded ? 'Yashirish' : `Barchasini ko'rish (+${windowed.hiddenCount})`}
+                {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
       </div>
       <div className="ev3-dock"><Primary onClick={onNext}><span className="ev3-btnrow">{planById(plan).name} bilan davom etish <ChevronRight size={18} /></span></Primary></div>
       <button type="button" className="ev3-link" style={{ alignSelf: 'center' }} onClick={onLater}>Keyinroq tanlash</button>
