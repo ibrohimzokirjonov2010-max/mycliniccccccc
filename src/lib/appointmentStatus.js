@@ -32,14 +32,17 @@ export function appointmentStatusLabel(raw, language = 'uz') {
   return l[language] || l.uz;
 }
 
-/** Calendar card background/border/text. */
+/**
+ * One card palette for the mobile day row and the desktop day grid.
+ * Kutilmoqda blue, Keldi green, Qabulda purple, Tugadi teal, Kelmadi red.
+ */
 export const APPOINTMENT_STATUS_CARD_CLASS = {
-  Scheduled: 'bg-[#E3F2FD] border-[#BBDEFB] text-[#1976D2]',
-  Waiting: 'bg-[#FFF3E0] border-[#FFE0B2] text-[#E65100]',
-  'In Progress': 'bg-[#E1F5FE] border-[#B3E5FC] text-[#01579B]',
-  Completed: 'bg-[#E8F5E9] border-[#C8E6C9] text-[#2E7D32]',
-  Cancelled: 'bg-rose-50 border-rose-100 text-rose-600',
-  'No-Show': 'bg-slate-50 border-slate-200 text-slate-400',
+  Scheduled: 'bg-[#EEF4FF] border-[#D6E3FB] text-[#1d4ed8] border-l-[4px] border-l-[#1d6ff2]',
+  Waiting: 'bg-emerald-50 border-emerald-200 text-emerald-900 border-l-[4px] border-l-emerald-600',
+  'In Progress': 'bg-purple-50 border-purple-200 text-purple-900 border-l-[4px] border-l-purple-600',
+  Completed: 'bg-teal-50 border-teal-200 text-teal-900 border-l-[4px] border-l-teal-700',
+  Cancelled: 'bg-slate-50 border-slate-200 text-slate-600 border-l-[4px] border-l-slate-400',
+  'No-Show': 'bg-rose-50 border-rose-200 text-rose-800 border-l-[4px] border-l-rose-600',
 };
 
 /** Small pill badge colours. */

@@ -1350,7 +1350,7 @@ export default function Services() {
       <Dialog open={modalOpen} onOpenChange={() => { setModalOpen(false); setEditService(null); }}>
         <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto p-5 sm:p-6 rounded-[28px] border-none shadow-2xl bg-white flex flex-col no-scrollbar">
           <DialogHeader className="mb-3 text-center">
-            <DialogTitle className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <DialogTitle className="truncate whitespace-nowrap text-base sm:text-2xl font-black text-slate-900 tracking-tight">
               {editService ? (t('services.modals.editTitle') || 'Xizmatni tahrirlash') : (t('services.modals.addTitle') || 'Yangi xizmat qo\'shish')}
             </DialogTitle>
           </DialogHeader>
