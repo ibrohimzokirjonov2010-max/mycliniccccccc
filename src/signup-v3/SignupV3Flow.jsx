@@ -19,7 +19,7 @@ import {
 } from '@/lib/googleStart';
 import GoogleContinue from './GoogleContinue';
 import { signupRoleControls } from './roleStep';
-import { sessionStillValid, signupSessionFailure } from './sessionErrors';
+import { sessionErrorPresentation, sessionStillValid, signupSessionFailure } from './sessionErrors';
 import { SIGNUP_TTL_MS } from '@/lib/signupRules';
 import { Stage } from './ui';
 import {
@@ -290,8 +290,9 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       });
     const failure = signupSessionFailure(res);
     if (failure) {
-      setError(failure.message);
-      setErrors(failure.field ? { [failure.field]: failure.message } : {});
+      const shown = sessionErrorPresentation(failure);
+      setError(shown.banner);
+      setErrors(shown.errors);
       setToken('');
       setTokenExpires(0);
       setScreen(failure.screen);

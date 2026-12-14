@@ -53,6 +53,13 @@ export function signupSessionFailure({ status = 0, data = null } = {}) {
   return { message: "Ro'yxatdan o'tishni boshlab bo'lmadi", field: '', screen: 'owner' };
 }
 
+/** Field errors stay on the field. The banner is only for errors with no field. */
+export function sessionErrorPresentation(failure) {
+  if (!failure) return { banner: '', errors: {} };
+  if (failure.field) return { banner: '', errors: { [failure.field]: failure.message } };
+  return { banner: failure.message, errors: {} };
+}
+
 export function sessionStillValid(token, expiresAt, now = Date.now()) {
   return Boolean(token) && Number(expiresAt) > now + 5000;
 }

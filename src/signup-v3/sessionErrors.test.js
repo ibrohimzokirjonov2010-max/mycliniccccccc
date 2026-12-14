@@ -4,7 +4,7 @@ import test from 'node:test';
 import { signupDraftError } from '../../api/_lib/signupSession.js';
 import { RESERVED_USERNAMES, signupPasswordRejected, signupPhoneRejected, signupUsernameProblem } from '../lib/signupAccount.js';
 import { passwordError, phoneError, usernameError } from './validate.js';
-import { SIGNUP_SESSION_ERRORS, sessionStillValid, signupSessionFailure } from './sessionErrors.js';
+import { SIGNUP_SESSION_ERRORS, sessionErrorPresentation, sessionStillValid, signupSessionFailure } from './sessionErrors.js';
 
 const CODES = [
   'bad_username', 'weak_password', 'phone_format', 'phone_taken', 'consent_required',
@@ -26,6 +26,12 @@ test('each signup-session error stays on the owner form with its own message', (
   assert.match(signupSessionFailure({ status: 0, data: null }).message, /aloqa yo'q/);
   assert.match(signupSessionFailure({ status: 500, data: { error: 'server_error' } }).message, /aloqa yo'q/);
   assert.equal(signupSessionFailure({ status: 200, data: { signup_token: 'su_x' } }), null);
+  const fieldError = sessionErrorPresentation(signupSessionFailure({ status: 400, data: { error: 'bad_username' } }));
+  assert.equal(fieldError.banner, '');
+  assert.match(fieldError.errors.username, /admin, root/);
+  const bannerError = sessionErrorPresentation(signupSessionFailure({ status: 429, data: { error: 'too_many_requests' } }));
+  assert.equal(bannerError.errors && Object.keys(bannerError.errors).length, 0);
+  assert.match(bannerError.banner, /10 daqiqa/);
 });
 
 test('admin is blocked on the client and the server uses the same username, password and phone rules', () => {
