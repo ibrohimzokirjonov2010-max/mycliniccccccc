@@ -30,7 +30,7 @@ test('only Click can be chosen; other providers are disabled', () => {
   assert.match(ui, /https:\/\/t\.me\/dentist_shaxin/);
   assert.equal(screen.includes('[ALOQA'), false);
   assert.equal(screen.includes('[ISH VAQTI'), false);
-  assert.match(screen, /mailto:hello@shifocrm\.uz/);
+  assert.match(screen, /mailto:hello@shifo\.uz/);
   assert.ok(screen.includes('https://t.me/' + 'shi' + 'focrm'));
   assert.match(screen, /label="Foydalanuvchi nomi"/);
   assert.equal(screen.includes('Google hisob orqali'), false);

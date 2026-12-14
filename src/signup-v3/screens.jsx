@@ -552,7 +552,7 @@ export function SupportScreen({ topic, message, onTopic, onMessage, onSend, onBa
       <div className="ev3-grow" />
       <div className="ev3-cardx">
         <p className="ev3-sub" style={{ textAlign: 'left' }}>ALOQA</p>
-        <div className="ev3-kv"><span>Email</span><a href="mailto:hello@shifocrm.uz">hello@shifocrm.uz</a></div>
+        <div className="ev3-kv"><span>Email</span><a href="mailto:hello@shifo.uz">hello@shifo.uz</a></div>
         <div className="ev3-kv"><span>Telegram</span><a href="https://t.me/shifocrm" target="_blank" rel="noreferrer">t.me/shifocrm</a></div>
       </div>
     </Screen>

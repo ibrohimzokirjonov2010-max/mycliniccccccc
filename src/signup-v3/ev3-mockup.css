@@ -133,12 +133,29 @@
 .ev3-steps3 li.on,
 .ev3-steps3 li.done { background: #1d64f2; }
 
-.ev3-roles,
-.ev3-plans { display: flex; flex-direction: column; gap: 10px; }
-.ev3-plan { width: 100%; text-align: left; }
+.ev3-roles { display: flex; flex-direction: column; gap: 10px; }
+.ev3-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.ev3-plan { width: 100%; height: auto; align-self: start; text-align: left; min-width: 0; }
 .ev3-plan.on { border-color: #1d64f2; box-shadow: 0 0 0 3px rgba(29, 100, 242, 0.14); }
+.ev3-plan .ph { min-width: 0; }
+.ev3-plan .ph > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.ev3-plan .blurb { white-space: normal; overflow-wrap: normal; word-break: normal; }
+.ev3-plan .price {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: visible;
+}
 .ev3-plan .price,
-.ev3-plan .price b { white-space: nowrap; }
+.ev3-plan .price b,
+.ev3-plan .price span { white-space: nowrap; }
 .ev3-pop { background: #1d64f2; }
 
 .ev3-pay,
@@ -353,8 +370,6 @@ button.ev3-pay.soon em {
   .ev3-steps3 li.on span,
   .ev3-steps3 li.done span { background: #1d64f2; color: #fff; }
   .ev3-roles { display: grid; grid-template-columns: 1fr 1fr; }
-  .ev3-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-  .ev3-plan { height: auto; align-self: start; }
   .ev3-ownerform {
     display: grid;
     grid-template-columns: 1fr 1fr;
