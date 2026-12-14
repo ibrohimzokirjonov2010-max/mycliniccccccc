@@ -149,9 +149,9 @@
   text-align: left;
   min-width: 0;
   box-sizing: border-box;
-  padding-top: 20px;
+  padding-top: 16px;
   padding-right: 12px;
-  padding-bottom: 20px;
+  padding-bottom: 16px;
   padding-left: 12px;
 }
 .ev3-plan.on { border-color: #1d64f2; box-shadow: 0 0 0 3px rgba(29, 100, 242, 0.14); }
@@ -180,28 +180,33 @@
   cursor: pointer;
 }
 .ev3-plan-inherit { font-weight: 700; color: #0c1222; }
+.ev3-plan ul:last-child { margin-bottom: 2px; }
 button.ev3-plan-more:not(.odontogram-tooth):not(.compact-hit):not([role="switch"]) {
+  position: relative;
   box-sizing: border-box;
-  min-height: 44px;
   width: 100%;
-  margin: 0;
+  height: auto;
+  min-height: 0;
+  margin: 2px 0 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: #1d64f2;
-  font: 700 14px/20px Inter, system-ui, sans-serif;
+  font: 700 14px/18px Inter, system-ui, sans-serif;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
   cursor: pointer;
 }
-@media (min-width: 900px) {
-  button.ev3-plan-more:not(.odontogram-tooth):not(.compact-hit):not([role="switch"]) {
-    min-height: 20px;
-    height: 20px;
-    margin-top: 4px;
-  }
+button.ev3-plan-more:not(.odontogram-tooth):not(.compact-hit):not([role="switch"])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
 }
 .ev3-plan ul { transition: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -312,6 +317,11 @@ button.ev3-pay.soon em {
     overflow: hidden;
     background: #eef3fb;
   }
+  .ev3-gallery .ev3-stage {
+    flex: 1 1 0%;
+    height: auto;
+    max-height: 100%;
+  }
   .ev3-brand {
     display: block;
     position: relative;
@@ -359,12 +369,14 @@ button.ev3-pay.soon em {
     background: #eef3fb;
     min-height: 0;
     height: 100%;
+    max-height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
     justify-content: flex-start;
+    justify-content: safe center;
     align-items: center;
   }
-  .ev3-screen { margin-top: auto; margin-bottom: auto; }
+  .ev3-screen { margin-top: 0; margin-bottom: 0; flex: 0 0 auto; min-height: 0; }
   .ev3-dock { position: static; padding: 0; background: none; box-shadow: none; }
   .ev3-screen.has-dock { padding-bottom: 0; }
   .ev3-screen.is-plans .ev3-card { gap: 2px; padding-bottom: 6px; }
@@ -436,13 +448,9 @@ button.ev3-pay.soon em {
   .ev3-ownerform .ev3-err,
   .ev3-ownerform .ev3-pair { grid-column: 1 / -1; }
 }
-@media (min-width: 900px) and (max-height: 840px) {
-  .ev3-screen.is-plans .ev3-card { padding-top: 4px; padding-bottom: 2px; gap: 0; }
-  .ev3-screen.is-plans .ev3-top { min-height: 32px; }
-  .ev3-screen.is-plans .ev3-top h1 { font-size: 20px; line-height: 24px; }
+@media (min-width: 900px) and (max-height: 860px) {
+  .ev3-screen.is-plans .ev3-card { padding-top: 12px; padding-bottom: 8px; gap: 2px; }
+  .ev3-screen.is-plans .ev3-top { min-height: 36px; }
   .ev3-screen.is-plans .ev3-ban { padding: 8px 10px; }
-  .ev3-screen.is-plans .ev3-plans { gap: 2px; }
-  .ev3-screen.is-plans .ev3-plan li { line-height: 16px; }
-  .ev3-screen.is-plans .ev3-link { min-height: 32px; }
-  .ev3-screen.is-plans .ev3-btn { height: 44px; }
+  .ev3-screen.is-plans .ev3-plans { gap: 6px; }
 }
