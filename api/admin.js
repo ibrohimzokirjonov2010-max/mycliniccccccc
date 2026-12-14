@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { bodyOf, guard, send } from './_lib/http.js';
 import { clinicExpired, loadClinic, PAY_TABLE } from './_lib/payments.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
@@ -12,8 +13,11 @@ import {
   signAdminToken,
   signConfirmToken,
   verifyAdminToken,
+  verifyConfirmToken,
 } from '../src/lib/superadminSession.js';
 import { stripBackupValue } from '../src/utils/superAdminBilling.js';
+import { passwordError } from '../src/lib/passwordPolicy.js';
+import { encodeExt } from './_lib/clinicExt.js';
 
 /**
  * SuperAdmin (platforma egasi) server endpointi.
@@ -80,6 +84,29 @@ function stepUpOk(c, body) {
   if (!same(String(body?.password || ''), c.password)) return false;
   if (!totpOn()) return true;
   return verifyTotp(process.env.SUPERADMIN_TOTP_SECRET, body?.totp);
+}
+
+const CONFIRM_PURPOSES = new Set(['backup', 'credentials', 'delete']);
+const PROTECTED_CLINICS = new Set(['default_clinic', 'ava-dent']);
+
+/** One successful consume per token. The rate-limit table already exists; this is not a new migration. */
+async function consumeConfirmToken(sb, c, token, purpose) {
+  if (!CONFIRM_PURPOSES.has(purpose)) return { ok: false, status: 400, error: 'bad_request' };
+  const payload = verifyConfirmToken(token, signing(c).key, purpose);
+  if (!payload) return { ok: false, status: 401, error: 'confirm_required' };
+  if (!sb) return { ok: false, status: 503, error: 'server_not_configured' };
+  const subject = crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 80);
+  const used = await consumeDbLimit(sb, {
+    bucket: 'superadmin_confirm',
+    subject,
+    limit: 1,
+    windowSeconds: 5 * 60,
+  });
+  if (!used?.ok) {
+    if (used?.unavailable) return { ok: false, status: 503, error: 'confirm_unavailable' };
+    return { ok: false, status: 401, error: 'confirm_used' };
+  }
+  return { ok: true, payload };
 }
 
 async function mintOnce() {
@@ -199,7 +226,7 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
     const body = bodyOf(req);
     const purpose = String(body.purpose || '');
-    if (purpose !== 'backup' && purpose !== 'credentials') return send(res, 400, { ok: false, error: 'bad_request' });
+    if (!CONFIRM_PURPOSES.has(purpose)) return send(res, 400, { ok: false, error: 'bad_request' });
     if (!stepUpOk(c, body)) return send(res, 401, { ok: false, error: totpOn() ? 'step_up_failed' : 'bad_password', totp_enabled: totpOn() });
     const confirm = signConfirmToken(signing(c).key, { username: c.username, purpose });
     return send(res, 200, { ok: true, confirm_token: confirm.token, expires_at: confirm.exp, purpose });
@@ -207,7 +234,9 @@ export default async function handler(req, res) {
   if (action === 'export') {
     if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
     const body = bodyOf(req);
-    if (!stepUpOk(c, body)) return send(res, 401, { ok: false, error: 'step_up_failed', totp_enabled: totpOn() });
+    const sb = supabaseAdmin();
+    const gate = await consumeConfirmToken(sb, c, body.confirm_token, 'backup');
+    if (!gate.ok) return send(res, gate.status, { ok: false, error: gate.error, totp_enabled: totpOn() });
     const backup = stripBackupValue({
       appName: 'EvroDent CRM',
       exportDate: new Date().toISOString(),
@@ -245,6 +274,138 @@ export default async function handler(req, res) {
     if (body.expires_at) patch.expires_at = String(body.expires_at).slice(0, 10);
     await sb.from('clinics').update(patch).eq('id', clinicId);
     return send(res, 200, { ok: true, payment: inserted.data, last_payment_date: day });
+  }
+  if (action === 'set-user-password' || action === 'set-clinic-password' || action === 'create-user' || action === 'create-clinic' || action === 'delete-clinic') {
+    if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
+    const sb = supabaseAdmin();
+    const body = bodyOf(req);
+    const purpose = action === 'delete-clinic' ? 'delete' : 'credentials';
+    const gate = await consumeConfirmToken(sb, c, body.confirm_token, purpose);
+    if (!gate.ok) return send(res, gate.status, { ok: false, error: gate.error, totp_enabled: totpOn() });
+
+    if (action === 'set-user-password') {
+      const userId = String(body.user_id || '').trim();
+      const password = String(body.password || '');
+      if (!userId || passwordError(password, { requireDigit: true })) return send(res, 400, { ok: false, error: 'weak_password' });
+      const hash = await bcrypt.hash(password, 10);
+      const updated = await sb.from('users').update({ password: hash }).eq('id', userId).select('id');
+      if (updated.error || !updated.data?.length) return send(res, 404, { ok: false, error: 'user_not_found' });
+      return send(res, 200, { ok: true, user_id: userId });
+    }
+
+    if (action === 'set-clinic-password') {
+      const clinicId = String(body.clinic_id || '').trim();
+      const password = String(body.password || '');
+      if (!clinicId || passwordError(password, { requireDigit: true })) return send(res, 400, { ok: false, error: 'weak_password' });
+      const hash = await bcrypt.hash(password, 10);
+      const updated = await sb.from('clinics').update({ password: hash }).eq('id', clinicId).select('id');
+      if (updated.error || !updated.data?.length) return send(res, 404, { ok: false, error: 'clinic_not_found' });
+      return send(res, 200, { ok: true, clinic_id: clinicId });
+    }
+
+    if (action === 'create-user') {
+      const user = body.user && typeof body.user === 'object' ? body.user : {};
+      const clinicId = String(user.clinic_id || '').trim();
+      const username = String(user.username || '').trim().toLowerCase();
+      const name = String(user.name || '').trim().slice(0, 120);
+      const password = String(user.password || '');
+      const role = ['admin', 'doctor', 'receptionist'].includes(user.role) ? user.role : 'doctor';
+      if (!clinicId || !username || !name || passwordError(password, { requireDigit: true })) {
+        return send(res, 400, { ok: false, error: 'weak_password' });
+      }
+      const hash = await bcrypt.hash(password, 10);
+      const row = {
+        id: String(user.id || `user-${crypto.randomBytes(6).toString('hex')}`).slice(0, 60),
+        clinic_id: clinicId,
+        username,
+        password: hash,
+        role,
+        name,
+        full_name: name,
+        commission_rate: Math.min(100, Math.max(0, Number(user.commission_rate) || 0)),
+        created_at: new Date().toISOString(),
+      };
+      const inserted = await sb.from('users').insert(row).select('id');
+      if (inserted.error) return send(res, inserted.error.code === '23505' ? 409 : 500, { ok: false, error: 'db_error' });
+      return send(res, 200, { ok: true, user_id: row.id });
+    }
+
+    if (action === 'create-clinic') {
+      const clinic = body.clinic && typeof body.clinic === 'object' ? body.clinic : {};
+      const adminUser = body.admin && typeof body.admin === 'object' ? body.admin : {};
+      const clinicId = String(clinic.id || '').trim();
+      const name = String(clinic.name || '').trim().slice(0, 200);
+      const password = String(adminUser.password || clinic.password || '');
+      if (!/^[a-zA-Z0-9_]+$/.test(clinicId) || !name || passwordError(password, { requireDigit: true })) {
+        return send(res, 400, { ok: false, error: 'invalid_payload' });
+      }
+      const existing = await sb.from('clinics').select('id').eq('id', clinicId).maybeSingle();
+      if (existing.data) return send(res, 409, { ok: false, error: 'clinic_taken' });
+      const fee = Number(clinic.monthly_fee);
+      const plan = ['basic', 'pro', 'premium'].includes(clinic.plan) ? clinic.plan : 'pro';
+      const extra = { ...clinic };
+      ['id', 'name', 'password', 'status', 'created_at', 'expires_at', 'monthly_fee', 'last_payment_date', 'plan', 'logo', 'admin_password', 'admin_username', 'admin_name'].forEach((key) => { delete extra[key]; });
+      const row = {
+        id: clinicId,
+        name,
+        status: clinic.status === 'Inactive' ? 'Inactive' : 'Active',
+        created_at: new Date().toISOString(),
+        expires_at: String(clinic.expires_at || '').slice(0, 10) || null,
+        monthly_fee: Number.isFinite(fee) && fee >= 0 ? Math.round(fee) : 0,
+        last_payment_date: String(clinic.last_payment_date || '').slice(0, 10) || null,
+        plan,
+        password: await bcrypt.hash(password, 10),
+        logo: encodeExt(extra, ''),
+      };
+      if (!row.expires_at) delete row.expires_at;
+      if (!row.last_payment_date) delete row.last_payment_date;
+      const inserted = await sb.from('clinics').insert(row).select('id');
+      if (inserted.error) return send(res, 500, { ok: false, error: 'db_error' });
+      const adminName = String(adminUser.name || `${name} Admin`).slice(0, 120);
+      const username = String(adminUser.username || clinicId).trim().toLowerCase();
+      const userRow = {
+        id: String(adminUser.id || `user-${crypto.randomBytes(6).toString('hex')}`).slice(0, 60),
+        clinic_id: clinicId,
+        username,
+        password: row.password,
+        role: 'admin',
+        name: adminName,
+        full_name: adminName,
+        commission_rate: 0,
+        created_at: new Date().toISOString(),
+      };
+      const userInsert = await sb.from('users').insert(userRow).select('id');
+      if (userInsert.error) {
+        await sb.from('clinics').delete().eq('id', clinicId);
+        return send(res, 500, { ok: false, error: 'db_error' });
+      }
+      return send(res, 200, { ok: true, clinic_id: clinicId, user_id: userRow.id });
+    }
+
+    const clinicId = String(body.clinic_id || '').trim();
+    const key = clinicId.toLowerCase();
+    if (!clinicId || PROTECTED_CLINICS.has(key)) return send(res, 403, { ok: false, error: 'protected_clinic' });
+    const tables = [
+      'payments', 'appointments', 'leads', 'treatment_plans', 'recalls',
+      'expenses', 'implants', 'implant_brands', 'xrays', 'cases',
+      'services', 'inventory', 'technicians', 'technician_jobs', 'notes',
+      'tooth_records', 'service_categories', 'case_categories', 'patients',
+    ];
+    for (const table of tables) {
+      let query = sb.from(table).delete().eq('clinic_id', clinicId);
+      if (table === 'patients') query = query.neq('id', 'patient-y2ii8ynf2');
+      const removed = await query;
+      if (removed.error && removed.error.code !== '42P01' && removed.error.code !== 'PGRST205') {
+        return send(res, 500, { ok: false, error: 'db_error' });
+      }
+    }
+    const removedClinic = await sb.from('clinics').delete().eq('id', clinicId).select('id');
+    if (removedClinic.error || !removedClinic.data?.length) return send(res, 404, { ok: false, error: 'clinic_not_found' });
+    const staff = await sb.from('users').select('id').eq('clinic_id', clinicId);
+    for (const user of staff.data || []) {
+      if (user?.id) await sb.from('users').delete().eq('id', user.id);
+    }
+    return send(res, 200, { ok: true, clinic_id: clinicId });
   }
   if (action === 'payments') {
     const sb = supabaseAdmin();

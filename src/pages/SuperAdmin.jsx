@@ -289,20 +289,22 @@ export default function SuperAdmin() {
     }
     setStepUpBusy(true);
     try {
-      if (!devPreview) {
-        const response = await adminApi('confirm', {
-          method: 'POST',
-          body: JSON.stringify({ password: stepUpPassword, totp: stepUpTotp, purpose: stepUp?.purpose }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          if (data.totp_enabled) setTotpEnabled(true);
-          toast.error('Parol yoki tasdiqlash kodi noto\'g\'ri');
-          setStepUpBusy(false);
-          return;
-        }
+      if (devPreview) {
+        closeStepUp({ confirm_token: 'preview', purpose: stepUp?.purpose });
+        return;
       }
-      closeStepUp({ password: stepUpPassword, totp: stepUpTotp });
+      const response = await adminApi('confirm', {
+        method: 'POST',
+        body: JSON.stringify({ password: stepUpPassword, totp: stepUpTotp, purpose: stepUp?.purpose }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.confirm_token) {
+        if (data.totp_enabled) setTotpEnabled(true);
+        toast.error('Parol yoki tasdiqlash kodi noto\'g\'ri');
+        setStepUpBusy(false);
+        return;
+      }
+      closeStepUp({ confirm_token: data.confirm_token, purpose: stepUp?.purpose });
     } catch {
       toast.error('Tasdiqlanmadi');
       setStepUpBusy(false);
@@ -637,7 +639,7 @@ export default function SuperAdmin() {
     }
     const response = await adminApi('export', {
       method: 'POST',
-      body: JSON.stringify({ ...creds, clinics, users, ads }),
+      body: JSON.stringify({ confirm_token: creds.confirm_token, clinics, users, ads }),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.backup) {
@@ -694,16 +696,27 @@ export default function SuperAdmin() {
       toast.error('Yangi xodim uchun parol kiriting!');
       return;
     }
-    if (userForm.password) {
+    const password = String(userForm.password || '');
+    let confirmToken = '';
+    if (!editingUser || password) {
       const creds = await askStepUp('credentials');
-      if (!creds) return;
+      if (!creds?.confirm_token) return;
+      confirmToken = creds.confirm_token;
     }
 
     try {
       if (editingUser) {
         const payload = { ...userForm };
-        if (!payload.password) delete payload.password;
+        delete payload.password;
         await base44.auth.updateUser(editingUser.id, payload);
+        if (password && !devPreview) {
+          const response = await adminApi('set-user-password', {
+            method: 'POST',
+            body: JSON.stringify({ confirm_token: confirmToken, user_id: editingUser.id, password }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'password_not_saved');
+        }
         toast.success('Foydalanuvchi muvaffaqiyatli yangilandi');
       } else {
         const existingUser = users.find(u => 
@@ -714,7 +727,14 @@ export default function SuperAdmin() {
           toast.error('Bu login ushbu klinikada allaqachon mavjud!');
           return;
         }
-        await base44.auth.addUser(userForm);
+        if (!devPreview) {
+          const response = await adminApi('create-user', {
+            method: 'POST',
+            body: JSON.stringify({ confirm_token: confirmToken, user: userForm }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'user_not_created');
+        }
         toast.success('✅ Yangi foydalanuvchi qo\'shildi');
       }
       
@@ -918,9 +938,13 @@ export default function SuperAdmin() {
       toast.error('Klinika ID faqat lotin harflari, sonlar va _ belgisidan iborat bo\'lishi shart!');
       return;
     }
-    if ((form.password || '').trim() || (form.admin_password || '').trim()) {
+    const masterPassword = String(form.password || '').trim();
+    const adminPassword = String(form.admin_password || '').trim();
+    let confirmToken = '';
+    if (!editingClinic || masterPassword || adminPassword) {
       const creds = await askStepUp('credentials');
-      if (!creds) return;
+      if (!creds?.confirm_token) return;
+      confirmToken = creds.confirm_token;
     }
 
     try {
@@ -936,8 +960,17 @@ export default function SuperAdmin() {
         delete updatedClinic.admin_password;
         delete updatedClinic.admin_username;
         delete updatedClinic.admin_name;
+        delete updatedClinic.password;
         const newClinics = clinics.map(c => c.id === editingClinic.id ? updatedClinic : c);
         await base44.clinic.saveOne(updatedClinic);
+        if (masterPassword && !devPreview) {
+          const response = await adminApi('set-clinic-password', {
+            method: 'POST',
+            body: JSON.stringify({ confirm_token: confirmToken, clinic_id: editingClinic.id, password: masterPassword }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'password_not_saved');
+        }
         setClinics(newClinics);
         toast.success('Klinika ma\'lumotlari tahrirlandi');
       } else {
@@ -953,26 +986,34 @@ export default function SuperAdmin() {
         };
 
         const adminUsername = (form.admin_username || form.id).trim();
-        const adminPassword = (form.admin_password || form.password).trim();
+        const issuedPassword = adminPassword || masterPassword;
         const adminNameValue = form.admin_name || (form.name + ' Admin');
 
-        await base44.clinic.createClinic(newClinic, {
-          id: 'user-' + Math.random().toString(36).substring(2, 11),
-          name: adminNameValue,
-          username: adminUsername,
-          password: adminPassword,
-          clinic_id: form.id,
-          role: 'admin',
-          commission_rate: 0
-        });
+        if (!devPreview) {
+          const response = await adminApi('create-clinic', {
+            method: 'POST',
+            body: JSON.stringify({
+              confirm_token: confirmToken,
+              clinic: { ...newClinic, password: undefined },
+              admin: {
+                id: 'user-' + Math.random().toString(36).substring(2, 11),
+                name: adminNameValue,
+                username: adminUsername,
+                password: issuedPassword,
+              },
+            }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'clinic_not_created');
+        }
 
         toast.success(`'${newClinic.name}' yaratildi`);
         setIssuedCreds({
           clinicName: newClinic.name,
           clinicId: newClinic.id,
-          clinicPassword: newClinic.password,
+          clinicPassword: issuedPassword,
           adminUsername,
-          adminPassword,
+          adminPassword: issuedPassword,
         });
       }
       
@@ -992,13 +1033,22 @@ export default function SuperAdmin() {
 
   const confirmDeleteClinic = async () => {
     if (!deleteTarget) return;
+    const creds = await askStepUp('delete');
+    if (!creds?.confirm_token) return;
     try {
-      await base44.clinic.deleteClinic(deleteTarget.id);
+      if (!devPreview) {
+        const response = await adminApi('delete-clinic', {
+          method: 'POST',
+          body: JSON.stringify({ confirm_token: creds.confirm_token, clinic_id: deleteTarget.id }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error === 'protected_clinic' ? 'Bu klinikani o\'chirib bo\'lmaydi' : 'Klinikani o\'chirib bo\'lmadi');
+      }
       setClinics((prev) => prev.filter((clinic) => clinic.id !== deleteTarget.id));
       setUsers((prev) => prev.filter((user) => String(user.clinic_id || '').toLowerCase() !== String(deleteTarget.id).toLowerCase()));
       setDeleteTarget(null);
       toast.success('Klinika, xodimlari va ma\'lumotlari o\'chirildi');
-      await loadClinics();
+      if (!devPreview) await loadClinics();
     } catch (error) {
       toast.error(error?.message || 'Klinikani o\'chirib bo\'lmadi');
     }
@@ -1257,7 +1307,7 @@ export default function SuperAdmin() {
 
   // Super Admin Main Dashboard
   return (
-    <div className="min-h-screen bg-[#07090d] font-sans text-slate-100 relative">
+    <div data-superadmin-scroll="true" className="sa-scroll bg-[#07090d] font-sans text-slate-100 relative">
       <AnimatedBackground />
 
       <header ref={headerRef} className="sticky top-0 z-40 bg-[#07090d]/90 backdrop-blur-xl border-b border-white/[0.06] px-4 md:px-8 py-3">
@@ -1468,7 +1518,7 @@ export default function SuperAdmin() {
         <div className="sticky z-30 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 py-2 -mx-4 px-4 md:-mx-8 md:px-8 bg-[#07090d]/95 backdrop-blur-xl border-b border-white/[0.06]" style={{ top: 'var(--sa-header-h, 60px)' }}>
           
           {/* Tabs */}
-          <div className="flex w-full min-w-0 items-center gap-1.5 overflow-x-auto p-1 bg-white/[0.03] border border-white/[0.07] rounded-xl">
+          <div className="sa-tab-scroll flex w-full min-w-0 items-center gap-1.5 p-1 bg-white/[0.03] border border-white/[0.07] rounded-xl">
             <button
               onClick={() => setActiveTab('clinics')}
               className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-lg text-xs font-bold transition-all ${
@@ -1669,7 +1719,7 @@ export default function SuperAdmin() {
             </div>
             <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl overflow-hidden">
               <div className="sa-wrap">
-                <table className="sa-cards w-full text-left">
+                <table className="sa-cards sa-clinic-card w-full text-left">
                   <thead>
                     <tr className="sticky top-0 z-10 bg-[#121920] border-b border-white/[0.06] text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
                       <th className="py-3 px-4">Klinika Nomi & ID</th>
@@ -1709,9 +1759,9 @@ export default function SuperAdmin() {
                           <tr key={c.id} className="hover:bg-white/[0.03] transition-colors group">
                             
                             {/* 1. Name & ID */}
-                            <td className="sa-card-title py-3.5 px-4" data-label="">
-                              <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-400/20 flex items-center justify-center font-semibold text-teal-100 text-sm flex-shrink-0">
+                            <td className="sa-card-title py-1.5 px-2 md:py-3.5 md:px-4" data-label="">
+                              <div className="flex items-center gap-2">
+                                <div className="w-7 h-7 md:w-9 md:h-9 rounded-lg bg-teal-500/15 border border-teal-400/20 flex items-center justify-center font-semibold text-teal-100 text-xs flex-shrink-0">
                                   {c.name?.charAt(0).toUpperCase() || 'K'}
                                 </div>
                                 <div className="min-w-0">
@@ -1742,7 +1792,7 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 2. Plan */}
-                            <td className="py-3.5 px-4" data-label="Ta'rif">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Ta'rif">
                               {(() => {
                                 const badge = planBadge(c);
                                 return (
@@ -1758,7 +1808,7 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 3. Users count */}
-                            <td className="py-3.5 px-4" data-label="Xodimlar">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Xodimlar">
                               <div className="flex items-center gap-1.5">
                                 <button 
                                   onClick={() => {
@@ -1782,8 +1832,8 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 4. Expiry Date */}
-                            <td className="py-3.5 px-4" data-label="Obuna">
-                              <div className="space-y-1">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Obuna">
+                              <div className="space-y-0.5">
                                 <div className="flex items-center gap-1.5 text-slate-300 text-[11px]">
                                   <CalendarDays className="w-3.5 h-3.5 text-slate-500" />
                                   <span>{c.expires_at || "Belgilanmagan"}</span>
@@ -1796,7 +1846,7 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 5. Monthly Fee */}
-                            <td className="py-3.5 px-4" data-label="Oylik">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Oylik">
                               <div>
                                 <p className="font-semibold text-white text-xs tabular-nums">{formatMoney(displayMonthlyFee({ ...c, plan: resolveClinicPlan(c) }))} <span className="text-[10px] text-slate-400 font-normal">UZS</span></p>
                                 {badge ? <span className="mt-1 inline-flex whitespace-nowrap rounded-md border border-slate-400/30 bg-slate-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100">{badge}</span> : null}
@@ -1818,8 +1868,8 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 6. Action Buttons */}
-                            <td className="py-3.5 px-4 text-right" data-label="">
-                              <div className="flex items-center justify-end gap-1.5">
+                            <td className="sa-actions py-1 px-2 md:py-3.5 md:px-4 text-right" data-label="">
+                              <div className="flex items-center justify-end gap-1">
                                 
                                 {/* Impersonate / Enter Clinic */}
                                 <Button 
@@ -3062,7 +3112,7 @@ export default function SuperAdmin() {
           <DialogHeader className="mb-2">
             <DialogTitle className="text-lg font-semibold">Klinikani olib tashlash</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              {deleteTarget?.name} bazadan o'chadi. Shu klinikaning xodimlari va ma'lumotlari ham o'chiriladi. Qayta tiklab bo'lmaydi.
+              {deleteTarget?.name} bazadan o'chadi. Shu klinikaning xodimlari va ma'lumotlari ham o'chiriladi. Qayta tiklab bo'lmaydi. Super-admin paroli so'raladi.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2 pt-2">

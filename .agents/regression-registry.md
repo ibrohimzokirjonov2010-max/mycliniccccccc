@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Super-admin sahifa o'zi skroll qiladi
+- **Sana:** 2026-12-14
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/SuperAdmin.jsx`](src/pages/SuperAdmin.jsx)
+  - [`src/components/superadmin/sa-cards.css`](src/components/superadmin/sa-cards.css)
+  - [`api/admin.js`](api/admin.js)
+- **Muammo Tavsifi:** Super-admin sahifasi g'ildirak va barmoq bilan pastga tushmasdi. Klinika o'chirish faqat tasdiq oynasi edi. Parol yozuvi klientdan Supabase ga ketardi.
+- **Sababi:** `html`, `body`, `#root` da `overflow: hidden`. Super-admin o'z skroll konteyneriga ega emas edi. `confirm_token` keyingi yozuvda tekshirilmasdi.
+- **Qanday tuzatildi:** Sahifa `data-superadmin-scroll` ichida `100dvh` va `overflow-y-auto`. Global overflow o'zgarmagan. O'chirish va parol yozuvlari serverda bir martalik token bilan. 360px klinika kartalari ixchamroq.
+- **Qaytalamaslik choralari:** `html`/`body`/`#root` overflow ni super-admin uchun ochmang. Parol va o'chirishni klient `supabase.from` bilan yozmang. `default_clinic` va `ava-dent` ni o'chirmang. `monthly_fee` ni boshqa klinika qatorida yangilamang.
+
 ### Super-admin sessiya, MRR va to'lov daftari
 - **Sana:** 2026-12-14
 - **Tuzatilgan Fayllar:**
