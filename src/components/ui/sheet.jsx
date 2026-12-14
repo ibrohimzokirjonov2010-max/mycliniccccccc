@@ -4,6 +4,7 @@ import { cva } from "class-variance-authority"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useBackClose } from "@/hooks/useBackClose"
+import { useUpdateBlock } from "@/lib/unsavedGuard"
 
 // Telefon/brauzer "Orqaga" tugmasi avval modalni yopadi (useBackClose)
 const Sheet = ({ open, defaultOpen, onOpenChange, ...props }) => {
@@ -15,6 +16,7 @@ const Sheet = ({ open, defaultOpen, onOpenChange, ...props }) => {
     if (onOpenChange) onOpenChange(next)
   }, [controlled, onOpenChange])
   useBackClose(isOpen, () => handleOpenChange(false))
+  useUpdateBlock(isOpen)
   return <SheetPrimitive.Root open={isOpen} onOpenChange={handleOpenChange} {...props} />
 }
 

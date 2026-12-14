@@ -17,7 +17,7 @@ test('the service worker does not handle the patient POST', () => {
   assert.equal(matchRuntimeRoute('https://fonts.googleapis.com/css?family=Inter'), 'google-fonts');
 });
 
-test('each build token reloads open windows once', () => {
+test('each build token has its own reload-guard URL', () => {
   const first = swReloadFlag('build-a');
   const second = swReloadFlag('build-b');
   assert.notEqual(first, second);
