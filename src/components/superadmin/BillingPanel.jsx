@@ -1,6 +1,8 @@
 import { AlertTriangle, CheckCircle2, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { resolveClinicPlan } from '@/lib/planAccess';
+import '@/components/superadmin/sa-cards.css';
 import {
   PLAN_CATALOG,
   PLAN_MAPPING_NOTE,
@@ -13,7 +15,7 @@ import {
 } from '@/utils/superAdminBilling';
 
 const chip = (active, tone) =>
-  `px-2.5 py-1 rounded-lg text-xs font-medium ${active ? tone : 'text-slate-400 hover:text-slate-200'}`;
+  `whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium ${active ? tone : 'text-slate-400 hover:text-slate-200'}`;
 
 function PlanCard({ planKey, count, customCount, billed }) {
   const plan = PLAN_CATALOG[planKey];
@@ -22,7 +24,9 @@ function PlanCard({ planKey, count, customCount, billed }) {
     <div className={`rounded-2xl border p-5 ${featured ? 'bg-[#10211f] border-teal-400/25' : 'bg-[#0e141c] border-white/[0.07]'}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-wide text-teal-200/80">{plan.landing.join(' / ')} → {plan.label}</p>
+          {plan.landing.join(' / ').toUpperCase() === plan.label.toUpperCase() ? null : (
+            <p className="text-[11px] uppercase tracking-wide text-teal-200/80">{plan.landing.join(' / ')} → {plan.label}</p>
+          )}
           <h3 className="text-lg font-semibold text-white mt-1">{plan.label} ta'rifi</h3>
         </div>
         {featured && (
@@ -72,6 +76,7 @@ export default function BillingPanel({
   ledgerStatus,
   setLedgerStatus,
   onAcceptPayment,
+  legacyLedger = [],
 }) {
   const attention = clinics.filter((c) => {
     const key = resolveLifecycle(c).key;
@@ -79,18 +84,11 @@ export default function BillingPanel({
   });
 
   const source = catalogClinics || clinics;
-  const basicBilled = source
-    .filter((c) => c.plan === 'basic')
-    .reduce((sum, c) => sum + Number(c.monthly_fee || 0), 0);
-  const proBilled = source
-    .filter((c) => c.plan === 'pro' && c.tariff !== 'premium' && c.tariff !== 'klinika')
-    .reduce((sum, c) => sum + Number(c.monthly_fee || 0), 0);
-  const premiumBilled = source
-    .filter((c) => c.plan === 'premium' || c.tariff === 'premium' || c.tariff === 'klinika')
-    .reduce((sum, c) => sum + Number(c.monthly_fee || 0), 0);
-  const basicCustom = source.filter((c) => c.plan === 'basic' && isCustomMonthly(c)).length;
-  const proCustom = source.filter((c) => c.plan === 'pro' && isCustomMonthly(c)).length;
-  const premiumCustom = source.filter((c) => (c.plan === 'premium' || c.tariff === 'premium') && isCustomMonthly(c)).length;
+  const billed = stats.mrrByPlan || { basic: 0, pro: 0, premium: 0 };
+  const planOf = (clinic) => resolveClinicPlan(clinic);
+  const basicCustom = source.filter((c) => planOf(c) === 'basic' && isCustomMonthly(c)).length;
+  const proCustom = source.filter((c) => planOf(c) === 'pro' && isCustomMonthly(c)).length;
+  const premiumCustom = source.filter((c) => planOf(c) === 'premium' && isCustomMonthly(c)).length;
 
   return (
     <div className="space-y-4">
@@ -99,9 +97,9 @@ export default function BillingPanel({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <PlanCard planKey="basic" count={stats.basicCount} customCount={basicCustom} billed={basicBilled} />
-        <PlanCard planKey="pro" count={stats.proCount} customCount={proCustom} billed={proBilled} />
-        <PlanCard planKey="premium" count={stats.premiumCount || 0} customCount={premiumCustom} billed={premiumBilled} />
+        <PlanCard planKey="basic" count={stats.basicCount} customCount={basicCustom} billed={billed.basic} />
+        <PlanCard planKey="pro" count={stats.proCount} customCount={proCustom} billed={billed.pro} />
+        <PlanCard planKey="premium" count={stats.premiumCount || 0} customCount={premiumCustom} billed={billed.premium} />
       </div>
 
       <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl p-4 space-y-3">
@@ -117,7 +115,7 @@ export default function BillingPanel({
               placeholder="Klinika, ID, merchant..."
               className="h-9 w-full sm:w-56 bg-white/[0.04] border-white/10 rounded-xl text-white text-xs"
             />
-            <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
+            <div className="flex flex-wrap bg-black/20 p-1 rounded-xl border border-white/5">
               {[
                 ['all', 'Ta\'rif'],
                 ['basic', 'BASIC'],
@@ -153,8 +151,8 @@ export default function BillingPanel({
             <p className="text-xs text-slate-500 mt-1">Qarzdor, tugayotgan va tugagan obunalar shu yerda chiqadi.</p>
           </div>
         ) : (
-          <div className="overflow-auto max-h-[360px] rounded-xl border border-white/[0.05]">
-            <table className="w-full text-left text-xs">
+          <div className="sa-wrap max-md:max-h-none rounded-xl border border-white/[0.05]">
+            <table className="sa-cards w-full text-left text-xs">
               <thead>
                 <tr className="sticky top-0 bg-[#121920] text-[10px] uppercase tracking-wide text-slate-400">
                   <th className="py-2.5 px-3 font-medium">Klinika</th>
@@ -175,19 +173,19 @@ export default function BillingPanel({
                   const provider = c.payment_provider || c.payment_method || 'manual';
                   return (
                     <tr key={c.id} className="hover:bg-white/[0.02]">
-                      <td className="py-3 px-3">
+                      <td className="sa-card-title py-3 px-3" data-label="">
                         <p className="font-medium text-white">{c.name}</p>
                         <p className="text-[11px] text-slate-500 font-mono">{c.id} · {formatMoney(c.monthly_fee)} UZS{isCustomMonthly(c) ? ` · katalog ${formatMoney(catalogAmount(c.plan))}` : ''}</p>
                       </td>
-                      <td className="py-3 px-3 text-slate-300">{life.label}</td>
-                      <td className="py-3 px-3 text-slate-300">
+                      <td className="py-3 px-3 text-slate-300" data-label="Holat">{life.label}</td>
+                      <td className="py-3 px-3 text-slate-300" data-label="Provayder">
                         <p>{METHOD_LABELS[provider] || provider}</p>
                         <p className="text-[10px] text-slate-500">
                           Payme: {c.payme_merchant_id || '—'} · Click: {c.click_service_id || c.click_merchant_id || '—'}
                         </p>
                       </td>
-                      <td className="py-3 px-3 text-slate-300">{WEBHOOK_LABELS[webhook] || webhook}</td>
-                      <td className="py-3 px-3 text-right">
+                      <td className="py-3 px-3 text-slate-300" data-label="Webhook">{WEBHOOK_LABELS[webhook] || webhook}</td>
+                      <td className="py-3 px-3 text-right" data-label="">
                         <Button
                           size="sm"
                           onClick={() => onAcceptPayment(c.id)}
@@ -209,17 +207,17 @@ export default function BillingPanel({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-white flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-teal-300" />
-            To'lov daftari
+            To'lovlar
           </h3>
           <div className="flex flex-wrap gap-2">
-            <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
+            <div className="flex flex-wrap bg-black/20 p-1 rounded-xl border border-white/5">
               {[['all', 'Usul'], ['manual', 'Qo\'lda'], ['payme', 'Payme'], ['click', 'Click'], ['mock', 'Mock'], ['trial', 'Sinov']].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => setLedgerMethod(id)} className={chip(ledgerMethod === id, 'bg-white/10 text-white')}>
                   {label}
                 </button>
               ))}
             </div>
-            <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
+            <div className="flex flex-wrap bg-black/20 p-1 rounded-xl border border-white/5">
               {[['all', 'Status'], ['paid', 'To\'langan'], ['pending', 'Kutilmoqda'], ['failed', 'Rad']].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => setLedgerStatus(id)} className={chip(ledgerStatus === id, 'bg-white/10 text-white')}>
                   {label}
@@ -234,12 +232,12 @@ export default function BillingPanel({
             <CreditCard className="w-7 h-7 mx-auto text-teal-800 mb-2" />
             <p className="text-sm text-slate-200">Daftar bo'sh</p>
             <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-              Tasdiqlangan to'lovlar shu yerda qoladi: sana, klinika, summa, usul, holat va uzaytirilgan davr.
+              Tasdiqlangan obuna to'lovlari shu yerda. Oxirgi to'lov shu ro'yxatdagi eng so'nggi to'langan sana.
             </p>
           </div>
         ) : (
-          <div className="overflow-auto max-h-[420px] rounded-xl border border-white/[0.05]">
-            <table className="w-full text-left text-xs">
+          <div className="sa-wrap rounded-xl border border-white/[0.05]">
+            <table className="sa-cards w-full text-left text-xs">
               <thead>
                 <tr className="sticky top-0 bg-[#121920] text-[10px] uppercase tracking-wide text-slate-400">
                   <th className="py-2.5 px-3 font-medium">Sana</th>
@@ -254,16 +252,16 @@ export default function BillingPanel({
               <tbody className="divide-y divide-white/[0.04]">
                 {ledger.map((row) => (
                   <tr key={row.id} className="hover:bg-white/[0.02]">
-                    <td className="py-3 px-3 text-slate-300 tabular-nums">{row.date}</td>
-                    <td className="py-3 px-3">
+                    <td className="sa-card-title py-3 px-3 text-slate-300 tabular-nums" data-label="">{row.date}</td>
+                    <td className="py-3 px-3" data-label="Klinika">
                       <p className="text-white font-medium">{row.clinic_name}</p>
                       <p className="text-[10px] text-slate-500 font-mono">{row.clinic_id}</p>
                     </td>
-                    <td className="py-3 px-3 text-white tabular-nums">{formatMoney(row.amount)} UZS</td>
-                    <td className="py-3 px-3 text-slate-300">{METHOD_LABELS[row.method] || row.method}</td>
-                    <td className="py-3 px-3 text-slate-300">{row.status === 'paid' ? 'To\'langan' : row.status === 'failed' ? 'Rad' : row.status === 'trial' ? 'Sinov' : 'Kutilmoqda'}</td>
-                    <td className="py-3 px-3 text-teal-200">{row.period_label || (row.period_days ? `+${row.period_days} kun` : '—')}</td>
-                    <td className="py-3 px-3 text-slate-400">{WEBHOOK_LABELS[row.webhook_status] || row.webhook_status || '—'}</td>
+                    <td className="py-3 px-3 text-white tabular-nums" data-label="Summa">{formatMoney(row.amount)} UZS</td>
+                    <td className="py-3 px-3 text-slate-300" data-label="Usul">{METHOD_LABELS[row.method] || row.method}</td>
+                    <td className="py-3 px-3 text-slate-300" data-label="Holat">{row.status === 'paid' ? 'To\'langan' : row.status === 'failed' ? 'Rad' : row.status === 'trial' ? 'Sinov' : 'Kutilmoqda'}</td>
+                    <td className="py-3 px-3 text-teal-200" data-label="Davr">{row.period_label || (row.period_days ? `+${row.period_days} kun` : '—')}</td>
+                    <td className="py-3 px-3 text-slate-400" data-label="Webhook">{WEBHOOK_LABELS[row.webhook_status] || row.webhook_status || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -271,6 +269,21 @@ export default function BillingPanel({
           </div>
         )}
       </div>
+
+      {legacyLedger.length > 0 && (
+        <div className="rounded-2xl border border-white/[0.07] bg-[#0e141c] p-4">
+          <h3 className="text-sm font-semibold text-white">Eski daftar</h3>
+          <p className="mt-1 text-xs text-slate-500">Faqat o'qish. Yangi to'lovlar bu ro'yxatga yozilmaydi.</p>
+          <div className="mt-3 space-y-2">
+            {legacyLedger.slice(0, 8).map((row) => (
+              <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.05] px-3 py-2 text-xs">
+                <span className="text-slate-300">{row.clinic_name || row.clinic_id}</span>
+                <span className="text-slate-400 tabular-nums">{row.date} · {formatMoney(row.amount)} UZS</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

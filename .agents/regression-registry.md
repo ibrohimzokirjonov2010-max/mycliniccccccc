@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Super-admin sessiya, MRR va to'lov daftari
+- **Sana:** 2026-12-14
+- **Tuzatilgan Fayllar:**
+  - [`api/admin.js`](api/admin.js)
+  - [`src/utils/superAdminBilling.js`](src/utils/superAdminBilling.js)
+  - [`src/pages/SuperAdmin.jsx`](src/pages/SuperAdmin.jsx)
+  - [`src/components/superadmin/BillingPanel.jsx`](src/components/superadmin/BillingPanel.jsx)
+- **Muammo Tavsifi:** Har bir sahifa yangilanishida yangi super-admin sessiyasi yaratilardi. MRR uch xil raqam berardi. To'lov daftari brauzer xotirasidan o'qilardi. Yuklash paytida klinikalar qayta yozilardi.
+- **Sababi:** `?action=session` har safar `mintSession` chaqirardi. Oylik summa ba'zan katalog narxiga, ba'zan xom `monthly_fee` ga tushardi. `loadClinics` o'qish paytida `saveAll` qilardi.
+- **Qanday tuzatildi:** Sessiya faqat loginda yaratiladi va 12 soatlik token ichida qayta ishlatiladi. Chiqish `signOut` global. MRR bitta `summarizeMrr`: fee 0 nol, `demo_clinic` / `qa_review_0212` / `qa_test_1811` va sinov chiqadi. To'lovlar `subscription_payments`. Bitta tahrir bitta qatorni yozadi.
+- **Qaytalamaslik choralari:** `node scripts/assert-superadmin-billing.mjs` va `node --test src/lib/superadminSession.test.js src/lib/totp.test.js src/lib/passwordCheck.test.js` o'tsin. `summarizeMrr` dan tashqari yig'indi yozmang. `monthly_fee` ni o'qishda yoki boshqa klinika qatorida qayta yozmang. `ZERO_FEE_POLICY` ni katalogga qaytarmang. `MRR_EXCLUDED_CLINIC_IDS` ro'yxatini ikkinchi joyga ko'chirmang. `default_clinic` va `ava-dent` narxini kodda o'zgartirmang. `ava7` ni qayta yozmang. `patient-y2ii8ynf2` ga yozmang.
+
 ### 🕐 Kun vaqti kesilishi va Qabulda rangi — 13.12
 - **Sana:** 2026-12-13
 - **Tuzatilgan Fayllar:**

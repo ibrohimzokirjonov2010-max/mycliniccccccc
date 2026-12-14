@@ -349,14 +349,14 @@ CREATE TRIGGER update_advertisements_updated_date BEFORE UPDATE ON advertisement
 -- Insert default clinics
 INSERT INTO clinics (id, name, password, expires_at, status, monthly_fee, last_payment_date)
 VALUES 
-  ('ava-dent', 'Ava Dent Clinic', 'ava7', '2026-12-31', 'Active', 500000, '2025-10-01'),
+  ('ava-dent', 'Ava Dent Clinic', 'CHANGE_ME', '2026-12-31', 'Active', 500000, '2025-10-01'),
   ('default_clinic', 'Demo Clinic', 'admin', '2030-01-01', 'Active', 0, NOW()::DATE)
 ON CONFLICT (id) DO NOTHING;
 
 -- Insert default users
 INSERT INTO users (id, clinic_id, username, password, name, role)
 VALUES 
-  ('user-1', 'ava-dent', 'admin', 'ava7', 'Administrator', 'admin'),
+  ('user-1', 'ava-dent', 'admin', 'CHANGE_ME', 'Administrator', 'admin'),
   ('user-2', 'ava-dent', 'doctor', 'doctor123', 'Shifokor', 'doctor'),
   ('user-3', 'default_clinic', 'admin', 'admin', 'Demo Admin', 'admin'),
   ('user-4', 'default_clinic', 'demo', 'demo', 'Demo User', 'doctor')
