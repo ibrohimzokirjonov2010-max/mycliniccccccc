@@ -30,6 +30,7 @@ import { canonicalAppPath, loginPathFor } from '@/lib/authSession';
 import { useFeature } from './hooks/useFeature';
 import { useIsMobile } from './hooks/useIsMobile';
 import { MyClinicLogoImage } from './components/ui/ShifoCrmLogo';
+import AppUpdateNotice from './components/pwa/AppUpdateNotice';
 
 // ─── Lazy page imports (loaded only when user navigates there) ──────────────
 // Core pages (lazy for faster initial load)
@@ -333,6 +334,7 @@ function App() {
         <ClinicProvider>
           <QueryClientProvider client={queryClientInstance}>
             <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <AppUpdateNotice />
               <AuthenticatedApp />
             </Router>
             <Toaster
