@@ -6,6 +6,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { useBackClose } from "@/hooks/useBackClose"
+import { useUpdateBlock } from "@/lib/unsavedGuard"
 
 // Telefon/brauzer "Orqaga" tugmasi avval oynani yopadi (useBackClose)
 const AlertDialog = ({ open, defaultOpen, onOpenChange, ...props }) => {
@@ -17,6 +18,7 @@ const AlertDialog = ({ open, defaultOpen, onOpenChange, ...props }) => {
     if (onOpenChange) onOpenChange(next)
   }, [controlled, onOpenChange])
   useBackClose(isOpen, () => handleOpenChange(false))
+  useUpdateBlock(isOpen)
   return <AlertDialogPrimitive.Root open={isOpen} onOpenChange={handleOpenChange} {...props} />
 }
 
