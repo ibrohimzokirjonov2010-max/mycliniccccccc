@@ -300,8 +300,8 @@ button.ev3-google-face:not(.odontogram-tooth):not(.compact-hit):not([role="switc
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 8px;
+  flex-wrap: nowrap;
+  gap: 8px;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -326,23 +326,22 @@ button.ev3-google-face:not(.odontogram-tooth):not(.compact-hit):not([role="switc
   flex: 0 0 auto;
   flex-shrink: 0;
   align-self: center;
-  margin: 0 0 0 auto;
+  margin: 0;
   padding: 0;
   white-space: nowrap;
   box-sizing: border-box;
   min-height: 44px;
   line-height: 20px;
 }
-/* 14px nowrap of both labels is 302px, wider than the 296px field at 360.
-   13.5px keeps one row there. Narrower than that, the link wraps to the right.
-   The media query covers browsers that ignore container queries. */
-@container (max-width: 310px) {
+/* 14px of both labels is 310px. A 320px phone field is narrower, so the type
+   steps down just enough to stay on one row. 360 and up keep 14px. */
+@container (max-width: 300px) {
   .ev3-row .ev3-check,
-  .ev3-row .ev3-link { font-size: 13.5px; }
+  .ev3-row .ev3-link { font-size: 12px; }
 }
-@media (max-width: 380px) {
+@media (max-width: 340px) {
   .ev3-row .ev3-check,
-  .ev3-row .ev3-link { font-size: 13.5px; }
+  .ev3-row .ev3-link { font-size: 12px; }
 }
 .ev3-check {
   display: flex;

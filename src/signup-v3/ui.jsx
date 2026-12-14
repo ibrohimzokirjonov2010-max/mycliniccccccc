@@ -1,11 +1,26 @@
 import { Children, isValidElement, useLayoutEffect, useState } from 'react';
-import { ArrowLeft, Building2, Check, Eye, EyeOff, Lock, Phone, Stethoscope } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, CalendarDays, Check, ClipboardList, Eye, EyeOff, Lock, Phone, Stethoscope, Users } from 'lucide-react';
 import lockup from './brand/lockup-light.svg';
 import mark from './brand/mark-light.svg';
 import './ev3.css';
+import './ev3-mockup.css';
 
 function isFoot(child) {
   return isValidElement(child) && child.type?.ev3Foot === true;
+}
+
+function ChairArt() {
+  return (
+    <svg className="ev3-chair" viewBox="0 0 420 280" aria-hidden="true">
+      <ellipse cx="210" cy="248" rx="150" ry="18" fill="rgba(255,255,255,0.14)" />
+      <path d="M118 214c8-78 28-132 78-146 36-10 78 8 96 48 14 32 8 62-10 92" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.9)" strokeWidth="8" strokeLinejoin="round" />
+      <path d="M168 92c28-18 70-16 96 8" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="8" strokeLinecap="round" />
+      <rect x="96" y="206" width="168" height="18" rx="9" fill="rgba(255,255,255,0.92)" />
+      <rect x="248" y="168" width="18" height="56" rx="8" fill="rgba(186,220,255,0.95)" />
+      <circle cx="292" cy="78" r="28" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.7)" strokeWidth="6" />
+      <path d="M292 64v28M278 78h28" stroke="rgba(255,255,255,0.85)" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function Stage({ children }) {
@@ -17,26 +32,29 @@ export function Stage({ children }) {
   return (
     <div className="ev3-stage">
       <aside className="ev3-brand">
-        <img className="ev3-brand-logo ev3-brand-logo-light" src={lockup} alt="EvroDent CRM" />
-        <img className="ev3-brand-logo ev3-brand-logo-dark" src="/brand/lockup-on-dark.svg" alt="" />
-        <p className="ev3-brand-lead">Bemorlar, qabullar va to'lovlar bir joyda.</p>
+        <img className="ev3-brand-logo ev3-brand-logo-dark" src="/brand/lockup-on-dark.svg" alt="EvroDent CRM" />
+        <h2 className="ev3-brand-lead">Stomatologik klinikalar uchun to‘liq boshqaruv tizimi</h2>
+        <p className="ev3-brand-copy">Klinika, bemorlar, qabul, davolash, moliya va jamoangizni bitta dasturda boshqaring.</p>
         <ul className="ev3-brand-list">
-          <li><Check size={16} /> Bemor kartasi, tish xaritasi va davolash rejasi</li>
-          <li><Check size={16} /> Qabul, to'lov va qarz bir joyda</li>
-          <li><Check size={16} /> 14 kunlik bepul sinov</li>
+          <li><CalendarDays size={18} /> Qabul va jadval</li>
+          <li><Users size={18} /> Bemorlar bazasi (CRM)</li>
+          <li><ClipboardList size={18} /> Davolash rejalari</li>
+          <li><BarChart3 size={18} /> Hisobotlar va tahlil</li>
         </ul>
+        <ChairArt />
       </aside>
       <div className="ev3-pane">{children}</div>
     </div>
   );
 }
 
-export function Screen({ title, subtitle, onBack, showMark = false, children }) {
+export function Screen({ title, subtitle, onBack, showMark = false, layout, children }) {
   const items = Children.toArray(children);
   const foot = items.filter(isFoot);
   const body = items.filter((child) => !isFoot(child));
   return (
-    <div className="ev3-screen">
+    <div className={`ev3-screen${layout ? ` is-${layout}` : ''}`}>
+      <div className="ev3-mobile-logo"><Lockup /></div>
       <div className="ev3-card">
         <div className="ev3-top">
           {onBack ? (
@@ -143,11 +161,11 @@ export function Primary({ children, disabled, onClick, type = 'button' }) {
   );
 }
 
-export function Help({ onClick }) {
+export function Help() {
   return (
-    <button type="button" className="ev3-help" onClick={onClick}>
+    <a className="ev3-help" href="https://t.me/dentist_shaxin" target="_blank" rel="noreferrer">
       Savol bormi? <b>Yordam</b>
-    </button>
+    </a>
   );
 }
 

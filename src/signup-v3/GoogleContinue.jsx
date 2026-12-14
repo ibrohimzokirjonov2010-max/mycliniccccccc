@@ -87,7 +87,9 @@ export default function GoogleContinue({ disabled = false, intent = 'login', onC
   return (
     <div className={`ev3-google${disabled ? ' dis' : ''}`}>
       <button type="button" className="ev3-google-face" disabled={disabled} onClick={sameWindow ? startRedirect : undefined}>
-        <GoogleMark /> Google bilan davom etish
+        <GoogleMark />
+        <span className="ev3-g-m">Google bilan davom etish</span>
+        <span className="ev3-g-d">{intent === 'login' ? 'Google hisob orqali kirish' : "Google hisob orqali ro'yxatdan o'tish"}</span>
       </button>
       {sameWindow ? null : <div ref={host} className="ev3-google-hit ev3-google-host" />}
     </div>
