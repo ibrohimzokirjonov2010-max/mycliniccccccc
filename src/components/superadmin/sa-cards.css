@@ -1,0 +1,222 @@
+/* The CRM locks html/body/#root. This page scrolls on its own. */
+.sa-scroll {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.sa-tab-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+
+/* Super-admin tables become stacked cards below the md breakpoint. No sideways scroll. */
+.sa-wrap {
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .sa-wrap {
+    overflow: auto;
+    max-height: 640px;
+  }
+}
+
+@media (max-width: 767px) {
+  .sa-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .sa-cards,
+  .sa-cards thead,
+  .sa-cards tbody,
+  .sa-cards tr,
+  .sa-cards td {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .sa-cards {
+    min-width: 0;
+  }
+
+  .sa-cards thead {
+    display: none;
+  }
+
+  .sa-cards tr {
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .sa-cards td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .sa-cards td::before {
+    content: attr(data-label);
+    flex: 0 0 38%;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    text-align: left;
+  }
+
+  .sa-cards td.sa-card-title,
+  .sa-cards td[data-label=''] {
+    display: block;
+    text-align: left;
+    padding-top: 0;
+  }
+
+  .sa-cards td.sa-card-title::before,
+  .sa-cards td[data-label='']::before {
+    display: none;
+  }
+
+  /* Clinic cards: same rows on every clinic. Short values stay whole words. */
+  .sa-clinic-card tbody tr {
+    display: grid;
+    grid-template-columns: minmax(7.25rem, 1fr) minmax(7.25rem, 1fr);
+    grid-template-rows: auto auto auto auto;
+    gap: 4px 8px;
+    margin-bottom: 8px;
+    padding: 8px;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+    box-sizing: border-box;
+  }
+
+  .sa-clinic-card td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 0;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    flex-wrap: nowrap;
+  }
+
+  .sa-clinic-card td::before {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .sa-clinic-card td > * {
+    flex: 0 0 auto;
+    min-width: min-content;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .sa-clinic-card .sa-wrap-text {
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .sa-clinic-card td.sa-card-title,
+  .sa-clinic-card td.sa-actions {
+    grid-column: 1 / -1;
+  }
+
+  .sa-clinic-card td.sa-card-title {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .sa-clinic-card td.sa-card-title > * {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .sa-clinic-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.25;
+    min-height: 2.5em;
+    max-height: 2.5em;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .sa-clinic-id,
+  .sa-clinic-meta {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+
+  .sa-clinic-id {
+    display: flex;
+    align-items: center;
+    overflow: visible;
+  }
+
+  .sa-clinic-card td[data-label='Ta\'rif'],
+  .sa-clinic-card td[data-label='Xodimlar'],
+  .sa-clinic-card td[data-label='Obuna'],
+  .sa-clinic-card td[data-label='Oylik'],
+  .sa-clinic-card td.sa-actions {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .sa-clinic-card .sa-actions > div {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .sa-clinic-card .sa-actions button {
+    height: 1.75rem;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+    white-space: nowrap;
+  }
+}

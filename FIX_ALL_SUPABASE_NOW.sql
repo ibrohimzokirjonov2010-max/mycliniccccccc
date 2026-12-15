@@ -746,14 +746,14 @@ GRANT ALL ON public.scheduled_notifications TO anon, authenticated;
 -- ============================================================
 INSERT INTO public.clinics (id, name, password, expires_at, status, monthly_fee, last_payment_date, plan)
 VALUES
-  ('ava-dent', 'Ava Dent Clinic', 'ava7', '2026-12-31', 'Active', 500000, '2025-10-01', 'pro'),
+  ('ava-dent', 'Ava Dent Clinic', 'CHANGE_ME', '2026-12-31', 'Active', 500000, '2025-10-01', 'pro'),
   ('default_clinic', 'Demo Clinic', 'admin', '2030-01-01', 'Active', 0, CURRENT_DATE, 'pro')
 ON CONFLICT (id) DO UPDATE
 SET plan = 'pro', status = 'Active';
 
 INSERT INTO public.users (id, clinic_id, username, password, name, full_name, role, commission_rate)
 VALUES
-  ('user-1', 'ava-dent', 'admin', 'ava7', 'Administrator', 'Administrator', 'admin', 0),
+  ('user-1', 'ava-dent', 'admin', 'CHANGE_ME', 'Administrator', 'Administrator', 'admin', 0),
   ('user-2', 'ava-dent', 'doctor', 'doctor123', 'Shifokor', 'Shifokor', 'doctor', 30),
   ('user-3', 'default_clinic', 'admin', 'admin', 'Demo Admin', 'Demo Admin', 'admin', 0),
   ('user-4', 'default_clinic', 'demo', 'demo', 'Demo User', 'Demo User', 'doctor', 30)

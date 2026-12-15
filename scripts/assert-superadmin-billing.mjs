@@ -1,16 +1,25 @@
 import fs from 'node:fs';
+import { resolveClinicPlan } from '../src/lib/planAccess.js';
 import {
   PLAN_CATALOG,
   LEGACY_FEES,
   LANDING_TARIFFS,
+  MRR_EXCLUDED_CLINIC_IDS,
+  ZERO_FEE_POLICY,
   catalogAmount,
   isCustomMonthly,
+  displayMonthlyFee,
+  feeBadge,
   resolveLifecycle,
   extendExpiry,
   buildPaymentEntry,
   mergeLedgers,
   normalizeClinicBilling,
   stripAdminFields,
+  summarizeMrr,
+  countsTowardMrr,
+  latestPaidDate,
+  stripBackupValue,
 } from '../src/utils/superAdminBilling.js';
 
 let failed = 0;
@@ -81,7 +90,11 @@ assert(catalogAmount('premium') === 349000, 'premium price');
 assert(PLAN_CATALOG.basic.landing.includes('Basic'), 'basic map');
 assert(PLAN_CATALOG.premium.landing.includes('Premium'), 'premium map');
 assert(isCustomMonthly({ plan: 'pro', monthly_fee: 250000 }) === true, 'custom fee');
-assert(isCustomMonthly({ plan: 'basic', monthly_fee: 0 }) === false, 'zero fee uses catalog');
+assert(isCustomMonthly({ plan: 'basic', monthly_fee: 0 }) === false, 'zero fee is not a custom price');
+assert(ZERO_FEE_POLICY === 'zero', 'fee 0 policy stays zero');
+assert(displayMonthlyFee({ plan: 'premium', tariff: 'premium', monthly_fee: 0 }) === 0, 'fee 0 displays as 0');
+assert(feeBadge({ id: 'default_clinic', monthly_fee: 0 }) === 'Bepul/Ichki', 'ibrohim badge');
+assert(displayMonthlyFee({ plan: 'pro', monthly_fee: 500000 }) === 500000, 'ava fee stays 500000');
 assert(isCustomMonthly({ plan: 'basic', monthly_fee: 99000 }) === false, 'catalog basic');
 assert(isCustomMonthly({ plan: 'pro', monthly_fee: 1990000 }) === false, 'historical pro is known');
 assert(isCustomMonthly({ plan: 'pro', monthly_fee: 3490000 }) === false, 'historical klinika is known');
@@ -188,6 +201,81 @@ const expiredForm = normalizeClinicBilling({
   monthly_fee: 189000,
 }, now);
 assert(expiredForm.expires_at === '2026-09-21', `forced expiry ${expiredForm.expires_at}`);
+
+const mrrNow = new Date(2026, 11, 14, 12, 0, 0);
+const activeShape = {
+  status: 'Active',
+  subscription_status: 'active',
+  expires_at: '2027-12-31',
+  last_payment_date: '2026-12-01',
+};
+const mrrClinics = [
+  { id: 'ava-dent', name: 'Ava Dent', plan: 'pro', tariff: 'pro', monthly_fee: 500000, ...activeShape },
+  { id: 'default_clinic', name: 'Ibrohim Dent', plan: 'pro', tariff: 'premium', monthly_fee: 0, ...activeShape },
+  { id: 'demo_clinic', name: 'Demo', plan: 'pro', monthly_fee: 189000, ...activeShape },
+  { id: 'qa_review_0212', name: 'QA review', plan: 'basic', monthly_fee: 99000, ...activeShape },
+  { id: 'qa_test_1811', name: 'QA test', plan: 'premium', tariff: 'premium', monthly_fee: 349000, ...activeShape },
+  {
+    id: 'evrodent-demo',
+    name: 'EvroDent Demo',
+    plan: 'pro',
+    monthly_fee: 189000,
+    status: 'Active',
+    subscription_status: 'trialing',
+    trial_ends_at: '2026-12-18',
+    expires_at: '2026-12-18',
+  },
+  {
+    id: 'year-clinic',
+    name: 'Yillik',
+    plan: 'basic',
+    monthly_fee: 1200000,
+    billing_cycle: 'year',
+    ...activeShape,
+  },
+];
+const mrr = summarizeMrr(mrrClinics, mrrNow);
+assert(MRR_EXCLUDED_CLINIC_IDS.join(',') === 'demo_clinic,qa_review_0212,qa_test_1811', 'exclusion list');
+assert(mrr.total === 500000 + 100000, `mrr total ${mrr.total}`);
+assert(mrr.byPlan.pro === 500000, `pro card ${mrr.byPlan.pro}`);
+assert(mrr.byPlan.premium === 0, `premium card ${mrr.byPlan.premium}`);
+assert(mrr.byPlan.basic === 100000, `yearly basic ${mrr.byPlan.basic}`);
+assert(countsTowardMrr(mrrClinics.find((row) => row.id === 'default_clinic'), mrrNow) === true, 'ibrohim stays in the sum as 0');
+assert(countsTowardMrr(mrrClinics.find((row) => row.id === 'evrodent-demo'), mrrNow) === false, 'expiring trial stays out');
+assert(resolveClinicPlan(mrrClinics[1]) === 'premium', 'ibrohim plan');
+assert(latestPaidDate(
+  { id: 'ava-dent', last_payment_date: '2026-01-01' },
+  [{ clinic_id: 'ava-dent', status: 'paid', paid_at: '2026-12-01T08:00:00.000Z', amount: 500000 }],
+) === '2026-12-01', 'oxirgi tolov follows the paid row');
+assert(latestPaidDate({ id: 'ava-dent', last_payment_date: '2026-11-02' }, []) === '2026-11-02', 'oxirgi tolov falls back to the column');
+const backupStripped = stripBackupValue({
+  id: 'ava-dent',
+  name: 'Ava Dent',
+  owner_email: 'a@b.c',
+  owner_phone: '+998',
+  password: 'secret',
+  users: [{ name: 'Ali', phone: '90', salary: 1, commission_rate: 10, password: 'x' }],
+});
+assert(backupStripped.name === 'Ava Dent' && !backupStripped.owner_email && !backupStripped.owner_phone && !backupStripped.password, 'clinic pii stripped');
+assert(!backupStripped.users[0].phone && !backupStripped.users[0].salary && backupStripped.users[0].name === 'Ali', 'staff pii stripped');
+
+const realSet = summarizeMrr([
+  { id: 'ava-dent', name: 'Ava Dent', plan: 'pro', monthly_fee: 500000, ...activeShape },
+  { id: 'default_clinic', name: 'Ibrohim Dent', plan: 'premium', tariff: 'premium', monthly_fee: 0, ...activeShape },
+  { id: 'demo_clinic', monthly_fee: 189000, plan: 'pro', ...activeShape },
+  { id: 'qa_review_0212', monthly_fee: 99000, plan: 'basic', ...activeShape },
+  { id: 'qa_test_1811', monthly_fee: 349000, plan: 'premium', tariff: 'premium', ...activeShape },
+  {
+    id: 'evrodent-demo',
+    monthly_fee: 189000,
+    plan: 'pro',
+    status: 'Active',
+    subscription_status: 'trialing',
+    trial_ends_at: '2027-01-20',
+    expires_at: '2027-01-20',
+  },
+], mrrNow);
+assert(realSet.total === 500000 && realSet.byPlan.pro === 500000 && realSet.byPlan.premium === 0 && realSet.byPlan.basic === 0, `expected ava-only mrr ${realSet.total}`);
 
 if (failed) {
   console.error(`${failed} assertion(s) failed`);

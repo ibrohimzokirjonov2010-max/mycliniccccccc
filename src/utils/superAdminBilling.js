@@ -1,3 +1,5 @@
+import { resolveClinicPlan } from '../lib/planAccess.js';
+
 /** Billing helpers for the Super Admin control room. Pure functions, no React. */
 
 export const LEDGER_STORAGE_KEY = 'system_payment_ledger';
@@ -139,10 +141,127 @@ export function isCustomMonthly(clinic) {
   return !knownMonthlyFees(clinic?.plan).has(fee);
 }
 
+/**
+ * Final fee-0 rule. 0 counts as 0 and is labelled Bepul/Ichki.
+ * Kept as one constant so a future pricing decision is a single edit.
+ */
+export const ZERO_FEE_POLICY = 'zero';
+
+/**
+ * Test and demo clinics. Excluded from every MRR figure.
+ * Identity list only: do not write these flags into the database.
+ */
+export const MRR_EXCLUDED_CLINIC_IDS = Object.freeze([
+  'demo_clinic',
+  'qa_review_0212',
+  'qa_test_1811',
+]);
+
+export function normalizeClinicId(id) {
+  return String(id || '').toLowerCase().trim();
+}
+
+export function isMrrExcludedClinic(clinic) {
+  if (MRR_EXCLUDED_CLINIC_IDS.includes(normalizeClinicId(clinic?.id))) return true;
+  return clinic?.is_internal === true || clinic?.is_test === true || clinic?.is_demo === true;
+}
+
+export function feeBadge(clinic) {
+  const fee = Number(clinic?.monthly_fee);
+  if (!Number.isFinite(fee) || fee <= 0) return 'Bepul/Ichki';
+  return '';
+}
+
 export function displayMonthlyFee(clinic) {
   const fee = Number(clinic?.monthly_fee);
   if (Number.isFinite(fee) && fee > 0) return fee;
-  return catalogAmount(clinic?.plan);
+  if (ZERO_FEE_POLICY === 'catalog') return catalogAmount(resolveClinicPlan(clinic));
+  return 0;
+}
+
+export function recurringMonthlyAmount(clinic) {
+  const fee = Number(clinic?.monthly_fee);
+  if (!Number.isFinite(fee) || fee <= 0) {
+    return ZERO_FEE_POLICY === 'catalog' ? catalogAmount(resolveClinicPlan(clinic)) : 0;
+  }
+  const cycle = String(clinic?.billing_cycle || '').toLowerCase();
+  if (cycle === 'year' || cycle === 'yearly' || cycle === 'annual') return fee / 12;
+  return fee;
+}
+
+/** Active and expiring paid clinics only. Trials, including a trial that is about to end, stay out. */
+export function countsTowardMrr(clinic, now = new Date()) {
+  if (!clinic || isMrrExcludedClinic(clinic)) return false;
+  const life = resolveLifecycle(clinic, now);
+  if (life.trial) return false;
+  return life.key === 'active' || life.key === 'expiring';
+}
+
+/** Single MRR source for the dashboard, the clinic-list total, and the plan cards. */
+export function summarizeMrr(clinics, now = new Date()) {
+  const byPlan = { basic: 0, pro: 0, premium: 0 };
+  let total = 0;
+  (clinics || []).forEach((clinic) => {
+    if (!countsTowardMrr(clinic, now)) return;
+    const amount = recurringMonthlyAmount(clinic);
+    total += amount;
+    const plan = resolveClinicPlan(clinic);
+    const key = plan === 'basic' || plan === 'premium' ? plan : 'pro';
+    byPlan[key] += amount;
+  });
+  return { total, byPlan };
+}
+
+export function latestPaidDate(clinic, payments = []) {
+  const id = normalizeClinicId(clinic?.id);
+  let best = '';
+  (payments || []).forEach((row) => {
+    if (normalizeClinicId(row?.clinic_id) !== id) return;
+    if (String(row?.status || 'paid') !== 'paid') return;
+    const day = String(row.paid_at || row.created_at || row.date || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day > best) best = day;
+  });
+  if (best) return best;
+  const column = String(clinic?.last_payment_date || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(column) ? column : '';
+}
+
+export function subscriptionPaymentsToLedger(payments, clinics = []) {
+  const names = new Map((clinics || []).map((clinic) => [normalizeClinicId(clinic.id), clinic.name || clinic.id]));
+  return (payments || []).map((row) => {
+    const provider = String(row.provider || 'manual');
+    const method = provider === 'click_card' ? 'click' : provider;
+    const date = String(row.paid_at || row.created_at || '').slice(0, 10);
+    return {
+      id: `sp_${row.id}`,
+      clinic_id: row.clinic_id,
+      clinic_name: names.get(normalizeClinicId(row.clinic_id)) || row.clinic_id,
+      date,
+      paidAt: row.paid_at || date,
+      amount: Number(row.amount || 0),
+      amountUzs: Number(row.amount || 0),
+      method,
+      status: row.status || 'paid',
+      period_label: row.months ? `+${row.months} oy` : (row.note || '—'),
+      webhook_status: method === 'manual' ? 'not_required' : '',
+      note: row.note || '',
+      created_at: row.created_at || row.paid_at || date,
+      source: 'subscription_payments',
+    };
+  }).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+
+const BACKUP_DROP = /password|passwd|secret|token|api_key|license|phone|email|salary|commission/i;
+
+export function stripBackupValue(value) {
+  if (Array.isArray(value)) return value.map(stripBackupValue);
+  if (!value || typeof value !== 'object') return value;
+  const next = {};
+  Object.entries(value).forEach(([key, item]) => {
+    if (BACKUP_DROP.test(key)) return;
+    next[key] = stripBackupValue(item);
+  });
+  return next;
 }
 
 export function daysBetween(from, to) {

@@ -12,3 +12,19 @@ export function passwordError(password, { requireDigit = false } = {}) {
   if (requireDigit && !/\d/.test(value)) return 'weak_password';
   return '';
 }
+
+const PASSWORD_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+
+/** Browser and Node both expose getRandomValues. Generated passwords are at least 10 characters and pass the policy. */
+export function generateCompliantPassword(length = 12) {
+  const size = Math.max(10, Math.min(MAX_PASSWORD_LENGTH, Number(length) || 12));
+  const bytes = new Uint8Array(size);
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi?.getRandomValues) throw new Error('crypto_unavailable');
+  cryptoApi.getRandomValues(bytes);
+  const chars = Array.from(bytes, (byte) => PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length]);
+  if (!/\d/.test(chars.join(''))) chars[0] = '7';
+  const password = chars.join('');
+  if (passwordError(password, { requireDigit: true })) throw new Error('weak_password');
+  return password;
+}

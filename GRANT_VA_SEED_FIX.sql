@@ -42,7 +42,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authen
 
 -- 4. Agar clinics bo'sh bo'lsa, seed data kiritamiz
 INSERT INTO public.clinics (id, name, password, expires_at, status, monthly_fee, last_payment_date, plan)
-SELECT 'ava-dent', 'Ava Dent Clinic', 'ava7', '2026-12-31', 'Active', 500000, '2025-10-01', 'pro'
+SELECT 'ava-dent', 'Ava Dent Clinic', 'CHANGE_ME', '2026-12-31', 'Active', 500000, '2025-10-01', 'pro'
 WHERE NOT EXISTS (SELECT 1 FROM public.clinics WHERE id = 'ava-dent');
 
 INSERT INTO public.clinics (id, name, password, expires_at, status, monthly_fee, last_payment_date, plan)
@@ -51,7 +51,7 @@ WHERE NOT EXISTS (SELECT 1 FROM public.clinics WHERE id = 'default_clinic');
 
 -- 5. Users seed data
 INSERT INTO public.users (id, clinic_id, username, password, name, full_name, role, commission_rate)
-SELECT 'user-1', 'ava-dent', 'admin', 'ava7', 'Administrator', 'Administrator', 'admin', 0
+SELECT 'user-1', 'ava-dent', 'admin', 'CHANGE_ME', 'Administrator', 'Administrator', 'admin', 0
 WHERE NOT EXISTS (SELECT 1 FROM public.users WHERE id = 'user-1');
 
 INSERT INTO public.users (id, clinic_id, username, password, name, full_name, role, commission_rate)
