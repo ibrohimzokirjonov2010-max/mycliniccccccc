@@ -5,6 +5,7 @@ import test from 'node:test';
 const screen = readFileSync(new URL('./screens.jsx', import.meta.url), 'utf8');
 const ui = readFileSync(new URL('./ui.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./ev3.css', import.meta.url), 'utf8');
+const mockup = readFileSync(new URL('./ev3-mockup.css', import.meta.url), 'utf8');
 
 test('login remember row stays one line, including a narrow phone', () => {
   assert.match(screen, /Meni eslab qolsin/);
@@ -34,4 +35,18 @@ test('only Click can be chosen; other providers are disabled', () => {
   assert.ok(screen.includes('https://t.me/' + 'shi' + 'focrm'));
   assert.match(screen, /label="Foydalanuvchi nomi"/);
   assert.equal(screen.includes('Google hisob orqali'), false);
+});
+
+test('desktop brand panel fills the column and keeps the left text', () => {
+  assert.match(mockup, /\.ev3-brand-art \{[^}]*object-fit:\s*cover/s);
+  assert.match(mockup, /\.ev3-brand-art \{[^}]*object-position:\s*left center/s);
+  assert.match(mockup, /max-aspect-ratio:\s*0\.78/);
+  assert.match(mockup, /@container \(max-aspect-ratio: 0\.78\)[\s\S]*object-fit:\s*contain/);
+  assert.match(mockup, /auth-panel\.webp/);
+});
+
+test('wide desktops enlarge the auth card without changing the phone layout', () => {
+  assert.match(mockup, /@media \(min-width: 1600px\) and \(min-height: 900px\)/);
+  assert.match(mockup, /\.ev3-screen \{ width: min\(560px, 100%\)/);
+  assert.match(mockup, /\.ev3-screen\.is-plans \{ width: min\(1240px, 100%\)/);
 });
