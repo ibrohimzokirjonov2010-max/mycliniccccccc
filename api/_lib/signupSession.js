@@ -1,13 +1,9 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { passwordError } from '../../src/lib/passwordPolicy.js';
+import { signupPasswordRejected, signupPhoneRejected, signupUsernameProblem } from '../../src/lib/signupAccount.js';
 import { SIGNUP_TTL_MS, TERMS_VERSION_RE } from '../../src/lib/signupRules.js';
-import { googlePhoneError } from '../../src/lib/googleSignup.js';
 import { UZ_CITIES } from '../../src/lib/uzCities.js';
 import { normalizePlan } from './plans.js';
-
-const USERNAME_RE = /^[a-z0-9][a-z0-9._]{2,29}$/;
-const RESERVED_USERNAMES = new Set(['admin', 'root', 'administrator']);
 
 export function newSignupToken() {
   return `su_${crypto.randomBytes(32).toString('base64url')}`;
@@ -32,9 +28,9 @@ export function signupDraftError(body) {
   const name = str(body?.name, 60);
   const username = str(body?.username, 30).toLowerCase();
   if (clinicName.length < 2 || name.length < 2) return 'invalid_payload';
-  if (!USERNAME_RE.test(username) || RESERVED_USERNAMES.has(username)) return 'bad_username';
-  if (passwordError(body?.password, { requireDigit: true })) return 'weak_password';
-  if (googlePhoneError(body?.phone)) return 'phone_format';
+  if (signupUsernameProblem(username)) return 'bad_username';
+  if (signupPasswordRejected(body?.password)) return 'weak_password';
+  if (signupPhoneRejected(body?.phone)) return 'phone_format';
   const city = str(body?.city, 80);
   if (city && !UZ_CITIES.includes(city)) return 'invalid_payload';
   if (body?.consent !== true || body?.auto_charge_consent !== true) return 'consent_required';

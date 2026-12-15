@@ -1,0 +1,457 @@
+/* CEO mockup layer. Loaded after ev3.css. Logic and fields stay in the screens. */
+
+.ev3-stage {
+  position: relative;
+  box-sizing: border-box;
+  padding: 20px 8px 8px;
+  overflow-x: hidden;
+  background: transparent;
+}
+@media (max-width: 899px) {
+  .ev3-stage::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: #e7f3ff url("/brand/auth-bg-mobile.webp") center top / cover no-repeat;
+  }
+  .ev3-gallery-nav,
+  .ev3-pane,
+  .ev3-mobile-logo,
+  .ev3-card,
+  .ev3-footwrap { position: relative; z-index: 1; }
+  .ev3-mobile-logo { padding: 8px 72px 8px 16px; }
+}
+.ev3-pane,
+.ev3-screen,
+.ev3-card,
+.ev3-body,
+.ev3-field,
+.ev3-input,
+.ev3-plans,
+.ev3-roles {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.ev3-brand { display: none; }
+.ev3-mobile-logo { display: flex; justify-content: center; padding: 2px 0 6px; }
+.ev3-mobile-logo img { height: 42px; width: auto; }
+.ev3-card {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 2px 8px 8px;
+}
+.ev3-input {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #d5e1f2;
+  box-shadow: 0 1px 2px rgba(20, 50, 100, 0.04);
+}
+.ev3-input input { width: 0; }
+.ev3-btn { background: #1d64f2; border-radius: 14px; }
+.ev3-btn:focus-visible { outline-color: rgba(29, 100, 242, 0.45); }
+.ev3-btn:disabled,
+.ev3-btn.dis { background: rgba(29, 100, 242, 0.16); color: #1447b8; }
+.ev3-link { color: #1d64f2; }
+.ev3-help { text-decoration: none; min-height: 44px; }
+.ev3-kv a { color: #1d64f2; font-weight: 700; text-decoration: none; }
+.ev3-dock { width: 100%; }
+@media (max-width: 899px) {
+  .ev3-gallery,
+  .auth-screen-frame { max-height: 100dvh; overflow: hidden; }
+  .ev3-gallery .ev3-stage,
+  .auth-screen-frame .ev3-stage {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .ev3-pane { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; }
+  .ev3-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 -8px 24px rgba(16, 42, 92, 0.08);
+  }
+  .ev3-stage:has(.ev3-screen.has-dock) {
+    box-sizing: border-box;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  .ev3-screen.has-dock { padding-bottom: 8px; }
+}
+.ev3-pay > span:nth-child(2) { min-width: 0; flex: 1; }
+.ev3-pay b,
+.ev3-pay .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev3-trialrow > span:first-child,
+.ev3-kv > span:first-child { white-space: nowrap; flex: none; }
+.ev3-btn-wrap {
+  white-space: normal;
+  flex-wrap: wrap;
+  text-align: center;
+  line-height: 1.2;
+  max-width: 100%;
+}
+.ev3-screen.is-pay .ev3-btn {
+  display: block;
+  height: auto;
+  min-height: 48px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+  padding: 8px 14px;
+}
+.ev3-btn-wrap { white-space: normal; }
+.ev3-role.on { border-color: #1d64f2; background: #f3f7ff; box-shadow: 0 0 0 3px rgba(29, 100, 242, 0.12); }
+.ev3-role.on .ic { background: #1d64f2; color: #fff; }
+.ev3-role.on .ev3-radio { border-color: #1d64f2; background: #1d64f2; color: #fff; }
+
+.ev3-steps3 {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  width: 100%;
+}
+.ev3-steps3 li {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: #d5e2f5;
+  color: transparent;
+  font-size: 0;
+  overflow: hidden;
+}
+.ev3-steps3 li span { display: none; }
+.ev3-steps3 li.on,
+.ev3-steps3 li.done { background: #1d64f2; }
+
+.ev3-roles { display: flex; flex-direction: column; gap: 10px; }
+.ev3-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.ev3-plans > .ev3-plan {
+  width: 100%;
+  height: auto;
+  align-self: start;
+  text-align: left;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-top: 16px;
+  padding-right: 12px;
+  padding-bottom: 16px;
+  padding-left: 12px;
+}
+.ev3-plan.on { border-color: #1d64f2; box-shadow: 0 0 0 3px rgba(29, 100, 242, 0.14); }
+.ev3-plan .ph { min-width: 0; }
+.ev3-plan .ph > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.ev3-plan .blurb { white-space: normal; overflow-wrap: normal; word-break: normal; }
+.ev3-plan .price {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: visible;
+}
+.ev3-plan .price,
+.ev3-plan .price b,
+.ev3-plan .price span { white-space: nowrap; }
+.ev3-plan-hit {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ev3-plan-inherit { font-weight: 700; color: #0c1222; }
+.ev3-plan ul:last-child { margin-bottom: 2px; }
+button.ev3-plan-more:not(.odontogram-tooth):not(.compact-hit):not([role="switch"]) {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1d64f2;
+  font: 700 14px/18px Inter, system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  cursor: pointer;
+}
+button.ev3-plan-more:not(.odontogram-tooth):not(.compact-hit):not([role="switch"])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.ev3-plan ul { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ev3-plan ul { transition: opacity 0.15s ease; }
+}
+.ev3-pop { background: #1d64f2; }
+
+.ev3-pay,
+button.ev3-pay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #e3e8ef;
+  background: #fff;
+  text-align: left;
+  color: #0c1222;
+}
+.ev3-pay.on { border-color: #1d64f2; background: #f3f7ff; }
+.ev3-pay b { display: block; font-size: 15px; }
+.ev3-pay .sub { display: block; font-size: 13px; color: #5b6577; font-weight: 500; }
+.ev3-pay-mark {
+  flex: none;
+  min-width: 64px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #eef3fb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+}
+.ev3-pay .ev3-radio { margin-left: auto; border-color: #1d64f2; background: #1d64f2; }
+button.ev3-pay.soon:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: #5b6577;
+}
+button.ev3-pay.soon em {
+  margin-left: auto;
+  flex: none;
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  color: #8a94a6;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #eef1f6;
+}
+.ev3-free {
+  background: #fff6e8;
+  border: 1px solid #f5d7a8;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #7a4b08;
+}
+.ev3-free b,
+.ev3-free span { display: block; }
+.ev3-free b { font-size: 14px; }
+.ev3-free span { font-size: 13px; font-weight: 500; line-height: 18px; }
+.ev3-cancel { margin: 0; font-size: 13px; line-height: 18px; color: #3d4a5c; font-weight: 500; }
+.ev3-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  min-height: 32px;
+  color: #3d4a5c;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ev3-trialrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff6e8;
+  font-size: 13px;
+}
+.ev3-trialrow,
+.ev3-trialrow span,
+.ev3-trialrow b { white-space: nowrap; }
+@media (max-width: 360px) {
+  .ev3-trialrow { font-size: 12px; gap: 6px; padding: 6px 8px; }
+  .ev3-kv { font-size: 13px; }
+}
+
+@media (min-width: 900px) {
+  .ev3-stage,
+  .ev3-gallery .ev3-stage {
+    display: grid;
+    grid-template-columns: minmax(480px, 1.35fr) minmax(420px, 1fr);
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #eef3fb;
+  }
+  .ev3-gallery .ev3-stage {
+    flex: 1 1 0%;
+    height: auto;
+    max-height: 100%;
+  }
+  .ev3-brand {
+    display: block;
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, #01327c 0%, #032760 42%, #0240a4 100%);
+  }
+  .ev3-brand-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+  }
+  .ev3-brand-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .ev3-brand-rest { display: none; }
+  .ev3-brand-copy {
+    margin: 16px 0 0;
+    max-width: 420px;
+    font-size: 16px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.88);
+  }
+  .ev3-brand-list { margin-top: 28px; color: #fff; }
+  .ev3-brand-list li { align-items: center; }
+  .ev3-chair {
+    width: min(420px, 90%);
+    height: auto;
+    margin-top: auto;
+    align-self: center;
+  }
+  .ev3-mobile-logo { display: none; }
+  .ev3-pane {
+    background: #eef3fb;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    justify-content: flex-start;
+    justify-content: safe center;
+    align-items: center;
+  }
+  .ev3-screen { margin-top: 0; margin-bottom: 0; flex: 0 0 auto; min-height: 0; }
+  .ev3-dock { position: static; padding: 0; background: none; box-shadow: none; }
+  .ev3-screen.has-dock { padding-bottom: 0; }
+  .ev3-screen.is-plans .ev3-card { gap: 2px; padding-bottom: 6px; }
+  .ev3-screen.is-plans .ev3-plans { gap: 6px; }
+  .ev3-screen.is-pay .ev3-card { gap: 4px; padding: 12px 20px 6px; }
+  .ev3-screen.is-pay .ev3-sub { margin-top: 0; }
+  .ev3-screen.is-pay .ev3-pay,
+  .ev3-screen.is-pay button.ev3-pay { min-height: 44px; padding: 4px 10px; }
+  .ev3-screen.is-pay .ev3-free { padding: 6px 10px; }
+  .ev3-screen.is-pay .ev3-secure { min-height: 24px; }
+  .ev3-card {
+    background: #fff;
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(16, 42, 92, 0.12);
+    padding: 28px 28px 18px;
+  }
+  .ev3-screen { width: min(480px, 100%); }
+  .ev3-screen.is-roles { width: min(720px, 100%); }
+  .ev3-screen.is-wide { width: min(840px, 100%); }
+  .ev3-screen.is-plans { width: min(1080px, 100%); }
+  .ev3-screen.is-pay { width: min(560px, 100%); }
+  .ev3-steps3 { height: auto; gap: 0; }
+  .ev3-steps3 li {
+    height: auto;
+    overflow: visible;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #8a94a6;
+  }
+  .ev3-steps3 li::before {
+    content: "";
+    height: 2px;
+    flex: 1;
+    background: #d5e2f5;
+    margin-right: 8px;
+  }
+  .ev3-steps3 li:first-child::before { display: none; }
+  .ev3-steps3 li span {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    background: #e8eef8;
+    color: #5b6577;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .ev3-steps3 li.on,
+  .ev3-steps3 li.done { background: none; color: #1d64f2; }
+  .ev3-steps3 li.on span,
+  .ev3-steps3 li.done span { background: #1d64f2; color: #fff; }
+  .ev3-roles { display: grid; grid-template-columns: 1fr 1fr; }
+  .ev3-ownerform {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+  }
+  .ev3-ownerform .ev3-check,
+  .ev3-ownerform .ev3-btn,
+  .ev3-ownerform .ev3-dock,
+  .ev3-ownerform .ev3-or,
+  .ev3-ownerform .ev3-google,
+  .ev3-ownerform .ev3-err,
+  .ev3-ownerform .ev3-pair { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  .ev3-screen.is-plans .ev3-card { padding-top: 8px; padding-bottom: 2px; gap: 2px; }
+  .ev3-screen.is-plans .ev3-top { min-height: 36px; }
+  .ev3-screen.is-plans .ev3-ban { padding: 8px 10px; }
+  .ev3-screen.is-plans .ev3-plans { gap: 4px; }
+  .ev3-screen.is-plans .ev3-link { min-height: 32px; }
+}

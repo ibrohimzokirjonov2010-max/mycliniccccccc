@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GoogleMark, Stage } from './ui';
+import { sessionErrorPresentation, signupSessionFailure } from './sessionErrors';
 import {
   CardErrorScreen, CardScreen, CreatedScreen, DoctorScreen, LoginScreen, OrderScreen, OwnerScreen,
   PendingScreen, ResetIdentityScreen, ResetOwnerScreen, ResetStaffScreen, RoleScreen, SmsScreen,
@@ -38,7 +39,19 @@ export default function SignupV3Preview() {
     setScreen(id);
     setParams({ screen: id }, { replace: true });
   };
-  const owner = { clinicName: '', name: '', phone: '', city: '', username: '', password: '', consent: false };
+  const demo = params.get('demo') || '';
+  const failure = demo ? signupSessionFailure({ status: demo === 'too_many_requests' ? 429 : 400, data: { error: demo } }) : null;
+  const shown = sessionErrorPresentation(failure);
+  const owner = {
+    clinicName: demo ? 'Smile Dent' : '',
+    name: demo ? 'Dilshod Karimov' : '',
+    phone: demo ? '90 123 45 67' : '',
+    city: '',
+    username: demo === 'bad_username' ? 'admin' : '',
+    password: demo ? 'secret12' : '',
+    consent: !!demo,
+  };
+  const ownerErrors = shown.errors;
   const doctor = { clinicId: 'smile-dent', clinicName: 'Smile Dent', name: '', phone: '', specialty: '', username: '', password: '' };
 
   let body = null;
@@ -61,7 +74,7 @@ export default function SignupV3Preview() {
       )}
     />
   );
-  else if (screen === 'owner') body = <OwnerScreen form={owner} errors={{}} set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onGoogle={noop} onBack={() => choose('role')} />;
+  else if (screen === 'owner') body = <OwnerScreen form={owner} errors={ownerErrors} banner={shown.banner} set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onGoogle={noop} onBack={() => choose('role')} />;
   else if (screen === 'doctor') body = <DoctorScreen form={doctor} errors={{}} lookup="found" set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onMissing={noop} onBack={() => choose('role')} />;
   else if (screen === 'tariff') body = <TariffScreen plan="pro" onPlan={noop} onNext={() => choose('order')} onLater={noop} onBack={() => choose('owner')} />;
   else if (screen === 'order') body = <OrderScreen plan="pro" until="22.12.2026" consent={false} onConsent={noop} onEdit={() => choose('tariff')} onNext={() => choose('card')} onBack={() => choose('tariff')} onHelp={() => choose('support')} />;

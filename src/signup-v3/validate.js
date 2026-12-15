@@ -1,3 +1,5 @@
+import { phoneHasLetters } from '../lib/phoneNumber.js';
+import { signupPasswordRejected, signupPhoneRejected, signupUsernameProblem } from '../lib/signupAccount.js';
 import { UZ_CITIES } from '../lib/uzCities.js';
 
 export const CITIES = UZ_CITIES;
@@ -12,8 +14,6 @@ export const SPECIALTIES = [
   'boshqa',
 ];
 
-const USER_RE = /^[a-z0-9][a-z0-9._]{2,29}$/;
-
 export function phoneDigits(value) {
   let digits = String(value || '').replace(/\D/g, '');
   if (digits.startsWith('998')) digits = digits.slice(3);
@@ -27,7 +27,10 @@ export function formatPhone(value) {
 }
 
 export function phoneError(value) {
-  return phoneDigits(value).length === 9 ? '' : 'Telefon +998 va 9 ta raqam bo‘lishi kerak';
+  if (phoneHasLetters(value)) return 'Telefon +998 va 9 ta raqam bo‘lishi kerak';
+  const digits = phoneDigits(value);
+  const international = digits.length === 9 ? `+998${digits}` : `+${digits}`;
+  return signupPhoneRejected(international) ? 'Telefon +998 va 9 ta raqam bo‘lishi kerak' : '';
 }
 
 export function nameError(value, label = 'Ism familiya') {
@@ -43,17 +46,18 @@ export function clinicNameError(value) {
 }
 
 export function usernameError(value) {
-  const text = String(value || '').trim().toLowerCase();
-  if (!USER_RE.test(text)) return 'Login 3–30 belgi: a–z, 0–9, . va _';
+  const problem = signupUsernameProblem(value);
+  if (problem === 'reserved') return "Bu foydalanuvchi nomini ishlatib bo'lmaydi (admin, root kabi nomlar band). Boshqasini tanlang.";
+  if (problem === 'format') return 'Login 3–30 belgi: a–z, 0–9, . va _';
   return '';
 }
 
 export function passwordError(value) {
+  if (!signupPasswordRejected(value)) return '';
   const text = String(value ?? '');
   if (text.length < 8) return 'Kamida 8 ta belgi';
-  if (!/\d/.test(text)) return 'Kamida 1 ta raqam';
   if (text.length > 72) return 'Parol 72 belgidan oshmasin';
-  return '';
+  return 'Kamida 1 ta raqam';
 }
 
 export function passwordRules(value) {

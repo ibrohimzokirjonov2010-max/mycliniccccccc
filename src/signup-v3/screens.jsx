@@ -1,11 +1,37 @@
+import { useState } from 'react';
 import {
-  Building2, Check, ChevronRight, Clock, Copy, CreditCard, Headphones, Info, Lock, MapPin, RefreshCw, Send, Share2,
-  Stethoscope, User, UserPlus, Users, X,
+  Building2, Check, ChevronDown, ChevronRight, ChevronUp, Clock, Copy, CreditCard, Headphones, Info, Lock, MapPin, RefreshCw, Send, Share2,
+  Shield, Stethoscope, User, UserPlus, Users, X,
 } from 'lucide-react';
 import {
   AccountLine, Field, GoogleMark, Help, PasswordInput, PhoneInput, Primary, Question, RoleCard, Screen, TextInput,
 } from './ui';
+import { gatedPlanBullets, planBulletWindow, togglePlanDetails } from './planBullets';
 import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById } from './validate';
+
+function Steps({ current }) {
+  const steps = ['Kim sifatida?', "Ma'lumotlar", 'Tayyor'];
+  return (
+    <ol className="ev3-steps3" aria-label="Qadamlar">
+      {steps.map((label, index) => {
+        const n = index + 1;
+        const state = n === current ? 'on' : n < current ? 'done' : '';
+        return <li key={label} className={state}><span>{n}</span>{label}</li>;
+      })}
+    </ol>
+  );
+}
+
+const CANCEL_TEXT = "Karta bog'lanadi. Sinov tugaguncha qo'llab-quvvatlash orqali bekor qilish mumkin.";
+
+function GoogleFace() {
+  return (
+    <>
+      <GoogleMark />
+      Google bilan davom etish
+    </>
+  );
+}
 
 function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
   return (
@@ -13,7 +39,7 @@ function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
       {hasAccount ? (
         <AccountLine prompt="Hisobingiz bormi?" action="Kirish" onClick={onLogin} />
       ) : (
-        <AccountLine prompt="Hisobingiz yo'qmi?" action="Ro'yxatdan o'tish" onClick={onRegister} />
+        <AccountLine prompt="Hali hisobingiz yo'qmi?" action="Ro'yxatdan o'tish" onClick={onRegister} />
       )}
       <Help onClick={onHelp} />
     </div>
@@ -45,14 +71,14 @@ export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegi
         <div className="ev3-row">
           <button type="button" className="ev3-check" onClick={() => set({ remember: !form.remember })}>
             <span className={`ev3-box${form.remember ? ' on' : ''}`}>{form.remember ? <Check size={14} /> : null}</span>
-            Meni eslab qolish
+            Meni eslab qolsin
           </button>
           <button type="button" className="ev3-link" onClick={onForgot}>Parolni unutdingizmi?</button>
         </div>
         {form.tip ? <p className="ev3-note">Klinika ID'ni administratoringizdan oling</p> : null}
-        <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : 'Kirish'}</Primary>
+        <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : <span className="ev3-btnrow">Kirish <ChevronRight size={18} /></span>}</Primary>
         <div className="ev3-or">yoki</div>
-        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleMark /> Google bilan davom etish</button>}
+        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
       </form>
       <Foot onRegister={onRegister} onHelp={onHelp} />
     </Screen>
@@ -61,17 +87,20 @@ export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegi
 
 export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, onBack, google, notice }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="1-qadam: o'zingizga mos rolni tanlang" onBack={onBack}>
+    <Screen title="Ro'yxatdan o'tish" subtitle="1-qadam: o'zingizga mos rolni tanlang" onBack={onBack} layout="roles">
+      <Steps current={1} />
       <p className="ev3-h2">Kim sifatida ro'yxatdan o'tasiz?</p>
-      <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={18} />} />
-      <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={18} />} />
+      <div className="ev3-roles">
+        <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={18} />} />
+        <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={18} />} />
+      </div>
       <div className="ev3-ban"><span className="ev3-ban-ic"><Clock size={18} /></span><div><b>14 kunlik bepul sinov</b><span>Klinika egalari uchun barcha tariflarda</span></div></div>
-      <Primary disabled={!role} onClick={onNext}>Davom etish</Primary>
+      <Primary disabled={!role} onClick={onNext}><span className="ev3-btnrow">Davom etish <ChevronRight size={18} /></span></Primary>
       {!role ? <p className="ev3-why">Davom etish uchun rolni tanlang</p> : null}
       <div className="ev3-or">yoki</div>
       {google || (
         <button type="button" className={`ev3-google${!role ? ' dis' : ''}`} disabled={!role} onClick={onGoogle}>
-          <GoogleMark /> Google bilan davom etish
+          <GoogleFace />
         </button>
       )}
       {notice ? <p className="ev3-err" role="alert">{notice}</p> : null}
@@ -80,14 +109,15 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
   );
 }
 
-export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner }) {
+export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner, busy = false }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack}>
+    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack} layout="wide" dock>
+      <Steps current={2} />
       <div className="ev3-chips">
         <div className="ev3-chip">Klinika egasi <button type="button" onClick={onRole}>O'zgartirish</button></div>
         <span className="ev3-trial"><Clock size={14} /> 14 kun bepul</span>
       </div>
-      <form className="ev3-body" onSubmit={onSubmit}>
+      <form className="ev3-body ev3-ownerform" onSubmit={onSubmit}>
         {banner ? <p className="ev3-err" role="alert">{banner}</p> : null}
         <Field label="Klinika nomi" required error={errors.clinicName}>
           <TextInput name="clinicName" value={form.clinicName} onChange={(v) => set({ clinicName: v })} placeholder="Klinikangiz nomi" bad={!!errors.clinicName} icon={<Building2 size={18} color="#5b6577" />} />
@@ -109,7 +139,7 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
         </Field>
         {googleMode ? null : (
           <div className="ev3-pair">
-            <Field label="Login" required error={errors.username}>
+            <Field label="Foydalanuvchi nomi" required error={errors.username}>
               <TextInput name="username" value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="dilshod.k" autoComplete="username" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
             </Field>
             <Field label="Parol" required error={errors.password}>
@@ -122,9 +152,9 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
           <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
         </button>
         {errors.consent ? <p className="ev3-err">{errors.consent}</p> : null}
-        <Primary type="submit">14 kun bepul boshlash</Primary>
+        <div className="ev3-dock"><Primary type="submit" disabled={busy}>{busy ? 'Tekshirilmoqda…' : '14 kun bepul boshlash'}</Primary></div>
         <div className="ev3-or">yoki</div>
-        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleMark /> Google bilan davom etish</button>}
+        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
       </form>
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
     </Screen>
@@ -133,7 +163,8 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
 
 export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLogin, onHelp, onMissing, onBack }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Mavjud klinikaga qo'shiling" onBack={onBack}>
+    <Screen title="Ro'yxatdan o'tish" subtitle="Mavjud klinikaga qo'shiling" onBack={onBack} layout="wide" dock>
+      <Steps current={2} />
       <div className="ev3-chip"><Stethoscope size={16} /> Shifokor yoki xodim <button type="button" onClick={onRole}>O'zgartirish</button></div>
       <form className="ev3-body" onSubmit={onSubmit}>
         <Field
@@ -185,15 +216,17 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
           </Field>
         ) : null}
         <div className="ev3-pair">
-          <Field label="Login" required error={errors.username}>
+          <Field label="Foydalanuvchi nomi" required error={errors.username}>
             <TextInput value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="aziza.r" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
           </Field>
           <Field label="Parol" required error={errors.password}>
             <PasswordInput value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
           </Field>
         </div>
-        <Primary type="submit" disabled={lookup !== 'found'}>So'rov yuborish</Primary>
-        {lookup !== 'found' ? <p className="ev3-why">Klinika topilmaguncha so'rov yuborilmaydi</p> : null}
+        <div className="ev3-dock">
+          {lookup !== 'found' ? <p className="ev3-why">Klinika topilmaguncha so'rov yuborilmaydi</p> : null}
+          <Primary type="submit" disabled={lookup !== 'found'}>So'rov yuborish</Primary>
+        </div>
       </form>
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
     </Screen>
@@ -201,53 +234,93 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
 }
 
 export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
+  const [open, setOpen] = useState({});
   return (
-    <Screen title="Tarifni tanlang" subtitle="Klinikangiz hajmiga mos tarifni tanlang" onBack={onBack}>
-      <div className="ev3-ban"><Clock size={18} color="#b54708" /><div><b>14 kun bepul</b><span>Har qanday tarifni 14 kun bepul sinab ko'ring</span></div></div>
-      {PLANS.map((item) => (
-        <button key={item.id} type="button" className={`ev3-plan${plan === item.id ? ' on' : ''}`} onClick={() => onPlan(item.id)}>
-          {item.popular ? <span className="ev3-pop">Ommabop</span> : null}
-          <span className="ph">
-            <span className="ev3-radio" style={plan === item.id ? { border: '7px solid #0e7a8b' } : undefined} />
-            <span><h3>{item.name}</h3><p className="blurb">{item.blurb}</p></span>
-            <span className="price"><b>{money(item.price)}</b><span>so'm/oy</span></span>
-          </span>
-          <ul>
-            {item.intro ? <li style={{ fontWeight: 700, color: '#0c1222' }}>{item.intro}</li> : null}
-            {item.features.map((feature) => <li key={feature}>✓ {feature}</li>)}
-          </ul>
-        </button>
-      ))}
-      <Primary onClick={onNext}>{planById(plan).name} bilan davom etish</Primary>
+    <Screen title="Tarifni tanlang" subtitle="Klinikangiz ehtiyojiga mos tarifni tanlang" onBack={onBack} layout="plans" dock>
+      <div className="ev3-ban"><Clock size={18} color="#b54708" /><div><b>14 kunlik bepul sinov</b><span>Bugun pul yechilmaydi. Birinchi to'lov 14 kundan keyin.</span></div></div>
+      <div className="ev3-plans">
+      {PLANS.map((item) => {
+        const bullets = gatedPlanBullets(item.id);
+        const expanded = !!open[item.id];
+        const windowed = planBulletWindow(bullets, expanded);
+        const listId = `plan-features-${item.id}`;
+        return (
+          <div key={item.id} className={`ev3-plan${plan === item.id ? ' on' : ''}`}>
+            <button type="button" className="ev3-plan-hit" aria-pressed={plan === item.id} onClick={() => onPlan(item.id)}>
+              {item.popular ? <span className="ev3-pop">Eng ommabop</span> : null}
+              <span className="ph">
+                <span className="ev3-radio" style={plan === item.id ? { border: '7px solid #1d64f2' } : undefined} />
+                <span><h3>{item.name}</h3><p className="blurb">{item.blurb}</p></span>
+                <span className="price"><b>{money(item.price)}</b><span>so'm/oy</span></span>
+              </span>
+            </button>
+            <ul id={listId}>
+              {item.id !== 'basic' ? <li className="ev3-plan-inherit">{item.id === 'pro' ? "Basic'dagi hammasi" : "Pro'dagi hammasi"}</li> : null}
+              {windowed.shown.map((feature) => <li key={feature}>✓ {feature}</li>)}
+            </ul>
+            {windowed.canToggle ? (
+              <button
+                type="button"
+                className="ev3-plan-more"
+                aria-expanded={expanded}
+                aria-controls={listId}
+                onClick={(event) => togglePlanDetails(event, item.id, setOpen)}
+              >
+                {expanded ? 'Yashirish' : `Barchasini ko'rish (+${windowed.hiddenCount})`}
+                {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+      </div>
+      <div className="ev3-dock"><Primary onClick={onNext}><span className="ev3-btnrow">{planById(plan).name} bilan davom etish <ChevronRight size={18} /></span></Primary></div>
       <button type="button" className="ev3-link" style={{ alignSelf: 'center' }} onClick={onLater}>Keyinroq tanlash</button>
     </Screen>
+  );
+}
+
+function PaySoon({ name, note }) {
+  return (
+    <button type="button" className="ev3-pay soon" disabled>
+      <span className="ev3-pay-mark">{name}</span>
+      <span><b>{name}</b><span className="sub">{note}</span></span>
+      <em>Tez kunda</em>
+    </button>
   );
 }
 
 export function OrderScreen({ plan, until, consent, onConsent, onEdit, onNext, onBack, onHelp }) {
   const chosen = planById(plan);
   return (
-    <Screen title="Buyurtmani tasdiqlash" subtitle="Tarif va karta ulashni tekshiring" onBack={onBack}>
+    <Screen title="To'lovni tasdiqlash" subtitle="Tarif va karta ulashni tekshiring" onBack={onBack} layout="pay" dock>
       <div className="ev3-cardx">
-        <p className="ev3-sub" style={{ textAlign: 'left' }}>TANLANGAN TARIF</p>
         <div className="ev3-kv"><b>{chosen.name}</b><button type="button" className="ev3-link" onClick={onEdit}>O'zgartirish</button></div>
         <p className="ev3-sub" style={{ textAlign: 'left' }}>{chosen.blurb}</p>
-        <div className="ev3-kv"><span>Narx</span><b>{money(chosen.price)} so'm/oy</b></div>
-        <div className="ev3-kv"><span>Bepul sinov</span><b>14 kun · {until} gacha</b></div>
+        <div className="ev3-kv"><span>Keyingi to'lov</span><b>{money(chosen.price)} so'm/oy</b></div>
+        <div className="ev3-trialrow"><span>Bepul sinov</span><b>14 kun — {until} gacha</b></div>
       </div>
-      <p className="ev3-kicker">KARTA ULASH</p>
-      <div className="ev3-clickcard">
-        <span className="ev3-click">Click</span>
-        <span><b>Click orqali kartani ulash</b><span className="sub">Bugun pul yechilmaydi</span></span>
+      <p className="ev3-kicker">To'lov usulini tanlang</p>
+      <div className="ev3-pay on">
+        <span className="ev3-pay-mark">Click</span>
+        <span><b>Click orqali to'lash</b><span className="sub">Bank kartasi, Humo, Uzcard</span></span>
         <span className="ev3-radio" />
       </div>
+      <PaySoon name="Payme" note="Bank kartasi bilan" />
+      <PaySoon name="Uzum" note="Uzum hamyoningiz bilan" />
+      <PaySoon name="Paynet" note="To'lov terminali yoki ilova orqali" />
       <button type="button" className="ev3-check" onClick={() => onConsent(!consent)}>
         <span className={`ev3-box${consent ? ' on' : ''}`}>{consent ? <Check size={14} /> : null}</span>
         <span>Foydalanish shartlari, Maxfiylik siyosati va har oylik avtomatik to'lovga roziman</span>
       </button>
-      <div className="ev3-warn">14 kun bepul. 14-kundan so'ng {money(chosen.price)} so'm/oy kartangizdan avtomatik yechiladi.</div>
-      <Primary disabled={!consent} onClick={onNext}>Kartani ulash va sinovni boshlash</Primary>
+      <div className="ev3-free">
+        <b>Bugun pul yechilmaydi</b>
+        <span>Birinchi to'lov {until} sanada — {money(chosen.price)} so'm.</span>
+      </div>
+      <p className="ev3-cancel">{CANCEL_TEXT}</p>
+      <div className="ev3-dock"><Primary disabled={!consent} onClick={onNext}><span className="ev3-btnrow">To'lovni amalga oshirish <ChevronRight size={18} /></span></Primary></div>
       {!consent ? <p className="ev3-why">Davom etish uchun shartlarga rozilik bildiring</p> : null}
+      <p className="ev3-secure"><Shield size={16} /> Xavfsiz to'lov</p>
       <Help onClick={onHelp} />
     </Screen>
   );
@@ -256,7 +329,7 @@ export function OrderScreen({ plan, until, consent, onConsent, onEdit, onNext, o
 export function CardScreen({ form, errors, set, onSubmit, onBack, onHelp, busy, plan = 'pro', until = '' }) {
   const chosen = planById(plan);
   return (
-    <Screen title="Kartani ulash" subtitle="Bepul sinovni boshlash uchun kartangizni ulang" onBack={onBack}>
+    <Screen title="Kartani ulash" subtitle="Bepul sinovni boshlash uchun kartangizni ulang" onBack={onBack} layout="pay">
       <p className="ev3-kicker">TARIF</p>
       <div className="ev3-cardx">
         <div className="ev3-kv"><span>Tarif</span><b>{chosen.name}</b></div>
@@ -270,9 +343,14 @@ export function CardScreen({ form, errors, set, onSubmit, onBack, onHelp, busy, 
         <Field label="Amal qilish muddati" required error={errors.expiry}>
           <TextInput inputMode="numeric" autoComplete="cc-exp" value={form.expiry} onChange={(v) => set({ expiry: v })} placeholder="OO/YY" bad={!!errors.expiry} />
         </Field>
-        <p className="ev3-sub" style={{ textAlign: 'left' }}>Uzcard/Humo kartasi · Click orqali xavfsiz ulanadi</p>
-        <p className="ev3-center" style={{ color: '#93370d', fontWeight: 700 }}><Clock size={16} /> Bugun pul yechilmaydi</p>
-        <Primary type="submit" disabled={busy}>Kod olish</Primary>
+        <p className="ev3-sub" style={{ textAlign: 'left' }}>Uzcard / Humo kartasi — Click orqali xavfsiz ulanadi</p>
+        <div className="ev3-free">
+          <b>Bugun pul yechilmaydi</b>
+          <span>14 kunlik bepul sinov davomida to'lov olinmaydi. Birinchi to'lov {until || '14 kundan keyin'} sanada — {money(chosen.price)} so'm.</span>
+        </div>
+        <p className="ev3-cancel">{CANCEL_TEXT}</p>
+        <Primary type="submit" disabled={busy}><span className="ev3-btn-wrap">Kartani ulash va sinovni boshlash</span></Primary>
+        <p className="ev3-secure"><Shield size={16} /> Xavfsiz to'lov</p>
       </form>
       <Help onClick={onHelp} />
     </Screen>
@@ -496,8 +574,8 @@ export function SupportScreen({ topic, message, onTopic, onMessage, onSend, onBa
       <div className="ev3-grow" />
       <div className="ev3-cardx">
         <p className="ev3-sub" style={{ textAlign: 'left' }}>ALOQA</p>
-        <div className="ev3-kv"><span>Telefon</span><b>[ALOQA TELEFONI]</b></div>
-        <div className="ev3-kv"><span>Ish vaqti</span><b>[ISH VAQTI]</b></div>
+        <div className="ev3-kv"><span>Email</span><a href="mailto:hello@shifo.uz">hello@shifo.uz</a></div>
+        <div className="ev3-kv"><span>Telegram</span><a href="https://t.me/shifocrm" target="_blank" rel="noreferrer">t.me/shifocrm</a></div>
       </div>
     </Screen>
   );

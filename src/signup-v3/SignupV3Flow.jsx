@@ -19,6 +19,8 @@ import {
 } from '@/lib/googleStart';
 import GoogleContinue from './GoogleContinue';
 import { signupRoleControls } from './roleStep';
+import { sessionErrorPresentation, sessionStillValid, signupSessionFailure } from './sessionErrors';
+import { SIGNUP_TTL_MS } from '@/lib/signupRules';
 import { Stage } from './ui';
 import {
   CardErrorScreen, CardScreen, CreatedScreen, DoctorScreen, LoginScreen, OrderScreen, OwnerScreen,
@@ -56,6 +58,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const [errors, setErrors] = useState({});
   const [lookup, setLookup] = useState('');
   const [token, setToken] = useState('');
+  const [tokenExpires, setTokenExpires] = useState(0);
   const [cardToken, setCardToken] = useState('');
   const [proof, setProof] = useState('');
   const [mask, setMask] = useState('');
@@ -253,8 +256,10 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
 
   const openSession = async () => {
     if (mock) {
+      const expiresAt = Date.now() + SIGNUP_TTL_MS;
       setToken('su_preview');
-      return true;
+      setTokenExpires(expiresAt);
+      return 'su_preview';
     }
     const res = googleProof
       ? await crmAuthApi('google-complete', {
@@ -283,17 +288,26 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           auto_charge_consent: true,
         },
       });
-    if (res.status !== 200 || !res.data?.signup_token) {
-      const known = {
-        phone_taken: 'Bu telefon band',
-        consent_required: 'Davom etish uchun rozilik kerak',
-      };
-      setError(known[res.data?.error] || 'Ro‘yxatdan o‘tishni boshlab bo‘lmadi');
-      setScreen('owner');
+    const failure = signupSessionFailure(res);
+    if (failure) {
+      const shown = sessionErrorPresentation(failure);
+      setError(shown.banner);
+      setErrors(shown.errors);
+      setToken('');
+      setTokenExpires(0);
+      setScreen(failure.screen);
       return '';
     }
+    const expiresAt = Date.parse(res.data.expires_at) || (Date.now() + SIGNUP_TTL_MS);
     setToken(res.data.signup_token);
+    setTokenExpires(expiresAt);
+    setError('');
     return res.data.signup_token;
+  };
+
+  const ensureSession = async () => {
+    if (sessionStillValid(token, tokenExpires)) return token;
+    return openSession();
   };
 
   const submitCard = async (event) => {
@@ -303,7 +317,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
     if (next.card || next.expiry) return;
     setBusy(true);
     try {
-      const sessionToken = token || await openSession();
+      const sessionToken = await ensureSession();
       if (!sessionToken) return;
       if (mock) {
         setCardToken('MOCK-preview');
@@ -370,7 +384,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         setScreen('cardError');
         return;
       }
-      await attachCard('mock', { clinicId: id, proof: verified.proof, consentVersion: CONSENT_VERSION, token });
+      await attachCard('live', { clinicId: id, proof: verified.proof, consentVersion: CONSENT_VERSION, token });
       setClinicId(id);
       if (created.data?.session) setGoogleLogin(created.data);
       setScreen('trial');
@@ -475,11 +489,22 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         set={patch(setOwner)}
         googleMode={!!googleProof}
         banner={error}
-        onSubmit={(event) => {
+        busy={busy}
+        onSubmit={async (event) => {
           event.preventDefault();
           const problems = ownerErrors(owner, { google: !!googleProof });
           setErrors(problems);
-          if (!Object.keys(problems).length) setScreen('tariff');
+          if (Object.keys(problems).length) {
+            setError('');
+            return;
+          }
+          setBusy(true);
+          try {
+            const sessionToken = await openSession();
+            if (sessionToken) setScreen('tariff');
+          } finally {
+            setBusy(false);
+          }
         }}
         onRole={() => setScreen('role')}
         onLogin={() => setScreen('login')}
