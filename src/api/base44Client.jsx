@@ -2163,7 +2163,8 @@ export const base44 = {
       'payme_merchant_id', 'click_service_id', 'click_merchant_id',
       'webhook_status', 'last_webhook_at', 'payment_provider',
       'payment_ledger', 'billing_cycle', 'pending_order',
-      'calendar_start_hour', 'calendar_end_hour', 'chairs_count'
+      'calendar_start_hour', 'calendar_end_hour', 'chairs_count',
+      'is_internal', 'is_test', 'is_demo'
     ],
 
     _encodeClinicNotes(clinic, previousLogo = '') {
@@ -2274,6 +2275,27 @@ export const base44 = {
         console.error('Error saving clinics to Supabase:', error);
         localStorage.setItem('system_clinics', JSON.stringify(clinics));
       }
+    },
+
+    saveOne: async function(clinic) {
+      if (!clinic?.id) return clinic;
+      const current = await this.getAll();
+      const list = Array.isArray(current) ? current : [];
+      const next = list.some((row) => row.id === clinic.id)
+        ? list.map((row) => (row.id === clinic.id ? { ...row, ...clinic } : row))
+        : [...list, clinic];
+      try { localStorage.setItem('system_clinics', JSON.stringify(next)); } catch { /* ignore */ }
+      if (!import.meta.env.VITE_SUPABASE_URL) return clinic;
+      let previousLogo = '';
+      try {
+        const existingLogo = await supabase.from('clinics').select('logo').eq('id', clinic.id).maybeSingle();
+        previousLogo = existingLogo.data?.logo || '';
+      } catch { /* a new clinic has no packed logo yet */ }
+      const payload = this._encodeClinicNotes(clinic, previousLogo);
+      const { data: existing } = await supabase.from('clinics').select('id').eq('id', clinic.id).maybeSingle();
+      if (existing) await db.clinics.update(clinic.id, payload);
+      else await db.clinics.create(payload);
+      return clinic;
     },
 
     createClinic: async (clinicData, adminData) => {
@@ -2404,8 +2426,8 @@ export const base44 = {
           }
         } catch(e) {}
 
-        // Save to Supabase (encode extra fields into notes)
-        await base44.clinic.saveAll(clinics);
+        const merged = clinics.find((row) => row.id === id) || clinics[0];
+        if (merged) await base44.clinic.saveOne(merged);
       } catch (error) {
         console.error('Error updating clinic:', error);
       }

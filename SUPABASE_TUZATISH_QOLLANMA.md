@@ -45,7 +45,7 @@ SQL ishlagandan keyin saytni yangilang:
 - http://localhost:5175/login
 - Klinika ID: `ava-dent`
 - Login: `admin`  
-- Parol: `ava7`
+- Parol: `CHANGE_ME`
 
 Yoki yangi klinika ochib ko'ring:
 - http://localhost:5175/register
