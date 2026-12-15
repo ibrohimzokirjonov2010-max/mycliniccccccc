@@ -60,6 +60,27 @@ test('logout clears myclinic-crm and sb keys, waits for sign-out, then replaces 
   assert.equal(isSessionKey('notes'), false);
 });
 
+test('a hung sign-out still clears storage and opens /login', async () => {
+  const local = memoryStore({ 'myclinic-crm-auth': '{"access_token":"live"}', is_authenticated: 'true' });
+  const session = memoryStore({ 'myclinic-crm-auth': '{"access_token":"live"}' });
+  let blocked = false;
+  const order = [];
+  const target = await endClinicSession({
+    localStore: local,
+    sessionStore: session,
+    blockPersist: () => { blocked = true; order.push('block'); },
+    signOut: () => new Promise(() => {}),
+    signOutTimeoutMs: 20,
+    replace: (url) => { order.push(url); },
+  });
+  assert.equal(blocked, true);
+  assert.equal(target, '/login');
+  assert.deepEqual(order, ['block', '/login']);
+  assert.equal(local.getItem('myclinic-crm-auth'), null);
+  assert.equal(local.getItem('is_authenticated'), null);
+  assert.equal(session.getItem('myclinic-crm-auth'), null);
+});
+
 test('the profile logout uses replace /login and does not keep ?next=', () => {
   const source = readFileSync(new URL('./AuthContext.jsx', import.meta.url), 'utf8');
   const from = source.indexOf('const logout');

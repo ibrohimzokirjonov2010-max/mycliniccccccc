@@ -4,6 +4,7 @@ import { supabase, ensureClinicSession } from '@/api/supabaseClient';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser } from '@/utils/password';
 import { profileFromSession } from '@/lib/authSession';
+import { blockAuthPersist } from '@/lib/authGuard';
 import { endClinicSession } from '@/lib/logoutSession';
 import { applyClinicSession, clearClinicSessionCache, readClinicPlan } from '@/lib/clinicPlan';
 
@@ -42,6 +43,7 @@ export const AuthProvider = ({ children }) => {
     void endClinicSession({
       localStore: window.localStorage,
       sessionStore: window.sessionStorage,
+      blockPersist: blockAuthPersist,
       signOut: () => supabase.auth.signOut({ scope: 'local' }),
       replace: stayOnGallery ? undefined : (url) => window.location.replace(url),
     });

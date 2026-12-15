@@ -608,7 +608,7 @@ export default function Login() {
   if (!isLoadingAuth && isAuthenticated && user) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden font-sans">
+    <div className="h-full min-h-0 overflow-y-auto bg-slate-50 flex flex-col items-stretch justify-start p-4 sm:items-center sm:justify-center sm:p-6 relative font-sans">
       {/* Ambient background glow effects */}
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-600/5 rounded-full blur-3xl" />

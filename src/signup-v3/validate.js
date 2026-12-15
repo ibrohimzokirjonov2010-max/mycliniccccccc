@@ -105,7 +105,7 @@ export function smsError(value) {
   return /^\d{6}$/.test(String(value || '')) ? '' : '6 xonali kod';
 }
 
-export function ownerErrors(form) {
+export function ownerErrors(form, options = {}) {
   const errors = {};
   const clinic = clinicNameError(form.clinicName);
   const person = nameError(form.name);
@@ -116,8 +116,8 @@ export function ownerErrors(form) {
   if (person) errors.name = person;
   if (phone) errors.phone = phone;
   if (form.city && !CITIES.includes(form.city)) errors.city = 'Shaharni ro‘yxatdan tanlang';
-  if (username) errors.username = username;
-  if (password) errors.password = password;
+  if (!options.google && username) errors.username = username;
+  if (!options.google && password) errors.password = password;
   if (!form.consent) errors.consent = 'Davom etish uchun rozilik kerak';
   return errors;
 }

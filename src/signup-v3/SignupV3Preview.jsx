@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Stage } from './ui';
+import { GoogleMark, Stage } from './ui';
 import {
   CardErrorScreen, CardScreen, CreatedScreen, DoctorScreen, LoginScreen, OrderScreen, OwnerScreen,
   PendingScreen, ResetIdentityScreen, ResetOwnerScreen, ResetStaffScreen, RoleScreen, SmsScreen,
@@ -33,6 +33,7 @@ export default function SignupV3Preview() {
   const [params, setParams] = useSearchParams();
   const initial = params.get('screen') || 'login';
   const [screen, setScreen] = useState(SCREENS.some(([id]) => id === initial) ? initial : 'login');
+  const [role, setRole] = useState('');
   const choose = (id) => {
     setScreen(id);
     setParams({ screen: id }, { replace: true });
@@ -43,7 +44,23 @@ export default function SignupV3Preview() {
   let body = null;
   if (screen === 'splash') body = <SplashScreen />;
   else if (screen === 'login') body = <LoginScreen form={{ clinicId: '', username: '', password: '', remember: false, tip: false }} set={noop} error="" onSubmit={(e) => e.preventDefault()} onForgot={() => choose('reset')} onRegister={() => choose('role')} onHelp={() => choose('support')} onTip={noop} onGoogle={noop} onBack={() => choose('splash')} />;
-  else if (screen === 'role') body = <RoleScreen role="" onRole={noop} onNext={noop} onLogin={() => choose('login')} onHelp={() => choose('support')} onGoogle={noop} onBack={() => choose('login')} />;
+  else if (screen === 'role') body = (
+    <RoleScreen
+      role={role}
+      onRole={setRole}
+      onNext={noop}
+      onLogin={() => choose('login')}
+      onHelp={() => choose('support')}
+      onBack={() => choose('login')}
+      google={(
+        <div className={`ev3-google${!role ? ' dis' : ''}`}>
+          <button type="button" className="ev3-google-face" disabled={!role} onClick={(event) => event.preventDefault()}>
+            <GoogleMark /> Google bilan davom etish
+          </button>
+        </div>
+      )}
+    />
+  );
   else if (screen === 'owner') body = <OwnerScreen form={owner} errors={{}} set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onGoogle={noop} onBack={() => choose('role')} />;
   else if (screen === 'doctor') body = <DoctorScreen form={doctor} errors={{}} lookup="found" set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onMissing={noop} onBack={() => choose('role')} />;
   else if (screen === 'tariff') body = <TariffScreen plan="pro" onPlan={noop} onNext={() => choose('order')} onLater={noop} onBack={() => choose('owner')} />;

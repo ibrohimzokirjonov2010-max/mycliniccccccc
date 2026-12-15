@@ -1,11 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { crmAuthApi } from '@/api/supabaseClient';
 import { attachCard, requestCard, verifyCard } from '@/api/cardBindingClient';
 import { acceptServerLogin } from '@/lib/acceptServerLogin';
+import { LOGIN_TIMEOUT_MS, withTimeout } from '@/lib/authGuard';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { useAuth } from '@/lib/AuthContext';
 import { slugifyClinicName } from '@/lib/clinicSlug';
+import { canonicalPhone } from '@/lib/phoneNumber';
+import {
+  GOOGLE_FAIL,
+  GOOGLE_NONCE_KEY,
+  GOOGLE_STATE_KEY,
+  STAFF_GOOGLE_NOTE,
+  googleIntent,
+  googleOutcome,
+  parseGoogleReturn,
+} from '@/lib/googleStart';
+import GoogleContinue from './GoogleContinue';
+import { signupRoleControls } from './roleStep';
 import { Stage } from './ui';
 import {
   CardErrorScreen, CardScreen, CreatedScreen, DoctorScreen, LoginScreen, OrderScreen, OwnerScreen,
@@ -51,6 +64,10 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const [seconds, setSeconds] = useState(0);
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [busy, setBusy] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [googleProof, setGoogleProof] = useState('');
+  const [notice, setNotice] = useState('');
+  const [googleLogin, setGoogleLogin] = useState(null);
   const [login, setLogin] = useState({
     clinicId: remembered.clinicId || '',
     username: remembered.username || '',
@@ -70,8 +87,14 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const [support, setSupport] = useState({ topic: '', message: '', sent: false });
   const until = trialUntil();
 
+  useLayoutEffect(() => {
+    document.querySelector('.ev3-stage')?.scrollTo?.(0, 0);
+    window.scrollTo(0, 0);
+  }, [screen]);
+
   useEffect(() => {
     if (initial !== 'splash') return undefined;
+    if (parseGoogleReturn(typeof window === 'undefined' ? '' : window.location.hash)) return undefined;
     const timer = setTimeout(() => setScreen('login'), 700);
     return () => clearTimeout(timer);
   }, [initial]);
@@ -114,17 +137,20 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const patch = (setter) => (partial) => setter((prev) => ({ ...prev, ...partial }));
 
   const finishLogin = async (payload) => {
-    const accepted = await acceptServerLogin(payload);
+    const accepted = await withTimeout(acceptServerLogin(payload), LOGIN_TIMEOUT_MS, 'login_timeout');
     if (!accepted.success) {
-      setError('Sessiya ochilmadi');
-      return;
+      setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
+      setScreen('login');
+      return false;
     }
     if (setAuthData) setAuthData(accepted.user);
     navigate('/');
+    return true;
   };
 
   const submitLogin = async (event) => {
     event.preventDefault();
+    if (loginBusy) return;
     const problems = loginErrors(login);
     if (Object.keys(problems).length) {
       setError(LOGIN_FAIL);
@@ -139,38 +165,130 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       setError('');
       return;
     }
-    const res = await crmAuthApi('login', {
-      body: { clinic_id: login.clinicId.trim(), username: login.username.trim(), password: login.password },
-    });
-    if (res.status === 200 && res.data?.ok) {
-      await finishLogin(res.data);
-      return;
+    setLoginBusy(true);
+    setError('');
+    try {
+      const res = await withTimeout(crmAuthApi('login', {
+        body: { clinic_id: login.clinicId.trim(), username: login.username.trim(), password: login.password },
+      }), LOGIN_TIMEOUT_MS, 'login_timeout');
+      if (res.status === 200 && res.data?.ok) {
+        await finishLogin(res.data);
+        return;
+      }
+      if (res.status === 0) {
+        setError('Server bilan aloqa uzildi. Qayta urinib ko‘ring.');
+        return;
+      }
+      setError(res.status === 402 ? 'Obuna muddati tugagan' : LOGIN_FAIL);
+    } catch {
+      setError('Server bilan aloqa uzildi. Qayta urinib ko‘ring.');
+    } finally {
+      setLoginBusy(false);
     }
-    setError(res.status === 402 ? 'Obuna muddati tugagan' : LOGIN_FAIL);
   };
+
+  const applyGoogle = async ({ credential, nonce: nonceValue, intent }) => {
+    if (mock) return;
+    setNotice('');
+    setError('');
+    setLoginBusy(true);
+    try {
+      const res = await withTimeout(crmAuthApi('google-auth', {
+        body: { credential, nonce: nonceValue },
+      }), LOGIN_TIMEOUT_MS, 'google_timeout');
+      const linked = res.status === 200 && !!res.data?.linked;
+      const outcome = googleOutcome({ intent, linked });
+      if (outcome.action === 'login' && linked) {
+        await finishLogin(res.data);
+        return;
+      }
+      if (res.status === 200 && res.data?.proof && outcome.action === 'owner') {
+        const profile = res.data.profile || {};
+        setGoogleProof(res.data.proof);
+        setRole('owner');
+        setOwner((prev) => ({ ...prev, name: profile.name || prev.name }));
+        setScreen('owner');
+        return;
+      }
+      if (outcome.action === 'stay') {
+        setNotice(STAFF_GOOGLE_NOTE);
+        setScreen('role');
+        return;
+      }
+      setError(GOOGLE_FAIL);
+      setScreen(intent === 'login' ? 'login' : 'role');
+    } catch {
+      setError(GOOGLE_FAIL);
+      setScreen(intent === 'login' ? 'login' : 'role');
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const applyGoogleRef = useRef(applyGoogle);
+  applyGoogleRef.current = applyGoogle;
+
+  useEffect(() => {
+    const parsed = parseGoogleReturn(window.location.hash);
+    if (!parsed) return undefined;
+    let nonceValue = '';
+    let storedIntent = '';
+    try {
+      nonceValue = sessionStorage.getItem(GOOGLE_NONCE_KEY) || '';
+      storedIntent = sessionStorage.getItem(GOOGLE_STATE_KEY) || '';
+      sessionStorage.removeItem(GOOGLE_NONCE_KEY);
+    } catch { /* ignore */ }
+    const intent = parsed.state || storedIntent || 'login';
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    if (parsed.error || !parsed.credential || !nonceValue) {
+      setError(GOOGLE_FAIL);
+      setScreen(intent === 'login' ? 'login' : 'role');
+      return undefined;
+    }
+    applyGoogleRef.current({ credential: parsed.credential, nonce: nonceValue, intent });
+    return undefined;
+  }, []);
+
+  const googlePhone = () => canonicalPhone(`+998${owner.phone.replace(/\D/g, '')}`);
 
   const openSession = async () => {
     if (mock) {
       setToken('su_preview');
       return true;
     }
-    const res = await crmAuthApi('signup-session', {
-      body: {
-        role: 'owner',
-        clinic_name: owner.clinicName.trim(),
-        name: owner.name.trim(),
-        username: owner.username.trim(),
-        phone: `+998${owner.phone.replace(/\D/g, '')}`,
-        city: owner.city,
-        password: owner.password,
-        plan,
-        terms_version: CONSENT_VERSION,
-        consent: true,
-        auto_charge_consent: true,
-      },
-    });
+    const res = googleProof
+      ? await crmAuthApi('google-complete', {
+        body: {
+          proof: googleProof,
+          name: owner.name.trim(),
+          phone: googlePhone(),
+          clinic: { name: owner.clinicName.trim(), plan },
+          consent: true,
+          auto_charge_consent: true,
+          terms_version: CONSENT_VERSION,
+        },
+      })
+      : await crmAuthApi('signup-session', {
+        body: {
+          role: 'owner',
+          clinic_name: owner.clinicName.trim(),
+          name: owner.name.trim(),
+          username: owner.username.trim(),
+          phone: `+998${owner.phone.replace(/\D/g, '')}`,
+          city: owner.city,
+          password: owner.password,
+          plan,
+          terms_version: CONSENT_VERSION,
+          consent: true,
+          auto_charge_consent: true,
+        },
+      });
     if (res.status !== 200 || !res.data?.signup_token) {
-      setError('Ro‘yxatdan o‘tishni boshlab bo‘lmadi');
+      const known = {
+        phone_taken: 'Bu telefon band',
+        consent_required: 'Davom etish uchun rozilik kerak',
+      };
+      setError(known[res.data?.error] || 'Ro‘yxatdan o‘tishni boshlab bo‘lmadi');
       setScreen('owner');
       return '';
     }
@@ -232,14 +350,29 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       const verified = await verifyCard('live', { cardToken, smsCode: code, expiry: card.expiry, token });
       setProof(verified.proof);
       setMask(verified.masked_pan || '•••• 0000');
-      const created = await crmAuthApi('register', { body: { signup_token: token, proof: verified.proof } });
-      const id = created.data?.clinic_id;
+      const created = googleProof
+        ? await crmAuthApi('google-complete', {
+          body: {
+            proof: googleProof,
+            signup_token: token,
+            card_proof: verified.proof,
+            name: owner.name.trim(),
+            phone: googlePhone(),
+            clinic: { name: owner.clinicName.trim(), plan },
+            consent: true,
+            auto_charge_consent: true,
+            terms_version: CONSENT_VERSION,
+          },
+        })
+        : await crmAuthApi('register', { body: { signup_token: token, proof: verified.proof } });
+      const id = created.data?.clinic_id || created.data?.clinic?.id;
       if (created.status !== 200 || !id) {
         setScreen('cardError');
         return;
       }
       await attachCard('mock', { clinicId: id, proof: verified.proof, consentVersion: CONSENT_VERSION, token });
       setClinicId(id);
+      if (created.data?.session) setGoogleLogin(created.data);
       setScreen('trial');
     } catch {
       setScreen('cardError');
@@ -276,6 +409,11 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       setScreen('created');
       return;
     }
+    if (googleLogin?.session) {
+      const ok = await finishLogin(googleLogin);
+      if (!ok) navigate('/login');
+      return;
+    }
     const res = await crmAuthApi('login', {
       body: { clinic_id: clinicId, username: owner.username.trim(), password: owner.password },
     });
@@ -291,23 +429,42 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         form={login}
         set={patch(setLogin)}
         error={error}
+        busy={loginBusy}
         onSubmit={submitLogin}
         onForgot={() => setScreen('reset')}
-        onRegister={() => setScreen('role')}
+        onRegister={() => { setNotice(''); setScreen('role'); }}
         onHelp={() => setScreen('support')}
         onTip={() => setLogin((prev) => ({ ...prev, tip: !prev.tip }))}
         onBack={() => navigate('/landing')}
+        google={(
+          <GoogleContinue
+            disabled={loginBusy}
+            intent="login"
+            onCredential={applyGoogle}
+            onError={() => setError(GOOGLE_FAIL)}
+          />
+        )}
       />
     );
   } else if (screen === 'role') {
+    const roleControls = signupRoleControls(role, loginBusy);
     body = (
       <RoleScreen
         role={role}
-        onRole={setRole}
-        onNext={() => setScreen(role === 'staff' ? 'doctor' : 'owner')}
+        onRole={(next) => { setNotice(''); setRole(next); }}
+        onNext={() => { setError(''); setScreen(role === 'staff' ? 'doctor' : 'owner'); }}
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
         onBack={() => setScreen('login')}
+        notice={notice}
+        google={(
+          <GoogleContinue
+            disabled={roleControls.googleDisabled}
+            intent={googleIntent({ screen: 'role', role })}
+            onCredential={applyGoogle}
+            onError={() => setNotice(GOOGLE_FAIL)}
+          />
+        )}
       />
     );
   } else if (screen === 'owner') {
@@ -316,9 +473,11 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         form={owner}
         errors={errors}
         set={patch(setOwner)}
+        googleMode={!!googleProof}
+        banner={error}
         onSubmit={(event) => {
           event.preventDefault();
-          const problems = ownerErrors(owner);
+          const problems = ownerErrors(owner, { google: !!googleProof });
           setErrors(problems);
           if (!Object.keys(problems).length) setScreen('tariff');
         }}
@@ -326,6 +485,13 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
         onBack={() => setScreen('role')}
+        google={(
+          <GoogleContinue
+            intent="signup-owner"
+            onCredential={applyGoogle}
+            onError={() => setError(GOOGLE_FAIL)}
+          />
+        )}
       />
     );
   } else if (screen === 'doctor') {

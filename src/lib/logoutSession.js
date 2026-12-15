@@ -1,3 +1,5 @@
+import { SIGNOUT_TIMEOUT_MS, withTimeout } from './authGuard.js';
+
 /**
  * End a clinic session.
  *
@@ -5,6 +7,9 @@
  * write `myclinic-crm-auth-code-verifier` or an `sb-` key). Sign-out is async.
  * Navigating before it finishes leaves the token in place, and the login page
  * then follows `?next=` straight back to the dashboard.
+ *
+ * signOut waits on the same auth lock as a session refresh. On a phone that
+ * lock can sit on a fetch that never returns, so sign-out itself is capped.
  */
 
 const EXACT_KEYS = new Set([
@@ -54,12 +59,20 @@ export function logoutTarget() {
   return '/login';
 }
 
-export async function endClinicSession({ localStore, sessionStore, signOut, replace } = {}) {
+export async function endClinicSession({
+  localStore,
+  sessionStore,
+  signOut,
+  replace,
+  blockPersist,
+  signOutTimeoutMs = SIGNOUT_TIMEOUT_MS,
+} = {}) {
+  if (blockPersist) blockPersist(true);
   clearSessionStores(localStore, sessionStore);
   try {
-    if (signOut) await signOut();
+    if (signOut) await withTimeout(signOut(), signOutTimeoutMs, 'signout_timeout');
   } catch {
-    /* the stores are already cleared */
+    /* the stores are already cleared; a hung sign-out must not block /login */
   }
   // A refresh that raced with sign-out can write the token back. Clear it again.
   clearSessionStores(localStore, sessionStore);

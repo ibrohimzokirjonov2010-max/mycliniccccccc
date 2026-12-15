@@ -48,6 +48,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Sessiya faqat loginda yaratiladi va 12 soatlik token ichida qayta ishlatiladi. Chiqish `signOut` global. MRR bitta `summarizeMrr`: fee 0 nol, `demo_clinic` / `qa_review_0212` / `qa_test_1811` va sinov chiqadi. To'lovlar `subscription_payments`. Bitta tahrir bitta qatorni yozadi.
 - **Qaytalamaslik choralari:** `node scripts/assert-superadmin-billing.mjs` va `node --test src/lib/superadminSession.test.js src/lib/totp.test.js src/lib/passwordCheck.test.js` o'tsin. `summarizeMrr` dan tashqari yig'indi yozmang. `monthly_fee` ni o'qishda yoki boshqa klinika qatorida qayta yozmang. `ZERO_FEE_POLICY` ni katalogga qaytarmang. `MRR_EXCLUDED_CLINIC_IDS` ro'yxatini ikkinchi joyga ko'chirmang. `default_clinic` va `ava-dent` narxini kodda o'zgartirmang. `ava7` ni qayta yozmang. `patient-y2ii8ynf2` ga yozmang.
 
+### 🔐 Kirish aylanib qoladi va Google tugmasi ishlamaydi — 13.12
+- **Sana:** 2026-12-13
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/authGuard.js`](src/lib/authGuard.js)
+  - [`src/lib/logoutSession.js`](src/lib/logoutSession.js)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/lib/AuthContext.jsx`](src/lib/AuthContext.jsx)
+  - [`src/signup-v3/SignupV3Flow.jsx`](src/signup-v3/SignupV3Flow.jsx)
+  - [`src/lib/googleStart.js`](src/lib/googleStart.js)
+- **Muammo Tavsifi:** Chiqib, qayta kirganda Kirish cheksiz aylanardi. Ro'yxatdagi «Google bilan davom etish» hech narsa qilmasdi.
+- **Sababi:** Muddati o'tgan sessiya yangilanishi auth qulfini ushlab turardi va `getSession` / `signOut` / `setSession` tugamasdi. Yuklanish ekrani shu va'dani kutardi. SignupV3 Google tugmasiga `onGoogle` ulanmagan edi. Google bu yerda Supabase OAuth emas, ID token.
+- **Qanday tuzatildi:** Auth so'rovi va o'qish vaqt bilan yopiladi. Chiqish sessiyani tozalaydi va osilgan `signOut` ni kutmaydi. Kechikkan yozuv sessiyani qayta yozmaydi. Kirish xato va «Qayta urinib ko'ring» bilan tugaydi. Google tugmasi ID token yuboradi. O'rnatilgan ilova oynani almashtirmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/authGuard.test.js src/lib/logoutSession.test.js src/lib/googleStart.test.js` o'tsin. `navigator.locks` ni qaytarmang. `signOut` ni cheksiz kutmang. SignupV3 Google tugmasini `onGoogle` siz qoldirmang. Shifokor Google orqali klinika ochmasin.
+
 ### 🕐 Kun vaqti kesilishi va Qabulda rangi — 13.12
 - **Sana:** 2026-12-13
 - **Tuzatilgan Fayllar:**
