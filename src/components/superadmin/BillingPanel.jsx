@@ -80,7 +80,7 @@ export default function BillingPanel({
 }) {
   const attention = clinics.filter((c) => {
     const key = resolveLifecycle(c).key;
-    return key === 'past_due' || key === 'expiring' || key === 'expired';
+    return key === 'past_due' || key === 'expiring' || key === 'expired' || key === 'canceled';
   });
 
   const source = catalogClinics || clinics;
@@ -135,6 +135,7 @@ export default function BillingPanel({
                 ['expiring', 'Tugayapti'],
                 ['past_due', 'Qarzdor'],
                 ['expired', 'Tugagan'],
+                ['canceled', 'Bekor qilingan'],
               ].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => setBillingLife(id)} className={chip(billingLife === id, 'bg-teal-500/20 text-teal-100')}>
                   {label}
@@ -148,7 +149,7 @@ export default function BillingPanel({
           <div className="py-8 text-center">
             <CheckCircle2 className="w-7 h-7 mx-auto text-teal-400 mb-2" />
             <p className="text-sm text-slate-200">Bu filtrda nazoratdagi klinika yo'q</p>
-            <p className="text-xs text-slate-500 mt-1">Qarzdor, tugayotgan va tugagan obunalar shu yerda chiqadi.</p>
+            <p className="text-xs text-slate-500 mt-1">Qarzdor, tugayotgan, tugagan va bekor qilingan obunalar shu yerda chiqadi.</p>
           </div>
         ) : (
           <div className="sa-wrap max-md:max-h-none rounded-xl border border-white/[0.05]">

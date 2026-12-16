@@ -2,6 +2,8 @@ import { decodeExt, encodeExt } from './clinicExt.js';
 import { addMonths, tashkentToday } from './dates.js';
 import { planPrice } from './plans.js';
 
+export { isCanceledSubscription } from '../../src/lib/subscriptionCancel.js';
+
 /** Obuna to'lovlari: `subscription_payments` jadvali (bemor to'lovlari `payments` bilan aralashmaydi). */
 export const PAY_TABLE = 'subscription_payments';
 export const MAX_MONTHS = 12;

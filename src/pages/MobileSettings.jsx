@@ -23,6 +23,8 @@ import { useClinic } from '@/lib/ClinicContext';
 import { formatClinicHoursLabel, normalizeWorkHours } from '@/lib/clinicHours';
 import { applyPhoneMask } from '@/lib/utils';
 import { commissionRateLabel } from '@/lib/clinicFinance';
+import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 
 const defaultSchedule = {
   monday: { active: true, start: '09:00', end: '18:00' },
@@ -204,14 +206,14 @@ export default function MobileSettings() {
       const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
       const hours = normalizeWorkHours(clinicData.calendar_start_hour, clinicData.calendar_end_hour);
       const chairs = Number.parseInt(clinicData.chairs_count, 10);
-      await base44.clinic.updateClinic(clinicId, {
+      await base44.clinic.updateClinic(clinicId, omitSubscriptionControl({
         ...clinicData,
         name: clinicNameSaveValue(storedClinicNameRef.current, clinicData.name, { touched: clinicNameTouchedRef.current }),
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
         working_hours: formatClinicHoursLabel(hours.start, hours.end),
         chairs_count: Number.isFinite(chairs) && chairs > 0 ? chairs : 1,
-      });
+      }));
       if (refreshClinic) await refreshClinic();
       toast.success('Klinika sozlamalari saqlandi');
     } catch (error) {
@@ -402,7 +404,7 @@ export default function MobileSettings() {
       </div>
 
       <div className="p-4 pt-3 space-y-3">
-        {isAdmin && <TariffCard />}
+        {canRevealClinicKey(currentUser?.role || authUser?.role) && <TariffCard />}
         {/* User Profile Card */}
         <motion.div 
           initial={{ opacity: 0, y: 10 }}

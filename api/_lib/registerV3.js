@@ -13,7 +13,8 @@ const BILLING_EXT = new Set([
   'tariff', 'subscription_status', 'trial_ends_at', 'payment_ledger', 'pending_order', 'billing_status',
   'billing_cycle', 'payment_provider', 'charge_failures', 'card_token', 'masked_pan', 'payment_method_id',
   'period_ends_at', 'first_charge_date', 'last_payment_date', 'expires_at', 'monthly_fee', 'plan', 'status',
-  'api_key', 'license_key',
+  'api_key', 'license_key', 'canceled_at', 'cancelled_at', 'cancel_at_period_end', 'canceled_by',
+  'canceled_by_role', 'canceled_from_status',
 ]);
 const PRIVATE_EXT = new Set([
   'api_key', 'license_key', 'payme_merchant_id', 'click_service_id', 'click_merchant_id',

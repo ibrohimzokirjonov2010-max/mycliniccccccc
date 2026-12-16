@@ -21,6 +21,7 @@ import { signupV3Enabled, requestContext } from './_lib/signupFlag.js';
 import { registerV3 } from './_lib/registerV3.js';
 import { createSignupSession } from './_lib/signupSession.js';
 import { consumeDbLimit } from './_lib/rateLimit.js';
+import { cancelOrResumeSubscription } from './_lib/cancelSubscription.js';
 
 /**
  * Klinika foydalanuvchilari uchun server auth + RLS yoqilganda kerak bo'ladigan ochiq (public) amallar.
@@ -42,7 +43,8 @@ const PRIVATE_EXT = new Set(['api_key', 'license_key', 'payme_merchant_id', 'cli
 const TRIAL_DAYS = 14; // src/config/landingPricing.js va api/_lib/dates.js bilan bir xil
 const BILLING_EXT = new Set(['tariff', 'subscription_status', 'trial_ends_at', 'payment_ledger', 'pending_order', 'billing_status',
   'billing_cycle', 'payment_provider', 'charge_failures', 'card_token', 'masked_pan', 'payment_method_id', 'period_ends_at',
-  'first_charge_date', 'last_payment_date', 'expires_at', 'monthly_fee', 'plan', 'status', 'api_key', 'license_key']);
+  'first_charge_date', 'last_payment_date', 'expires_at', 'monthly_fee', 'plan', 'status', 'api_key', 'license_key',
+  'canceled_at', 'cancelled_at', 'cancel_at_period_end', 'canceled_by', 'canceled_by_role', 'canceled_from_status']);
 const CLINIC_COLS = ['id', 'name', 'password', 'status', 'created_at', 'expires_at', 'monthly_fee', 'last_payment_date', 'plan', 'logo'];
 
 const loginHits = new Map();
@@ -517,7 +519,7 @@ async function saveStaff(sb, req, body) {
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
-  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 5, 'clinic-lookup': 30 };
+  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 5, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;
@@ -553,6 +555,8 @@ export default async function handler(req, res) {
     else if (action === 'google-auth') out = await googleSignIn(sb, bodyOf(req));
     else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register, ctx: requestContext(req) });
     else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
+    else if (action === 'cancel-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'cancel');
+    else if (action === 'resume-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'resume');
     else if (action === 'login-available') {
       if (req.method !== 'GET') out = [405, { ok: false, error: 'method_not_allowed' }];
       else if (!loginLookupAllowed(req)) out = [429, { ok: false, error: 'too_many_requests' }];

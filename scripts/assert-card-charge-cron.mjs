@@ -116,4 +116,26 @@ const ok = async () => ({ error_code: 0, error_note: 'Success', payment_id: 555,
   assert.equal(n, 2); assert.equal(out.body.charged, 0);
   assert.equal(decodeExt(tables.clinics.find((c) => c.id === 'due').logo).ext.subscription_status, 'trialing');
 }
+// Bekor qilingan obuna (har qanday yozuv) kartadan yechilmaydi. Jonli sinov esa yechiladi.
+{
+  const canceledSeed = seed();
+  canceledSeed.clinic_payment_methods.push(
+    { id: 'pm-cancel', clinic_id: 'manual-cancel', card_token: 'CX', status: 'active', provider: 'click' },
+    { id: 'pm-stamp', clinic_id: 'stamp-cancel', card_token: 'CS', status: 'active', provider: 'click' },
+  );
+  canceledSeed.clinics.push(
+    clinic('manual-cancel', { subscription_status: 'Cancelled', trial_ends_at: '2026-10-18', tariff: 'pro', canceled_at: '2026-10-01T00:00:00.000Z' }),
+    clinic('stamp-cancel', { subscription_status: 'trialing', trial_ends_at: '2026-10-18', tariff: 'pro', canceled_at: '2026-10-02T00:00:00.000Z' }),
+  );
+  const calls = [];
+  const out = await runCharges({
+    sb: fakeDb(canceledSeed).sb,
+    cfg,
+    today: '2026-10-18',
+    pay: async (attempt) => { calls.push(attempt.cardToken); return ok(); },
+  });
+  assert.equal(calls.includes('CX'), false);
+  assert.equal(calls.includes('CS'), false);
+  assert.equal(out.body.charged, 2);
+}
 console.log('assert-card-charge-cron: OK');

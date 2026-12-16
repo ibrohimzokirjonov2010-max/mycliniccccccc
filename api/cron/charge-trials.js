@@ -5,6 +5,7 @@ import { send } from '../_lib/http.js';
 import { planPrice } from '../_lib/plans.js';
 import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
 import { PAY_TABLE } from '../_lib/payments.js';
+import { isCanceledSubscription } from '../../src/lib/subscriptionCancel.js';
 
 const MAX_ATTEMPTS = 3;
 
@@ -16,6 +17,7 @@ const MAX_ATTEMPTS = 3;
  *  - Faol karta tokeni (clinic_payment_methods.status='active', provider='click') bor klinikalar;
  *  - subscription_status='trialing' va trial_ends_at <= bugun (Asia/Tashkent, isTrialChargeDue) -> birinchi yechish;
  *  - faol (to'langan) klinika va expires_at <= bugun -> har oylik yechish;
+ *  - bekor qilingan obuna HECH QACHON yechilmaydi (isCanceledSubscription: canceled/cancelled, har qanday registr, yoki canceled_at);
  *  - muvaffaqiyatsiz bo'lsa ertasi kuni qayta urinish; ketma-ket MAX_ATTEMPTS (3) xatodan keyin 'past_due' va to'xtatiladi;
  *  - muvaffaqiyat: subscription_status='active', expires_at = bugun + 1 oy, last_payment_date, monthly_fee;
  *  - har bir urinish subscription_payments jadvaliga ham yoziladi (SuperAdmin hisobotlari uchun);
@@ -48,6 +50,17 @@ export async function runCharges({ sb, cfg, pay, today }) {
       const { data: clinic } = await sb.from('clinics').select('id,name,logo,plan,status,expires_at').eq('id', pm.clinic_id).maybeSingle();
       if (!clinic || clinic.status === 'Inactive') { summary.skipped += 1; continue; }
       const { ext, rawLogo } = decodeExt(clinic.logo);
+      // Root cause: renewDue used to treat every status except trialing/past_due/expired as billable,
+      // and an empty status defaulted to active. "canceled"/"cancelled" (any case) and a canceled_at
+      // stamp therefore still charged the saved card. One helper gates this charge path.
+      if (isCanceledSubscription({
+        status: clinic.status,
+        subscription_status: ext.subscription_status,
+        canceled_at: ext.canceled_at,
+        cancelled_at: ext.cancelled_at,
+        cancel_at_period_end: ext.cancel_at_period_end,
+        ext,
+      })) { summary.skipped += 1; continue; }
 
       const { data: prior } = await sb.from('clinic_payment_charges')
         .select('status,attempt_no,attempt_date').eq('clinic_id', clinic.id).order('created_at', { ascending: false }).limit(10);

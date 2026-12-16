@@ -277,6 +277,31 @@ const realSet = summarizeMrr([
 ], mrrNow);
 assert(realSet.total === 500000 && realSet.byPlan.pro === 500000 && realSet.byPlan.premium === 0 && realSet.byPlan.basic === 0, `expected ava-only mrr ${realSet.total}`);
 
+const churnPending = {
+  id: 'churn-pending',
+  name: 'Churn',
+  plan: 'pro',
+  monthly_fee: 189000,
+  status: 'Active',
+  subscription_status: 'canceled',
+  canceled_at: '2026-12-10T03:00:00.000Z',
+  cancel_at_period_end: true,
+  expires_at: '2027-06-01',
+  last_payment_date: '2026-12-01',
+};
+const churnLife = resolveLifecycle(churnPending, mrrNow);
+assert(churnLife.key === 'canceled' && churnLife.label === 'Bekor qilingan', `canceled lifecycle ${churnLife.key}`);
+assert(countsTowardMrr(churnPending, mrrNow) === false, 'canceled leaves MRR immediately');
+const withChurn = summarizeMrr([...mrrClinics, churnPending], mrrNow);
+assert(withChurn.total === mrr.total, `canceled must not change MRR ${withChurn.total}`);
+const endedCancel = resolveLifecycle({
+  status: 'Active',
+  subscription_status: 'cancelled',
+  canceled_at: '2026-01-02T00:00:00.000Z',
+  expires_at: '2026-02-01',
+}, mrrNow);
+assert(endedCancel.key === 'expired' && endedCancel.canceled === true, 'ended cancel expires normally');
+
 if (failed) {
   console.error(`${failed} assertion(s) failed`);
   process.exit(1);
