@@ -1,4 +1,5 @@
 import { resolveClinicPlan } from '../lib/planAccess.js';
+import { isCanceledSubscription, CANCEL_MARK_KEYS } from '../lib/subscriptionCancel.js';
 
 /** Billing helpers for the Super Admin control room. Pure functions, no React. */
 
@@ -80,6 +81,7 @@ export const LIFECYCLE_META = {
   expiring: { key: 'expiring', label: 'Tugayapti', badge: 'expiring' },
   past_due: { key: 'past_due', label: 'Qarzdor', badge: 'past_due' },
   expired: { key: 'expired', label: 'Tugagan', badge: 'expired' },
+  canceled: { key: 'canceled', label: 'Bekor qilingan', badge: 'canceled' },
 };
 
 const DAY_MS = 86400000;
@@ -189,9 +191,14 @@ export function recurringMonthlyAmount(clinic) {
   return fee;
 }
 
-/** Active and expiring paid clinics only. Trials, including a trial that is about to end, stay out. */
+/**
+ * Active and expiring paid clinics only. Trials, including a trial that is about to end, stay out.
+ * A canceled subscription leaves MRR immediately (churn-pending). Access continues until expires_at,
+ * but the fee is not counted while cancellation is pending and is not counted after the period ends.
+ */
 export function countsTowardMrr(clinic, now = new Date()) {
   if (!clinic || isMrrExcludedClinic(clinic)) return false;
+  if (isCanceledSubscription(clinic)) return false;
   const life = resolveLifecycle(clinic, now);
   if (life.trial) return false;
   return life.key === 'active' || life.key === 'expiring';
@@ -338,12 +345,19 @@ export function resolveLifecycle(clinic, now = new Date()) {
   const expiredByDate = days !== null && days < 0;
   const trialStillOpen = Boolean(trialEnd && trialEnd >= today);
   const trialWindowClosed = explicit === 'trialing' && trialEnd && trialEnd < today;
+  const canceled = isCanceledSubscription(clinic);
 
   if (explicit === 'expired' || clinic?.status === 'Expired' || expiredByDate || trialWindowClosed) {
-    return { ...LIFECYCLE_META.expired, trial: explicit === 'trialing' || trialWindowClosed, days };
+    return { ...LIFECYCLE_META.expired, trial: explicit === 'trialing' || trialWindowClosed, days, canceled };
   }
 
-  const markedTrial = explicit === 'trialing' || (trialStillOpen && explicit !== 'active' && explicit !== 'past_due' && explicit !== 'expired');
+  if (canceled) {
+    const fromTrial = String(clinic?.canceled_from_status || '').toLowerCase() === 'trialing'
+      || explicit === 'trialing';
+    return { ...LIFECYCLE_META.canceled, trial: fromTrial, days, canceled: true };
+  }
+
+  const markedTrial = explicit === 'trialing' || (trialStillOpen && explicit !== 'active' && explicit !== 'past_due' && explicit !== 'expired' && !canceled);
   if (markedTrial && (trialStillOpen || !trialEnd)) {
     const trialDays = trialEnd ? daysBetween(today, trialEnd) : days;
     if (trialDays !== null && trialDays >= 0 && trialDays <= 7) {
@@ -523,6 +537,16 @@ export function normalizeClinicBilling(form, now = new Date()) {
   }
 
   if (life === 'past_due') next.subscription_status = 'past_due';
+
+  if (life === 'canceled' || life === 'cancelled') {
+    next.subscription_status = 'canceled';
+    next.cancel_at_period_end = true;
+    if (!next.canceled_at) next.canceled_at = new Date(now).toISOString();
+  }
+
+  if (life === 'active' || life === 'trialing' || life === 'past_due') {
+    CANCEL_MARK_KEYS.forEach((key) => { delete next[key]; });
+  }
 
   next.monthly_fee = Number(next.monthly_fee || 0);
   next.plan = next.plan === 'premium' || next.plan === 'klinika'

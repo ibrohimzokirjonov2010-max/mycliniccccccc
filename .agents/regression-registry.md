@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Obuna bekor qilingan bo'lsa ham kartadan yechish
+- **Sana:** 2026-12-16
+- **Tuzatilgan Fayllar:**
+  - [`api/cron/charge-trials.js`](api/cron/charge-trials.js)
+  - [`src/lib/subscriptionCancel.js`](src/lib/subscriptionCancel.js)
+  - [`api/_lib/cancelSubscription.js`](api/_lib/cancelSubscription.js)
+  - [`src/utils/superAdminBilling.js`](src/utils/superAdminBilling.js)
+- **Muammo Tavsifi:** Qo'lda `canceled` / `cancelled` qilingan klinikaning saqlangan kartasidan cron baribir pul yechardi. Sinov yoki to'langan davr oxirida ham shunday bo'lardi.
+- **Sababi:** `renewDue` faqat `trialing`, `past_due` va `expired` ni chiqarib tashlardi. Boshqa har qanday status, jumladan `canceled` va `Cancelled`, yangilanish hisoblanardi. Bo'sh status `active` ga aylanardi. `canceled_at` umuman o'qilmasdi.
+- **Qanday tuzatildi:** `isCanceledSubscription` bitta tekshiruv. Cron yozishdan oldin uni chaqiradi. Bekor qilish EXT JSON ga yoziladi: `subscription_status=canceled`, `canceled_at`, `cancel_at_period_end`, kim bekor qilgani. Kirish `expires_at` gacha ochiq. MRR bekor qilingan obunani darhol hisoblamaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/subscriptionCancel.test.js` va `node scripts/assert-card-charge-cron.mjs` o'tsin. Yechishni yana status ro'yxati bilan ochmang. `canceled_at` bor klinikani yechmang. Narx va ofertani o'zgartirmang. `patient-y2ii8ynf2` ga yozmang.
+
 ### Tasdiqlash tokeni bir marta, karta 320px da sig'adi
 - **Sana:** 2026-12-14
 - **Tuzatilgan Fayllar:**

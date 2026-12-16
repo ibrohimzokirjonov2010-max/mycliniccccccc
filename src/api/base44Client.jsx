@@ -2158,6 +2158,7 @@ export const base44 = {
       'phone', 'subtitle', 'api_key',
       'email', 'doctor_name', 'payment_method', 'tariff', 'billing_status',
       'subscription_status', 'trial_ends_at', 'period_ends_at', 'access_unlocked',
+      'canceled_at', 'cancelled_at', 'cancel_at_period_end', 'canceled_by', 'canceled_by_role', 'canceled_from_status',
       'license_key',
       'owner_email', 'owner_phone', 'signup_source',
       'payme_merchant_id', 'click_service_id', 'click_merchant_id',

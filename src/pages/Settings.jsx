@@ -8,7 +8,7 @@ import {
   Settings as SettingsIcon, User, Plus, Trash2, 
   Globe, ImagePlus, Layout as LayoutIcon, ShieldCheck,
   Users, Languages, Clock, KeyRound, Phone,   CheckCircle2,
-  Camera, Table, Lock, Check, LogOut, Armchair, Building2
+  Camera, Table, Lock, Check, LogOut, Armchair, Building2, CreditCard
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
@@ -28,6 +28,8 @@ import TariffCard from '@/components/settings/TariffCard';
 import { formatClinicHoursLabel, normalizeWorkHours } from '@/lib/clinicHours';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { firstSettingsTab } from '@/lib/settingsTabs';
+import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 
 const defaultSchedule = {
   1: { active: true, start: '09:00', end: '18:00' }, // Dushanba
@@ -123,7 +125,7 @@ export default function Settings() {
     try {
       const hours = normalizeWorkHours(clinic.calendar_start_hour, clinic.calendar_end_hour);
       const chairs = Number.parseInt(clinic.chairs_count, 10);
-      const payload = {
+      const payload = omitSubscriptionControl({
         ...clinic,
         name: clinicNameSaveValue(storedClinicNameRef.current, clinic?.name, { touched: clinicNameTouchedRef.current }),
         calendar_start_hour: hours.start,
@@ -131,7 +133,7 @@ export default function Settings() {
         working_hours: formatClinicHoursLabel(hours.start, hours.end),
         chairs_count: Number.isFinite(chairs) && chairs > 0 ? chairs : 1,
         ...(addressDraft !== null ? { address: addressDraft } : {}),
-      };
+      });
       await base44.clinic.updateClinic(clinic.id, payload);
       setClinic(payload);
       if (refreshClinic) await refreshClinic();
@@ -361,6 +363,7 @@ export default function Settings() {
   }
 
   const avatarSource = currentUser?.avatar_url || currentUser?.photo || currentUser?.avatar || currentUser?.image;
+  const manageSubscription = canRevealClinicKey(currentUser?.role || authUser?.role);
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
@@ -405,12 +408,19 @@ export default function Settings() {
         </div>
       ) : (
       <>
-      {isAdmin && <TariffCard />}
-
       <Tabs value={settingsTab} onValueChange={setSettingsTab} className="space-y-5">
         
         {/* Sheet Tabs Bar */}
         <TabsList className="bg-slate-200/80 p-1 rounded-xl border border-slate-300 inline-flex flex-wrap h-auto gap-1 w-full justify-start">
+          {manageSubscription && (
+            <TabsTrigger
+              value="obuna"
+              className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-teal-700" />
+              Obuna
+            </TabsTrigger>
+          )}
           {isAdmin && (
             <>
               <TabsTrigger 
@@ -1300,6 +1310,12 @@ export default function Settings() {
 
           </div>
         </TabsContent>
+
+        {manageSubscription && (
+          <TabsContent value="obuna" className="max-w-3xl space-y-4">
+            <TariffCard />
+          </TabsContent>
+        )}
 
         {/* TAB 6: LANGUAGE SETTINGS */}
         <TabsContent value="language" className="max-w-2xl">

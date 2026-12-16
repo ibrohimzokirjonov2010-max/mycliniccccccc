@@ -66,6 +66,7 @@ import {
 } from '@/utils/superAdminBilling';
 import { generateCompliantPassword } from '@/lib/passwordPolicy';
 import { tashkentToday } from '@/lib/clinicTime';
+import { formatCanceledStamp, withoutCancelMarks } from '@/lib/subscriptionCancel';
 
 const devPreview = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1';
 
@@ -167,6 +168,7 @@ function LifecycleBadge({ clinic }) {
     expiring: 'bg-amber-400/15 text-amber-100 border-amber-300/30',
     past_due: 'bg-orange-400/15 text-orange-100 border-orange-300/30',
     expired: 'bg-rose-400/15 text-rose-100 border-rose-300/30',
+    canceled: 'bg-amber-400/15 text-amber-100 border-amber-300/35',
   };
   return (
     <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide border ${tones[life.key] || tones.active}`}>
@@ -509,7 +511,7 @@ export default function SuperAdmin() {
         periodDays: days,
         note: `Tarif to'lovi · ${String(order.planId || '').toUpperCase()} · ${order.cycle === 'year' ? 'yillik' : 'oylik'}`,
       });
-      const updatedClinics = clinics.map((row) => row.id === clinic.id ? {
+      const updatedClinics = clinics.map((row) => row.id === clinic.id ? withoutCancelMarks({
         ...row,
         expires_at: expires,
         last_payment_date: todayStr,
@@ -521,7 +523,7 @@ export default function SuperAdmin() {
         payment_method: 'manual',
         payment_provider: 'manual',
         pending_order: { ...order, status: 'paid' },
-      } : row);
+      }) : row);
       await base44.clinic.saveOne(updatedClinics.find((row) => row.id === clinic.id));
       setClinics(updatedClinics);
       setLedger(mergeLedgers(updatedClinics, []));
@@ -555,7 +557,7 @@ export default function SuperAdmin() {
         method: payMethod,
         periodDays,
       });
-      const updatedClinics = clinics.map(c => c.id === renewingClinic.id ? {
+      const updatedClinics = clinics.map(c => c.id === renewingClinic.id ? withoutCancelMarks({
         ...c,
         expires_at: newExpiryStr,
         last_payment_date: todayStr,
@@ -568,7 +570,7 @@ export default function SuperAdmin() {
         payment_provider: payMethod,
         webhook_status: entry.webhook_status,
         last_webhook_at: entry.webhook_status === 'received' ? new Date().toISOString() : c.last_webhook_at,
-      } : c);
+      }) : c);
 
       await base44.clinic.saveOne(updatedClinics.find((row) => row.id === renewingClinic.id));
       setClinics(updatedClinics);
@@ -763,6 +765,7 @@ export default function SuperAdmin() {
     let pastDueCount = 0;
     let expiringCount = 0;
     let expiredCount = 0;
+    let canceledCount = 0;
     let activeLifeCount = 0;
     let watchCount = 0;
 
@@ -775,9 +778,10 @@ export default function SuperAdmin() {
         atRisk += fee;
       } else if (life.key === 'expiring') expiringCount++;
       else if (life.key === 'expired') expiredCount++;
+      else if (life.key === 'canceled') canceledCount++;
       else activeLifeCount++;
 
-      if (life.days !== null && life.days >= 0 && life.days <= 15 && life.key !== 'expired') watchCount++;
+      if (life.days !== null && life.days >= 0 && life.days <= 15 && life.key !== 'expired' && life.key !== 'canceled') watchCount++;
       const resolvedPlan = resolveClinicPlan(c);
       if (resolvedPlan === 'basic') basicCount++;
       else if (resolvedPlan === 'premium') premiumCount++;
@@ -825,6 +829,7 @@ export default function SuperAdmin() {
       inactive: clinics.filter(c => c.status !== 'Active').length,
       expiring: expiringCount,
       expired: expiredCount,
+      canceled: canceledCount,
       trialing: trialCount,
       pastDue: pastDueCount,
       watch: watchCount,
@@ -860,6 +865,7 @@ export default function SuperAdmin() {
       if (clinicStatusFilter === 'expiring') matchesStatus = life.key === 'expiring';
       if (clinicStatusFilter === 'past_due') matchesStatus = life.key === 'past_due';
       if (clinicStatusFilter === 'expired') matchesStatus = life.key === 'expired';
+      if (clinicStatusFilter === 'canceled') matchesStatus = life.key === 'canceled' || life.canceled === true;
 
       let matchesPlan = true;
       const resolvedPlan = resolveClinicPlan(c);
@@ -1679,6 +1685,12 @@ export default function SuperAdmin() {
                   >
                     Tugagan ({stats.expired})
                   </button>
+                  <button
+                    onClick={() => setClinicStatusFilter('canceled')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'canceled' ? 'bg-amber-500/20 text-amber-200' : 'text-slate-400 hover:text-slate-200'}`}
+                  >
+                    Bekor ({stats.canceled})
+                  </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1 bg-black/20 p-1 rounded-xl border border-white/5 text-xs">
@@ -1715,7 +1727,7 @@ export default function SuperAdmin() {
             {/* Clinics Table */}
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
               <p className="text-xs text-slate-400">Jami MRR <strong className="text-teal-200 tabular-nums">{formatMoney(stats.mrr)}</strong> UZS</p>
-              <p className="text-[11px] text-slate-500">Faol va tugayotgan klinikalar. Sinov, test va bepul summa 0.</p>
+              <p className="text-[11px] text-slate-500">Faol va tugayotgan klinikalar. Sinov, bekor qilingan, test va bepul summa 0.</p>
             </div>
             <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl overflow-hidden">
               <div className="sa-wrap">
@@ -1769,6 +1781,9 @@ export default function SuperAdmin() {
                                     <span className="sa-clinic-name min-w-0 flex-1 font-semibold text-white">{c.name}</span>
                                     <LifecycleBadge clinic={c} />
                                   </div>
+                                  {c.canceled_at ? (
+                                    <p className="text-[10px] leading-tight text-amber-200">Bekor qilingan · {formatCanceledStamp(c.canceled_at)}</p>
+                                  ) : null}
                                   <div className="sa-clinic-id flex items-center gap-1 text-[11px] text-slate-400">
                                     <span className="min-w-0 truncate font-mono text-slate-400">ID: {c.id}</span>
                                     <button 
@@ -2472,7 +2487,11 @@ export default function SuperAdmin() {
                   <option value="active" className="bg-slate-900">Faol</option>
                   <option value="past_due" className="bg-slate-900">Qarzdor</option>
                   <option value="expired" className="bg-slate-900">Tugagan</option>
+                  <option value="canceled" className="bg-slate-900">Bekor qilingan</option>
                 </select>
+                {form.canceled_at ? (
+                  <p className="text-[11px] text-amber-200">Bekor qilingan · {formatCanceledStamp(form.canceled_at)}{form.canceled_by ? ` · ${form.canceled_by}` : ''}</p>
+                ) : null}
               </div>
             </div>
 
