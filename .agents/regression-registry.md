@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil to'lov chekda qarz 0, o'chirilgan klinika ochiq qoladi, admin yaratgan bemor yashirinadi
+- **Sana:** 2026-12-18
+- **Tuzatilgan Fayllar:**
+  - [`mobile/src/api/crm.ts`](mobile/src/api/crm.ts)
+  - [`mobile/src/api/session.ts`](mobile/src/api/session.ts)
+  - [`mobile/src/lib/access.ts`](mobile/src/lib/access.ts)
+  - [`mobile/src/lib/selfcheck.ts`](mobile/src/lib/selfcheck.ts)
+- **Muammo Tavsifi:** Mobil tushum `debt_amount` yozmasdi, veb chek qolgan qarzni 0 ko'rsatardi. Sessiya qayta ochilganda klinika holati keshdan o'qilardi. Admin `created_by_id` yozgan bemor shifokordan yashirardi. Bo'sh status faol deb o'tardi.
+- **Sababi:** To'lov qatori `debt_amount` siz ketardi. `restoreSession` serverdagi `clinics` qatorini qayta o'qimasdi. Bemor filtri `created_by_id` ni shifokor biriktiruvi deb olardi. `clinicSignInError` bo'sh statusni o'tkazib yuborardi.
+- **Qanday tuzatildi:** Tushumdan keyingi qolgan qarz `debt_amount` ga yoziladi. Tiklashda klinika qatori o'qiladi; tarmoq uzilsa kesh qoladi, qator yo'q yoki status `Active` emas bo'lsa chiqiladi. Biriktirilmagan bemor `created_by_id` ga qaramay ko'rinadi.
+- **Qaytalamaslik choralari:** `mobile/src/lib/selfcheck.ts` da `created_by_id` li biriktirilmagan bemor ko'rinishini tekshiring. `debt_amount` ni 0 ga tushirib qoldirmang. Statusni faqat `Active` ga teng deb oching. So'rov xatosida oflayn foydalanuvchini chiqarmang.
+
 ### Mobil ilova shifokorga klinika moliyasini ochadi va obuna kunini qurilma vaqtida yopadi
 - **Sana:** 2026-12-18
 - **Tuzatilgan Fayllar:**

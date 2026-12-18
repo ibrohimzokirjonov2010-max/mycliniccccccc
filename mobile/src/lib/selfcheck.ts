@@ -36,6 +36,12 @@ const patients = visibleToDoctor(
 assert(patients.length === 2, 'doctor patient filter');
 const unassigned = visibleToDoctor([{ id: '4' }], doctor, 'patient');
 assert(unassigned.length === 1, 'unassigned patient stays visible');
+const createdByAdmin = visibleToDoctor(
+  [{ id: '5', created_by_id: 'admin-1', main_treatment_provider: '' }],
+  doctor,
+  'patient',
+);
+assert(createdByAdmin.length === 1, 'admin created_by_id does not hide an unassigned patient');
 const doctorUser = { ...doctor, page_access: undefined };
 assert(canAccess(doctorUser, 'patients') === true, 'doctor patients open');
 assert(canAccess(doctorUser, 'payments') === false, 'doctor payments closed');

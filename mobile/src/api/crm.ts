@@ -15,7 +15,7 @@ import type { Appointment, CrmUser, Doctor, Patient, Payment, ServiceItem } from
 
 const PATIENT_TECH = ['full_name', 'phone', 'email', 'birth_date', 'gender', 'address', 'status', 'first_name', 'last_name', 'total_paid', 'total_debt', 'main_treatment_provider', 'created_by_id', 'comment'] as const;
 const APPOINTMENT_TECH = ['patient_name', 'patient_phone', 'doctor_name', 'service_name', 'price', 'duration', 'status', 'date', 'time', 'doctor_id', 'patient_id'] as const;
-const PAYMENT_TECH = ['doctor_id', 'doctor_name', 'patient_name', 'category', 'method', 'patient_id'] as const;
+const PAYMENT_TECH = ['doctor_id', 'doctor_name', 'patient_name', 'category', 'method', 'patient_id', 'debt_amount'] as const;
 type Row = Record<string, unknown>;
 
 function num(value: unknown): number {
@@ -288,22 +288,35 @@ export async function listPayments(): Promise<Payment[]> {
 }
 
 /**
+ * Remaining debt after one income, matching the web payment insert.
+ * The receipt stores this on debt_amount. It is the patient's current total
+ * minus this payment, not a rebuild of every payment row.
+ */
+function remainingDebtAfterIncome(currentDebt: number, amount: number): number {
+  return Math.max(0, (Number(currentDebt) || 0) - Math.abs(Number(amount) || 0));
+}
+
+async function readPatientBalance(patientId: string, clinicId: string): Promise<{ total_debt: number; total_paid: number } | null> {
+  const result = await getSupabase()
+    .from('patients')
+    .select('id,total_debt,total_paid,notes')
+    .eq('id', patientId)
+    .eq('clinic_id', clinicId)
+    .maybeSingle();
+  if (result.error || !result.data) return null;
+  const patient = toPatient(result.data as Row);
+  return { total_debt: patient.total_debt, total_paid: patient.total_paid };
+}
+
+/**
  * Apply one income to the stored patient totals.
  * Do not rebuild debt as Debt − Income. Treatment plans and earlier ledger
  * rows are not in that sum, and rewriting them drops the web balance.
  */
-async function applyIncomeToPatient(patientId: string, clinicId: string, amount: number): Promise<void> {
-  const rows = await selectRows(
-    'patients',
-    ['id', 'clinic_id', 'total_debt', 'total_paid', 'notes'],
-    clinicId,
-    '',
-  );
-  const patient = rows.map(toPatient).find((row) => row.id === patientId);
-  if (!patient) return;
+async function applyIncomeToPatient(patientId: string, clinicId: string, amount: number, current: { total_debt: number; total_paid: number }): Promise<void> {
   await updateRow('patients', patientId, clinicId, {
-    total_paid: patient.total_paid + amount,
-    total_debt: Math.max(0, patient.total_debt - amount),
+    total_paid: current.total_paid + Math.abs(amount),
+    total_debt: remainingDebtAfterIncome(current.total_debt, amount),
   });
 }
 
@@ -319,6 +332,10 @@ export async function createPayment(input: {
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(today);
   const doctorId = input.doctor?.id || (user.role === 'doctor' ? user.id : null);
   const doctorName = input.doctor?.full_name || input.doctor?.name || '';
+  const stored = await readPatientBalance(input.patient.id, clinicId).catch(() => null);
+  const currentDebt = stored?.total_debt ?? input.patient.total_debt;
+  const currentPaid = stored?.total_paid ?? input.patient.total_paid;
+  const debtAmount = remainingDebtAfterIncome(currentDebt, input.amount);
   const row = encodeNotes({
     id: rid('payment'),
     clinic_id: clinicId,
@@ -327,6 +344,7 @@ export async function createPayment(input: {
     type: 'Income',
     category: 'Treatment',
     amount: input.amount,
+    debt_amount: debtAmount,
     method: input.method,
     date,
     doctor_id: doctorId,
@@ -336,7 +354,10 @@ export async function createPayment(input: {
   }, PAYMENT_TECH);
   const created = await insertRow('payments', row);
   try {
-    await applyIncomeToPatient(input.patient.id, clinicId, input.amount);
+    await applyIncomeToPatient(input.patient.id, clinicId, input.amount, {
+      total_debt: currentDebt,
+      total_paid: currentPaid,
+    });
   } catch {
     /* payment is saved; balance refresh can fail independently */
   }

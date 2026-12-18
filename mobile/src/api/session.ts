@@ -78,9 +78,10 @@ function asUser(value: unknown): CrmUser {
   return user;
 }
 
-/** Mirrors api/_lib/payments.js clinicSignInBlock. Canceled access stays open until expires_at. */
-function clinicSignInError(clinic: CrmClinic): ApiError | null {
-  if (clinic.status && clinic.status !== 'Active') return new ApiError('clinic_inactive', 403);
+/** Mirrors api/_lib/payments.js clinicSignInBlock. Only status Active may sign in. */
+function clinicSignInError(clinic: CrmClinic | null): ApiError | null {
+  if (!clinic?.id) return new ApiError('clinic_not_found', 404);
+  if (clinic.status !== 'Active') return new ApiError('clinic_inactive', 403);
   if (isExpired(clinic.expires_at)) return new ApiError('subscription_expired', 402);
   return null;
 }
@@ -94,6 +95,25 @@ function asClinic(value: unknown, fallbackId: string): CrmClinic {
     plan: text(row.plan, 40) || null,
     expires_at: text(row.expires_at, 40) || null,
   };
+}
+
+/**
+ * Live clinic row for this session. No row means the clinic is gone.
+ * A failed request keeps the cached clinic so a blip does not sign the user out.
+ */
+async function loadLiveClinic(clinicId: string): Promise<{ clinic: CrmClinic | null; offline: boolean }> {
+  try {
+    const result = await getSupabase()
+      .from('clinics')
+      .select('id,name,status,plan,expires_at')
+      .eq('id', clinicId)
+      .maybeSingle();
+    if (result.error) return { clinic: null, offline: true };
+    if (!result.data) return { clinic: null, offline: false };
+    return { clinic: asClinic(result.data, clinicId), offline: false };
+  } catch {
+    return { clinic: null, offline: true };
+  }
 }
 
 export async function readSnapshot(): Promise<AuthSnapshot | null> {
@@ -131,14 +151,25 @@ export async function restoreSession(): Promise<AuthSnapshot | null> {
       if (data.session) await logout();
       return null;
     }
-    const blocked = clinicSignInError(snapshot.clinic);
+    const live = await loadLiveClinic(snapshot.clinic.id);
+    if (live.offline) {
+      const cached = clinicSignInError(snapshot.clinic);
+      if (cached) {
+        await logout();
+        throw cached;
+      }
+      return snapshot;
+    }
+    const blocked = clinicSignInError(live.clinic);
     if (blocked) {
       await logout();
       throw blocked;
     }
-    return snapshot;
+    const next = { ...snapshot, clinic: live.clinic as CrmClinic };
+    await writeSnapshot(next);
+    return next;
   } catch (error) {
-    if (error instanceof ApiError && (error.code === 'subscription_expired' || error.code === 'clinic_inactive')) throw error;
+    if (error instanceof ApiError && (error.code === 'subscription_expired' || error.code === 'clinic_inactive' || error.code === 'clinic_not_found')) throw error;
     return null;
   }
 }

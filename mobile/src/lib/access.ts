@@ -61,12 +61,20 @@ export function visibleVisits<T extends Row>(rows: T[], user: CrmUser | null, ow
   return rows.filter((row) => visitBelongsToDoctor(row, id, name, ownPatientIds));
 }
 
+/**
+ * Same patient list as the web doctor filter: match the treatment provider,
+ * or a patient this doctor created. `created_by_id` from an admin or receptionist
+ * is not an assignment, so that patient stays visible when no doctor is set.
+ */
 function patientBelongsToDoctor(row: Row, id: string, name: string): boolean {
-  const fields = [row.doctor_id, row.main_treatment_provider, row.created_by_id, row.doctor_name]
-    .map((value) => String(value || '').trim())
-    .filter(Boolean);
-  if (!fields.length) return true;
-  return fields.some((value) => value === id || (!!name && value.toLowerCase() === name));
+  const provider = String(row.main_treatment_provider || '').trim();
+  const doctorId = String(row.doctor_id || '').trim();
+  const doctorName = String(row.doctor_name || '').trim();
+  const createdBy = String(row.created_by_id || '').trim();
+  if (!provider && !doctorId && !doctorName) return true;
+  if (provider === id || (!!name && provider.toLowerCase() === name)) return true;
+  if (doctorId === id || (!!name && doctorName.toLowerCase() === name)) return true;
+  return createdBy === id;
 }
 
 function visitBelongsToDoctor(row: Row, id: string, name: string, ownPatientIds: ReadonlySet<string> | null): boolean {
