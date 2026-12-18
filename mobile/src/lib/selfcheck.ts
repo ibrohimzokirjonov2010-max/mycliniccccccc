@@ -1,5 +1,5 @@
-import { visibleToDoctor } from './access';
-import { addDays, dateKey, tashkentToday } from './dates';
+import { canAccess, visibleToDoctor } from './access';
+import { addDays, dateKey, isExpired, tashkentToday } from './dates';
 import { decodeNotes, encodeNotes } from './notes';
 import { buildDashboard } from './stats';
 
@@ -34,6 +34,19 @@ const patients = visibleToDoctor(
   'patient',
 );
 assert(patients.length === 2, 'doctor patient filter');
+const unassigned = visibleToDoctor([{ id: '4' }], doctor, 'patient');
+assert(unassigned.length === 1, 'unassigned patient stays visible');
+const doctorUser = { ...doctor, page_access: undefined };
+assert(canAccess(doctorUser, 'patients') === true, 'doctor patients open');
+assert(canAccess(doctorUser, 'payments') === false, 'doctor payments closed');
+assert(canAccess(doctorUser, 'debts') === false, 'doctor debts closed');
+assert(canAccess({ ...doctorUser, page_access: { payments: true } }, 'payments') === true, 'explicit payment grant');
+assert(canAccess({ ...doctorUser, role: 'admin' }, 'payments') === true, 'admin payments');
+assert(canAccess({ ...doctorUser, role: 'receptionist' }, 'payments') === true, 'receptionist payments');
+assert(canAccess({ ...doctorUser, role: 'receptionist', page_access: { payments: false } }, 'payments') === false, 'explicit deny');
+assert(isExpired('2026-11-24', new Date('2026-11-24T18:00:00Z')) === false, 'expiry day still open in Tashkent');
+assert(isExpired('2026-11-24', new Date('2026-11-24T20:00:00Z')) === true, 'next Tashkent day is closed');
+assert(isExpired(null) === false, 'missing expiry stays open');
 
 const dash = buildDashboard({
   today: '2026-11-24',

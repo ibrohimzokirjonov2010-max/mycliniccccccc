@@ -4,6 +4,7 @@ import { Screen, TitleBlock } from '@/components/Screen';
 import { Card, EmptyState, ErrorBox, LoadingState, Pill, statusTone } from '@/components/ui';
 import { useAuth } from '@/auth/AuthContext';
 import { listAppointments, listPatients, listPayments } from '@/api/crm';
+import { canAccess } from '@/lib/access';
 import { buildDashboard } from '@/lib/stats';
 import { formatLongDate, tashkentToday } from '@/lib/dates';
 import { formatSom } from '@/lib/format';
@@ -14,8 +15,16 @@ import { colors } from '@/theme';
 export default function HomeScreen() {
   const { user, clinic } = useAuth();
   const { t } = useI18n();
+  const allowVisits = canAccess(user, 'appointments');
+  const allowPatients = canAccess(user, 'patients');
+  const allowPay = canAccess(user, 'payments');
+  const allowDebt = canAccess(user, 'debts');
   const { data, error, loading, refreshing, reload } = useLoader(async () => {
-    const [appointments, payments, patients] = await Promise.all([listAppointments(), listPayments(), listPatients()]);
+    const [appointments, payments, patients] = await Promise.all([
+      allowVisits ? listAppointments() : Promise.resolve([]),
+      allowPay ? listPayments() : Promise.resolve([]),
+      allowPatients ? listPatients() : Promise.resolve([]),
+    ]);
     return buildDashboard({ today: tashkentToday(), appointments, payments, patients });
   });
   const name = (user?.full_name || user?.name || '').split(' ')[0];
@@ -28,26 +37,31 @@ export default function HomeScreen() {
       {data ? (
         <>
           <View style={styles.grid}>
-            <Metric label={t.home.appointments} value={String(data.todayAppointments.length)} />
-            <Metric label={t.home.revenue} value={formatSom(data.todayRevenue, t.common.currency)} />
-            <Metric label={t.home.patients} value={String(data.patientCount)} />
-            <Metric label={t.home.debt} value={formatSom(data.debtTotal, t.common.currency)} hint={String(data.debtCount)} />
+            {allowVisits ? <Metric label={t.home.appointments} value={String(data.todayAppointments.length)} /> : null}
+            {allowPay ? <Metric label={t.home.revenue} value={formatSom(data.todayRevenue, t.common.currency)} /> : null}
+            {allowPatients ? <Metric label={t.home.patients} value={String(data.patientCount)} /> : null}
+            {allowDebt ? <Metric label={t.home.debt} value={formatSom(data.debtTotal, t.common.currency)} hint={String(data.debtCount)} /> : null}
           </View>
-          <Text style={styles.section}>{t.home.week}: {formatSom(data.weekRevenue, t.common.currency)}</Text>
+          {allowPay ? <Text style={styles.section}>{t.home.week}: {formatSom(data.weekRevenue, t.common.currency)}</Text> : null}
+          {allowVisits ? (
           <Card>
             <Text style={styles.kicker}>{t.home.next}</Text>
             {data.next ? (
-              <Pressable onPress={() => data.next?.patient_id ? router.push(`/patient/${data.next.patient_id}`) : router.push('/appointments')}>
+              <Pressable onPress={() => (data.next?.patient_id && allowPatients ? router.push(`/patient/${data.next.patient_id}`) : router.push('/appointments'))}>
                 <Text style={styles.nextName}>{data.next.patient_name || t.common.patient}</Text>
                 <Text style={styles.meta}>{data.next.time} · {data.next.service_name || data.next.doctor_name || ''}</Text>
               </Pressable>
             ) : <Text style={styles.meta}>{t.home.noNext}</Text>}
           </Card>
+          ) : null}
+          {allowVisits ? (
           <View style={styles.row}>
             <Text style={styles.section}>{t.home.schedule}</Text>
             <Pressable onPress={() => router.push('/doctors')}><Text style={styles.link}>{t.home.doctors}</Text></Pressable>
           </View>
-          {data.todayAppointments.length === 0 ? <EmptyState title={t.home.empty} /> : data.todayAppointments.map((item) => (
+          ) : null}
+          {allowVisits && data.todayAppointments.length === 0 ? <EmptyState title={t.home.empty} /> : null}
+          {allowVisits ? data.todayAppointments.map((item) => (
             <Card key={item.id}>
               <View style={styles.row}>
                 <Text style={styles.time}>{item.time || '—'}</Text>
@@ -56,7 +70,7 @@ export default function HomeScreen() {
               <Text style={styles.nextName}>{item.patient_name}</Text>
               <Text style={styles.meta}>{[item.service_name, item.doctor_name].filter(Boolean).join(' · ')}</Text>
             </Card>
-          ))}
+          )) : null}
         </>
       ) : null}
     </Screen>

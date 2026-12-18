@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil ilova shifokorga klinika moliyasini ochadi va obuna kunini qurilma vaqtida yopadi
+- **Sana:** 2026-12-18
+- **Tuzatilgan Fayllar:**
+  - [`mobile/src/lib/access.ts`](mobile/src/lib/access.ts)
+  - [`mobile/src/lib/dates.ts`](mobile/src/lib/dates.ts)
+  - [`mobile/src/api/crm.ts`](mobile/src/api/crm.ts)
+  - [`mobile/src/api/session.ts`](mobile/src/api/session.ts)
+- **Muammo Tavsifi:** Shifokor mobil ilovada to'lovlar yorlig'ini, bugungi tushumni va to'lov qo'shishni ko'rardi. Obuna tugash kuni qurilmaning mahalliy yarim tunida yopilardi. Yangi to'lov bemor qarzini barcha to'lov qatorlaridan qayta hisoblardi.
+- **Sababi:** Mobil `page_access` ni login javobidan olmaydi va vebdagi `accessDecision` ni qo'llamaydi. `isExpired` qurilma vaqt mintaqasidagi `Date` bilan solishtiradi. Balans `Debt − Income` yig'indisi edi.
+- **Qanday tuzatildi:** Sahifa ruxsati veb bilan bir xil: shifokor bemor va qabulni ko'radi, to'lov va qarz yopiq, aniq `true`/`false` ustun. Obuna `expires_at` ni Asia/Tashkent kuni bilan solishtiradi, bekor qilingan obuna shu kungacha ochiq. Tushum bemorning saqlangan qarzidan ayiriladi, butun daftar qayta yozilmaydi.
+- **Qaytalamaslik choralari:** `mobile/src/lib/selfcheck.ts` dagi `canAccess` va `isExpired` tekshiruvlari o'tsin. Shifokorga to'lov yorlig'ini sukut bo'yicha qaytarmang. `page_access` ni `users` ustuni deb so'ramang. Qarzni `Debt − Income` dan qayta hisoblamang. Obunani tashqi to'lov havolasi bilan yangilamang. `app.myclinic.crm` ni almashtirmang.
+
 ### Obuna bekor qilingan bo'lsa ham kartadan yechish
 - **Sana:** 2026-12-16
 - **Tuzatilgan Fayllar:**

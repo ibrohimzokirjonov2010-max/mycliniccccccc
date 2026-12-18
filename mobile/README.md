@@ -42,7 +42,7 @@ eas init
 
 `eas init` `app.json` dagi `extra.eas.projectId` ni haqiqiy loyiha ID si bilan almashtiradi. Hozir u joy egasi (placeholder).
 
-`ios.bundleIdentifier` va `android.package` hozir `app.myclinic.crm`. Egasiga tegishli yakuniy identifikatorga almashtiring (masalan, `uz.klinika.myclinic`). Ikkalasi App Store va Play Console dagi yozuv bilan bir xil bo‘lishi kerak.
+`ios.bundleIdentifier` va `android.package` `app.myclinic.crm`. Bu ichki identifikator. O‘zgartirmang. App Store va Play Console dagi yozuv ham shu bo‘lishi kerak.
 
 EAS production muhitiga qo‘ying:
 
@@ -63,26 +63,20 @@ Ilova faqat HTTPS ishlatadi. `ITSAppUsesNonExemptEncryption` `false`: odatiy eks
 
 - [ ] Apple Developer Program a’zoligi
 - [ ] Google Play Console hisobi
-- [ ] Yakuniy bundle id / package name (hozirgi `app.myclinic.crm` placeholder)
+- [ ] Bundle id / package name `app.myclinic.crm` ni Apple va Google hisobiga biriktirish. Identifikatorni almashtirmang
 - [ ] EAS loyihasi (`eas init`) va iOS/Android imzo sertifikatlari
 - [ ] `EXPO_PUBLIC_SUPABASE_ANON_KEY` (publishable/anon). Service role kalitini hech qachon bermang
-- [ ] Maxfiylik siyosati URL si. Hozirgi havola: `https://app-shahobidin-4.vercel.app/maxfiylik`. Ommaga chiqarishdan oldin yurist ko‘rigidan o‘tkazing
+- [ ] Maxfiylik siyosati URL si: `https://app-shahobidin-4.vercel.app/privacy`. Hisobni o‘chirish: `https://app-shahobidin-4.vercel.app/delete-account`
 - [ ] Do‘kon matni: nom, qisqa tavsif, to‘liq tavsif (o‘zbek, rus, ingliz)
 - [ ] Skrinshotlar: iPhone 6.7" va 6.5", planshet yoqilgan bo‘lsa iPad, Android telefon. Play uchun 1024×500 feature graphic
 - [ ] App Review uchun demo hisob, `demo_clinic` yoki `qa_test_1811` da: klinika ID, login, parol. Parolni kodga yozmang. Review notes da yozing
 - [ ] Apple Privacy Nutrition Labels va Google Data safety: bemor ismi, telefon, qabul va to‘lov ma’lumotlari klinika hisobida saqlanadi, sotilmaydi
-- [ ] Hisobni o‘chirish uchun server amali (quyida). Ilovada so‘rov oqimi bor, lekin server hali hisobni o‘zi o‘chirmaydi
+- [ ] `demo_clinic` va `qa_test_1811` obunasi Active va `expires_at` tekshiruvdan keyinroq ekanini bazada ko‘zdan kechirish. Parolni kodga yozmang
 
-## Serverda hali yo‘q, lekin kerak bo‘ladigan amal
+## Hisobni o‘chirish
 
-Ilova `POST /api/auth?action=delete-account` ni Bearer sessiya bilan chaqiradi. Hozirgi API buni `bad_request` qilib qaytaradi. Shunda ilova so‘rovni qurilmada qayd etadi va qo‘llab-quvvatlash havolasini ochadi. Apple 5.1.1(v) to‘liq o‘chirishni talab qilishi mumkin, chunki hisob yaratish vebda bor.
+Ilova `POST /api/auth?action=delete-account` ni Bearer sessiya bilan chaqiradi. Tanada faqat `{"confirm": true}`. Muvaffaqiyatda login o‘chadi yoki oxirgi administrator uchun kirish yopilib so‘rov qoladi. Bemorlar, qabullar va to‘lovlar o‘chirilmaydi.
 
-Tavsiya etilgan amal (bu PR da yozilmagan):
+Agar server `404` yoki `bad_request` qaytarsa, ilova so‘rovni qurilmada qayd etadi va `https://t.me/dentist_shaxin` ni ochadi. Kirishsiz foydalanuvchi uchun ochiq sahifa: `https://app-shahobidin-4.vercel.app/delete-account`.
 
-1. Bearer JWT dan `clinic_id` va `crm_user_id` ni oling
-2. Joriy parolni qayta tekshiring
-3. `users` qatorini va unga bog‘liq shadow `auth.users` yozuvini o‘chiring
-4. Sessiyalarni bekor qiling
-5. `{ ok: true }` qaytaring
-
-Bu o‘zgarish veb API da qilinadi. Mobil qatlam (`src/api/session.ts` → `requestAccountDeletion`) javobni kutib turibdi.
+`supabase/migrations/20261124180000_account_deletion.sql` jonli bazaga yozilmagan bo‘lishi mumkin. Uni SQL Editor da, zaxiradan keyin, egasi qo‘lda ishga tushiradi. `supabase db push` ishlatilmaydi.

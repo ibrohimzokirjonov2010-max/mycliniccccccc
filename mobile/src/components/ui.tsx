@@ -97,6 +97,11 @@ export function EmptyState({ title }: { title: string }) {
   );
 }
 
+export function NoAccess() {
+  const { t } = useI18n();
+  return <EmptyState title={t.common.noAccess} />;
+}
+
 export function LoadingState() {
   const { t } = useI18n();
   return (

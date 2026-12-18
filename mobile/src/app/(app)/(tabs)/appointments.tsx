@@ -2,18 +2,22 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, TitleBlock } from '@/components/Screen';
-import { Button, Card, EmptyState, ErrorBox, LoadingState, Pill, statusTone } from '@/components/ui';
+import { Button, Card, EmptyState, ErrorBox, LoadingState, NoAccess, Pill, statusTone } from '@/components/ui';
 import { listAppointments, setAppointmentStatus } from '@/api/crm';
+import { useAuth } from '@/auth/AuthContext';
+import { canAccess } from '@/lib/access';
 import { addDays, tashkentToday, weekdayShort } from '@/lib/dates';
 import { errorText, useI18n } from '@/i18n';
 import { useLoader } from '@/hooks/useLoader';
 import { colors } from '@/theme';
 
 export default function AppointmentsScreen() {
+  const { user } = useAuth();
   const { t } = useI18n();
+  const allowed = canAccess(user, 'appointments');
   const today = tashkentToday();
   const [day, setDay] = useState(today);
-  const { data, error, loading, refreshing, reload } = useLoader(listAppointments);
+  const { data, error, loading, refreshing, reload } = useLoader(async () => (allowed ? listAppointments() : []));
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(today, index - 1)), [today]);
   const rows = (data || []).filter((item) => item.date === day);
 
@@ -24,8 +28,9 @@ export default function AppointmentsScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={() => { void reload(); }}>
-      <TitleBlock title={t.appointments.title} action={<Button label={t.common.add} onPress={() => router.push(`/appointment/new?date=${day}`)} />} />
-      <View style={styles.days}>
+      <TitleBlock title={t.appointments.title} action={allowed ? <Button label={t.common.add} onPress={() => router.push(`/appointment/new?date=${day}`)} /> : undefined} />
+      {!allowed ? <NoAccess /> : null}
+      {allowed ? <View style={styles.days}>
         {days.map((item) => {
           const selected = item === day;
           return (
@@ -35,11 +40,11 @@ export default function AppointmentsScreen() {
             </Pressable>
           );
         })}
-      </View>
-      {loading && !data ? <LoadingState /> : null}
-      {error ? <ErrorBox message={errorText(error, t)} onRetry={() => { void reload(); }} retryLabel={t.common.retry} /> : null}
-      {!loading && rows.length === 0 ? <EmptyState title={t.appointments.empty} /> : null}
-      {rows.map((item) => (
+      </View> : null}
+      {allowed && loading && !data ? <LoadingState /> : null}
+      {allowed && error ? <ErrorBox message={errorText(error, t)} onRetry={() => { void reload(); }} retryLabel={t.common.retry} /> : null}
+      {allowed && !loading && rows.length === 0 ? <EmptyState title={t.appointments.empty} /> : null}
+      {allowed ? rows.map((item) => (
         <Card key={item.id}>
           <View style={styles.row}>
             <Text style={styles.time}>{item.time || '—'}</Text>
@@ -56,7 +61,7 @@ export default function AppointmentsScreen() {
             </View>
           )}
         </Card>
-      ))}
+      )) : null}
     </Screen>
   );
 }

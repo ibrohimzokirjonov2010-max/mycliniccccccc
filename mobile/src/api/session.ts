@@ -24,6 +24,42 @@ function tokenOf(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function boolMap(value: unknown): Record<string, boolean> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: Record<string, boolean> = {};
+  Object.entries(value as Record<string, unknown>).forEach(([key, item]) => {
+    if (item === true || item === false) out[key] = item;
+  });
+  return out;
+}
+
+/** page_access is stored in notes on production. It is not a users column. */
+function pageAccessOf(row: Record<string, unknown>): Record<string, boolean> | undefined {
+  let fromNotes: Record<string, boolean> = {};
+  const notes = row.notes;
+  if (typeof notes === 'string' && notes.startsWith('[TECH_DATA]')) {
+    const end = notes.indexOf('[END_TECH]');
+    if (end > '[TECH_DATA]'.length) {
+      try {
+        const tech = JSON.parse(notes.slice('[TECH_DATA]'.length, end)) as Record<string, unknown>;
+        fromNotes = boolMap(tech.page_access);
+      } catch {
+        fromNotes = {};
+      }
+    }
+  }
+  let raw = row.page_access;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw) as unknown;
+    } catch {
+      raw = null;
+    }
+  }
+  const merged = { ...fromNotes, ...boolMap(raw) };
+  return Object.keys(merged).length ? merged : undefined;
+}
+
 function asUser(value: unknown): CrmUser {
   const row = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   const user: CrmUser = {
@@ -36,8 +72,17 @@ function asUser(value: unknown): CrmUser {
     phone: text(row.phone, 40) || null,
     specialty: text(row.specialty, 80) || null,
   };
+  const pageAccess = pageAccessOf(row);
+  if (pageAccess) user.page_access = pageAccess;
   if (!user.id || !user.clinic_id) throw new ApiError('generic', 500);
   return user;
+}
+
+/** Mirrors api/_lib/payments.js clinicSignInBlock. Canceled access stays open until expires_at. */
+function clinicSignInError(clinic: CrmClinic): ApiError | null {
+  if (clinic.status && clinic.status !== 'Active') return new ApiError('clinic_inactive', 403);
+  if (isExpired(clinic.expires_at)) return new ApiError('subscription_expired', 402);
+  return null;
 }
 
 function asClinic(value: unknown, fallbackId: string): CrmClinic {
@@ -86,13 +131,14 @@ export async function restoreSession(): Promise<AuthSnapshot | null> {
       if (data.session) await logout();
       return null;
     }
-    if (isExpired(snapshot.clinic.expires_at)) {
+    const blocked = clinicSignInError(snapshot.clinic);
+    if (blocked) {
       await logout();
-      throw new ApiError('subscription_expired', 402);
+      throw blocked;
     }
     return snapshot;
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'subscription_expired') throw error;
+    if (error instanceof ApiError && (error.code === 'subscription_expired' || error.code === 'clinic_inactive')) throw error;
     return null;
   }
 }
@@ -114,6 +160,11 @@ export async function login(input: LoginInput): Promise<AuthSnapshot> {
   const refresh = tokenOf(sessionRow.refresh_token);
   if (!access || !refresh) throw new ApiError('session', 500);
 
+  const user = asUser(result.data.user);
+  const clinic = asClinic(result.data.clinic, user.clinic_id);
+  const blocked = clinicSignInError(clinic);
+  if (blocked) throw blocked;
+
   if (input.remember) {
     setEphemeralSession(false);
   } else {
@@ -125,10 +176,6 @@ export async function login(input: LoginInput): Promise<AuthSnapshot> {
   const applied = await getSupabase().auth.setSession({ access_token: access, refresh_token: refresh });
   if (applied.error) throw new ApiError('session', 500);
 
-  const user = asUser(result.data.user);
-  const clinic = asClinic(result.data.clinic, user.clinic_id);
-  if (clinic.status && clinic.status !== 'Active') throw new ApiError('clinic_inactive', 403);
-  if (isExpired(clinic.expires_at)) throw new ApiError('subscription_expired', 402);
   const snapshot = { user, clinic };
   await writeSnapshot(snapshot);
   return snapshot;

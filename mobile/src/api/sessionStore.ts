@@ -16,6 +16,10 @@ export function setEphemeralSession(on: boolean): void {
   if (on) memory.clear();
 }
 
+export function sessionIsEphemeral(): boolean {
+  return ephemeral;
+}
+
 function webStorage(): Storage | null {
   if (Platform.OS !== 'web' || typeof localStorage === 'undefined') return null;
   return localStorage;

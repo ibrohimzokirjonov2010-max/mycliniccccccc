@@ -1,4 +1,4 @@
-import { visibleToDoctor } from '@/lib/access';
+import { canAccess, visibleToDoctor, visibleVisits } from '@/lib/access';
 import { dateKey } from '@/lib/dates';
 import { rid } from '@/lib/format';
 import { decodeNotes, encodeNotes } from '@/lib/notes';
@@ -175,6 +175,7 @@ function toDoctor(row: Row): Doctor {
 
 export async function listPatients(): Promise<Patient[]> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'patients')) throw new ApiError('no_access', 403);
   const rows = await selectRows(
     'patients',
     ['id', 'clinic_id', 'full_name', 'phone', 'status', 'total_debt', 'total_paid', 'notes', 'created_date', 'first_name', 'last_name'],
@@ -196,6 +197,7 @@ export async function createPatient(input: {
   doctorId?: string | null;
 }): Promise<Patient> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'patients')) throw new ApiError('no_access', 403);
   const fullName = `${input.lastName} ${input.firstName}`.trim();
   const doctorId = input.doctorId || (user.role === 'doctor' ? user.id : null);
   const row = encodeNotes({
@@ -219,13 +221,19 @@ export async function createPatient(input: {
 
 export async function listAppointments(): Promise<Appointment[]> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'appointments')) throw new ApiError('no_access', 403);
+  const ownPatientIds = new Set<string>();
+  if (user.role === 'doctor' && canAccess(user, 'patients')) {
+    const mine = await listPatients();
+    mine.forEach((patient) => ownPatientIds.add(patient.id));
+  }
   const rows = await selectRows(
     'appointments',
     ['id', 'clinic_id', 'patient_id', 'patient_name', 'patient_phone', 'doctor_id', 'doctor_name', 'date', 'time', 'status', 'service_name', 'price', 'duration', 'notes', 'created_date'],
     clinicId,
     'date',
   );
-  return visibleToDoctor(rows.map(toAppointment), user, 'visit').sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+  return visibleVisits(rows.map(toAppointment), user, ownPatientIds).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
 }
 
 export async function createAppointment(input: {
@@ -237,6 +245,7 @@ export async function createAppointment(input: {
   price: number;
 }): Promise<Appointment> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'appointments')) throw new ApiError('no_access', 403);
   const doctorId = input.doctor?.id || (user.role === 'doctor' ? user.id : null);
   const doctorName = input.doctor?.full_name || input.doctor?.name || (user.role === 'doctor' ? user.full_name || user.name : '');
   const row = encodeNotes({
@@ -261,12 +270,14 @@ export async function createAppointment(input: {
 }
 
 export async function setAppointmentStatus(id: string, status: 'Completed' | 'Cancelled'): Promise<void> {
-  const { clinicId } = await clinicUser();
+  const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'appointments')) throw new ApiError('no_access', 403);
   await updateRow('appointments', id, clinicId, { status });
 }
 
 export async function listPayments(): Promise<Payment[]> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'payments')) throw new ApiError('no_access', 403);
   const rows = await selectRows(
     'payments',
     ['id', 'clinic_id', 'patient_id', 'patient_name', 'amount', 'type', 'method', 'date', 'category', 'doctor_id', 'notes', 'created_date'],
@@ -276,29 +287,23 @@ export async function listPayments(): Promise<Payment[]> {
   return visibleToDoctor(rows.map(toPayment), user, 'visit');
 }
 
-async function recomputeBalance(patientId: string, clinicId: string): Promise<void> {
+/**
+ * Apply one income to the stored patient totals.
+ * Do not rebuild debt as Debt − Income. Treatment plans and earlier ledger
+ * rows are not in that sum, and rewriting them drops the web balance.
+ */
+async function applyIncomeToPatient(patientId: string, clinicId: string, amount: number): Promise<void> {
   const rows = await selectRows(
-    'payments',
-    ['id', 'clinic_id', 'patient_id', 'amount', 'type', 'date', 'notes'],
+    'patients',
+    ['id', 'clinic_id', 'total_debt', 'total_paid', 'notes'],
     clinicId,
-    'date',
+    '',
   );
-  const mine = rows.map(toPayment).filter((payment) => payment.patient_id === patientId);
-  let debt = 0;
-  let paid = 0;
-  let discount = 0;
-  let refund = 0;
-  mine.forEach((payment) => {
-    const type = payment.type.toLowerCase();
-    const amount = Math.abs(payment.amount);
-    if (type === 'debt') debt += amount;
-    else if (type === 'income') paid += amount;
-    else if (type === 'discount') discount += amount;
-    else if (type === 'refund') refund += amount;
-  });
+  const patient = rows.map(toPatient).find((row) => row.id === patientId);
+  if (!patient) return;
   await updateRow('patients', patientId, clinicId, {
-    total_paid: paid,
-    total_debt: Math.max(0, debt - paid + refund - discount),
+    total_paid: patient.total_paid + amount,
+    total_debt: Math.max(0, patient.total_debt - amount),
   });
 }
 
@@ -309,6 +314,7 @@ export async function createPayment(input: {
   doctor: Doctor | null;
 }): Promise<Payment> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'payments')) throw new ApiError('no_access', 403);
   const today = new Date();
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(today);
   const doctorId = input.doctor?.id || (user.role === 'doctor' ? user.id : null);
@@ -330,7 +336,7 @@ export async function createPayment(input: {
   }, PAYMENT_TECH);
   const created = await insertRow('payments', row);
   try {
-    await recomputeBalance(input.patient.id, clinicId);
+    await applyIncomeToPatient(input.patient.id, clinicId, input.amount);
   } catch {
     /* payment is saved; balance refresh can fail independently */
   }
