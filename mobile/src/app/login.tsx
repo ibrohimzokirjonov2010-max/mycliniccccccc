@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { Button, ErrorBox, Field } from '@/components/ui';
@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { takeAuthNotice } from '@/auth/notice';
 import { errorText, useI18n } from '@/i18n';
 import { isApiError } from '@/api/errors';
+import { config } from '@/api/config';
 import { colors, radius } from '@/theme';
 
 export default function LoginScreen() {
@@ -76,6 +77,9 @@ export default function LoginScreen() {
         <Text style={styles.note}>{t.login.noAccount}</Text>
         <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')}>
           <Text style={styles.privacy}>{t.login.privacy}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(config.deleteAccountUrl); }}>
+          <Text style={styles.privacy}>{t.login.deleteAccount}</Text>
         </Pressable>
       </Screen>
     </KeyboardAvoidingView>

@@ -67,7 +67,6 @@ const SKIP_FILES = new Set([
   'src/lib/brand.test.js',
   'src/lib/clinicNameSave.test.js',
   'src/pages/LegalDocs.jsx',
-  'src/pages/StorePublicPage.jsx',
   'landing/app/maxfiylik/page.tsx',
   'landing/app/shartlar/page.tsx',
 ]);

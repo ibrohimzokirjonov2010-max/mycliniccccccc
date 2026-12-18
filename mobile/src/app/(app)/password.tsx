@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Screen, BackHeader } from '@/components/Screen';
 import { Button, ErrorBox, Field } from '@/components/ui';
 import { changePassword, login } from '@/api/session';
+import { sessionIsEphemeral } from '@/api/sessionStore';
 import { useAuth } from '@/auth/AuthContext';
 import { errorText, useI18n } from '@/i18n';
 import { isApiError } from '@/api/errors';
@@ -32,7 +33,7 @@ export default function PasswordScreen() {
     setLoading(true);
     setError(null);
     try {
-      await login({ clinicId: user.clinic_id, username: user.username, password: current, remember: true });
+      await login({ clinicId: user.clinic_id, username: user.username, password: current, remember: !sessionIsEphemeral() });
       await changePassword(user.id, next);
       setSaved(true);
     } catch (caught) {

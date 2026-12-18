@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, BackHeader } from '@/components/Screen';
-import { Button, ErrorBox, Field } from '@/components/ui';
+import { Button, ErrorBox, Field, NoAccess } from '@/components/ui';
 import { createPatient, listDoctors } from '@/api/crm';
 import { useAuth } from '@/auth/AuthContext';
+import { canAccess } from '@/lib/access';
 import { digitsOnly } from '@/lib/format';
 import { errorText, useI18n } from '@/i18n';
 import { useLoader } from '@/hooks/useLoader';
@@ -14,7 +15,8 @@ import { colors } from '@/theme';
 export default function NewPatientScreen() {
   const { t } = useI18n();
   const { user } = useAuth();
-  const doctors = useLoader(listDoctors);
+  const allowed = canAccess(user, 'patients');
+  const doctors = useLoader(async () => (allowed ? listDoctors() : []));
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -23,6 +25,7 @@ export default function NewPatientScreen() {
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    if (!allowed) return;
     if (!firstName.trim() || !lastName.trim()) {
       setError('required');
       return;
@@ -47,8 +50,10 @@ export default function NewPatientScreen() {
   const choices = (doctors.data || []).filter((doctor) => doctor.role === 'doctor');
 
   return (
-    <Screen footer={<Button label={t.common.save} onPress={() => { void save(); }} loading={saving} />}>
+    <Screen footer={allowed ? <Button label={t.common.save} onPress={() => { void save(); }} loading={saving} /> : undefined}>
       <BackHeader title={t.patients.newTitle} />
+      {!allowed ? <NoAccess /> : null}
+      {allowed ? <>
       <Field label={t.patients.firstName} value={firstName} onChangeText={setFirstName} />
       <Field label={t.patients.lastName} value={lastName} onChangeText={setLastName} />
       <Field label={t.patients.phone} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+998" />
@@ -68,6 +73,7 @@ export default function NewPatientScreen() {
         </View>
       ) : null}
       {error ? <ErrorBox message={errorText(error, t)} /> : null}
+      </> : null}
     </Screen>
   );
 }

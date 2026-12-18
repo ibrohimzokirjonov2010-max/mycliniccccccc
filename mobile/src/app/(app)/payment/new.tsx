@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Screen, BackHeader } from '@/components/Screen';
-import { Button, ErrorBox, Field } from '@/components/ui';
+import { Button, ErrorBox, Field, NoAccess } from '@/components/ui';
 import { createPayment, listDoctors, listPatients } from '@/api/crm';
 import { useAuth } from '@/auth/AuthContext';
+import { canAccess } from '@/lib/access';
 import { errorText, useI18n } from '@/i18n';
 import { useLoader } from '@/hooks/useLoader';
 import { isApiError } from '@/api/errors';
@@ -18,8 +19,13 @@ export default function NewPaymentScreen() {
   const params = useLocalSearchParams<{ patientId?: string }>();
   const { t } = useI18n();
   const { user } = useAuth();
+  const allowed = canAccess(user, 'payments');
   const bundle = useLoader(async () => {
-    const [patients, doctors] = await Promise.all([listPatients(), listDoctors()]);
+    if (!allowed) return { patients: [], doctors: [] };
+    const [patients, doctors] = await Promise.all([
+      canAccess(user, 'patients') ? listPatients() : Promise.resolve([]),
+      listDoctors(),
+    ]);
     return { patients, doctors: doctors.filter((doctor) => doctor.role === 'doctor') };
   });
   const [patientId, setPatientId] = useState(one(params.patientId));
@@ -35,6 +41,7 @@ export default function NewPaymentScreen() {
   ];
 
   const save = async () => {
+    if (!allowed) return;
     const patient = bundle.data?.patients.find((item) => item.id === patientId);
     const value = Number(amount.replace(/\s/g, ''));
     if (!patient) {
@@ -59,8 +66,10 @@ export default function NewPaymentScreen() {
   };
 
   return (
-    <Screen footer={<Button label={t.common.save} onPress={() => { void save(); }} loading={saving} />}>
+    <Screen footer={allowed ? <Button label={t.common.save} onPress={() => { void save(); }} loading={saving} /> : undefined}>
       <BackHeader title={t.payments.newTitle} />
+      {!allowed ? <NoAccess /> : null}
+      {allowed ? <>
       {bundle.error ? <ErrorBox message={errorText(bundle.error, t)} onRetry={() => { void bundle.reload(); }} retryLabel={t.common.retry} /> : null}
       <Text style={styles.label}>{t.appointments.pickPatient}</Text>
       <View style={styles.wrap}>
@@ -88,6 +97,7 @@ export default function NewPaymentScreen() {
         ))}
       </View>
       {error ? <ErrorBox message={errorText(error, t)} /> : null}
+      </> : null}
     </Screen>
   );
 }

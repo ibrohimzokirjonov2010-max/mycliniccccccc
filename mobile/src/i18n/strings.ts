@@ -16,6 +16,7 @@ export type Dict = {
     submit: string;
     noAccount: string;
     privacy: string;
+    deleteAccount: string;
   };
   errors: {
     required: string;
@@ -42,6 +43,7 @@ export type Dict = {
     phone: string;
     time: string;
     amount: string;
+    no_access: string;
   };
   tabs: { home: string; patients: string; appointments: string; payments: string; account: string };
   common: {
@@ -59,6 +61,7 @@ export type Dict = {
     doctor: string;
     patient: string;
     status: string;
+    noAccess: string;
   };
   home: {
     hello: string;
@@ -128,6 +131,7 @@ export type Dict = {
     version: string;
     roleAdmin: string;
     roleDoctor: string;
+    roleOwner: string;
     roleStaff: string;
   };
   privacy: { title: string; open: string; sections: { title: string; body: string }[] };
@@ -169,6 +173,7 @@ export const uz: Dict = {
     submit: 'Kirish',
     noAccount: 'Hisob klinika administratori tomonidan ochiladi. Ilova yangi hisob yaratmaydi.',
     privacy: 'Maxfiylik siyosati',
+    deleteAccount: 'Hisobni o‘chirish',
   },
   errors: {
     required: 'Barcha maydonlarni to‘ldiring',
@@ -176,7 +181,7 @@ export const uz: Dict = {
     invalid_credentials: 'Klinika ID, login yoki parol noto‘g‘ri',
     clinic_not_found: 'Klinika topilmadi',
     clinic_inactive: 'Klinika faol emas. Administrator bilan bog‘laning.',
-    subscription_expired: 'Obuna muddati tugagan. To‘lovni veb-ilovada yangilang.',
+    subscription_expired: 'Obuna muddati tugagan. Kirishni klinika administratori tiklaydi.',
     session: 'Sessiya ochilmadi. Qayta urinib ko‘ring.',
     missing_config: 'Ilova sozlanmagan: EXPO_PUBLIC_SUPABASE_ANON_KEY kerak.',
     weak_password: 'Parol kamida 8 ta belgidan iborat bo‘lsin',
@@ -195,6 +200,7 @@ export const uz: Dict = {
     phone: 'Telefon raqamini to‘liq kiriting',
     time: 'Vaqtni HH:MM ko‘rinishida kiriting',
     amount: 'Summani kiriting',
+    no_access: 'Bu bo‘lim siz uchun yopiq',
   },
   tabs: { home: 'Bosh sahifa', patients: 'Bemorlar', appointments: 'Uchrashuvlar', payments: 'To‘lovlar', account: 'Hisob' },
   common: {
@@ -212,6 +218,7 @@ export const uz: Dict = {
     doctor: 'Shifokor',
     patient: 'Bemor',
     status: 'Holat',
+    noAccess: 'Bu bo‘lim siz uchun yopiq',
   },
   home: {
     hello: 'Xush kelibsiz',
@@ -281,6 +288,7 @@ export const uz: Dict = {
     version: 'Versiya',
     roleAdmin: 'Administrator',
     roleDoctor: 'Shifokor',
+    roleOwner: 'Ega',
     roleStaff: 'Xodim',
   },
   privacy: {
@@ -289,7 +297,7 @@ export const uz: Dict = {
     sections: [
       { title: 'Ilova', body: 'EvroDent — stomatologik klinika CRM. Ilova klinika xodimlari uchun. Hisobni klinika administratori veb-ilovada ochadi.' },
       { title: 'Qanday ma’lumot', body: 'Bemor ismi, telefoni, qabullar va to‘lovlar klinika hisobida saqlanadi. Sessiya shu qurilmaning himoyalangan xotirasida turadi. Supabase service kaliti ilovaga kiritilmaydi.' },
-      { title: 'Karta', body: 'Ilova karta raqami va CVV ni so‘ramaydi va saqlamaydi. Obuna to‘lovi veb-ilova va to‘lov provayderi orqali amalga oshiriladi.' },
+      { title: 'Karta', body: 'Ilova karta raqami va CVV ni so‘ramaydi va saqlamaydi. Ilova ichida obuna sotilmaydi va tashqi to‘lov sahifasiga havola qo‘yilmaydi.' },
       { title: 'Hisobni o‘chirish', body: 'Hisob bo‘limida hisobni o‘chirish so‘rovi bor. Server amalni qo‘llasa, hisob o‘chiriladi. Aks holda so‘rov qayd etiladi va klinika administratori yoki qo‘llab-quvvatlash xizmati yakunlaydi.' },
     ],
   },
@@ -314,7 +322,7 @@ export const uz: Dict = {
     doneTitle: 'Hisob o‘chirildi',
     doneBody: 'Hisobingiz o‘chirildi va bu qurilmadagi sessiya yopildi.',
     pendingTitle: 'So‘rov qabul qilindi',
-    pendingBody: 'Server hozircha hisobni o‘zi o‘chirmaydi. So‘rov ilovada qayd etildi. Klinika administratori yoki qo‘llab-quvvatlash xizmati uni yakunlashi kerak.',
+    pendingBody: 'Server avtomatik o‘chirishni qabul qilmadi. So‘rov ilovada qayd etildi. Klinika administratori yoki qo‘llab-quvvatlash xizmati uni yakunlaydi.',
     webPage: 'Veb-sahifani ochish',
     support: 'Qo‘llab-quvvatlashga yozish',
     signOut: 'Chiqish',
@@ -350,6 +358,7 @@ export const ru: Dict = {
     submit: 'Войти',
     noAccount: 'Учётную запись создаёт администратор клиники. Приложение не регистрирует новые аккаунты.',
     privacy: 'Политика конфиденциальности',
+    deleteAccount: 'Удалить аккаунт',
   },
   errors: {
     required: 'Заполните все поля',
@@ -357,7 +366,7 @@ export const ru: Dict = {
     invalid_credentials: 'Неверный ID клиники, логин или пароль',
     clinic_not_found: 'Клиника не найдена',
     clinic_inactive: 'Клиника неактивна. Обратитесь к администратору.',
-    subscription_expired: 'Срок подписки истёк. Продлите оплату в веб-приложении.',
+    subscription_expired: 'Срок подписки истёк. Доступ восстанавливает администратор клиники.',
     session: 'Не удалось открыть сессию. Попробуйте ещё раз.',
     missing_config: 'Приложение не настроено: нужен EXPO_PUBLIC_SUPABASE_ANON_KEY.',
     weak_password: 'Пароль должен содержать не меньше 8 символов',
@@ -376,6 +385,7 @@ export const ru: Dict = {
     phone: 'Введите полный номер телефона',
     time: 'Введите время в формате ЧЧ:ММ',
     amount: 'Введите сумму',
+    no_access: 'Этот раздел для вас закрыт',
   },
   tabs: { home: 'Главная', patients: 'Пациенты', appointments: 'Приёмы', payments: 'Оплаты', account: 'Аккаунт' },
   common: {
@@ -393,6 +403,7 @@ export const ru: Dict = {
     doctor: 'Врач',
     patient: 'Пациент',
     status: 'Статус',
+    noAccess: 'Этот раздел для вас закрыт',
   },
   home: {
     hello: 'Здравствуйте',
@@ -462,6 +473,7 @@ export const ru: Dict = {
     version: 'Версия',
     roleAdmin: 'Администратор',
     roleDoctor: 'Врач',
+    roleOwner: 'Владелец',
     roleStaff: 'Сотрудник',
   },
   privacy: {
@@ -470,7 +482,7 @@ export const ru: Dict = {
     sections: [
       { title: 'Приложение', body: 'EvroDent — CRM для стоматологических клиник. Приложение предназначено для сотрудников. Учётную запись создаёт администратор в веб-версии.' },
       { title: 'Какие данные', body: 'Имя и телефон пациента, приёмы и оплаты хранятся в аккаунте клиники. Сессия хранится в защищённом хранилище устройства. Сервисный ключ Supabase в приложение не встраивается.' },
-      { title: 'Карта', body: 'Приложение не запрашивает и не хранит номер карты и CVV. Оплата подписки проходит через веб-приложение и платёжного провайдера.' },
+      { title: 'Карта', body: 'Приложение не запрашивает и не хранит номер карты и CVV. Подписка внутри приложения не продаётся, и ссылки на внешнюю оплату нет.' },
       { title: 'Удаление аккаунта', body: 'В разделе аккаунта есть запрос на удаление. Если сервер поддерживает действие, аккаунт удаляется. Иначе запрос фиксируется, а завершает его администратор клиники или поддержка.' },
     ],
   },
@@ -495,7 +507,7 @@ export const ru: Dict = {
     doneTitle: 'Аккаунт удалён',
     doneBody: 'Учётная запись удалена, сессия на этом устройстве закрыта.',
     pendingTitle: 'Запрос принят',
-    pendingBody: 'Сервер пока не удаляет аккаунт сам. Запрос сохранён в приложении. Его должен завершить администратор клиники или поддержка.',
+    pendingBody: 'Сервер не принял автоматическое удаление. Запрос сохранён в приложении. Его завершит администратор клиники или поддержка.',
     webPage: 'Открыть страницу',
     support: 'Написать в поддержку',
     signOut: 'Выйти',
@@ -531,6 +543,7 @@ export const en: Dict = {
     submit: 'Sign in',
     noAccount: 'A clinic administrator creates accounts. This app does not register new accounts.',
     privacy: 'Privacy policy',
+    deleteAccount: 'Delete account',
   },
   errors: {
     required: 'Fill in every field',
@@ -538,7 +551,7 @@ export const en: Dict = {
     invalid_credentials: 'Clinic ID, username, or password is incorrect',
     clinic_not_found: 'Clinic was not found',
     clinic_inactive: 'This clinic is inactive. Contact an administrator.',
-    subscription_expired: 'The subscription has expired. Renew it in the web app.',
+    subscription_expired: 'The subscription has expired. The clinic administrator restores access.',
     session: 'The session could not be opened. Try again.',
     missing_config: 'The app is not configured: EXPO_PUBLIC_SUPABASE_ANON_KEY is required.',
     weak_password: 'Use at least 8 characters',
@@ -557,6 +570,7 @@ export const en: Dict = {
     phone: 'Enter the full phone number',
     time: 'Enter a time as HH:MM',
     amount: 'Enter an amount',
+    no_access: 'This section is closed for this account',
   },
   tabs: { home: 'Home', patients: 'Patients', appointments: 'Visits', payments: 'Payments', account: 'Account' },
   account: {
@@ -570,6 +584,7 @@ export const en: Dict = {
     version: 'Version',
     roleAdmin: 'Administrator',
     roleDoctor: 'Doctor',
+    roleOwner: 'Owner',
     roleStaff: 'Staff',
   },
   common: {
@@ -587,6 +602,7 @@ export const en: Dict = {
     doctor: 'Doctor',
     patient: 'Patient',
     status: 'Status',
+    noAccess: 'This section is closed for this account',
   },
   home: {
     hello: 'Welcome',
@@ -651,7 +667,7 @@ export const en: Dict = {
     sections: [
       { title: 'The app', body: 'EvroDent is a dental clinic CRM for staff. An administrator creates accounts in the web app. This app does not sign people up.' },
       { title: 'Data', body: 'Patient names, phone numbers, visits, and payments stay in the clinic account. The session is stored in the device secure store. A Supabase service key is never embedded in the app.' },
-      { title: 'Cards', body: 'The app does not ask for or store a card number or CVV. Subscription billing happens in the web app through the payment provider.' },
+      { title: 'Cards', body: 'The app does not ask for or store a card number or CVV. Subscriptions are not sold in the app, and there is no link to an outside checkout.' },
       { title: 'Account deletion', body: 'The account screen includes a deletion request. If the server supports the action, the account is deleted. Otherwise the request is recorded and a clinic administrator or support completes it.' },
     ],
   },
@@ -676,7 +692,7 @@ export const en: Dict = {
     doneTitle: 'Account deleted',
     doneBody: 'Your account was deleted and the session on this device was closed.',
     pendingTitle: 'Request recorded',
-    pendingBody: 'The server does not delete the account by itself yet. The request is saved in the app. A clinic administrator or support must finish it.',
+    pendingBody: 'The server did not accept automatic deletion. The request is saved in the app. A clinic administrator or support finishes it.',
     webPage: 'Open the web page',
     support: 'Contact support',
     signOut: 'Sign out',

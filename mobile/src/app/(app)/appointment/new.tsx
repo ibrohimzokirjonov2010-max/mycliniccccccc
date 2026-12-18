@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Screen, BackHeader } from '@/components/Screen';
-import { Button, ErrorBox, Field } from '@/components/ui';
+import { Button, ErrorBox, Field, NoAccess } from '@/components/ui';
 import { createAppointment, listDoctors, listPatients, listServices } from '@/api/crm';
 import { useAuth } from '@/auth/AuthContext';
+import { canAccess } from '@/lib/access';
 import { tashkentToday } from '@/lib/dates';
 import { errorText, useI18n } from '@/i18n';
 import { useLoader } from '@/hooks/useLoader';
@@ -21,8 +22,14 @@ export default function NewAppointmentScreen() {
   const params = useLocalSearchParams<{ date?: string; patientId?: string }>();
   const { t } = useI18n();
   const { user } = useAuth();
+  const allowed = canAccess(user, 'appointments');
   const bundle = useLoader(async () => {
-    const [patients, doctors, services] = await Promise.all([listPatients(), listDoctors(), listServices()]);
+    if (!allowed) return { patients: [], doctors: [], services: [] };
+    const [patients, doctors, services] = await Promise.all([
+      canAccess(user, 'patients') ? listPatients() : Promise.resolve([]),
+      listDoctors(),
+      listServices(),
+    ]);
     return { patients, doctors: doctors.filter((doctor) => doctor.role === 'doctor'), services };
   });
   const [patientId, setPatientId] = useState(one(params.patientId));
@@ -35,6 +42,7 @@ export default function NewAppointmentScreen() {
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    if (!allowed) return;
     const patient = bundle.data?.patients.find((item) => item.id === patientId);
     if (!patient) {
       setError('required');
@@ -65,8 +73,10 @@ export default function NewAppointmentScreen() {
   };
 
   return (
-    <Screen footer={<Button label={t.common.save} onPress={() => { void save(); }} loading={saving} />}>
+    <Screen footer={allowed ? <Button label={t.common.save} onPress={() => { void save(); }} loading={saving} /> : undefined}>
       <BackHeader title={t.appointments.newTitle} />
+      {!allowed ? <NoAccess /> : null}
+      {allowed ? <>
       {bundle.error ? <ErrorBox message={errorText(bundle.error, t)} onRetry={() => { void bundle.reload(); }} retryLabel={t.common.retry} /> : null}
       <Text style={styles.label}>{t.appointments.pickPatient}</Text>
       <View style={styles.wrap}>
@@ -105,6 +115,7 @@ export default function NewAppointmentScreen() {
       <Field label={t.appointments.service} value={serviceName} onChangeText={setServiceName} />
       <Field label={t.appointments.price} value={price} onChangeText={setPrice} keyboardType="numeric" />
       {error ? <ErrorBox message={errorText(error, t)} /> : null}
+      </> : null}
     </Screen>
   );
 }

@@ -7,6 +7,8 @@ export type CrmUser = {
   clinic_id: string;
   phone?: string | null;
   specialty?: string | null;
+  /** Explicit page grants from the staff record. Missing keys keep the role default. */
+  page_access?: Record<string, boolean>;
 };
 
 export type CrmClinic = {

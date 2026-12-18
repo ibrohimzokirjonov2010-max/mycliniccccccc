@@ -21,7 +21,13 @@ export default function AccountScreen() {
   const { t, lang, setLang } = useI18n();
   const [leaving, setLeaving] = useState(false);
   const deletion = useLoader(readDeletionRequest);
-  const role = user?.role === 'admin' ? t.account.roleAdmin : user?.role === 'doctor' ? t.account.roleDoctor : t.account.roleStaff;
+  const role = user?.role === 'owner'
+    ? t.account.roleOwner
+    : user?.role === 'admin'
+      ? t.account.roleAdmin
+      : user?.role === 'doctor'
+        ? t.account.roleDoctor
+        : t.account.roleStaff;
 
   return (
     <Screen>
@@ -30,7 +36,6 @@ export default function AccountScreen() {
         <Text style={styles.name}>{user?.full_name || user?.name}</Text>
         <Text style={styles.meta}>@{user?.username}</Text>
         <Text style={styles.meta}>{t.account.clinic}: {clinic?.name}</Text>
-        {clinic?.plan ? <Text style={styles.meta}>{clinic.plan}</Text> : null}
       </Card>
       <Text style={styles.label}>{t.account.language}</Text>
       <View style={styles.langs}>

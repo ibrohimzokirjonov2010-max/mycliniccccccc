@@ -16,12 +16,13 @@ Holatlar: **Tayyor** — kod yoki faylda bajarilgan. **Egasi** — faqat egasi q
 | 4.0 Xavfsiz chetlar | Tayyor | `SafeAreaView` yuqori, chap va o‘ng. Pastki tab `useSafeAreaInsets` bilan ko‘tariladi. |
 | 4.0 Dynamic Type | Tayyor | `allowFontScaling={false}` yo‘q, tizim shrifti ishlaydi. Tugma va maydon `maxFontSizeMultiplier={2}`. Ekranlar `ScrollView` ichida, qat’iy balandlik bilan kesilmaydi. |
 | 5.1.1 Maxfiylik ilovada va URL | Tayyor | Kirish va Hisob dan `privacy` ekrani. URL: `https://app-shahobidin-4.vercel.app/privacy` (`src/pages/StorePublicPage.jsx`, `/privacy`). |
-| 5.1.1 Hisobni o‘chirish | Tayyor | Hisob → tasdiqlash oynasi → `POST /api/auth?action=delete-account`, body `{"confirm": true}`, Bearer token. 404 yoki hali chiqmagan `bad_request` da qo‘llab-quvvatlash oqimi. Veb: `/delete-account`. |
+| 5.1.1 Hisobni o‘chirish | Tayyor | Hisob → tasdiqlash oynasi → `POST /api/auth?action=delete-account`, body `{"confirm": true}`, Bearer token. 404 yoki `bad_request` da qo‘llab-quvvatlash oqimi. Kirishsiz havola ham bor. Veb: `/delete-account`. |
 | 5.1.1 Ortiqcha ma’lumot va ruxsatlar | Tayyor | Kamera, mikrofon, joylashuv, kontakt, foto so‘ralmaydi. `Info.plist` da usage satrlari yo‘q. Parol qurilmada saqlanmaydi. |
 | 5.1.2 Ma’lumotdan foydalanish | Tayyor | `store/privacy-labels.md`. Reklama SDK yo‘q, ma’lumot sotilmaydi, faqat klinika ishi. |
 | Login-only B2B | Tayyor | Yagona kirish: klinika ID, login, parol. `store/review-notes.txt` buni reviewer uchun yozadi. Demo parolni egasi do‘konga yozadi, git ga emas. |
 | Eksport (shifrlash) | Tayyor | `ITSAppUsesNonExemptEncryption: false`. Faqat HTTPS. |
-| Sign in with Apple | Tayyor, hozir shart emas | Mobil ilovada Google, Facebook yoki Apple tugmasi yo‘q. PR #66 dagi Google yozilishi faqat vebda. U mobilga ko‘chsa, Sign in with Apple ham qo‘shilishi shart. |
+| Sign in with Apple | Tayyor, hozir shart emas | Mobil ilovada Google, Facebook yoki Apple tugmasi yo‘q. Vebdagi Google yozilishi mobilga ko‘chsa, Sign in with Apple ham qo‘shilishi shart. |
+| 3.1.1 Tashqi to‘lov | Tayyor | Ilovada tarif narxi, sinov chegirmasi, Click yoki veb checkout havolasi yo‘q. Muddati tugasa, matn klinika administratoriga yo‘naltiradi. |
 
 ## Google Play
 
@@ -57,19 +58,20 @@ Har bir papkada: `01-login`, `02-home`, `03-patients`, `04-appointments`, `05-pa
 | buildNumber / versionCode | Tayyor | Boshlang‘ich `1`. `eas.json` `appVersionSource: remote`, production `autoIncrement: true`. |
 | iOS submit | Tayyor, joy egasi | `ascAppId: "0000000000"`, `appleTeamId: "XXXXXXXXXX"`. Egasining haqiqiy qiymati kerak. |
 | Android submit | Tayyor, joy egasi | `serviceAccountKeyPath: ./store/google-play-service-account.json`. JSON git ga kirmaydi. |
-| Veb sahifalar jonli | Egasi | `/privacy` va `/delete-account` shu PR da. Production URL ularni shu PR `main` ga qo‘shilgach ochadi. |
-| Server o‘chirish | Egasi | PR #69 qo‘shilguncha ilova 404/`bad_request` da qo‘llab-quvvatlash oqimini ko‘rsatadi. |
+| Veb sahifalar jonli | Egasi | Marshrutlar kodda bor: `/privacy`, `/delete-account`. Production deploy joriy `main` bo‘lishini egasi tekshiradi. |
+| Server o‘chirish migratsiyasi | Egasi | Endpoint kodda bor. `20261124180000_account_deletion.sql` jonli bazaga yozilmagan bo‘lishi mumkin. SQL Editor, zaxiradan keyin. `supabase db push` emas. |
 
 ## Faqat egasi
 
 1. Apple Developer Program (tashkilot bo‘lsa D-U-N-S).
 2. Google Play Console tashkilot hisobi va D-U-N-S tekshiruvi. 12 tester shart emas.
-3. `app.myclinic.crm` band bo‘lsa, o‘z bundle id va package name.
+3. `app.myclinic.crm` ni Apple va Google hisobiga biriktirish. Identifikatorni almashtirmang.
 4. `eas login`, `eas init`, haqiqiy `ascAppId` va `appleTeamId`.
 5. Play service account JSON ni `mobile/store/google-play-service-account.json` ga qo‘yish.
 6. EAS production ga anon kalit (`VITE_SUPABASE_ANON_KEY`). Service role emas.
 7. `demo_clinic` login va parolini faqat App Store Connect va Play Console review maydoniga yozish.
 8. `listing.md`, `privacy-labels.md`, `content-rating.md` va `screenshots/` ni do‘konlarga joylash.
-9. Shu PR ni `main` ga qo‘shib, `/privacy` va `/delete-account` ni production ga chiqarish.
-10. PR #69 ni qo‘shish, shunda hisob o‘chirish serverda ishlaydi.
-11. `eas build -p all --profile production` va `eas submit` ni o‘z hisobidan ishga tushirish.
+9. Joriy `main` production da `/privacy` va `/delete-account` ochilishini tekshirish.
+10. Hisob o‘chirish migratsiyasini, agar hali yozilmagan bo‘lsa, SQL Editor da qo‘lda ishga tushirish.
+11. `demo_clinic` va `qa_test_1811` Active va `expires_at` kelajakda ekanini tekshirish.
+12. `eas build -p all --profile production` va `eas submit` ni o‘z hisobidan ishga tushirish.

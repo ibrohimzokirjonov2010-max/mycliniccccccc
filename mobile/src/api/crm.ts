@@ -1,4 +1,4 @@
-import { visibleToDoctor } from '@/lib/access';
+import { canAccess, visibleToDoctor, visibleVisits } from '@/lib/access';
 import { dateKey } from '@/lib/dates';
 import { rid } from '@/lib/format';
 import { decodeNotes, encodeNotes } from '@/lib/notes';
@@ -15,7 +15,7 @@ import type { Appointment, CrmUser, Doctor, Patient, Payment, ServiceItem } from
 
 const PATIENT_TECH = ['full_name', 'phone', 'email', 'birth_date', 'gender', 'address', 'status', 'first_name', 'last_name', 'total_paid', 'total_debt', 'main_treatment_provider', 'created_by_id', 'comment'] as const;
 const APPOINTMENT_TECH = ['patient_name', 'patient_phone', 'doctor_name', 'service_name', 'price', 'duration', 'status', 'date', 'time', 'doctor_id', 'patient_id'] as const;
-const PAYMENT_TECH = ['doctor_id', 'doctor_name', 'patient_name', 'category', 'method', 'patient_id'] as const;
+const PAYMENT_TECH = ['doctor_id', 'doctor_name', 'patient_name', 'category', 'method', 'patient_id', 'debt_amount'] as const;
 type Row = Record<string, unknown>;
 
 function num(value: unknown): number {
@@ -175,6 +175,7 @@ function toDoctor(row: Row): Doctor {
 
 export async function listPatients(): Promise<Patient[]> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'patients')) throw new ApiError('no_access', 403);
   const rows = await selectRows(
     'patients',
     ['id', 'clinic_id', 'full_name', 'phone', 'status', 'total_debt', 'total_paid', 'notes', 'created_date', 'first_name', 'last_name'],
@@ -196,6 +197,7 @@ export async function createPatient(input: {
   doctorId?: string | null;
 }): Promise<Patient> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'patients')) throw new ApiError('no_access', 403);
   const fullName = `${input.lastName} ${input.firstName}`.trim();
   const doctorId = input.doctorId || (user.role === 'doctor' ? user.id : null);
   const row = encodeNotes({
@@ -219,13 +221,19 @@ export async function createPatient(input: {
 
 export async function listAppointments(): Promise<Appointment[]> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'appointments')) throw new ApiError('no_access', 403);
+  const ownPatientIds = new Set<string>();
+  if (user.role === 'doctor' && canAccess(user, 'patients')) {
+    const mine = await listPatients();
+    mine.forEach((patient) => ownPatientIds.add(patient.id));
+  }
   const rows = await selectRows(
     'appointments',
     ['id', 'clinic_id', 'patient_id', 'patient_name', 'patient_phone', 'doctor_id', 'doctor_name', 'date', 'time', 'status', 'service_name', 'price', 'duration', 'notes', 'created_date'],
     clinicId,
     'date',
   );
-  return visibleToDoctor(rows.map(toAppointment), user, 'visit').sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+  return visibleVisits(rows.map(toAppointment), user, ownPatientIds).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
 }
 
 export async function createAppointment(input: {
@@ -237,6 +245,7 @@ export async function createAppointment(input: {
   price: number;
 }): Promise<Appointment> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'appointments')) throw new ApiError('no_access', 403);
   const doctorId = input.doctor?.id || (user.role === 'doctor' ? user.id : null);
   const doctorName = input.doctor?.full_name || input.doctor?.name || (user.role === 'doctor' ? user.full_name || user.name : '');
   const row = encodeNotes({
@@ -261,12 +270,14 @@ export async function createAppointment(input: {
 }
 
 export async function setAppointmentStatus(id: string, status: 'Completed' | 'Cancelled'): Promise<void> {
-  const { clinicId } = await clinicUser();
+  const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'appointments')) throw new ApiError('no_access', 403);
   await updateRow('appointments', id, clinicId, { status });
 }
 
 export async function listPayments(): Promise<Payment[]> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'payments')) throw new ApiError('no_access', 403);
   const rows = await selectRows(
     'payments',
     ['id', 'clinic_id', 'patient_id', 'patient_name', 'amount', 'type', 'method', 'date', 'category', 'doctor_id', 'notes', 'created_date'],
@@ -276,29 +287,36 @@ export async function listPayments(): Promise<Payment[]> {
   return visibleToDoctor(rows.map(toPayment), user, 'visit');
 }
 
-async function recomputeBalance(patientId: string, clinicId: string): Promise<void> {
-  const rows = await selectRows(
-    'payments',
-    ['id', 'clinic_id', 'patient_id', 'amount', 'type', 'date', 'notes'],
-    clinicId,
-    'date',
-  );
-  const mine = rows.map(toPayment).filter((payment) => payment.patient_id === patientId);
-  let debt = 0;
-  let paid = 0;
-  let discount = 0;
-  let refund = 0;
-  mine.forEach((payment) => {
-    const type = payment.type.toLowerCase();
-    const amount = Math.abs(payment.amount);
-    if (type === 'debt') debt += amount;
-    else if (type === 'income') paid += amount;
-    else if (type === 'discount') discount += amount;
-    else if (type === 'refund') refund += amount;
-  });
+/**
+ * Remaining debt after one income, matching the web payment insert.
+ * The receipt stores this on debt_amount. It is the patient's current total
+ * minus this payment, not a rebuild of every payment row.
+ */
+function remainingDebtAfterIncome(currentDebt: number, amount: number): number {
+  return Math.max(0, (Number(currentDebt) || 0) - Math.abs(Number(amount) || 0));
+}
+
+async function readPatientBalance(patientId: string, clinicId: string): Promise<{ total_debt: number; total_paid: number } | null> {
+  const result = await getSupabase()
+    .from('patients')
+    .select('id,total_debt,total_paid,notes')
+    .eq('id', patientId)
+    .eq('clinic_id', clinicId)
+    .maybeSingle();
+  if (result.error || !result.data) return null;
+  const patient = toPatient(result.data as Row);
+  return { total_debt: patient.total_debt, total_paid: patient.total_paid };
+}
+
+/**
+ * Apply one income to the stored patient totals.
+ * Do not rebuild debt as Debt − Income. Treatment plans and earlier ledger
+ * rows are not in that sum, and rewriting them drops the web balance.
+ */
+async function applyIncomeToPatient(patientId: string, clinicId: string, amount: number, current: { total_debt: number; total_paid: number }): Promise<void> {
   await updateRow('patients', patientId, clinicId, {
-    total_paid: paid,
-    total_debt: Math.max(0, debt - paid + refund - discount),
+    total_paid: current.total_paid + Math.abs(amount),
+    total_debt: remainingDebtAfterIncome(current.total_debt, amount),
   });
 }
 
@@ -309,10 +327,15 @@ export async function createPayment(input: {
   doctor: Doctor | null;
 }): Promise<Payment> {
   const { clinicId, user } = await clinicUser();
+  if (!canAccess(user, 'payments')) throw new ApiError('no_access', 403);
   const today = new Date();
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).format(today);
   const doctorId = input.doctor?.id || (user.role === 'doctor' ? user.id : null);
   const doctorName = input.doctor?.full_name || input.doctor?.name || '';
+  const stored = await readPatientBalance(input.patient.id, clinicId).catch(() => null);
+  const currentDebt = stored?.total_debt ?? input.patient.total_debt;
+  const currentPaid = stored?.total_paid ?? input.patient.total_paid;
+  const debtAmount = remainingDebtAfterIncome(currentDebt, input.amount);
   const row = encodeNotes({
     id: rid('payment'),
     clinic_id: clinicId,
@@ -321,6 +344,7 @@ export async function createPayment(input: {
     type: 'Income',
     category: 'Treatment',
     amount: input.amount,
+    debt_amount: debtAmount,
     method: input.method,
     date,
     doctor_id: doctorId,
@@ -330,7 +354,10 @@ export async function createPayment(input: {
   }, PAYMENT_TECH);
   const created = await insertRow('payments', row);
   try {
-    await recomputeBalance(input.patient.id, clinicId);
+    await applyIncomeToPatient(input.patient.id, clinicId, input.amount, {
+      total_debt: currentDebt,
+      total_paid: currentPaid,
+    });
   } catch {
     /* payment is saved; balance refresh can fail independently */
   }

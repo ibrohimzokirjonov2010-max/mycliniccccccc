@@ -24,7 +24,7 @@ Google Play hisobi **tashkilot** sifatida ochiladi. Shaxsiy hisob emas.
 1. Dun & Bradstreet dan tashkilot uchun D-U-N-S raqamini oling: https://www.dnb.com/duns.html. Play Console tashkilotni shu raqam bilan tekshiradi. Tekshiruv bir necha kun olishi mumkin.
 2. Google Play Console da hisobni Organization qilib oching: https://play.google.com/console/signup. Tashkilot hisobida 12 kishilik yopiq test (14 kun) talab qilinmaydi. `eas.json` dagi Android track `production`.
 3. Apple Developer Program ga yoziling: https://developer.apple.com/programs/. Tashkilot nomidan yozilsa, Apple ham D-U-N-S so‘raydi. Shaxs nomidan yozilsa, D-U-N-S shart emas.
-4. App Store Connect da yangi iOS ilova oching. Bundle ID: `app.myclinic.crm` (band bo‘lsa, `app.json` dagi `ios.bundleIdentifier` ni o‘zingiznikiga almashtiring).
+4. App Store Connect da yangi iOS ilova oching. Bundle ID: `app.myclinic.crm`. Bu identifikator o‘zgarmaydi. Play Console package name ham `app.myclinic.crm`.
 5. Play Console da ilova oching. Package name `android.package` bilan bir xil bo‘lsin.
 6. Play Console → API access dan service account yarating, JSON kalitni yuklab oling va `mobile/store/google-play-service-account.json` qilib qo‘ying. Bu fayl git ga kirmaydi.
 
@@ -105,11 +105,12 @@ Yuborilgandan keyin do‘konlarda “Waiting for Review” holatini kuting. Rad 
 
 - Apple Developer Program ga yozilish (tashkilot bo‘lsa D-U-N-S)
 - Google Play Console ni tashkilot sifatida ochish va D-U-N-S tekshiruvidan o‘tish. 12 testerlik yopiq test kerak emas
-- Bundle ID / package name ni o‘ziga biriktirish, agar `app.myclinic.crm` band bo‘lsa
+- `app.myclinic.crm` ni o‘z Apple va Google hisobiga biriktirish. Identifikatorni almashtirmang
 - `eas login`, `eas init`, ascAppId, appleTeamId va Play service account JSON
 - Anon kalitni EAS production environment ga qo‘yish
 - `demo_clinic` (yoki `qa_test_1811`) uchun review login va parolini do‘kon formalariga yozish
 - Listing, privacy, reyting va skrinshotlarni do‘konlarga joylash
-- Shu PR `main` ga qo‘shilgach, `/privacy` va `/delete-account` production da ochilishini tekshirish
-- PR #69 ni qo‘shish, shunda hisob o‘chirish serverda ishlaydi
+- Joriy `main` production da `/privacy` va `/delete-account` ochilishini tekshirish
+- `supabase/migrations/20261124180000_account_deletion.sql` ni zaxiradan keyin SQL Editor da qo‘lda ishga tushirish, agar hali yozilmagan bo‘lsa. `supabase db push` emas
+- `demo_clinic` va `qa_test_1811` statusi Active va `expires_at` kelajakda ekanini tekshirish
 - `eas build` va `eas submit` ni o‘z hisobidan ishga tushirish

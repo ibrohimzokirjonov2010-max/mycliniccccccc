@@ -85,10 +85,13 @@ export function nowHHMM(now = new Date()): string {
   }).format(now);
 }
 
+/**
+ * Same gate as the API `clinicExpired`: the expiry calendar day in Asia/Tashkent
+ * is still open. The next Tashkent day is closed. A canceled subscription keeps
+ * this same `expires_at` and is not closed early.
+ */
 export function isExpired(expiresAt?: string | null, now = new Date()): boolean {
-  if (!expiresAt) return false;
-  const match = String(expiresAt).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return false;
-  const end = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59, 999);
-  return now.getTime() > end.getTime();
+  const exp = String(expiresAt || '').trim().slice(0, 10);
+  if (!exp) return false;
+  return exp < tashkentToday(now);
 }
