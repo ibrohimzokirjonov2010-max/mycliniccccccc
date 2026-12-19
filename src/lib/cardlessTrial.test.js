@@ -304,6 +304,9 @@ test('cron renews annual cards yearly and monthly cards monthly', async () => {
 });
 
 test('expired-trial access uses a billing-only token and never a Supabase session token', async () => {
+  const previousCard = process.env.CARD_BINDING_SECRET;
+  const previousService = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.CARD_BINDING_SECRET = 'test-only-billing-secret';
   const token = signBillingToken({ clinicId: 'smile-dent', userId: 'user-1', role: 'admin' });
   const payload = verifyBillingToken(token);
   assert.equal(payload.purpose, 'trial_paywall');
@@ -332,6 +335,46 @@ test('expired-trial access uses a billing-only token and never a Supabase sessio
   assert.equal(loginBody.session, null);
   assert.equal(Boolean(loginBody.billing_token), true);
   assert.equal(loginBody.billing_token.startsWith('bp_'), true);
+  if (previousCard == null) delete process.env.CARD_BINDING_SECRET;
+  else process.env.CARD_BINDING_SECRET = previousCard;
+  if (previousService == null) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = previousService;
+});
+
+test('billing tokens fail closed without a secret and never promote an empty role to admin', async () => {
+  const previousCard = process.env.CARD_BINDING_SECRET;
+  const previousService = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.CARD_BINDING_SECRET = 'test-only-billing-secret';
+  const emptyRole = signBillingToken({ clinicId: 'smile-dent', userId: 'user-1', role: '' });
+  assert.equal(verifyBillingToken(emptyRole).role, '');
+  assert.equal(billingActorFromToken(emptyRole), null);
+  const missingRole = signBillingToken({ clinicId: 'smile-dent', userId: 'user-1' });
+  assert.equal(verifyBillingToken(missingRole).role, '');
+  assert.notEqual(verifyBillingToken(missingRole).role, 'admin');
+  assert.equal(billingActorFromToken(missingRole), null);
+
+  const crypto = await import('node:crypto');
+  const payload = Buffer.from(JSON.stringify({
+    clinic_id: 'smile-dent',
+    user_id: 'user-1',
+    role: 'admin',
+    purpose: 'trial_paywall',
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  })).toString('base64url');
+  const forged = `bp_${payload}.${crypto.createHmac('sha256', 'billing-only-dev').update(payload).digest('base64url')}`;
+
+  delete process.env.CARD_BINDING_SECRET;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  assert.throws(() => signBillingToken({ clinicId: 'smile-dent', userId: 'user-1', role: 'admin' }), /billing_secret_missing/);
+  assert.equal(verifyBillingToken(forged), null);
+  assert.equal(verifyBillingToken(emptyRole), null);
+  assert.equal(billingActorFromToken(forged), null);
+
+  if (previousCard == null) delete process.env.CARD_BINDING_SECRET;
+  else process.env.CARD_BINDING_SECRET = previousCard;
+  if (previousService == null) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = previousService;
 });
 
 test('monthly and annual MRR and renewal amounts stay exact across billing paths', () => {
