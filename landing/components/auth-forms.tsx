@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { canonicalPlanId, chargeAmount, formatUzs, getTariff, TARIFFS, type BillingCycle, type PlanId } from "@/config/tariffs";
+import { canonicalPlanId, chargeAmount, formatUzs, getTariff, type BillingCycle, type PlanId } from "@/config/tariffs";
 import { crmLoginUrl } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -131,8 +131,8 @@ export function RegisterForm({
   plan?: PlanId;
   cycle?: BillingCycle;
 }) {
-  const [planId, setPlanId] = useState<PlanId>(plan);
-  const [cycleId, setCycleId] = useState<BillingCycle>(cycle);
+  const [planId] = useState<PlanId>(plan);
+  const [cycleId] = useState<BillingCycle>(cycle);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<AuthResult | null>(null);
@@ -193,6 +193,10 @@ export function RegisterForm({
       const data = (await response.json()) as AuthResult & { error?: string };
       if (!response.ok) {
         setError(data.error || "Ro'yxatdan o'tish amalga oshmadi.");
+        return;
+      }
+      if (data.handoffUrl) {
+        goCrm(data.handoffUrl);
         return;
       }
       setResult(data);
@@ -311,7 +315,6 @@ export function RegisterForm({
     );
   }
 
-  const price = chargeAmount(planId, cycleId);
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <div>
@@ -335,29 +338,9 @@ export function RegisterForm({
           <Input id="reg-confirm" name="confirm" type="password" autoComplete="new-password" required minLength={8} placeholder="Qayta kiriting" />
         </Field>
       </div>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Tarif</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {TARIFFS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setPlanId(item.id)}
-              className={`rounded-xl border px-2 py-2 text-sm font-semibold ${planId === item.id ? "border-[#1f8a84] bg-[#12312f] text-white" : "border-line text-mute"}`}
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">To&apos;lov davri</legend>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setCycleId("month")} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${cycleId === "month" ? "border-[#1f8a84] bg-[#12312f] text-white" : "border-line text-mute"}`}>Oylik</button>
-          <button type="button" onClick={() => setCycleId("year")} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${cycleId === "year" ? "border-[#1f8a84] bg-[#12312f] text-white" : "border-line text-mute"}`}>Yillik · 2 oy bepul</button>
-        </div>
-        <p className="text-sm text-mute">{formatUzs(price)} so&apos;m / {cycleId === "year" ? "yil" : "oy"}</p>
-      </fieldset>
+      <p className="rounded-xl border border-line bg-[#0c121c] px-3 py-2 text-sm font-semibold text-white">
+        14 kunlik bepul Pro sinov
+      </p>
       {error ? <p className="text-sm font-semibold text-rose-300" role="alert">{error}</p> : null}
       <Button type="submit" className="w-full" size="lg" disabled={pending}>
         {pending ? "Ochilmoqda..." : "Hisobni ochish"}

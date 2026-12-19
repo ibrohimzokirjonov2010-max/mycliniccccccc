@@ -1,6 +1,7 @@
 import { decodeExt, encodeExt } from './clinicExt.js';
 import { addMonths, tashkentToday } from './dates.js';
 import { planPrice } from './plans.js';
+import { clinicBillingOnly } from './trialAccess.js';
 
 export { isCanceledSubscription } from '../../src/lib/subscriptionCancel.js';
 
@@ -45,7 +46,10 @@ export function clinicExpired(clinic, today = tashkentToday()) {
 export function clinicSignInBlock(clinic) {
   if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
   if (clinic.status !== 'Active') return [403, { ok: false, error: 'clinic_inactive' }];
-  if (clinicExpired(clinic)) return [402, { ok: false, error: 'subscription_expired' }];
+  if (clinicExpired(clinic)) {
+    if (clinicBillingOnly(clinic)) return null;
+    return [402, { ok: false, error: 'subscription_expired' }];
+  }
   return null;
 }
 

@@ -12,11 +12,27 @@ import SubscriptionBlockedView from './SubscriptionBlockedView';
 import TariffReminder from './TariffReminder';
 import ErrorBoundary from './ErrorBoundary';
 import { clinicAccessClosed, invalidateClinicExpiry, loadClinicAccess } from '@/lib/clinicExpiry';
+import { isExpiredTrialClinic } from '@/lib/trialPaywall';
+import { tashkentToday } from '@/lib/clinicTime';
+import TrialExpiryPaywall from '@/components/layout/TrialExpiryPaywall';
 import { Suspense, memo } from 'react';
 import { prefetchRouteChunk, prefetchPatientProfileChunk } from '@/utils/routeChunkPrefetch';
 import { LIKELY_APP_ROUTES } from '@/lib/routeWarmup';
 import RouteSkeleton from './RouteSkeleton';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
+
+function decodeClinic(clinic) {
+  if (!clinic) return clinic;
+  const logo = String(clinic.logo || '');
+  if (!logo.startsWith('[EXT]')) return clinic;
+  const end = logo.indexOf('[/EXT]');
+  if (end < 5) return clinic;
+  try {
+    return { ...clinic, ...JSON.parse(logo.slice(5, end)) };
+  } catch {
+    return clinic;
+  }
+}
 
 // Specialized skeleton loader for premium page-to-page transitions
 const InlineLoader = memo(() => (
@@ -143,6 +159,16 @@ export default function AppLayout() {
   useEffect(() => {
     let cancelled = false;
     const checkExpiry = async () => {
+      if (localStorage.getItem('crm_billing_token')) {
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem('crm_billing_clinic') || 'null'); } catch { stored = null; }
+        if (!cancelled) {
+          if (stored) setClinic(stored);
+          setGate('trial');
+          setHold(false);
+        }
+        return;
+      }
       const id = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '';
       if (!id) {
         if (!cancelled) {
@@ -161,7 +187,9 @@ export default function AppLayout() {
           return;
         }
         if (row) setClinic(row);
-        setGate(row && clinicAccessClosed(row) ? 'expired' : 'ok');
+        const trialExpired = row && isExpiredTrialClinic(decodeClinic(row), tashkentToday());
+        const billingOnly = typeof localStorage !== 'undefined' && localStorage.getItem('crm_billing_only') === '1';
+        setGate(trialExpired || billingOnly ? 'trial' : (row && clinicAccessClosed(row) ? 'expired' : 'ok'));
         setHold(false);
       } catch (err) {
         console.error('Failed to check expiry in AppLayout:', err);
@@ -174,7 +202,8 @@ export default function AppLayout() {
     checkExpiry();
     const onExpired = (event) => {
       if (event?.detail?.clinic) setClinic(event.detail.clinic);
-      setGate('expired');
+      const trialExpired = event?.detail?.clinic && isExpiredTrialClinic(decodeClinic(event.detail.clinic), tashkentToday());
+      setGate(trialExpired ? 'trial' : 'expired');
       setHold(false);
     };
     window.addEventListener('shifo:tariff-expired', onExpired);
@@ -195,7 +224,10 @@ export default function AppLayout() {
       const { clinic: row, error } = await loadClinicAccess(id);
       if (error || !row) return;
       setClinic(row);
-      if (!clinicAccessClosed(row)) setGate('ok');
+      if (!clinicAccessClosed(row)) {
+        localStorage.removeItem('crm_billing_only');
+        setGate('ok');
+      }
     }, 12000);
     return () => window.clearInterval(timer);
   }, [gate]);
@@ -228,6 +260,10 @@ export default function AppLayout() {
         <RouteSkeleton />
       </div>
     );
+  }
+
+  if (gate === 'trial') {
+    return <TrialExpiryPaywall clinic={clinic} />;
   }
 
   if (gate === 'expired') {

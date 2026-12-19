@@ -17,6 +17,10 @@ export const CARD_LIMITS = {
   lookup: {
     ip: { limit: 30, windowSeconds: 10 * 60, minGapSeconds: 0 },
   },
+  attach: {
+    ip: { limit: 10, windowSeconds: 10 * 60, minGapSeconds: 0 },
+    session: { limit: 8, windowSeconds: 60 * 60, minGapSeconds: 5 },
+  },
 };
 
 export const SIGNUP_TTL_MS = 2 * 60 * 60 * 1000;

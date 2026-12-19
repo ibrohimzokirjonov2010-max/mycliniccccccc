@@ -1,12 +1,10 @@
 import crypto from 'node:crypto';
 import { nextClinicId, normClinicId, slugifyClinicName } from '../../src/lib/clinicSlug.js';
-import { consentRow, consentRowError, trialCardDecision } from '../../src/lib/signupRules.js';
+import { consentRow, consentRowError } from '../../src/lib/signupRules.js';
 import { missingColumnFromError } from '../../src/api/missingColumn.js';
 import { decodeExt, encodeExt } from './clinicExt.js';
 import { trialEndDate } from './dates.js';
-import { clickConfig } from './click.js';
-import { planPrice, normalizePlan } from './plans.js';
-import { verifyProof } from './proof.js';
+import { planPrice } from './plans.js';
 import { claimSignupSession, readOpenSignup } from './signupSession.js';
 
 const BILLING_EXT = new Set([
@@ -46,26 +44,18 @@ async function insertUser(sb, record) {
 }
 
 /**
- * Flag-on registration. The clinic row is inserted only after a verified card proof
- * that belongs to this signup session. The id is generated here and is not taken from the client.
+ * Flag-on registration. Card binding is not required. Every new clinic starts on a
+ * 14-day full Pro trial. The id is generated here and is not taken from the client.
  */
 export async function registerV3(sb, body, ctx = {}, now = new Date()) {
   const open = await readOpenSignup(sb, body?.signup_token, now);
   if (!open || open.expired) return [400, { ok: false, error: 'signup_expired' }];
-
-  const proof = verifyProof(body?.proof);
-  const card = trialCardDecision({
-    proof,
-    sessionId: open.id,
-    clickConfigured: clickConfig().configured,
-  });
-  if (!card.ok) return [400, card];
   if (open.external_sub && ctx.source !== 'google') return [400, { ok: false, error: 'signup_expired' }];
 
   const session = await claimSignupSession(sb, body?.signup_token);
   if (!session || session.id !== open.id) return [400, { ok: false, error: 'signup_expired' }];
 
-  const plan = normalizePlan(session.plan);
+  const plan = 'pro';
   const trialEnd = trialEndDate(now);
   const { ext: clientExt, rawLogo } = decodeExt(body?.clinic?.logo);
   const ext = {};
@@ -76,7 +66,7 @@ export async function registerV3(sb, body, ctx = {}, now = new Date()) {
   ext.subscription_status = 'trialing';
   ext.trial_ends_at = trialEnd;
   ext.tariff = plan;
-  ext.payment_provider = proof.mock ? 'mock' : 'click';
+  ext.sales_status = 'Yangi';
 
   const taken = await takenNorms(sb, session.clinic_name);
   let clinicId = '';
@@ -127,7 +117,7 @@ export async function registerV3(sb, body, ctx = {}, now = new Date()) {
     userId,
     clinicId,
     termsVersion: session.terms_version,
-    autoCharge: Boolean(session.auto_charge_consent_at),
+    autoCharge: false,
     ip: ctx.ip || session.ip,
     userAgent: ctx.userAgent || session.user_agent,
     source: ctx.source === 'google' ? 'google' : 'register',

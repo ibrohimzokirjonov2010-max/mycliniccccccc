@@ -1,13 +1,10 @@
 import { ensureClinicSession, supabase } from '@/api/supabaseClient';
 import { clinicIdFromAccessToken } from '@/lib/authSession';
+import { supportContacts } from '@/lib/supportContacts';
+
+export { supportContacts };
 
 const EXPIRY_CACHE = new Map();
-const SUPPORT_URL = 'https://t.me/dentist_shaxin';
-const SUPPORT_PHONE = '+998901234567';
-
-export function supportContacts() {
-  return { url: SUPPORT_URL, phone: SUPPORT_PHONE };
-}
 
 export function expiryEnd(expiresAt) {
   if (!expiresAt) return null;
@@ -86,7 +83,7 @@ export async function loadClinicAccess(clinicId) {
   if (!session) return { clinic: null, missing: true };
   const { data, error } = await supabase
     .from('clinics')
-    .select('id,name,plan,status,expires_at,monthly_fee')
+    .select('id,name,plan,status,expires_at,monthly_fee,logo')
     .eq('id', id)
     .maybeSingle();
   if (error) return { clinic: null, error };

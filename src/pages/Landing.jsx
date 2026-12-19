@@ -405,7 +405,7 @@ function Footer({ authed }) {
           <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">Bog'lanish</p>
           <ul className="mt-4 space-y-2.5 text-sm font-semibold text-slate-600">
             <li><a href={LANDING_CONTACT.telegramUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-teal-700"><Send className="h-4 w-4 text-teal-600" /> Telegram</a></li>
-            <li><a href={phoneHref()} className="flex items-center gap-2 hover:text-teal-700"><Phone className="h-4 w-4 text-teal-600" /> {phoneLabel()}</a></li>
+            {LANDING_CONTACT.phone ? <li><a href={phoneHref()} className="flex items-center gap-2 hover:text-teal-700"><Phone className="h-4 w-4 text-teal-600" /> {phoneLabel()}</a></li> : null}
           </ul>
         </div>
       </div>

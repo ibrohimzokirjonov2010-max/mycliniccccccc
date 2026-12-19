@@ -92,15 +92,24 @@ export default function Login() {
       try {
         // Avval server: landing tokenini serverda tekshiradi va Supabase sessiyasini beradi (RLS uchun).
         const viaServer = await crmAuthApi('handoff', { method: 'POST', body: { token } });
-        if (!(viaServer.status === 200 && viaServer.data?.user && viaServer.data?.session)) {
+        if (!(viaServer.status === 200 && viaServer.data?.user && (viaServer.data?.session || viaServer.data?.billing_token))) {
           if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
           return;
         }
         localStorage.setItem('crm_remember', '0');
-        const sessionOk = await applyServerSession(viaServer.data.session);
-        if (!sessionOk) {
-          if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
-          return;
+        if (viaServer.data.billing_only && viaServer.data.billing_token) {
+          const { acceptServerLogin } = await import('@/lib/acceptServerLogin');
+          const accepted = await acceptServerLogin(viaServer.data);
+          if (!accepted.success) {
+            if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+            return;
+          }
+        } else {
+          const sessionOk = await applyServerSession(viaServer.data.session);
+          if (!sessionOk) {
+            if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+            return;
+          }
         }
         localStorage.setItem('crm_auth_mode', 'server');
         const data = viaServer.data;
@@ -114,11 +123,12 @@ export default function Login() {
         localStorage.setItem('clinic_id', user.clinic_id);
         localStorage.setItem('current_clinic_id', user.clinic_id);
         const clinic = await base44.clinic.getById(user.clinic_id);
-        if (clinic && clinicAccessClosed(clinic)) {
+        if (clinic && clinicAccessClosed(clinic) && String(clinic.subscription_status || '') !== 'trialing') {
           ['auth_token', 'is_authenticated', 'user_id', 'user_name', 'user_role', 'clinic_id', 'current_clinic_id', 'clinic_plan', 'user_data'].forEach((key) => localStorage.removeItem(key));
           if (!cancelled) setError('Klinika uchun to\'lov muddati tugagan. Iltimos, to\'lovni amalga oshiring!');
           return;
         }
+        if (viaServer.data?.billing_only) localStorage.setItem('crm_billing_only', '1');
         const clinicPlan = clinic
           ? applyClinicSession(clinic)
           : resolveClinicPlan({ id: user.clinic_id, plan: user.plan });

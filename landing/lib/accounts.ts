@@ -6,7 +6,7 @@ import { clickConfigured, paymeConfigured, providerLive } from "./payments/confi
 import { clickCheckoutUrl } from "./payments/click";
 import { paymeCheckoutUrl } from "./payments/payme";
 import { readStore, updateStore, type DemoLead, type PendingOrder, type Subscription } from "./store";
-import { crmConfig, crmPlanColumn, publishStagedTrial, readCrmClinic, stagePending, SUPPORT_URL, writeClinicAccess, type FetchLike } from "./tenants";
+import { crmConfig, crmPlanColumn, publishStagedTrial, readCrmClinic, stagePending, stageTrial, SUPPORT_URL, writeClinicAccess, type FetchLike } from "./tenants";
 import { appUrl, requestOrigin } from "./utils";
 import { normalizeClinic, normalizeEmail, normalizeName, normalizePassword, normalizePhone } from "./validators";
 
@@ -133,7 +133,8 @@ export function parseRegistration(input: RegisterInput) {
 }
 
 function accountFromSubscription(sub: Subscription): Account {
-  const open = sub.accessUnlocked && Date.parse(sub.expiresAt) > Date.now() && sub.subscriptionStatus !== "pending";
+  const expiredTrial = sub.subscriptionStatus === "trialing" && Date.parse(sub.expiresAt) <= Date.now();
+  const open = (sub.accessUnlocked && Date.parse(sub.expiresAt) > Date.now() && sub.subscriptionStatus !== "pending") || expiredTrial;
   const lockReason = sub.subscriptionStatus === "pending"
     ? "Hisob ochilgan. Avval 14 kunlik sinovni boshlang yoki to'lovni tasdiqlang."
     : sub.paymentMethod === "trial" || sub.planId === "trial"
@@ -190,6 +191,7 @@ type RemoteClinic = {
   status?: string;
   expires_at?: string;
   plan?: string;
+  logo?: string;
 };
 
 async function findRemote(identifier: string, fetchImpl: FetchLike): Promise<Account[]> {
@@ -217,7 +219,7 @@ async function findRemote(identifier: string, fetchImpl: FetchLike): Promise<Acc
   const clinicIds = [...new Set(users.map((user) => user.clinic_id).filter((id): id is string => Boolean(id)))];
   if (!clinicIds.length) return [];
   const clinicResponse = await fetchImpl(
-    `${config.url}/rest/v1/clinics?select=id,name,status,expires_at,plan&id=in.(${clinicIds.map(quote).join(",")})`,
+    `${config.url}/rest/v1/clinics?select=id,name,status,expires_at,plan,logo&id=in.(${clinicIds.map(quote).join(",")})`,
     { headers: { apikey: config.key, Authorization: `Bearer ${config.key}` }, cache: "no-store" },
   );
   const clinics = clinicResponse.ok ? ((await clinicResponse.json()) as RemoteClinic[]) : [];
@@ -238,9 +240,17 @@ async function findRemote(identifier: string, fetchImpl: FetchLike): Promise<Acc
           expired = Date.now() > end.getTime();
         }
       }
-      open = active && !expired;
+      const logo = String(clinic.logo || "");
+      let trial = false;
+      if (logo.startsWith("[EXT]")) {
+        const end = logo.indexOf("[/EXT]");
+        if (end > 5) {
+          try { trial = JSON.parse(logo.slice(5, end))?.subscription_status === "trialing"; } catch { trial = false; }
+        }
+      }
+      open = active && (!expired || trial);
       if (!active) lockReason = "Klinika faol emas.";
-      else if (expired) lockReason = "Sinov yoki to'lov muddati tugagan.";
+      else if (expired && !trial) lockReason = "Sinov yoki to'lov muddati tugagan.";
     }
     return [
       {
@@ -419,11 +429,11 @@ export async function registerAccount(input: RegisterInput, request: Request, fe
       phone: fields.phone,
       clinic: fields.clinicName,
       email: fields.email,
-      planId: fields.plan,
-      billingCycle: fields.cycle,
+      planId: "pro",
+      billingCycle: "month",
       createdAt: new Date().toISOString(),
     };
-    return stagePending(db, lead, { passwordHash, username, ownerName: fields.name });
+    return stageTrial(db, lead, { passwordHash, username, ownerName: fields.name });
   });
 
   await persistAccess(saved, fetchImpl);
@@ -433,8 +443,8 @@ export async function registerAccount(input: RegisterInput, request: Request, fe
   }
 
   const account = accountFromSubscription(saved);
-  const resumeToken = issueResume({ ...account, cycle: fields.cycle });
-  return chooseResult(account, resumeToken, fields.cycle);
+  const handoff = issueHandoff(account, requestOrigin(request));
+  return { ...resultFor(account, handoff.url, "14 kunlik bepul Pro sinov ochildi"), step: "crm", plan: "pro", cycle: "month" };
 }
 
 function openTrial(sub: Subscription) {

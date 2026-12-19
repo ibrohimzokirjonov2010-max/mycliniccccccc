@@ -10,6 +10,8 @@ import { accessPlan, normalizePlan, planAllows, planPrice } from './_lib/plans.j
 import { botToken } from './_lib/telegram.js';
 import { bodyOf, guard, send } from './_lib/http.js';
 import { clinicSignInBlock } from './_lib/payments.js';
+import { clinicBillingOnly } from './_lib/trialAccess.js';
+import { signBillingToken } from './_lib/billingToken.js';
 import { mintSession } from './_lib/crmSession.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
@@ -174,8 +176,25 @@ async function login(sb, body) {
   const blocked = clinicSignInBlock(clinic);
   if (blocked) return signupV3Enabled() ? concealLoginBlock(blocked) : blocked;
 
+  if (clinicBillingOnly(clinic)) {
+    return [200, {
+      ok: true,
+      user: sanitizeUser(user),
+      clinic: safeClinic(clinic, { full: true }),
+      session: null,
+      billing_only: true,
+      billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || '' }),
+    }];
+  }
+
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });
-  return [200, { ok: true, user: sanitizeUser(user), clinic: safeClinic(clinic, { full: true }), session }];
+  return [200, {
+    ok: true,
+    user: sanitizeUser(user),
+    clinic: safeClinic(clinic, { full: true }),
+    session,
+    billing_only: false,
+  }];
 }
 
 async function register(sb, body, ctx) {
@@ -352,13 +371,21 @@ async function reissueSession(sb, req) {
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(actor.clinicId)).limit(1).maybeSingle();
   const blocked = clinicSignInBlock(clinic);
   if (blocked) return blocked;
+  if (clinicBillingOnly(clinic)) {
+    return [200, {
+      ok: true,
+      session: null,
+      billing_only: true,
+      billing_token: signBillingToken({ clinicId: clinic.id, userId: actor.userId, role: actor.role || '' }),
+    }];
+  }
   const session = await mintSession(sb, {
     key: `user:${actor.userId}`,
     clinicId: clinic.id,
     role: String(actor.role || 'staff'),
     userId: actor.userId,
   });
-  return [200, { ok: true, session }];
+  return [200, { ok: true, session, billing_only: false }];
 }
 
 async function handoff(sb, b) {
@@ -381,8 +408,24 @@ async function handoff(sb, b) {
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(user.clinic_id)).limit(1).maybeSingle();
   const blocked = clinicSignInBlock(clinic);
   if (blocked) return blocked;
+  if (clinicBillingOnly(clinic)) {
+    return [200, {
+      ok: true,
+      user: sanitizeUser(user),
+      clinic: safeClinic(clinic, { full: true }),
+      session: null,
+      billing_only: true,
+      billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || '' }),
+    }];
+  }
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });
-  return [200, { ok: true, user: sanitizeUser(user), clinic: safeClinic(clinic, { full: true }), session }];
+  return [200, {
+    ok: true,
+    user: sanitizeUser(user),
+    clinic: safeClinic(clinic, { full: true }),
+    session,
+    billing_only: false,
+  }];
 }
 
 function pageGranted(notes, key) {

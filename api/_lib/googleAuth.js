@@ -12,6 +12,8 @@ import {
 } from '../../src/lib/googleSignup.js';
 import { phoneKey as phoneKeyOf } from '../../src/lib/phoneNumber.js';
 import { resolveGoogleClientId } from '../../src/lib/googleClientId.js';
+import { clinicBillingOnly } from './trialAccess.js';
+import { signBillingToken } from './billingToken.js';
 import { clinicSignInBlock } from './payments.js';
 import { signupV3Enabled } from './signupFlag.js';
 import { createSignupSession, generatedPassword, hashSignupToken } from './signupSession.js';
@@ -71,8 +73,19 @@ export async function googleSignIn(sb, body, deps = {}) {
     const { data: clinic } = await sb.from('clinics').select('id,name,status,expires_at,monthly_fee,last_payment_date,plan,logo').eq('id', user.clinic_id).maybeSingle();
     const blocked = clinicSignInBlock(clinic);
     if (blocked) return blocked;
+    if (clinicBillingOnly(clinic)) {
+      return [200, {
+        ok: true,
+        linked: true,
+        user,
+        clinic,
+        session: null,
+        billing_only: true,
+        billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || '' }),
+      }];
+    }
     const session = await issue(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'admin'), userId: user.id });
-    return [200, { ok: true, linked: true, user, clinic, session }];
+    return [200, { ok: true, linked: true, user, clinic, session, billing_only: false }];
   }
   return [200, {
     ok: true,
@@ -96,7 +109,7 @@ export async function googleFinish(sb, body, deps = {}) {
   const clinic = body.clinic && typeof body.clinic === 'object' ? body.clinic : {};
   if (signupV3Enabled()) {
     if (!String(clinic.name || '').trim()) return [400, { ok: false, error: 'invalid_payload' }];
-    if (body.consent !== true || body.auto_charge_consent !== true) return [400, { ok: false, error: 'consent_required' }];
+    if (body.consent !== true) return [400, { ok: false, error: 'consent_required' }];
     const phone = await phoneTaken(sb, body.phone);
     if (phone.error) return [500, { ok: false, error: 'db_error' }];
     if (phone.taken) return [409, { ok: false, error: 'phone_taken' }];
@@ -112,11 +125,11 @@ export async function googleFinish(sb, body, deps = {}) {
         plan: clinic.plan,
         terms_version: body.terms_version,
         consent: true,
-        auto_charge_consent: true,
+        auto_charge_consent: false,
         external_sub: proof.sub,
       }, deps.ctx || {});
       if (opened[0] !== 200) return opened;
-      return [200, { ok: true, needs_card: true, signup_token: opened[1].signup_token }];
+      body = { ...body, signup_token: opened[1].signup_token };
     }
     const open = await sb.from('signup_sessions').select('external_sub,consumed_at').eq('token_hash', hashSignupToken(body.signup_token)).maybeSingle();
     if (open.error || !open.data || open.data.consumed_at || open.data.external_sub !== proof.sub) {
@@ -124,8 +137,7 @@ export async function googleFinish(sb, body, deps = {}) {
     }
     const created = await registerOwner(sb, {
       signup_token: body.signup_token,
-      proof: body.card_proof,
-      clinic: { name: clinic.name, plan: clinic.plan, logo: clinic.logo },
+      clinic: { name: clinic.name, plan: 'pro', logo: clinic.logo },
     }, { ...(deps.ctx || {}), source: 'google' });
     if (created[0] !== 200) return created;
     return finishLinked(sb, created[1], proof, issue, body.phone);

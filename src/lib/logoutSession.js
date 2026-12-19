@@ -27,6 +27,9 @@ const EXACT_KEYS = new Set([
   'user_data',
   'crm_auth_mode',
   'crm_remember',
+  'crm_billing_only',
+  'crm_billing_token',
+  'crm_billing_clinic',
 ]);
 
 export function isSessionKey(key) {

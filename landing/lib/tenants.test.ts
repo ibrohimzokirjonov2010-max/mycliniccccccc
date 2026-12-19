@@ -116,8 +116,8 @@ describe("super admin ingest", { concurrency: 1 }, () => {
     assert.equal(saved.accessUnlocked, true);
     assert.equal(saved.paidAt, null);
     const { clinic } = buildCrmRows(saved);
-    assert.equal(clinic.plan, "basic");
-    assert.equal(clinic.monthly_fee, 99_000);
+    assert.equal(clinic.plan, "pro");
+    assert.equal(clinic.monthly_fee, 189_000);
     assert.equal(clinic.last_payment_date, undefined);
     assert.equal(decodeLogo(String(clinic.logo)).subscription_status, "trialing");
     const listed = await listSubscriptions();

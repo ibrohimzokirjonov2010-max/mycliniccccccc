@@ -63,7 +63,6 @@ export default function GoogleSignupFinish({ pending, plan, onDone, onError, sig
         phone: canonicalPhone(phone),
         clinic: { name: clinicName, plan },
         consent: true,
-        auto_charge_consent: true,
         terms_version: CONSENT_VERSION,
       } : {
         proof: pending.proof,

@@ -237,6 +237,11 @@ class HybridEntityLoader {
   }
 
   async _checkAccess() {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('crm_billing_only') === '1') {
+      const denied = new Error("Tarif muddati tugagan");
+      denied.code = 402;
+      throw denied;
+    }
     await assertClinicNotExpired();
     const featureMap = {
       'Patient': 'patients',
@@ -2163,7 +2168,8 @@ export const base44 = {
       'owner_email', 'owner_phone', 'signup_source',
       'payme_merchant_id', 'click_service_id', 'click_merchant_id',
       'webhook_status', 'last_webhook_at', 'payment_provider',
-      'payment_ledger', 'billing_cycle', 'pending_order',
+      'payment_ledger', 'billing_cycle', 'billing_period', 'pending_order',
+      'sales_status', 'sales_note',
       'calendar_start_hour', 'calendar_end_hour', 'chairs_count',
       'is_internal', 'is_test', 'is_demo'
     ],
@@ -2722,6 +2728,12 @@ export const base44 = {
 
       const srv = await crmAuthApi('login', { body: { clinic_id: clinicId, username, password } });
       if (srv.status === 200 && srv.data?.ok && srv.data.user) {
+        if (srv.data.billing_only && srv.data.billing_token) {
+          const { acceptServerLogin } = await import('@/lib/acceptServerLogin');
+          const accepted = await acceptServerLogin(srv.data);
+          if (!accepted.success) return { success: false, error: 'Sessiya ochilmadi. Qayta urinib ko\'ring.' };
+          return { success: true, user: accepted.user, billing_only: true };
+        }
         const sessionOk = await applyServerSession(srv.data.session);
         if (!sessionOk) {
           await clearServerSession();
@@ -2733,6 +2745,8 @@ export const base44 = {
           user = new HybridEntityLoader('User')._decodeNotes(user);
         }
         clinic = base44.clinic._decodeClinicNotes(srv.data.clinic);
+        if (srv.data.billing_only) localStorage.setItem('crm_billing_only', '1');
+        else localStorage.removeItem('crm_billing_only');
       } else if (srv.status === 401 || srv.status === 400) {
         return { success: false, error: 'Klinika ID, login yoki parol noto\'g\'ri' };
       } else if (srv.status === 404 && srv.data?.error === 'clinic_not_found') {
@@ -2756,7 +2770,7 @@ export const base44 = {
         return { success: false, error: 'Klinika faol emas. Admin bilan bog\'laning!' };
       }
 
-      if (isClinicExpired(clinic.expires_at)) {
+      if (isClinicExpired(clinic.expires_at) && String(clinic.subscription_status || '') !== 'trialing') {
         return { success: false, error: 'Klinika uchun to\'lov muddati tugagan. Iltimos, to\'lovni amalga oshiring!' };
       }
       

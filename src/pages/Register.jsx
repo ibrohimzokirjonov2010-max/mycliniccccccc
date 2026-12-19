@@ -53,7 +53,7 @@ export default function Register() {
   const fromLanding = searchParams.get('from') === 'landing';
   // Landing'dan tanlangan tarif (basic | pro | premium). Bo'lmasa — mavjud standart: basic.
   const planParam = String(searchParams.get('plan') || '').toLowerCase();
-  const selectedPlan = LANDING_PLANS.find((p) => p.id === planParam) || LANDING_PLANS[0];
+  const selectedPlan = LANDING_PLANS.find((p) => p.id === 'pro') || LANDING_PLANS.find((p) => p.id === planParam) || LANDING_PLANS[0];
   const [role, setRole] = useState(fromLanding ? 'admin' : null); // 'admin' or 'doctor'
   const [googlePending, setGooglePending] = useState(() => readGooglePending());
   const [loading, setLoading] = useState(false);
@@ -61,7 +61,7 @@ export default function Register() {
   const [fieldErrors, setFieldErrors] = useState({});
   // Karta biriktirish qadami (VITE_CARD_BINDING_REQUIRED yoki ?card_demo=1). Default: o'chiq.
   const cardDemo = searchParams.get('card_demo') === '1';
-  const bindingWanted = SIGNUP_V3 || CARD_BINDING_REQUIRED || cardDemo;
+  const bindingWanted = CARD_BINDING_REQUIRED || cardDemo;
   const [step, setStep] = useState('form'); // 'form' | 'card'
   const [bindMode, setBindMode] = useState('live'); // live | mock | local-mock
   const [cardError, setCardError] = useState('');
@@ -162,10 +162,9 @@ export default function Register() {
           phone: formatUzPhone(adminForm.phone),
           city,
           password: adminForm.password,
-          plan: selectedPlan.id,
+          plan: 'pro',
           terms_version: CONSENT_VERSION,
           consent: true,
-          auto_charge_consent: true,
         },
       });
       if (opened.status !== 200 || !opened.data?.signup_token) {
@@ -179,16 +178,16 @@ export default function Register() {
         setError(known[opened.data?.error] || 'Ro‘yxatdan o‘tishni boshlab bo‘lmadi');
         return;
       }
-      const status = await getBindingStatus();
-      if (status.mode === 'unavailable') {
-        setError('Karta tekshiruvi xizmati hozircha mavjud emas. Birozdan so‘ng qayta urinib ko‘ring.');
+      const created = await crmAuthApi('register', {
+        method: 'POST',
+        body: { signup_token: opened.data.signup_token },
+      });
+      const clinicId = String(created.data?.clinic_id || '');
+      if (created.status !== 200 || !clinicId) {
+        setError('Klinika yaratilmadi. Qayta urinib ko‘ring');
         return;
       }
-      setSignupSource('register');
-      setSignupToken(opened.data.signup_token);
-      setBindMode(status.mode);
-      setCardError('');
-      setStep('card');
+      await finishRegistration(clinicId);
     } catch (err) {
       setError(err.message || 'Xatolik yuz berdi');
     } finally {
@@ -423,7 +422,7 @@ export default function Register() {
           <MyClinicLogoImage variant="light" className="h-14 w-auto" />
           {role !== 'doctor' && (
             <span className="rounded-full bg-teal-50 px-3 py-1 text-[11px] font-bold text-teal-700">
-              {TRIAL_DAYS} kunlik bepul sinov · {selectedPlan.name} tarifi
+              {TRIAL_DAYS} kunlik bepul sinov · Pro tarifi
             </span>
           )}
         </div>
