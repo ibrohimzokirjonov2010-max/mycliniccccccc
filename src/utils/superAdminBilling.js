@@ -181,14 +181,34 @@ export function displayMonthlyFee(clinic) {
   return 0;
 }
 
-export function recurringMonthlyAmount(clinic) {
+function isAnnualClinic(clinic) {
+  const cycle = String(clinic?.billing_cycle || clinic?.billing_period || '').toLowerCase();
+  return cycle === 'year' || cycle === 'yearly' || cycle === 'annual';
+}
+
+/**
+ * Period charge stored on the clinic. Annual clinics should keep 10 monthly prices
+ * in monthly_fee. Older annual rows that still store the catalog monthly price are
+ * converted with * 10 so MRR stays exact.
+ */
+export function periodChargeAmount(clinic) {
+  const catalog = catalogAmount(resolveClinicPlan(clinic));
   const fee = Number(clinic?.monthly_fee);
-  if (!Number.isFinite(fee) || fee <= 0) {
-    return ZERO_FEE_POLICY === 'catalog' ? catalogAmount(resolveClinicPlan(clinic)) : 0;
+  if (!isAnnualClinic(clinic)) {
+    if (Number.isFinite(fee) && fee > 0) return fee;
+    return ZERO_FEE_POLICY === 'catalog' ? catalog : 0;
   }
-  const cycle = String(clinic?.billing_cycle || '').toLowerCase();
-  if (cycle === 'year' || cycle === 'yearly' || cycle === 'annual') return fee / 12;
-  return fee;
+  if (Number.isFinite(fee) && fee > 0) {
+    if (catalog > 0 && fee < catalog * 2) return fee * 10;
+    return fee;
+  }
+  return catalog * 10;
+}
+
+export function recurringMonthlyAmount(clinic) {
+  const charge = periodChargeAmount(clinic);
+  if (!Number.isFinite(charge) || charge <= 0) return 0;
+  return isAnnualClinic(clinic) ? charge / 12 : charge;
 }
 
 /**

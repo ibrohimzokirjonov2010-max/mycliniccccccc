@@ -2,8 +2,9 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { bodyOf, guard, send } from './_lib/http.js';
 import { clinicExpired, loadClinic, PAY_TABLE } from './_lib/payments.js';
-import { normalizePlan, planPrice } from './_lib/plans.js';
+import { normalizePlan } from './_lib/plans.js';
 import {
+  storedMonthlyFee,
   calendarExpiry,
   MAX_MANUAL_MONTHS,
   normalizeSalesStatus,
@@ -308,7 +309,7 @@ export default async function handler(req, res) {
       expires_at: expiresAt,
       status: 'Active',
       plan,
-      monthly_fee: planPrice(plan),
+      monthly_fee: storedMonthlyFee(plan, months >= 12 ? 'year' : 'month'),
       logo: encodeExt(nextExt, clinic.rawLogo),
     }).eq('id', clinic.id);
     return send(res, 200, { ok: true, payment: inserted.data, last_payment_date: day, expires_at: expiresAt, plan });

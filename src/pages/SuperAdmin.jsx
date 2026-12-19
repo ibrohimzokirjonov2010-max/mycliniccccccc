@@ -341,6 +341,7 @@ export default function SuperAdmin() {
       setAds(PREVIEW_ADS);
       setSubPayments(PREVIEW_PAYMENTS);
       setLedger(mergeLedgers(PREVIEW_CLINICS, []));
+      setSalesLeads(buildSalesLeads({ clinics: PREVIEW_CLINICS, users: PREVIEW_USERS, today: tashkentToday() }));
       setAdminUsername('preview');
       setIsLoggedIn(true);
       setLoading(false);

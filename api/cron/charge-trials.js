@@ -128,6 +128,7 @@ export async function runCharges({ sb, cfg, pay, today }) {
         const newExpiry = addMonths(today, grantMonths);
         const nextExt = { ...ext, subscription_status: 'active', billing_status: 'paid', billing_cycle: cycle, billing_period: cycle === 'year' ? 'annual' : 'monthly', charge_failures: 0, payment_provider: 'click', period_ends_at: newExpiry, payment_ledger: ledger.slice(-50) };
         await sb.from('clinics').update({ logo: encodeExt(nextExt, rawLogo), expires_at: newExpiry, last_payment_date: today, monthly_fee: amount }).eq('id', clinic.id);
+        // monthly_fee is the period charge: monthly catalog price, or 10x for annual. MRR divides annual fees by 12.
         summary.charged += 1;
       } else {
         const failures = failedCount + 1;

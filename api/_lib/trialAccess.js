@@ -33,6 +33,15 @@ export function paywallAmount(plan, cycle) {
   return isAnnualCycle(cycle) ? monthly * ANNUAL_PAID_MONTHS : monthly;
 }
 
+/**
+ * clinics.monthly_fee stores the amount charged each renewal period:
+ * monthly plans keep the catalog monthly price; annual plans store 10 monthly prices.
+ * SuperAdmin MRR divides an annual monthly_fee by 12.
+ */
+export function storedMonthlyFee(plan, cycle) {
+  return paywallAmount(plan, cycle);
+}
+
 export function monthsGranted(cycle) {
   return isAnnualCycle(cycle) ? ANNUAL_GRANTED_MONTHS : 1;
 }

@@ -71,6 +71,16 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('token');
       try {
+        const billingToken = localStorage.getItem('crm_billing_token');
+        if (billingToken) {
+          let cached = null;
+          try { cached = JSON.parse(localStorage.getItem('user_data') || 'null'); } catch { cached = null; }
+          if (cached?.id) {
+            applyProfile(cached);
+            setToken(billingToken);
+          }
+          return;
+        }
         const session = await ensureClinicSession();
         if (!session?.access_token) return;
 

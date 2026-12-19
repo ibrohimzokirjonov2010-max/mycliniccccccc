@@ -3,6 +3,7 @@ import { readSession } from './crmActor.js';
 import { consumeDbLimit } from './rateLimit.js';
 import { readOpenSignup } from './signupSession.js';
 import { bearerToken } from './signupFlag.js';
+import { billingActorFromToken, isBillingToken } from './billingToken.js';
 import { cardActor, cardFingerprint, enforceLimits, publicCardError, subjectHash } from '../../src/lib/signupRules.js';
 
 function pepper() {
@@ -16,8 +17,11 @@ export async function resolveCardActor(sb, req, { allowConsumed = false } = {}) 
     const signup = await readOpenSignup(sb, token, new Date(), { allowConsumed });
     return cardActor({ signup, owner: null, allowConsumed });
   }
+  if (isBillingToken(token)) return billingActorFromToken(token);
   const owner = await readSession(sb, req);
-  return cardActor({ signup: null, owner });
+  const actor = cardActor({ signup: null, owner });
+  if (actor && owner?.clinicId) actor.clinicId = owner.clinicId;
+  return actor;
 }
 
 export async function guardCard(sb, req, { kind, cardNumber = '', cardToken = '', phone = '' } = {}) {

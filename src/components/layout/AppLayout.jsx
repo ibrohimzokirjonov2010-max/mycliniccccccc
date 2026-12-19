@@ -159,6 +159,16 @@ export default function AppLayout() {
   useEffect(() => {
     let cancelled = false;
     const checkExpiry = async () => {
+      if (localStorage.getItem('crm_billing_token')) {
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem('crm_billing_clinic') || 'null'); } catch { stored = null; }
+        if (!cancelled) {
+          if (stored) setClinic(stored);
+          setGate('trial');
+          setHold(false);
+        }
+        return;
+      }
       const id = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '';
       if (!id) {
         if (!cancelled) {

@@ -15,7 +15,11 @@ import {
 import { runCharges } from '../../api/cron/charge-trials.js';
 import { buildSalesLeads, ownerPhoneFallback as clientPhone } from './salesLeads.js';
 import { PAYWALL_HEADING, isExpiredTrialClinic as clientTrial } from './trialPaywall.js';
-import { addCalendarMonths } from '../utils/superAdminBilling.js';
+import { addCalendarMonths, recurringMonthlyAmount, periodChargeAmount } from '../utils/superAdminBilling.js';
+import { storedMonthlyFee } from '../../api/_lib/trialAccess.js';
+import { billingActorFromToken, signBillingToken, verifyBillingToken } from '../../api/_lib/billingToken.js';
+import { resolveCardActor } from '../../api/_lib/cardGate.js';
+import { readSession } from '../../api/_lib/crmActor.js';
 import { supportContacts } from './supportContacts.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -177,6 +181,7 @@ test('paywall monthly and annual card payments charge once and activate only aft
   assert.equal(monthlyDb.tables.clinics[0].expires_at, '2027-01-19');
   assert.equal(decodeExt(monthlyDb.tables.clinics[0].logo).ext.subscription_status, 'active');
   assert.equal(decodeExt(monthlyDb.tables.clinics[0].logo).ext.billing_cycle, 'month');
+  assert.equal(monthlyDb.tables.clinics[0].monthly_fee, 189000);
 
   const again = await runPaywallPayment({
     sb: monthlyDb,
@@ -212,6 +217,7 @@ test('paywall monthly and annual card payments charge once and activate only aft
   assert.equal(annual[1].amount, 3490000);
   assert.equal(annualDb.tables.clinics[0].expires_at, '2027-12-19');
   assert.equal(decodeExt(annualDb.tables.clinics[0].logo).ext.billing_period, 'annual');
+  assert.equal(annualDb.tables.clinics[0].monthly_fee, 3490000);
 
   const failDb = memory({ clinics: [{ ...expiredTrial }] });
   const failed = await runPaywallPayment({
@@ -293,4 +299,56 @@ test('cron renews annual cards yearly and monthly cards monthly', async () => {
   assert.deepEqual(calls.map((row) => row.amount).sort((a, b) => a - b), [99000, 1890000]);
   assert.equal(tables.clinics.find((row) => row.id === 'annual-clinic').expires_at, '2027-12-19');
   assert.equal(tables.clinics.find((row) => row.id === 'month-clinic').expires_at, '2027-01-19');
+  assert.equal(tables.clinics.find((row) => row.id === 'annual-clinic').monthly_fee, 1890000);
+  assert.equal(tables.clinics.find((row) => row.id === 'month-clinic').monthly_fee, 99000);
+});
+
+test('expired-trial access uses a billing-only token and never a Supabase session token', async () => {
+  const token = signBillingToken({ clinicId: 'smile-dent', userId: 'user-1', role: 'admin' });
+  const payload = verifyBillingToken(token);
+  assert.equal(payload.purpose, 'trial_paywall');
+  assert.equal(payload.clinic_id, 'smile-dent');
+  assert.equal(payload.user_id, 'user-1');
+  assert.equal(verifyBillingToken(`${token}x`), null);
+
+  const billing = billingActorFromToken(token);
+  assert.equal(billing.kind, 'billing');
+  assert.equal(billing.clinicId, 'smile-dent');
+
+  const req = { headers: { authorization: `Bearer ${token}` } };
+  const actor = await resolveCardActor({ auth: { getUser: async () => ({ data: null, error: { message: 'no' } }) } }, req);
+  assert.equal(actor.kind, 'billing');
+  assert.equal(actor.clinicId, 'smile-dent');
+
+  const session = await readSession({ auth: { getUser: async () => ({ data: null, error: { message: 'invalid' } }) } }, req);
+  assert.equal(session, null);
+
+  const loginBody = {
+    ok: true,
+    session: null,
+    billing_only: true,
+    billing_token: token,
+  };
+  assert.equal(loginBody.session, null);
+  assert.equal(Boolean(loginBody.billing_token), true);
+  assert.equal(loginBody.billing_token.startsWith('bp_'), true);
+});
+
+test('monthly and annual MRR and renewal amounts stay exact across billing paths', () => {
+  assert.equal(storedMonthlyFee('pro', 'month'), 189000);
+  assert.equal(storedMonthlyFee('pro', 'year'), 1890000);
+  assert.equal(paywallAmount('premium', 'annual'), 3490000);
+
+  assert.equal(recurringMonthlyAmount({ plan: 'pro', monthly_fee: 189000, billing_cycle: 'month' }), 189000);
+  assert.equal(recurringMonthlyAmount({ plan: 'pro', monthly_fee: 1890000, billing_cycle: 'year' }), 157500);
+  assert.equal(recurringMonthlyAmount({ plan: 'basic', monthly_fee: 1200000, billing_cycle: 'year' }), 100000);
+  assert.equal(recurringMonthlyAmount({ plan: 'basic', monthly_fee: 99000, billing_cycle: 'year' }), 82500);
+  assert.equal(periodChargeAmount({ plan: 'pro', monthly_fee: 189000, billing_cycle: 'year' }), 1890000);
+
+  const cron = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../api/cron/charge-trials.js'), 'utf8');
+  const paywall = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../api/_lib/paywallPay.js'), 'utf8');
+  const admin = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../api/admin.js'), 'utf8');
+  assert.match(cron, /monthly_fee: amount/);
+  assert.match(paywall, /storedMonthlyFee/);
+  assert.match(admin, /storedMonthlyFee/);
 });

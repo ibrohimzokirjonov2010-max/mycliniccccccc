@@ -92,15 +92,24 @@ export default function Login() {
       try {
         // Avval server: landing tokenini serverda tekshiradi va Supabase sessiyasini beradi (RLS uchun).
         const viaServer = await crmAuthApi('handoff', { method: 'POST', body: { token } });
-        if (!(viaServer.status === 200 && viaServer.data?.user && viaServer.data?.session)) {
+        if (!(viaServer.status === 200 && viaServer.data?.user && (viaServer.data?.session || viaServer.data?.billing_token))) {
           if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
           return;
         }
         localStorage.setItem('crm_remember', '0');
-        const sessionOk = await applyServerSession(viaServer.data.session);
-        if (!sessionOk) {
-          if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
-          return;
+        if (viaServer.data.billing_only && viaServer.data.billing_token) {
+          const { acceptServerLogin } = await import('@/lib/acceptServerLogin');
+          const accepted = await acceptServerLogin(viaServer.data);
+          if (!accepted.success) {
+            if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+            return;
+          }
+        } else {
+          const sessionOk = await applyServerSession(viaServer.data.session);
+          if (!sessionOk) {
+            if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+            return;
+          }
         }
         localStorage.setItem('crm_auth_mode', 'server');
         const data = viaServer.data;

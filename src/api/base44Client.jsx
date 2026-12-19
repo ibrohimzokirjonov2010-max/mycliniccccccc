@@ -2728,6 +2728,12 @@ export const base44 = {
 
       const srv = await crmAuthApi('login', { body: { clinic_id: clinicId, username, password } });
       if (srv.status === 200 && srv.data?.ok && srv.data.user) {
+        if (srv.data.billing_only && srv.data.billing_token) {
+          const { acceptServerLogin } = await import('@/lib/acceptServerLogin');
+          const accepted = await acceptServerLogin(srv.data);
+          if (!accepted.success) return { success: false, error: 'Sessiya ochilmadi. Qayta urinib ko\'ring.' };
+          return { success: true, user: accepted.user, billing_only: true };
+        }
         const sessionOk = await applyServerSession(srv.data.session);
         if (!sessionOk) {
           await clearServerSession();

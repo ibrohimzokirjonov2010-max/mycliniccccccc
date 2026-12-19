@@ -13,6 +13,7 @@ import {
 import { phoneKey as phoneKeyOf } from '../../src/lib/phoneNumber.js';
 import { resolveGoogleClientId } from '../../src/lib/googleClientId.js';
 import { clinicBillingOnly } from './trialAccess.js';
+import { signBillingToken } from './billingToken.js';
 import { clinicSignInBlock } from './payments.js';
 import { signupV3Enabled } from './signupFlag.js';
 import { createSignupSession, generatedPassword, hashSignupToken } from './signupSession.js';
@@ -72,8 +73,19 @@ export async function googleSignIn(sb, body, deps = {}) {
     const { data: clinic } = await sb.from('clinics').select('id,name,status,expires_at,monthly_fee,last_payment_date,plan,logo').eq('id', user.clinic_id).maybeSingle();
     const blocked = clinicSignInBlock(clinic);
     if (blocked) return blocked;
+    if (clinicBillingOnly(clinic)) {
+      return [200, {
+        ok: true,
+        linked: true,
+        user,
+        clinic,
+        session: null,
+        billing_only: true,
+        billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || 'admin' }),
+      }];
+    }
     const session = await issue(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'admin'), userId: user.id });
-    return [200, { ok: true, linked: true, user, clinic, session, billing_only: clinicBillingOnly(clinic) }];
+    return [200, { ok: true, linked: true, user, clinic, session, billing_only: false }];
   }
   return [200, {
     ok: true,

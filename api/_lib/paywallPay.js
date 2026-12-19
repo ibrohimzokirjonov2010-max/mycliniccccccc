@@ -2,7 +2,7 @@ import { clickConfig, payWithToken } from './click.js';
 import { decodeExt, encodeExt } from './clinicExt.js';
 import { addMonths, tashkentToday } from './dates.js';
 import { PAY_TABLE } from './payments.js';
-import { planPrice } from './plans.js';
+import { storedMonthlyFee } from './trialAccess.js';
 import { verifyProof } from './proof.js';
 import {
   billingCycleOf,
@@ -231,7 +231,7 @@ export async function runPaywallPayment({
     status: 'Active',
     expires_at: newExpiry,
     last_payment_date: today,
-    monthly_fee: planPrice(chosenPlan),
+    monthly_fee: storedMonthlyFee(chosenPlan, chosenCycle),
   }).eq('id', id);
   if (updated.error) return fail(500, 'clinic_update_failed');
 

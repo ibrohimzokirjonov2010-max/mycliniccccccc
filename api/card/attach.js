@@ -1,7 +1,7 @@
-import { resolveCardActor } from '../_lib/cardGate.js';
+import { resolveCardActor, guardCard } from '../_lib/cardGate.js';
 import { clickConfig } from '../_lib/click.js';
 import { decodeExt } from '../_lib/clinicExt.js';
-import { readSession } from '../_lib/crmActor.js';
+import { mintSession } from '../_lib/crmSession.js';
 import { bodyOf, guard, send } from '../_lib/http.js';
 import { runPaywallPayment } from '../_lib/paywallPay.js';
 import { planPrice } from '../_lib/plans.js';
@@ -23,21 +23,37 @@ export default async function handler(req, res) {
   if (body.paywall === true) {
     const sb = supabaseAdmin();
     if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
-    const session = await readSession(sb, req);
-    const role = String(session?.role || '').toLowerCase();
-    if (!session?.userId || !(role === 'admin' || role === 'owner' || session.admin)) {
+    const gate = await guardCard(sb, req, { kind: 'attach' });
+    if (!gate.ok) return send(res, gate.status, { ok: false, error: gate.error });
+    const actor = gate.actor;
+    if (!actor?.id || !(actor.kind === 'billing' || actor.kind === 'owner')) {
       return send(res, 401, { ok: false, error: 'unauthorized' });
     }
+    const clinicId = actor.clinicId || body.clinic_id;
     const out = await runPaywallPayment({
       sb,
-      clinicId: body.clinic_id || session.clinicId,
-      actor: { userId: session.userId, clinicId: session.clinicId },
+      clinicId,
+      actor: { userId: actor.userId || actor.id, clinicId },
       proofToken: body.proof,
       consent: body.consent,
       consentVersion: body.consent_version,
       plan: body.plan,
       cycle: body.cycle,
     });
+    if (out[0] === 200 && out[1]?.ok) {
+      try {
+        const session = await mintSession(sb, {
+          key: `user:${actor.userId || actor.id}`,
+          clinicId,
+          role: actor.role || 'admin',
+          userId: actor.userId || actor.id,
+        });
+        out[1].session = session;
+        out[1].billing_only = false;
+      } catch {
+        out[1].session = null;
+      }
+    }
     return send(res, out[0], out[1]);
   }
   const clinicId = String(body.clinic_id || '').trim().toLowerCase();

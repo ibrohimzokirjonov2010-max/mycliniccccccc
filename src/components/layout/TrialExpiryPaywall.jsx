@@ -3,7 +3,8 @@ import { CreditCard, LogOut, Phone, Send } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { requestCard, verifyCard } from '@/api/cardBindingClient';
-import { serverAccessToken } from '@/api/supabaseClient';
+import { applyServerSession } from '@/api/supabaseClient';
+import { clearBillingSession, readBillingToken } from '@/lib/acceptServerLogin';
 import { supportContacts, supportPhoneVisible } from '@/lib/supportContacts';
 import {
   PAYWALL_HEADING,
@@ -37,7 +38,7 @@ export default function TrialExpiryPaywall({ clinic }) {
     setBusy(true);
     setError('');
     try {
-      const token = await serverAccessToken();
+      const token = readBillingToken();
       const verified = await verifyCard('live', { cardToken, smsCode: sms, expiry, token });
       const res = await fetch('/api/card/attach', {
         method: 'POST',
@@ -57,7 +58,8 @@ export default function TrialExpiryPaywall({ clinic }) {
         setError(data?.message || "To'lov amalga oshmadi. Kartani tekshirib, qayta urinib ko'ring.");
         return;
       }
-      localStorage.removeItem('crm_billing_only');
+      if (data.session) await applyServerSession(data.session);
+      clearBillingSession();
       window.location.assign('/');
     } catch (err) {
       setError(err?.message || "To'lov amalga oshmadi. Qayta urinib ko'ring.");
@@ -70,7 +72,7 @@ export default function TrialExpiryPaywall({ clinic }) {
     setBusy(true);
     setError('');
     try {
-      const token = await serverAccessToken();
+      const token = readBillingToken();
       const requested = await requestCard('live', {
         cardNumber: card.replace(/\D/g, ''),
         expiry,
