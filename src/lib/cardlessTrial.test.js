@@ -17,6 +17,9 @@ import { buildSalesLeads, ownerPhoneFallback as clientPhone } from './salesLeads
 import { PAYWALL_HEADING, isExpiredTrialClinic as clientTrial } from './trialPaywall.js';
 import { addCalendarMonths } from '../utils/superAdminBilling.js';
 import { supportContacts } from './supportContacts.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function memory(seed = {}) {
   const tables = {
@@ -74,6 +77,25 @@ const expiredTrial = {
   expires_at: '2026-12-01',
   logo: encodeExt({ subscription_status: 'trialing', trial_ends_at: '2026-12-01', tariff: 'pro', signup_source: 'google' }, ''),
 };
+
+test('paywall checkout stays on the existing card attach function so Hobby stays within 12 serverless functions', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  assert.equal(fs.existsSync(path.join(root, 'api/card/paywall.js')), false);
+  const attach = fs.readFileSync(path.join(root, 'api/card/attach.js'), 'utf8');
+  assert.match(attach, /body\.paywall === true/);
+  assert.match(attach, /runPaywallPayment/);
+  const apiFiles = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const next = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== '_lib') walk(next);
+      } else if (entry.name.endsWith('.js')) apiFiles.push(next);
+    }
+  };
+  walk(path.join(root, 'api'));
+  assert.equal(apiFiles.length, 12);
+});
 
 test('expired trial clinics get a billing-only sign-in while paid, inactive, and demo clinics keep the old gate', () => {
   assert.equal(clinicSignInBlock(expiredTrial), null);

@@ -1,7 +1,9 @@
 import { resolveCardActor } from '../_lib/cardGate.js';
 import { clickConfig } from '../_lib/click.js';
 import { decodeExt } from '../_lib/clinicExt.js';
+import { readSession } from '../_lib/crmActor.js';
 import { bodyOf, guard, send } from '../_lib/http.js';
+import { runPaywallPayment } from '../_lib/paywallPay.js';
 import { planPrice } from '../_lib/plans.js';
 import { verifyProof } from '../_lib/proof.js';
 import { signupV3Enabled } from '../_lib/signupFlag.js';
@@ -18,6 +20,26 @@ const FRESH_CLINIC_MS = 60 * 60 * 1000;
 export default async function handler(req, res) {
   if (!guard(req, res, { limit: 10 })) return;
   const body = bodyOf(req);
+  if (body.paywall === true) {
+    const sb = supabaseAdmin();
+    if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
+    const session = await readSession(sb, req);
+    const role = String(session?.role || '').toLowerCase();
+    if (!session?.userId || !(role === 'admin' || role === 'owner' || session.admin)) {
+      return send(res, 401, { ok: false, error: 'unauthorized' });
+    }
+    const out = await runPaywallPayment({
+      sb,
+      clinicId: body.clinic_id || session.clinicId,
+      actor: { userId: session.userId, clinicId: session.clinicId },
+      proofToken: body.proof,
+      consent: body.consent,
+      consentVersion: body.consent_version,
+      plan: body.plan,
+      cycle: body.cycle,
+    });
+    return send(res, out[0], out[1]);
+  }
   const clinicId = String(body.clinic_id || '').trim().toLowerCase();
   const consentVersion = String(body.consent_version || '').trim();
   if (!clinicId) return send(res, 400, { ok: false, error: 'invalid_clinic' });

@@ -39,10 +39,11 @@ export default function TrialExpiryPaywall({ clinic }) {
     try {
       const token = await serverAccessToken();
       const verified = await verifyCard('live', { cardToken, smsCode: sms, expiry, token });
-      const res = await fetch('/api/card/paywall', {
+      const res = await fetch('/api/card/attach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
+          paywall: true,
           clinic_id: clinic?.id,
           proof: verified.proof,
           consent: true,
