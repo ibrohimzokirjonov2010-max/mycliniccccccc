@@ -2,6 +2,7 @@ import { CreditCard, LogOut, Phone } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { resolveClinicPlan } from '@/lib/clinicPlan';
 import { formatExpiryDate, supportContacts } from '@/lib/clinicExpiry';
+import { supportPhoneVisible } from '@/lib/supportContacts';
 
 export default function SubscriptionBlockedView({ clinic }) {
   const { logout } = useAuth();
@@ -27,13 +28,15 @@ export default function SubscriptionBlockedView({ clinic }) {
             <CreditCard className="h-4 w-4" />
             To'lov qilish
           </a>
-          <a
-            href={`tel:${contacts.phone}`}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 text-sm font-bold text-slate-700"
-          >
-            <Phone className="h-4 w-4" />
-            {contacts.phone}
-          </a>
+          {supportPhoneVisible(contacts.phone) ? (
+            <a
+              href={`tel:${contacts.phone}`}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 text-sm font-bold text-slate-700"
+            >
+              <Phone className="h-4 w-4" />
+              {contacts.phone}
+            </a>
+          ) : null}
           <button
             type="button"
             onClick={logout}

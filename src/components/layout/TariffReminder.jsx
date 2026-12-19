@@ -66,9 +66,11 @@ export default function TariffReminder({ clinic }) {
             <CreditCard className="h-4 w-4" />
             To'lov qilish
           </a>
-          <a href={`tel:${contacts.phone}`} className="text-center text-xs font-semibold text-slate-500">
-            Texnik yordam: {contacts.phone}
-          </a>
+          {contacts.phone ? (
+            <a href={`tel:${contacts.phone}`} className="text-center text-xs font-semibold text-slate-500">
+              Texnik yordam: {contacts.phone}
+            </a>
+          ) : null}
           <button type="button" onClick={() => setOpen(false)} className="h-10 text-sm font-semibold text-slate-500">
             Yopish
           </button>

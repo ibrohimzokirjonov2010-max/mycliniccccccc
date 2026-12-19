@@ -4,7 +4,6 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isTrialChargeDue, trialEndDate } from '../../api/_lib/dates.js';
-import { signProof } from '../../api/_lib/proof.js';
 import { registerV3 } from '../../api/_lib/registerV3.js';
 import { signupV3Enabled } from '../../api/_lib/signupFlag.js';
 import { createSignupSession } from '../../api/_lib/signupSession.js';
@@ -199,7 +198,7 @@ test('card limits, consent, and login concealment', async () => {
   assert.equal(cardActor({ signup: { id: 's', expired: false, consumed: true }, owner: null, allowConsumed: true }).kind, 'signup');
 });
 
-test('SIGNUP_V3 registration refuses a trial without a card and keeps the password hash', async () => {
+test('SIGNUP_V3 registration starts a cardless 14-day Pro trial and keeps the password hash', async () => {
   assert.equal(signupV3Enabled({}), false);
   assert.equal(signupV3Enabled({ SIGNUP_V3: '1' }), true);
   assert.deepEqual(PLAN_PRICES_UZS, { basic: 99000, pro: 189000, premium: 349000 });
@@ -231,13 +230,7 @@ test('SIGNUP_V3 registration refuses a trial without a card and keeps the passwo
   });
   assert.equal(weak[1].error, 'weak_password');
 
-  const refused = await registerV3(db, { signup_token: opened[1].signup_token });
-  assert.equal(refused[1].error, 'card_required');
-  assert.equal(db.tables.clinics.length, 0);
-  assert.equal(db.tables.signup_sessions[0].consumed_at, null);
-
-  const proof = signProof({ ct: 'MOCK-token', mp: '8600 **** **** 1234', ex: '12/30', mock: true, sid: db.tables.signup_sessions[0].id });
-  const created = await registerV3(db, { signup_token: opened[1].signup_token, proof }, { ip: '10.0.0.8', userAgent: 'jest' });
+  const created = await registerV3(db, { signup_token: opened[1].signup_token }, { ip: '10.0.0.8', userAgent: 'jest' });
   assert.equal(created[0], 200);
   assert.equal(created[1].clinic_id, 'smile-dent');
   assert.equal(JSON.stringify(created[1]).includes(plain), false);
@@ -248,9 +241,13 @@ test('SIGNUP_V3 registration refuses a trial without a card and keeps the passwo
   assert.equal(user.password, db.tables.signup_sessions[0].password_hash);
   assert.equal(db.tables.legal_consents.length, 1);
   assert.equal(db.tables.legal_consents[0].terms_version, 'v2-2026-10');
-  assert.ok(db.tables.legal_consents[0].auto_charge_consent_at);
+  assert.equal(db.tables.legal_consents[0].auto_charge_consent_at, null);
   assert.equal(db.tables.legal_consents[0].source, 'register');
+  assert.equal(db.tables.clinics[0].plan, 'pro');
+  assert.equal(db.tables.clinics[0].status, 'Active');
   assert.equal(db.tables.clinics[0].expires_at, trialEndDate(new Date()));
+  assert.match(db.tables.clinics[0].logo, /"subscription_status":"trialing"/);
+  assert.match(db.tables.clinics[0].logo, /"tariff":"pro"/);
 });
 
 test('a normalized collision retries with -2 and does not reuse another clinic username globally', async () => {
@@ -261,11 +258,9 @@ test('a normalized collision retries with -2 and does not reuse another clinic u
   const opened = await createSignupSession(db, {
     role: 'owner', clinic_name: 'Smile Dent', name: 'Dilshod Karimov', username: 'dilshod.k',
     phone: '+998901112233', city: 'Buxoro', password: 'secret12', plan: 'premium',
-    terms_version: 'v2-2026-10', consent: true, auto_charge_consent: true,
+    terms_version: 'v2-2026-10', consent: true,
   });
-  const session = db.tables.signup_sessions.at(-1);
-  const proof = signProof({ ct: 'MOCK-2', mp: '9860 **** **** 0000', ex: '01/30', mock: true, sid: session.id });
-  const created = await registerV3(db, { signup_token: opened[1].signup_token, proof });
+  const created = await registerV3(db, { signup_token: opened[1].signup_token });
   assert.equal(created[1].clinic_id, 'smile-dent-2');
   assert.equal(db.tables.users.filter((row) => row.username === 'dilshod.k').length, 2);
   assert.equal(db.tables.clinics.find((row) => row.id === 'smile_dent').name, 'Old');

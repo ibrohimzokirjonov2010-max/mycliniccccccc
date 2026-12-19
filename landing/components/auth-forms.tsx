@@ -195,6 +195,10 @@ export function RegisterForm({
         setError(data.error || "Ro'yxatdan o'tish amalga oshmadi.");
         return;
       }
+      if (data.handoffUrl) {
+        goCrm(data.handoffUrl);
+        return;
+      }
       setResult(data);
     } catch {
       setError("Tarmoq xatosi. Qayta urinib ko'ring.");

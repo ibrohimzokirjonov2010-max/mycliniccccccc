@@ -269,7 +269,6 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           phone: googlePhone(),
           clinic: { name: owner.clinicName.trim(), plan },
           consent: true,
-          auto_charge_consent: true,
           terms_version: CONSENT_VERSION,
         },
       })
@@ -282,10 +281,9 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           phone: `+998${owner.phone.replace(/\D/g, '')}`,
           city: owner.city,
           password: owner.password,
-          plan,
+          plan: 'pro',
           terms_version: CONSENT_VERSION,
           consent: true,
-          auto_charge_consent: true,
         },
       });
     const failure = signupSessionFailure(res);
@@ -297,6 +295,12 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       setTokenExpires(0);
       setScreen(failure.screen);
       return '';
+    }
+    if (googleProof && res.data?.session) {
+      setGoogleLogin(res.data);
+      setClinicId(res.data.clinic?.id || res.data.clinic_id || '');
+      setError('');
+      return 'google-created';
     }
     const expiresAt = Date.parse(res.data.expires_at) || (Date.now() + SIGNUP_TTL_MS);
     setToken(res.data.signup_token);
@@ -374,7 +378,6 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
             phone: googlePhone(),
             clinic: { name: owner.clinicName.trim(), plan },
             consent: true,
-            auto_charge_consent: true,
             terms_version: CONSENT_VERSION,
           },
         })
@@ -501,7 +504,24 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           setBusy(true);
           try {
             const sessionToken = await openSession();
-            if (sessionToken) setScreen('tariff');
+            if (!sessionToken) return;
+            if (sessionToken === 'google-created') {
+              setScreen('created');
+              return;
+            }
+            if (mock) {
+              setClinicId(slugifyClinicName(owner.clinicName));
+              setScreen('created');
+              return;
+            }
+            const created = await crmAuthApi('register', { body: { signup_token: sessionToken } });
+            const id = created.data?.clinic_id;
+            if (created.status !== 200 || !id) {
+              setError('Klinika yaratilmadi. Qayta urinib ko‘ring.');
+              return;
+            }
+            setClinicId(id);
+            setScreen('created');
           } finally {
             setBusy(false);
           }

@@ -10,6 +10,7 @@ import { accessPlan, normalizePlan, planAllows, planPrice } from './_lib/plans.j
 import { botToken } from './_lib/telegram.js';
 import { bodyOf, guard, send } from './_lib/http.js';
 import { clinicSignInBlock } from './_lib/payments.js';
+import { clinicBillingOnly } from './_lib/trialAccess.js';
 import { mintSession } from './_lib/crmSession.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { accountLoginBlocked, readSession } from './_lib/crmActor.js';
@@ -175,7 +176,13 @@ async function login(sb, body) {
   if (blocked) return signupV3Enabled() ? concealLoginBlock(blocked) : blocked;
 
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });
-  return [200, { ok: true, user: sanitizeUser(user), clinic: safeClinic(clinic, { full: true }), session }];
+  return [200, {
+    ok: true,
+    user: sanitizeUser(user),
+    clinic: safeClinic(clinic, { full: true }),
+    session,
+    billing_only: clinicBillingOnly(clinic),
+  }];
 }
 
 async function register(sb, body, ctx) {
@@ -358,7 +365,7 @@ async function reissueSession(sb, req) {
     role: String(actor.role || 'staff'),
     userId: actor.userId,
   });
-  return [200, { ok: true, session }];
+  return [200, { ok: true, session, billing_only: clinicBillingOnly(clinic) }];
 }
 
 async function handoff(sb, b) {
@@ -382,7 +389,13 @@ async function handoff(sb, b) {
   const blocked = clinicSignInBlock(clinic);
   if (blocked) return blocked;
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });
-  return [200, { ok: true, user: sanitizeUser(user), clinic: safeClinic(clinic, { full: true }), session }];
+  return [200, {
+    ok: true,
+    user: sanitizeUser(user),
+    clinic: safeClinic(clinic, { full: true }),
+    session,
+    billing_only: clinicBillingOnly(clinic),
+  }];
 }
 
 function pageGranted(notes, key) {

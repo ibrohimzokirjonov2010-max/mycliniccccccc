@@ -114,11 +114,12 @@ export default function Login() {
         localStorage.setItem('clinic_id', user.clinic_id);
         localStorage.setItem('current_clinic_id', user.clinic_id);
         const clinic = await base44.clinic.getById(user.clinic_id);
-        if (clinic && clinicAccessClosed(clinic)) {
+        if (clinic && clinicAccessClosed(clinic) && String(clinic.subscription_status || '') !== 'trialing') {
           ['auth_token', 'is_authenticated', 'user_id', 'user_name', 'user_role', 'clinic_id', 'current_clinic_id', 'clinic_plan', 'user_data'].forEach((key) => localStorage.removeItem(key));
           if (!cancelled) setError('Klinika uchun to\'lov muddati tugagan. Iltimos, to\'lovni amalga oshiring!');
           return;
         }
+        if (viaServer.data?.billing_only) localStorage.setItem('crm_billing_only', '1');
         const clinicPlan = clinic
           ? applyClinicSession(clinic)
           : resolveClinicPlan({ id: user.clinic_id, plan: user.plan });

@@ -155,18 +155,29 @@ function paidSubscription(order: Order, license: License, expired: boolean): Sub
   };
 }
 
+function tashkentToday(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+function addDays(day: string, n: number) {
+  const [y, m, d] = day.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d + n));
+  return date.toISOString().slice(0, 10);
+}
+
 function trialSubscription(lead: DemoLead): Subscription {
   const started = new Date(lead.createdAt);
-  const expires = new Date(started.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
-  const expired = expires.getTime() <= Date.now();
+  const endDay = addDays(tashkentToday(started), TRIAL_DAYS);
+  const expires = new Date(`${endDay}T23:59:59+05:00`);
+  const expired = tashkentToday() > endDay;
   return {
     id: clinicIdForLead(lead.id),
     doctorName: lead.name,
     clinicName: lead.clinic,
     phone: lead.phone,
     email: lead.email || "",
-    planId: canonicalPlanId(lead.planId || "") || "basic",
-    planName: getTariff(canonicalPlanId(lead.planId || "") || "basic")?.name || "Basic",
+    planId: "pro",
+    planName: getTariff("pro")?.name || "Pro",
     billingCycle: lead.billingCycle === "year" ? "year" : "month",
     status: expired ? "expired" : "trial",
     subscriptionStatus: subscriptionStatusFor("trial", expired),

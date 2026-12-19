@@ -53,6 +53,7 @@ import {
   getTimeRemaining,
   isPaymentOverdue,
   extendExpiry,
+  addCalendarMonths,
   buildPaymentEntry,
   mergeLedgers,
   normalizeClinicBilling,
@@ -65,6 +66,7 @@ import {
   webhookStatusFor,
 } from '@/utils/superAdminBilling';
 import { generateCompliantPassword } from '@/lib/passwordPolicy';
+import { SALES_STATUSES, buildSalesLeads } from '@/lib/salesLeads';
 import { tashkentToday } from '@/lib/clinicTime';
 import { formatCanceledStamp, withoutCancelMarks } from '@/lib/subscriptionCancel';
 
@@ -187,6 +189,8 @@ export default function SuperAdmin() {
   
   // Tab Management: 'clinics' | 'users' | 'ads' | 'billing' | 'system'
   const [activeTab, setActiveTab] = useState('clinics');
+  const [salesLeads, setSalesLeads] = useState([]);
+  const [salesSaving, setSalesSaving] = useState('');
   
   // UI Controls
   const [search, setSearch] = useState('');
@@ -232,6 +236,8 @@ export default function SuperAdmin() {
   const [selectedClinicForDetail, setSelectedClinicForDetail] = useState(null);
   const [renewingClinic, setRenewingClinic] = useState(null);
   const [renewMonths, setRenewMonths] = useState(1);
+  const [renewPlan, setRenewPlan] = useState('pro');
+  const [renewCustomMonths, setRenewCustomMonths] = useState('');
   const [selectedClinicIdForUser, setSelectedClinicIdForUser] = useState('');
 
   // Authentication State
@@ -439,6 +445,14 @@ export default function SuperAdmin() {
       // Fetch all users
       const allUsers = await base44.auth.getAllUsers();
       setUsers(allUsers || []);
+      const localLeads = buildSalesLeads({ clinics: rows, users: allUsers || [], today: tashkentToday() });
+      try {
+        const leadRes = await adminApi('sales-leads');
+        const leadJson = await leadRes.json().catch(() => ({}));
+        setSalesLeads(leadRes.ok && Array.isArray(leadJson.leads) ? leadJson.leads : localLeads);
+      } catch {
+        setSalesLeads(localLeads);
+      }
 
       // Load advertisements
       const allAds = await getAllAds();
@@ -482,6 +496,8 @@ export default function SuperAdmin() {
   const handleOpenRenewModal = (clinic) => {
     setRenewingClinic(clinic);
     setRenewMonths(1);
+    setRenewPlan(resolveClinicPlan(clinic) || 'pro');
+    setRenewCustomMonths('');
     const incoming = clinic.payment_provider || clinic.payment_method;
     const provider = ['manual', 'payme', 'click', 'mock'].includes(incoming) ? incoming : 'manual';
     setPayMethod(provider);
@@ -539,8 +555,8 @@ export default function SuperAdmin() {
 
   const handleConfirmRenew = async () => {
     if (!renewingClinic || paySaving) return;
-    const months = Number(renewMonths) || 1;
-    const periodDays = months * 30;
+    const months = Math.max(1, Math.round(Number(renewCustomMonths || renewMonths) || 1));
+    const periodDays = months;
     const amount = Number(payAmount);
     if (!Number.isFinite(amount) || amount < 0) {
       toast.error('To\'lov summasini kiriting');
@@ -549,7 +565,7 @@ export default function SuperAdmin() {
 
     setPaySaving(true);
     try {
-      const newExpiryStr = extendExpiry(renewingClinic.expires_at, periodDays);
+      const newExpiryStr = addCalendarMonths(renewingClinic.expires_at, months);
       const todayStr = tashkentToday();
       const entry = buildPaymentEntry({
         clinic: renewingClinic,
@@ -562,6 +578,8 @@ export default function SuperAdmin() {
         expires_at: newExpiryStr,
         last_payment_date: todayStr,
         status: 'Active',
+        plan: renewPlan,
+        tariff: renewPlan,
         subscription_status: 'active',
         billing_status: 'paid',
         access_unlocked: true,
@@ -575,7 +593,7 @@ export default function SuperAdmin() {
       await base44.clinic.saveOne(updatedClinics.find((row) => row.id === renewingClinic.id));
       setClinics(updatedClinics);
       setLedger(mergeLedgers(updatedClinics, []));
-      await recordManualPayment(renewingClinic, { amount, months, note: entry.note, expires: newExpiryStr, method: payMethod });
+      await recordManualPayment({ ...renewingClinic, plan: renewPlan }, { amount, months, note: entry.note, expires: newExpiryStr, method: payMethod });
       setRenewModalOpen(false);
       setRenewingClinic(null);
       toast.success(`'${renewingClinic.name}' to'lovi qabul qilindi. Muddat ${newExpiryStr} gacha.`);
@@ -604,7 +622,7 @@ export default function SuperAdmin() {
     }
     const response = await adminApi('record-payment', {
       method: 'POST',
-      body: JSON.stringify({ clinic_id: clinic.id, amount, months, note, expires_at: expires, provider }),
+      body: JSON.stringify({ clinic_id: clinic.id, amount, months, note, expires_at: expires, provider, plan: clinic.plan || renewPlan }),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'payment_not_recorded');
@@ -1539,6 +1557,18 @@ export default function SuperAdmin() {
             </button>
 
             <button
+              onClick={() => setActiveTab('leads')}
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                activeTab === 'leads'
+                  ? 'bg-teal-500 text-[#04221e] shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
+              }`}
+            >
+              <span>Yangi ro&apos;yxatdan o&apos;tganlar (Sotuv lidlari)</span>
+              <span className="px-1.5 py-0.2 bg-black/30 rounded-full text-[10px]">{salesLeads.length}</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('users')}
               className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-lg text-xs font-bold transition-all ${
                 activeTab === 'users'
@@ -1620,6 +1650,76 @@ export default function SuperAdmin() {
           </div>
 
         </div>
+
+        {activeTab === 'leads' && (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-400">Yangi klinikalar, eng yangisi birinchi. Telefon users.phone yoki landing [EXT] dan olinadi.</p>
+            <div className="overflow-x-auto rounded-2xl border border-white/10">
+              <table className="w-full text-left text-xs text-slate-200">
+                <thead className="bg-white/[0.04] text-[10px] uppercase tracking-wide text-slate-400">
+                  <tr>
+                    <th className="px-3 py-2">Sana</th>
+                    <th className="px-3 py-2">Klinika</th>
+                    <th className="px-3 py-2">Egasi</th>
+                    <th className="px-3 py-2">Telefon</th>
+                    <th className="px-3 py-2">Manba</th>
+                    <th className="px-3 py-2">Sinov</th>
+                    <th className="px-3 py-2">Karta</th>
+                    <th className="px-3 py-2">Holat</th>
+                    <th className="px-3 py-2">Izoh</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salesLeads.map((lead) => (
+                    <tr key={lead.clinic_id} className="border-t border-white/5">
+                      <td className="px-3 py-2 whitespace-nowrap">{String(lead.created_at || '').slice(0, 10)}</td>
+                      <td className="px-3 py-2">{lead.clinic_name}</td>
+                      <td className="px-3 py-2">{lead.owner_name || '—'}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{lead.phone || '—'}</td>
+                      <td className="px-3 py-2">{lead.signup_source || '—'}</td>
+                      <td className="px-3 py-2">{lead.remaining_trial_days == null ? '—' : `${lead.remaining_trial_days} kun`}</td>
+                      <td className="px-3 py-2">{lead.card_bound ? 'Bor' : "Yo'q"}</td>
+                      <td className="px-3 py-2">
+                        <select
+                          value={lead.sales_status}
+                          className={SELECT}
+                          onChange={async (event) => {
+                            const sales_status = event.target.value;
+                            setSalesLeads((rows) => rows.map((row) => row.clinic_id === lead.clinic_id ? { ...row, sales_status } : row));
+                            setSalesSaving(lead.clinic_id);
+                            try {
+                              await adminApi('update-sales-lead', { method: 'POST', body: JSON.stringify({ clinic_id: lead.clinic_id, sales_status, sales_note: lead.sales_note }) });
+                            } finally {
+                              setSalesSaving('');
+                            }
+                          }}
+                        >
+                          {SALES_STATUSES.map((status) => <option key={status} value={status} className="bg-slate-900">{status}</option>)}
+                        </select>
+                      </td>
+                      <td className="px-3 py-2">
+                        <input
+                          defaultValue={lead.sales_note}
+                          className={FIELD}
+                          onBlur={async (event) => {
+                            const sales_note = event.target.value.slice(0, 300);
+                            setSalesSaving(lead.clinic_id);
+                            try {
+                              await adminApi('update-sales-lead', { method: 'POST', body: JSON.stringify({ clinic_id: lead.clinic_id, sales_status: lead.sales_status, sales_note }) });
+                            } finally {
+                              setSalesSaving('');
+                            }
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {salesSaving ? <p className="text-[11px] text-slate-400">Saqlanmoqda...</p> : null}
+          </div>
+        )}
 
         {/* ════════════════════ TAB 1: KLINIKALAR ════════════════════ */}
         {activeTab === 'clinics' && (
@@ -2792,14 +2892,14 @@ export default function SuperAdmin() {
               </div>
               <div className="flex justify-between text-slate-400">
                 <span>Yangi muddat</span>
-                <strong className="text-teal-200">{renewingClinic ? extendExpiry(renewingClinic.expires_at, renewMonths * 30) : '—'}</strong>
+                <strong className="text-teal-200">{renewingClinic ? addCalendarMonths(renewingClinic.expires_at, Number(renewCustomMonths || renewMonths) || 1) : '—'}</strong>
               </div>
             </div>
 
             <div className="space-y-2">
               <Label className="text-[10px] font-semibold text-slate-400 uppercase">Davr</Label>
               <div className="grid grid-cols-4 gap-2">
-                {[1, 3, 6, 12].map(m => (
+                {[1, 2, 3, 6, 12].map(m => (
                   <button
                     key={m}
                     type="button"
@@ -2813,6 +2913,21 @@ export default function SuperAdmin() {
                     +{m} oy
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-[10px] font-semibold text-slate-400 uppercase">Tarif</Label>
+                <select value={renewPlan} onChange={(e) => setRenewPlan(e.target.value)} className={SELECT}>
+                  <option value="basic" className="bg-slate-900">Basic</option>
+                  <option value="pro" className="bg-slate-900">Pro</option>
+                  <option value="premium" className="bg-slate-900">Premium</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] font-semibold text-slate-400 uppercase">Boshqa oy</Label>
+                <Input type="number" min="1" value={renewCustomMonths} onChange={(e) => setRenewCustomMonths(e.target.value)} placeholder="Masalan 4" className={FIELD} />
               </div>
             </div>
 

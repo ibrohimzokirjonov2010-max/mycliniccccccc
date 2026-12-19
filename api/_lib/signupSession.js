@@ -33,7 +33,7 @@ export function signupDraftError(body) {
   if (signupPhoneRejected(body?.phone)) return 'phone_format';
   const city = str(body?.city, 80);
   if (city && !UZ_CITIES.includes(city)) return 'invalid_payload';
-  if (body?.consent !== true || body?.auto_charge_consent !== true) return 'consent_required';
+  if (body?.consent !== true) return 'consent_required';
   if (!TERMS_VERSION_RE.test(str(body?.terms_version, 40))) return 'consent_required';
   return '';
 }
@@ -55,7 +55,7 @@ export async function createSignupSession(sb, body, ctx = {}, now = new Date()) 
     plan: normalizePlan(body.plan),
     terms_version: str(body.terms_version, 40),
     consent_at: now.toISOString(),
-    auto_charge_consent_at: now.toISOString(),
+    auto_charge_consent_at: null,
     external_sub: str(body.external_sub, 80) || null,
     ip: str(ctx.ip, 64) || null,
     user_agent: str(ctx.userAgent, 300) || null,

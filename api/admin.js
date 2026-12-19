@@ -2,6 +2,18 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { bodyOf, guard, send } from './_lib/http.js';
 import { clinicExpired, loadClinic, PAY_TABLE } from './_lib/payments.js';
+import { normalizePlan, planPrice } from './_lib/plans.js';
+import {
+  calendarExpiry,
+  MAX_MANUAL_MONTHS,
+  normalizeSalesStatus,
+  ownerNameFallback,
+  ownerPhoneFallback,
+  remainingTrialDays,
+  salesNoteOf,
+  salesStatusOf,
+} from './_lib/trialAccess.js';
+import { tashkentToday } from './_lib/dates.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { mintSession } from './_lib/crmSession.js';
 import { reusePackedSession, revokeAccessToken } from './_lib/reuseAdminSession.js';
@@ -18,7 +30,7 @@ import {
 } from '../src/lib/superadminSession.js';
 import { stripBackupValue } from '../src/utils/superAdminBilling.js';
 import { passwordError } from '../src/lib/passwordPolicy.js';
-import { encodeExt } from './_lib/clinicExt.js';
+import { decodeExt, encodeExt } from './_lib/clinicExt.js';
 
 /**
  * SuperAdmin (platforma egasi) server endpointi.
@@ -251,11 +263,21 @@ export default async function handler(req, res) {
     const body = bodyOf(req);
     const clinicId = String(body.clinic_id || '').trim();
     const amount = Math.round(Number(body.amount));
-    const months = Math.max(1, Math.min(12, Number(body.months) || 1));
+    const monthsRaw = Math.round(Number(body.months) || 1);
+    const months = Math.max(1, Math.min(MAX_MANUAL_MONTHS, monthsRaw));
     if (!clinicId || !Number.isFinite(amount) || amount < 0) return send(res, 400, { ok: false, error: 'invalid_payload' });
+    if (body.months != null && (!Number.isFinite(Number(body.months)) || Number(body.months) < 1)) {
+      return send(res, 400, { ok: false, error: 'invalid_payload' });
+    }
     const provider = ['manual', 'payme', 'click'].includes(body.provider) ? body.provider : 'manual';
     const paidAt = new Date().toISOString();
-    const day = paidAt.slice(0, 10);
+    const day = tashkentToday();
+    const clinic = await loadClinic(sb, clinicId);
+    if (!clinic) return send(res, 404, { ok: false, error: 'clinic_not_found' });
+    const plan = body.plan ? normalizePlan(body.plan) : normalizePlan(clinic.ext?.tariff || clinic.plan);
+    const expiresAt = body.plan || body.months
+      ? calendarExpiry(clinic.expires_at, months, day)
+      : (body.expires_at ? String(body.expires_at).slice(0, 10) : calendarExpiry(clinic.expires_at, months, day));
     const inserted = await sb.from(PAY_TABLE).insert({
       clinic_id: clinicId,
       amount,
@@ -267,10 +289,81 @@ export default async function handler(req, res) {
       paid_at: paidAt,
     }).select('id,clinic_id,amount,months,provider,status,provider_txn_id,paid_at,created_at,note').single();
     if (inserted.error) return send(res, 500, { ok: false, error: 'payment_not_recorded' });
-    const patch = { last_payment_date: day };
-    if (body.expires_at) patch.expires_at = String(body.expires_at).slice(0, 10);
-    await sb.from('clinics').update(patch).eq('id', clinicId);
-    return send(res, 200, { ok: true, payment: inserted.data, last_payment_date: day });
+    const nextExt = {
+      ...clinic.ext,
+      tariff: plan,
+      subscription_status: 'active',
+      billing_status: 'paid',
+      billing_cycle: months >= 12 ? 'year' : (clinic.ext.billing_cycle || 'month'),
+      billing_period: months >= 12 ? 'annual' : 'monthly',
+      period_ends_at: expiresAt,
+      access_unlocked: true,
+      sales_status: "To'ladi",
+    };
+    delete nextExt.canceled_at;
+    delete nextExt.cancelled_at;
+    delete nextExt.cancel_at_period_end;
+    await sb.from('clinics').update({
+      last_payment_date: day,
+      expires_at: expiresAt,
+      status: 'Active',
+      plan,
+      monthly_fee: planPrice(plan),
+      logo: encodeExt(nextExt, clinic.rawLogo),
+    }).eq('id', clinic.id);
+    return send(res, 200, { ok: true, payment: inserted.data, last_payment_date: day, expires_at: expiresAt, plan });
+  }
+  if (action === 'sales-leads') {
+    const sb = supabaseAdmin();
+    if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
+    const [{ data: clinics }, { data: users }, { data: methods }] = await Promise.all([
+      sb.from('clinics').select('id,name,logo,plan,status,expires_at,created_at,last_payment_date').limit(5000),
+      sb.from('users').select('id,clinic_id,name,full_name,phone,role').limit(8000),
+      sb.from('clinic_payment_methods').select('clinic_id,status').eq('status', 'active').limit(5000),
+    ]);
+    const cards = new Set((methods || []).map((row) => String(row.clinic_id)));
+    const owners = new Map();
+    for (const user of users || []) {
+      const key = String(user.clinic_id || '');
+      const role = String(user.role || '').toLowerCase();
+      if (!owners.has(key) || role === 'admin' || role === 'owner') owners.set(key, user);
+    }
+    const today = tashkentToday();
+    const leads = (clinics || []).map((clinic) => {
+      const owner = owners.get(String(clinic.id)) || {};
+      const ext = decodeExt(clinic.logo).ext || {};
+      return {
+        clinic_id: clinic.id,
+        clinic_name: clinic.name,
+        created_at: clinic.created_at,
+        owner_name: ownerNameFallback({ userName: owner.full_name || owner.name, clinic }),
+        phone: ownerPhoneFallback({ userPhone: owner.phone, clinic }),
+        signup_source: String(ext.signup_source || ''),
+        remaining_trial_days: remainingTrialDays(clinic, today),
+        card_bound: cards.has(String(clinic.id)),
+        sales_status: salesStatusOf(clinic),
+        sales_note: salesNoteOf(clinic),
+        status: clinic.status,
+        expires_at: clinic.expires_at,
+        plan: clinic.plan,
+      };
+    }).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    return send(res, 200, { ok: true, leads });
+  }
+  if (action === 'update-sales-lead') {
+    if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
+    const sb = supabaseAdmin();
+    if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
+    const body = bodyOf(req);
+    const clinic = await loadClinic(sb, body.clinic_id);
+    if (!clinic) return send(res, 404, { ok: false, error: 'clinic_not_found' });
+    const status = body.sales_status != null ? normalizeSalesStatus(body.sales_status) : salesStatusOf(clinic);
+    if (body.sales_status != null && !status) return send(res, 400, { ok: false, error: 'invalid_payload' });
+    const note = body.sales_note != null ? String(body.sales_note).trim().slice(0, 300) : salesNoteOf(clinic);
+    const nextExt = { ...clinic.ext, sales_status: status || 'Yangi', sales_note: note };
+    const saved = await sb.from('clinics').update({ logo: encodeExt(nextExt, clinic.rawLogo) }).eq('id', clinic.id);
+    if (saved.error) return send(res, 500, { ok: false, error: 'db_error' });
+    return send(res, 200, { ok: true, clinic_id: clinic.id, sales_status: nextExt.sales_status, sales_note: nextExt.sales_note });
   }
   if (action === 'set-user-password' || action === 'set-clinic-password' || action === 'create-user' || action === 'create-clinic' || action === 'delete-clinic') {
     if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });

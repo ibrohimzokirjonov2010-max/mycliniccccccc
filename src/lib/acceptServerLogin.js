@@ -17,5 +17,7 @@ export async function acceptServerLogin(payload) {
   localStorage.setItem('current_clinic_id', user.clinic_id || clinic.id || '');
   localStorage.setItem('user_data', JSON.stringify(user));
   if (clinic.id) localStorage.setItem('clinic_plan', applyClinicSession(clinic));
+  if (payload?.billing_only) localStorage.setItem('crm_billing_only', '1');
+  else localStorage.removeItem('crm_billing_only');
   return { success: true, user };
 }

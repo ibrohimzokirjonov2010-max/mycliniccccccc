@@ -2,7 +2,7 @@ import { clickConfig, payWithToken } from '../_lib/click.js';
 import { decodeExt, encodeExt } from '../_lib/clinicExt.js';
 import { addMonths, isTrialChargeDue, tashkentToday } from '../_lib/dates.js';
 import { send } from '../_lib/http.js';
-import { planPrice } from '../_lib/plans.js';
+import { billingCycleOf, monthsGranted, paywallAmount } from '../_lib/trialAccess.js';
 import { supabaseAdmin } from '../_lib/supabaseAdmin.js';
 import { PAY_TABLE } from '../_lib/payments.js';
 import { isCanceledSubscription } from '../../src/lib/subscriptionCancel.js';
@@ -77,7 +77,9 @@ export async function runCharges({ sb, cfg, pay, today }) {
       const renewDue = status !== 'trialing' && status !== 'past_due' && status !== 'expired' && isTrialChargeDue(expiry, today);
       if (!(trialDue || renewDue) || failedCount >= MAX_ATTEMPTS || hasUnknown || alreadyToday) { summary.skipped += 1; continue; }
 
-      const amount = planPrice(ext.tariff || clinic.plan);
+      const cycle = billingCycleOf({ ...clinic, ext });
+      const amount = paywallAmount(ext.tariff || clinic.plan, cycle);
+      const grantMonths = monthsGranted(cycle);
       const attemptNo = failedCount + 1;
       const txParam = `myclinic:${clinic.id}:${today}:${attemptNo}`;
 
@@ -107,7 +109,7 @@ export async function runCharges({ sb, cfg, pay, today }) {
       }).eq('id', row.id);
 
       await sb.from(PAY_TABLE).insert({
-        clinic_id: clinic.id, amount, months: 1, provider: 'click_card', status: ok ? 'paid' : 'failed', provider_txn_id: txParam,
+        clinic_id: clinic.id, amount, months: grantMonths, provider: 'click_card', status: ok ? 'paid' : 'failed', provider_txn_id: txParam,
         paid_at: ok ? new Date().toISOString() : null,
         note: ok ? `Avto-yechish (payment_id=${result.payment_id ?? ''})` : `Xato ${result.error_code}: ${String(result.error_note || '').slice(0, 120)}`,
       });
@@ -123,8 +125,8 @@ export async function runCharges({ sb, cfg, pay, today }) {
       });
 
       if (ok) {
-        const newExpiry = addMonths(today, 1);
-        const nextExt = { ...ext, subscription_status: 'active', billing_status: 'paid', charge_failures: 0, payment_provider: 'click', period_ends_at: newExpiry, payment_ledger: ledger.slice(-50) };
+        const newExpiry = addMonths(today, grantMonths);
+        const nextExt = { ...ext, subscription_status: 'active', billing_status: 'paid', billing_cycle: cycle, billing_period: cycle === 'year' ? 'annual' : 'monthly', charge_failures: 0, payment_provider: 'click', period_ends_at: newExpiry, payment_ledger: ledger.slice(-50) };
         await sb.from('clinics').update({ logo: encodeExt(nextExt, rawLogo), expires_at: newExpiry, last_payment_date: today, monthly_fee: amount }).eq('id', clinic.id);
         summary.charged += 1;
       } else {

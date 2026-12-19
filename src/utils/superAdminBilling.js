@@ -395,6 +395,18 @@ export function extendExpiry(currentExpiry, days, now = new Date()) {
   return formatDay(next);
 }
 
+/** Real calendar months. 31 Jan + 1 month = 28/29 Feb. */
+export function addCalendarMonths(currentExpiry, months, now = new Date()) {
+  const today = startOfDay(now);
+  const current = parseDay(currentExpiry);
+  const base = current && current > today ? current : today;
+  const y = base.getFullYear();
+  const m = base.getMonth() + Number(months || 0);
+  const d = base.getDate();
+  const last = new Date(y, m + 1, 0).getDate();
+  return formatDay(new Date(y, m, Math.min(d, last)));
+}
+
 export function webhookStatusFor(clinic, method) {
   if (method === 'manual' || method === 'mock' || !method) return 'not_required';
   if (method === 'payme') return clinic?.payme_merchant_id ? 'received' : 'not_configured';

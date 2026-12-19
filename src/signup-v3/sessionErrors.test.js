@@ -59,17 +59,14 @@ test('admin is blocked on the client and the server uses the same username, pass
   assert.equal(draft, 'bad_username');
 });
 
-test('the owner form opens the session before the plan screen, and a failed session never requests a card', () => {
+test('the owner form opens a cardless trial and a failed session never creates a clinic', () => {
   const flow = readFileSync(new URL('./SignupV3Flow.jsx', import.meta.url), 'utf8');
   const owner = flow.slice(flow.indexOf("screen === 'owner'"), flow.indexOf("screen === 'doctor'"));
   assert.match(owner, /openSession\(/);
-  assert.ok(owner.indexOf('openSession(') < owner.indexOf("setScreen('tariff')"));
-  const card = flow.slice(flow.indexOf('const submitCard'), flow.indexOf('const submitSms'));
-  assert.match(card, /if \(!sessionToken\) return/);
-  assert.ok(card.indexOf('if (!sessionToken) return') < card.indexOf("requestCard('live'"));
-  assert.equal(card.includes("requestCard('live'") && card.includes('if (!sessionToken) return'), true);
-  assert.match(flow, /attachCard\('live'/);
-  assert.equal(flow.includes("attachCard('mock'"), false);
+  assert.match(owner, /crmAuthApi\('register'/);
+  assert.equal(owner.includes("setScreen('tariff')"), false);
+  assert.equal(flow.includes('auto_charge_consent: true'), false);
+  assert.equal(owner.includes("requestCard("), false);
   assert.equal(sessionStillValid('su_x', Date.now() + 60_000, Date.now()), true);
   assert.equal(sessionStillValid('su_x', Date.now() + 1000, Date.now()), false);
 });

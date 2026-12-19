@@ -33,7 +33,7 @@ describe("trial registration", { concurrency: 1 }, () => {
     assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "short", clinic: "Smile", phone: "901112233" }), /8 ta/);
   });
 
-  test("register stores the chosen plan, then trial or a pending order", async () => {
+  test("register starts a cardless 14-day Pro trial immediately", async () => {
     const created = await registerAccount(
       {
         name: "Dilnoza Rahimova",
@@ -46,47 +46,24 @@ describe("trial registration", { concurrency: 1 }, () => {
       },
       request(),
     );
-    assert.equal(created.step, "choose");
+    assert.equal(created.step, "crm");
     assert.equal(created.clinicName, "Smile Dental");
     assert.equal(created.username, "dilnoza");
-    assert.equal(created.plan, "basic");
-    assert.equal(created.amountUzs, 990_000);
-    assert.equal(created.handoffUrl, "");
-    assert.ok(created.resumeToken);
+    assert.equal(created.plan, "pro");
+    assert.match(created.handoffUrl, /\/login#handoff=/);
 
     const { listSubscriptions } = await import("./tenants");
     const [saved] = await listSubscriptions();
     assert.equal(isPasswordHash(saved.temporaryPassword), true);
     assert.equal(await verifyPassword("parol1234", saved.temporaryPassword), true);
-    assert.equal(saved.subscriptionStatus, "pending");
+    assert.equal(saved.subscriptionStatus, "trialing");
     assert.equal(saved.ownerName, "Dilnoza Rahimova");
     const { user, clinic } = buildCrmRows(saved);
     assert.equal(user.username, "dilnoza");
-    assert.equal(clinic.monthly_fee, 99_000);
-    assert.equal(clinic.plan, "basic");
-    assert.equal(clinic.status, "Inactive");
-
-    await assert.rejects(() => loginAccount("dilnoza@smile.uz", "parol1234", request()), /sinovni boshlang|to'lovni tasdiqlang/);
-
-    const waiting = await sessionStatus(created.resumeToken || "", request());
-    assert.equal(waiting.pending, true);
-
-    const bought = await startPayment(created.resumeToken || "", request());
-    assert.equal(bought.pending, true);
-    assert.equal(bought.amountUzs, 990_000);
-    assert.equal(bought.supportUrl, "https://t.me/dentist_shaxin");
-    const [withOrder] = await listSubscriptions();
-    assert.equal(withOrder.pendingOrder?.status, "pending");
-    assert.equal(withOrder.pendingOrder?.amountUzs, 990_000);
-
-    const started = await startTrial(created.resumeToken || "", request());
-    assert.match(started.handoffUrl, /\/login#handoff=/);
-    const ends = Date.parse(started.expiresAt) - Date.now();
-    assert.ok(ends > 13 * 24 * 60 * 60 * 1000);
-    assert.ok(ends < 15 * 24 * 60 * 60 * 1000);
-    const open = await sessionStatus(created.resumeToken || "", request());
-    assert.equal(open.pending, false);
-    assert.match(open.handoffUrl, /\/login#handoff=/);
+    assert.equal(user.phone, "+998901112233");
+    assert.equal(clinic.monthly_fee, 189_000);
+    assert.equal(clinic.plan, "pro");
+    assert.equal(clinic.status, "Active");
 
     const logged = await loginAccount("dilnoza@smile.uz", "parol1234", request());
     assert.equal(logged.clinicId, created.clinicId);
@@ -109,11 +86,10 @@ describe("trial registration", { concurrency: 1 }, () => {
       request(),
     );
     assert.equal(created.username, "dr998877");
-    assert.equal(created.plan, "premium");
-    assert.equal(created.amountUzs, 349_000);
-    const started = await startTrial(created.resumeToken || "", request());
+    assert.equal(created.plan, "pro");
+    assert.match(created.handoffUrl, /\/login#handoff=/);
     const logged = await loginAccount("dr998877", "sinovparol", request());
-    assert.equal(logged.clinicId, started.clinicId);
+    assert.equal(logged.clinicId, created.clinicId);
   });
 
   test("clinic access update keeps the existing password", async () => {
