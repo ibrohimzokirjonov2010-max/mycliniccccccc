@@ -183,7 +183,7 @@ async function login(sb, body) {
       clinic: safeClinic(clinic, { full: true }),
       session: null,
       billing_only: true,
-      billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || 'admin' }),
+      billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || '' }),
     }];
   }
 
@@ -376,7 +376,7 @@ async function reissueSession(sb, req) {
       ok: true,
       session: null,
       billing_only: true,
-      billing_token: signBillingToken({ clinicId: clinic.id, userId: actor.userId, role: actor.role || 'admin' }),
+      billing_token: signBillingToken({ clinicId: clinic.id, userId: actor.userId, role: actor.role || '' }),
     }];
   }
   const session = await mintSession(sb, {
@@ -415,7 +415,7 @@ async function handoff(sb, b) {
       clinic: safeClinic(clinic, { full: true }),
       session: null,
       billing_only: true,
-      billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || 'admin' }),
+      billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || '' }),
     }];
   }
   const session = await mintSession(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'staff'), userId: user.id });

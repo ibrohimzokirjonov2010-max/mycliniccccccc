@@ -81,7 +81,7 @@ export async function googleSignIn(sb, body, deps = {}) {
         clinic,
         session: null,
         billing_only: true,
-        billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || 'admin' }),
+        billing_token: signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || '' }),
       }];
     }
     const session = await issue(sb, { key: `user:${user.id}`, clinicId: clinic.id, role: String(user.role || 'admin'), userId: user.id });

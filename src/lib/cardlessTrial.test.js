@@ -352,6 +352,14 @@ test('billing tokens fail closed without a secret and never promote an empty rol
   assert.equal(verifyBillingToken(missingRole).role, '');
   assert.notEqual(verifyBillingToken(missingRole).role, 'admin');
   assert.equal(billingActorFromToken(missingRole), null);
+  const authSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../api/auth.js'), 'utf8');
+  const googleSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../api/_lib/googleAuth.js'), 'utf8');
+  assert.equal(authSrc.includes("signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || 'admin' })"), false);
+  assert.equal(authSrc.includes("signBillingToken({ clinicId: clinic.id, userId: actor.userId, role: actor.role || 'admin' })"), false);
+  assert.equal(googleSrc.includes("signBillingToken({ clinicId: clinic.id, userId: user.id, role: user.role || 'admin' })"), false);
+  assert.match(authSrc, /signBillingToken\(\{ clinicId: clinic\.id, userId: user\.id, role: user\.role \|\| '' \}\)/);
+  assert.match(authSrc, /signBillingToken\(\{ clinicId: clinic\.id, userId: actor\.userId, role: actor\.role \|\| '' \}\)/);
+  assert.match(googleSrc, /signBillingToken\(\{ clinicId: clinic\.id, userId: user\.id, role: user\.role \|\| '' \}\)/);
 
   const crypto = await import('node:crypto');
   const payload = Buffer.from(JSON.stringify({
