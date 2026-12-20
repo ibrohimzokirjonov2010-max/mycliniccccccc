@@ -6,6 +6,7 @@ import { clickConfigured, paymeConfigured, providerLive } from "./payments/confi
 import { clickCheckoutUrl } from "./payments/click";
 import { paymeCheckoutUrl } from "./payments/payme";
 import { readStore, updateStore, type DemoLead, type PendingOrder, type Subscription } from "./store";
+import { sendSalesAlert } from "./salesAlert";
 import { crmConfig, crmPlanColumn, publishStagedTrial, readCrmClinic, stagePending, stageTrial, SUPPORT_URL, writeClinicAccess, type FetchLike } from "./tenants";
 import { appUrl, requestOrigin } from "./utils";
 import { normalizeClinic, normalizeEmail, normalizeName, normalizePassword, normalizePhone } from "./validators";
@@ -436,10 +437,30 @@ export async function registerAccount(input: RegisterInput, request: Request, fe
     return stageTrial(db, lead, { passwordHash, username, ownerName: fields.name });
   });
 
+  let existedBefore = false;
+  if (crmConfig()) {
+    try {
+      existedBefore = Boolean(await readCrmClinic(saved.id, fetchImpl));
+    } catch {
+      existedBefore = false;
+    }
+  }
+
   await persistAccess(saved, fetchImpl);
   if (crmConfig() && process.env.CRM_SUPABASE_DISABLED !== "1") {
     const remote = await readCrmClinic(saved.id, fetchImpl);
     if (!remote) throw new AuthError("Klinika CRM ga yozilmadi. Qayta urinib ko'ring.", 502);
+  }
+
+  if (!existedBefore) {
+    await sendSalesAlert({
+      clinicName: saved.clinicName,
+      ownerName: saved.ownerName || saved.doctorName,
+      phone: saved.phone,
+      source: "landing",
+      trialEnd: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(saved.expiresAt)),
+      clinicId: saved.id,
+    }, { fetch: fetchImpl as typeof fetch });
   }
 
   const account = accountFromSubscription(saved);
