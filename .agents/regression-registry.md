@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Google va oddiy egasi ro'yxatida «Ro'yxatdan o'tish» yo'q, CRM ochilmaydi
+- **Sana:** 2026-12-20
+- **Tuzatilgan Fayllar:**
+  - [`src/signup-v3/screens.jsx`](src/signup-v3/screens.jsx)
+  - [`src/signup-v3/SignupV3Flow.jsx`](src/signup-v3/SignupV3Flow.jsx)
+  - [`src/signup-v3/ev3-mockup.css`](src/signup-v3/ev3-mockup.css)
+  - [`src/signup-v3/sessionErrors.js`](src/signup-v3/sessionErrors.js)
+- **Muammo Tavsifi:** Google orqali kelgan klinika egasi formani to'ldirib, rozilikni belgilagach «Ro'yxatdan o'tish» tugmasini ko'rmadi. Pastda yana «yoki» va «Google bilan davom etish» chiqdi. Tugma bosilsa ham Google javobi sessiya qaytargani uchun forma xato deb o'qilardi va CRM ochilmasdi.
+- **Sababi:** Egasi yuborish tugmasi `.ev3-dock` ichida `position: fixed` edi. `#root` va `.auth-screen-frame` `overflow: hidden`, iPhone da fixed dock kesiladi. `signupSessionFailure` faqat `signup_token` ni muvaffaqiyat deb bilardi. Google complete esa `session` qaytaradi. Muvaffaqiyatdan keyin oqim «Klinikangiz yaratildi» da to'xtardi.
+- **Qanday tuzatildi:** Egasi formasida tugma oqim ichida «Ro'yxatdan o'tish». Google rejimida takroriy Google tugmasi yo'q. Mobil dock endi fixed emas. Google complete `city` yuboradi, sessiya ochiladi va CRM ga o'tadi. Oddiy egasi ro'yxati ham login qilib CRM ni ochadi. 14 kunlik kartasiz Pro sinov va `auto_charge_consent_at = null` saqlanadi.
+- **Qaytalamaslik choralari:** `node --test src/signup-v3/ownerSubmit.test.js src/signup-v3/sessionErrors.test.js` o'tsin. Egasi yuborish tugmasini faqat fixed dockka qo'ymang. Google rejimida «Google bilan davom etish» ni qaytarmang. `signupSessionFailure` Google `session` javobini xato deb o'qimasin. Ro'yxatdan keyin foydalanuvchini Google oynasiga qaytarmang.
+
 ### Mobil to'lov chekda qarz 0, o'chirilgan klinika ochiq qoladi, admin yaratgan bemor yashirinadi
 - **Sana:** 2026-12-18
 - **Tuzatilgan Fayllar:**

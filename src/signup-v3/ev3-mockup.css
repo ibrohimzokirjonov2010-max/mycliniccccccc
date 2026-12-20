@@ -70,19 +70,22 @@
     overflow: hidden;
   }
   .ev3-pane { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; }
+  /* Keep the submit control in the scrolling form. A fixed dock is clipped on
+     iPhone because #root and .auth-screen-frame use overflow:hidden, which
+     hid «Ro'yxatdan o'tish» after the owner filled the clinic form. */
   .ev3-dock {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-    background: rgba(255, 255, 255, 0.94);
-    box-shadow: 0 -8px 24px rgba(16, 42, 92, 0.08);
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
+    padding: 4px 0 0;
+    background: none;
+    box-shadow: none;
   }
   .ev3-stage:has(.ev3-screen.has-dock) {
     box-sizing: border-box;
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 8px;
   }
   .ev3-screen.has-dock { padding-bottom: 8px; }
 }
