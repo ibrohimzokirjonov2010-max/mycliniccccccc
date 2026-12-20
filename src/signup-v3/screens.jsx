@@ -111,7 +111,7 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
 
 export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner, busy = false }) {
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack} layout="wide" dock>
+    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack} layout="wide">
       <Steps current={2} />
       <div className="ev3-chips">
         <div className="ev3-chip">Klinika egasi <button type="button" onClick={onRole}>O'zgartirish</button></div>
@@ -152,9 +152,13 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
           <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
         </button>
         {errors.consent ? <p className="ev3-err">{errors.consent}</p> : null}
-        <div className="ev3-dock"><Primary type="submit" disabled={busy}>{busy ? 'Tekshirilmoqda…' : '14 kun bepul boshlash'}</Primary></div>
-        <div className="ev3-or">yoki</div>
-        {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
+        <Primary type="submit" disabled={busy}>{busy ? 'Tekshirilmoqda…' : "Ro'yxatdan o'tish"}</Primary>
+        {googleMode ? null : (
+          <>
+            <div className="ev3-or">yoki</div>
+            {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
+          </>
+        )}
       </form>
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
     </Screen>

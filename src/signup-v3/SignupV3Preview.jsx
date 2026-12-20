@@ -74,7 +74,7 @@ export default function SignupV3Preview() {
       )}
     />
   );
-  else if (screen === 'owner') body = <OwnerScreen form={owner} errors={ownerErrors} banner={shown.banner} set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onGoogle={noop} onBack={() => choose('role')} />;
+  else if (screen === 'owner') body = <OwnerScreen form={owner} errors={ownerErrors} banner={shown.banner} googleMode={params.get('google') === '1'} set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onGoogle={noop} onBack={() => choose('role')} />;
   else if (screen === 'doctor') body = <DoctorScreen form={doctor} errors={{}} lookup="found" set={noop} onSubmit={(e) => e.preventDefault()} onRole={() => choose('role')} onLogin={() => choose('login')} onHelp={() => choose('support')} onMissing={noop} onBack={() => choose('role')} />;
   else if (screen === 'tariff') body = <TariffScreen plan="pro" onPlan={noop} onNext={() => choose('order')} onLater={noop} onBack={() => choose('owner')} />;
   else if (screen === 'order') body = <OrderScreen plan="pro" until="22.12.2026" consent={false} onConsent={noop} onEdit={() => choose('tariff')} onNext={() => choose('card')} onBack={() => choose('tariff')} onHelp={() => choose('support')} />;

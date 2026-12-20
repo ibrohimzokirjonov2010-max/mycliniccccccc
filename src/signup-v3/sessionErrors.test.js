@@ -26,6 +26,7 @@ test('each signup-session error stays on the owner form with its own message', (
   assert.match(signupSessionFailure({ status: 0, data: null }).message, /aloqa yo'q/);
   assert.match(signupSessionFailure({ status: 500, data: { error: 'server_error' } }).message, /aloqa yo'q/);
   assert.equal(signupSessionFailure({ status: 200, data: { signup_token: 'su_x' } }), null);
+  assert.equal(signupSessionFailure({ status: 200, data: { ok: true, session: { access_token: 'tok' } } }), null);
   const fieldError = sessionErrorPresentation(signupSessionFailure({ status: 400, data: { error: 'bad_username' } }));
   assert.equal(fieldError.banner, '');
   assert.match(fieldError.errors.username, /admin, root/);
@@ -64,7 +65,10 @@ test('the owner form opens a cardless trial and a failed session never creates a
   const owner = flow.slice(flow.indexOf("screen === 'owner'"), flow.indexOf("screen === 'doctor'"));
   assert.match(owner, /openSession\(/);
   assert.match(owner, /crmAuthApi\('register'/);
+  assert.match(owner, /crmAuthApi\('google-complete'/);
+  assert.match(owner, /finishLogin\(/);
   assert.equal(owner.includes("setScreen('tariff')"), false);
+  assert.equal(owner.includes("setScreen('created')") && owner.includes('if (mock)'), true);
   assert.equal(flow.includes('auto_charge_consent: true'), false);
   assert.equal(owner.includes("requestCard("), false);
   assert.equal(sessionStillValid('su_x', Date.now() + 60_000, Date.now()), true);

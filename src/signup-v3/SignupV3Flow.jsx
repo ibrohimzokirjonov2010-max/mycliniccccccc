@@ -267,7 +267,8 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           proof: googleProof,
           name: owner.name.trim(),
           phone: googlePhone(),
-          clinic: { name: owner.clinicName.trim(), plan },
+          clinic: { name: owner.clinicName.trim(), plan: 'pro' },
+          city: owner.city,
           consent: true,
           terms_version: CONSENT_VERSION,
         },
@@ -286,6 +287,12 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           consent: true,
         },
       });
+    if (googleProof && res.status === 200 && res.data?.session) {
+      setGoogleLogin(res.data);
+      setClinicId(res.data.clinic?.id || res.data.clinic_id || '');
+      setError('');
+      return 'google-created';
+    }
     const failure = signupSessionFailure(res);
     if (failure) {
       const shown = sessionErrorPresentation(failure);
@@ -295,12 +302,6 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       setTokenExpires(0);
       setScreen(failure.screen);
       return '';
-    }
-    if (googleProof && res.data?.session) {
-      setGoogleLogin(res.data);
-      setClinicId(res.data.clinic?.id || res.data.clinic_id || '');
-      setError('');
-      return 'google-created';
     }
     const expiresAt = Date.parse(res.data.expires_at) || (Date.now() + SIGNUP_TTL_MS);
     setToken(res.data.signup_token);
@@ -503,17 +504,38 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           }
           setBusy(true);
           try {
-            const sessionToken = await openSession();
-            if (!sessionToken) return;
-            if (sessionToken === 'google-created') {
-              setScreen('created');
-              return;
-            }
             if (mock) {
               setClinicId(slugifyClinicName(owner.clinicName));
               setScreen('created');
               return;
             }
+            if (googleProof) {
+              const created = await crmAuthApi('google-complete', {
+                body: {
+                  proof: googleProof,
+                  name: owner.name.trim(),
+                  phone: googlePhone(),
+                  clinic: { name: owner.clinicName.trim(), plan: 'pro' },
+                  city: owner.city,
+                  consent: true,
+                  terms_version: CONSENT_VERSION,
+                },
+              });
+              if (created.status === 200 && created.data?.session) {
+                setGoogleLogin(created.data);
+                setClinicId(created.data.clinic?.id || created.data.clinic_id || '');
+                const ok = await finishLogin(created.data);
+                if (!ok) setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
+                return;
+              }
+              const failure = signupSessionFailure(created);
+              const shown = sessionErrorPresentation(failure || { message: 'Klinika yaratilmadi. Qayta urinib ko‘ring.', field: '' });
+              setError(shown.banner || shown.errors[Object.keys(shown.errors)[0]] || 'Klinika yaratilmadi. Qayta urinib ko‘ring.');
+              setErrors(shown.errors);
+              return;
+            }
+            const sessionToken = await openSession();
+            if (!sessionToken) return;
             const created = await crmAuthApi('register', { body: { signup_token: sessionToken } });
             const id = created.data?.clinic_id;
             if (created.status !== 200 || !id) {
@@ -521,6 +543,15 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
               return;
             }
             setClinicId(id);
+            const loginRes = await crmAuthApi('login', {
+              body: { clinic_id: id, username: owner.username.trim(), password: owner.password },
+            });
+            if (loginRes.status === 200 && loginRes.data?.ok) {
+              const ok = await finishLogin(loginRes.data);
+              if (!ok) setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
+              return;
+            }
+            setError('Klinika ochildi. Kirish oynasidan kiring.');
             setScreen('created');
           } finally {
             setBusy(false);

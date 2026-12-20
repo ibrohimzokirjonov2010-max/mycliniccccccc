@@ -41,10 +41,16 @@ export const SIGNUP_SESSION_ERRORS = {
   server_not_configured: { message: NETWORK, field: '' },
   unavailable: { message: NETWORK, field: '' },
   session_unavailable: { message: NETWORK, field: '' },
+  invalid_token: { message: "Google sessiyasi tugadi. Qayta urinib ko'ring.", field: '' },
+  name_required: { message: 'Ism familiyani kiriting', field: 'name' },
+  signup_expired: { message: "Sessiya tugadi. Ro'yxatdan o'tishni qaytadan boshlang", field: '' },
+  clinic_taken: { message: "Bu klinika nomi band. Nomni biroz o'zgartiring", field: 'clinicName' },
+  username_taken: { message: 'Bu login band', field: 'username' },
+  google_taken: { message: 'Bu Google hisob allaqachon ulangan', field: '' },
 };
 
 export function signupSessionFailure({ status = 0, data = null } = {}) {
-  if (status === 200 && data?.signup_token) return null;
+  if (status === 200 && (data?.signup_token || data?.session)) return null;
   if (!status || status >= 500) {
     return { message: NETWORK, field: '', screen: 'owner' };
   }
