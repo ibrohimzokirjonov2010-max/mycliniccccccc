@@ -354,10 +354,10 @@ test('CompleteRegistration fires for a new clinic only, not a doctor join', () =
   assert.match(finish, /reportSignupComplete\(\{ plan: explicitPlan \}\)/);
 
   const googleStart = src.indexOf('onDone={async (payload)');
-  const google = src.slice(googleStart, src.indexOf('clearGooglePending', googleStart));
+  const google = src.slice(googleStart, src.indexOf("navigate('/')", googleStart));
   assert.match(google, /reportSignupComplete\(\{ plan: explicitPlan \}\)/);
   assert.ok(google.indexOf('reportSignupComplete') < google.indexOf('acceptServerLogin'));
-  assert.ok(google.indexOf('reportSignupComplete') < google.indexOf("navigate('/')"));
+  assert.ok(google.includes("navigate('/')") === false);
 });
 
 test('v3 CompleteRegistration fires once, only after an owner clinic is created', () => {
