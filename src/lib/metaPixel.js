@@ -55,12 +55,22 @@ export function isV3SignupScreen(screen) {
   return V3_SIGNUP_SCREENS.has(String(screen || ''));
 }
 
-export function isSignupRoute(pathname, { v3 = false } = {}) {
+export function isSignupRoute(pathname) {
   const path = String(pathname || '').split('?')[0].split('#')[0];
   const clean = path.replace(/\/+$/, '') || '/';
-  const route = clean.toLowerCase();
-  if (route === SIGNUP_PATH) return true;
-  return Boolean(v3) && route === '/login';
+  return clean.toLowerCase() === SIGNUP_PATH;
+}
+
+/**
+ * Google returns signup-owner to /login#id_token=... Replace the address with
+ * /register and drop the hash. replaceState keeps the mounted SignupV3Flow, so
+ * the in-memory Google proof is not reset. navigate() would remount the other route.
+ */
+export function moveGoogleOwnerReturnToRegister(win, intent) {
+  if (intent !== 'signup-owner' || !win?.location || typeof win.history?.replaceState !== 'function') return false;
+  const search = String(win.location.search || '');
+  win.history.replaceState(win.history.state ?? null, '', `/register${search}`);
+  return win.location.pathname === '/register' && !win.location.hash;
 }
 
 export function normalizePixelId(value) {
@@ -234,7 +244,7 @@ export function activateSignupPixel(options = {}) {
   const pixelId = normalizePixelId(options.pixelId ?? readPixelId(options.env));
   if (options.stopped || pixelState.stopped) return { fired: false, loaded: false, reason: 'stopped' };
   if (!pixelId) return { fired: false, loaded: false, reason: 'no_pixel_id' };
-  if (!isSignupRoute(pathname, { v3: options.v3 })) return { fired: false, loaded: false, reason: 'not_signup' };
+  if (!isSignupRoute(pathname)) return { fired: false, loaded: false, reason: 'not_signup' };
 
   const now = options.now ?? Date.now();
   sanitizeAddressBar(win);
@@ -280,7 +290,7 @@ export function reportSignupComplete(options = {}) {
     const pixelId = normalizePixelId(options.pixelId ?? readPixelId(options.env));
     if (options.stopped || pixelState.stopped) return { fired: false, reason: 'stopped' };
     if (!pixelId) return { fired: false, reason: 'no_pixel_id' };
-    if (!isSignupRoute(pathname, { v3: options.v3 })) return { fired: false, reason: 'not_signup' };
+    if (!isSignupRoute(pathname)) return { fired: false, reason: 'not_signup' };
     if (pixelState.completed) return { fired: false, reason: 'duplicate' };
 
     const eventId = options.eventId && EVENT_ID_RE.test(options.eventId) ? options.eventId : createEventId();

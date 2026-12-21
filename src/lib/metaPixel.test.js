@@ -15,7 +15,9 @@ import {
   publicSignupUrl,
   readPixelId,
   registrationRequestBody,
+  isSignupRoute,
   isV3SignupScreen,
+  moveGoogleOwnerReturnToRegister,
   reportSignupComplete,
   reportV3Registration,
   resetSignupPixelForTests,
@@ -366,7 +368,7 @@ test('v3 CompleteRegistration fires once, only after an owner clinic is created'
   assert.equal(isV3SignupScreen('login'), false);
   assert.equal(isV3SignupScreen('splash'), false);
 
-  const win = fakeWindow('https://app-shahobidin-4.vercel.app/login?v3=1');
+  const win = fakeWindow('https://app-shahobidin-4.vercel.app/register?v3=1');
   const loaded = [];
   const blocked = activateSignupPixel({
     pathname: '/patients',
@@ -379,9 +381,22 @@ test('v3 CompleteRegistration fires once, only after an owner clinic is created'
   assert.equal(blocked.reason, 'not_signup');
   assert.equal(loaded.length, 0);
 
-  const page = activateSignupPixel({
+  assert.equal(isSignupRoute('/login'), false);
+  assert.equal(isSignupRoute('/login', { v3: true }), false);
+  assert.equal(isSignupRoute('/register'), true);
+  const loginPixel = activateSignupPixel({
     pathname: '/login',
     v3: true,
+    pixelId: PIXEL,
+    window: fakeWindow('https://app-shahobidin-4.vercel.app/login'),
+    loadScript: (src) => loaded.push(src),
+    now: 10_000,
+  });
+  assert.equal(loginPixel.reason, 'not_signup');
+  assert.equal(loaded.length, 0);
+
+  const page = activateSignupPixel({
+    pathname: '/register',
     pixelId: PIXEL,
     window: win,
     loadScript: (src) => loaded.push(src),
@@ -397,8 +412,7 @@ test('v3 CompleteRegistration fires once, only after an owner clinic is created'
   };
   const shared = {
     pixelId: PIXEL,
-    pathname: '/login',
-    v3: true,
+    pathname: '/register',
     window: win,
     plan: 'pro',
     eventId: EVENT,
@@ -440,6 +454,65 @@ test('v3 CompleteRegistration fires once, only after an owner clinic is created'
   const passwordLaunch = ownerSubmit.indexOf('finishLogin(loginRes.data)');
   assert.ok(passwordAt >= 0 && passwordReport > passwordAt && passwordLaunch > passwordReport);
   assert.equal(ownerSubmit.includes("role: 'doctor'"), false);
+});
+
+test('Google signup-owner return moves from /login to /register without dropping state', () => {
+  reset();
+  const win = fakeWindow('https://app-shahobidin-4.vercel.app/login?v3=1#id_token=tok&state=signup-owner');
+  const googleState = { proof: 'google-proof', screen: 'owner' };
+  assert.equal(isSignupRoute(win.location.pathname), false);
+  const moved = moveGoogleOwnerReturnToRegister(win, 'signup-owner');
+  assert.equal(moved, true);
+  assert.equal(win.location.pathname, '/register');
+  assert.equal(win.location.search, '?v3=1');
+  assert.equal(win.location.hash, '');
+  assert.equal(googleState.proof, 'google-proof');
+  assert.equal(googleState.screen, 'owner');
+  assert.equal(moveGoogleOwnerReturnToRegister(win, 'login'), false);
+
+  const loaded = [];
+  const page = activateSignupPixel({
+    pixelId: PIXEL,
+    window: win,
+    loadScript: (src) => loaded.push(src),
+    now: 20_000,
+  });
+  assert.equal(page.fired, true);
+  assert.deepEqual(loaded, [FBEVENTS_SRC]);
+  assert.equal(queued(win).some((args) => args[0] === 'track' && args[1] === 'PageView'), true);
+
+  const flow = readFileSync(new URL('../signup-v3/SignupV3Flow.jsx', import.meta.url), 'utf8');
+  const effect = flow.slice(flow.indexOf('parseGoogleReturn(window.location.hash)'), flow.indexOf('const googlePhone'));
+  assert.match(effect, /moveGoogleOwnerReturnToRegister\(window, intent\)/);
+  assert.equal(effect.includes("navigate('/register'"), false);
+  assert.ok(effect.indexOf('moveGoogleOwnerReturnToRegister') < effect.indexOf('applyGoogleRef.current'));
+});
+
+test('a hanging Meta CAPI fetch aborts and the handler still returns', async () => {
+  reset();
+  let aborted = false;
+  const fetchImpl = (_url, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener('abort', () => {
+      aborted = true;
+      const error = new Error('aborted');
+      error.name = 'AbortError';
+      reject(error);
+    });
+  });
+  const started = Date.now();
+  const res = mockRes();
+  await handleCompleteRegistration(mockReq({
+    event_name: 'CompleteRegistration',
+    event_id: '44444444-4444-4444-8444-444444444444',
+  }), res, {
+    env: { META_PIXEL_ID: PIXEL, META_CAPI_ACCESS_TOKEN: 'server-token' },
+    fetch: fetchImpl,
+    timeoutMs: 40,
+    limit: 20,
+  });
+  assert.equal(aborted, true);
+  assert.equal(res.statusCode, 204);
+  assert.ok(Date.now() - started < 1000);
 });
 
 test('META_TEST_EVENT_CODE is preview-only and omitted when unset', async () => {

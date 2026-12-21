@@ -169,14 +169,20 @@ export async function handleCompleteRegistration(req, res, deps = {}) {
 
   const fetchImpl = deps.fetch || fetch;
   const url = `https://graph.facebook.com/${GRAPH_VERSION}/${creds.pixelId}/events?access_token=${encodeURIComponent(creds.accessToken)}`;
+  const timeoutMs = Number(deps.timeoutMs) > 0 ? Number(deps.timeoutMs) : 3000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
   } catch {
-    /* Signup already succeeded. A Meta outage must not surface here. */
+    /* Signup already succeeded. A Meta timeout or outage must not surface here. */
+  } finally {
+    clearTimeout(timer);
   }
   noContent(res);
 }

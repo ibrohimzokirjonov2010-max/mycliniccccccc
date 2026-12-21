@@ -7,7 +7,7 @@ import { LOGIN_TIMEOUT_MS, withTimeout } from '@/lib/authGuard';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { useAuth } from '@/lib/AuthContext';
 import SignupMetaPixel from '@/components/register/SignupMetaPixel';
-import { isV3SignupScreen, reportV3Registration } from '@/lib/metaPixel';
+import { isV3SignupScreen, moveGoogleOwnerReturnToRegister, reportV3Registration } from '@/lib/metaPixel';
 import { slugifyClinicName } from '@/lib/clinicSlug';
 import { canonicalPhone } from '@/lib/phoneNumber';
 import {
@@ -244,7 +244,8 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       sessionStorage.removeItem(GOOGLE_NONCE_KEY);
     } catch { /* ignore */ }
     const intent = parsed.state || storedIntent || 'login';
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    if (intent === 'signup-owner') moveGoogleOwnerReturnToRegister(window, intent);
+    else window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     if (parsed.error || !parsed.credential || !nonceValue) {
       setError(GOOGLE_FAIL);
       setScreen(intent === 'login' ? 'login' : 'role');
