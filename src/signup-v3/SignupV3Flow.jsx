@@ -6,6 +6,8 @@ import { acceptServerLogin } from '@/lib/acceptServerLogin';
 import { LOGIN_TIMEOUT_MS, withTimeout } from '@/lib/authGuard';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { useAuth } from '@/lib/AuthContext';
+import SignupMetaPixel from '@/components/register/SignupMetaPixel';
+import { isV3SignupScreen, moveGoogleOwnerReturnToRegister, reportV3Registration } from '@/lib/metaPixel';
 import { slugifyClinicName } from '@/lib/clinicSlug';
 import { canonicalPhone } from '@/lib/phoneNumber';
 import {
@@ -242,7 +244,8 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       sessionStorage.removeItem(GOOGLE_NONCE_KEY);
     } catch { /* ignore */ }
     const intent = parsed.state || storedIntent || 'login';
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    if (intent === 'signup-owner') moveGoogleOwnerReturnToRegister(window, intent);
+    else window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     if (parsed.error || !parsed.credential || !nonceValue) {
       setError(GOOGLE_FAIL);
       setScreen(intent === 'login' ? 'login' : 'role');
@@ -388,6 +391,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         setScreen('cardError');
         return;
       }
+      reportV3Registration({ status: created.status, clinicId: id, role: 'owner', plan });
       await attachCard('live', { clinicId: id, proof: verified.proof, consentVersion: CONSENT_VERSION, token });
       setClinicId(id);
       if (created.data?.session) setGoogleLogin(created.data);
@@ -522,8 +526,10 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
                 },
               });
               if (created.status === 200 && created.data?.session) {
+                const googleClinicId = created.data.clinic?.id || created.data.clinic_id || '';
+                reportV3Registration({ status: created.status, clinicId: googleClinicId, role: 'owner', plan: 'pro' });
                 setGoogleLogin(created.data);
-                setClinicId(created.data.clinic?.id || created.data.clinic_id || '');
+                setClinicId(googleClinicId);
                 const ok = await finishLogin(created.data);
                 if (!ok) setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
                 return;
@@ -542,6 +548,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
               setError('Klinika yaratilmadi. Qayta urinib ko‘ring.');
               return;
             }
+            reportV3Registration({ status: created.status, clinicId: id, role: 'owner', plan });
             setClinicId(id);
             const loginRes = await crmAuthApi('login', {
               body: { clinic_id: id, username: owner.username.trim(), password: owner.password },
@@ -740,5 +747,10 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
     );
   }
 
-  return <Stage>{body}</Stage>;
+  return (
+    <>
+      {isV3SignupScreen(screen) ? <SignupMetaPixel v3 /> : null}
+      <Stage>{body}</Stage>
+    </>
+  );
 }

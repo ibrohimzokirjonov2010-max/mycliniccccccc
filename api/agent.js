@@ -2,6 +2,7 @@
  * Yagona funksiya (Vercel Hobby 12-funksiya limiti):
  *  - Ovozli AI agent uchun CRM API (X-Agent-Key bilan):  ?action=services|doctors|hours|slots|patient|appointment
  *  - Brauzer reminder servisi uchun Telegram proksi (faqat shu sayt origin'idan): ?action=telegram-send|telegram-updates
+ *  - Sign-up Conversions API, no agent key and no database: ?action=meta-registration
  * Klinika faqat AGENT_CLINIC_ID env'dan olinadi, hech qachon so'rovdan emas.
  */
 import crypto from 'node:crypto';
@@ -9,6 +10,7 @@ import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { send, bodyOf } from './_lib/http.js';
 import { decodeExt } from './_lib/clinicExt.js';
 import { botToken } from './_lib/telegram.js';
+import { handleCompleteRegistration } from './_lib/metaCapi.js';
 
 const TZ_OFFSET_MIN = 5 * 60; // Asia/Tashkent, DST yo'q
 const SLOT = 30;
@@ -368,6 +370,7 @@ async function tgUpdates(req, res) {
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
   try {
+    if (action === 'meta-registration') return handleCompleteRegistration(req, res);
     if (action === 'telegram-send' || action === 'telegram-updates') {
       if (!sameOrigin(req)) return err(res, 403, 'forbidden_origin');
       if (!botToken()) return send(res, 200, { ok: false, error: 'not_configured', telegram_status: 409 });
