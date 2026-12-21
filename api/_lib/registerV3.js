@@ -5,6 +5,7 @@ import { missingColumnFromError } from '../../src/api/missingColumn.js';
 import { decodeExt, encodeExt } from './clinicExt.js';
 import { trialEndDate } from './dates.js';
 import { planPrice } from './plans.js';
+import { sendSalesAlert } from './salesAlert.js';
 import { claimSignupSession, readOpenSignup } from './signupSession.js';
 
 const BILLING_EXT = new Set([
@@ -133,6 +134,19 @@ export async function registerV3(sb, body, ctx = {}, now = new Date()) {
     await sb.from('users').delete().eq('id', userId);
     await sb.from('clinics').delete().eq('id', clinicId);
     return [500, { ok: false, error: 'db_error' }];
+  }
+
+  if (ctx.source !== 'google') {
+    await sendSalesAlert({
+      clinicName: session.clinic_name,
+      ownerName: session.owner_name,
+      phone: session.phone,
+      city: session.city,
+      source: 'web',
+      trialEnd,
+      clinicId,
+      registeredAt: now,
+    });
   }
 
   return [200, { ok: true, clinic_id: clinicId, user_id: userId }];

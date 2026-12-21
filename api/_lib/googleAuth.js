@@ -16,6 +16,7 @@ import { clinicBillingOnly } from './trialAccess.js';
 import { signBillingToken } from './billingToken.js';
 import { clinicSignInBlock } from './payments.js';
 import { signupV3Enabled } from './signupFlag.js';
+import { sendSalesAlert } from './salesAlert.js';
 import { createSignupSession, generatedPassword, hashSignupToken } from './signupSession.js';
 
 const USER_COLS = 'id,clinic_id,username,name,full_name,phone,role,notes,login_disabled,specialty';
@@ -140,7 +141,12 @@ export async function googleFinish(sb, body, deps = {}) {
       clinic: { name: clinic.name, plan: 'pro', logo: clinic.logo },
     }, { ...(deps.ctx || {}), source: 'google' });
     if (created[0] !== 200) return created;
-    return finishLinked(sb, created[1], proof, issue, body.phone);
+    return alertAfterGoogleLink(await finishLinked(sb, created[1], proof, issue, body.phone), {
+      clinicName: clinic.name,
+      ownerName: name,
+      phone: body.phone,
+      city: body.city,
+    });
   }
   if (googleClinicIdError(clinic.id) || !String(clinic.name || '').trim()) return [400, { ok: false, error: 'invalid_payload' }];
   const phone = await phoneTaken(sb, body.phone);
@@ -148,20 +154,42 @@ export async function googleFinish(sb, body, deps = {}) {
   if (phone.taken) return [409, { ok: false, error: 'phone_taken' }];
   const username = pickUsername(proof.email);
   const password = crypto.randomBytes(24).toString('base64url');
-  const admin = { username, password, name, full_name: name };
+  const admin = { username, password, name, full_name: name, phone: body.phone, city: body.city };
+  const googleCtx = { ...(deps.ctx || {}), source: 'google' };
   let created = await registerOwner(sb, {
     clinic: { id: String(clinic.id).toLowerCase(), name: clinic.name, plan: clinic.plan },
     admin,
-  });
+  }, googleCtx);
   if (created[1]?.error === 'username_taken') {
     admin.username = `${username.slice(0, 18)}${crypto.randomBytes(2).toString('hex')}`;
     created = await registerOwner(sb, {
       clinic: { id: String(clinic.id).toLowerCase(), name: clinic.name, plan: clinic.plan },
       admin,
-    });
+    }, googleCtx);
   }
   if (created[0] !== 200) return created;
-  return finishLinked(sb, created[1], proof, issue, body.phone);
+  return alertAfterGoogleLink(await finishLinked(sb, created[1], proof, issue, body.phone), {
+    clinicName: clinic.name,
+    ownerName: name,
+    phone: body.phone,
+    city: body.city,
+  });
+}
+
+async function alertAfterGoogleLink(linked, details) {
+  if (linked[0] !== 200) return linked;
+  const clinic = linked[1]?.clinic || {};
+  const user = linked[1]?.user || {};
+  await sendSalesAlert({
+    clinicName: clinic.name || details.clinicName,
+    ownerName: user.full_name || user.name || details.ownerName,
+    phone: user.phone || details.phone,
+    city: user.city || details.city,
+    source: 'google',
+    trialEnd: clinic.expires_at,
+    clinicId: clinic.id || user.clinic_id,
+  });
+  return linked;
 }
 
 async function finishLinked(sb, created, proof, issue, phone) {

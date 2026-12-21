@@ -21,6 +21,7 @@ import { googleFinish, googleSignIn } from './_lib/googleAuth.js';
 import { trialEndDate } from './_lib/dates.js';
 import { signupV3Enabled, requestContext } from './_lib/signupFlag.js';
 import { registerV3 } from './_lib/registerV3.js';
+import { sendSalesAlert } from './_lib/salesAlert.js';
 import { createSignupSession } from './_lib/signupSession.js';
 import { consumeDbLimit } from './_lib/rateLimit.js';
 import { cancelOrResumeSubscription } from './_lib/cancelSubscription.js';
@@ -197,7 +198,7 @@ async function login(sb, body) {
   }];
 }
 
-async function register(sb, body, ctx) {
+export async function register(sb, body, ctx) {
   if (signupV3Enabled()) return registerV3(sb, body, ctx);
   const c = body.clinic && typeof body.clinic === 'object' ? body.clinic : null;
   const a = body.admin && typeof body.admin === 'object' ? body.admin : null;
@@ -258,6 +259,18 @@ async function register(sb, body, ctx) {
   if (u.error) {
     await sb.from('clinics').delete().eq('id', id);
     return [500, { ok: false, error: 'db_error' }];
+  }
+  if (ctx?.source !== 'google') {
+    await sendSalesAlert({
+      clinicName: str(c.name, 200),
+      ownerName: str(a.name || a.full_name || a.username, 120),
+      phone: str(a.phone || c.phone, 40),
+      city: str(a.city || c.city, 80),
+      source: 'web',
+      trialEnd,
+      clinicId: id,
+      registeredAt: now,
+    });
   }
   return [200, { ok: true, clinic_id: id, user_id: userRow.id }];
 }
