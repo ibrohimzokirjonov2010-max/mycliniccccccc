@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { resolveClinicHours } from '@/lib/clinicHours';
+import { displayPublicWorkingHours } from '@/lib/publicWorkingHours';
 import { tashkentToday } from '@/lib/clinicTime';
 
 // ─── Official Authentic Telegram Vector Icon ────────────────────────────────
@@ -460,7 +461,7 @@ export default function PublicClinicPage() {
             </div>
             <div className="flex-1">
               <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Ish vaqti</p>
-              <p className="text-[13px] font-bold text-slate-800">{resolveClinicHours(clinic).label}</p>
+              <p className="text-[13px] font-bold text-slate-800">{displayPublicWorkingHours(clinic)}</p>
             </div>
             <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-lg tracking-wider">
               OCHIQ

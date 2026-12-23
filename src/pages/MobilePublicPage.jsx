@@ -13,7 +13,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
-import { formatClinicHoursLabel, parseHoursText, resolveClinicHours } from '@/lib/clinicHours';
+import { useTranslation } from '@/i18n/LanguageContext';
+import {
+  calendarWindowFromSchedule,
+  formatPublicWorkingHours,
+  isValidPublicHours,
+  scheduleFromClinic,
+} from '@/lib/publicWorkingHours';
+import WorkingHoursSelector from '@/components/settings/WorkingHoursSelector';
 
 /**
  * Premium Mobile Public Page Settings
@@ -21,6 +28,7 @@ import { formatClinicHoursLabel, parseHoursText, resolveClinicHours } from '@/li
  */
 export default function MobilePublicPage() {
   const navigate = useNavigate();
+  const { t, language } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [clinic, setClinic] = useState(null);
@@ -30,7 +38,10 @@ export default function MobilePublicPage() {
   // Additional Info Fields
   const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
-  const [workingHours, setWorkingHours] = useState('');
+  const [workingDays, setWorkingDays] = useState([1, 2, 3, 4, 5, 6]);
+  const [openTime, setOpenTime] = useState('09:00');
+  const [closeTime, setCloseTime] = useState('18:00');
+  const [legacyHoursText, setLegacyHoursText] = useState('');
   const [socialLinks, setSocialLinks] = useState({
     telegram: '',
     instagram: '',
@@ -47,7 +58,11 @@ export default function MobilePublicPage() {
           setIsPublished(!!data.is_public);
           setDescription(data.description || '');
           setAddress(data.address || '');
-          setWorkingHours(resolveClinicHours(data).label);
+          const schedule = scheduleFromClinic(data);
+          setWorkingDays(schedule.days);
+          setOpenTime(schedule.open);
+          setCloseTime(schedule.close);
+          setLegacyHoursText(schedule.ok === false ? String(data.working_hours || '').trim() : '');
           setSocialLinks({
             telegram: data.telegram_link || '',
             instagram: data.instagram_link || '',
@@ -69,10 +84,24 @@ export default function MobilePublicPage() {
       return;
     }
     
+    if (!legacyHoursText) {
+      if (!workingDays.length) {
+        toast.error(t('settings.publicPage.needOneDay', 'Kamida bitta ish kunini tanlang'));
+        return;
+      }
+      if (!isValidPublicHours({ days: workingDays, open: openTime, close: closeTime })) {
+        toast.error(t('settings.publicPage.closeAfterOpen', 'Yopilish vaqti ochilish vaqtidan keyin bo\'lishi kerak'));
+        return;
+      }
+    }
+
     setSaving(true);
     try {
-      const parsedHours = parseHoursText(workingHours) || resolveClinicHours(clinic);
-      const hoursLabel = formatClinicHoursLabel(parsedHours.start, parsedHours.end);
+      const hoursLabel = legacyHoursText
+        || formatPublicWorkingHours({ days: workingDays, open: openTime, close: closeTime });
+      const parsedHours = legacyHoursText
+        ? calendarWindowFromSchedule(scheduleFromClinic(clinic))
+        : calendarWindowFromSchedule({ open: openTime, close: closeTime });
       await base44.clinic.updateClinic(clinic.id, {
         slug: slug.toLowerCase().replace(/\s+/g, '-'),
         is_public: isPublished,
@@ -85,7 +114,7 @@ export default function MobilePublicPage() {
         instagram_link: socialLinks.instagram,
         whatsapp_link: socialLinks.whatsapp
       });
-      setWorkingHours(hoursLabel);
+      if (!legacyHoursText) setLegacyHoursText('');
       toast.success('Professional sahifa sozlamalari saqlandi');
     } catch (err) {
       toast.error('Saqlashda xatolik yuz berdi');
@@ -347,14 +376,24 @@ export default function MobilePublicPage() {
             {/* Working Hours */}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4 flex items-center gap-2">
-                <Clock className="w-3 h-3" /> Ish vaqti
+                <Clock className="w-3 h-3" /> {t('settings.publicPage.workingHours', 'Ish vaqti')}
               </label>
-              <Input 
-                value={workingHours}
-                onChange={(e) => setWorkingHours(e.target.value)}
-                placeholder="Du-Sha: 09:00 - 18:00"
-                className="h-14 rounded-2xl border-none bg-slate-50 font-black text-slate-900 shadow-inner focus:bg-white focus:ring-2 focus:ring-[#1499AD]/10 transition-all px-6"
-              />
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <WorkingHoursSelector
+                  days={workingDays}
+                  open={openTime}
+                  close={closeTime}
+                  language={language}
+                  t={t}
+                  legacyText={legacyHoursText}
+                  onChange={({ days, open, close }) => {
+                    setWorkingDays(days);
+                    setOpenTime(open);
+                    setCloseTime(close);
+                    setLegacyHoursText('');
+                  }}
+                />
+              </div>
             </div>
 
             {/* Social Links */}
