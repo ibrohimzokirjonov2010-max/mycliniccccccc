@@ -97,6 +97,8 @@ export type Subscription = {
   phone: string;
   email: string;
   username: string;
+  /** CRM `users.id` after a delegated register. Empty keeps the legacy `user-${clinicId}` handoff. */
+  crmUserId?: string;
   planId: string;
   planName: string;
   billingCycle?: "month" | "year";
