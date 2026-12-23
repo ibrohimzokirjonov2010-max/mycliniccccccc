@@ -14,7 +14,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { addressesMatchName, visibleClinicAddress } from '@/lib/clinicAddress';
-import { formatClinicHoursLabel, parseHoursText, resolveClinicHours } from '@/lib/clinicHours';
+import { formatClinicHoursLabel } from '@/lib/clinicHours';
+import {
+  calendarWindowFromSchedule,
+  displayPublicWorkingHours,
+  formatPublicWorkingHours,
+  isValidPublicHours,
+  scheduleFromClinic,
+} from '@/lib/publicWorkingHours';
+import WorkingHoursSelector from './WorkingHoursSelector';
 import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
 import { useClinic } from '@/lib/ClinicContext';
 import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
@@ -101,7 +109,7 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
                     <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
                     <div>
                       <p className="text-[9px] text-slate-400 font-bold uppercase">{t('settings.publicPage.workingHours') || "Ish vaqti"}</p>
-                      <p className="text-[11px] font-bold text-slate-800">{workingHours || formatClinicHoursLabel(9, 18)}</p>
+                      <p className="text-[11px] font-bold text-slate-800">{workingHours || displayPublicWorkingHours({}) || formatClinicHoursLabel(9, 18)}</p>
                     </div>
                   </div>
 
@@ -139,7 +147,7 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function PublicPageSettings() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { refresh: refreshClinic } = useClinic();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -153,7 +161,11 @@ export default function PublicPageSettings() {
   const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
   const [addressWasName, setAddressWasName] = useState(false);
-  const [workingHours, setWorkingHours] = useState('');
+  const [workingDays, setWorkingDays] = useState([1, 2, 3, 4, 5, 6]);
+  const [openTime, setOpenTime] = useState('09:00');
+  const [closeTime, setCloseTime] = useState('18:00');
+  const [legacyHoursText, setLegacyHoursText] = useState('');
+  const workingHours = legacyHoursText || formatPublicWorkingHours({ days: workingDays, open: openTime, close: closeTime });
   const [socialLinks, setSocialLinks] = useState({
     telegram: '',
     instagram: '',
@@ -258,7 +270,11 @@ export default function PublicPageSettings() {
           setDescription(data.description || '');
           setAddress(visibleClinicAddress(data));
           setAddressWasName(addressesMatchName(data.address, data.name));
-          setWorkingHours(resolveClinicHours(data).label);
+          const schedule = scheduleFromClinic(data);
+          setWorkingDays(schedule.days);
+          setOpenTime(schedule.open);
+          setCloseTime(schedule.close);
+          setLegacyHoursText(schedule.ok === false ? String(data.working_hours || '').trim() : '');
           setSocialLinks({
             telegram: data.telegram_link || '',
             instagram: data.instagram_link || '',
@@ -317,8 +333,23 @@ export default function PublicPageSettings() {
     setSaving(true);
     try {
       const clinicId = clinic?.id || localStorage.getItem('current_clinic_id') || 'default_clinic';
-      const parsedHours = parseHoursText(workingHours) || resolveClinicHours(clinic);
-      const hoursLabel = formatClinicHoursLabel(parsedHours.start, parsedHours.end);
+      if (!legacyHoursText) {
+        if (!workingDays.length) {
+          toast.error(t('settings.publicPage.needOneDay', 'Kamida bitta ish kunini tanlang'));
+          setSaving(false);
+          return;
+        }
+        if (!isValidPublicHours({ days: workingDays, open: openTime, close: closeTime })) {
+          toast.error(t('settings.publicPage.closeAfterOpen', 'Yopilish vaqti ochilish vaqtidan keyin bo\'lishi kerak'));
+          setSaving(false);
+          return;
+        }
+      }
+      const hoursLabel = legacyHoursText
+        || formatPublicWorkingHours({ days: workingDays, open: openTime, close: closeTime });
+      const parsedHours = legacyHoursText
+        ? calendarWindowFromSchedule(scheduleFromClinic(clinic))
+        : calendarWindowFromSchedule({ open: openTime, close: closeTime });
       const updatePayload = {
         id: clinicId,
         name: clinicNameSaveValue(storedClinicNameRef.current, clinicName, { touched: clinicNameTouchedRef.current }) || clinic?.name || '',
@@ -336,7 +367,7 @@ export default function PublicPageSettings() {
       };
 
       await base44.clinic.updateClinic(clinicId, updatePayload);
-      setWorkingHours(hoursLabel);
+      if (!legacyHoursText) setLegacyHoursText('');
       setClinic(prev => ({ ...(prev || {}), ...updatePayload }));
       if (refreshClinic) await refreshClinic();
       toast.success("Klinika ma'lumotlari va sahifa sozlamalari muvaffaqiyatli saqlandi!");
@@ -347,7 +378,7 @@ export default function PublicPageSettings() {
       setSaving(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clinicName, clinicLogo, slug, isPublished, description, address, addressWasName, workingHours, socialLinks, clinic?.id, clinic?.address, clinic?.name, t]);
+  }, [clinicName, clinicLogo, slug, isPublished, description, address, addressWasName, workingDays, openTime, closeTime, legacyHoursText, socialLinks, clinic?.id, clinic?.address, clinic?.name, t]);
 
   const copyLink = useCallback(() => {
     const link = publicPageUrl(slug);
@@ -577,16 +608,27 @@ export default function PublicPageSettings() {
               <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
                 6
               </div>
-              <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="font-bold text-slate-800">{t('settings.publicPage.workingHours') || "Ish vaqti"}</span>
+              <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-start gap-2 pt-3">
+                <Clock className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.workingHours') || "Ish vaqti"}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t('settings.publicPage.workingHoursHint', 'Kunlar va ochilish / yopilish')}</span>
+                </div>
               </div>
-              <div className="col-span-7 p-2">
-                <Input 
-                  value={workingHours}
-                  onChange={(e) => setWorkingHours(e.target.value)}
-                  placeholder={t('settings.publicPage.workingHoursPlaceholder') || "Dush - Shan: 09:00 - 18:00"}
-                  className="h-9 text-xs border-slate-200 rounded-lg focus:border-indigo-500"
+              <div className="col-span-7 p-2.5">
+                <WorkingHoursSelector
+                  days={workingDays}
+                  open={openTime}
+                  close={closeTime}
+                  language={language}
+                  t={t}
+                  legacyText={legacyHoursText}
+                  onChange={({ days, open, close }) => {
+                    setWorkingDays(days);
+                    setOpenTime(open);
+                    setCloseTime(close);
+                    setLegacyHoursText('');
+                  }}
                 />
               </div>
             </div>
