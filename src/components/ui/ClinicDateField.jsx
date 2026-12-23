@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { formatClinicDateTime } from '@/lib/clinicTime';
+import { toDisplayDateOnly, toIsoDateOnly } from '@/lib/clinicDate';
 
 function digitsOf(value) {
   return String(value || '').replace(/\D/g, '');
@@ -23,9 +24,7 @@ function formatDateTimeDigits(digits) {
 }
 
 function isoDateToDisplay(value) {
-  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return '';
-  return `${match[3]}.${match[2]}.${match[1]}`;
+  return toDisplayDateOnly(value);
 }
 
 // typed-date-parse-v1: "1.5.1990", "01/05/90", "1-5-1990", "010590" used to be mangled
@@ -71,16 +70,7 @@ function isCompleteTypedDate(text) {
 }
 
 function displayDateToIso(text) {
-  const match = normalizeTypedDate(text).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-  if (!match) return '';
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900) return '';
-  // Real calendar day only (31.02 would be rejected by the database).
-  const probe = new Date(Date.UTC(year, month - 1, day));
-  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return '';
-  return `${match[3]}-${match[2]}-${match[1]}`;
+  return toIsoDateOnly(normalizeTypedDate(text)) || '';
 }
 
 function valueToDateTimeDisplay(value) {

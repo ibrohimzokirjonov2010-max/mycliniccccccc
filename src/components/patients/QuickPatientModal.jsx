@@ -15,6 +15,7 @@ import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor'
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { Switch } from '@/components/ui/switch';
 import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
+import { tashkentToday } from '@/lib/clinicTime';
 
 /** Global open event: window.dispatchEvent(new Event(OPEN_QUICK_PATIENT_EVENT)) */
 export const OPEN_QUICK_PATIENT_EVENT = 'myclinic:open-tezkor';
@@ -29,11 +30,6 @@ const TOOTH_ROWS = [
   [48, 47, 46, 45, 44, 43, 42, 41],
   [31, 32, 33, 34, 35, 36, 37, 38],
 ];
-
-function todayDisplayDate() {
-  const now = new Date();
-  return `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
-}
 
 function useIsPhone() {
   const q = '(max-width: 767px)';
@@ -172,9 +168,9 @@ export default function QuickPatientModal() {
         id: patientSaveIdRef.current,
         photo_url: '', first_name: fName, last_name: lName, full_name: fullName,
         status: 'New', phone: canonicalPhone(phone) || phoneDigits, phone_secondary: '', email: '', address: '',
-        birth_date: '', important_info: '', comment: '', payer: '', discount_percent: 0,
+        birth_date: null, important_info: '', comment: '', payer: '', discount_percent: 0,
         contact: '', main_treatment_provider: doctorId, card_number: '',
-        registration_date: todayDisplayDate(), notes: '',
+        registration_date: tashkentToday(), notes: '',
       });
       if (!patient?.id || patient?.error) throw new Error(patient?.error || 'Bemor yaratilmadi');
 
