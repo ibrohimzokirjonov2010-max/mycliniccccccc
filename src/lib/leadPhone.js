@@ -1,4 +1,7 @@
 import { canonicalPhone } from './phoneNumber.js';
+import { formatUzPhoneInput, readLeadPhoneChange } from './phoneInput.js';
+
+export { readLeadPhoneChange };
 
 /**
  * Lead phones: +998 (9 local digits) is the default. Any other E.164
@@ -32,15 +35,13 @@ export function leadPhoneError(value) {
 export function maskLeadPhone(value) {
   const trimmed = String(value ?? '').trim();
   const digits = leadPhoneDigits(trimmed);
-  if (!trimmed) return '+998 ';
+  if (!trimmed) return '';
   if (trimmed === '+') return '+';
   // A leading + that is not Uzbekistan stays international, including a partial +90.
-  if (trimmed.startsWith('+') && !digits.startsWith('998')) return `+${digits.slice(0, 15)}`;
-  let local = digits.startsWith('998') ? digits.slice(3) : digits;
-  local = local.slice(0, 9);
-  if (!local) return '+998 ';
-  const parts = ['+998', local.slice(0, 2), local.slice(2, 5), local.slice(5, 7), local.slice(7, 9)];
-  return parts.filter(Boolean).join(' ');
+  if (trimmed.startsWith('+') && digits && !digits.startsWith('998') && !(digits.length <= 3 && '998'.startsWith(digits))) {
+    return `+${digits.slice(0, 15)}`;
+  }
+  return formatUzPhoneInput(trimmed);
 }
 
 export function normalizeLeadPhone(value) {

@@ -25,6 +25,7 @@ import { CARD_BINDING_REQUIRED, CONSENT_VERSION } from '@/config/cardBinding';
 import { SIGNUP_V3, UZ_CITIES } from '@/config/signupV3';
 import { attachCard, getBindingStatus, precheckCard } from '@/api/cardBindingClient';
 import CardBindingStep from '@/components/register/CardBindingStep';
+import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 
 const CYR = { а:'a',б:'b',в:'v',г:'g',ғ:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',қ:'q',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ў:'o',ф:'f',х:'x',ҳ:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya' };
 // Klinika nomidan havola (slug): lotin, kichik harf, defis.
@@ -37,15 +38,7 @@ export const slugifyClinic = (name = '') => String(name)
   .replace(/^-+|-+$/g, '')
   .slice(0, 40);
 const cleanSlugInput = (v = '') => String(v).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-');
-const formatUzPhone = (raw = '') => {
-  let d = String(raw).replace(/\D/g, '');
-  if (d.length <= 3 && '998'.startsWith(d)) return '+998';
-  if (d.startsWith('998')) d = d.slice(3);
-  d = d.slice(0, 9);
-  const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
-  return '+998' + (parts.length ? ' ' + parts.join(' ') : '');
-};
-const uzPhoneDigits = (v = '') => String(v).replace(/\D/g, '').replace(/^998/, '');
+const formatUzPhone = (raw = '') => applyPhoneMask(raw);
 
 export default function Register() {
   const navigate = useNavigate();
@@ -604,7 +597,7 @@ export default function Register() {
                     value={adminForm.phone}
                     data-testid="register-phone"
                     aria-invalid={!!fieldErrors.phone}
-                    onChange={e => { setFieldErrors((prev) => ({ ...prev, phone: '' })); setAdminForm({...adminForm, phone: formatUzPhone(e.target.value)}); }}
+                    onChange={e => { setFieldErrors((prev) => ({ ...prev, phone: '' })); setAdminForm({...adminForm, phone: readPhoneMaskChange(adminForm.phone, e)}); }}
                     className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                   />
                   {fieldErrors.phone && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.phone}</p>}

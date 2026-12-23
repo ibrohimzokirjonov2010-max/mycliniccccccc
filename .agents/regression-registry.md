@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Klinika telefoni yozilgach Backspace bilan o'chmaydi
+- **Sana:** 2026-12-23
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/phoneInput.js`](src/lib/phoneInput.js)
+  - [`src/lib/utils.js`](src/lib/utils.js)
+  - [`src/lib/leadPhone.js`](src/lib/leadPhone.js)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+- **Muammo Tavsifi:** Sozlamalar → Klinika sozlamalari dagi Telefon maydoniga `+998 99 899 89 98` yozilgach Backspace raqamni oxirigacha o'chira olmasdi. Maydon `+998 99 899 8` ga tushganda yana to'liq raqamga qaytardi.
+- **Sababi:** Maydon qiymati `formatPhone(clinic.phone)` edi. `canonicalPhone` 9 ta raqamni mamlakat kodisiz mahalliy raqam deb `998` qo'shadi. Qisman `+998 99 899 8` ham 9 raqam bo'lgani uchun to'liq `+998 99 899 89 98` ga aylanardi. `applyPhoneMask` esa 9 xonali `998...` ni operator 99 o'rniga mamlakat kodi deb kesardi.
+- **Qanday tuzatildi:** Telefon kiritish `src/lib/phoneInput.js` da. Maydon niqoblangan qiymatni ko'rsatadi. Backspace raqamni bittalab o'chiradi, bo'sh joyda qotib qolmaydi, Select-all maydonni tozalaydi. 9 xonali `998998998` mahalliy raqam, 12 xonali `998...` esa `+998` bilan formatlanadi.
+- **Qaytalamaslik choralari:** Klinika telefoni inputiga `formatPhone` yoki `canonicalPhone` qo'ymang. `node --test src/lib/phoneInput.test.js` o'tsin. 9 xonali `998` bilan boshlangan qiymatni kiritishda mamlakat kodi deb kesmang.
+
 ### Yangi bemor saqlanmaydi: `date/time field value out of range: "23.12.2026"`
 - **Sana:** 2026-12-23
 - **Tuzatilgan Fayllar:**

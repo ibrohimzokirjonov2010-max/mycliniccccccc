@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { canDeleteLead, doctorLeadEmptyCopy } from '@/lib/leadAccess';
-import { leadPhoneError, maskLeadPhone, normalizeLeadPhone } from '@/lib/leadPhone';
+import { leadPhoneError, maskLeadPhone, normalizeLeadPhone, readLeadPhoneChange } from '@/lib/leadPhone';
 import { doctorCanSeeLead } from '@/lib/leadAccess';
 import { phoneKey } from '@/lib/phoneNumber';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
@@ -1159,7 +1159,7 @@ export default function Leads() {
               <Label className="text-xs font-bold text-slate-700">{t('common.phone') || 'Telefon raqami'} *</Label>
               <Input 
                 value={form.phone} 
-                onChange={e => { setPhoneError(''); setForm({ ...form, phone: maskLeadPhone(e.target.value) }); }} 
+                onChange={e => { setPhoneError(''); setForm({ ...form, phone: readLeadPhoneChange(form.phone, e) }); }} 
                 className="mt-1 h-9 rounded-lg border-slate-200 focus:border-purple-500 font-mono text-xs"
                 placeholder="+998 90 123 45 67"
                 inputMode="tel"

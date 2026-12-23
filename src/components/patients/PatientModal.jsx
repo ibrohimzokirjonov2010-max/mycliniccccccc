@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { applyPhoneMask, capitalizeName, validateAddress, capitalizeAsYouType } from '@/lib/utils';
+import { applyPhoneMask, readPhoneMaskChange, capitalizeName, validateAddress, capitalizeAsYouType } from '@/lib/utils';
 import { getPatientDoctorRequiredError } from '@/lib/patientDoctorValidation';
 import { normalizePatientGender, patientGenderLabel } from '@/lib/patientGender';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -90,7 +90,7 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
       if (patient) {
         setForm({
           full_name: patient.full_name || '',
-          phone: patient.phone || '',
+          phone: patient.phone ? applyPhoneMask(patient.phone) : '',
           birth_date: toIsoDateOnly(patient.birth_date) || '',
           gender: normalizePatientGender(patient.gender) || 'male',
           address: patient.address || '',
@@ -125,12 +125,12 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
   /**
    * Handle form field changes with masking
    */
-  const handleChange = useCallback((field, value) => {
+  const handleChange = useCallback((field, value, event) => {
     let finalValue = value;
     
     // Add professional phone masking if field is phone
     if (field === 'phone') {
-      finalValue = applyPhoneMask(value);
+      finalValue = event ? readPhoneMaskChange(form.phone, event) : value;
     }
     if (field === 'full_name') {
       finalValue = capitalizeAsYouType(value);
@@ -141,7 +141,7 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
     if (field === 'main_treatment_provider' && String(finalValue || '').trim()) {
       setDoctorError('');
     }
-  }, []);
+  }, [form.phone]);
 
   /**
    * Validate form before saving
@@ -288,7 +288,7 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
             <Input
               id="phone"
               value={form.phone}
-              onChange={e => handleChange('phone', e.target.value)}
+              onChange={e => handleChange('phone', e.target.value, e)}
               placeholder={t('patients.phonePlaceholder')}
               disabled={saving}
             />

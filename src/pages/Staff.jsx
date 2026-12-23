@@ -24,7 +24,7 @@ import { HeaderAction } from '@/components/layout/PageHeader';
 import { toast } from 'sonner';
 import { useFeature } from '@/hooks/useFeature';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { applyPhoneMask, cn } from '@/lib/utils';
+import { applyPhoneMask, cn, readPhoneMaskChange } from '@/lib/utils';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
@@ -1022,7 +1022,7 @@ export default function Staff() {
             )}
             {F({ icon: Users, label: t('staff.full_name'), children: <input placeholder="Dr. Alisher Toshmatov" value={newStaff.full_name} onChange={(e) => setNewStaff({ ...newStaff, full_name: e.target.value })} className={inp} /> })}
             <div className="grid grid-cols-2 gap-3">
-              {F({ icon: Phone, label: t('staff.phone'), children: <input type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: applyPhoneMask(e.target.value) })} className={inp} /> })}
+              {F({ icon: Phone, label: t('staff.phone'), children: <input type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: readPhoneMaskChange(newStaff.phone, e) })} className={inp} /> })}
               {F({ icon: Award, label: t('staff.specialty'), children: <input placeholder="Stomatolog" value={newStaff.specialty} onChange={(e) => setNewStaff({ ...newStaff, specialty: e.target.value })} className={inp} /> })}
               {F({ icon: UserCheck, label: t('staff.username'), children: <input placeholder="alisher_dr" autoCapitalize="none" value={newStaff.username} onChange={(e) => setNewStaff({ ...newStaff, username: e.target.value })} className={inp} /> })}
               {F({ icon: KeyRound, label: t('staff.password'), children: <PasswordInput autoComplete="new-password" placeholder="Kamida 6 belgi" value={newStaff.password} onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })} className="h-12 rounded-xl bg-slate-50/60 text-[14px]" /> })}
@@ -1058,7 +1058,7 @@ export default function Staff() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('staff.phone')}</Label>
-              <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: applyPhoneMask(e.target.value) })} className="rounded-xl" />
+              <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: readPhoneMaskChange(newStaff.phone, e) })} className="rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label>{t('staff.specialty')}</Label>
@@ -1138,7 +1138,7 @@ export default function Staff() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">{t('staff.phone')}</Label>
-                <Input type="tel" inputMode="tel" value={applyPhoneMask(editStaffForm.phone || '')} onChange={(e) => setEditStaffForm({ ...editStaffForm, phone: applyPhoneMask(e.target.value) })} className="rounded-xl h-11" />
+                <Input type="tel" inputMode="tel" value={applyPhoneMask(editStaffForm.phone || '')} onChange={(e) => setEditStaffForm({ ...editStaffForm, phone: readPhoneMaskChange(editStaffForm.phone || '', e) })} className="rounded-xl h-11" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">{t('staff.specialty')}</Label>

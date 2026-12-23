@@ -59,7 +59,7 @@ test('lead phones reject abc and 12, keep +998 as the default, and allow E.164',
   assert.equal(leadPhoneError('+1 202 555 0123'), '');
   assert.equal(leadPhoneError('+442079460958'), '');
   assert.match(leadPhoneError('0123456789'), /\+998/);
-  assert.equal(maskLeadPhone(''), '+998 ');
+  assert.equal(maskLeadPhone(''), '');
   assert.equal(maskLeadPhone('901234567'), '+998 90 123 45 67');
   assert.equal(maskLeadPhone('+'), '+');
   assert.equal(maskLeadPhone('+12025550123'), '+12025550123');

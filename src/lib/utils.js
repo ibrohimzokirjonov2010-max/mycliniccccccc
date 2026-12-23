@@ -10,6 +10,7 @@ import {
 } from './clinicTime.js';
 
 export { displayDoctorName };
+export { applyPhoneMask, readPhoneMaskChange } from './phoneInput.js';
 
 /**
  * Utility function to merge Tailwind CSS classes
@@ -212,25 +213,6 @@ export function debounce(func, wait = 300) {
     clearTimeout(timeout);
     timeout = setTimeout(later, wait);
   };
-}
-
-/**
- * Apply phone mask for Uzbekistan (+998 (XX) XXX-XX-XX)
- * @param {string} value - Raw input value
- * @returns {string} Formatted phone number
- */
-export function applyPhoneMask(value) {
-  if (!value) return "";
-  let digits = String(value).replace(/\D/g, "");
-  if (digits.startsWith("998")) digits = digits.slice(3);
-  else if (digits.length > 9 && digits.startsWith("8")) digits = digits.replace(/^8+/, "");
-  digits = digits.slice(0, 9);
-  if (!digits) return "+998 ";
-  const op = digits.slice(0, 2);
-  const p1 = digits.slice(2, 5);
-  const p2 = digits.slice(5, 7);
-  const p3 = digits.slice(7, 9);
-  return ["+998", op, p1, p2, p3].filter(Boolean).join(" ");
 }
 
 /**

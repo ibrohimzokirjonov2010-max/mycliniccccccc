@@ -26,7 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CheckCircle2, User, ClipboardList, ArrowLeft, Printer, X, Check, MessageCircle, Copy, Share2, Calendar, QrCode, Phone, AlertTriangle, Search, Camera, FileText, ChevronDown, ChevronLeft, ChevronRight, ArrowRight, SlidersHorizontal, Plus, Trash2, Receipt, UserPlus, Send, Pencil } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { applyPhoneMask, cn, capitalizeName, validateAddress, capitalizeAsYouType, formatCurrency, formatMoneyAmount } from '@/lib/utils';
+import { readPhoneMaskChange, cn, capitalizeName, validateAddress, capitalizeAsYouType, formatCurrency, formatMoneyAmount } from '@/lib/utils';
 import { getPatientDoctorRequiredError } from '@/lib/patientDoctorValidation';
 import { patientStepFieldErrors, wizardCloseNeedsConfirm } from '@/lib/mobileAudit';
 import { resolveAssignedDoctorName, isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
@@ -1814,7 +1814,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     </WizField>
                     <WizField label={t('common.phone')} required icon={Phone}>
                       <input data-patient-phone type="tel" inputMode="tel" value={patientForm.phone}
-                        onChange={e => { setStepErrors((prev) => ({ ...prev, phone: '' })); setPatientForm({ ...patientForm, phone: applyPhoneMask(e.target.value) }); }}
+                        onChange={e => { setStepErrors((prev) => ({ ...prev, phone: '' })); setPatientForm({ ...patientForm, phone: readPhoneMaskChange(patientForm.phone, e) }); }}
                         placeholder="+998 (__) ___-__-__" maxLength={19} className={cn('wiz-input', stepErrors.phone && 'border-rose-400')} />
                       {stepErrors.phone ? <p className="mt-1 text-[11px] font-bold text-rose-600">{stepErrors.phone}</p> : null}
                     </WizField>
@@ -1899,7 +1899,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                       />
                     </WizField>
                     <WizField label={t('patients.wizard.phone2')} icon={Phone}>
-                      <input type="tel" inputMode="tel" value={patientForm.phone_secondary} onChange={e => setPatientForm({ ...patientForm, phone_secondary: applyPhoneMask(e.target.value) })} placeholder="+998 (__) ___-__-__" maxLength={19} className="wiz-input" />
+                      <input type="tel" inputMode="tel" value={patientForm.phone_secondary} onChange={e => setPatientForm({ ...patientForm, phone_secondary: readPhoneMaskChange(patientForm.phone_secondary, e) })} placeholder="+998 (__) ___-__-__" maxLength={19} className="wiz-input" />
                     </WizField>
                     <WizField label={t('common.address')}>
                       <input value={patientForm.address} onChange={e => setPatientForm({ ...patientForm, address: e.target.value })} placeholder={t('patients.addressPlaceholder')} className="wiz-input !pl-3" />
@@ -1994,7 +1994,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone className="w-4 h-4" /></span>
                       <Input type="tel" inputMode="tel" value={patientForm.phone}
-                        onChange={e => setPatientForm({ ...patientForm, phone: applyPhoneMask(e.target.value) })}
+                        onChange={e => setPatientForm({ ...patientForm, phone: readPhoneMaskChange(patientForm.phone, e) })}
                         placeholder="+998 (__) ___-__-__" maxLength={19}
                         className="h-9 rounded-lg text-sm border-slate-200 focus:border-slate-400 focus:ring-0 pl-10 w-full" />
                     </div>
@@ -2006,7 +2006,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone className="w-4 h-4" /></span>
                       <Input type="tel" inputMode="tel" value={patientForm.phone_secondary}
-                        onChange={e => setPatientForm({ ...patientForm, phone_secondary: applyPhoneMask(e.target.value) })}
+                        onChange={e => setPatientForm({ ...patientForm, phone_secondary: readPhoneMaskChange(patientForm.phone_secondary, e) })}
                         placeholder="+998 (__) ___-__-__" maxLength={19}
                         className="h-9 rounded-lg text-sm border-slate-200 focus:border-slate-400 focus:ring-0 pl-10 w-full" />
                     </div>

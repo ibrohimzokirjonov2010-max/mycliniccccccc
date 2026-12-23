@@ -10,7 +10,7 @@ import { canonicalPhone, findNameDuplicates, findPhoneDuplicates } from '@/lib/p
 import { askDuplicatePatients } from '@/components/patients/DuplicatePatientPromptHost';
 import { useAuth } from '@/lib/AuthContext';
 import { cliniciansForActor } from '@/lib/leadAccess';
-import { applyPhoneMask, capitalizeName, capitalizeAsYouType, formatMoneyAmount, cn } from '@/lib/utils';
+import { readPhoneMaskChange, capitalizeName, capitalizeAsYouType, formatMoneyAmount, cn } from '@/lib/utils';
 import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { Switch } from '@/components/ui/switch';
@@ -292,7 +292,7 @@ export default function QuickPatientModal() {
         <div className="relative">
           <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px]" aria-hidden>🇺🇿</span>
           <input type="tel" inputMode="tel" data-testid="tezkor-phone" value={phone}
-            onChange={e => setPhone(applyPhoneMask(e.target.value))}
+            onChange={e => setPhone(readPhoneMaskChange(phone, e))}
             placeholder="+998 90 123 45 67" maxLength={19} className={cn(inputCls, 'pl-10')} />
         </div>
       </div>

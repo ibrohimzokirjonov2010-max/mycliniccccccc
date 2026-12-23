@@ -23,7 +23,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { visibleClinicAddress } from '@/lib/clinicAddress';
 import { useClinic } from '@/lib/ClinicContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
-import { applyPhoneMask, formatPhone } from '@/lib/utils';
+import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import TariffCard from '@/components/settings/TariffCard';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
@@ -627,8 +627,8 @@ export default function Settings() {
                     </div>
                     <div className="col-span-7 p-2">
                       <Input 
-                        value={clinic?.phone ? formatPhone(clinic.phone) : ''} 
-                        onChange={e => setClinic({...clinic, phone: applyPhoneMask(e.target.value)})}
+                        value={applyPhoneMask(clinic?.phone || '')} 
+                        onChange={e => setClinic({...clinic, phone: readPhoneMaskChange(clinic?.phone || '', e)})}
                         placeholder="+998 90 123 45 67" 
                         className="h-9 text-xs font-bold border-slate-200 rounded-lg focus:border-indigo-500 font-mono" 
                       />
@@ -1153,7 +1153,7 @@ export default function Settings() {
                   <div className="col-span-7 p-2">
                     <Input 
                       value={myProfileForm.phone || ''} 
-                      onChange={e => setMyProfileForm({ ...myProfileForm, phone: applyPhoneMask(e.target.value) })}
+                      onChange={e => setMyProfileForm({ ...myProfileForm, phone: readPhoneMaskChange(myProfileForm.phone || '', e) })}
                       placeholder="+998 90 123 45 67"
                       className="h-9 text-xs font-mono font-bold border-slate-200 rounded-lg focus:border-indigo-500" 
                     />

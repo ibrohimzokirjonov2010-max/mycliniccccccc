@@ -27,7 +27,7 @@ import { supabase } from '@/api/supabaseClient';
 import LeadQuickView from '@/components/marketing/LeadQuickView';
 import { formatPhone } from '@/lib/utils';
 import { canDeleteLead } from '@/lib/leadAccess';
-import { leadPhoneError, maskLeadPhone, normalizeLeadPhone } from '@/lib/leadPhone';
+import { leadPhoneError, normalizeLeadPhone, readLeadPhoneChange } from '@/lib/leadPhone';
 import { phoneKey } from '@/lib/phoneNumber';
 
 // Relative time formatting helper (Uzbek language)
@@ -524,7 +524,7 @@ export default function MobileLeadsV6() {
                    <Label className="text-[9px] font-black text-slate-400 uppercase tracking-wider">Telefon Raqami</Label>
                    <Input 
                       value={formData.phone} 
-                      onChange={e => setFormData({...formData, phone: maskLeadPhone(e.target.value)})} 
+                      onChange={e => setFormData({...formData, phone: readLeadPhoneChange(formData.phone, e)})} 
                       placeholder="+998 90 123 45 67"
                       inputMode="tel" 
                       className="h-11 rounded-xl bg-slate-50 border-slate-100 font-bold text-xs" 
