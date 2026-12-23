@@ -24,7 +24,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { applyPhoneMask, cn, formatPhone } from '@/lib/utils';
+import { cn, formatPhone, readPhoneMaskChange } from '@/lib/utils';
 import { formatClinicDate } from '@/lib/clinicTime';
 import { HeaderAction, PageFrame, PageHeader } from '@/components/layout/PageHeader';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -1071,7 +1071,7 @@ Sizni kutib qolamiz! 🏥`;
             </div>
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Telefon</Label>
-               <Input placeholder="+998 90 123 45 67" inputMode="tel" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.phone} onChange={e => setTechForm({...techForm, phone: applyPhoneMask(e.target.value)})} />
+               <Input placeholder="+998 90 123 45 67" inputMode="tel" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.phone} onChange={e => setTechForm({...techForm, phone: readPhoneMaskChange(techForm.phone, e)})} />
             </div>
             <div className="space-y-2">
                <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Ixtisosligi</Label>

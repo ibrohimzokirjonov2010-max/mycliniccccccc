@@ -22,7 +22,7 @@ import TariffCard from '@/components/settings/TariffCard';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
-import { applyPhoneMask } from '@/lib/utils';
+import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
@@ -510,7 +510,7 @@ export default function MobileSettings() {
                 type="tel"
                 inputMode="tel"
                 value={applyPhoneMask(myProfileForm.phone || '')} 
-                onChange={e => setMyProfileForm({ ...myProfileForm, phone: applyPhoneMask(e.target.value) })}
+                onChange={e => setMyProfileForm({ ...myProfileForm, phone: readPhoneMaskChange(myProfileForm.phone || '', e) })}
                 placeholder="+998 90 123 45 67"
                 className="h-11 rounded-xl font-bold bg-slate-50 border-slate-100" 
               />

@@ -7,19 +7,11 @@ import { Label } from '@/components/ui/label';
 import { googleClinicIdError, googleNameError, googlePhoneError } from '@/lib/googleSignup';
 import { canonicalPhone } from '@/lib/phoneNumber';
 import { CONSENT_VERSION } from '@/config/cardBinding';
+import { readPhoneMaskChange } from '@/lib/phoneInput';
 
 function slugifyClinic(name = '') {
   return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 }
-
-const formatUzPhone = (raw = '') => {
-  let digits = String(raw).replace(/\D/g, '');
-  if (digits.length <= 3 && '998'.startsWith(digits)) return '+998';
-  if (digits.startsWith('998')) digits = digits.slice(3);
-  digits = digits.slice(0, 9);
-  const parts = [digits.slice(0, 2), digits.slice(2, 5), digits.slice(5, 7), digits.slice(7, 9)].filter(Boolean);
-  return `+998${parts.length ? ` ${parts.join(' ')}` : ''}`;
-};
 
 export default function GoogleSignupFinish({ pending, plan, onDone, onError, signupV3 = false, onNeedsCard }) {
   const { t } = useTranslation();
@@ -108,7 +100,7 @@ export default function GoogleSignupFinish({ pending, plan, onDone, onError, sig
       </div>
       <div className="space-y-1">
         <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googlePhone', 'Telefon')}</Label>
-        <Input value={phone} inputMode="tel" onChange={(event) => setPhone(formatUzPhone(event.target.value))} className="h-11 rounded-xl border-none bg-slate-50 font-semibold" />
+        <Input value={phone} inputMode="tel" onChange={(event) => setPhone(readPhoneMaskChange(phone, event))} className="h-11 rounded-xl border-none bg-slate-50 font-semibold" />
       </div>
       <div className="space-y-1">
         <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googleClinic', 'Klinika nomi')}</Label>
