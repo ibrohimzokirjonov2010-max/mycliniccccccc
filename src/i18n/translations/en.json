@@ -795,11 +795,13 @@
     "tabs": {
       "websiteIntegration": "Website Integration",
       "publicPage": "Public Page",
-      "clinicSettings": "Clinic Settings",
-      "staff": "Staff",
-      "myProfile": "My Profile",
+      "clinicSettings": "Clinic details and working hours",
+      "staff": "Staff and access rights",
+      "myProfile": "Profile and security",
       "language": "Language Settings",
-      "branches": "Branches"
+      "branches": "Branches",
+      "notifications": "Notifications and SMS",
+      "subscription": "Subscription and plans"
     },
     "clinic": {
       "clinicLogo": "Clinic Logo",

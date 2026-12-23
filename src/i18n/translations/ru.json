@@ -900,11 +900,13 @@
     "tabs": {
       "websiteIntegration": "Интеграция веб-сайта",
       "publicPage": "Публичная страница",
-      "clinicSettings": "Настройки клиники",
-      "staff": "Персонал",
-      "myProfile": "Мой профиль",
+      "clinicSettings": "Данные клиники и часы работы",
+      "staff": "Сотрудники и права доступа",
+      "myProfile": "Профиль и безопасность",
       "language": "Настройки языка",
-      "branches": "Филиалы"
+      "branches": "Филиалы",
+      "notifications": "Уведомления и SMS",
+      "subscription": "Подписка и тарифы"
     },
     "clinic": {
       "clinicLogo": "Логотип клиники",

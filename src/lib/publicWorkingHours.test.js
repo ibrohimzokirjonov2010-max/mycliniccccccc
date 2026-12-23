@@ -140,3 +140,19 @@ test('parses Dush-Shan long Uzbek names', () => {
   assert.equal(parsed.ok, true);
   assert.deepEqual(parsed.days, [1, 2, 3, 4, 5, 6]);
 });
+
+test('parses a weekly checkbox object instead of wiping the open days', () => {
+  const parsed = parsePublicWorkingHours({
+    1: { active: true, start: '08:00', end: '19:00' },
+    2: { active: true, start: '08:00', end: '19:00' },
+    3: { active: true, start: '08:00', end: '19:00' },
+    4: { active: true, start: '08:00', end: '19:00' },
+    5: { active: true, start: '08:00', end: '19:00' },
+    6: { active: false, start: '09:00', end: '15:00' },
+    0: { active: false, start: '09:00', end: '15:00' },
+  });
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(parsed.days, [1, 2, 3, 4, 5]);
+  assert.equal(parsed.open, '08:00');
+  assert.equal(parsed.close, '19:00');
+});

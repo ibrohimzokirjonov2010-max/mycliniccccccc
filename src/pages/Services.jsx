@@ -894,7 +894,7 @@ export default function Services() {
         </div>
 
         {/* Right Excel Data Grid Table Area */}
-        <div className="flex-1 min-w-0 w-full">
+        <div className="flex-1 min-w-0 w-full max-w-full overflow-hidden">
           {loading ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center shadow-xs">
               <div className="w-10 h-10 border-3 border-[#1499AD] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -966,8 +966,8 @@ export default function Services() {
               </div>
 
               {/* Excel Spreadsheet Table */}
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left select-text">
+              <div className="overflow-x-auto max-w-full">
+                <table className="w-full min-w-0 table-fixed border-collapse text-left select-text">
                   <thead>
                     <tr className="bg-slate-100/90 border-b-2 border-slate-200/90 text-slate-700 text-[11px] font-extrabold uppercase tracking-wider sticky top-0 z-10 backdrop-blur-xs">
                       <th className="w-12 px-2.5 py-3 text-center border-r border-slate-200 select-none">
@@ -975,7 +975,7 @@ export default function Services() {
                       </th>
                       <th 
                         onClick={() => handleSort('name')}
-                        className="px-4 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[220px]"
+                        className="px-4 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none w-[28%]"
                       >
                         <div className="flex items-center justify-between gap-1.5">
                           <span>{t('services.modals.name') || "Xizmat Nomi"}</span>
@@ -988,7 +988,7 @@ export default function Services() {
                       </th>
                       <th 
                         onClick={() => handleSort('category')}
-                        className="w-48 px-3.5 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
+                        className="w-[16%] px-3.5 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                       >
                         <div className="flex items-center justify-between gap-1.5">
                           <span>{t('services.modals.category') || "Kategoriya"}</span>
@@ -1001,7 +1001,7 @@ export default function Services() {
                       </th>
                       <th 
                         onClick={() => handleSort('price')}
-                        className="w-40 px-4 py-3 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/50 select-none whitespace-nowrap text-emerald-900"
+                        className="w-[16%] px-4 py-3 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/50 select-none text-emerald-900"
                       >
                         <div className="flex items-center justify-end gap-1.5">
                           <span>{t('services.price') || "Asosiy Narx"}</span>
@@ -1014,7 +1014,7 @@ export default function Services() {
                       </th>
                       <th 
                         onClick={() => handleSort('duration')}
-                        className="w-32 px-3 py-3 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
+                        className="w-[14%] px-3 py-3 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                       >
                         <div className="flex items-center justify-center gap-1.5">
                           <span>{t('services.modals.duration') || "Davomiyligi"}</span>
@@ -1025,7 +1025,7 @@ export default function Services() {
                       </th>
                       <th 
                         onClick={() => handleSort('status')}
-                        className="w-28 px-3 py-3 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
+                        className="w-[12%] px-3 py-3 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                       >
                         <div className="flex items-center justify-center gap-1.5">
                           <span>{t('services.modals.activeState') || "Holati"}</span>
@@ -1034,7 +1034,7 @@ export default function Services() {
                           )}
                         </div>
                       </th>
-                      <th className="w-28 px-2 py-3 text-center text-slate-600 whitespace-nowrap select-none">
+                      <th className="w-[10%] px-2 py-3 text-center text-slate-600 select-none">
                         {t('common.actions') || "Amallar"}
                       </th>
                     </tr>

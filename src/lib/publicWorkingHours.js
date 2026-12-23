@@ -220,7 +220,53 @@ export function formatPublicWorkingHours(schedule, lang = 'uz') {
   return `${parts.join(', ')}: ${open}${dash}${close}`;
 }
 
+const NAMED_DAY_IDS = {
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+  sunday: 7,
+};
+
+/** Clinic rows sometimes still store the weekly checkbox object instead of text. */
+export function parseWorkingHoursObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const days = [];
+  let open = '';
+  let close = '';
+  for (const [key, row] of Object.entries(value)) {
+    if (!row || typeof row !== 'object') continue;
+    let id = NAMED_DAY_IDS[String(key).toLowerCase()];
+    if (!id) {
+      const numeric = Number(key);
+      if (numeric === 0) id = 7;
+      else if (WEEKDAY_IDS.includes(numeric)) id = numeric;
+    }
+    if (!id || !row.active) continue;
+    days.push(id);
+    if (!open && row.start) open = normalizeClock(row.start, DEFAULT_OPEN_TIME);
+    if (!close && row.end) close = normalizeClock(row.end, DEFAULT_CLOSE_TIME);
+  }
+  const sorted = uniqueSortedDays(days);
+  if (!sorted.length) return null;
+  return {
+    days: sorted,
+    open: open || DEFAULT_OPEN_TIME,
+    close: close || DEFAULT_CLOSE_TIME,
+    ok: true,
+    empty: false,
+    raw: '',
+    usedDefaultDays: false,
+    usedDefaultTimes: !open || !close,
+  };
+}
+
 export function parsePublicWorkingHours(text) {
+  const fromObject = parseWorkingHoursObject(text);
+  if (fromObject) return fromObject;
+
   const raw = text == null ? '' : String(text);
   const trimmed = raw.trim();
   const empty = {
@@ -286,7 +332,24 @@ export function parsePublicWorkingHours(text) {
 
 export function scheduleFromClinic(clinic) {
   const parsed = parsePublicWorkingHours(clinic?.working_hours);
-  if (!parsed.empty) return parsed;
+  if (!parsed.empty && !parsed.usedDefaultTimes) return parsed;
+  if (!parsed.empty && parsed.usedDefaultTimes) {
+    const start = clinic?.calendar_start_hour;
+    const end = clinic?.calendar_end_hour;
+    const hasCalendar = start != null && start !== '' && end != null && end !== '';
+    if (!hasCalendar) return parsed;
+    const startHour = Number.parseInt(start, 10);
+    let endHour = Number.parseInt(end, 10);
+    if (!Number.isFinite(startHour) || startHour < 0 || startHour > 23) return parsed;
+    if (endHour === 0) endHour = 24;
+    if (!Number.isFinite(endHour) || endHour < 1 || endHour > 24 || endHour <= startHour) return parsed;
+    return {
+      ...parsed,
+      open: padClock(startHour, 0),
+      close: endHour === 24 ? '00:00' : padClock(endHour, 0),
+      usedDefaultTimes: false,
+    };
+  }
 
   const start = clinic?.calendar_start_hour;
   const end = clinic?.calendar_end_hour;
@@ -332,7 +395,9 @@ export function rewriteWorkingHoursClock(text, startHour, endHour) {
   const close = end === 24 ? '00:00' : padClock(Number.isFinite(end) ? Math.min(23, Math.max(1, end)) : 18, 0);
 
   if (text != null && typeof text !== 'string') {
-    return formatPublicWorkingHours({ days: DEFAULT_OPEN_DAYS, open, close });
+    const parsedObject = parsePublicWorkingHours(text);
+    const days = parsedObject.ok && parsedObject.days.length ? parsedObject.days : DEFAULT_OPEN_DAYS;
+    return formatPublicWorkingHours({ days, open, close });
   }
 
   const parsed = parsePublicWorkingHours(text);
@@ -345,6 +410,9 @@ export function rewriteWorkingHoursClock(text, startHour, endHour) {
 
 /** Public page / live preview label. Unusual saved text is shown as-is. */
 export function displayPublicWorkingHours(clinic) {
+  if (clinic?.working_hours && typeof clinic.working_hours === 'object') {
+    return formatPublicWorkingHours(parsePublicWorkingHours(clinic.working_hours));
+  }
   const raw = clinic?.working_hours == null ? '' : String(clinic.working_hours).trim();
   if (!raw) {
     const schedule = scheduleFromClinic(clinic);

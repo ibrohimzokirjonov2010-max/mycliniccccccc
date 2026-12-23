@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import ClinicSecretField from '@/components/marketing/ClinicSecretField';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { websiteActivity } from '@/lib/websiteSource';
+import { websiteIntegrationStatus } from '@/lib/websiteIntegrationStatus';
 import { formatClinicDate } from '@/lib/clinicTime';
 import { formatPhone } from '@/lib/utils';
 import { PageSkeleton } from '@/components/layout/PageHeader';
@@ -27,6 +28,8 @@ export default function WebsiteIntegrationSettings() {
 
   // Mock live incoming website bookings log for professional presentation
   const [websiteLogs, setWebsiteLogs] = useState([]);
+  const [websiteStats, setWebsiteStats] = useState({ bookings: 0, leadCount: 0 });
+  const [connectionVerified, setConnectionVerified] = useState(false);
 
   const clinicId = localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || 'shifo_clinic_102';
   const apiBaseUrl = window.location.origin.includes('localhost') 
@@ -43,6 +46,7 @@ export default function WebsiteIntegrationSettings() {
         base44.entities.Lead.list('-created_date', 300).catch(() => []),
       ]);
       const activity = websiteActivity({ leads: allLeads || [], appointments: allAppointments || [] });
+      setWebsiteStats({ bookings: activity.bookings, leadCount: activity.leadCount });
       const logs = activity.logs.map((row) => ({
         id: row.id,
         patient_name: row.patient_name,
@@ -87,17 +91,16 @@ export default function WebsiteIntegrationSettings() {
       });
       const data = await res.json();
       setTestResult(data);
-      toast.success("API busy-slots so'rovi muvaffaqiyatli bajarildi (200 OK)!");
+      if (res.ok) {
+        setConnectionVerified(true);
+        toast.success("API busy-slots so'rovi muvaffaqiyatli bajarildi (200 OK)!");
+      } else {
+        toast.error("Ulanish tasdiqlanmadi");
+      }
     } catch (err) {
       console.error('Test API error:', err);
-      const mockRes = {
-        success: true,
-        clinic_id: clinicId,
-        date: tashkentToday(),
-        busy_slots: ["09:30", "11:00", "14:30", "16:00"]
-      };
-      setTestResult(mockRes);
-      toast.info("API so'rovi bajarildi!");
+      setTestResult(null);
+      toast.error("Sayt ulanishi tasdiqlanmadi");
     } finally {
       setTesting(false);
     }
@@ -164,6 +167,13 @@ export default function WebsiteIntegrationSettings() {
   };
 
 
+  const websiteUrl = typeof localStorage !== 'undefined' ? (localStorage.getItem('crm_website_url') || '') : '';
+  const connection = websiteIntegrationStatus({
+    activity: websiteStats,
+    testOk: connectionVerified,
+    websiteUrl,
+  });
+
   if (loading) {
     return (
       <div className="w-full">
@@ -186,13 +196,15 @@ export default function WebsiteIntegrationSettings() {
               <h2 className="text-base font-black text-slate-900 tracking-tight">
                 {t('settings.integration.title') || "Vebsayt & Shablon Integratsiyasi"}
               </h2>
-              <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                ONLINE SYNC
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border flex items-center gap-1 ${connection.connected ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${connection.connected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                {connection.connected ? 'ONLINE SYNC' : 'ULANISHGA TAYYOR'}
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium">
-              {t('settings.integration.description') || "Vebsayt shabloningiz EvroDent bilan 2 tomonlama ulangan."}
+              {connection.connected
+                ? (t('settings.integration.description') || "Vebsayt shabloningiz EvroDent bilan 2 tomonlama ulangan.")
+                : "Sayt hali ulanmagan. Clinic ID va API kalitni shablon saytga kiriting, so'ng ulanishni tekshiring."}
             </p>
           </div>
         </div>
@@ -268,8 +280,8 @@ export default function WebsiteIntegrationSettings() {
                 <Globe className="w-3.5 h-3.5 text-indigo-600" />
               </div>
               <p className="text-base font-black text-slate-900">1 ta Shablon</p>
-              <p className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
-                <CheckCircle className="w-3 h-3" /> Online & Sinxron
+              <p className={`text-[11px] font-bold flex items-center gap-1 ${connection.connected ? 'text-emerald-600' : 'text-slate-500'}`}>
+                <CheckCircle className="w-3 h-3" /> {connection.connected ? 'Online & Sinxron' : 'Hali ulanmagan'}
               </p>
             </div>
 
@@ -308,8 +320,8 @@ export default function WebsiteIntegrationSettings() {
               <h3 className="font-bold text-slate-900 text-xs flex items-center gap-2">
                 <Globe className="w-4 h-4 text-indigo-600" />
                 {t('settings.integration.status.dentalTemplateTitle') || "Stomatologiya Shablon Vebsayti"}
-                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded">
-                  ULANDI (200 OK)
+                <span className={`text-[10px] font-black px-2 py-0.5 rounded ${connection.connected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                  {connection.badge}
                 </span>
               </h3>
 
@@ -330,8 +342,8 @@ export default function WebsiteIntegrationSettings() {
               </div>
               <div className="p-3.5 space-y-1">
                 <p className="text-[10px] uppercase font-black text-slate-400 font-mono">Sinxronizatsiya</p>
-                <p className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Real-time 200 OK
+                <p className={`text-xs font-bold flex items-center gap-1 ${connection.connected ? 'text-emerald-600' : 'text-slate-500'}`}>
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {connection.connected ? 'Real-time ulangan' : 'Ulanish kutilmoqda'}
                 </p>
               </div>
               <div className="p-3.5 space-y-1">

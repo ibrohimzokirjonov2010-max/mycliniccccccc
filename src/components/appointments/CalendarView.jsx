@@ -75,7 +75,7 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
 
   const daysShort = useMemo(() => {
     const d = t('common.days', { returnObjects: true });
-    return Array.isArray(d) ? d : ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sha', 'Ya'];
+    return Array.isArray(d) ? d : ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
   }, [t]);
 
   useEffect(() => { if (gridRef.current) gridRef.current.scrollTop = 100; }, []);

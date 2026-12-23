@@ -111,7 +111,7 @@ test('a plan with no services or a zero price cannot be saved, and category inpu
 });
 
 test('settings opens on the first tab, and heavy routes are in the idle warmup list', () => {
-  assert.equal(firstSettingsTab(true), 'website-integration');
+  assert.equal(firstSettingsTab(true), 'general');
   assert.equal(firstSettingsTab(false), 'profile');
   for (const path of ['/payments', '/staff', '/reports', '/appointments', '/treatment-plans']) {
     assert.ok(LIKELY_APP_ROUTES.includes(path));
