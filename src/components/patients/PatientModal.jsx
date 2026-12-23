@@ -15,6 +15,7 @@ import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { useAuth } from '@/lib/AuthContext';
 import { cliniciansForActor } from '@/lib/leadAccess';
 import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
+import { clinicDateError, serializeDateOnly, toIsoDateOnly } from '@/lib/clinicDate';
 
 /**
  * Patient status options
@@ -90,7 +91,7 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
         setForm({
           full_name: patient.full_name || '',
           phone: patient.phone || '',
-          birth_date: patient.birth_date || '',
+          birth_date: toIsoDateOnly(patient.birth_date) || '',
           gender: normalizePatientGender(patient.gender) || 'male',
           address: patient.address || '',
           status: patient.status?.toLowerCase() || 'new',
@@ -165,6 +166,15 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
       setError(t('patients.addressError'));
       return false;
     }
+    if (typeof document !== 'undefined' && document.querySelector('#birth_date[aria-invalid="true"]')) {
+      setError("Tug'ilgan sana noto'g'ri. Masalan: 15.03.1985");
+      return false;
+    }
+    const birthDateError = clinicDateError(form.birth_date, { label: "Tug'ilgan sana" });
+    if (birthDateError) {
+      setError(birthDateError);
+      return false;
+    }
     return true;
   }, [form, t]);
 
@@ -186,7 +196,8 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
         gender: normalizePatientGender(form.gender) || 'male',
         status: form.status,                   // Keep display case, base44Client will handle normalization
         important_info: form.important_info,
-        main_treatment_provider: form.main_treatment_provider
+        main_treatment_provider: form.main_treatment_provider,
+        birth_date: serializeDateOnly(form.birth_date, { label: "Tug'ilgan sana" }),
       };
 
       let savedPatient;

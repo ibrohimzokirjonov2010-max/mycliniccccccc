@@ -27,6 +27,7 @@ import { BRANCH_SCOPED_ENTITIES, PATIENT_BRANCH_ENTITIES, branchIdForWrite, bran
 import { sqlOrderColumn } from '@/lib/listOrder';
 import { preferClinicAddress } from '@/lib/clinicAddress';
 import { stripPackedPhoto } from '@/lib/techNotesPhoto';
+import { prepareEntityDateWrites } from '@/lib/clinicDate';
 
 export { PLAN_FEATURES };
 
@@ -1076,7 +1077,12 @@ class HybridEntityLoader {
       return row;
     }
     RequestCache.invalidate(this.entityName);
-    let incoming = { ...payload };
+    let incoming;
+    try {
+      incoming = prepareEntityDateWrites(this.entityName, { ...payload });
+    } catch (error) {
+      this._failCreate(error);
+    }
     if (this.entityName === 'User') delete incoming.password;
     if (this.entityName === 'Case') {
       if (!this.useSupabase) {
@@ -1297,7 +1303,13 @@ class HybridEntityLoader {
       }
     }
     RequestCache.invalidate(this.entityName);
-    let incoming = { ...payload };
+    let incoming;
+    try {
+      incoming = prepareEntityDateWrites(this.entityName, { ...payload });
+    } catch (error) {
+      if (!error?.notified) notifyEntityWrite('update', error);
+      throw error;
+    }
     if (this.entityName === 'User') delete incoming.password;
     if (!this.useSupabase) {
       const updated = this._localStorageUpdate(id, incoming);

@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Yangi bemor saqlanmaydi: `date/time field value out of range: "23.12.2026"`
+- **Sana:** 2026-12-23
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/clinicDate.js`](src/lib/clinicDate.js)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/QuickPatientModal.jsx`](src/components/patients/QuickPatientModal.jsx)
+  - [`src/components/patients/PatientModal.jsx`](src/components/patients/PatientModal.jsx)
+  - [`src/components/ui/ClinicDateField.jsx`](src/components/ui/ClinicDateField.jsx)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+- **Muammo Tavsifi:** «YANGI BEMOR QO'SHISH» da Saqlash bosilganda qizil banner: `Bemor saqlashda xatolik: date/time field value out of range: "23.12.2026"`. Kun 12 dan katta bo'lsa Postgres rad etardi; 1–12 oralig'ida esa kun/oy almashib ketishi mumkin edi.
+- **Sababi:** Ro'yxat sanasi formada `DD.MM.YYYY` (`todayDisplayDate`) saqlanib, `patients.registration_date` DATE ustuniga shu ko'rinishda yuborilardi. Tug'ilgan sana `ClinicDateField` orqali ISO edi, lekin yozish yo'lida umumiy konvertatsiya yo'q edi.
+- **Qanday tuzatildi:** UI `kk.oo.yyyy` ko'rsatadi, forma va API esa `YYYY-MM-DD` yoki bo'sh ixtiyoriy sana uchun `null` yuboradi. `23.12.2026` → `2026-12-23`, `05.12.2026` → `2026-12-05`. `31.02.2026` o'zbekcha xabar beradi. Tezkor bemor va tahrirlash oynasi ham shu qoidaga o'tkazildi. `prepareEntityDateWrites` DATE ustunlaridagi display sanalarni yozishdan oldin ISO qiladi.
+- **Qaytalamaslik choralari:** `node --test src/lib/clinicDate.test.js` o'tsin. `registration_date` ni `DD.MM.YYYY` qilib Postgresga yubormang. `ClinicDateField` qiymati doim `YYYY-MM-DD` bo'lsin. Bo'sh `birth_date` ni `''` emas, `null` qiling. `05.12.2026` ni 12-may deb o'qimang.
+
 ### Google va oddiy egasi ro'yxatida «Ro'yxatdan o'tish» yo'q, CRM ochilmaydi
 - **Sana:** 2026-12-20
 - **Tuzatilgan Fayllar:**

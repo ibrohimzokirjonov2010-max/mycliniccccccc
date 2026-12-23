@@ -46,6 +46,7 @@ import {
   toothSlotLabel,
 } from '@/lib/jawServices';
 import { tashkentToday } from '@/lib/clinicTime';
+import { clinicDateError, patientDatePayload, serializeDateOnly } from '@/lib/clinicDate';
 import { planAdvanceDecision, withTimeout } from '@/lib/wizardPlanAdvance';
 import { createPatientSaveId, NETWORK_FAILURE_MESSAGE, patientSaveErrorMessage } from '@/lib/patientSave';
 
@@ -96,21 +97,6 @@ const STEPS = [
   { id: 2, label: 'patients.wizard.plan', icon: ClipboardList },
   { id: 3, label: 'patients.wizard.done', icon: CheckCircle2 },
 ];
-
-function todayDisplayDate() {
-  const now = new Date();
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  return `${day}.${month}.${now.getFullYear()}`;
-}
-
-function asDisplayDate(value) {
-  const raw = String(value || '').trim();
-  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return `${iso[3]}.${iso[2]}.${iso[1]}`;
-  if (/^\d{2}\.\d{2}\.\d{4}$/.test(raw)) return raw;
-  return todayDisplayDate();
-}
 
 const WIZARD_SOURCES = [
   { value: 'Telegram', labelKey: 'Telegram' },
@@ -549,7 +535,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     contact: '',
     main_treatment_provider: '',
     card_number: '',
-    registration_date: todayDisplayDate()
+    registration_date: tashkentToday()
   });
 
   const [doctors, setDoctors] = useState([]);
@@ -640,7 +626,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         contact: prefillData?.source || '',
         main_treatment_provider: '',
         card_number: '',
-        registration_date: todayDisplayDate()
+        registration_date: tashkentToday()
       });
       setPlanForm({ 
         name: '', 
@@ -981,19 +967,39 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       toast.error("Tug'ilgan sana noto'g'ri. Masalan: 15.03.1985");
       return false;
     }
+    const birthDateDraft = (patientForm.birth_year && patientForm.birth_month && patientForm.birth_day)
+      ? `${patientForm.birth_year}-${String(patientForm.birth_month).padStart(2, '0')}-${String(patientForm.birth_day).padStart(2, '0')}`
+      : '';
+    const birthDateError = clinicDateError(birthDateDraft, { label: "Tug'ilgan sana" });
+    if (birthDateError) {
+      toast.error(birthDateError);
+      return false;
+    }
+    if (typeof document !== 'undefined' && document.querySelector('#new_patient_registration_date[aria-invalid="true"]')) {
+      toast.error("Ro'yxat sanasi noto'g'ri. Masalan: 23.12.2026");
+      return false;
+    }
+    const registrationDateError = clinicDateError(patientForm.registration_date, { required: true, label: "Ro'yxat sanasi" });
+    if (registrationDateError) {
+      toast.error(registrationDateError);
+      return false;
+    }
     if (patientForm.address && !validateAddress(patientForm.address)) {
       toast.error(t('patients.addressError'));
       return false;
     }
     return true;
-  }, [normalizedLastName, normalizedFirstName, normalizedPatientPhone, patientForm.gender, patientForm.main_treatment_provider, patientForm.address, isPhone, t]);
+  }, [normalizedLastName, normalizedFirstName, normalizedPatientPhone, patientForm.gender, patientForm.main_treatment_provider, patientForm.address, patientForm.birth_year, patientForm.birth_month, patientForm.birth_day, patientForm.registration_date, isPhone, t]);
 
   const persistPatient = useCallback(async () => {
     if (createdPatient?.id) {
       // birth-date-post-create-v1: the patient already exists (user went back to step 1);
       // a birth date entered/changed now used to be ignored. Save it.
       const birthDateNow = (patientForm.birth_year && patientForm.birth_month && patientForm.birth_day)
-        ? `${patientForm.birth_year}-${String(patientForm.birth_month).padStart(2, '0')}-${String(patientForm.birth_day).padStart(2, '0')}`
+        ? serializeDateOnly(
+          `${patientForm.birth_year}-${String(patientForm.birth_month).padStart(2, '0')}-${String(patientForm.birth_day).padStart(2, '0')}`,
+          { label: "Tug'ilgan sana" },
+        )
         : '';
       if (birthDateNow && String(createdPatient.birth_date || '').slice(0, 10) !== birthDateNow) {
         try {
@@ -1027,6 +1033,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const birthDate = (patientForm.birth_year && patientForm.birth_month && patientForm.birth_day)
         ? `${patientForm.birth_year}-${String(patientForm.birth_month).padStart(2, '0')}-${String(patientForm.birth_day).padStart(2, '0')}`
         : '';
+      const dates = patientDatePayload({
+        birthDate,
+        registrationDate: patientForm.registration_date,
+      });
 
       const notesText = [
         patientForm.important_info ? `⚠️ MUHIM OGOHLANTIRISH: ${patientForm.important_info}` : '',
@@ -1048,7 +1058,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         email: patientForm.email || '',
         address: patientForm.address || '',
         ...(gender ? { gender } : {}),
-        birth_date: birthDate,
+        birth_date: dates.birth_date,
         important_info: patientForm.important_info || '',
         comment: patientForm.comment || '',
         payer: patientForm.payer || '',
@@ -1056,7 +1066,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         contact: patientForm.contact || '',
         main_treatment_provider: patientForm.main_treatment_provider || '',
         card_number: patientForm.card_number || '',
-        registration_date: patientForm.registration_date || '',
+        registration_date: dates.registration_date,
         notes: notesText,
         ...(prefillData?.branch_id != null && String(prefillData.branch_id) !== ''
           ? { branch_id: prefillData.branch_id }
@@ -1881,7 +1891,12 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </summary>
                   <div className="space-y-3 mt-3">
                     <WizField label={t('patients.wizard.registrationDate')} required icon={Calendar}>
-                      <input value={asDisplayDate(patientForm.registration_date)} onChange={e => setPatientForm({ ...patientForm, registration_date: e.target.value })} placeholder="kk.oo.yyyy" className="wiz-input" />
+                      <ClinicDateField
+                        id="new_patient_registration_date"
+                        value={patientForm.registration_date}
+                        onChange={e => setPatientForm({ ...patientForm, registration_date: e.target.value })}
+                        className="wiz-input h-12 rounded-xl"
+                      />
                     </WizField>
                     <WizField label={t('patients.wizard.phone2')} icon={Phone}>
                       <input type="tel" inputMode="tel" value={patientForm.phone_secondary} onChange={e => setPatientForm({ ...patientForm, phone_secondary: applyPhoneMask(e.target.value) })} placeholder="+998 (__) ___-__-__" maxLength={19} className="wiz-input" />
@@ -2105,8 +2120,12 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">{t('patients.wizard.registrationDate')} <span className="text-red-500">*</span></label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Calendar className="w-4 h-4" /></span>
-                      <Input value={asDisplayDate(patientForm.registration_date)} onChange={e => setPatientForm({ ...patientForm, registration_date: e.target.value })}
-                        placeholder="kk.oo.yyyy" className="h-9 rounded-lg text-sm border-slate-200 focus:border-slate-400 focus:ring-0 pl-10 w-full font-medium" />
+                      <ClinicDateField
+                        id="new_patient_registration_date"
+                        value={patientForm.registration_date}
+                        onChange={e => setPatientForm({ ...patientForm, registration_date: e.target.value })}
+                        className="h-9 rounded-lg text-sm border-slate-200 focus:border-slate-400 focus:ring-0 pl-10 w-full font-medium"
+                      />
                     </div>
                   </div>
 
