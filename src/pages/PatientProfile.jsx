@@ -58,6 +58,7 @@ import ClinicalChartSection from '../components/patients/ClinicalChartSection';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
 import { isPlanLocked } from '../lib/planLock';
+import { treatmentPlanCount, uniqueTreatmentPlans } from '@/lib/planGroups';
 import { renameImplantPlan } from '../lib/implantPlan';
 import { findPlanForImplant } from '../lib/implantPlanModel';
 import TreatmentPlanModal from '../components/treatments/TreatmentPlanModal';
@@ -1212,7 +1213,7 @@ export default function PatientProfile() {
         }
         return tp;
       });
-      setPlans(rawPlans);
+      setPlans(uniqueTreatmentPlans(rawPlans));
       // Opening the profile is read-only. Plan prices and payment rows are not rewritten here.
       setPayments(paymentsRes || []);
 
@@ -3132,7 +3133,7 @@ export default function PatientProfile() {
             <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 w-full min-w-0 overflow-x-auto sm:overflow-visible pb-0.5 sm:pb-0 [scrollbar-width:thin]">
             {[
               { id: 'info',         label: "Tish kartasi",       icon: Tooth,           iconColor: "text-sky-600" },
-              { id: 'treatments',   label: "Davolash rejalari",  icon: ClipboardList,   iconColor: "text-indigo-600", count: (plans || []).length },
+              { id: 'treatments',   label: "Davolash rejalari",  icon: ClipboardList,   iconColor: "text-indigo-600", count: treatmentPlanCount(plans) },
               { id: 'appointments', label: "Uchrashuvlar",       icon: Calendar,        iconColor: "text-blue-600", count: (appointments || []).length },
               { id: 'payments',     label: "To'lovlar",          icon: CreditCard,      iconColor: "text-emerald-600", count: (payments || []).filter(p => { const t = (p.type || 'Income').toLowerCase(); return t !== 'debt' && t !== 'discount' && !(p.notes || '').toLowerCase().includes('linked to plan'); }).length },
               { id: 'notes',        label: "Izohlar",         icon: FileText,        iconColor: "text-amber-600" },

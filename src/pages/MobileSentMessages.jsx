@@ -6,7 +6,7 @@ import {
   Send, CheckCheck, Clock, AlertCircle, User, RefreshCw
 } from 'lucide-react';
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+import { messagingUrl, readMessagingEnv, sentMessagesFromResponse } from '@/lib/messagingBackend';
 const DAY_LABELS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 
 const MONTHS_UZ = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
@@ -110,13 +110,12 @@ export default function MobileSentMessages() {
     setVisibleLimit(20);
     try {
       const dateStr = toYMD(date);
-      const res = await fetch(`${BACKEND_URL}/notifications/sent-messages?date=${dateStr}`);
-      if (res.ok) {
-        const data = await res.json();
-        setMessages(Array.isArray(data) ? data : (data.messages || []));
-      } else {
-        setMessages([]);
-      }
+      const res = await fetch(messagingUrl(`/notifications/sent-messages?date=${dateStr}`, {
+        ...readMessagingEnv(import.meta.env),
+        hostname: window.location.hostname,
+      }));
+      const data = await res.json().catch(() => null);
+      setMessages(sentMessagesFromResponse(res.ok, data));
     } catch {
       setMessages([]);
     } finally {

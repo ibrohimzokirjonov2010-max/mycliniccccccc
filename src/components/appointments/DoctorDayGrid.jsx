@@ -18,6 +18,7 @@ import { appointmentWall } from '@/lib/appointmentWall';
 import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
 import { isTestName } from '@/lib/testRecords';
 import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
+import { messagingUrl } from '@/lib/messagingBackend';
 import { useClinic } from '@/lib/ClinicContext';
 
 
@@ -34,7 +35,10 @@ function useTestReminder() {
 
     setLoadingId(id);
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+      const backendUrl = messagingUrl('', {
+        backendUrl: import.meta.env.VITE_BACKEND_URL || '',
+        hostname: window.location.hostname,
+      }).replace(/\/$/, '');
       const token = await serverAccessToken();
       const res = await fetch(`${backendUrl}/notifications/test-send-now`, {
         method: 'POST',

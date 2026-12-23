@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { messagingUrl, readMessagingEnv } from '@/lib/messagingBackend';
 
 const STORAGE_KEY = 'sms_settings_v1';
 
@@ -109,9 +110,11 @@ export default function MobileSmsSettings() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
       // Backend sync (optional)
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
       try {
-        await fetch(`${backendUrl}/notifications/sms-settings`, {
+        await fetch(messagingUrl('/notifications/sms-settings', {
+          ...readMessagingEnv(import.meta.env),
+          hostname: window.location.hostname,
+        }), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(settings),
