@@ -1188,39 +1188,143 @@ body:has([role="dialog"][data-state="open"]) [data-sonner-toaster] {
 }
 .doc-grid-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-/* Phone profile: each jaw scrolls so every tooth stays a 44px target. */
-@media (max-width: 767px) {
-  .tooth-chart-root.tooth-chart-full .odonto-scroll { overflow-x: hidden !important; scroll-snap-type: none; padding-bottom: 0; }
-  .tooth-chart-root.tooth-chart-full .odonto-cross { width: 100% !important; min-width: 0 !important; --odonto-pad: 6px; --odonto-label-inset: 2px; padding: 4px var(--odonto-pad) 6px; }
-  .tooth-chart-root.tooth-chart-full .odonto-side { display: none; }
-  .tooth-chart-root.tooth-chart-full .odonto-jaw-scroll {
-    overflow-x: auto;
-    overflow-y: hidden;
-    max-width: 100%;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
-  }
-  .tooth-chart-root.tooth-chart-full .odonto-jaw { width: max-content; min-width: 100%; }
-  .tooth-chart-root.tooth-chart-full .compact-hit.odontogram-tooth,
-  .tooth-chart-root.tooth-chart-full .odontogram-tooth,
-  .tooth-chart-root.tooth-chart-full .odonto-quad .compact-hit {
-    min-width: 44px !important;
-    min-height: 44px !important;
-    scroll-snap-align: start;
-  }
-  .tooth-chart-root.tooth-chart-full .odonto-lateral { height: calc(52px * var(--fdi-len, 1)); }
-  .tooth-chart-root.tooth-chart-full .fdi-on-crown { font-size: 11px; }
+/* Phone profile: all 32 / 20 teeth fit in the card. No max-content jaw, no 44px floor. */
+.tooth-chart-root.tooth-chart-full .odonto-scroll { overflow-x: hidden !important; scroll-snap-type: none; padding-bottom: 0; }
+.tooth-chart-root.tooth-chart-full .odonto-cross {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  --odonto-pad: 26px;
+  --odonto-label-inset: 2px;
+  padding: 8px var(--odonto-pad) 8px;
 }
+.tooth-chart-root.tooth-chart-full .odonto-jaw-scroll {
+  overflow: visible;
+  max-width: 100%;
+  scroll-snap-type: none;
+}
+.tooth-chart-root.tooth-chart-full .odonto-jaw {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  overflow: visible;
+}
+.tooth-chart-root.tooth-chart-full .odonto-quad {
+  min-width: 0;
+  width: 100%;
+}
+.tooth-chart-root.tooth-chart-full .compact-hit.odontogram-tooth,
+.tooth-chart-root.tooth-chart-full .odontogram-tooth,
+.tooth-chart-root.tooth-chart-full .odonto-quad .compact-hit,
+.tooth-chart-root.tooth-chart-full .odonto-fit-tooth {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100%;
+  min-height: 0 !important;
+}
+.tooth-chart-root.tooth-chart-full .tooth-face {
+  height: calc(clamp(42px, 11.4vw, 72px) * var(--fdi-len, 1));
+}
+.tooth-chart-root.tooth-chart-full .fdi-on-crown { font-size: 8px; }
 
-.tooth-fdi-num { display: none; }
-@media (max-width: 767px) {
-  .tooth-chart-root.tooth-chart-full .odonto-quad .compact-hit { min-width: 44px !important; min-height: 44px !important; }
-  .tooth-chart-root.tooth-chart-full .tooth-fdi-num { display: block; width: 100%; text-align: center; font-size: 12px; line-height: 14px; font-weight: 700; color: #64748b; font-variant-numeric: tabular-nums; }
+.tooth-chart-root .odonto-cross {
+  --odonto-pad: 30px;
+  padding-left: 30px;
+  padding-right: 30px;
+  border-color: #e2e8f0;
+}
+.tooth-chart-root .odonto-cross::before {
+  width: 1.5px;
+  background: #e11d48;
+  top: 8px;
+  bottom: 8px;
+}
+.tooth-chart-root .odonto-bite-line {
+  height: 1.5px;
+  margin: 3px 0;
+  background: #e11d48;
+}
+.tooth-chart-root .odonto-side {
+  display: block;
+  color: #e11d48;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.tooth-chart-root .odonto-quad > button { height: 100%; }
+.tooth-chart-root .odonto-quad { gap: 0; }
+.tooth-chart-root .tooth-face {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.tooth-chart-root .tooth-face img {
+  height: 100%;
+}
+.tooth-status-glow {
+  position: absolute;
+  inset: 10% 6% 8%;
+  z-index: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--tooth-status) 46%, transparent) 0%, transparent 72%);
+  filter: blur(1.5px);
+  pointer-events: none;
+}
+.tooth-status-bar {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  z-index: 3;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--tooth-status);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tooth-status) 55%, transparent);
+  pointer-events: none;
+}
+.tooth-status-bar.is-upper { bottom: 5px; }
+.tooth-status-bar.is-lower { top: 5px; }
+.tooth-chart-root .tooth-fdi-num {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 9px;
+  line-height: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 768px) {
+  .tooth-chart-root .odonto-cross {
+    --odonto-pad: 34px;
+    padding-left: 34px;
+    padding-right: 34px;
+  }
+  .tooth-chart-root .tooth-face {
+    height: calc(clamp(78px, 8.6vw, 124px) * var(--fdi-len, 1));
+  }
 }
 @media (max-width: 767px) {
+  .tooth-chart-root.tooth-chart-full .odonto-cross {
+    --odonto-pad: 24px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .tooth-chart-root.tooth-chart-full .odonto-side { font-size: 9px; }
+  .tooth-chart-root.tooth-chart-full .tooth-fdi-num {
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 8px;
+    line-height: 10px;
+    font-weight: 700;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+  }
   .tooth-chart-root.tooth-chart-full .odonto-jaw,
   .tooth-chart-root.tooth-chart-full .odonto-quad { align-items: stretch !important; }
-  .tooth-chart-root.tooth-chart-full .odonto-quad .compact-hit { justify-content: space-between; }
+  .tooth-chart-full .tooth-chart-main { overflow-x: hidden; }
 }
 
 /* profile-exact-1012: design chart card (mobile full arch only) */
@@ -1237,14 +1341,33 @@ body:has([role="dialog"][data-state="open"]) [data-sonner-toaster] {
 .tooth-chart-full .tooth-legend-full { order: 20; margin-top: 10px; }
 .tooth-chart-full .tooth-full-tools { order: 21; }
 .tooth-chart-full .odonto-fit-frame ~ * { order: 30; }
-.tooth-chart-root.tooth-chart-full .odonto-cross { border: 0; padding-top: 2px; padding-bottom: 2px; }
-.tooth-chart-full .odonto-cross::before { background: #cbd5e1; top: 4px; bottom: 4px; }
-.tooth-chart-full .odonto-bite-line { background: transparent; margin: 4px 0; }
-.tooth-chart-full [data-testid="arch-full-sides"] { display: none; }
-.tooth-chart-full [data-testid="dentition-toggle"] { border: 0; background: transparent; padding: 0; gap: 8px; }
-.tooth-chart-full [data-testid="dentition-toggle"] button { height: 36px; padding: 0 12px; font-size: 13px; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; font-weight: 500; box-shadow: none; }
-.tooth-chart-full [data-testid="dentition-toggle"] button[aria-pressed="true"] { background: #dbeafe; border-color: #bfdbfe; color: #1d6ff2; font-weight: 700; }
-.tooth-chart-full .tooth-chart-toolbar > div > button.ml-auto { height: 36px; border-radius: 12px; font-size: 13px; font-weight: 600; }
+.tooth-chart-root.tooth-chart-full .odonto-cross { border: 0; padding-top: 6px; padding-bottom: 6px; }
+.tooth-chart-full .odonto-cross::before { background: #e11d48; width: 1.5px; top: 6px; bottom: 6px; }
+.tooth-chart-full .odonto-bite-line { background: #e11d48; height: 1.5px; margin: 2px 0; }
+.tooth-chart-full [data-testid="dentition-toggle"] {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  padding: 2px;
+  gap: 0;
+  border-radius: 999px;
+}
+.tooth-chart-full [data-testid="dentition-toggle"] button {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-weight: 700;
+  box-shadow: none;
+}
+.tooth-chart-full [data-testid="dentition-toggle"] button[aria-pressed="true"] {
+  background: #fff;
+  color: #0f172a;
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
 
 /* wizard-1012: mobile new-patient wizard fields */
 .new-patient-dialog .wiz-label { font-size: 12.5px; font-weight: 600; color: #0f172a; margin-bottom: 6px; }
