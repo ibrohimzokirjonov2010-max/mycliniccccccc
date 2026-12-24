@@ -99,7 +99,6 @@ export default function ImplantDetail() {
 
   const [implant, setImplant] = useState(null);
   const isPhone = useIsMobile(769);
-  const [phoneJaw, setPhoneJaw] = useState('upper');
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('excel'); // 'excel' | 'clinical' | 'docs' | 'timeline'
@@ -1011,11 +1010,6 @@ export default function ImplantDetail() {
             <div className={card}>
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-[16px] font-extrabold text-slate-900">Tish joyi (FDI)</h3>
-                <div className="flex bg-slate-100 rounded-xl p-1">
-                  {[['upper', "Yuqori jag'"], ['lower', "Pastki jag'"]].map(([k, l]) => (
-                    <button key={k} type="button" onClick={() => setPhoneJaw(k)} className={cn('h-9 px-3 rounded-lg text-[13px] font-bold', phoneJaw === k ? 'bg-[#14b8a6] text-white' : 'text-slate-500')}>{l}</button>
-                  ))}
-                </div>
               </div>
               <ImplantToothChart
                 patientId={implant?.patient_id}
@@ -1024,7 +1018,6 @@ export default function ImplantDetail() {
                 selectableFdis={switcherItems.length > 1 ? switcherItems.map(switcherItemFdi).filter(Boolean) : []}
                 activeFdi={activeToothNumberFdi}
                 language={language}
-                jaw={phoneJaw}
                 hideLegend
                 onSelectTooth={(fdi) => {
                   const found = switcherItems.find((it) => switcherItemFdi(it) === String(fdi))
