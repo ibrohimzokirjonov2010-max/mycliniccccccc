@@ -1019,9 +1019,9 @@ export default function MobilePatientProfile() {
       </div>
 
       {/* IDENTITY CARD */}
-      <div className="px-3 pt-1">
-        <div className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] px-3 py-2.5">
-          <div className="flex items-start gap-2.5">
+      <div className="px-2 pt-1 min-[430px]:px-3">
+        <div className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] px-2 py-2.5 min-[430px]:px-3">
+            <div className="flex items-start gap-2 min-[430px]:gap-2.5">
             <button type="button" onClick={() => document.getElementById('mob-avatar-input')?.click()}
               className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-[16px] font-bold shrink-0 overflow-hidden"
               title={t('patientProfile.uploadPhoto', 'Rasm yuklash')}>
@@ -1031,15 +1031,15 @@ export default function MobilePatientProfile() {
             </button>
             <input id="mob-avatar-input" data-testid="profile-photo-input" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-start gap-1.5">
-                <button type="button" onClick={() => setPatientModalOpen(true)} className="min-w-0 flex-1 text-left">
-                  <h1 className="wrap-words text-[17px] font-extrabold leading-tight text-slate-900">{patient.full_name}</h1>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <button type="button" onClick={() => setPatientModalOpen(true)} className="min-w-[115px] flex-1 text-left">
+                  <h1 className="min-w-[115px] flex-1 break-words text-[17px] font-extrabold leading-tight text-slate-900">{patient.full_name}</h1>
                 </button>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {financials.debt > 0 && (
                     <button type="button" data-testid="profile-debt-banner"
                       onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
-                      className="compact-hit inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-1 text-[10px] font-extrabold leading-none text-white tabular-nums active:scale-[0.98] max-[375px]:px-1.5 max-[375px]:text-[9px]">
+                      className="compact-hit inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-rose-600 px-1.5 py-1 text-[11px] font-extrabold leading-none text-white tabular-nums active:scale-[0.98]">
                       {t('patientProfile.mobile.debt', 'Qarzdorlik')}: {formatCurrency(financials.debt)}
                     </button>
                   )}

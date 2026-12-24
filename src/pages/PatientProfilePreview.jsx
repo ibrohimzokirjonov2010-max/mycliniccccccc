@@ -5,7 +5,7 @@ import PatientProfile from '@/pages/PatientProfile';
 const CLINIC_ID = 'qa_profile_clinic';
 const PATIENT_ID = 'patient-odilov-murod';
 
-function seedPreviewStore() {
+function seedPreviewStore(fullName = 'Odilov Murod') {
   if (typeof localStorage === 'undefined') return;
   const user = {
     id: 'user-qa-admin',
@@ -17,7 +17,7 @@ function seedPreviewStore() {
   const patient = {
     id: PATIENT_ID,
     clinic_id: CLINIC_ID,
-    full_name: 'Odilov Murod',
+    full_name: fullName,
     phone: '+998901112233',
     gender: 'male',
     birth_date: '1994-03-12',
@@ -28,7 +28,7 @@ function seedPreviewStore() {
     id: 'plan-odilov-1',
     clinic_id: CLINIC_ID,
     patient_id: PATIENT_ID,
-    patient_name: 'Odilov Murod',
+    patient_name: fullName,
     name: 'Plomba · 16, 26',
     status: 'in_progress',
     total_price: 2400000,
@@ -71,7 +71,10 @@ function seedPreviewStore() {
  * mobile/desktop profile so the chart can be checked without a clinic login.
  */
 export default function PatientProfilePreview() {
-  seedPreviewStore();
+  const requestedName = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('name')
+    : '';
+  seedPreviewStore(requestedName || 'Odilov Murod');
   const isMobile = useIsMobile(1024);
   return isMobile ? <MobilePatientProfile /> : <PatientProfile />;
 }
