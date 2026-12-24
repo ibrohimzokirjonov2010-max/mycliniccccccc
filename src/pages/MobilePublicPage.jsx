@@ -15,12 +15,11 @@ import { toast } from 'sonner';
 import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
 import { useTranslation } from '@/i18n/LanguageContext';
 import {
-  calendarWindowFromSchedule,
-  formatPublicWorkingHours,
   isValidPublicHours,
   scheduleFromClinic,
 } from '@/lib/publicWorkingHours';
 import WorkingHoursSelector from '@/components/settings/WorkingHoursSelector';
+import { isPublicPagePublished, publicPageHoursForSave, usableLegacyHoursText } from '@/lib/publicPageStatus';
 
 /**
  * Premium Mobile Public Page Settings
@@ -33,7 +32,7 @@ export default function MobilePublicPage() {
   const [saving, setSaving] = useState(false);
   const [clinic, setClinic] = useState(null);
   const [slug, setSlug] = useState('');
-  const [isPublished, setIsPublished] = useState(false);
+  const [isPublished, setIsPublished] = useState(true);
   
   // Additional Info Fields
   const [description, setDescription] = useState('');
@@ -55,14 +54,14 @@ export default function MobilePublicPage() {
         if (data) {
           setClinic(data);
           setSlug(data.slug || '');
-          setIsPublished(!!data.is_public);
+          setIsPublished(isPublicPagePublished(data.is_public));
           setDescription(data.description || '');
           setAddress(data.address || '');
           const schedule = scheduleFromClinic(data);
           setWorkingDays(schedule.days);
           setOpenTime(schedule.open);
           setCloseTime(schedule.close);
-          setLegacyHoursText(schedule.ok === false ? String(data.working_hours || '').trim() : '');
+          setLegacyHoursText(schedule.ok === false ? usableLegacyHoursText(data.working_hours) : '');
           setSocialLinks({
             telegram: data.telegram_link || '',
             instagram: data.instagram_link || '',
@@ -97,19 +96,21 @@ export default function MobilePublicPage() {
 
     setSaving(true);
     try {
-      const hoursLabel = legacyHoursText
-        || formatPublicWorkingHours({ days: workingDays, open: openTime, close: closeTime });
-      const parsedHours = legacyHoursText
-        ? calendarWindowFromSchedule(scheduleFromClinic(clinic))
-        : calendarWindowFromSchedule({ open: openTime, close: closeTime });
+      const hoursSave = publicPageHoursForSave({
+        workingDays,
+        openTime,
+        closeTime,
+        legacyHoursText,
+        clinic,
+      });
       await base44.clinic.updateClinic(clinic.id, {
         slug: slug.toLowerCase().replace(/\s+/g, '-'),
         is_public: isPublished,
         description,
         address,
-        working_hours: hoursLabel,
-        calendar_start_hour: parsedHours.start,
-        calendar_end_hour: parsedHours.end,
+        working_hours: hoursSave.working_hours,
+        calendar_start_hour: hoursSave.calendar_start_hour,
+        calendar_end_hour: hoursSave.calendar_end_hour,
         telegram_link: socialLinks.telegram,
         instagram_link: socialLinks.instagram,
         whatsapp_link: socialLinks.whatsapp

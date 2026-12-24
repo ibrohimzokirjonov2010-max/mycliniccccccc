@@ -440,7 +440,7 @@ export default function PublicClinicPage() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Manzil</p>
-              <p className="text-[13px] font-bold text-slate-800 truncate">
+              <p className="text-[13px] font-bold text-slate-800 wrap-words leading-snug">
                 {clinic.address || "Manzil ko'rsatilmagan"}
               </p>
             </div>
@@ -540,7 +540,7 @@ export default function PublicClinicPage() {
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">{clinic.address || "Toshkent shahri"}</p>
+                    <p className="text-xs font-bold text-slate-900 wrap-words leading-snug">{clinic.address || "Toshkent shahri"}</p>
                     <p className="text-[10px] text-slate-400 font-medium">Yandex Maps orqali yo'nalish olish</p>
                   </div>
                 </div>
@@ -625,7 +625,7 @@ export default function PublicClinicPage() {
                   <YandexMapsIcon className="w-10 h-10" />
                   <div className="flex-1 min-w-0">
                     <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Xarita (Yandex Maps)</p>
-                    <p className="text-[13px] font-bold text-slate-800 truncate">{clinic.address || "Xaritada ochish"}</p>
+                    <p className="text-[13px] font-bold text-slate-800 wrap-words leading-snug">{clinic.address || "Xaritada ochish"}</p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#fc3f1d] transition-colors" />
                 </a>

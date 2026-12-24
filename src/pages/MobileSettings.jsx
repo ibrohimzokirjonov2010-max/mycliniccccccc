@@ -19,6 +19,9 @@ import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave'
 import { useAuth } from '@/lib/AuthContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import TariffCard from '@/components/settings/TariffCard';
+import BranchSettings from '@/components/settings/BranchSettings';
+import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
+import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
@@ -369,14 +372,12 @@ export default function MobileSettings() {
 
   const handleLogout = () => {
     if (!window.confirm("Chiqishni tasdiqlaysizmi?")) return;
-    if (logout) {
-      logout();
-    } else {
-      localStorage.removeItem('is_authenticated');
-      localStorage.removeItem('user_name');
-      localStorage.removeItem('clinic_id');
-      window.location.href = '/login';
-    }
+    if (logout) logout();
+    window.setTimeout(() => {
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.replace('/login');
+      }
+    }, 1200);
   };
 
   if (loading) {
@@ -390,22 +391,18 @@ export default function MobileSettings() {
   const avatarSource = currentUser?.avatar_url || currentUser?.photo || currentUser?.avatar || currentUser?.image;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
+    <div className="min-h-screen bg-slate-50 pb-20 overflow-x-hidden max-w-full">
       {/* Header */}
-      <div className="px-4 pt-4 pb-1 flex items-center justify-between">
-        <div>
+      <div className="px-4 pt-4 pb-1">
+        <div className="min-w-0">
           <h1 className="text-[22px] font-black text-slate-900">{t('settings.title') || "Sozlamalar"}</h1>
-          <p className="text-[13px] text-slate-500 font-medium">
-            {isDoctor ? "Shaxsiy kabinet va ish jadvali" : "Tizim sozlamalari va boshqaruv"}
+          <p className="text-[13px] text-slate-500 font-medium wrap-words">
+            {t('settings.general') || "Klinika va profil sozlamalarini boshqarish"}
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={handleLogout} className="text-rose-600 font-bold hover:bg-rose-50 rounded-xl h-11 text-[14px]">
-          <LogOut className="w-4 h-4 mr-1" /> Chiqish
-        </Button>
       </div>
 
-      <div className="p-4 pt-3 space-y-3">
-        {canRevealClinicKey(currentUser?.role || authUser?.role) && <TariffCard />}
+      <div className="p-4 pt-3 space-y-3 overflow-x-hidden">
         {/* User Profile Card */}
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
@@ -747,6 +744,24 @@ export default function MobileSettings() {
           )}
         </motion.div>
 
+        {isAdmin && (
+          <div className="space-y-3 overflow-x-hidden">
+            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 overflow-x-hidden">
+              <h3 className="font-bold text-slate-900 text-sm mb-3">Klinika sahifasi</h3>
+              <Button size="sm" className="rounded-xl h-10 bg-indigo-600 hover:bg-indigo-700 text-[13px] font-bold" onClick={() => navigate('/public-page')}>Sahifani sozlash</Button>
+            </div>
+            <div className="bg-white rounded-3xl p-3 shadow-sm border border-slate-100 overflow-x-hidden">
+              <WebsiteIntegrationSettings />
+            </div>
+            <div className="bg-white rounded-3xl p-3 shadow-sm border border-slate-100 overflow-x-hidden">
+              <BranchSettings />
+            </div>
+            <StaffRolesPanel users={users} currentUserId={authUser?.id} onChanged={load} />
+          </div>
+        )}
+
+        {canRevealClinicKey(currentUser?.role || authUser?.role) && <TariffCard />}
+
         {/* ADMIN EXCLUSIVE SECTIONS */}
         {isAdmin && (
           <>
@@ -885,6 +900,17 @@ export default function MobileSettings() {
             </motion.div>
           </>
         )}
+
+        <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+          <Button
+            variant="outline"
+            data-testid="mobile-settings-logout"
+            onClick={handleLogout}
+            className="w-full h-12 rounded-xl font-bold text-rose-600 border-rose-200 hover:bg-rose-50"
+          >
+            <LogOut className="w-4 h-4 mr-1.5" /> Chiqish
+          </Button>
+        </div>
       </div>
 
 

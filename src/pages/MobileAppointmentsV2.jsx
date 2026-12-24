@@ -22,12 +22,15 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { appointmentMatchesDoctor } from '@/utils/doctorMatch';
 import { isCancelledStatus } from '@/utils/clinicMetrics';
+import { useClinic } from '@/lib/ClinicContext';
+import { buildClinicTimeSlots } from '@/lib/clinicHours';
+import { UZ_WEEKDAY_SHORT_SUNDAY_FIRST } from '@/lib/weekdayLabels';
 
 /**
  * Premium SaaS Mobile Appointments
  * Modern healthcare CRM design with timeline view
  */
-const UZ_DAYS_SHORT = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
+const UZ_DAYS_SHORT = UZ_WEEKDAY_SHORT_SUNDAY_FIRST;
 const UZ_DAYS_LONG = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
 
 export default function MobileAppointmentsV2() {
@@ -35,6 +38,7 @@ export default function MobileAppointmentsV2() {
   const location = useLocation();
   const { t } = useTranslation();
   const { user, isDoctor } = useAuth();
+  const { workStartHour, workEndHour } = useClinic();
   const [appointments, setAppointments] = useState([]);
   const [patients, setPatients] = useState([]);
   const [services, setServices] = useState([]);
@@ -352,14 +356,10 @@ export default function MobileAppointmentsV2() {
     }).sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00'));
   }, [appointments, selectedDate, selectedDoctorId, searchQuery, doctors, listAll, hideCancelled]);
 
-  // Fixed working hours: 09:00 – 23:00, hourly only
-  const WORKING_HOURS = useMemo(() => {
-    const slots = [];
-    for (let h = 9; h <= 23; h++) {
-      slots.push(`${String(h).padStart(2, '0')}:00`);
-    }
-    return slots;
-  }, []);
+  const WORKING_HOURS = useMemo(
+    () => buildClinicTimeSlots(workStartHour, workEndHour),
+    [workStartHour, workEndHour],
+  );
 
   const apptsBySlot = useMemo(() => {
     const map = {};
@@ -637,7 +637,7 @@ export default function MobileAppointmentsV2() {
                     ))
                   )}
                 </div>              ) : (
-                // FULL TIMELINE 09:00 – 23:00 (always visible)
+                // Timeline follows clinic working hours
                 <div className="space-y-0">
                   {WORKING_HOURS.map((hour) => {
                     const slotAppts = apptsBySlot[hour] || [];

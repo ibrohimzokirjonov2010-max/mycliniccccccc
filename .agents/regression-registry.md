@@ -13,6 +13,22 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Sozlamalar, klinika sahifasi va mobil kalendar (P2/P3, 23.12)
+- **Sana:** 2026-12-23
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/lib/settingsTabs.js`](src/lib/settingsTabs.js)
+  - [`src/components/settings/WebsiteIntegrationSettings.jsx`](src/components/settings/WebsiteIntegrationSettings.jsx)
+  - [`src/components/settings/PublicPageSettings.jsx`](src/components/settings/PublicPageSettings.jsx)
+  - [`src/pages/PublicClinicPage.jsx`](src/pages/PublicClinicPage.jsx)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/pages/Services.jsx`](src/pages/Services.jsx)
+- **Muammo Tavsifi:** Yangi klinika Sozlamalarni «Sayt bilan bog'lash» dan ochardi. Chiqish `/settings` da qolishi mumkin edi. Ulanmagan sayt `ULANDI (200 OK)` ko'rsatardi. Klinika sahifasi birinchi saqlashda ish kunlarini yo'qotishi va ochiq sahifada «Nofaol (Yopiq)» chiqishi mumkin edi. Mobil kalendar 09:00–23:00 da qotib qolgan, Payshanba `Pay` edi. `/services` jadvali 1440px da o'ngga chiqardi.
+- **Sababi:** `firstSettingsTab(true)` `website-integration` qaytarardi. Integratsiya nishoni doim ulangan edi. `working_hours` obyekt bo'lsa `[object Object]` saqlanardi. `is_public` yo'qligi yopiq deb o'qilardi. Mobil soatlar klinika oynasini o'qimasdi.
+- **Qanday tuzatildi:** Admin birinchi tabi klinika ma'lumotlari. Chiqish pastdagi tugma, tasdiq va `/login`. Ulanish faqat haqiqiy bron, URL yoki muvaffaqiyatli tekshiruvdan keyin. Birinchi saqlash Du–Ju / Du–Sha ni saqlaydi. Yo'q `is_public` ochiq. Mobil kalendar `buildClinicTimeSlots` ishlatadi. Payshanba `Pa`.
+- **Qaytalamaslik choralari:** `node --test src/lib/settingsUiP2.test.js src/lib/publicWorkingHours.test.js` o'tsin. Admin default tabini `website-integration` ga qaytarmang. Yangi klinikaga `ULANDI (200 OK)` yozmang. `working_hours` obyektini `String()` qilmang. Mobil kalendarga 09–23 ni qaytarmang. Filiallar biznes mantiqiga tegmang.
+
 ### Landing ro'yxat HTTP 502: klinika CRM ga yozilmadi
 - **Sana:** 2026-12-23
 - **Tuzatilgan Fayllar:**
@@ -45,7 +61,6 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** Dialog `z-[120]`, Select `z-[110]`. Update xom forma yuborardi, notes dagi eski status qayta yozilardi. Default/jaw seed price 0 yuborardi, trigger `price_zero`. Backend URL `localhost:3000` edi. Sanoq dublikat va xizmat qatorlarini ham qo'shardi.
 - **Qanday tuzatildi:** Select `z-[220]`. Update kanonik status yuboradi, notes dagi tech blok yangilanadi, ustun statusi o'qiladi. Price 0 seed qilinmaydi. Messaging nisbiy yo'l yoki sozlangan URL. Reja soni unique plan id.
 - **Qaytalamaslik choralari:** `node --test src/lib/p1QaAudit2312.test.js` o'tsin. Select ni dialog ostiga tushirmang. Appointment update ga xom `...form` qaytarmang. Price 0 xizmatni avto-yaratmang. Productionda `localhost:3000` fallback qaytarmang. Reja sonini xizmat qatoridan hisoblamang.
-
 
 ### Klinika telefoni yozilgach Backspace bilan o'chmaydi
 - **Sana:** 2026-12-23

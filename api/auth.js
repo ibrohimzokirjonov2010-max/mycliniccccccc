@@ -298,8 +298,12 @@ async function clinicLookup(sb, q, req) {
 async function publicClinic(sb, q) {
   const clinic = await findClinicBySlug(sb, q.slug);
   if (!clinic) return [404, { ok: false, error: 'clinic_not_found' }];
+  const packed = safeClinic(clinic);
+  if (packed?.is_public === false || packed?.is_public === 'false' || packed?.is_public === 0) {
+    return [404, { ok: false, error: 'clinic_not_found' }];
+  }
   const { data: users } = await sb.from('users').select('id,name,full_name,role,specialty,clinic_id').eq('clinic_id', clinic.id).limit(500);
-  return [200, { ok: true, clinic: safeClinic(clinic), doctors: users || [] }];
+  return [200, { ok: true, clinic: packed, doctors: users || [] }];
 }
 
 async function publicSlots(sb, q) {

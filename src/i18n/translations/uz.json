@@ -900,11 +900,13 @@
     "tabs": {
       "websiteIntegration": "Sayt bilan bog'lash",
       "publicPage": "Klinika sahifasi",
-      "clinicSettings": "Klinika sozlamalari",
-      "staff": "Xodimlar",
-      "myProfile": "Mening profilim",
+      "clinicSettings": "Klinika ma'lumotlari va ish vaqti",
+      "staff": "Xodimlar va kirish huquqlari",
+      "myProfile": "Profil va xavfsizlik",
       "language": "Til sozlamalari",
-      "branches": "Filiallar"
+      "branches": "Filiallar",
+      "notifications": "Bildirishnomalar va SMS",
+      "subscription": "Obuna va tariflar"
     },
     "clinic": {
       "clinicLogo": "Klinika Logotipi",

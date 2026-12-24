@@ -16,7 +16,6 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { addressesMatchName, visibleClinicAddress } from '@/lib/clinicAddress';
 import { formatClinicHoursLabel } from '@/lib/clinicHours';
 import {
-  calendarWindowFromSchedule,
   displayPublicWorkingHours,
   formatPublicWorkingHours,
   isValidPublicHours,
@@ -26,6 +25,7 @@ import WorkingHoursSelector from './WorkingHoursSelector';
 import { publicPagePrefix, publicPageUrl } from '@/lib/publicPageUrl';
 import { useClinic } from '@/lib/ClinicContext';
 import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
+import { isPublicPagePublished, publicPageHoursForSave, usableLegacyHoursText } from '@/lib/publicPageStatus';
 import LocationMapPickerModal from './LocationMapPickerModal';
 
 function TelegramIcon({ className = "w-4 h-4" }) {
@@ -157,7 +157,7 @@ export default function PublicPageSettings() {
   const clinicNameTouchedRef = useRef(false);
   const [clinicLogo, setClinicLogo] = useState(null);
   const [slug, setSlug] = useState('');
-  const [isPublished, setIsPublished] = useState(false);
+  const [isPublished, setIsPublished] = useState(true);
   const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
   const [addressWasName, setAddressWasName] = useState(false);
@@ -266,7 +266,7 @@ export default function PublicPageSettings() {
           setClinicName(clinicNameInputValue(data.name));
           setClinicLogo(data.logo || null);
           setSlug(data.slug || '');
-          setIsPublished(!!data.is_public);
+          setIsPublished(isPublicPagePublished(data.is_public));
           setDescription(data.description || '');
           setAddress(visibleClinicAddress(data));
           setAddressWasName(addressesMatchName(data.address, data.name));
@@ -274,7 +274,7 @@ export default function PublicPageSettings() {
           setWorkingDays(schedule.days);
           setOpenTime(schedule.open);
           setCloseTime(schedule.close);
-          setLegacyHoursText(schedule.ok === false ? String(data.working_hours || '').trim() : '');
+          setLegacyHoursText(schedule.ok === false ? usableLegacyHoursText(data.working_hours) : '');
           setSocialLinks({
             telegram: data.telegram_link || '',
             instagram: data.instagram_link || '',
@@ -345,11 +345,13 @@ export default function PublicPageSettings() {
           return;
         }
       }
-      const hoursLabel = legacyHoursText
-        || formatPublicWorkingHours({ days: workingDays, open: openTime, close: closeTime });
-      const parsedHours = legacyHoursText
-        ? calendarWindowFromSchedule(scheduleFromClinic(clinic))
-        : calendarWindowFromSchedule({ open: openTime, close: closeTime });
+      const hoursSave = publicPageHoursForSave({
+        workingDays,
+        openTime,
+        closeTime,
+        legacyHoursText,
+        clinic,
+      });
       const updatePayload = {
         id: clinicId,
         name: clinicNameSaveValue(storedClinicNameRef.current, clinicName, { touched: clinicNameTouchedRef.current }) || clinic?.name || '',
@@ -358,9 +360,9 @@ export default function PublicPageSettings() {
         is_public: isPublished,
         description: description?.trim() || '',
         address: addressWasName && !address?.trim() ? (clinic?.address || '') : (address?.trim() || ''),
-        working_hours: hoursLabel,
-        calendar_start_hour: parsedHours.start,
-        calendar_end_hour: parsedHours.end,
+        working_hours: hoursSave.working_hours,
+        calendar_start_hour: hoursSave.calendar_start_hour,
+        calendar_end_hour: hoursSave.calendar_end_hour,
         telegram_link: socialLinks.telegram?.trim() || '',
         instagram_link: socialLinks.instagram?.trim() || '',
         yandex_map_link: socialLinks.yandexMap?.trim() || ''

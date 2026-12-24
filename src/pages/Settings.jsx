@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +8,7 @@ import {
   Settings as SettingsIcon, User, Plus, Trash2, 
   Globe, ImagePlus, Layout as LayoutIcon, ShieldCheck,
   Users, Languages, Clock, KeyRound, Phone,   CheckCircle2,
-  Camera, Table, Lock, Check, LogOut, Armchair, Building2, CreditCard
+  Camera, Table, Lock, Check, LogOut, Armchair, Building2, CreditCard, Bell
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
@@ -28,7 +28,11 @@ import TariffCard from '@/components/settings/TariffCard';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { commissionRateLabel } from '@/lib/clinicFinance';
-import { firstSettingsTab } from '@/lib/settingsTabs';
+import { firstSettingsTab, SETTINGS_TAB_LABELS } from '@/lib/settingsTabs';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 
@@ -51,11 +55,23 @@ const hourOptions = [
 export default function Settings() {
   const { t, language, changeLanguage, availableLanguages } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
   const [settingsTab, setSettingsTab] = useState(() => firstSettingsTab(false));
+  const [logoutOpen, setLogoutOpen] = useState(false);
   useEffect(() => {
     setSettingsTab(firstSettingsTab(isAdmin));
   }, [location.key, isAdmin]);
+
+  const confirmLogout = () => {
+    setLogoutOpen(false);
+    if (logout) logout();
+    window.setTimeout(() => {
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.replace('/login');
+      }
+    }, 1200);
+  };
   const { refresh: refreshClinic } = useClinic();
   
   const [currentUser, setCurrentUser] = useState(authUser || null);
@@ -367,7 +383,7 @@ export default function Settings() {
   const manageSubscription = canRevealClinicKey(currentUser?.role || authUser?.role);
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto overflow-x-hidden">
       
       {/* Header Bar */}
       <div className="border border-slate-300 rounded-2xl bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -380,25 +396,6 @@ export default function Settings() {
             <p className="text-xs text-slate-500 font-medium">{t('settings.general') || "Klinika va profil sozlamalarini boshqarish"}</p>
           </div>
         </div>
-
-        <Button 
-          variant="outline" 
-          size="sm"
-          className="rounded-xl px-4 font-bold text-xs border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 self-start sm:self-auto"
-          onClick={() => {
-            if (!window.confirm("Chiqishni tasdiqlaysizmi?")) return;
-            if (logout) logout();
-            else {
-              localStorage.removeItem('is_authenticated');
-              localStorage.removeItem('user_name');
-              localStorage.removeItem('clinic_id');
-              window.location.href = '/login';
-            }
-          }}
-        >
-          <LogOut className="w-3.5 h-3.5 mr-1.5" />
-          {t('settings.logout') || "Chiqish"}
-        </Button>
       </div>
 
       {loading ? (
@@ -412,58 +409,15 @@ export default function Settings() {
       <Tabs value={settingsTab} onValueChange={setSettingsTab} className="space-y-5">
         
         {/* Sheet Tabs Bar */}
-        <TabsList className="bg-slate-200/80 p-1 rounded-xl border border-slate-300 inline-flex flex-wrap h-auto gap-1 w-full justify-start">
-          {manageSubscription && (
-            <TabsTrigger
-              value="obuna"
+        <TabsList className="bg-slate-200/80 p-1 rounded-xl border border-slate-300 inline-flex flex-wrap h-auto gap-1 w-full justify-start overflow-x-hidden">
+          {isAdmin && (
+            <TabsTrigger 
+              value="general" 
               className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
             >
-              <CreditCard className="w-3.5 h-3.5 text-teal-700" />
-              Obuna
+              <SettingsIcon className="w-3.5 h-3.5 text-blue-600" /> 
+              {t('settings.tabs.clinicSettings') || SETTINGS_TAB_LABELS.general}
             </TabsTrigger>
-          )}
-          {isAdmin && (
-            <>
-              <TabsTrigger 
-                value="website-integration" 
-                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
-              >
-                <Globe className="w-3.5 h-3.5 text-indigo-600" /> 
-                {t('settings.tabs.websiteIntegration') || "Sayt bilan bog'lash"}
-              </TabsTrigger>
-
-              <TabsTrigger 
-                value="public-page" 
-                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
-              >
-                <LayoutIcon className="w-3.5 h-3.5 text-emerald-600" /> 
-                {t('settings.tabs.publicPage', 'Klinika sahifasi')}
-              </TabsTrigger>
-
-              <TabsTrigger
-                value="branches"
-                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
-              >
-                <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                {t('settings.tabs.branches', 'Filiallar')}
-              </TabsTrigger>
-
-              <TabsTrigger 
-                value="general" 
-                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
-              >
-                <SettingsIcon className="w-3.5 h-3.5 text-blue-600" /> 
-                {t('settings.tabs.clinicSettings') || "Klinika sozlamalari"}
-              </TabsTrigger>
-
-              <TabsTrigger 
-                value="staff" 
-                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
-              >
-                <Users className="w-3.5 h-3.5 text-purple-600" /> 
-                {t('settings.tabs.staff') || "Xodimlar"}
-              </TabsTrigger>
-            </>
           )}
 
           <TabsTrigger 
@@ -471,15 +425,69 @@ export default function Settings() {
             className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
           >
             <User className="w-3.5 h-3.5 text-amber-600" /> 
-            {t('settings.tabs.myProfile') || "Mening profilim"}
+            {t('settings.tabs.myProfile') || SETTINGS_TAB_LABELS.profile}
           </TabsTrigger>
+
+          {isAdmin && (
+            <>
+              <TabsTrigger 
+                value="staff" 
+                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+              >
+                <Users className="w-3.5 h-3.5 text-purple-600" /> 
+                {t('settings.tabs.staff') || SETTINGS_TAB_LABELS.staff}
+              </TabsTrigger>
+
+              <TabsTrigger 
+                value="public-page" 
+                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+              >
+                <LayoutIcon className="w-3.5 h-3.5 text-emerald-600" /> 
+                {t('settings.tabs.publicPage', SETTINGS_TAB_LABELS['public-page'])}
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="notifications"
+                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+              >
+                <Bell className="w-3.5 h-3.5 text-amber-600" />
+                {t('settings.tabs.notifications', SETTINGS_TAB_LABELS.notifications)}
+              </TabsTrigger>
+
+              <TabsTrigger 
+                value="website-integration" 
+                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+              >
+                <Globe className="w-3.5 h-3.5 text-indigo-600" /> 
+                {t('settings.tabs.websiteIntegration') || SETTINGS_TAB_LABELS['website-integration']}
+              </TabsTrigger>
+
+              <TabsTrigger
+                value="branches"
+                className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+              >
+                <Building2 className="w-3.5 h-3.5 text-teal-700" />
+                {t('settings.tabs.branches', SETTINGS_TAB_LABELS.branches)}
+              </TabsTrigger>
+            </>
+          )}
+
+          {manageSubscription && (
+            <TabsTrigger
+              value="obuna"
+              className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-teal-700" />
+              {t('settings.tabs.subscription', SETTINGS_TAB_LABELS.obuna)}
+            </TabsTrigger>
+          )}
 
           <TabsTrigger 
             value="language" 
             className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
           >
              <Languages className="w-3.5 h-3.5 text-sky-600" /> 
-             {t('settings.tabs.language') || "Til sozlamalari"}
+             {t('settings.tabs.language') || SETTINGS_TAB_LABELS.language}
           </TabsTrigger>
         </TabsList>
 
@@ -498,6 +506,43 @@ export default function Settings() {
               <div className="mt-2 outline-none" data-testid="settings-panel-public">
                 <SettingsPanelBoundary title={t('settings.tabs.publicPage', 'Klinika sahifasi')}>
                   <PublicPageSettings />
+                </SettingsPanelBoundary>
+              </div>
+            )}
+
+            {settingsTab === 'notifications' && (
+              <div className="mt-2 outline-none max-w-3xl" data-testid="settings-panel-notifications">
+                <SettingsPanelBoundary title={t('settings.tabs.notifications', 'Bildirishnomalar va SMS')}>
+                  <div className="border border-slate-300 rounded-2xl bg-white shadow-sm overflow-hidden">
+                    <div className="bg-slate-100 border-b border-slate-300 px-4 py-3">
+                      <h3 className="font-bold text-slate-900 text-sm">Bildirishnomalar va SMS</h3>
+                      <p className="text-xs text-slate-500 mt-1">Eslatmalar va SMS yuborish sozlamalari</p>
+                    </div>
+                    <div className="p-4 space-y-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-10 rounded-xl font-bold text-xs"
+                        onClick={() => {
+                          if (typeof Notification === 'undefined') return;
+                          if (Notification.permission === 'default') Notification.requestPermission();
+                          else if (Notification.permission === 'granted') {
+                            new Notification('Test Bildirishnoma', { body: 'Qabulga 20 daqiqa qolganida eslatma keladi.' });
+                          }
+                        }}
+                      >
+                        <Bell className="w-4 h-4 mr-1.5" />
+                        Test bildirishnoma
+                      </Button>
+                      <Button
+                        type="button"
+                        className="h-10 rounded-xl font-bold text-xs bg-slate-900 text-white"
+                        onClick={() => navigate('/sms-settings')}
+                      >
+                        SMS sozlamalarini ochish
+                      </Button>
+                    </div>
+                  </div>
                 </SettingsPanelBoundary>
               </div>
             )}
@@ -1365,6 +1410,39 @@ export default function Settings() {
         </TabsContent>
 
       </Tabs>
+
+      <div className="border border-slate-200 rounded-2xl bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-black text-slate-900">Hisobdan chiqish</p>
+          <p className="text-xs text-slate-500 font-medium">Sessiya yopiladi va kirish sahifasiga qaytasiz.</p>
+        </div>
+        <Button
+          variant="outline"
+          data-testid="settings-logout"
+          className="rounded-xl px-4 font-bold text-xs border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          onClick={() => setLogoutOpen(true)}
+        >
+          <LogOut className="w-3.5 h-3.5 mr-1.5" />
+          {t('settings.logout') || "Chiqish"}
+        </Button>
+      </div>
+
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Chiqishni tasdiqlaysizmi?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Hisobdan chiqasiz va qayta kirish uchun login sahifasi ochiladi.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmLogout} className="bg-rose-600 hover:bg-rose-700">
+              Chiqish
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       </>
       )}
 
