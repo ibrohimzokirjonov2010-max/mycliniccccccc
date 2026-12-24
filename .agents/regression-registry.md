@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### iPhone: tish varag'i status bar ostida, Staff da kirish havolasi yo'q
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/pages/MobileTreatmentPlansV2.jsx`](src/pages/MobileTreatmentPlansV2.jsx)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+- **Muammo Tavsifi:** 375×812 iPhone da bemor tish xizmati varag'i `top: 15.7px` dan ochilib, «Yopish» va «16-tish» status bar ostida qolardi. «Yangi xodim» oynasida CRM kirish havolasi va Klinika ID ko'rinmasdi. O'tgan vaqt tanlanganda bir xil ogohlantirish toast va ichki xabar bo'lib ikki marta chiqardi. Davolash rejalari kartasida uzun familiya status nishoni yonida o'rtadan sinardi. Appointment, faktura va Staff dialoglarida Radix `Missing Description` ogohlantirardi.
+- **Sababi:** Tish varag'i `max-h-[88dvh]` va `sheetOffset` bilan deyarli to'liq ekranni egallardi, `--app-safe-top` hisobga olinmasdi. Staff oynasi Payroll dagi `clinicStaffLoginUrl` ni ulamagan edi. Slot bosilganda ham `toast.warning`, ham ichki banner chiqardi. Karta sarlavhasi ismni tor ustunga siqib `break-words` qilardi. Dialoglarda `DialogTitle` bor, `DialogDescription` yo'q edi.
+- **Qanday tuzatildi:** Tish varag'i balandligi `100lvh - safe-top - sheetOffset - 8px` bilan cheklandi. Staff qo'shish, credentials va Kirish tabiga kirish havolasi va Klinika ID chiqdi, `+998` niqobi saqlandi. O'tgan vaqt tanlovida faqat ichki ogohlantirish qoldi. Familiya to'liq kenglikdagi qatorda `wrap-words` bilan yoziladi. Dialoglarga `DialogDescription` qo'shildi.
+- **Qaytalamaslik choralari:** `node --test src/lib/iphoneWalkthroughFixes.test.js src/lib/modalSafeArea.test.js src/lib/clinicLoginUrl.test.js src/lib/appointmentBookingTime.test.js src/lib/treatmentPlansLayout.test.js` o'tsin. Tish varag'iga `88dvh` qaytarmang. Staff telefoniga xom `e.target.value` qo'ymang. O'tgan slot tanlovida ichki banner bilan birga toast chiqarmang. Reja kartasida ismni status nishoni yonidagi tor ustunga qaytarmang. Yangi `api/` funksiya qo'shmang.
+
 ### Hisob-faktura dialogi iPhone status bar ostida ochiladi
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

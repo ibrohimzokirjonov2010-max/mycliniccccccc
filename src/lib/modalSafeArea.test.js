@@ -54,6 +54,9 @@ test('fullscreen mobile wizards pad headers below the status bar and footers abo
   assert.match(cases, /app-modal-fullscreen/);
   assert.match(drawer, /mobile-drawer-panel/);
   assert.match(drawer, /var\(--app-safe-top\)/);
+  const toothSheet = read('src/components/patients/ToothChartCard.jsx');
+  assert.match(toothSheet, /var\(--app-safe-top\)/);
+  assert.match(read('src/index.css'), /\[data-testid="tooth-sheet"\]/);
 });
 
 test('desktop dialog shell stays centered and does not force fullscreen chrome', () => {

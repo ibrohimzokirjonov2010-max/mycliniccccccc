@@ -1363,7 +1363,15 @@ export default function ToothChartCard({
 
       <BackClose open={!!showSheet} onClose={() => { setActive(null); setSelected([]); }} />
       {showSheet && (
-        <div data-testid="tooth-sheet" className="fixed inset-x-0 z-[60] mx-auto flex max-h-[88dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_-12px_40px_rgba(15,23,42,0.25)]" style={{ bottom: sheetOffset }}>
+        <div
+          data-testid="tooth-sheet"
+          className="fixed inset-x-0 z-[60] mx-auto flex w-full max-w-[480px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_-12px_40px_rgba(15,23,42,0.25)]"
+          style={{
+            bottom: sheetOffset,
+            '--tooth-sheet-bottom': `${Number(sheetOffset) || 0}px`,
+            maxHeight: `calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - ${Number(sheetOffset) || 0}px - 8px)`,
+          }}
+        >
           <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-slate-200" />
           <SidePanel
             sheet
@@ -1441,7 +1449,15 @@ export default function ToothChartCard({
 
       <BackClose open={!!viewer} onClose={() => setViewer(null)} />
       {viewer && (
-        <button type="button" className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setViewer(null)}>
+        <button
+          type="button"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
+          style={{
+            paddingTop: 'max(16px, var(--app-safe-top))',
+            paddingBottom: 'max(16px, var(--app-safe-bottom))',
+          }}
+          onClick={() => setViewer(null)}
+        >
           <img src={viewer} alt="Rentgen" className="max-h-[80vh] max-w-full rounded-xl" />
         </button>
       )}
@@ -1467,7 +1483,15 @@ function PriceAskDialog({ ask, onClose }) {
     await ask.onSkip();
   };
   return (
-    <div data-testid="price-ask" className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4" onClick={onClose}>
+    <div
+      data-testid="price-ask"
+      className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4"
+      style={{
+        paddingTop: 'max(16px, var(--app-safe-top))',
+        paddingBottom: 'max(16px, var(--app-safe-bottom))',
+      }}
+      onClick={onClose}
+    >
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-4 shadow-2xl">
         <div>
           <b className="block text-sm font-extrabold text-slate-900">{ask.title}</b>
@@ -1626,7 +1650,7 @@ function SidePanel(props) {
     const activeQuick = activeEntry ? (QUICK.find((q) => q.id === activeEntry.kind)?.id) : null;
     const sectionTitle = 'flex items-center gap-2 text-[15px] font-extrabold text-slate-900';
     return (
-      <aside data-tooth-panel="sheet" className="flex w-full min-h-0 max-h-[86dvh] min-w-0 flex-col overflow-hidden bg-white">
+      <aside data-tooth-panel="sheet" className="flex w-full min-h-0 max-h-full min-w-0 flex-col overflow-hidden bg-white">
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex items-start gap-3 px-4 pb-4 pt-2">
             <div className="flex shrink-0 flex-col items-center gap-2">
@@ -1801,7 +1825,7 @@ function SidePanel(props) {
     );
   }
   return (
-    <aside data-tooth-panel={sheet ? 'sheet' : 'side'} className={cn('flex min-w-0 flex-col self-start bg-white', sheet ? 'w-full min-h-0 max-h-[86dvh] overflow-hidden rounded-none border-0' : embedded ? 'h-full min-h-0 max-h-full overflow-hidden rounded-2xl border border-slate-200' : 'max-h-[min(760px,calc(100dvh-8rem))] overflow-hidden rounded-2xl border border-slate-200')}>
+    <aside data-tooth-panel={sheet ? 'sheet' : 'side'} className={cn('flex min-w-0 flex-col self-start bg-white', sheet ? 'w-full min-h-0 max-h-full overflow-hidden rounded-none border-0' : embedded ? 'h-full min-h-0 max-h-full overflow-hidden rounded-2xl border border-slate-200' : 'max-h-[min(760px,calc(100dvh-8rem))] overflow-hidden rounded-2xl border border-slate-200')}>
       <div className="flex items-start gap-2 border-b border-slate-100 p-3">
         {active && !group && (
           <img

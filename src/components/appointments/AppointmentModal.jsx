@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { base44 } from '@/api/base44Client';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
@@ -773,12 +773,7 @@ export default function AppointmentModal({
     }
     setForm(prev => ({ ...prev, date: nextDate, time: nextTime }));
     setBusyInfo(hint);
-    if (hint?.isPast) {
-      setError(hint.message);
-      toast.warning(hint.message);
-    } else {
-      setError('');
-    }
+    setError('');
   };
 
   const applyManualTime = (raw, { snap = false } = {}) => {
@@ -814,8 +809,7 @@ export default function AppointmentModal({
       const msg = pastTimeMessage(t);
       setForm((prev) => ({ ...prev, time: next }));
       setBusyInfo({ time: next, isPast: true, message: msg });
-      setError(msg);
-      toast.warning(msg);
+      setError('');
       return;
     }
     setForm((prev) => ({ ...prev, time: next }));
@@ -890,7 +884,7 @@ export default function AppointmentModal({
                 <DialogTitle className="text-base font-black text-white uppercase tracking-tight">
                   {appointment ? t('appointments.editAppointment') : t('appointments.addNew')}
                 </DialogTitle>
-                <p className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('appointments.infoTitle') || "Uchrashuv ma'lumotlari"}</p>
+                <DialogDescription className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('appointments.infoTitle') || "Uchrashuv ma'lumotlari"}</DialogDescription>
               </div>
             </div>
             <button 
@@ -1111,9 +1105,8 @@ export default function AppointmentModal({
                           onClick={() => {
                             if (isPastSlot && !keepHistorical) {
                               const msg = pastTimeMessage(t);
-                              toast.warning(msg);
                               setBusyInfo({ time: slotTime, isPast: true, message: msg });
-                              setError(msg);
+                              setError('');
                               return;
                             }
                             if (offSchedule && !isClinicManager(user)) {

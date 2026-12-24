@@ -503,12 +503,10 @@ export default function MobileTreatmentPlansV2() {
                        <div className="flex gap-3 items-start">
                           <div className={`w-12 h-12 rounded-full ${st.av} flex items-center justify-center shrink-0 text-[16px] font-bold`}>{initials}</div>
                           <div className="flex-1 min-w-0">
-                             <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p className="break-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
-                                  {pat?.phone && <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal" title={formatPhone(pat.phone)}>{formatPhone(pat.phone)}</p>}
-                                </div>
-                                <div className="text-right shrink-0">
+                             <p className="wrap-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
+                             <div className="mt-1 flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                                {pat?.phone ? <p className="min-w-0 wrap-words text-[13px] text-slate-500 leading-tight" title={formatPhone(pat.phone)}>{formatPhone(pat.phone)}</p> : <span />}
+                                <div className="ml-auto text-right shrink-0">
                                   <span className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[12px] font-bold uppercase ${st.pill}`}><span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />{st.label}</span>
                                   {plan.created_date && <p className="text-[13px] text-slate-500 mt-0.5">{formatDate(plan.created_date)}</p>}
                                 </div>
@@ -940,7 +938,7 @@ export default function MobileTreatmentPlansV2() {
                         </div>
                         <div>
                            <DialogTitle className="text-[15px] font-black text-white uppercase leading-none tracking-tight">Reja Tafsiloti</DialogTitle>
-                           <p className="text-[9px] font-bold text-white/70 uppercase tracking-widest mt-0.5">{t('navigation.systemName')}</p>
+                           <DialogDescription className="text-[9px] font-bold text-white/70 uppercase tracking-widest mt-0.5">{t('navigation.systemName')}</DialogDescription>
                         </div>
                      </div>
                      <button onClick={() => setShowDetailModal(false)} className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center active:scale-90 transition-all">

@@ -1232,12 +1232,20 @@ body:has([role="dialog"][data-state="open"]) [data-sonner-toaster] {
     box-shadow: none;
   }
 }
+/* Tooth service sheet: keep the panel, close button, and title below the iPhone status bar. */
+[data-testid="tooth-sheet"] {
+  --tooth-sheet-bottom: 0px;
+  max-height: calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - var(--tooth-sheet-bottom) - 8px) !important;
+}
+[data-testid="tooth-sheet"] [data-tooth-panel="sheet"] {
+  max-height: 100%;
+}
 @media (max-width: 767px) {
   [data-tooth-panel="sheet"] {
-    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(20px + max(0px, calc(var(--app-safe-bottom) - var(--tooth-sheet-bottom, 0px))));
   }
   [data-tooth-panel="sheet"] .tooth-sheet-actions {
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 16px calc(16px + max(0px, calc(var(--app-safe-bottom) - var(--tooth-sheet-bottom, 0px))));
   }
 }
 @container tootharch (max-width: 640px) {

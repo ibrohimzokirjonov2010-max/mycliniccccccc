@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Printer, X } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
@@ -275,6 +275,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
           <DialogTitle className="text-base font-bold text-slate-900 tracking-tight">
             {language === 'ru' ? 'Hisob-faktura (PDF)' : language === 'en' ? 'Hisob-faktura (PDF)' : 'Hisob-faktura (PDF)'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            {language === 'ru' ? 'План лечения: счёт и оплата' : language === 'en' ? 'Treatment plan invoice and payments' : "Davolash rejasi hisob-fakturasi va to'lovlari"}
+          </DialogDescription>
           <div className="flex items-center gap-3">
             <button
               onClick={handlePrint}
