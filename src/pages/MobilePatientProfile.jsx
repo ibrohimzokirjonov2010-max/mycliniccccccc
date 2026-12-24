@@ -1035,16 +1035,16 @@ export default function MobilePatientProfile() {
                 <button type="button" onClick={() => setPatientModalOpen(true)} className="min-w-0 flex-1 text-left">
                   <h1 className="wrap-words text-[17px] font-extrabold leading-tight text-slate-900">{patient.full_name}</h1>
                 </button>
-                <div className="flex max-w-[58%] shrink-0 flex-col items-end gap-1">
+                <div className="flex shrink-0 flex-col items-end gap-1">
                   {financials.debt > 0 && (
                     <button type="button" data-testid="profile-debt-banner"
                       onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
-                      className="compact-hit inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-1.5 py-1 text-[9px] font-extrabold leading-none text-white tabular-nums active:scale-[0.98]">
+                      className="compact-hit inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-1 text-[10px] font-extrabold leading-none text-white tabular-nums active:scale-[0.98] max-[375px]:px-1.5 max-[375px]:text-[9px]">
                       {t('patientProfile.mobile.debt', 'Qarzdorlik')}: {formatCurrency(financials.debt)}
                     </button>
                   )}
                   {financials.prepay > 0 && (
-                    <span data-testid="profile-advance" className="inline-flex max-w-full items-center rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-white tabular-nums">
+                    <span data-testid="profile-advance" className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-white tabular-nums">
                       Avans: {formatCurrency(financials.prepay)}
                     </span>
                   )}

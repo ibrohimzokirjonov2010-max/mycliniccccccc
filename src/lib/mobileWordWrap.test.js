@@ -18,6 +18,8 @@ test('the mobile patient card name stays readable beside the debt badge', () => 
   assert.match(profile, /<h1 className="wrap-words[^"]*">\{patient\.full_name\}<\/h1>/);
   assert.match(profile, /data-testid="profile-debt-banner"/);
   assert.doesNotMatch(profile, /max-w-\[46%\]/);
+  assert.doesNotMatch(profile, /max-w-\[58%\]/);
+  assert.match(profile, /profile-debt-banner[\s\S]{0,280}whitespace-nowrap/);
   const payRow = profile.slice(profile.indexOf('data-testid="profile-pay-row"'));
   assert.match(payRow.slice(0, 600), /wrap-words text-\[14px\] font-bold text-slate-900/);
   assert.doesNotMatch(payRow.slice(0, 900), /className="[^"]*truncate/);
