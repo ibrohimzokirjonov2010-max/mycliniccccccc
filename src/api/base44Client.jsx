@@ -6,6 +6,7 @@ import { missingColumnFromError } from './missingColumn';
 import { notifyEntityWrite, rejectPostgrestError } from './entityWrite';
 import { isNetworkFailure, networkFailureError, patientCreatePlan } from '@/lib/patientSave';
 import { pickWritableColumns } from './entityWriteColumns';
+import { sanitizePaymentWrite } from '@/lib/paymentWrite';
 import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
 import { prepareToothRecordWrite } from '@/lib/toothRecord';
 import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
@@ -1092,6 +1093,7 @@ class HybridEntityLoader {
       this._failCreate(error);
     }
     if (this.entityName === 'User') delete incoming.password;
+    if (this.entityName === 'Payment') incoming = sanitizePaymentWrite(incoming);
     if (this.entityName === 'Case') {
       if (!this.useSupabase) {
         throw new Error('Keys serverga saqlanmadi. Server ulanmagan.');
@@ -1230,6 +1232,7 @@ class HybridEntityLoader {
       clinic_id: clinicId,
       [timestampCol]: new Date().toISOString()
     });
+    if (this.entityName === 'Payment') record = sanitizePaymentWrite(record);
     if (callerPatientId) record.id = callerPatientId;
 
     if (callerPatientId) {
@@ -1322,6 +1325,7 @@ class HybridEntityLoader {
       throw error;
     }
     if (this.entityName === 'User') delete incoming.password;
+    if (this.entityName === 'Payment') incoming = sanitizePaymentWrite(incoming);
     if (!this.useSupabase) {
       const updated = this._localStorageUpdate(id, incoming);
       return this.entityName === 'User' ? sanitizeUser(updated) : updated;
@@ -1449,10 +1453,11 @@ class HybridEntityLoader {
 
       if (tableName === 'implants') cleanPayload = stripImplantGhostColumns(cleanPayload);
 
-      const recordToUpdate = pickWritableColumns(this.entityName, {
+      let recordToUpdate = pickWritableColumns(this.entityName, {
         ...cleanPayload,
         updated_date: new Date().toISOString()
       });
+      if (this.entityName === 'Payment') recordToUpdate = sanitizePaymentWrite(recordToUpdate);
 
       const { data, error } = await supabase
         .from(tableName)

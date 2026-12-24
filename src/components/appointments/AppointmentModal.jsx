@@ -26,6 +26,7 @@ import {
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildAppointmentWritePayload } from '@/lib/appointmentWrite';
+import { createSubmitLock } from '@/lib/submitLock';
 import { formatMoneyAmount } from '@/lib/utils';
 import { filterAppointmentServices } from '@/lib/appointmentServiceFilter';
 import './appointmentSheet.css';
@@ -273,6 +274,7 @@ export default function AppointmentModal({
   /** Multi-select services for plan creation (same list as NewPatientFlow / Tezkor). */
   const [selectedServices, setSelectedServices] = useState([]);
   const [saving, setSaving] = useState(false);
+  const saveLockRef = useRef(createSubmitLock());
   const [showNewPatient, setShowNewPatient] = useState(false);
   const [error, setError] = useState('');
   const [busyInfo, setBusyInfo] = useState(null);
@@ -580,7 +582,6 @@ export default function AppointmentModal({
       amount: form.price,
       method: '—',
       date: form.date,
-      appointment_id: appointmentId,
       notes: t('common.automatic') + `: ${debtCategory}`,
     });
   };
@@ -590,6 +591,8 @@ export default function AppointmentModal({
    */
   const handleSave = async (eventOrForce) => {
     const forcedOverride = eventOrForce === true;
+    if (!saveLockRef.current.tryAcquire()) return;
+    try {
     // Reset error
     setError('');
 
@@ -725,6 +728,9 @@ export default function AppointmentModal({
       console.error('Save error:', error);
     } finally {
       setSaving(false);
+    }
+    } finally {
+      saveLockRef.current.release();
     }
   };
 

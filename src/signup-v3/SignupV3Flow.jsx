@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { crmAuthApi } from '@/api/supabaseClient';
+import { crmAuthApi, applyServerSession } from '@/api/supabaseClient';
+import { base44 } from '@/api/base44Client';
+import { applyClinicSession, resolveClinicPlan } from '@/lib/clinicPlan';
+import { clinicAccessClosed } from '@/lib/clinicExpiry';
+import { consumeLandingHandoff, parseLandingHandoff } from '@/lib/landingHandoff';
 import { attachCard, requestCard, verifyCard } from '@/api/cardBindingClient';
 import { acceptServerLogin } from '@/lib/acceptServerLogin';
 import { LOGIN_TIMEOUT_MS, withTimeout } from '@/lib/authGuard';
@@ -70,6 +74,9 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [busy, setBusy] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
+  const [handoffBusy, setHandoffBusy] = useState(() => (
+    typeof window !== 'undefined' && !!parseLandingHandoff(window.location.hash)
+  ));
   const [googleProof, setGoogleProof] = useState('');
   const [notice, setNotice] = useState('');
   const [googleLogin, setGoogleLogin] = useState(null);
@@ -100,9 +107,51 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   useEffect(() => {
     if (initial !== 'splash') return undefined;
     if (parseGoogleReturn(typeof window === 'undefined' ? '' : window.location.hash)) return undefined;
+    if (parseLandingHandoff(typeof window === 'undefined' ? '' : window.location.hash)) return undefined;
     const timer = setTimeout(() => setScreen('login'), 700);
     return () => clearTimeout(timer);
   }, [initial]);
+
+  useEffect(() => {
+    if (mock) return undefined;
+    if (!parseLandingHandoff(typeof window === 'undefined' ? '' : window.location.hash)) return undefined;
+    let cancelled = false;
+    setHandoffBusy(true);
+    setScreen('login');
+    setError('');
+    (async () => {
+      try {
+        const result = await consumeLandingHandoff(window, {
+          landingUrl: import.meta.env.VITE_LANDING_URL,
+          crmAuthApi,
+          applyServerSession,
+          acceptServerLogin,
+          loadClinic: (clinicId) => base44.clinic.getById(clinicId),
+          clinicAccessClosed,
+          applyClinicSession,
+          resolveClinicPlan,
+        });
+        if (cancelled || !result) return;
+        if (!result.ok) {
+          setError(result.error || 'Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+          setScreen('login');
+          return;
+        }
+        if (setAuthData) setAuthData(result.user);
+        navigate(result.path);
+      } catch {
+        if (!cancelled) {
+          setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+          setScreen('login');
+        }
+      } finally {
+        if (!cancelled) setHandoffBusy(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [mock, navigate, setAuthData]);
 
   useEffect(() => {
     if (seconds <= 0) return undefined;
@@ -234,6 +283,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   applyGoogleRef.current = applyGoogle;
 
   useEffect(() => {
+    if (parseLandingHandoff(window.location.hash)) return undefined;
     const parsed = parseGoogleReturn(window.location.hash);
     if (!parsed) return undefined;
     let nonceValue = '';
@@ -444,7 +494,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   };
 
   let body = null;
-  if (screen === 'splash') body = <SplashScreen />;
+  if (handoffBusy || screen === 'splash') body = <SplashScreen />;
   else if (screen === 'login') {
     body = (
       <LoginScreen

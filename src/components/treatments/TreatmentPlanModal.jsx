@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { planDraftError } from '@/lib/planDraft';
+import { createSubmitLock } from '@/lib/submitLock';
 import { buildToothHistory } from '@/lib/toothHistory';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
@@ -291,6 +292,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
   const [serviceSearch, setServiceSearch] = useState('');
   const [discount, setDiscount] = useState(0); 
   const [saving, setSaving] = useState(false);
+  const saveLockRef = useRef(createSubmitLock());
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [availableCategories, setAvailableCategories] = useState([...ALLOWED_CATEGORIES]);
   const [showCustomDiscount, setShowCustomDiscount] = useState(false);
@@ -778,12 +780,15 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
     }
   };  const handleSave = async () => {
     if (isLocked) { notifyLocked(); return null; }
+    if (!saveLockRef.current.tryAcquire()) return null;
     if (!patientId) {
       toast.error('Bemorni tanlang');
+      saveLockRef.current.release();
       return;
     }
     if (!doctorId) {
       toast.error('Shifokorni tanlang');
+      saveLockRef.current.release();
       return;
     }
     const draftError = planDraftError(
@@ -795,6 +800,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
     );
     if (draftError) {
       toast.error(draftError);
+      saveLockRef.current.release();
       return null;
     }
     setSaving(true);
@@ -855,6 +861,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         if (isDuplicate) {
           toast.error("Ushbu bemorda bunday nomli faol davolash rejasi allaqachon mavjud!");
           setSaving(false);
+          saveLockRef.current.release();
           return;
         }
       }
@@ -997,7 +1004,8 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       toast.error('Xatolik yuz berdi');
       return null;
     } finally { 
-      setSaving(false); 
+      setSaving(false);
+      saveLockRef.current.release();
     }
   };
 

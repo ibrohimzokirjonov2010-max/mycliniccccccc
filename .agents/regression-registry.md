@@ -13,6 +13,41 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Landing `/login#handoff=` SignupV3 da avtomatik kirmaydi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/landingHandoff.js`](src/lib/landingHandoff.js)
+  - [`src/signup-v3/SignupV3Flow.jsx`](src/signup-v3/SignupV3Flow.jsx)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+- **Muammo Tavsifi:** Landing `POST /api/auth/register` 200 qaytarib ` /login#handoff=...&from=...` ga o'tkazardi. Production `/login` `SignupV3Flow` ni chizardi, foydalanuvchi kirish formasida qolardi, hash tozalanmasdi.
+- **Sababi:** `#handoff=` faqat eski `Login.jsx` da o'qilardi. `App.jsx` productionda `/login` uchun `SignupV3Flow` ni ko'rsatadi, u hashni umuman o'qimasdi.
+- **Qanday tuzatildi:** Handoff `src/lib/landingHandoff.js` ga chiqarildi. Token o'qilishi bilan `history.replaceState` hashni o'chiradi, `POST /api/auth?action=handoff` sessiya ochadi, rolga qarab `/admin/dashboard` yoki `/doctor/dashboard` ga o'tadi. Xato token login formasida xabar beradi. `Login.jsx` shu yordamchini ishlatadi.
+- **Qaytalamaslik choralari:** `/login` dagi har qanday yangi oqim `#handoff=` ni o'qisin. Tokenni URL da qoldirmang. `node --test src/lib/landingHandoff.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
+### Qabul «Tugallangan» da payments 400 va ochiq dialog
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/paymentWrite.js`](src/lib/paymentWrite.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+- **Muammo Tavsifi:** Qabulni «Tugallangan» qilganda `POST /rest/v1/payments` `Could not find the 'appointment_id' column of 'payments'` bilan 400 qaytardi, dialog yopilmadi.
+- **Sababi:** `AppointmentModal.createDebtRecord` `payments` ga `appointment_id` yuborardi. Jonli jadvalda bu ustun yo'q. Insert rad etilgach `handleSave` `onClose` ga yetmasdi.
+- **Qanday tuzatildi:** `sanitizePaymentWrite` yozuvdan noma'lum ustunlarni, jumladan `appointment_id` ni olib tashlaydi. Qarz yozuvi faqat mavjud ustunlar bilan ketadi. Muvaffaqiyatli saqlash dialogni yopadi.
+- **Qaytalamaslik choralari:** `payments` ga `appointment_id` yubormang. Migratsiya qo'shmang. `node --test src/lib/paymentWrite.test.js` o'tsin.
+
+### Davolash rejasi ikki marta yozilishi mumkin
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/submitLock.js`](src/lib/submitLock.js)
+  - [`src/components/treatments/TreatmentPlanModal.jsx`](src/components/treatments/TreatmentPlanModal.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/pages/MobileTreatmentPlansV2.jsx`](src/pages/MobileTreatmentPlansV2.jsx)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+- **Muammo Tavsifi:** Bitta saqlashni ikki marta bosish ikkita `treatment_plans` qatori yozishi mumkin edi. QA dagi «Reja 1 TEST Plomba» va «Reja 2 (#17) Terapiya» esa ikki xil reja: biri oldingi test, ikkinchisi 17-tish terapiyasi.
+- **Sababi:** `setSaving(true)` qayta chizilishidan oldin ikkinchi bosish o'tib ketardi. Qulf yo'q edi.
+- **Qanday tuzatildi:** Sinxron `createSubmitLock` reja yaratish yo'llariga qo'yildi. Ikkinchi chaqiriq yangi qator yozmaydi.
+- **Qaytalamaslik choralari:** Reja `create` dan oldin qulfni oling. `node --test src/lib/submitLock.test.js` o'tsin. Ikki xil nomli rejani dublikat deb o'chirmang.
+
 ### Sozlamalar, klinika sahifasi va mobil kalendar (P2/P3, 23.12)
 - **Sana:** 2026-12-23
 - **Tuzatilgan Fayllar:**

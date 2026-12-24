@@ -10,6 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { cliniciansForActor } from '@/lib/leadAccess';
 import { canonicalPhone, findNameDuplicates, findPhoneDuplicates } from '@/lib/phoneNumber';
+import { createSubmitLock } from '@/lib/submitLock';
 import { askDuplicatePatients } from '@/components/patients/DuplicatePatientPromptHost';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -362,6 +363,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   const mobileTeethScrollRef = useRef(null);
   const fallbackReceiptNoRef = useRef(String(Date.now()).slice(-6));
   const patientSaveIdRef = useRef('');
+  const planSaveLockRef = useRef(createSubmitLock());
   const wizardWasOpenRef = useRef(false);
 
   useEffect(() => {
@@ -1125,8 +1127,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
    * Davolash rejasini yaratadi, to'lovni (qarz) qo'shadi va bemor statistikani yangilaydi
    */
   const handleSavePlan = useCallback(async () => {
+    if (!planSaveLockRef.current.tryAcquire()) return;
     if (!patientForm.main_treatment_provider) {
       toast.error(t('patients.wizard.errorDoctorRequired') || "Shifokorni tanlash majburiy! Shifokor tanlanmasa reja tuzib bo'lmaydi.");
+      planSaveLockRef.current.release();
       return;
     }
     setSaving(true);
@@ -1138,10 +1142,12 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       setSavingError(error.message || String(error));
       toast.error(error.message || "Saqlash vaqti tugadi");
       setSaving(false);
+      planSaveLockRef.current.release();
       return;
     }
     if (!patientRecord?.id) {
       setSaving(false);
+      planSaveLockRef.current.release();
       return;
     }
     let teethList = [...planForm.tooth_numbers];
@@ -1393,6 +1399,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       }
     } finally {
       setSaving(false);
+      planSaveLockRef.current.release();
     }
   }, [
     planForm, toothData, createdPatient, persistPatient, onSaved,
