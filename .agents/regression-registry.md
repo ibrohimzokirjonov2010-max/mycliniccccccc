@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant Tish joyi (FDI) 32 tish tartibsiz va kesilgan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantToothChart.jsx`](src/components/implants/ImplantToothChart.jsx)
+  - [`src/pages/ImplantDetail.jsx`](src/pages/ImplantDetail.jsx)
+  - [`src/lib/implantFdiChart.js`](src/lib/implantFdiChart.js)
+  - [`src/index.css`](src/index.css)
+- **Muammo Tavsifi:** Implant tafsilotida `Tish joyi (FDI)` faqat bitta jagni ko'rsatardi, telefonda 22 dan keyingi tishlar kesilardi, `O'NG` yorlig'i ikki marta chiqardi.
+- **Sababi:** Mobil ko'rinish `Yuqori jag' / Pastki jag'` tablari bilan bir jagni yashirardi. Pastki jag yashirilganda uning `O'NG` yorlig'i qolardi. Odontogramma telefonda `min-width: 640px` bo'lib, 32 tish kartaga sig'masdi.
+- **Qanday tuzatildi:** Implant kartasi Bemor profili Tish kartasidagi FDI tartibini oladi: yuqori 18→11 | 21→28, pastki 38→31 | 41→48. Ikkala jag birga chiqadi, jag tablari olib tashlandi. Implant tishlari `#18` nishoni va bosib tanlash saqlanadi.
+- **Qaytalamaslik choralari:** Implant `Tish joyi` da jag tabini qayta qo'ymang. 32 tishni gorizontal kesmang. `O'NG` / `CHAP` ni har jag'da bir marta qoldiring. `node --test src/lib/implantFdiChart.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
