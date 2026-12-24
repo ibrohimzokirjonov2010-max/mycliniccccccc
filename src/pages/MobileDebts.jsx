@@ -17,19 +17,18 @@ import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency, formatPhone } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 
 
 const getPaymentMethodLabel = (method, t) => {
-  if (!t) {
-    if (method === 'Card') return 'Plastik karta';
-    if (method === 'Transfer') return 'Bank o‘tkazma';
-    if (method === 'Cash') return 'Naqd pul';
-    return method || '—';
-  }
-  if (method === 'Card') return t('payments.methods.Card') || 'Plastik karta';
-  if (method === 'Transfer') return t('payments.methods.Transfer') || 'Bank o‘tkazma';
-  if (method === 'Cash') return t('payments.methods.Cash') || 'Naqd pul';
-  return method || '—';
+  const label = formatPatientPayMethod(method);
+  if (!t) return label;
+  if (method === 'Card') return t('payments.methods.Card') || label;
+  if (method === 'Transfer') return t('payments.methods.Transfer') || label;
+  if (method === 'Cash') return t('payments.methods.Cash') || label;
+  if (String(method || '').toLowerCase() === 'click') return t('payments.methods.Click') || label;
+  if (String(method || '').toLowerCase() === 'payme') return t('payments.methods.Payme') || label;
+  return label;
 };
 
 const getPaymentTypeLabel = (type, t) => {

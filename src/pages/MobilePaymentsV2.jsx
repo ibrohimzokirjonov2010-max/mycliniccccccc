@@ -28,6 +28,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { HeaderAction } from '@/components/layout/PageHeader';
 import MobilePayView from '@/components/payments/MobilePayView';
+import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 import '@/components/payments/paymentAddModal.css';
 
 const PAYMENT_ADD_MARKER = 'payment-add-teal-v5-single-center';
@@ -111,12 +112,7 @@ const extractPaymentProcedures = (payment) => {
   return items.length ? items : [cleaned.trim()];
 };
 
-const getPaymentMethodLabel = (method) => {
-  if (method === 'Card') return 'Karta';
-  if (method === 'Transfer') return 'O‘tkazma';
-  if (method === 'Cash') return 'Naqd';
-  return method || '—';
-};
+const getPaymentMethodLabel = (method) => formatPatientPayMethod(method);
 
 const sanitizeAmountInput = (value) => String(value || '').replace(/[^\d]/g, '');
 

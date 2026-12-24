@@ -10,6 +10,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { formatClinicDate, formatClinicDateTime } from '@/lib/clinicTime';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { formatDoctorName, formatTableDate } from '@/lib/displayText';
+import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 import { Button } from '@/components/ui/button';
 import EmptyState from '../ui/EmptyState';
 import { acceptedPlanBalances, planLedgerRows } from '@/lib/paymentDebt';
@@ -138,10 +139,25 @@ function ExcelPaymentsView({
         </span>
       );
     }
+    if (m.includes('click') || m.includes('payme')) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 font-bold text-[10px]">
+          <CreditCard className="w-3 h-3 text-sky-600 shrink-0" />
+          <span>{formatPatientPayMethod(method, language)}</span>
+        </span>
+      );
+    }
+    if (!m || m === 'cash' || m.includes('naqd') || m.includes('cash')) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+          <Banknote className="w-3 h-3 text-emerald-600 shrink-0" />
+          <span>{language === 'ru' ? 'Наличные' : language === 'en' ? 'Cash' : 'Naqd pul'}</span>
+        </span>
+      );
+    }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
-        <Banknote className="w-3 h-3 text-emerald-600 shrink-0" />
-        <span>{language === 'ru' ? 'Наличные' : language === 'en' ? 'Cash' : 'Naqd pul'}</span>
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 text-slate-700 border border-slate-200 font-bold text-[10px]">
+        <span>{formatPatientPayMethod(method, language)}</span>
       </span>
     );
   };

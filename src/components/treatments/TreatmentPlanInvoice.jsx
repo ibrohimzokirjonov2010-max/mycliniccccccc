@@ -6,6 +6,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { base44 } from '@/api/base44Client';
 import { formatCurrency, getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, formatPhone } from '@/lib/utils';
 import { displayServiceName, formatDoctorName, formatTableDate } from '@/lib/displayText';
+import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 
 export default function TreatmentPlanInvoice({ open, onClose, plan }) {
   const { t, language } = useTranslation();
@@ -156,7 +157,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
         const pDateRaw = p.created_date || p.created_at || p.date || planDateRaw;
         return {
           date: new Date(pDateRaw).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-          method: p.method === 'card' ? (language === 'ru' ? 'Карта' : 'Karta') : p.method === 'cash' ? (language === 'ru' ? 'Наличные' : 'Naqd') : (p.method || (language === 'ru' ? 'Карта' : 'Karta')),
+          method: formatPatientPayMethod(p.method || p.payment_method, language),
           status: language === 'ru' ? 'Оплачено' : language === 'en' ? 'Paid' : "To'langan",
           amount: Number(p.amount || 0)
         };
@@ -166,9 +167,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
     if (fetchedPayments && fetchedPayments.length > 0) {
       return fetchedPayments.slice(0, 10).map(p => {
         const pDateRaw = p.created_date || p.created_at || p.date || planDateRaw;
-        const methodDisplay = p.method === 'card' || p.payment_method === 'card' 
-          ? (language === 'ru' ? 'Карта' : 'Karta') 
-          : (p.method === 'transfer' ? (language === 'ru' ? 'Перевод' : "O'tkazma") : (language === 'ru' ? 'Наличные' : 'Naqd'));
+        const methodDisplay = formatPatientPayMethod(p.method || p.payment_method, language);
         return {
           date: new Date(pDateRaw).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' }),
           method: methodDisplay,

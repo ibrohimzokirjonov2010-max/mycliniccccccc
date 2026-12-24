@@ -8,6 +8,7 @@ import {
 import { cn, formatPhone } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { getPlanPayRows } from '@/lib/paymentPlanServices';
+import { PATIENT_PAY_METHODS } from '@/lib/patientPayMethods';
 
 /*
  * Mobile "To'lov qilish" screen (phone only). Pure presentation: every value and
@@ -84,23 +85,7 @@ const Radio = ({ on }) => (
   </span>
 );
 
-const ClickMark = () => (
-  <span className="inline-flex items-center gap-1 font-black text-[19px] text-[#0b1f44] tracking-tight">
-    <span className="w-5 h-5 rotate-45 rounded-[5px] bg-[#1d8ef0] inline-flex items-center justify-center"><span className="w-2 h-2 rounded-full bg-white" /></span>
-    Click
-  </span>
-);
-const PaymeMark = () => (
-  <span className="inline-flex items-center font-black text-[19px] text-[#0b1f44] tracking-tight">Pay<span className="ml-0.5 px-1 rounded-md bg-[#3ac4d1] text-white text-[15px] leading-5">me</span></span>
-);
-
-export const PAY_METHODS = [
-  { value: 'Click', label: 'Click', mark: ClickMark },
-  { value: 'Payme', label: 'Payme', mark: PaymeMark },
-  { value: 'Card', label: 'Karta', sub: 'Visa / Mastercard' },
-  { value: 'Cash', label: 'Naqd pul' },
-  { value: 'Transfer', label: "Bank o'tkazmasi" },
-];
+export const PAY_METHODS = PATIENT_PAY_METHODS;
 
 export default function MobilePayView({
   open, onClose,
@@ -315,14 +300,13 @@ export default function MobilePayView({
             <div className="mt-2 flex flex-col gap-2" data-testid="mobile-pay-methods">
               {PAY_METHODS.map((m) => {
                 const on = method === m.value;
-                const Mark = m.mark;
-                const Icon = m.value === 'Cash' ? Banknote : m.value === 'Transfer' ? FileText : null;
+                const Icon = m.value === 'Cash' ? Banknote : null;
                 return (
                   <button key={m.value} type="button" onClick={() => onMethodChange(m.value)} data-method={m.value}
                     className={cn('min-h-14 rounded-2xl border bg-white flex items-center gap-3 px-3 py-2.5 text-left shadow-sm', on ? 'border-[#1d6fe0] bg-[#eef5ff] ring-1 ring-[#1d6fe0]' : 'border-slate-200')}>
                     <Radio on={on} />
                     <span className="shrink-0 inline-flex items-center justify-center min-w-8">
-                      {Mark ? <Mark /> : Icon ? <Icon className="w-6 h-6 text-slate-600" strokeWidth={1.6} /> : (
+                      {Icon ? <Icon className="w-6 h-6 text-slate-600" strokeWidth={1.6} /> : (
                         <span className="inline-flex items-center gap-1.5">
                           <CreditCard className="w-6 h-6 text-slate-600" />
                           <span className="text-[9px] font-black italic text-[#1a1f71]">VISA</span>
@@ -331,7 +315,7 @@ export default function MobilePayView({
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      {!Mark ? <span className="block text-[14px] font-semibold text-slate-800 leading-tight">{m.label}</span> : null}
+                      <span className="block text-[14px] font-semibold text-slate-800 leading-tight">{m.label}</span>
                       {m.sub ? <span className="block text-[11px] text-slate-500 leading-tight">{m.sub}</span> : null}
                     </span>
                   </button>
@@ -350,7 +334,7 @@ export default function MobilePayView({
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px] font-bold text-[#0b1f44]">{receiptUrl ? 'Chek biriktirildi ✓' : "To'lov cheki yuklash"}</p>
-                  <p className="text-[11px] text-slate-500 leading-snug">Click yoki Payme to'lovidan keyin chek rasmini yuklang (ixtiyoriy)</p>
+                  <p className="text-[11px] text-slate-500 leading-snug">Karta to'lovidan keyin chek rasmini yuklang (ixtiyoriy)</p>
                 </div>
                 {receiptUrl && onReceiptClear ? (
                   <button type="button" onClick={onReceiptClear} className="h-10 px-3 rounded-xl border border-rose-200 bg-white text-rose-600 text-[12px] font-semibold shrink-0">O'chirish</button>
