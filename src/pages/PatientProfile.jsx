@@ -18,7 +18,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import { createJsPdf } from '@/lib/loadJsPdf';
 import { toast } from 'sonner';
-import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
+import { Tooth, ImplantIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
 import { resolveAssignedDoctorName, resolveTreatingDoctor } from '@/lib/treatingDoctor';
 import { acceptedPlanBalances, computePatientBalances, isAcceptedPlan, isUnallocatedDeposit, ledgerForPatient } from '@/lib/paymentDebt';
@@ -45,16 +45,14 @@ import EmptyState from '../components/ui/EmptyState';
 import PatientAppointments from '../components/patients/PatientAppointments';
 import PatientPayments from '../components/patients/PatientPayments';
 import PatientTreatments from '../components/patients/PatientTreatments';
-import PatientXraysOdontogram from '../components/patients/PatientXraysOdontogram';
 import ToothChartCard from '../components/patients/ToothChartCard';
 import ExcelTreatmentsView from '../components/patients/ExcelTreatmentsView';
 import ExcelAppointmentsView from '../components/patients/ExcelAppointmentsView';
 import ExcelPaymentsView from '../components/patients/ExcelPaymentsView';
 import ExcelNotesView from '../components/patients/ExcelNotesView';
 import ExcelImplantsView from '../components/patients/ExcelImplantsView';
-import ExcelPhotosView from '../components/patients/ExcelPhotosView';
-import PatientConsentPanel from '../components/patients/PatientConsentPanel';
 import ClinicalChartSection from '../components/patients/ClinicalChartSection';
+import { resolveDesktopPatientTab } from '@/lib/patientProfileTabs';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
 import { isPlanLocked } from '../lib/planLock';
@@ -75,7 +73,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { formatPhone, capitalizeName, formatCurrency } from '@/lib/utils';
-import { compressClinicalImage, compressPatientPhoto } from '@/utils/imageUpload';
+import { compressPatientPhoto } from '@/utils/imageUpload';
 import { deleteTreatmentRow } from '@/lib/treatmentDelete';
 import { tashkentToday } from '@/lib/clinicTime';
 import { savedAllergyText } from '@/lib/allergyText';
@@ -438,7 +436,8 @@ export default function PatientProfile() {
   });
   const [payingSaving, setPayingSaving] = useState(false);
   // Tab URL'da (?tab=) saqlanadi — Orqaga/yangilashda tiklanadi
-  const [activeTab, setActiveTab] = useUrlState('tab', 'info');
+  const [rawTab, setActiveTab] = useUrlState('tab', 'info');
+  const activeTab = resolveDesktopPatientTab(rawTab);
   const [subSection, setSubSection] = useRestorableState('subSection', 'dental');
   const [toothSearchQuery, setToothSearchQuery] = useState('');
   const [dentalViewMode, setDentalViewMode] = useRestorableState('dentalViewMode', 'both');
@@ -451,7 +450,6 @@ export default function PatientProfile() {
   
   const [appointmentsLoading, setAppointmentsLoading] = useState(false);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
-  const [xraysLoading, setXraysLoading] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   // Load Appointments (chairside Bugungi reja + appointments tab)
@@ -493,35 +491,6 @@ export default function PatientProfile() {
     }
   }, [activeTab, id, refreshTrigger]);
 
-  // Lazy load Xrays
-  useEffect(() => {
-    if ((activeTab === 'photos' || activeTab === 'xrays') && id) {
-      (async () => {
-        try {
-          setXraysLoading(true);
-          const list = await base44.entities.Xray.filter({ patient_id: id }, '-date', 100);
-          setXrays((prev) => {
-            const map = new Map();
-            (list || []).forEach((row) => {
-              if (row?.id) map.set(row.id, row);
-            });
-            (prev || []).forEach((row) => {
-              if (!row?.id) return;
-              const saved = map.get(row.id);
-              if (!saved) map.set(row.id, row);
-              else if (!saved.image_url && row.image_url) map.set(row.id, { ...saved, image_url: row.image_url });
-            });
-            return [...map.values()];
-          });
-        } catch (e) {
-          console.error("Failed to load xrays", e);
-        } finally {
-          setXraysLoading(false);
-        }
-      })();
-    }
-  }, [activeTab, id, refreshTrigger]);
-  
   // PSR scores: 6 sextants (s1 to s6)
   const [psrScores, setPsrScores] = useState(() => {
     try {
@@ -665,40 +634,6 @@ export default function PatientProfile() {
   const [patientPhotos, setPatientPhotos] = useState([]); // { url, date, id }
   const [photoUploading, setPhotoUploading] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState(null); // currently viewing photo
-
-  const handlePhotoUpload = async (e, meta = {}) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    const tooth = String(meta.tooth || '').replace(/\D/g, '').slice(0, 2);
-    setPhotoUploading(true);
-    try {
-      for (const file of files) {
-        const dataUrl = await compressClinicalImage(file);
-        const newRecord = await base44.entities.Xray.create({
-          patient_id: id,
-          patient_name: patient?.full_name || '',
-          image_url: dataUrl,
-          file_name: file.name,
-          date: tashkentToday(),
-          created_date: new Date().toISOString(),
-          xray_type: 'xray',
-          tooth_number: tooth || null,
-          notes: file.name,
-          description: tooth ? `Rentgen #${tooth}` : 'Rentgen',
-        });
-        if (newRecord) {
-          setXrays(prev => [newRecord, ...prev]);
-        }
-      }
-      toast.success(`${files.length} ta tasvir muvaffaqiyatli yuklandi`);
-    } catch (err) {
-      console.error(err);
-      toast.error('Rasm yuklashda xatolik yuz berdi');
-    } finally {
-      setPhotoUploading(false);
-      if (e.target) e.target.value = '';
-    }
-  };
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -3137,9 +3072,7 @@ export default function PatientProfile() {
               { id: 'appointments', label: "Uchrashuvlar",       icon: Calendar,        iconColor: "text-blue-600", count: (appointments || []).length },
               { id: 'payments',     label: "To'lovlar",          icon: CreditCard,      iconColor: "text-emerald-600", count: (payments || []).filter(p => { const t = (p.type || 'Income').toLowerCase(); return t !== 'debt' && t !== 'discount' && !(p.notes || '').toLowerCase().includes('linked to plan'); }).length },
               { id: 'notes',        label: "Izohlar",         icon: FileText,        iconColor: "text-amber-600" },
-              { id: 'consent',      label: t('consent.tab', 'Rozilik'), icon: FileText, iconColor: "text-teal-600" },
               ...(canImplants ? [{ id: 'implants', label: "Implantlar", icon: ImplantIcon, iconColor: "text-purple-600", count: countImplantTeeth(implants) }] : []),
-              { id: 'photos',       label: "Rentgen va rasmlar",  icon: XrayIcon,        iconColor: "text-cyan-600", count: (xrays || []).length },
             ].map(tabItem => {
               const IconComponent = tabItem.icon;
               const isActive = activeTab === tabItem.id;
@@ -3258,12 +3191,6 @@ export default function PatientProfile() {
           )}
         </TabsContent>
 
-        <TabsContent value="consent" className="outline-none space-y-4">
-          {activeTab === 'consent' && patient && (
-            <PatientConsentPanel patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
-          )}
-        </TabsContent>
-
         {/* ══ 6. IMPLANTLAR (EXCEL IMPLANT PASSPORT & SURGERY REGISTRY) ══ */}
         <TabsContent value="implants" className="outline-none space-y-4">
           {activeTab === 'implants' && (
@@ -3272,25 +3199,6 @@ export default function PatientProfile() {
               implants={implants}
             />
           )}
-        </TabsContent>
-
-        {/* ══ 7. RENTGEN & RASMLAR (EXCEL MEDIA & DIAGNOSTIC IMAGES CATALOG) ══ */}
-        <TabsContent value="photos" className="outline-none space-y-4">
-          {activeTab === 'photos' && (
-            <ExcelPhotosView
-              patient={patient}
-              xrays={xrays}
-              onPhotoUpload={handlePhotoUpload}
-              onReload={async () => {
-                const list = await base44.entities.Xray.filter({ patient_id: id }, '-date', 100);
-                setXrays(list || []);
-              }}
-            />
-          )}
-        </TabsContent>
-
-        <TabsContent value="xrays" className="outline-none">
-          {activeTab === 'xrays' && <PatientXraysOdontogram patientId={id} />}
         </TabsContent>
 
             </div>
