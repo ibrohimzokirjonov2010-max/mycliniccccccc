@@ -1,3 +1,4 @@
+import { formatAppointmentTimeForWrite } from './appointmentBookingTime.js';
 import { normalizeAppointmentStatus } from './appointmentStatus.js';
 
 /** YYYY-MM-DD for the appointments date column. */
@@ -21,7 +22,7 @@ export function buildAppointmentWritePayload(form = {}) {
   const payload = {
     ...form,
     date: appointmentDateOnly(form.date),
-    time: String(form.time || '').slice(0, 5),
+    time: formatAppointmentTimeForWrite(form.time),
     duration: Number(form.duration) || 30,
     price: Number(form.price) || 0,
     status: normalizeAppointmentStatus(form.status),
