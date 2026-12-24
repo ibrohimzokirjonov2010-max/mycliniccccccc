@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Building2, Check, ChevronDown, ChevronRight, ChevronUp, Clock, Copy, CreditCard, Headphones, Info, Lock, MapPin, RefreshCw, Send, Share2,
   Shield, Stethoscope, User, UserPlus, Users, X,
@@ -7,6 +7,7 @@ import {
   AccountLine, Field, GoogleMark, Help, PasswordInput, PhoneInput, Primary, Question, RoleCard, Screen, TextInput,
 } from './ui';
 import { gatedPlanBullets, planBulletWindow, togglePlanDetails } from './planBullets';
+import { GOOGLE_ROLE_HINT } from '@/lib/googleGsi';
 import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById } from './validate';
 
 function Steps({ current }) {
@@ -85,12 +86,20 @@ export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegi
   );
 }
 
-export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, onBack, google, notice }) {
+export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, onBack, google, notice, roleNudge = false }) {
+  const rolesRef = useRef(null);
+  useEffect(() => {
+    if (!roleNudge) return undefined;
+    const node = rolesRef.current;
+    node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    node?.querySelector?.('button')?.focus?.();
+    return undefined;
+  }, [roleNudge]);
   return (
     <Screen title="Ro'yxatdan o'tish" subtitle="1-qadam: o'zingizga mos rolni tanlang" onBack={onBack} layout="roles">
       <Steps current={1} />
       <p className="ev3-h2">Kim sifatida ro'yxatdan o'tasiz?</p>
-      <div className="ev3-roles">
+      <div ref={rolesRef} className={`ev3-roles${roleNudge ? ' nudge' : ''}`}>
         <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={18} />} />
         <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={18} />} />
       </div>
@@ -99,10 +108,11 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
       {!role ? <p className="ev3-why">Davom etish uchun rolni tanlang</p> : null}
       <div className="ev3-or">yoki</div>
       {google || (
-        <button type="button" className={`ev3-google${!role ? ' dis' : ''}`} disabled={!role} onClick={onGoogle}>
+        <button type="button" className={`ev3-google${!role ? ' dis need-role' : ''}`} onClick={onGoogle}>
           <GoogleFace />
         </button>
       )}
+      {!role ? <p className="ev3-why">{GOOGLE_ROLE_HINT}</p> : null}
       {notice ? <p className="ev3-err" role="alert">{notice}</p> : null}
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
     </Screen>

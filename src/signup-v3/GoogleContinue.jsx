@@ -1,65 +1,163 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { resolveGoogleClientId } from '@/lib/googleClientId';
 import {
-  GOOGLE_NONCE_KEY,
   GOOGLE_STATE_KEY,
   buildGoogleIdTokenUrl,
   googleRedirectUri,
   prefersSameWindowGoogle,
   readStandaloneFlags,
 } from '@/lib/googleStart';
+import {
+  GOOGLE_UNAVAILABLE,
+  GSI_IFRAME_TIMEOUT_MS,
+  GSI_SCRIPT_SRC,
+  GSI_SCRIPT_TIMEOUT_MS,
+  ensureGoogleNonce,
+  findGsiScript,
+  googleButtonClickPlan,
+  gsiButtonLooksReady,
+  initializeGoogleIdentity,
+  setGoogleCredentialHandler,
+  setGoogleIntent,
+} from '@/lib/googleGsi';
 import { GoogleMark } from './ui';
 
-function nonce() {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+function wait(ms) {
+  return new Promise((resolve) => { setTimeout(resolve, ms); });
 }
 
-export default function GoogleContinue({ disabled = false, intent = 'login', onCredential, onError }) {
+function loadGsiScript(doc = document) {
+  if (typeof window !== 'undefined' && window.google?.accounts?.id) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(!!window.google?.accounts?.id), GSI_SCRIPT_TIMEOUT_MS);
+    const existing = findGsiScript(doc);
+    const script = existing || doc.createElement('script');
+    const onLoad = () => {
+      clearTimeout(timer);
+      finish(!!window.google?.accounts?.id);
+    };
+    const onError = () => {
+      clearTimeout(timer);
+      finish(false);
+    };
+    script.addEventListener('load', onLoad);
+    script.addEventListener('error', onError);
+    if (!existing) {
+      script.src = GSI_SCRIPT_SRC;
+      script.async = true;
+      doc.head.appendChild(script);
+    } else if (window.google?.accounts?.id) {
+      clearTimeout(timer);
+      finish(true);
+    }
+  });
+}
+
+async function waitForGsiButton(host, timeoutMs = GSI_IFRAME_TIMEOUT_MS) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    if (gsiButtonLooksReady(host)) return true;
+    await wait(80);
+  }
+  return gsiButtonLooksReady(host);
+}
+
+export default function GoogleContinue({
+  disabled = false,
+  needsRole = false,
+  intent = 'login',
+  onCredential,
+  onError,
+  onNeedRole,
+}) {
   const host = useRef(null);
   const onCredentialRef = useRef(onCredential);
   const onErrorRef = useRef(onError);
+  const onNeedRoleRef = useRef(onNeedRole);
+  const intentRef = useRef(intent);
   onCredentialRef.current = onCredential;
   onErrorRef.current = onError;
+  onNeedRoleRef.current = onNeedRole;
+  intentRef.current = intent;
   const sameWindow = prefersSameWindowGoogle(readStandaloneFlags(typeof window === 'undefined' ? null : window));
+  const [gsiStatus, setGsiStatus] = useState(sameWindow ? 'redirect' : 'loading');
+  const [message, setMessage] = useState('');
+
+  const reportFailure = (text = GOOGLE_UNAVAILABLE) => {
+    setMessage(text);
+    onErrorRef.current?.(text);
+  };
 
   const startRedirect = () => {
-    if (disabled) return;
-    const value = nonce();
+    if (disabled || needsRole) return false;
     const clientId = resolveGoogleClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
-    try {
-      sessionStorage.setItem(GOOGLE_NONCE_KEY, value);
-      sessionStorage.setItem(GOOGLE_STATE_KEY, intent);
-    } catch { /* the return is rejected if the nonce is missing */ }
+    if (!clientId) {
+      reportFailure();
+      return false;
+    }
+    const value = ensureGoogleNonce(sessionStorage, { replace: true });
+    try { sessionStorage.setItem(GOOGLE_STATE_KEY, intentRef.current); } catch { /* the return is rejected if the nonce is missing */ }
     window.location.assign(buildGoogleIdTokenUrl({
       clientId,
       redirectUri: googleRedirectUri(window.location.origin),
       nonce: value,
-      state: intent,
+      state: intentRef.current,
     }));
+    return true;
   };
 
   useEffect(() => {
-    if (disabled || sameWindow) return undefined;
-    const clientId = resolveGoogleClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
-    if (!clientId || !host.current) return undefined;
-    const value = nonce();
-    try { sessionStorage.setItem(GOOGLE_NONCE_KEY, value); } catch { /* ignore */ }
-    let cancelled = false;
-    const mount = () => {
-      if (cancelled || !window.google?.accounts?.id || !host.current) return;
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        nonce: value,
-        callback: (response) => {
-          if (!response?.credential) {
-            onErrorRef.current?.();
-            return;
-          }
-          onCredentialRef.current?.({ credential: response.credential, nonce: value, intent });
-        },
+    setGoogleIntent(intent);
+  }, [intent]);
+
+  useEffect(() => {
+    const handler = (response, meta) => {
+      if (!response?.credential) {
+        reportFailure();
+        return;
+      }
+      setMessage('');
+      onCredentialRef.current?.({
+        credential: response.credential,
+        nonce: meta?.nonce,
+        intent: meta?.intent || intentRef.current,
       });
+    };
+    setGoogleCredentialHandler(handler);
+    return () => { /* keep the latest mounted handler; a remount replaces it */ };
+  }, []);
+
+  useEffect(() => {
+    if (disabled || needsRole || sameWindow || !intent) {
+      setGsiStatus(sameWindow ? 'redirect' : 'idle');
+      return undefined;
+    }
+    const clientId = resolveGoogleClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
+    if (!clientId || !host.current) {
+      setGsiStatus('failed');
+      setMessage(GOOGLE_UNAVAILABLE);
+      return undefined;
+    }
+    const nonce = ensureGoogleNonce(sessionStorage);
+    let cancelled = false;
+    setGsiStatus('loading');
+    const mount = async () => {
+      const loaded = window.google?.accounts?.id ? true : await loadGsiScript();
+      if (cancelled) return;
+      if (!loaded || !window.google?.accounts?.id || !host.current) {
+        setGsiStatus('failed');
+        setMessage(GOOGLE_UNAVAILABLE);
+        return;
+      }
+      initializeGoogleIdentity({ google: window.google, clientId, nonce });
       host.current.innerHTML = '';
       const width = Math.max(180, host.current.clientWidth || host.current.parentElement?.clientWidth || 320);
       window.google.accounts.id.renderButton(host.current, {
@@ -70,26 +168,44 @@ export default function GoogleContinue({ disabled = false, intent = 'login', onC
         width,
         locale: 'uz',
       });
+      const ready = await waitForGsiButton(host.current);
+      if (cancelled) return;
+      setGsiStatus(ready ? 'ready' : 'failed');
+      if (!ready) setMessage(GOOGLE_UNAVAILABLE);
     };
-    if (window.google?.accounts?.id) {
-      mount();
-      return () => { cancelled = true; };
-    }
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client?hl=uz';
-    script.async = true;
-    script.onload = mount;
-    script.onerror = () => { /* a click on the fallback button reports the failure */ };
-    document.head.appendChild(script);
+    mount();
     return () => { cancelled = true; };
-  }, [disabled, sameWindow, intent]);
+  }, [disabled, needsRole, sameWindow, intent]);
+
+  const onFaceClick = () => {
+    const plan = googleButtonClickPlan({ disabled, needsRole, sameWindow, gsiStatus });
+    if (plan.action === 'ignore') return;
+    if (plan.action === 'need-role') {
+      onNeedRoleRef.current?.();
+      return;
+    }
+    setMessage('');
+    if (!startRedirect()) reportFailure();
+  };
+
+  const showOverlay = !sameWindow && !disabled && !needsRole && gsiStatus !== 'failed';
+  const muted = disabled || needsRole;
 
   return (
-    <div className={`ev3-google${disabled ? ' dis' : ''}`}>
-      <button type="button" className="ev3-google-face" disabled={disabled} onClick={sameWindow ? startRedirect : undefined}>
-        <GoogleMark /> Google bilan davom etish
-      </button>
-      {sameWindow ? null : <div ref={host} className="ev3-google-hit ev3-google-host" />}
+    <div className="ev3-google-wrap">
+      <div className={`ev3-google${muted ? ' dis' : ''}${needsRole ? ' need-role' : ''}`}>
+        <button
+          type="button"
+          className="ev3-google-face"
+          disabled={disabled}
+          aria-busy={gsiStatus === 'loading'}
+          onClick={onFaceClick}
+        >
+          <GoogleMark /> Google bilan davom etish
+        </button>
+        {showOverlay ? <div ref={host} className="ev3-google-hit ev3-google-host" /> : null}
+      </div>
+      {message ? <p className="ev3-err" role="alert">{message}</p> : null}
     </div>
   );
 }

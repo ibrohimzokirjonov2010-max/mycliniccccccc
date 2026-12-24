@@ -24,6 +24,7 @@ import {
   parseGoogleReturn,
 } from '@/lib/googleStart';
 import GoogleContinue from './GoogleContinue';
+import { GOOGLE_ROLE_FIRST } from '@/lib/googleGsi';
 import { signupRoleControls } from './roleStep';
 import { sessionErrorPresentation, sessionStillValid, signupSessionFailure } from './sessionErrors';
 import { SIGNUP_TTL_MS } from '@/lib/signupRules';
@@ -79,6 +80,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   ));
   const [googleProof, setGoogleProof] = useState('');
   const [notice, setNotice] = useState('');
+  const [roleNudge, setRoleNudge] = useState(false);
   const [googleLogin, setGoogleLogin] = useState(null);
   const [login, setLogin] = useState({
     clinicId: remembered.clinicId || '',
@@ -513,7 +515,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
             disabled={loginBusy}
             intent="login"
             onCredential={applyGoogle}
-            onError={() => setError(GOOGLE_FAIL)}
+            onError={(text) => setError(text || GOOGLE_FAIL)}
           />
         )}
       />
@@ -523,18 +525,24 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
     body = (
       <RoleScreen
         role={role}
-        onRole={(next) => { setNotice(''); setRole(next); }}
+        onRole={(next) => { setNotice(''); setRoleNudge(false); setRole(next); }}
         onNext={() => { setError(''); setScreen(role === 'staff' ? 'doctor' : 'owner'); }}
         onLogin={() => setScreen('login')}
         onHelp={() => setScreen('support')}
         onBack={() => setScreen('login')}
         notice={notice}
+        roleNudge={roleNudge}
         google={(
           <GoogleContinue
             disabled={roleControls.googleDisabled}
+            needsRole={roleControls.googleNeedsRole}
             intent={googleIntent({ screen: 'role', role })}
             onCredential={applyGoogle}
-            onError={() => setNotice(GOOGLE_FAIL)}
+            onError={(text) => setNotice(text || GOOGLE_FAIL)}
+            onNeedRole={() => {
+              setNotice(GOOGLE_ROLE_FIRST);
+              setRoleNudge(true);
+            }}
           />
         )}
       />
@@ -622,7 +630,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
           <GoogleContinue
             intent="signup-owner"
             onCredential={applyGoogle}
-            onError={() => setError(GOOGLE_FAIL)}
+            onError={(text) => setError(text || GOOGLE_FAIL)}
           />
         )}
       />

@@ -66,8 +66,8 @@ export default function SignupV3Preview() {
       onHelp={() => choose('support')}
       onBack={() => choose('login')}
       google={(
-        <div className={`ev3-google${!role ? ' dis' : ''}`}>
-          <button type="button" className="ev3-google-face" disabled={!role} onClick={(event) => event.preventDefault()}>
+        <div className={`ev3-google${!role ? ' dis need-role' : ''}`}>
+          <button type="button" className="ev3-google-face" onClick={(event) => event.preventDefault()}>
             <GoogleMark /> Google bilan davom etish
           </button>
         </div>
