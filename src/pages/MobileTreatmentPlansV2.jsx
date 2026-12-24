@@ -4,7 +4,7 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { 
-  Plus, Search, Check, X, ArrowLeft, User, Sparkles, Shield, Trash2, ClipboardList, Info,
+  Plus, Search, Check, X, ArrowLeft, User, Sparkles, Trash2, ClipboardList, Info,
   Activity, Scissors, Layers, TrendingUp, Syringe, Baby, CheckCircle2, Lock, SlidersHorizontal, FileText, ChevronRight, FilePlus2, ArrowRight
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -16,7 +16,17 @@ import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram
 import { formatCurrency, formatMoneyAmount, formatPhone } from '@/lib/utils';
 import { deleteTreatmentPlan, planAllocatedPaid } from '@/lib/treatmentDelete';
 import { formatClinicDate } from '@/lib/clinicTime';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import {
+  PLAN_ODONTOGRAM_CHROME,
+  PLAN_WIZARD_STEPS,
+  applyPlanToothTap,
+  planServicesTooth,
+  planWizardAdvance,
+  planWizardBack,
+  planWizardCanOpenStep,
+  shouldShowPlanServices,
+} from '@/lib/treatmentPlanWizard';
 import { Label } from '@/components/ui/label';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { Input } from '@/components/ui/input';
@@ -347,6 +357,33 @@ export default function MobileTreatmentPlansV2() {
     setStep(1);
   };
 
+  const handleToothTap = (toothId) => {
+    const next = applyPlanToothTap({ selectedTeeth, focusedTooth, toothId });
+    setSelectedTeeth(next.selectedTeeth);
+    setFocusedTooth(next.focusedTooth);
+  };
+
+  const goToPlanStep = (target) => {
+    if (!planWizardCanOpenStep(target, step, { patientId: formData.patient_id })) {
+      if (!formData.patient_id) toast.error("Iltimos, bemorni tanlang");
+      return;
+    }
+    setStep(target);
+  };
+
+  const goPlanNext = () => {
+    const next = planWizardAdvance(step, { patientId: formData.patient_id });
+    if (next.error === 'patient') {
+      toast.error("Iltimos, bemorni tanlang");
+      return;
+    }
+    if (next.save) {
+      handleSaveInternal();
+      return;
+    }
+    setStep(next.step);
+  };
+
   return (
     <PullToRefresh onRefresh={loadData}>
       <div className="min-h-screen bg-[#F4F6F9] pb-32">
@@ -489,65 +526,76 @@ export default function MobileTreatmentPlansV2() {
 
         {/* Dialog for Adding New Treatment Plan */}
         <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
-           <DialogContent className="max-w-md w-full h-[95vh] p-0 border-none rounded-t-2xl bg-white outline-none overflow-hidden flex flex-col">
-              {/* Add Modal Header (design extra-07) */}
-              <div className="shrink-0 bg-white">
-                 <div className="flex items-center gap-3 px-4 py-4 bg-gradient-to-r from-[#0F8F86] to-[#14A39A] text-white">
+           <DialogContent
+              className="new-patient-dialog dialog-shell-fluid !flex !flex-col !p-0 !gap-0 overflow-hidden border-0 shadow-2xl max-md:!fixed max-md:!inset-0 max-md:!left-0 max-md:!top-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!w-screen max-md:!max-w-none max-md:!translate-x-0 max-md:!translate-y-0 max-md:!rounded-none md:!left-1/2 md:!top-1/2 md:!-translate-x-1/2 md:!-translate-y-1/2 md:w-[min(720px,94vw)] md:max-w-[720px] md:rounded-[2rem] md:!h-[min(900px,calc(100dvh-32px))] md:!max-h-[calc(100dvh-32px)]"
+              onPointerDownOutside={(e) => e.preventDefault()}
+              onInteractOutside={(e) => e.preventDefault()}
+           >
+              <div className="wizard-header bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-4 pb-0 flex items-center justify-between gap-3 shrink-0 text-white no-print" style={{ paddingTop: 'calc(max(16px, env(safe-area-inset-top, 16px)) + 8px)' }}>
+                 <div className="wizard-header-brand flex items-center gap-3 pb-4 min-w-0">
                     {step > 1 ? (
-                       <button aria-label="Orqaga" onClick={() => setStep(step - 1)} className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 active:scale-95"><ArrowLeft className="w-5 h-5" /></button>
+                       <button type="button" aria-label="Orqaga" onClick={() => setStep(planWizardBack(step))} className="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center shrink-0 active:scale-95">
+                          <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+                       </button>
                     ) : (
-                       <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><FilePlus2 className="w-6 h-6" /></span>
+                       <span className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0"><FilePlus2 className="w-5 h-5" /></span>
                     )}
-                    <div className="flex-1 min-w-0">
-                       <DialogTitle className="text-[19px] font-extrabold leading-tight text-white">Yangi davolash rejasi</DialogTitle>
-                       <p className="text-[13px] text-white/80">Yangi reja qo'shish</p>
+                    <div className="min-w-0">
+                       <DialogTitle className="text-[18px] font-bold leading-tight text-white truncate">Yangi davolash rejasi</DialogTitle>
+                       <DialogDescription className="wizard-subtitle text-[12.5px] font-medium text-white/80 mt-0.5">Yangi reja qo'shish</DialogDescription>
                     </div>
-                    <button aria-label="Yopish" onClick={() => setShowAddModal(false)} className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0 active:scale-95"><X className="w-5 h-5" /></button>
                  </div>
-                 <div className="relative px-8 pt-4 pb-3 border-b border-slate-100">
-                    <div className="flex items-start justify-between relative z-10">
-                       {[1, 2, 3].map(s => {
-                          const isActive = step >= s;
-                          return (
-                              <div key={s} className="flex flex-col items-center gap-1.5 w-20">
-                                 <button
-                                    onClick={() => step >= s && setStep(s)}
-                                    className={`w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${isActive ? 'bg-[#0F8F86] border-[#0F8F86] text-white shadow-md shadow-teal-700/20' : 'bg-white border-slate-200 text-slate-400'}`}
-                                 >
-                                    {s === 1 ? <User className="w-5 h-5" /> : s === 2 ? <Sparkles className="w-5 h-5" /> : <Shield className="w-5 h-5" />}
-                                 </button>
-                                 <span className={`text-[14px] font-semibold ${isActive ? 'text-[#0F8F86]' : 'text-slate-400'}`}>
-                                    {s === 1 ? 'Bemor' : s === 2 ? 'Xizmatlar' : 'Yakunlash'}
-                                 </span>
-                              </div>
-                          );
-                       })}
-                    </div>
-                    <div className="absolute h-0.5 bg-slate-200 rounded-full left-[4.5rem] right-[4.5rem] top-[2.45rem]">
-                       <div className="h-full bg-[#0F8F86] transition-all duration-300 rounded-full" style={{ width: `${(step - 1) * 50}%` }} />
-                    </div>
+                 <button type="button" aria-label="Yopish" onClick={() => setShowAddModal(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 active:scale-95">
+                    <X className="w-4.5 h-4.5" />
+                 </button>
+              </div>
+              <div className="wizard-stepper-full bg-white border-b border-slate-100 px-4 py-3.5 shrink-0 z-10 shadow-sm no-print">
+                 <div className="flex items-center justify-center gap-0">
+                    {PLAN_WIZARD_STEPS.map((s, i) => {
+                       const done = step > s.id;
+                       const active = step === s.id;
+                       return (
+                          <div key={s.id} className="flex items-center">
+                             <button
+                                type="button"
+                                onClick={() => goToPlanStep(s.id)}
+                                className="flex flex-col items-center gap-1 min-w-[60px] bg-transparent border-none cursor-pointer"
+                             >
+                                <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                                   done || active ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-100' : 'bg-white border-slate-300 text-slate-500'
+                                }`}>
+                                   {done && !active ? <Check className="w-4 h-4 stroke-[3px]" /> : <span className="text-[13px] font-bold">{s.id}</span>}
+                                </div>
+                                <span className={`text-[12px] font-semibold ${active || done ? 'text-emerald-600' : 'text-slate-400'}`}>{s.label}</span>
+                             </button>
+                             {i < PLAN_WIZARD_STEPS.length - 1 && (
+                                <div className={`h-[2px] w-12 sm:w-20 mx-[-4px] mb-5 rounded transition-colors duration-300 ${step > s.id ? 'bg-emerald-500' : 'bg-slate-200'}`} />
+                             )}
+                          </div>
+                       );
+                    })}
                  </div>
               </div>
 
               {/* Step Contents */}
-              <div className="flex-1 overflow-y-auto px-4 py-4 bg-[#F6F8FA] no-scrollbar">
+              <div className="flex-1 overflow-y-auto px-3 py-3 bg-[#f4f7f9] no-scrollbar">
                  {step === 1 && (
                     <div className="space-y-3">
-                       <div className="p-4 bg-white rounded-2xl border border-slate-200 relative z-20">
+                       <div className="p-4 bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] relative z-20">
                           <Label className="text-[16px] font-bold text-slate-900 mb-3 flex items-center gap-2">
-                             <span className="w-10 h-10 rounded-xl bg-teal-50 text-[#0F8F86] inline-flex items-center justify-center shrink-0"><User className="w-5 h-5" /></span> Bemor tanlash <span className="text-rose-500">*</span>
+                             <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shrink-0"><User className="w-5 h-5" /></span> Bemor tanlash <span className="text-rose-500">*</span>
                           </Label>
-                          <PatientSelect patients={patients} value={formData.patient_id} onChange={id => setFormData({...formData, patient_id: id})} placeholder="Ism yoki telefon orqali qidiring..." inputClassName="h-12 rounded-xl text-[15px] border-slate-200 bg-white focus:border-[#0F8F86] transition-all" />
+                          <PatientSelect patients={patients} value={formData.patient_id} onChange={id => setFormData({...formData, patient_id: id})} placeholder="Ism yoki telefon orqali qidiring..." inputClassName="h-12 rounded-xl text-[15px] border-slate-200 bg-white focus:border-emerald-400 transition-all" />
                        </div>
-                       <div className="p-4 bg-white rounded-2xl border border-slate-200 relative z-10">
+                       <div className="p-4 bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] relative z-10">
                           <Label className="text-[16px] font-bold text-slate-900 mb-3 flex items-center gap-2">
-                             <span className="w-10 h-10 rounded-xl bg-teal-50 text-[#0F8F86] inline-flex items-center justify-center shrink-0"><FileText className="w-5 h-5" /></span> Reja nomi <span className="text-rose-500">*</span>
+                             <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shrink-0"><FileText className="w-5 h-5" /></span> Reja nomi
                           </Label>
                           <Input
                              placeholder="Masalan: Kompleks plomba davolash, Implant rejasi..."
                              value={formData.name}
                              onChange={e => setFormData({...formData, name: e.target.value})}
-                             className="h-12 rounded-xl font-medium bg-white border-slate-200 focus:border-[#0F8F86] px-4 text-[15px] placeholder:text-slate-400"
+                             className="h-12 rounded-xl font-medium bg-white border-slate-200 focus:border-emerald-400 px-4 text-[15px] placeholder:text-slate-400"
                           />
                        </div>
                        <div className="bg-sky-50/60 p-4 rounded-2xl border border-sky-100 flex items-start gap-3">
@@ -562,17 +610,49 @@ export default function MobileTreatmentPlansV2() {
                     </div>
                  )}
                  
-                 {step === 2 && (
-                    <div className="space-y-4 pb-20">
-                       {/* Odontogram Card */}
-                       <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
-                          <ProfessionalOdontogram selectedTeeth={selectedTeeth} focusedTooth={focusedTooth} multi={true} onChange={setSelectedTeeth} onToothClick={setFocusedTooth} compact={true} />
-                       </div>
+                 {step === 2 && (() => {
+                    const activeTooth = planServicesTooth(focusedTooth, selectedTeeth);
+                    const showServices = shouldShowPlanServices(focusedTooth, selectedTeeth);
+                    return (
+                    <div className="space-y-2.5 pb-6" data-plan-wizard-step="services">
+                       <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3">
+                          <div className="flex items-center gap-2 mb-2">
+                             <span className="text-emerald-500 text-[16px]">🦷</span>
+                             <h3 className="flex-1 text-[15px] font-bold text-slate-900">Tish tanlash</h3>
+                             {activeTooth ? (
+                                <span className="text-[13px] font-semibold text-blue-600">#{idToFdi(activeTooth)}</span>
+                             ) : (
+                                <span className="text-[12px] font-medium text-slate-400">Tishni bosing</span>
+                             )}
+                          </div>
+                          <ProfessionalOdontogram
+                             selectedTeeth={selectedTeeth}
+                             focusedTooth={focusedTooth}
+                             multi={PLAN_ODONTOGRAM_CHROME.multi}
+                             onChange={() => {}}
+                             onToothClick={handleToothTap}
+                             compact={PLAN_ODONTOGRAM_CHROME.compact}
+                             hideHeader
+                             hideLegend={PLAN_ODONTOGRAM_CHROME.hideLegend}
+                             hideStats={PLAN_ODONTOGRAM_CHROME.hideStats}
+                          />
+                       </section>
+
+                       {!showServices && (
+                          <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 text-center">
+                             <p className="text-[13px] font-medium text-slate-500">Xizmat biriktirish uchun tish xaritasidan tishni tanlang.</p>
+                          </section>
+                       )}
                        
-                       {(focusedTooth || selectedTeeth[0]) && (
-                          <div className="space-y-4">
+                       {showServices && (
+                          <div className="space-y-2.5" data-testid="plan-tooth-services">
+                             <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3">
+                             <div className="flex items-center gap-2 mb-2.5">
+                                <ClipboardList className="w-5 h-5 text-emerald-500" />
+                                <h3 className="text-[14px] font-bold text-slate-900">Xizmatlar katalogi</h3>
+                             </div>
                              {/* Categories List */}
-                             <div className="bg-white/90 backdrop-blur-md rounded-2xl p-3 border border-slate-100 shadow-sm">
+                             <div className="mb-2.5">
                                 <div className="flex gap-2 overflow-x-auto no-scrollbar scroll-smooth">
                                    {dynamicCategories.map(cat => {
                                       const catStyle = getCategoryStyle(cat);
@@ -596,37 +676,7 @@ export default function MobileTreatmentPlansV2() {
                                 </div>
                              </div>
 
-                             {/* Tooth Selected Services */}
-                             <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
-                                <div className="flex items-center gap-1.5 mb-3">
-                                   <span className="w-8 h-8 bg-[#1499AD] text-white rounded-xl flex items-center justify-center font-bold text-xs shadow-md shadow-[#1499AD]/10">
-                                      #{idToFdi(focusedTooth || selectedTeeth[0]) || 'General'}
-                                   </span>
-                                   <h4 className="text-[10px] font-black text-slate-800 uppercase tracking-widest ml-1">Tishga biriktirilgan xizmatlar</h4>
-                                </div>
-                                
-                                <div className="space-y-2">
-                                   {toothServices[focusedTooth || selectedTeeth[0]]?.length > 0 ? (
-                                      toothServices[focusedTooth || selectedTeeth[0]]?.map(ts => {
-                                         const s = services.find(x => x.id === ts.service_id);
-                                         return (
-                                            <div key={ts.service_id} className="flex justify-between items-center bg-slate-50/50 p-2.5 pl-3.5 rounded-xl border border-slate-100/50">
-                                               <div className="min-w-0 pr-2">
-                                                  <p className="text-xs font-bold uppercase text-slate-800 mb-0.5 truncate">{s?.name}</p>
-                                                  <p className="text-[11px] font-black text-emerald-600">{formatCurrency(s?.price || 0)}</p>
-                                               </div>
-                                               <button onClick={() => toggleServiceForTooth(focusedTooth || selectedTeeth[0], ts.service_id)} className="w-8 h-8 bg-red-50 text-red-500 rounded-lg flex items-center justify-center shrink-0 hover:bg-red-100 active:scale-90 transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
-                                            </div>
-                                         );
-                                      })
-                                   ) : (
-                                      <p className="text-center text-[10px] text-slate-400 italic py-2 leading-none">Xizmatlar biriktirilmagan. Quyidagi ro'yxatdan xizmat qo'shing.</p>
-                                   )}
-                                </div>
-                             </div>
-
-                             {/* Available Services List */}
-                             <div className="space-y-2 max-h-[35vh] overflow-y-auto no-scrollbar pb-6">
+                             <div className="space-y-1.5" data-testid="plan-service-list">
                                 {jawPrompt && (
                                   <JawChoice
                                     title={jawPrompt.title}
@@ -640,9 +690,8 @@ export default function MobileTreatmentPlansV2() {
                                    if (!categoryMatch) return false;
                                    const svcTeeth = s.tooth_numbers || [];
                                    if (svcTeeth.length === 0) return true;
-                                   const currentTooth = focusedTooth || selectedTeeth[0];
-                                   if (!currentTooth) return true;
-                                   const currentFdi = idToFdi(currentTooth) || String(currentTooth);
+                                   if (!activeTooth) return true;
+                                   const currentFdi = idToFdi(activeTooth) || String(activeTooth);
                                    return svcTeeth.some(t => String(t) === String(currentFdi));
                                 }).map(svc => {
                                    const family = jawFamily(svc.name);
@@ -652,12 +701,13 @@ export default function MobileTreatmentPlansV2() {
                                        (!scope || scope === jaw)
                                        && (toothServices[jawStorageKey(jaw)] || []).some((item) => jawFamily(item.service_name) === family)
                                      ))
-                                     : toothServices[focusedTooth || selectedTeeth[0]]?.some(i => i.service_id === svc.id);
+                                     : toothServices[activeTooth]?.some(i => i.service_id === svc.id);
                                    const catStyle = getCategoryStyle(svc.category);
                                    return (
                                       <button 
                                          key={svc.id} 
-                                         onClick={() => toggleServiceForTooth(focusedTooth || selectedTeeth[0], svc.id)} 
+                                         type="button"
+                                         onClick={() => toggleServiceForTooth(activeTooth, svc.id)} 
                                          className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
                                             has 
                                             ? 'bg-emerald-50/40 border-emerald-500 shadow-sm' 
@@ -690,10 +740,39 @@ export default function MobileTreatmentPlansV2() {
                                    );
                                 })}
                              </div>
+                             </section>
+
+                             <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3">
+                                <div className="flex items-center gap-1.5 mb-3">
+                                   <span className="w-8 h-8 bg-emerald-500 text-white rounded-xl flex items-center justify-center font-bold text-xs">
+                                      #{idToFdi(activeTooth) || 'General'}
+                                   </span>
+                                   <h4 className="text-[13px] font-bold text-slate-800">Tishga biriktirilgan xizmatlar</h4>
+                                </div>
+                                <div className="space-y-2">
+                                   {toothServices[activeTooth]?.length > 0 ? (
+                                      toothServices[activeTooth]?.map(ts => {
+                                         const s = services.find(x => x.id === ts.service_id);
+                                         return (
+                                            <div key={ts.service_id} className="flex justify-between items-center bg-slate-50/50 p-2.5 pl-3.5 rounded-xl border border-slate-100/50">
+                                               <div className="min-w-0 pr-2">
+                                                  <p className="text-xs font-bold uppercase text-slate-800 mb-0.5 truncate">{s?.name}</p>
+                                                  <p className="text-[11px] font-black text-emerald-600">{formatCurrency(s?.price || 0)}</p>
+                                               </div>
+                                               <button type="button" onClick={() => toggleServiceForTooth(activeTooth, ts.service_id)} className="w-8 h-8 bg-red-50 text-red-500 rounded-lg flex items-center justify-center shrink-0 hover:bg-red-100 active:scale-90 transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
+                                            </div>
+                                         );
+                                      })
+                                   ) : (
+                                      <p className="text-center text-[12px] text-slate-400 py-2">Xizmatlar biriktirilmagan. Yuqoridagi ro'yxatdan xizmat qo'shing.</p>
+                                   )}
+                                </div>
+                             </section>
                           </div>
                        )}
                     </div>
-                 )}
+                    );
+                 })()}
                  
                  {step === 3 && (() => {
                     const p = patients.find(x => x.id === formData.patient_id);
@@ -789,32 +868,40 @@ export default function MobileTreatmentPlansV2() {
                  })()}
               </div>
               
-              {/* Wizard Footer Controls */}
-              <div className="px-5 py-4 border-t border-slate-100 bg-white flex gap-3 shrink-0 shadow-lg">
-                 {step === 1 ? (
-                    <Button 
-                       variant="outline" 
-                       onClick={() => setShowAddModal(false)} 
-                       className="flex-1 h-12 px-5 rounded-2xl border border-slate-200 text-slate-700 font-bold text-[15px] active:scale-95 transition-all"
+              <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-2.5" style={{ paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
+                 <div className="flex items-center gap-2.5">
+                    {step === 1 ? (
+                       <Button
+                          variant="outline"
+                          onClick={() => setShowAddModal(false)}
+                          className="h-12 px-5 rounded-xl border border-slate-200 text-slate-700 font-bold text-[14px] active:scale-95 transition-all"
+                       >
+                          Bekor qilish
+                       </Button>
+                    ) : (
+                       <button
+                          type="button"
+                          onClick={() => setStep(planWizardBack(step))}
+                          aria-label="Orqaga"
+                          className="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center shrink-0"
+                       >
+                          <ArrowLeft className="w-5 h-5" />
+                       </button>
+                    )}
+                    {step > 1 && (
+                       <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold text-slate-500 uppercase">Jami</p>
+                          <p className="text-[16px] font-extrabold text-slate-900 whitespace-nowrap tabular-nums">{formatCurrency(Number(formData.total_price) || 0)}</p>
+                       </div>
+                    )}
+                    <Button
+                       disabled={saving}
+                       onClick={goPlanNext}
+                       className="flex-1 h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-700 hover:from-emerald-600 hover:to-emerald-800 text-white font-semibold text-[14px] shadow-md active:scale-95 transition-all gap-2"
                     >
-                       Bekor qilish
+                       {saving ? '...' : (step === 3 ? 'Yakunlash' : <>Davom etish <ArrowRight className="w-5 h-5" /></>)}
                     </Button>
-                 ) : (
-                    <button 
-                       onClick={() => setStep(step - 1)} 
-                       aria-label="Orqaga"
-                       className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-500 border border-slate-200 active:scale-95 transition-all shrink-0"
-                    >
-                       <ArrowLeft className="w-5 h-5" />
-                    </button>
-                 )}
-                 <Button 
-                    disabled={saving}
-                    onClick={() => { if(step === 2) setStep(3); else if(step === 3) handleSaveInternal(); else setStep(step+1); }} 
-                    className="flex-1 h-12 rounded-2xl bg-[#0F8F86] hover:bg-[#0c7d75] text-white font-bold text-[15px] shadow-md active:scale-95 transition-all gap-2"
-                 >
-                    {saving ? '...' : (step === 3 ? 'Yakunlash' : <>Davom etish <ArrowRight className="w-5 h-5" /></>)}
-                 </Button>
+                 </div>
               </div>
            </DialogContent>
         </Dialog>
