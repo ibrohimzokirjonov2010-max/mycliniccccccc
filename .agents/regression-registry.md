@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🦷 Bemor profili — 32 tish kartasi telefonda kesilgan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`src/lib/patientProfileTabs.js`](src/lib/patientProfileTabs.js)
+- **Muammo Tavsifi:** Mobil bemor profilida qarz nishoni ism ostida alohida qator edi. Rentgen va Rozilik tablari qatorni ikkinchi qatorga tushirardi. Tish kartasida faqat 18 va 38 ko'rinib, qolgan FDI tishlar kesilardi.
+- **Sababi:** To'liq jag' `width: max-content` va har tish `min-width: 44px` edi. 16×44px karta kengligidan oshib, `overflow-x: hidden` qolgan tishlarni yashirardi. Pastki jag' tartibi 38→31 | 41→48 bo'lib, 11 ostida 41 emas 31 turardi.
+- **Qanday tuzatildi:** Qarz nishoni ism yoniga chiqdi. Tablar bitta qatorda. Rentgen/Rozilik olib tashlandi, eski `?tab=xray` va `?tab=consent` tish kartasiga qaytadi. Ko'p tanlash olib tashlandi. Doimiy/Sut ixcham tugma. 32 va 20 tish karta ichida 18→11 | 21→28 / 48→41 | 31→38 bo'lib sig'adi. Xizmatli tish rangli ramka va holat nuqtasi bilan ko'rinadi.
+- **Qaytalamaslik choralari:** `tooth-chart-full` jag'iga `max-content` va 44px min-width qaytarmang. Pastki qatorni 38…48 ga qaytarmang. `node --test src/lib/patientProfileTabs.test.js src/lib/mobileWordWrap.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

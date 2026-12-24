@@ -3,7 +3,7 @@ import { useBackClose } from '@/hooks/useBackClose';
 import { BackClose } from '@/hooks/useBackClose';
 import { createPortal } from 'react-dom';
 import {
-  Check, Layers, Plus, Printer, X,
+  Check, Plus, Printer, X,
   ChevronRight, LayoutGrid, Clock, Image as ImageIcon, CloudUpload, FileText, Calendar,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -44,7 +44,7 @@ import {
 import { tashkentToday } from '@/lib/clinicTime';
 
 const ADULT_UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-const ADULT_LOWER = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+const ADULT_LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
 const CHILD_UPPER = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65];
 const CHILD_LOWER = [85, 84, 83, 82, 81, 71, 72, 73, 74, 75];
 
@@ -300,7 +300,7 @@ function collectEntries(plans, implants, toothRecords) {
 
   (plans || []).forEach((plan) => {
     flattenPlanServices(plan).forEach((svc) => {
-      const blob = `${svc.service_name || ''} ${svc.name || ''} ${plan.name || ''} ${svc.category || ''} ${plan.category || ''} ${svc.tooth_number || ''}`;
+      const blob = `${svc.service_name || svc.name || plan.name || ''} ${svc.category || ''} ${plan.category || ''}`;
       const jawMark = jawMarkForService(svc, plan);
       const jawScope = jawMark?.scope || null;
       const jawKind = jawMark?.family || null;
@@ -415,7 +415,7 @@ export default function ToothChartCard({
   const dentitionTouched = useRef(false);
   const [dentition, setDentition] = useState(() => dentitionForAge(patientAgeYears(patient)));
   const [filter, setFilter] = useState('all');
-  const [multi, setMulti] = useState(false);
+  const multi = false;
   const [fullTools, setFullTools] = useState(false);
   const [selected, setSelected] = useState([]);
   const [active, setActive] = useState(null);
@@ -1031,14 +1031,16 @@ export default function ToothChartCard({
     window.print();
   };
 
-  const full = phone && fullArch;
+  const full = Boolean(fullArch);
   const renderHalf = (fdis, isUpper) => (
     <div
       className="odonto-quad"
       style={{
-        gridTemplateColumns: phone
-          ? fdis.map((n) => `minmax(${full ? 44 : 44}px, ${fdiWidthWeight(n)}fr)`).join(' ')
-          : fdiGridTemplate(fdis),
+        gridTemplateColumns: full
+          ? fdis.map((n) => `minmax(0, ${fdiWidthWeight(n)}fr)`).join(' ')
+          : phone
+            ? fdis.map((n) => `minmax(40px, ${fdiWidthWeight(n)}fr)`).join(' ')
+            : fdiGridTemplate(fdis),
       }}
     >
       {fdis.map((n) => {
@@ -1096,8 +1098,8 @@ export default function ToothChartCard({
                 }
               }}
               options={[
-                { id: 'adult', label: full ? 'Doimiy tishlar (FDI)' : 'Doimiy' },
-                { id: 'child', label: 'Sut tishlari' },
+                { id: 'adult', label: 'Doimiy (32)' },
+                { id: 'child', label: 'Sut (20)' },
               ]}
             />
             {!full && dentitionHint(ageYears) && (
@@ -1105,18 +1107,6 @@ export default function ToothChartCard({
                 {dentitionHint(ageYears)}
               </p>
             )}
-            <button
-              type="button"
-              onClick={() => { setMulti((v) => !v); setSelected([]); }}
-              className={cn(
-                'compact-hit inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold',
-                full && 'ml-auto',
-                multi ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700',
-              )}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Ko‘p tanlash{selected.length ? ` · ${selected.length}` : ''}
-            </button>
             {!phone && (
               <div className="ml-auto flex items-center gap-2">
                 <Seg
@@ -1143,7 +1133,7 @@ export default function ToothChartCard({
             </div>
           )}
 
-          {!phone && (
+          {(!phone || full) && (
           <div className={cn('tooth-legend mt-2', phone && !full && 'chip-rail', full && 'tooth-legend-full flex items-center gap-1.5')}>
             <div className={cn(full ? 'flex min-w-0 flex-1 gap-1.5 overflow-x-auto no-scrollbar' : phone ? 'chip-rail-scroll' : 'tooth-legend-row flex flex-wrap gap-1.5')}>
               {LEGEND.map((k) => (
@@ -1218,12 +1208,10 @@ export default function ToothChartCard({
                     setArchHalf(node.scrollLeft > max / 2 ? 'left' : 'right');
                   }}
                 >
-                  {full && (
-                    <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-extrabold tracking-wide text-rose-600" data-testid="arch-full-sides">
-                      <span>← O‘NG</span>
-                      <span>CHAP →</span>
-                    </div>
-                  )}
+                  <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-extrabold tracking-wide text-rose-600" data-testid="arch-full-sides">
+                    <span>O‘NG</span>
+                    <span>CHAP</span>
+                  </div>
                   <div className="odonto-cross">
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-upper">
                       <span className="odonto-side odonto-side-r">O‘NG</span>
@@ -1248,7 +1236,7 @@ export default function ToothChartCard({
                 </div>
               </div>
           </div>
-          {(phone || !full || fullTools) && (<>
+          {(phone || full || !full || fullTools) && (<>
           {phone && (summary.planned > 0 || summary.done > 0) && (
             <p className="mt-1 px-1 text-[11px] text-slate-500">
               {summary.planned > 0 && <b className="text-rose-600">{summary.planned} reja</b>}
@@ -1288,21 +1276,6 @@ export default function ToothChartCard({
           )}
           </>)}
 
-          {multi && selected.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-white">
-              <Layers className="h-4 w-4" />
-              <div className="min-w-0">
-                <b className="block text-xs">{selected.length} ta tish tanlandi</b>
-                <span className="text-[11px] text-white/70">{selected.join(', ')}</span>
-              </div>
-              <span className="ml-auto flex flex-wrap gap-1.5">
-                <button type="button" onClick={() => setSelected([])} className="h-8 rounded-lg bg-white/10 px-2 text-xs font-bold">Bekor qilish</button>
-                <button type="button" disabled={busy} onClick={() => addToActivePlan(selected, 'Bir xil davolash', 'plomba', 'each')} className="h-8 rounded-lg bg-white/10 px-2 text-xs font-bold">Bir xil davolash</button>
-                <button type="button" disabled={busy} onClick={() => addToActivePlan(selected, "Ko‘prik (protez)", 'sirkon', 'once')} className="h-8 rounded-lg bg-white/10 px-2 text-xs font-bold">Ko‘prik (protez)</button>
-                <button type="button" disabled={busy} onClick={() => openJawPrompt('breket', selected[0], 'plan')} className="h-8 rounded-lg bg-pink-600 px-2 text-xs font-bold">Breket — jag'</button>
-              </span>
-            </div>
-          )}
         </div>
 
         {showPanel && !phone && !railNode && (
@@ -1575,17 +1548,19 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
       type="button"
       onClick={onClick}
       data-fdi={fdi}
-      aria-label={label}
-      title={label}
-      className={cn('compact-hit flex w-full min-w-0 max-w-full flex-col', isUpper ? 'justify-end' : 'justify-start', dim && 'opacity-30')}
+      aria-label={entry?.name ? `${label} · ${entry.name}` : label}
+      className={cn('compact-hit odontogram-tooth odonto-fit-tooth flex w-full min-w-0 max-w-full flex-col', isUpper ? 'justify-end' : 'justify-start', dim && 'opacity-30')}
       style={{ '--fdi-len': fdiLengthWeight(fdi) }}
+      data-tooth-kind={entry?.kind || 'healthy'}
+      title={entry?.name ? `${label} · ${entry.name}` : label}
     >
       {isUpper && <span className="tooth-fdi-num" aria-hidden="true">{fdi}</span>}
       <span
         className="tooth-face relative flex w-full max-w-full items-center justify-center overflow-hidden rounded-md"
         style={{
           boxSizing: 'border-box',
-          border: '2px solid transparent',
+          border: color ? `2px solid ${color}` : '2px solid transparent',
+          background: color ? `${color}14` : 'transparent',
           opacity: entry?.kind === 'missing' ? 0.45 : 1,
           boxShadow: active || picked ? 'inset 0 0 0 2px #0F172A' : 'none',
           alignItems: crownDown ? 'flex-end' : 'flex-start',
@@ -1610,7 +1585,7 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
             style={crownDown ? { bottom: 2 } : { top: 2 }}
           />
         )}
-        {color && !(hasSurfaceMarks && !WHOLE_TOOTH_KINDS.has(entry?.kind)) && (
+        {color && (
           <span
             className={cn('tooth-status-dot', crownDown ? 'is-upper' : 'is-lower')}
             style={{ background: color }}
@@ -1621,7 +1596,7 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
           <X className="absolute h-5 w-5 text-slate-500" strokeWidth={2.5} />
         )}
       </span>
-      {!isUpper && <span className="tooth-fdi-num" aria-hidden="true">{fdi}</span>}
+      {!isUpper && <span className="tooth-fdi-num mt-auto" aria-hidden="true">{fdi}</span>}
     </button>
   );
 }

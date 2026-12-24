@@ -11,15 +11,13 @@ import { useAuth } from '@/lib/AuthContext';
 import { useClinic } from '@/lib/ClinicContext';
 import { useFeature } from '@/hooks/useFeature';
 import {
-  ArrowLeft, Phone, Calendar, ChevronLeft, MoreHorizontal, ShieldAlert, AlertCircle, Wallet, CalendarDays, FilePlus2, Eye, Play, CreditCard, ClipboardList, Plus, Lock, Search,
+  ArrowLeft, Phone, Calendar, ChevronLeft, MoreHorizontal, ShieldAlert, Wallet, CalendarDays, FilePlus2, Eye, Play, CreditCard, ClipboardList, Plus, Lock, Search,
   AlertTriangle, FileText, XCircle, ChevronRight,
   Stethoscope, Receipt, X, Send, Copy, MapPin, ShieldCheck, Smile, Droplet, StickyNote, Check, Camera, Activity, SlidersHorizontal, ArrowUpDown, Bell, User, Image as ImageIcon
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { compressPatientPhoto } from '@/utils/imageUpload';
-import PatientConsentPanel from '@/components/patients/PatientConsentPanel';
-import PatientXrays from '@/components/patients/PatientXrays';
-import ClinicalChartSection from '@/components/patients/ClinicalChartSection';
+import { normalizeMobileProfileTab } from '@/lib/patientProfileTabs';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { toast } from 'sonner';
 import { savedAllergyText } from '@/lib/allergyText';
@@ -191,7 +189,7 @@ export default function MobilePatientProfile() {
   const [loading, setLoading]                   = useState(true);
   // Tab URL'da (?tab=) saqlanadi — Orqaga/yangilashda tiklanadi
   const [rawTab, setActiveTab]                  = useUrlState('tab', 'main');
-  const activeTab = ['tarix', 'plan', 'payments', 'implant', 'xray', 'consent'].includes(rawTab) ? rawTab : 'main';
+  const activeTab = normalizeMobileProfileTab(rawTab);
   const isMain = activeTab === 'main';
   const [mainSub, setMainSub] = useState('chart');
   const [clinicalTab, setClinicalTab] = useState('tashxis');
@@ -496,8 +494,6 @@ export default function MobilePatientProfile() {
     { id: 'tarix',    label: t('patientProfile.tabs.historyShort', 'Tarix') },
     { id: 'payments', label: t('patientProfile.tabs.payShort', "To'lov") },
     ...(canImplants ? [{ id: 'implant', label: t('patientProfile.tabs.implantShort', 'Implant') }] : []),
-    { id: 'xray', label: 'Rentgen' },
-    { id: 'consent', label: t('consent.tab', 'Rozilik') },
   ]), [t, canImplants]);
 
   /* ── avatar ── */
@@ -1024,78 +1020,73 @@ export default function MobilePatientProfile() {
 
       {/* IDENTITY CARD */}
       <div className="px-3 pt-1">
-        <div className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] p-3.5">
-          <div className="flex items-start gap-3">
+        <div className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] px-3 py-2.5">
+          <div className="flex items-start gap-2.5">
             <button type="button" onClick={() => document.getElementById('mob-avatar-input')?.click()}
-              className="w-16 h-16 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-[20px] font-bold shrink-0 overflow-hidden"
+              className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-[16px] font-bold shrink-0 overflow-hidden"
               title={t('patientProfile.uploadPhoto', 'Rasm yuklash')}>
               {patient.photo_url
                 ? <img src={patient.photo_url} alt="" className="w-full h-full object-cover" />
                 : (photoUploading ? <Camera className="w-5 h-5" /> : getInitials(patient.full_name))}
             </button>
             <input id="mob-avatar-input" data-testid="profile-photo-input" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-            <button type="button" onClick={() => setPatientModalOpen(true)} className="min-w-0 flex-1 text-left pt-0.5">
-              <h1 className="wrap-words text-[18px] font-extrabold leading-tight text-slate-900">{patient.full_name}</h1>
-              <p className="mt-0.5 wrap-words text-[13px] font-medium text-slate-500" data-testid="patient-card-header-meta">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start gap-1.5">
+                <button type="button" onClick={() => setPatientModalOpen(true)} className="min-w-0 flex-1 text-left">
+                  <h1 className="wrap-words text-[17px] font-extrabold leading-tight text-slate-900">{patient.full_name}</h1>
+                </button>
+                <div className="flex max-w-[58%] shrink-0 flex-col items-end gap-1">
+                  {financials.debt > 0 && (
+                    <button type="button" data-testid="profile-debt-banner"
+                      onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
+                      className="inline-flex max-w-full items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-white tabular-nums active:scale-[0.98]">
+                      {t('patientProfile.mobile.debt', 'Qarzdorlik')}: {formatCurrency(financials.debt)}
+                    </button>
+                  )}
+                  {financials.prepay > 0 && (
+                    <span data-testid="profile-advance" className="inline-flex max-w-full items-center rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-white tabular-nums">
+                      Avans: {formatCurrency(financials.prepay)}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <p className="mt-0.5 wrap-words text-[12px] font-medium text-slate-500" data-testid="patient-card-header-meta">
                 {[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, formatBirthDate(patient.birth_date) || null].filter(Boolean).join(' · ') || "Ma'lumot kiritilmagan"}
               </p>
-            </button>
-          </div>
-          {(financials.debt > 0 || financials.prepay > 0) && (
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {financials.debt > 0 && (
-                <button type="button" data-testid="profile-debt-banner"
-                  onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-rose-50 border border-rose-100 px-2.5 py-2 text-left active:scale-[0.98]">
-                  <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0"><AlertCircle className="w-4 h-4" /></span>
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-rose-600">{t('patientProfile.mobile.debt', 'Qarzdorlik')}</span>
-                    <span className="block text-[15px] font-extrabold text-rose-700 tabular-nums leading-tight whitespace-normal">{formatCurrency(financials.debt)}</span>
-                  </span>
-                </button>
-              )}
-              {financials.prepay > 0 && (
-                <div data-testid="profile-advance" className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-emerald-50 border border-emerald-100 px-2.5 py-2">
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-emerald-700">Avans</span>
-                    <span className="block text-[15px] font-extrabold text-emerald-800 tabular-nums leading-tight whitespace-normal">{formatCurrency(financials.prepay)}</span>
-                  </span>
-                </div>
-              )}
             </div>
-          )}
-          <div className="mt-2.5 flex items-center gap-3 text-[13px] min-w-0">
-            {patient.phone ? (
-              <span className="inline-flex items-center gap-1.5 font-bold text-blue-700 tabular-nums shrink-0">
-                <a href={phoneHref} className="inline-flex items-center gap-1.5 min-h-[32px]"><Phone className="w-4 h-4" />{formatPhone(patient.phone)}</a>
-                <button type="button" aria-label="Nusxa olish" onClick={() => { try { navigator.clipboard.writeText(patient.phone); toast.success('Nusxa olindi'); } catch { /* ignore */ } }} className="w-8 h-8 -ml-1 flex items-center justify-center text-slate-400"><Copy className="w-4 h-4" /></button>
-              </span>
-            ) : <span className="inline-flex items-center gap-1.5 font-semibold text-slate-400 shrink-0"><Phone className="w-4 h-4" />Telefon yo'q</span>}
-            {clinicLabel && <span className="inline-flex items-center gap-1.5 text-slate-500 min-w-0 border-l border-slate-200 pl-3"><MapPin className="w-4 h-4 shrink-0" /><span className="truncate">{clinicLabel}</span></span>}
           </div>
-          <div className="mt-2.5 grid grid-cols-4 gap-1.5" data-testid="profile-allergy-row">
+          <div className="mt-1.5 flex items-center gap-2 text-[12px] min-w-0">
+            {patient.phone ? (
+              <span className="inline-flex items-center gap-1 font-bold text-blue-700 tabular-nums shrink-0">
+                <a href={phoneHref} className="inline-flex items-center gap-1 min-h-[28px]"><Phone className="w-3.5 h-3.5" />{formatPhone(patient.phone)}</a>
+                <button type="button" aria-label="Nusxa olish" onClick={() => { try { navigator.clipboard.writeText(patient.phone); toast.success('Nusxa olindi'); } catch { /* ignore */ } }} className="w-7 h-7 -ml-0.5 flex items-center justify-center text-slate-400"><Copy className="w-3.5 h-3.5" /></button>
+              </span>
+            ) : <span className="inline-flex items-center gap-1 font-semibold text-slate-400 shrink-0"><Phone className="w-3.5 h-3.5" />Telefon yo'q</span>}
+            {clinicLabel && <span className="inline-flex items-center gap-1 text-slate-500 min-w-0 border-l border-slate-200 pl-2"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{clinicLabel}</span></span>}
+          </div>
+          <div className="mt-1.5 grid grid-cols-4 gap-1" data-testid="profile-allergy-row">
             {(() => {
               const allergy = savedAllergyText(patient);
               const noteCount = String(patient.notes || '').split('\n\n').filter((x) => x.trim()).length;
               const blood = patient.blood_group || patient.blood_type || '';
-              const chip = 'rounded-xl px-1.5 py-2 min-h-[56px] flex flex-col items-center justify-center gap-1 text-center active:scale-[0.98]';
+              const chip = 'rounded-lg px-1 py-1 min-h-[42px] flex flex-col items-center justify-center gap-0.5 text-center active:scale-[0.98]';
               return (
                 <>
                   <button type="button" onClick={() => setPatientModalOpen(true)} className={cn(chip, allergy ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-800')}>
-                    {allergy ? <ShieldAlert className="w-4 h-4 shrink-0" /> : <ShieldCheck className="w-4 h-4 shrink-0" />}
-                    <span className="wrap-words text-[13px] font-semibold leading-tight">{allergy ? allergy : "Allergiya yo'q"}</span>
+                    {allergy ? <ShieldAlert className="w-3.5 h-3.5 shrink-0" /> : <ShieldCheck className="w-3.5 h-3.5 shrink-0" />}
+                    <span className="wrap-words text-[11px] font-semibold leading-tight">{allergy ? allergy : "Allergiya yo'q"}</span>
                   </button>
                   <div className={cn(chip, 'bg-slate-50 text-slate-600')}>
-                    <Smile className="w-4 h-4 shrink-0" />
-                    <span className="text-[13px] font-medium leading-tight">Doimiy (FDI)</span>
+                    <Smile className="w-3.5 h-3.5 shrink-0" />
+                    <span className="text-[11px] font-medium leading-tight">Doimiy (FDI)</span>
                   </div>
                   <button type="button" onClick={() => setPatientModalOpen(true)} className={cn(chip, 'bg-slate-50 text-slate-600')}>
-                    <Droplet className="w-4 h-4 shrink-0 text-rose-500" />
-                    <span className="leading-tight min-w-0"><span className="block text-[13px]">Qon guruhi</span><span className="block text-[13px] font-bold text-slate-800 truncate">{blood || '—'}</span></span>
+                    <Droplet className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+                    <span className="leading-tight min-w-0"><span className="block text-[11px]">Qon guruhi</span><span className="block text-[11px] font-bold text-slate-800 truncate">{blood || '—'}</span></span>
                   </button>
                   <button type="button" onClick={() => setMainSub(mainSub === 'notes' ? 'chart' : 'notes')} className={cn(chip, 'bg-slate-50 text-slate-600')}>
-                    <StickyNote className="w-4 h-4 shrink-0 text-blue-500" />
-                    <span className="leading-tight"><span className="block text-[13px]">Eslatma</span><span className="block text-[13px] font-bold text-slate-800">{noteCount ? `${noteCount} ta` : "Yo'q"}</span></span>
+                    <StickyNote className="w-3.5 h-3.5 shrink-0 text-blue-500" />
+                    <span className="leading-tight"><span className="block text-[11px]">Eslatma</span><span className="block text-[11px] font-bold text-slate-800">{noteCount ? `${noteCount} ta` : "Yo'q"}</span></span>
                   </button>
                 </>
               );
@@ -1105,14 +1096,14 @@ export default function MobilePatientProfile() {
       </div>
 
       {/* PILL TABS */}
-      <div className="sticky top-[60px] z-30 bg-[#F3F6F8] px-3 py-2">
-        <div className="flex flex-wrap gap-1.5" data-testid="profile-pill-tabs">
+      <div className="sticky top-[60px] z-30 bg-[#F3F6F8] px-3 py-1.5">
+        <div className="flex flex-nowrap gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
               <button key={tab.id} type="button"
                 onClick={() => { setActiveTab(tab.id); requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }); }}
-                className={cn('min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
+                className={cn('shrink-0 min-h-9 px-3 text-[13px] leading-tight font-semibold rounded-full transition-colors', isActive ? 'bg-[#d6f5ea] text-[#0f6b55]' : 'bg-white text-slate-500 border border-slate-100')}>
                 {tab.label}
               </button>
             );
@@ -1120,14 +1111,14 @@ export default function MobilePatientProfile() {
         </div>
       </div>
       {(nextAppointment || appointments?.length > 0) && (
-        <p className="px-4 mt-2 text-[13px] font-semibold text-slate-500">
+        <p className="px-4 mt-1 text-[12px] font-semibold text-slate-500">
           Keyingi uchrashuv: {nextAppointment
             ? <b className="text-blue-700">{formatStandardDate(nextAppointment.date || nextAppointment.appointment_date)}{formatAppointmentTime(nextAppointment) ? ` · ${formatAppointmentTime(nextAppointment)}` : ''}</b>
             : <b className="text-slate-600">Rejalashtirilmagan</b>}
         </p>
       )}
 
-      <div className="px-3 pt-3 pb-3 space-y-3">
+      <div className="px-3 pt-2 pb-3 space-y-3">
         <ToothChartCard
           patient={patient}
           plans={plans}
@@ -1285,7 +1276,7 @@ export default function MobilePatientProfile() {
       </div>
       {/* PILL TABS */}
       <div className={cn('shrink-0 px-3', isMain ? 'pb-3 pt-1' : 'sticky top-[52px] z-20 pt-2 pb-2 bg-[#F3F6F8]')}>
-        <div className="flex flex-wrap gap-1.5" data-testid="profile-pill-tabs">
+        <div className="flex flex-nowrap gap-1.5 overflow-x-auto no-scrollbar" data-testid="profile-pill-tabs">
           {tabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
@@ -1297,7 +1288,7 @@ export default function MobilePatientProfile() {
                   requestAnimationFrame(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
                 }}
                 className={cn(
-                  'min-h-11 px-3 text-[13px] leading-tight font-semibold rounded-2xl transition-colors',
+                  'shrink-0 min-h-9 px-3 text-[13px] leading-tight font-semibold rounded-full transition-colors',
                   isActive ? 'bg-[#cdf5ec] text-[#0f766e]' : 'bg-white text-slate-500 border border-slate-100'
                 )}
               >
@@ -1561,17 +1552,6 @@ export default function MobilePatientProfile() {
               </div>
               );
             })()}
-
-            {activeTab === 'xray' && patient && (
-              <PatientXrays patientId={patient.id} />
-            )}
-
-            {activeTab === 'consent' && patient && (
-              <div className="space-y-3">
-                <ClinicalChartSection patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
-                <PatientConsentPanel patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
-              </div>
-            )}
 
             {activeTab === 'implant' && (
               <div className="space-y-3">

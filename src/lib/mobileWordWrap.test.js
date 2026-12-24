@@ -13,9 +13,10 @@ test('wrap-words keeps ordinary words intact and only breaks an overflowing toke
   assert.doesNotMatch(block, /overflow-wrap:\s*break-word/);
 });
 
-test('the mobile patient card name is not squeezed beside the debt badge', () => {
+test('the mobile patient card name stays readable beside the debt badge', () => {
   const profile = read('../pages/MobilePatientProfile.jsx');
   assert.match(profile, /<h1 className="wrap-words[^"]*">\{patient\.full_name\}<\/h1>/);
+  assert.match(profile, /data-testid="profile-debt-banner"/);
   assert.doesNotMatch(profile, /max-w-\[46%\]/);
   const payRow = profile.slice(profile.indexOf('data-testid="profile-pay-row"'));
   assert.match(payRow.slice(0, 600), /wrap-words text-\[14px\] font-bold text-slate-900/);
