@@ -22,6 +22,10 @@ import { useAuth } from '@/lib/AuthContext';
 import { pathAfterLogin } from '@/lib/authSession';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 import { mergeLoginFields } from '@/lib/loginForm';
+import {
+  consumeLandingHandoff,
+  parseLandingHandoff,
+} from '@/lib/landingHandoff';
 
 /**
  * Production-ready Login Page with Clinic ID + Username
@@ -66,84 +70,32 @@ export default function Login() {
   });
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-    const token = params.get('handoff');
-    const from = params.get('from');
-    if (!token || !from) return;
-
-    const configured = String(import.meta.env.VITE_LANDING_URL || '').trim().replace(/\/$/, '');
-    let origin = '';
-    try {
-      origin = new URL(from).origin;
-    } catch {
-      origin = '';
-    }
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (!parseLandingHandoff(window.location.hash)) return undefined;
     setShowOnboarding(false);
-
-    if (!configured || origin !== configured) {
-      setError('Avtomatik kirish yoqilmagan. Klinika ID va login bilan kiring.');
-      return;
-    }
 
     let cancelled = false;
     setLoading(true);
     (async () => {
       try {
-        // Avval server: landing tokenini serverda tekshiradi va Supabase sessiyasini beradi (RLS uchun).
-        const viaServer = await crmAuthApi('handoff', { method: 'POST', body: { token } });
-        if (!(viaServer.status === 200 && viaServer.data?.user && (viaServer.data?.session || viaServer.data?.billing_token))) {
-          if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+        const result = await consumeLandingHandoff(window, {
+          landingUrl: import.meta.env.VITE_LANDING_URL,
+          crmAuthApi,
+          applyServerSession,
+          acceptServerLogin,
+          loadClinic: (clinicId) => base44.clinic.getById(clinicId),
+          clinicAccessClosed,
+          applyClinicSession,
+          resolveClinicPlan,
+        });
+        if (cancelled || !result) return;
+        if (!result.ok) {
+          setError(result.error);
           return;
         }
-        localStorage.setItem('crm_remember', '0');
-        if (viaServer.data.billing_only && viaServer.data.billing_token) {
-          const { acceptServerLogin } = await import('@/lib/acceptServerLogin');
-          const accepted = await acceptServerLogin(viaServer.data);
-          if (!accepted.success) {
-            if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
-            return;
-          }
-        } else {
-          const sessionOk = await applyServerSession(viaServer.data.session);
-          if (!sessionOk) {
-            if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
-            return;
-          }
-        }
-        localStorage.setItem('crm_auth_mode', 'server');
-        const data = viaServer.data;
-        const user = data.user;
-        localStorage.removeItem('auth_token');
-        localStorage.setItem('is_authenticated', 'true');
-        localStorage.setItem('user_id', user.id);
-        localStorage.setItem('user_name', user.name || '');
-        localStorage.setItem('user_role', user.role || 'admin');
-        localStorage.removeItem('clinic_settings');
-        localStorage.setItem('clinic_id', user.clinic_id);
-        localStorage.setItem('current_clinic_id', user.clinic_id);
-        const clinic = await base44.clinic.getById(user.clinic_id);
-        if (clinic && clinicAccessClosed(clinic) && String(clinic.subscription_status || '') !== 'trialing') {
-          ['auth_token', 'is_authenticated', 'user_id', 'user_name', 'user_role', 'clinic_id', 'current_clinic_id', 'clinic_plan', 'user_data'].forEach((key) => localStorage.removeItem(key));
-          if (!cancelled) setError('Klinika uchun to\'lov muddati tugagan. Iltimos, to\'lovni amalga oshiring!');
-          return;
-        }
-        if (viaServer.data?.billing_only) localStorage.setItem('crm_billing_only', '1');
-        const clinicPlan = clinic
-          ? applyClinicSession(clinic)
-          : resolveClinicPlan({ id: user.clinic_id, plan: user.plan });
-        localStorage.setItem('clinic_plan', clinicPlan);
-        localStorage.setItem('user_data', JSON.stringify({
-          id: user.id,
-          username: user.username,
-          name: user.name,
-          role: user.role,
-          clinic_id: user.clinic_id,
-        }));
         markOnboardingDone();
-        if (setAuthData) setAuthData(user);
+        if (setAuthData) setAuthData(result.user);
         toast.success('Xush kelibsiz!');
-        navigate(user.role === 'doctor' ? '/doctor/dashboard' : '/admin/dashboard');
+        navigate(result.path);
       } catch {
         if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
       } finally {

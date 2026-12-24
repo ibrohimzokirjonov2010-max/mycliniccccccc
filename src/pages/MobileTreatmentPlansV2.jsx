@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { createSubmitLock } from '@/lib/submitLock';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -111,6 +112,7 @@ export default function MobileTreatmentPlansV2() {
   const [showInvoice, setShowInvoice] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [saving, setSaving] = useState(false);
+  const saveLockRef = useRef(createSubmitLock());
   const [completedServices, setCompletedServices] = useState([]);
   const [step, setStep] = useState(1);
   const [selectedTeeth, setSelectedTeeth] = useState([]);
@@ -191,7 +193,8 @@ export default function MobileTreatmentPlansV2() {
   }, [services]);
 
   const handleSaveInternal = async () => {
-    if (!formData.patient_id) { toast.error("Iltimos, bemorni tanlang"); return; }
+    if (!saveLockRef.current.tryAcquire()) return;
+    if (!formData.patient_id) { toast.error("Iltimos, bemorni tanlang"); saveLockRef.current.release(); return; }
     setSaving(true);
     try {
       const p = patients.find(x => x.id === formData.patient_id);
@@ -234,7 +237,7 @@ export default function MobileTreatmentPlansV2() {
       setSelectedTeeth([]);
       setFocusedTooth(null);
       setTimeout(() => setShowInvoice(true), 400); 
-    } catch (e) { console.error(e); } finally { setSaving(false); }
+    } catch (e) { console.error(e); } finally { setSaving(false); saveLockRef.current.release(); }
   };
 
   const handleDeletePlan = async (planId) => {
@@ -806,6 +809,7 @@ export default function MobileTreatmentPlansV2() {
                     </button>
                  )}
                  <Button 
+                    disabled={saving}
                     onClick={() => { if(step === 2) setStep(3); else if(step === 3) handleSaveInternal(); else setStep(step+1); }} 
                     className="flex-1 h-12 rounded-2xl bg-[#0F8F86] hover:bg-[#0c7d75] text-white font-bold text-[15px] shadow-md active:scale-95 transition-all gap-2"
                  >

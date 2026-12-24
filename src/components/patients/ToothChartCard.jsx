@@ -21,6 +21,7 @@ import { toothGroupBilling, toothGroupCharge, withOncePricing } from '@/lib/toot
 import { isPlanLocked, PLAN_LOCKED_ADD_PROMPT } from '@/lib/planLock';
 import { dentitionSwitchSelection, dentitionToothWarning } from '@/lib/dentitionGuard';
 import { planDraftError } from '@/lib/planDraft';
+import { createSubmitLock } from '@/lib/submitLock';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -424,6 +425,7 @@ export default function ToothChartCard({
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [busy, setBusy] = useState(false);
+  const planSaveLockRef = useRef(createSubmitLock());
   const [jawPrompt, setJawPrompt] = useState(null);
   const [confirmAsk, setConfirmAsk] = useState(null);
   // Katalogda narxi yo'q xizmat: narxni qo'lda kiritish so'rovi.
@@ -686,6 +688,8 @@ export default function ToothChartCard({
 
   const appendLinesToActivePlan = async (lines, total, opts = {}) => {
     if (!patient?.id || patient.id === 'patient-y2ii8ynf2') return;
+    if (!planSaveLockRef.current.tryAcquire()) return;
+    try {
     const doc = doctorFields();
     if (!doc.doctor_id) {
       toast.error('Shifokor tanlanmagan');
@@ -770,6 +774,9 @@ export default function ToothChartCard({
       toast.error('Yangi reja yaratib bo‘lmadi');
     } finally {
       setBusy(false);
+    }
+    } finally {
+      planSaveLockRef.current.release();
     }
   };
 
