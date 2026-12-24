@@ -28,6 +28,8 @@ import { sqlOrderColumn } from '@/lib/listOrder';
 import { preferClinicAddress } from '@/lib/clinicAddress';
 import { stripPackedPhoto } from '@/lib/techNotesPhoto';
 import { prepareEntityDateWrites } from '@/lib/clinicDate';
+import { seedableServices } from '@/lib/serviceSeed';
+import { normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 
 export { PLAN_FEATURES };
 
@@ -390,11 +392,9 @@ class HybridEntityLoader {
     if (Object.keys(techData).length === 0) return this._finishUserNotes(payload);
     const userNotes = payload.notes || '';
     
-    // Don't double-encode
+    // Don't double-encode. Merge the new tech fields into the block already in notes
+    // instead of dropping them (a stale appointment status in notes used to survive the save).
     if (typeof userNotes === 'string' && userNotes.startsWith('[TECH_DATA]')) {
-      if (this.entityName !== 'User') return payload;
-      // User: merge the new tech fields into the block already in notes instead of dropping them
-      // (otherwise e.g. a new workingHours is silently lost while the old one stays stored).
       const endIdx = userNotes.indexOf('[END_TECH]');
       if (endIdx === -1) return this._finishUserNotes(payload);
       try {
@@ -487,6 +487,10 @@ class HybridEntityLoader {
 
       if (this.entityName === 'Implant') enriched = normalizeImplantRead(enriched);
       if (this.entityName === 'Inventory') enriched = normalizeInventoryRead(enriched);
+      // The appointments.status column is the saved value. Notes must not hide a PATCH.
+      if (this.entityName === 'Appointment' && r && Object.prototype.hasOwnProperty.call(r, 'status') && r.status) {
+        enriched = { ...enriched, status: r.status };
+      }
 
       // 3. Entity-specific field normalization
       if (this.entityName === 'Case') {
@@ -732,7 +736,11 @@ class HybridEntityLoader {
       // Auto-seed Services if completely empty
       if (this.entityName === 'Service' && (!data || data.length === 0)) {
         await this._seedDefaultServices(clinicId);
-        return await this._localStorageList(orderBy, limit);
+        const seeded = await this._scopeQuery(buildBaseQuery())
+          .order(actualOrder, { ascending })
+          .range(offset, offset + limit - 1);
+        if (!seeded.error) data = seeded.data || [];
+        else return await this._localStorageList(orderBy, limit);
       }
 
       // Enrich with decoding and local cache
@@ -1154,6 +1162,9 @@ class HybridEntityLoader {
     }
 
     // Normalize status/gender fields to match DB CHECK constraints
+    if (tableName === 'appointments' && Object.prototype.hasOwnProperty.call(cleanPayload, 'status')) {
+      cleanPayload.status = normalizeAppointmentStatus(cleanPayload.status);
+    }
     if (cleanPayload.status && (tableName === 'patients' || tableName === 'treatment_plans')) {
       const statusMap = { 
         'new': 'New', 
@@ -1327,6 +1338,9 @@ class HybridEntityLoader {
       }
 
       // Normalize status/gender fields to match DB CHECK constraints
+      if (tableName === 'appointments' && Object.prototype.hasOwnProperty.call(cleanPayload, 'status')) {
+        cleanPayload.status = normalizeAppointmentStatus(cleanPayload.status);
+      }
       if (cleanPayload.status && (tableName === 'patients' || tableName === 'treatment_plans' || tableName === 'leads')) {
         if (tableName === 'leads') {
           cleanPayload.status = cleanPayload.status.toLowerCase();
@@ -1545,12 +1559,13 @@ class HybridEntityLoader {
   async _seedDefaultServices(clinicId) {
     if (!this.useSupabase) return;
     try {
-      for (const svc of DEFAULT_SERVICES_DATA) {
-        await supabase.from('services').insert([{
+      for (const svc of seedableServices(DEFAULT_SERVICES_DATA)) {
+        const { error } = await supabase.from('services').insert([{
            ...svc,
            clinic_id: clinicId,
            created_date: new Date().toISOString()
         }]);
+        if (error) console.error('Failed to seed default service', svc?.name, error);
       }
       console.log('✅ Seeded Supabase with default services');
     } catch (e) {
@@ -1595,7 +1610,7 @@ class HybridEntityLoader {
     // Auto-seed Services if completely empty
     if (this.entityName === 'Service' && data.length === 0) {
       const clinicId = this._getClinicId();
-      DEFAULT_SERVICES_DATA.forEach(svc => {
+      seedableServices(DEFAULT_SERVICES_DATA).forEach(svc => {
         data.push({
           ...svc,
           id: Math.random().toString(36).substring(2, 9),

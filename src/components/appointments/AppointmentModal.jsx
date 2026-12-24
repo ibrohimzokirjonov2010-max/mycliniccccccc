@@ -24,7 +24,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
-import { appointmentStatusLabel } from '@/lib/appointmentStatus';
+import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
+import { buildAppointmentWritePayload } from '@/lib/appointmentWrite';
 import { formatMoneyAmount } from '@/lib/utils';
 import { filterAppointmentServices } from '@/lib/appointmentServiceFilter';
 import './appointmentSheet.css';
@@ -124,22 +125,10 @@ const getNextReasonableSlot = (dateStr, now = new Date(), slots = APPOINTMENT_TI
 const toDbDate = (value) => normalizeToDateOnly(String(value || ''));
 
 /** Build the exact payload sent to the Appointment table (clean types, no empty junk). */
-const buildAppointmentPayload = (form) => {
-  const payload = {
-    ...form,
-    date: toDbDate(form.date),
-    time: String(form.time || '').slice(0, 5),
-    duration: Number(form.duration) || 30,
-    price: Number(form.price) || 0,
-    status: form.status || 'Scheduled',
-  };
-  // appointments table has no plan_id column — link lives in notes [[plan_id:...]]
-  delete payload.plan_id;
-  Object.keys(payload).forEach((key) => {
-    if (payload[key] === '' || payload[key] === undefined) delete payload[key];
-  });
-  return payload;
-};
+const buildAppointmentPayload = (form) => buildAppointmentWritePayload({
+  ...form,
+  date: toDbDate(form?.date),
+});
 
 /**
  * Save a new appointment. The first attempt sends the full payload; if the server rejects it
@@ -385,7 +374,7 @@ export default function AppointmentModal({
         service_id: appointment.service_id || '',
         service_name: appointment.service_name || '',
         price: appointment.price || 0,
-        status: appointment.status || 'Scheduled',
+        status: normalizeAppointmentStatus(appointment.status || 'Scheduled'),
         notes: appointmentNoteDisplay(appointment.notes),
         plan_id: getAppointmentPlanId(appointment) || appointment.plan_id || '',
         tooth_number: appointment.tooth_number || '',
@@ -669,7 +658,7 @@ export default function AppointmentModal({
       if (appointment) {
         // Update existing appointment
         await base44.entities.Appointment.update(appointment.id, {
-          ...form,
+          ...buildAppointmentPayload(form),
           schedule_override: decision.override ? true : undefined,
         });
         
@@ -1236,7 +1225,7 @@ export default function AppointmentModal({
                   <SelectTrigger className="h-10 rounded-xl border-slate-100 bg-slate-50 font-bold text-xs">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-slate-100">
+                  <SelectContent className="z-[220] rounded-xl border-slate-100">
                     {appointmentStatuses.map(s => (
                       <SelectItem key={s} value={s} className="rounded-lg font-bold">{appointmentStatusLabel(s, language)}</SelectItem>
                     ))}

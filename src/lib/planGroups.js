@@ -87,4 +87,6 @@ export function planProgress(plan) {
   return { done, total: services.length };
 }
 
+export { uniqueTreatmentPlans, treatmentPlanCount } from './treatmentPlanCount.js';
+
 export { isPlanLocked };
