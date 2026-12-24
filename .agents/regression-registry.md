@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Davolash rejalari: Filtr alohida qator, status chiplari 2 qatorga tushadi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileTreatmentPlansV2.jsx`](src/pages/MobileTreatmentPlansV2.jsx)
+  - [`src/pages/TreatmentPlans.jsx`](src/pages/TreatmentPlans.jsx)
+  - [`src/lib/treatmentPlansLayout.test.js`](src/lib/treatmentPlansLayout.test.js)
+- **Muammo Tavsifi:** Mobil «Davolash rejalari» da `Filtr` sarlavha ostida alohida qatorda turardi va statistikani pastga surardi. `Barchasi`, `Rejalangan`, `Jarayonda`, `Yakunlangan` chiplari 2 qatorga o'ralardi.
+- **Sababi:** `Filtr` header qatoridan tashqarida edi. Status qatori `flex-wrap` ishlatardi.
+- **Qanday tuzatildi:** `Filtr` `+ Yangi` oldiga, sarlavha qatoriga qo'yildi. Status chiplari `flex-nowrap overflow-x-auto` va `shrink-0` bilan bitta gorizontal qatorda qoldi. Desktop chiplari ham `shrink-0` va yashirin scrollbar oldi.
+- **Qaytalamaslik choralari:** Mobil status chiplariga `flex-wrap` qaytarmang. `Filtr` ni sarlavha ostidagi alohida qatorga tushirmang. `node --test src/lib/treatmentPlansLayout.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
