@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Bemorlar ro'yxatida qarz yaxlitlangan va kartadan farq qilgan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/patientListDebt.js`](src/lib/patientListDebt.js)
+  - [`src/pages/MobilePatientsV2.jsx`](src/pages/MobilePatientsV2.jsx)
+  - [`src/pages/Patients.jsx`](src/pages/Patients.jsx)
+  - [`src/pages/MobilePatients.jsx`](src/pages/MobilePatients.jsx)
+- **Muammo Tavsifi:** iPhone Bemorlar ro'yxatida `Zokirjonob Ismoil` telefoni yonida qizil `3,9 mln so'm` chiqdi. `Qarz:` yorlig'i yo'q edi, 3 920 000 so'm 3,9 mln ga yaxlitlangan edi. Desktop va mobil ro'yxat `patients.total_debt` ni o'qirdi. `default_clinic` da 12 bemorning saqlangan qarzi karta ledgeridan farq qilardi (masalan saqlangan 6 811 000, ledger 0).
+- **Sababi:** `MobilePatientsV2.jsx` dagi `compactSom` millionni bir kasrga tushirardi va yorliqsiz telefon qatoriga qo'yardi. `Patients.jsx` statistikasi `debtById` ni bo'sh qoldirib, qatorni saqlangan `total_debt` dan chizardi. Qisman 2 000 qatorlik to'lov oynasi ilgari 150 000 ko'rsatgani uchun ro'yxat ledgerni umuman hisoblamay qo'ygan edi.
+- **Qanday tuzatildi:** Ro'yxat to'lov va rejalarni sahifalab to'liq o'qiydi, qarzni `computePatientBalances` / `ledgerForPatient` bilan hisoblaydi. Mobil qatorda `Qarz: 3 920 000 so'm` chiqadi. 0 qarzda `Yangi` qoladi. Yozuvlar bazaga qayta yozilmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/patientListDebt.test.js` o'tsin. Bemorlar ro'yxatida `compactSom` yoki `mln so'm` qaytarmang. Qarzni qisman to'lov oynasidan hisoblamang. Ko'rishda `patients.total_debt` ni yozmang. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
