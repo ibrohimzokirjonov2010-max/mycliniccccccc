@@ -74,6 +74,8 @@ function memoryDb(seed = {}) {
       insert(payload) { state.op = 'insert'; state.payload = payload; return api; },
       delete() { state.op = 'delete'; return api; },
       eq(key, value) { state.filters.push(['eq', key, value]); return api; },
+      ilike() { return api; },
+      limit() { return api; },
       maybeSingle() { state.single = true; return api; },
       then(resolve, reject) { return Promise.resolve(exec()).then(resolve, reject); },
     };
@@ -229,6 +231,16 @@ test('SIGNUP_V3 registration starts a cardless 14-day Pro trial and keeps the pa
     consent: true, auto_charge_consent: true,
   });
   assert.equal(weak[1].error, 'weak_password');
+
+  const duplicatePhone = await createSignupSession(memoryDb({
+    users: [{ id: 'user-old', clinic_id: 'old-clinic', username: 'old.owner', phone: '+998901234567' }],
+  }), {
+    role: 'owner', clinic_name: 'Smile Dent', name: 'Dilshod Karimov', username: 'dilshod.k',
+    phone: '+998901234567', password: 'smile-dent-1', plan: 'pro', terms_version: 'v2-2026-10',
+    consent: true,
+  });
+  assert.equal(duplicatePhone[0], 409);
+  assert.equal(duplicatePhone[1].error, 'phone_taken');
 
   const created = await registerV3(db, { signup_token: opened[1].signup_token }, { ip: '10.0.0.8', userAgent: 'jest' });
   assert.equal(created[0], 200);

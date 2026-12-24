@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { signupPasswordRejected, signupPhoneRejected, signupUsernameProblem } from '../../src/lib/signupAccount.js';
 import { SIGNUP_TTL_MS, TERMS_VERSION_RE } from '../../src/lib/signupRules.js';
 import { UZ_CITIES } from '../../src/lib/uzCities.js';
+import { phoneTaken } from './phoneTaken.js';
 import { normalizePlan } from './plans.js';
 
 export function newSignupToken() {
@@ -41,6 +42,9 @@ export function signupDraftError(body) {
 export async function createSignupSession(sb, body, ctx = {}, now = new Date()) {
   const error = signupDraftError(body);
   if (error) return [400, { ok: false, error }];
+  const phone = await phoneTaken(sb, body?.phone);
+  if (phone.error) return [500, { ok: false, error: 'db_error' }];
+  if (phone.taken) return [409, { ok: false, error: 'phone_taken' }];
   const token = newSignupToken();
   const row = {
     id: crypto.randomUUID(),

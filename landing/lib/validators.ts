@@ -28,5 +28,6 @@ export function normalizeClinic(input: string): string | null {
 export function normalizePassword(input: string): string | null {
   const password = input.trim();
   if (password.length < 8 || password.length > 72) return null;
+  if (!/\d/.test(password)) return null;
   return password;
 }
