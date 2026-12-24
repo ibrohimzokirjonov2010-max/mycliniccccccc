@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Yangi davolash rejasi — tish kartasi legendasi va xizmatlar ro'yxati
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileTreatmentPlansV2.jsx`](src/pages/MobileTreatmentPlansV2.jsx)
+  - [`src/components/treatments/TreatmentPlanModal.jsx`](src/components/treatments/TreatmentPlanModal.jsx)
+  - [`src/lib/treatmentPlanWizard.js`](src/lib/treatmentPlanWizard.js)
+- **Muammo Tavsifi:** «Yangi davolash rejasi» oynasida tish kartasi ostida rangli holat belgilari (`Sog'lom`, `Davolangan`, `Kariyes` va h.k.) hamda `SOG'LOM 100%` paneli chiqib, xizmatlar ro'yxati pastga surilib ketardi. Modal dizayni «Bemor qo'shish» ketma-ketlik oynasidan farq qilardi.
+- **Sababi:** Mobil reja oynasi `ProfessionalOdontogram` ni `hideLegend` / `hideStats` siz chaqirardi. Xizmatlar faqat tish tanlangandan keyin, lekin uzun legendadan keyin ko'rinardi.
+- **Qanday tuzatildi:** Reja yaratish oynasida odontogramma legendasi va statistikasi yashirildi. Tish bosilganda xizmatlar katalogi darhol kartaning ostida chiqadi. Modal qobig'i «Bemor qo'shish» dagi yashil header, raqamli stepper va pastki tugmalar qatoriga moslandi. Bemor profilidagi tish kartasi legendasi o'zgarmadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/treatmentPlanWizard.test.js` o'tsin. Yangi davolash rejasi modalida `hideLegend` va `hideStats` ni olib tashlamang. Bemor profili tish kartasidagi legendani shu o'zgarish bilan yashirmang.
+
 ### Yangi uchrashuv: 10 daqiqalik qo'lda vaqt va o'tgan vaqt ogohlantirishi
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

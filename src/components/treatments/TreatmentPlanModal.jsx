@@ -27,7 +27,7 @@ import { paymentsForPlan } from '@/lib/treatmentDelete';
 import { isPlanLocked, PLAN_LOCKED_TOAST, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
 import { offerNextAppointment } from '@/lib/nextAppointment';
 import JawChoice from '@/components/patients/JawChoice';
-import { ToothMarkerOverlay, ToothCountBadge, buildToothPlanMarkers, categoryColorOf, markerTitle, CATEGORY_DOT_COLORS } from './ToothPlanMarkers';
+import { ToothMarkerOverlay, ToothCountBadge, buildToothPlanMarkers, categoryColorOf, markerTitle } from './ToothPlanMarkers';
 import {
   applyJawChoice,
   collectJawRows,
@@ -1072,30 +1072,30 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       }
     }}>
       <DialogContent
-        className="!p-0 w-[95vw] sm:w-[94vw] md:w-[92vw] max-w-6xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden rounded-[2.5rem] border-0 shadow-2xl bg-white gap-0 !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]"
+        className="new-patient-dialog dialog-shell-fluid !flex !flex-col !p-0 !gap-0 overflow-hidden border-0 shadow-2xl bg-white max-md:!fixed max-md:!inset-0 max-md:!left-0 max-md:!top-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!w-screen max-md:!max-w-none max-md:!translate-x-0 max-md:!translate-y-0 max-md:!rounded-none md:!left-1/2 md:!top-1/2 md:!-translate-x-1/2 md:!-translate-y-1/2 md:w-[min(1120px,94vw)] md:max-w-[1120px] md:rounded-[2rem] md:!h-[min(900px,calc(100dvh-32px))] md:!max-h-[calc(100dvh-32px)]"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
         
-        {/* Gradient Header */}
-        <div className="bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem] text-white no-print">
-          <div className="flex items-center gap-3">
+        <div className="wizard-header bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-4 pb-0 flex items-center justify-between gap-3 shrink-0 text-white no-print" style={{ paddingTop: 'calc(max(16px, env(safe-area-inset-top, 16px)) + 8px)' }}>
+          <div className="wizard-header-brand flex items-center gap-3 pb-4 min-w-0">
             {step > 1 ? (
               <button 
+                type="button"
                 onClick={() => {
                   if (step > 1) setStep(step - 1);
                 }}
-                className="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center backdrop-blur-sm transition-all active:scale-95 border-none cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center backdrop-blur-sm transition-all active:scale-95 border-none cursor-pointer shrink-0"
               >
                 <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
               </button>
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-sm shrink-0">
                 <ClipboardList className="w-5 h-5 stroke-[2.5]" />
               </div>
             )}
-            <div>
-              <DialogTitle className="text-base font-black text-white uppercase tracking-tight">
+            <div className="min-w-0">
+              <DialogTitle className="text-base font-black text-white tracking-tight truncate">
                 {plan ? t('treatmentPlan.editPlan') : t('treatmentPlan.createNew')}
                 {isLocked && (
                   <span
@@ -1107,41 +1107,45 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                   </span>
                 )}
               </DialogTitle>
-              <DialogDescription className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('treatmentPlan.subtitle') || 'Bemorga davolash rejasi tayinlash'}</DialogDescription>
+              <DialogDescription className="wizard-subtitle text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">Bemorga davolash rejasi tayinlash</DialogDescription>
             </div>
           </div>
           <button 
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-sm transition-all active:scale-95 border-none cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-sm transition-all active:scale-95 border-none cursor-pointer shrink-0"
           >
             <X className="w-4.5 h-4.5" />
           </button>
         </div>
 
-        {/* Stepper (Matching Onboarding style) */}
-        <div className="bg-white border-b border-slate-100 px-4 py-3.5 shrink-0 z-10 shadow-sm no-print">
+        <div className="wizard-stepper-full bg-white border-b border-slate-100 px-4 py-3.5 shrink-0 z-10 shadow-sm no-print">
           <div className="flex items-center justify-center gap-0">
             {[
-              { id: 1, label: t('odontogram.steps.patient') || 'BEMOR', icon: UserCircle2 },
-              { id: 2, label: t('odontogram.steps.plan') || 'REJA', icon: ClipboardList },
-              { id: 3, label: t('odontogram.steps.finish') || 'YAKUN', icon: CheckCircle2 }
+              { id: 1, label: t('odontogram.steps.patient') || 'Bemor', icon: UserCircle2 },
+              { id: 2, label: t('treatmentPlan.services') || 'Xizmatlar', icon: ClipboardList },
+              { id: 3, label: t('odontogram.steps.finish') || 'Yakunlash', icon: CheckCircle2 }
             ].map((s, i, arr) => {
               const Icon = s.icon;
               const done = step > s.id;
               const active = step === s.id;
               return (
                 <div key={s.id} className="flex items-center">
-                  <div className="flex flex-col items-center gap-1 min-w-[60px]">
+                  <button
+                    type="button"
+                    onClick={() => { if (s.id < step || (s.id === 2 && patientId && doctorId) || s.id === 1) setStep(s.id); }}
+                    className="flex flex-col items-center gap-1 min-w-[60px] bg-transparent border-none cursor-pointer"
+                  >
                     <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300
                       ${done ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-100' :
-                        active ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-105' :
+                        active ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-100' :
                         'bg-slate-100 border-slate-200 text-slate-400'}`}>
                       {done && !active ? <Check className="w-4 h-4 stroke-[3px]" /> : <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />}
                     </div>
                     <span className={`text-[9px] sm:text-[11px] font-bold uppercase tracking-wider ${active || done ? 'text-emerald-600' : 'text-slate-400'}`}>
                       {s.label}
                     </span>
-                  </div>
+                  </button>
                   {i < arr.length - 1 && (
                     <div className={`h-[2px] w-12 sm:w-20 mx-[-4px] mb-5 rounded transition-colors duration-300 ${step > s.id ? 'bg-emerald-500' : 'bg-slate-200'}`} />
                   )}
@@ -1330,12 +1334,9 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                               </ToothMarkerOverlay>
                               </div>
                             </div>
-                            <div className="shrink-0 mt-1 flex items-center justify-center gap-3 text-[10px] font-bold text-slate-500 select-none" data-testid="tooth-history-legend">
-                              <span className="inline-flex items-center gap-1"><i className="block w-2 h-2 rounded-full bg-emerald-500" /> Bajarilgan</span>
-                              <span className="inline-flex items-center gap-1"><i className="block w-2 h-2 rounded-full bg-blue-500" /> Rejalashtirilgan</span>
-                              <span className="inline-flex items-center gap-1" data-testid="plan-marker-legend"><i className="block w-2.5 h-2.5 rounded-full" style={{ background: CATEGORY_DOT_COLORS.terapiya }} /><i className="block w-2.5 h-2.5 rounded-full -ml-1.5" style={{ background: CATEGORY_DOT_COLORS.xirurgiya }} /><i className="block w-2.5 h-2.5 rounded-full -ml-1.5" style={{ background: CATEGORY_DOT_COLORS.ortopediya }} /> Yangi reja xizmatlari (soni)</span>
-                              <span className="inline-flex items-center gap-1"><i className="block w-2.5 h-2.5 rounded border-2 border-dashed border-amber-400" /> Xizmat biriktirilmagan</span>
-                            </div>
+                            {!activeTooth && (
+                              <p className="shrink-0 mt-1 text-center text-[11px] font-medium text-slate-500">Xizmat biriktirish uchun tishni tanlang</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex-1 flex flex-col overflow-hidden bg-white min-h-0">
@@ -1376,7 +1377,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                 </div>
                               );
                             })()}
-                            <div className="flex-1 overflow-y-auto pl-2 pr-3 pt-1 pb-2 space-y-0.5 min-h-0">
+                            <div className="flex-1 overflow-y-auto pl-2 pr-3 pt-1 pb-2 space-y-0.5 min-h-0" data-testid="plan-tooth-services">
                                 {jawPrompt && (
                                   <JawChoice
                                     title={jawPrompt.title}
@@ -2135,11 +2136,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                      <Button 
                          onClick={step === 1 ? () => setStep(2) : handleSave}
                          disabled={(step === 1 && (!patientId || !doctorId)) || saving}
-                         className={`h-11 flex-1 sm:px-12 rounded-xl font-bold uppercase text-[11px] tracking-wider transition-all flex items-center justify-center gap-2 border-none shadow-md ${
-                              step === 1 
-                              ? 'bg-slate-900 text-white shadow-slate-900/10' 
-                              : 'bg-[#10b981] text-white shadow-emerald-500/10'
-                         }`}
+                         className="h-11 flex-1 sm:px-12 rounded-xl font-bold uppercase text-[11px] tracking-wider transition-all flex items-center justify-center gap-2 border-none shadow-md bg-gradient-to-r from-emerald-500 to-emerald-700 text-white shadow-emerald-500/10"
                      >
                          {saving ? (
                              <span className="flex items-center gap-2">
