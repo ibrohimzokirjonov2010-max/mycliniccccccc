@@ -19,10 +19,13 @@ test('modal overlays fill the physical iPhone viewport and use shared safe-area 
   assert.match(css, /\.app-overlay-fill/);
   assert.match(css, /height:\s*var\(--app-vvh, 100lvh\)/);
   assert.match(dialog, /app-overlay-fill/);
+  assert.match(dialog, /data-radix-dialog-content/);
   assert.match(dialog, /var\(--app-safe-bottom\)/);
   assert.match(dialog, /var\(--app-vvh, 100lvh\)/);
   assert.doesNotMatch(dialog, /100dvh/);
   assert.match(alert, /app-overlay-fill/);
+  assert.match(alert, /data-radix-alert-dialog-content/);
+  assert.match(css, /\[data-radix-dialog-content\]:not\(\.app-modal-fullscreen\)/);
   assert.match(sheet, /app-overlay-fill/);
 });
 

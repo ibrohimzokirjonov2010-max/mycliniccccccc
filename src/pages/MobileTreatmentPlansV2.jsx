@@ -505,7 +505,7 @@ export default function MobileTreatmentPlansV2() {
                           <div className="flex-1 min-w-0">
                              <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="wrap-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
+                                  <p className="break-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
                                   {pat?.phone && <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal" title={formatPhone(pat.phone)}>{formatPhone(pat.phone)}</p>}
                                 </div>
                                 <div className="text-right shrink-0">
@@ -939,7 +939,7 @@ export default function MobileTreatmentPlansV2() {
                            <ClipboardList className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                           <h2 className="text-[15px] font-black text-white uppercase leading-none tracking-tight">Reja Tafsiloti</h2>
+                           <DialogTitle className="text-[15px] font-black text-white uppercase leading-none tracking-tight">Reja Tafsiloti</DialogTitle>
                            <p className="text-[9px] font-bold text-white/70 uppercase tracking-widest mt-0.5">{t('navigation.systemName')}</p>
                         </div>
                      </div>

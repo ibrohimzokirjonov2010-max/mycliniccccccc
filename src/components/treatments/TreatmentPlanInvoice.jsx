@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Printer, X } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
@@ -272,9 +272,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
 
         {/* ─── Modal Top Navigation Bar ─── */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white sticky top-0 z-20 no-print">
-          <h2 className="text-base font-bold text-slate-900 tracking-tight">
+          <DialogTitle className="text-base font-bold text-slate-900 tracking-tight">
             {language === 'ru' ? 'Hisob-faktura (PDF)' : language === 'en' ? 'Hisob-faktura (PDF)' : 'Hisob-faktura (PDF)'}
-          </h2>
+          </DialogTitle>
           <div className="flex items-center gap-3">
             <button
               onClick={handlePrint}

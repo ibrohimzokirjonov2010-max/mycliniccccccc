@@ -94,7 +94,8 @@ const DialogContent = React.forwardRef(({ className, children, style, onPointerD
         if (isToastTarget(event)) { event.preventDefault(); return; }
         onInteractOutside?.(event);
       }}
-      {...props}>
+      {...props}
+      data-radix-dialog-content="">
       {children}
     </DialogPrimitive.Content>
   </DialogPortal>

@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Hisob-faktura dialogi iPhone status bar ostida ochiladi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/ui/dialog.jsx`](src/components/ui/dialog.jsx)
+  - [`src/components/ui/alert-dialog.jsx`](src/components/ui/alert-dialog.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+- **Muammo Tavsifi:** 375×812 telefonda `safe-area-inset-top: 59px` bo'lsa, Hisob-faktura oynasi `y=32.5` dan boshlanardi. Yopish, «Chop etish» va «Hisob-faktura (PDF)» status bar zonasiga kirardi.
+- **Sababi:** `src/index.css` markazlashgan mobil dialogni `[data-radix-dialog-content]` orqali pastga surardi. O'rnatilgan Radix UI bu atributni DOM ga yozmaydi, qoida 0 ta elementga tushardi.
+- **Qanday tuzatildi:** `DialogPrimitive.Content` ga `data-radix-dialog-content=""`, `AlertDialogPrimitive.Content` ga `data-radix-alert-dialog-content=""` qo'yildi. Hisob-faktura sarlavhasi `DialogTitle` bo'ldi.
+- **Qaytalamaslik choralari:** Radix dialog/alert contentidan `data-radix-dialog-content` / `data-radix-alert-dialog-content` ni olib tashlamang. `node --test src/lib/modalSafeArea.test.js` o'tsin. Mobil markazlashgan dialog `y >= --app-safe-top + 8px` da qolsin.
+
 ### iPhone PWA modal: status bar ustma-ust va pastki oq tasma
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
