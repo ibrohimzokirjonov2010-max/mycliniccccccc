@@ -31,13 +31,12 @@ export default function NewPaymentScreen() {
   const [patientId, setPatientId] = useState(one(params.patientId));
   const [doctorId, setDoctorId] = useState(user?.role === 'doctor' ? user.id : '');
   const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState<'Cash' | 'Card' | 'Transfer'>('Cash');
+  const [method, setMethod] = useState<'Cash' | 'Card'>('Cash');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const methods = [
-    { id: 'Cash' as const, label: t.payments.cash },
     { id: 'Card' as const, label: t.payments.card },
-    { id: 'Transfer' as const, label: t.payments.transfer },
+    { id: 'Cash' as const, label: t.payments.cash },
   ];
 
   const save = async () => {

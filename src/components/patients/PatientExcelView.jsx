@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { exportPatientToExcel } from '@/lib/patientExcelExport';
 import { patientGenderLabel } from '@/lib/patientGender';
 import { displayServiceName, formatDoctorName, formatTableDate } from '@/lib/displayText';
+import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 
 /**
  * PatientExcelView Component
@@ -662,10 +663,7 @@ export default function PatientExcelView({
                       isRefund ? "Qaytarish" :
                       "Chegirma";
 
-                    const methodLabel = 
-                      pm.method === 'Cash' ? "Naqd pul" :
-                      pm.method === 'Card' ? "Plastik karta" :
-                      pm.method === 'Transfer' ? "Bank o'tkazma" : (pm.method || '—');
+                    const methodLabel = formatPatientPayMethod(pm.method || pm.payment_method);
 
                     const doc = doctors.find(d => d.id === pm.doctor_id);
                     const docName = doc?.name || pm.doctor_name || 'Kassa';

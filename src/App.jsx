@@ -96,6 +96,9 @@ const OdontogramCardPreview = import.meta.env.DEV
 const MobileLayoutPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/MobileLayoutPreview'))
   : null;
+const PatientProfilePreview = import.meta.env.DEV
+  ? lazy(() => import('./pages/PatientProfilePreview'))
+  : null;
 
 // Yeni Cases Sahifalari
 const Cases               = lazy(() => import('./pages/Cases'));
@@ -254,6 +257,9 @@ const AuthenticatedApp = memo(() => {
           )}
           {import.meta.env.DEV && MobileLayoutPreview && (
             <Route path="/dev/mobile-layout" element={<MobileLayoutPreview />} />
+          )}
+          {import.meta.env.DEV && PatientProfilePreview && (
+            <Route path="/dev/patient-profile/:id" element={<PatientProfilePreview />} />
           )}
 
           {isAuthenticated ? (

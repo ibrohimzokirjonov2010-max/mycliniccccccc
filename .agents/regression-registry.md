@@ -13,6 +13,194 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Hisob-faktura dialogi iPhone status bar ostida ochiladi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/ui/dialog.jsx`](src/components/ui/dialog.jsx)
+  - [`src/components/ui/alert-dialog.jsx`](src/components/ui/alert-dialog.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+- **Muammo Tavsifi:** 375×812 telefonda `safe-area-inset-top: 59px` bo'lsa, Hisob-faktura oynasi `y=32.5` dan boshlanardi. Yopish, «Chop etish» va «Hisob-faktura (PDF)» status bar zonasiga kirardi.
+- **Sababi:** `src/index.css` markazlashgan mobil dialogni `[data-radix-dialog-content]` orqali pastga surardi. O'rnatilgan Radix UI bu atributni DOM ga yozmaydi, qoida 0 ta elementga tushardi.
+- **Qanday tuzatildi:** `DialogPrimitive.Content` ga `data-radix-dialog-content=""`, `AlertDialogPrimitive.Content` ga `data-radix-alert-dialog-content=""` qo'yildi. Hisob-faktura sarlavhasi `DialogTitle` bo'ldi.
+- **Qaytalamaslik choralari:** Radix dialog/alert contentidan `data-radix-dialog-content` / `data-radix-alert-dialog-content` ni olib tashlamang. `node --test src/lib/modalSafeArea.test.js` o'tsin. Mobil markazlashgan dialog `y >= --app-safe-top + 8px` da qolsin.
+
+### iPhone PWA modal: status bar ustma-ust va pastki oq tasma
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/components/ui/dialog.jsx`](src/components/ui/dialog.jsx)
+  - [`src/components/implants/implantWizard.css`](src/components/implants/implantWizard.css)
+  - [`src/components/implants/ImplantForm.jsx`](src/components/implants/ImplantForm.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/payments/MobilePayView.jsx`](src/components/payments/MobilePayView.jsx)
+- **Muammo Tavsifi:** iPhone Bosh ekran PWA da Yangi implant oynasi status bar ostida ochilardi. Sarlavha, yopish va nishon iOS soati/batareya bilan ustma-ust tushardi. Modal ostida oq tasma qolardi.
+- **Sababi:** To'liq ekran oynalar `100dvh` va `top: 0` ishlatardi, sarlavhada `safe-area-inset-top` yo'q edi. Overlay `inset-0` qisqa layout viewportida pastni yopmasdi.
+- **Qanday tuzatildi:** Overlay va fullscreen oynalar `--app-vvh` bilan to'ldiriladi. Sarlavhalar `--app-safe-top`, footerlar `--app-safe-bottom` oladi. Desktop markazlashgan dialoglar o'zgarmagan.
+- **Qaytalamaslik choralari:** Mobil fullscreen modal sarlavhasini `top: 0` da safe-area siz qoldirmang. Overlay balandligini `100dvh` ga qaytarmang. `node --test src/lib/modalSafeArea.test.js` o'tsin. Desktop layoutga tegmang.
+
+### iPhone pastida oq tasma va tekis pastki panel
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/lib/viewportFill.js`](src/lib/viewportFill.js)
+  - [`src/main.jsx`](src/main.jsx)
+  - [`src/components/layout/NativeMobileLayout.jsx`](src/components/layout/NativeMobileLayout.jsx)
+  - [`src/components/layout/MobileLayout.jsx`](src/components/layout/MobileLayout.jsx)
+  - [`public/manifest.json`](public/manifest.json)
+- **Muammo Tavsifi:** iPhone Safari va Bosh ekran PWA da pastki navigatsiya ostida oq bo'sh tasma chiqardi. Panel to'liq enli oq chiziq edi.
+- **Sababi:** Mobil qobiq `height: 100dvh` bilan qulflangan edi. iOS da `100dvh` ko'rinadigan ekrandan past qolishi mumkin: Safari pastki paneli yig'ilganda yoki `viewport-fit=cover` PWA da. `top/bottom: 0` bilan birga `height: 100dvh` pastki chetni e'tiborsiz qoldiradi. Qobiq yetmagan joyda PWA `background_color: #ffffff` oq tasma bo'lib ko'rinardi. Panel `fixed bottom-0` + `padding-bottom: env(safe-area-inset-bottom)` oq blokni home indicator ustida ushlab turardi.
+- **Qanday tuzatildi:** Kanvas `--app-vvh`, `100lvh` va `-webkit-fill-available` bilan jismoniy pastgacha to'ldiriladi. Manifest foni `#F8FAFC`. Pastki panel suzuvchi Liquid Glass dock, kontent uning ostidan o'tadi, scroll `padding-bottom` dock balandligi va safe-area ni hisobga oladi.
+- **Qaytalamaslik choralari:** Mobil qobiqqa qayta `height: 100dvh` qo'ymang. Dock ni `fixed bottom-0` to'liq enli oq chiziqqa qaytarmang. `node --test src/lib/mobileDock.test.js src/lib/viewportFill.test.js` o'tsin. Desktop Sidebar layoutiga tegmang. Yangi `api/` funksiya qo'shmang.
+
+### 🦷 Bemor profili — 32 tish kartasi telefonda kesilgan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`src/lib/patientProfileTabs.js`](src/lib/patientProfileTabs.js)
+- **Muammo Tavsifi:** Mobil bemor profilida qarz nishoni ism ostida alohida qator edi. Rentgen va Rozilik tablari qatorni ikkinchi qatorga tushirardi. Tish kartasida faqat 18 va 38 ko'rinib, qolgan FDI tishlar kesilardi.
+- **Sababi:** To'liq jag' `width: max-content` va har tish `min-width: 44px` edi. 16×44px karta kengligidan oshib, `overflow-x: hidden` qolgan tishlarni yashirardi. Pastki jag' tartibi 38→31 | 41→48 bo'lib, 11 ostida 41 emas 31 turardi.
+- **Qanday tuzatildi:** Qarz nishoni ism yoniga chiqdi. Tablar bitta qatorda. Rentgen/Rozilik olib tashlandi, eski `?tab=xray` va `?tab=consent` tish kartasiga qaytadi. Ko'p tanlash olib tashlandi. Doimiy/Sut ixcham tugma. 32 va 20 tish karta ichida 18→11 | 21→28 / 48→41 | 31→38 bo'lib sig'adi. Xizmatli tish yumshoq glow va toj chetidagi rangli chiziq bilan ko'rinadi, tish bosilganda xizmatlar varag'i ochiladi.
+- **Qaytalamaslik choralari:** `tooth-chart-full` jag'iga `max-content` va 44px min-width qaytarmang. Pastki qatorni 38…48 ga qaytarmang. Tish tojiga katta rangli halqa yoki nuqta qaytarmang. `node --test src/lib/patientProfileTabs.test.js src/lib/mobileWordWrap.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
+### Mobil Sozlamalar: qirqilgan tab, nishon va xodim jadvali
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/WebsiteIntegrationSettings.jsx`](src/components/settings/WebsiteIntegrationSettings.jsx)
+  - [`src/components/settings/StaffRolesPanel.jsx`](src/components/settings/StaffRolesPanel.jsx)
+  - [`src/components/settings/BranchSettings.jsx`](src/components/settings/BranchSettings.jsx)
+- **Muammo Tavsifi:** 375–390px da Sozlamalar sahifasida `Professional sahifa` va `Klinika sahifasi` bir xil `/public-page` ni ochardi. SMS va klinika qatorlari izohi kesilardi. Integratsiya globus ikonkasi oval bo'lib qisilardi, `ULANISHGA TAYYOR` o'ralardi, 4-tab va `Vebsaytni Ochish` o'ng chetdan chiqardi. Lavozim jadvali telefonda siqilardi.
+- **Sababi:** Qatorlarda `truncate` va tugma+chevron birga edi. Integratsiya sarlavhasi `shrink-0` siz flex edi, tablar `flex-1` bilan 4 ta uzun yorliqni siqardi, shablon qatori `justify-between` da wrap qilmasdi. Xodim huquqlari faqat 3 ustunli jadval edi.
+- **Qanday tuzatildi:** Klinika sahifasi bitta qator. Izohlar o'raladi, Saqlash forma ichida. Globus `h-9 w-9 shrink-0`, nishon `whitespace-nowrap`, tablar `overflow-x-auto flex-nowrap`, ochish tugmasi telefonda pastga tushadi. Xodim huquqlari telefonda kartochka, desktopda jadval.
+- **Qaytalamaslik choralari:** `node --test src/lib/settingsMobileLayout.test.js src/lib/settingsUiP2.test.js` o'tsin. Mobil Sozlamalarga ikkinchi `/public-page` kartasini qaytarmang. Integratsiya globusidan `shrink-0` ni olib tashlamang. Filiallar biznes mantiqiga va tarif darvozalariga tegmang. Yangi `api/` funksiya qo'shmang.
+
+### Yangi davolash rejasi — tish kartasi legendasi va xizmatlar ro'yxati
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileTreatmentPlansV2.jsx`](src/pages/MobileTreatmentPlansV2.jsx)
+  - [`src/components/treatments/TreatmentPlanModal.jsx`](src/components/treatments/TreatmentPlanModal.jsx)
+  - [`src/lib/treatmentPlanWizard.js`](src/lib/treatmentPlanWizard.js)
+- **Muammo Tavsifi:** «Yangi davolash rejasi» oynasida tish kartasi ostida rangli holat belgilari (`Sog'lom`, `Davolangan`, `Kariyes` va h.k.) hamda `SOG'LOM 100%` paneli chiqib, xizmatlar ro'yxati pastga surilib ketardi. Modal dizayni «Bemor qo'shish» ketma-ketlik oynasidan farq qilardi.
+- **Sababi:** Mobil reja oynasi `ProfessionalOdontogram` ni `hideLegend` / `hideStats` siz chaqirardi. Xizmatlar faqat tish tanlangandan keyin, lekin uzun legendadan keyin ko'rinardi.
+- **Qanday tuzatildi:** Reja yaratish oynasida odontogramma legendasi va statistikasi yashirildi. Tish bosilganda xizmatlar katalogi darhol kartaning ostida chiqadi. Modal qobig'i «Bemor qo'shish» dagi yashil header, raqamli stepper va pastki tugmalar qatoriga moslandi. Bemor profilidagi tish kartasi legendasi o'zgarmadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/treatmentPlanWizard.test.js` o'tsin. Yangi davolash rejasi modalida `hideLegend` va `hideStats` ni olib tashlamang. Bemor profili tish kartasidagi legendani shu o'zgarish bilan yashirmang.
+
+### Yangi uchrashuv: 10 daqiqalik qo'lda vaqt va o'tgan vaqt ogohlantirishi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/lib/appointmentBookingTime.js`](src/lib/appointmentBookingTime.js)
+  - [`src/lib/appointmentWrite.js`](src/lib/appointmentWrite.js)
+- **Muammo Tavsifi:** Yangi uchrashuv oynasida VAQT faqat soatlik slotlarni qabul qilardi. 16:10 kabi 10 daqiqalik vaqt tanlab bo'lmasdi. O'tgan slotlar yashirilardi yoki bosilganda jim qolardi. Saqlash o'tgan sana/vaqtni to'smasdi.
+- **Sababi:** VAQT `<select>` faqat `buildClinicTimeSlots` soatlik ro'yxatidan to'ldirilardi. O'tgan slotlar `filter` bilan olib tashlanardi. `handleSave` da o'tgan vaqt tekshiruvi yo'q edi.
+- **Qanday tuzatildi:** Bo'sh vaqtlar soatlik setkada qoldi. Qo'lda VAQT `step=600` bilan 10 daqiqalik vaqtni oladi va yozuvda `16:10` saqlanadi. O'tgan slotlar xira ko'rinadi, bosilganda va saqlashda «Bu vaqt o'tib ketgan, boshqa vaqtni tanlang» chiqadi. Tarixiy tahrir asl o'tgan vaqtni saqlab qolishi mumkin.
+- **Qaytalamaslik choralari:** `node --test src/lib/appointmentBookingTime.test.js` o'tsin. Qo'lda vaqtni soatga yaxlitlamang. Bo'sh vaqtlar setkasini 10 daqiqaga maydalamang. O'tgan slotni `disabled` qilib jim qoldirmang. Yangi uchrashuvni o'tgan vaqtga saqlamang. Bemor maydonini skrolldan tashqariga chiqarmang. Xizmat ro'yxatiga ichki `max-h` skroll qaytarmang.
+
+### Davolash rejalari: Filtr alohida qator, status chiplari 2 qatorga tushadi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileTreatmentPlansV2.jsx`](src/pages/MobileTreatmentPlansV2.jsx)
+  - [`src/pages/TreatmentPlans.jsx`](src/pages/TreatmentPlans.jsx)
+  - [`src/lib/treatmentPlansLayout.test.js`](src/lib/treatmentPlansLayout.test.js)
+- **Muammo Tavsifi:** Mobil «Davolash rejalari» da `Filtr` sarlavha ostida alohida qatorda turardi va statistikani pastga surardi. `Barchasi`, `Rejalangan`, `Jarayonda`, `Yakunlangan` chiplari 2 qatorga o'ralardi.
+- **Sababi:** `Filtr` header qatoridan tashqarida edi. Status qatori `flex-wrap` ishlatardi.
+- **Qanday tuzatildi:** `Filtr` `+ Yangi` oldiga, sarlavha qatoriga qo'yildi. Status chiplari `flex-nowrap overflow-x-auto` va `shrink-0` bilan bitta gorizontal qatorda qoldi. Desktop chiplari ham `shrink-0` va yashirin scrollbar oldi.
+- **Qaytalamaslik choralari:** Mobil status chiplariga `flex-wrap` qaytarmang. `Filtr` ni sarlavha ostidagi alohida qatorga tushirmang. `node --test src/lib/treatmentPlansLayout.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
+### Yangi shifokor: Klinika ID nusxada yo'q, 998 bilan yozilgan raqam buziladi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePayroll.jsx`](src/pages/MobilePayroll.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/lib/clinicLoginUrl.js`](src/lib/clinicLoginUrl.js)
+  - [`src/lib/copyText.js`](src/lib/copyText.js)
+  - [`src/lib/phoneInput.js`](src/lib/phoneInput.js)
+- **Muammo Tavsifi:** Mobil credentials oynasida Klinika ID yo'q edi, nusxa matnida ham yo'q edi. `/login` esa Klinika ID + Login + Parol so'raydi. `navigator.clipboard.writeText` WebView da throw qilishi mumkin edi. `998901234567` ni bittalab yozish `+998 99 890 12 34` bo'lib qolardi.
+- **Sababi:** Mobil oyna Klinika ID ni chizmasdi. Clipboard to'g'ridan-to'g'ri chaqirilardi. Niqob 9 mahalliy raqamdan keyin qo'shimcha raqamni tashlab yuborardi, shuning uchun qayta yozilgan `998` mamlakat kodi sifatida kesilmasdi.
+- **Qanday tuzatildi:** Mobil oynada Klinika ID chiqadi. Nusxa matni havola, Klinika ID, login va parolni oladi. `copyTextSafe` clipboard xatosida textarea fallback ishlatadi va modal yopiladi. 9 raqamdan keyin `998` bilan boshlangan mahalliy qismga yana raqam yozilsa, boshidagi `998` mamlakat kodi deb olinadi. 9 xonali `998123456` esa `+998 99 812 34 56` bo'lib qoladi.
+- **Qaytalamaslik choralari:** Credentials nusxasidan Klinika ID ni olib tashlamang. `navigator.clipboard.writeText` ni try/catch siz chaqirmang. 9 xonali `998...` ni kiritishda mamlakat kodi deb kesmang. `node --test src/lib/clinicLoginUrl.test.js src/lib/phoneInput.test.js src/lib/copyText.test.js` o'tsin.
+
+### Yangi shifokor: telefon niqobi yo'q va kirish havolasi berilmagan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePayroll.jsx`](src/pages/MobilePayroll.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/lib/clinicLoginUrl.js`](src/lib/clinicLoginUrl.js)
+- **Muammo Tavsifi:** «Yangi Shifokor Qo'shish» da `TELEFON RAQAM` xom yozilardi, `+998 XX XXX XX XX` niqobi yo'q edi. «Shifokor muvaffaqiyatli yaratildi!» oynasi faqat login va parolni ko'rsatardi. Klinika rahbari shifokorga qaysi saytdan kirishni yubora olmasdi.
+- **Sababi:** Telefon maydoni `e.target.value` ni to'g'ridan-to'g'ri saqlardi. Muvaffaqiyat oynasi `window.location.origin/login` ni chiqarmasdi va clipboard matniga qo'shmasdi.
+- **Qanday tuzatildi:** Telefon `applyPhoneMask` / `readPhoneMaskChange` orqali formatlanadi, Backspace bo'sh joyda qotmaydi. Muvaffaqiyat oynasida `KIRISH HAVOLASI (SAYT)` chiqadi. «Nusxalash va Yopish» havola, login va parolni birga nusxalaydi. Localhost da `https://evrodent.uz/login` ko'rsatiladi.
+- **Qaytalamaslik choralari:** Shifokor telefoniga `formatPhone` yoki xom `e.target.value` qo'ymang. Credentials oynasidan kirish havolasini olib tashlamang. `node --test src/lib/clinicLoginUrl.test.js src/lib/phoneInput.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
+### 🧾 Hisob-faktura — qirqilgan matn va pin logotip
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/NewPatientReceipt.jsx`](src/components/patients/NewPatientReceipt.jsx)
+  - [`src/components/patients/newPatientReceipt.css`](src/components/patients/newPatientReceipt.css)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/invoices/InvoiceBrandMark.jsx`](src/components/invoices/InvoiceBrandMark.jsx)
+  - [`src/lib/invoiceBrand.js`](src/lib/invoiceBrand.js)
+  - [`src/lib/invoiceCapture.js`](src/lib/invoiceCapture.js)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`src/components/treatments/TreatmentPlanModal.jsx`](src/components/treatments/TreatmentPlanModal.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+- **Muammo Tavsifi:** Hisob-fakturada klinika tavsifi, bemor ismi, shifokor va davolash turi pastki yarmi qirqilgan edi. Yuqori chapda rasmiy EvroDent logotipi o'rniga pin belgisi turardi. PNG yuklash qog'ozni 420px ga siqib, html2canvas matnni yanada kesardi.
+- **Sababi:** `truncate` (`overflow: hidden` + `nowrap`), `leading-tight` / `leading-none`, `#new-patient-receipt { overflow: hidden/clip }` va yuklashda `windowWidth: 420`. Pin SVG joy belgisi sifatida chizilgan edi.
+- **Qanday tuzatildi:** Maydonlar `wrap-words` + `leading-normal`/`leading-relaxed` ga o'tkazildi. Qog'oz `overflow: visible`. Logotip: klinika yuklagan rasm, aks holda inline EvroDent D mark. PNG `captureInvoicePng` tabiiy kenglikda, overflow ochiq holda olinadi.
+- **Qaytalamaslik choralari:** Faktura qiymatlariga `truncate` / `overflow-hidden` / `leading-none` qaytarmang. Pin SVG ni qaytarmang. Yuklashda 420px `windowWidth` ishlatmang. Overlay portal, doctor-required va print `inset` taqiqi o'zgarmasin. `node --test src/lib/invoiceBrand.test.js` o'tsin.
+
+### Implant Tish joyi (FDI) 32 tish tartibsiz va kesilgan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantToothChart.jsx`](src/components/implants/ImplantToothChart.jsx)
+  - [`src/pages/ImplantDetail.jsx`](src/pages/ImplantDetail.jsx)
+  - [`src/lib/implantFdiChart.js`](src/lib/implantFdiChart.js)
+  - [`src/index.css`](src/index.css)
+- **Muammo Tavsifi:** Implant tafsilotida `Tish joyi (FDI)` faqat bitta jagni ko'rsatardi, telefonda 22 dan keyingi tishlar kesilardi, `O'NG` yorlig'i ikki marta chiqardi.
+- **Sababi:** Mobil ko'rinish `Yuqori jag' / Pastki jag'` tablari bilan bir jagni yashirardi. Pastki jag yashirilganda uning `O'NG` yorlig'i qolardi. Odontogramma telefonda `min-width: 640px` bo'lib, 32 tish kartaga sig'masdi.
+- **Qanday tuzatildi:** Implant kartasi Bemor profili Tish kartasidagi FDI tartibini oladi: yuqori 18→11 | 21→28, pastki 38→31 | 41→48. Ikkala jag birga chiqadi, jag tablari olib tashlandi. Implant tishlari `#18` nishoni va bosib tanlash saqlanadi.
+- **Qaytalamaslik choralari:** Implant `Tish joyi` da jag tabini qayta qo'ymang. 32 tishni gorizontal kesmang. `O'NG` / `CHAP` ni har jag'da bir marta qoldiring. `node --test src/lib/implantFdiChart.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
+### Bemor to'lovida Click, Payme va bank o'tkazmasi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/patientPayMethods.js`](src/lib/patientPayMethods.js)
+  - [`src/components/payments/MobilePayView.jsx`](src/components/payments/MobilePayView.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/MobileVisitFlow.jsx`](src/pages/MobileVisitFlow.jsx)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+- **Muammo Tavsifi:** Bemor to'lov oynasida Click, Payme va Bank o'tkazmasi tanlanardi. Klinika faqat Karta va Naqd pulni xohlaydi.
+- **Sababi:** Mobil `PAY_METHODS`, desktop «Yangi to'lov» va qabul to'lovi Click/Payme/Transfer ni alohida ro'yxatda saqlardi.
+- **Qanday tuzatildi:** Tanlov `PATIENT_PAY_METHODS` orqali faqat Karta va Naqd pul. Eski click/payme/transfer yozuvlari tarix va chekda o'z yorlig'i bilan chiqadi. SaaS Click/Payme (`api/click/*`, `api/payme.js`, `api/card/*`) o'zgarmadi.
+- **Qaytalamaslik choralari:** Bemor to'lov selektoriga Click, Payme yoki Transfer qaytarmang. Tarix yorliqlaridan click/payme/transfer ni o'chirmang. `node --test src/lib/patientPayMethods.test.js` o'tsin. Yangi `api/` funksiya va migratsiya qo'shmang.
+
+### Bemorlar ro'yxatida qarz yaxlitlangan va kartadan farq qilgan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/patientListDebt.js`](src/lib/patientListDebt.js)
+  - [`src/pages/MobilePatientsV2.jsx`](src/pages/MobilePatientsV2.jsx)
+  - [`src/pages/Patients.jsx`](src/pages/Patients.jsx)
+  - [`src/pages/MobilePatients.jsx`](src/pages/MobilePatients.jsx)
+- **Muammo Tavsifi:** iPhone Bemorlar ro'yxatida `Zokirjonob Ismoil` telefoni yonida qizil `3,9 mln so'm` chiqdi. `Qarz:` yorlig'i yo'q edi, 3 920 000 so'm 3,9 mln ga yaxlitlangan edi. Desktop va mobil ro'yxat `patients.total_debt` ni o'qirdi. `default_clinic` da 12 bemorning saqlangan qarzi karta ledgeridan farq qilardi (masalan saqlangan 6 811 000, ledger 0).
+- **Sababi:** `MobilePatientsV2.jsx` dagi `compactSom` millionni bir kasrga tushirardi va yorliqsiz telefon qatoriga qo'yardi. `Patients.jsx` statistikasi `debtById` ni bo'sh qoldirib, qatorni saqlangan `total_debt` dan chizardi. Qisman 2 000 qatorlik to'lov oynasi ilgari 150 000 ko'rsatgani uchun ro'yxat ledgerni umuman hisoblamay qo'ygan edi.
+- **Qanday tuzatildi:** Ro'yxat to'lov va rejalarni sahifalab to'liq o'qiydi, qarzni `computePatientBalances` / `ledgerForPatient` bilan hisoblaydi. Mobil qatorda `Qarz: 3 920 000 so'm` chiqadi. 0 qarzda `Yangi` qoladi. Yozuvlar bazaga qayta yozilmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/patientListDebt.test.js` o'tsin. Bemorlar ro'yxatida `compactSom` yoki `mln so'm` qaytarmang. Qarzni qisman to'lov oynasidan hisoblamang. Ko'rishda `patients.total_debt` ni yozmang. Yangi `api/` funksiya qo'shmang.
+
+### 💳 Yangi to'lov modal — uzun reja nomi telefonda harfma-harf sinadi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/components/payments/PaymentPlanPayList.jsx`](src/components/payments/PaymentPlanPayList.jsx)
+  - [`src/components/payments/paymentAddModal.css`](src/components/payments/paymentAddModal.css)
+  - [`src/lib/paymentPlanListLayout.test.js`](src/lib/paymentPlanListLayout.test.js)
+- **Muammo Tavsifi:** «Yangi to'lov qo'shish» oynasida `DAVOLASH REJALARI VA XIZMATLAR` jadvali 375–430px telefonda 5 ustunli qolardi. `FAKTURA` nishoni va 68px lik narx ustunlari reja nomini ~12px ga siqib, `Ismoil — Davolash...` harflari vertikal ustunga tushardi.
+- **Sababi:** Qator `grid-cols-[20px_minmax(0,1fr)_68px_68px_68px]` edi. Nom katagi `min-w-0` + `wrap-words` (`overflow-wrap: anywhere`) bilan, `FAKTURA` esa `shrink-0` edi. Tor modalda nomga joy qolmasdi.
+- **Qanday tuzatildi:** Ro'yxat `PaymentPlanPayList` ga chiqarildi. Tor modalda (<520px konteyner / <768px viewport) har bir reja kartochka: checkbox + to'liq nom (`line-clamp-2`, `title`) + Faktura birinchi qatorda, Narxi / To'langan / Qoldiq ikkinchi qatorda `whitespace-nowrap tabular-nums`. Keng modalda 5 ustunli jadval, nom ustuni `minmax(0,1fr)`, raqamlar `shrink`. Bemor kartasi, kalendar va mobil kalendar shu `Payments` modalini ishlatadi. Mobil `MobilePayView` allaqachon kartochka.
+- **Qaytalamaslik choralari:** To'lov oynasidagi reja qatorini yana 5 ta qattiq ustunga, Faktura bilan bir qatorda tor `1fr` ga qaytarmang. `node --test src/lib/paymentPlanListLayout.test.js` o'tsin. Tanlash, faktura, shifokor, usul va saqlash oqimini o'zgartirmang. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone PWA yopilgach Kirish oynasiga qaytish
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

@@ -18,7 +18,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import { createJsPdf } from '@/lib/loadJsPdf';
 import { toast } from 'sonner';
-import { Tooth, ImplantIcon, XrayIcon } from '@/components/ui/Icons';
+import { Tooth, ImplantIcon } from '@/components/ui/Icons';
 import { cn } from '@/lib/utils';
 import { resolveAssignedDoctorName, resolveTreatingDoctor } from '@/lib/treatingDoctor';
 import { acceptedPlanBalances, computePatientBalances, isAcceptedPlan, isUnallocatedDeposit, ledgerForPatient } from '@/lib/paymentDebt';
@@ -45,15 +45,12 @@ import EmptyState from '../components/ui/EmptyState';
 import PatientAppointments from '../components/patients/PatientAppointments';
 import PatientPayments from '../components/patients/PatientPayments';
 import PatientTreatments from '../components/patients/PatientTreatments';
-import PatientXraysOdontogram from '../components/patients/PatientXraysOdontogram';
 import ToothChartCard from '../components/patients/ToothChartCard';
 import ExcelTreatmentsView from '../components/patients/ExcelTreatmentsView';
 import ExcelAppointmentsView from '../components/patients/ExcelAppointmentsView';
 import ExcelPaymentsView from '../components/patients/ExcelPaymentsView';
 import ExcelNotesView from '../components/patients/ExcelNotesView';
 import ExcelImplantsView from '../components/patients/ExcelImplantsView';
-import ExcelPhotosView from '../components/patients/ExcelPhotosView';
-import PatientConsentPanel from '../components/patients/PatientConsentPanel';
 import ClinicalChartSection from '../components/patients/ClinicalChartSection';
 import AppointmentModal from '../components/appointments/AppointmentModal';
 import PatientModal from '../components/patients/PatientModal';
@@ -79,6 +76,8 @@ import { compressClinicalImage, compressPatientPhoto } from '@/utils/imageUpload
 import { deleteTreatmentRow } from '@/lib/treatmentDelete';
 import { tashkentToday } from '@/lib/clinicTime';
 import { savedAllergyText } from '@/lib/allergyText';
+import { isSelectablePatientPayMethod, formatPatientPayMethod } from '@/lib/patientPayMethods';
+import { normalizeDesktopProfileTab } from '@/lib/patientProfileTabs';
 const formatPlanName = (name) => {
   if (!name) return 'Davolash rejasi';
   const toothMatch = name.match(/\s*\(#\d+\)$/);
@@ -438,7 +437,8 @@ export default function PatientProfile() {
   });
   const [payingSaving, setPayingSaving] = useState(false);
   // Tab URL'da (?tab=) saqlanadi — Orqaga/yangilashda tiklanadi
-  const [activeTab, setActiveTab] = useUrlState('tab', 'info');
+  const [rawTab, setActiveTab] = useUrlState('tab', 'info');
+  const activeTab = normalizeDesktopProfileTab(rawTab);
   const [subSection, setSubSection] = useRestorableState('subSection', 'dental');
   const [toothSearchQuery, setToothSearchQuery] = useState('');
   const [dentalViewMode, setDentalViewMode] = useRestorableState('dentalViewMode', 'both');
@@ -2799,8 +2799,18 @@ export default function PatientProfile() {
             <div className="w-px h-5 bg-slate-200 shrink-0 hidden sm:block" />
 
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
               <span className="text-sm font-black text-slate-900 truncate">{patient.full_name}</span>
+              {totalDebt > 0 && (
+                <button
+                  type="button"
+                  data-testid="profile-debt-banner"
+                  onClick={() => setActiveTab('payments')}
+                  className="inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
+                >
+                  Qarzdorlik: {formatCurrency(totalDebt)}
+                </button>
+              )}
               {patientGenderLabel(patient.gender, language) && (
                 <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-bold border border-slate-200/60 shrink-0">
                   {patientGenderLabel(patient.gender, language)}
@@ -2913,7 +2923,18 @@ export default function PatientProfile() {
               </div>
               <input id="avatar-upload-input" data-testid="profile-photo-input" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
 
-              <h2 className="text-sm sm:text-[15px] font-black text-slate-900 leading-snug mt-2 truncate max-w-full">{patient.full_name}</h2>
+              <div className="mt-2 flex max-w-full flex-wrap items-center justify-center gap-1.5">
+                <h2 className="text-sm sm:text-[15px] font-black text-slate-900 leading-snug truncate max-w-full">{patient.full_name}</h2>
+                {totalDebt > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('payments')}
+                    className="inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
+                  >
+                    Qarzdorlik: {formatCurrency(totalDebt)}
+                  </button>
+                )}
+              </div>
 
               <button
                 onClick={() => setPatientModalOpen(true)}
@@ -3130,16 +3151,14 @@ export default function PatientProfile() {
 
           {/* ── 2. BO'LIMLAR (TABS) ROW - DIRECTLY UNDER SEARCH BAR ── */}
           <div className="bg-white rounded-2xl p-1.5 sm:p-2 border border-slate-200/90 shadow-xs w-full min-w-0 max-w-full">
-            <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 w-full min-w-0 overflow-x-auto sm:overflow-visible pb-0.5 sm:pb-0 [scrollbar-width:thin]">
+            <div className="flex flex-nowrap items-center gap-1.5 w-full min-w-0 overflow-x-auto pb-0.5 [scrollbar-width:thin]" data-testid="profile-desktop-tabs">
             {[
               { id: 'info',         label: "Tish kartasi",       icon: Tooth,           iconColor: "text-sky-600" },
               { id: 'treatments',   label: "Davolash rejalari",  icon: ClipboardList,   iconColor: "text-indigo-600", count: treatmentPlanCount(plans) },
               { id: 'appointments', label: "Uchrashuvlar",       icon: Calendar,        iconColor: "text-blue-600", count: (appointments || []).length },
               { id: 'payments',     label: "To'lovlar",          icon: CreditCard,      iconColor: "text-emerald-600", count: (payments || []).filter(p => { const t = (p.type || 'Income').toLowerCase(); return t !== 'debt' && t !== 'discount' && !(p.notes || '').toLowerCase().includes('linked to plan'); }).length },
               { id: 'notes',        label: "Izohlar",         icon: FileText,        iconColor: "text-amber-600" },
-              { id: 'consent',      label: t('consent.tab', 'Rozilik'), icon: FileText, iconColor: "text-teal-600" },
               ...(canImplants ? [{ id: 'implants', label: "Implantlar", icon: ImplantIcon, iconColor: "text-purple-600", count: countImplantTeeth(implants) }] : []),
-              { id: 'photos',       label: "Rentgen va rasmlar",  icon: XrayIcon,        iconColor: "text-cyan-600", count: (xrays || []).length },
             ].map(tabItem => {
               const IconComponent = tabItem.icon;
               const isActive = activeTab === tabItem.id;
@@ -3258,12 +3277,6 @@ export default function PatientProfile() {
           )}
         </TabsContent>
 
-        <TabsContent value="consent" className="outline-none space-y-4">
-          {activeTab === 'consent' && patient && (
-            <PatientConsentPanel patient={patient} onUpdated={(next) => setPatient((prev) => ({ ...(prev || {}), ...(next || {}) }))} />
-          )}
-        </TabsContent>
-
         {/* ══ 6. IMPLANTLAR (EXCEL IMPLANT PASSPORT & SURGERY REGISTRY) ══ */}
         <TabsContent value="implants" className="outline-none space-y-4">
           {activeTab === 'implants' && (
@@ -3272,25 +3285,6 @@ export default function PatientProfile() {
               implants={implants}
             />
           )}
-        </TabsContent>
-
-        {/* ══ 7. RENTGEN & RASMLAR (EXCEL MEDIA & DIAGNOSTIC IMAGES CATALOG) ══ */}
-        <TabsContent value="photos" className="outline-none space-y-4">
-          {activeTab === 'photos' && (
-            <ExcelPhotosView
-              patient={patient}
-              xrays={xrays}
-              onPhotoUpload={handlePhotoUpload}
-              onReload={async () => {
-                const list = await base44.entities.Xray.filter({ patient_id: id }, '-date', 100);
-                setXrays(list || []);
-              }}
-            />
-          )}
-        </TabsContent>
-
-        <TabsContent value="xrays" className="outline-none">
-          {activeTab === 'xrays' && <PatientXraysOdontogram patientId={id} />}
         </TabsContent>
 
             </div>
@@ -3854,9 +3848,13 @@ export default function PatientProfile() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="rounded-2xl border-slate-100">
-                          <SelectItem value="Cash" className="font-bold">Naqd</SelectItem>
-                          <SelectItem value="Card" className="font-bold">Plastik</SelectItem>
-                          <SelectItem value="Transfer" className="font-bold">O'tkazma</SelectItem>
+                          <SelectItem value="Card" className="font-bold">Karta</SelectItem>
+                          <SelectItem value="Cash" className="font-bold">Naqd pul</SelectItem>
+                          {installmentPaymentModal.method && !isSelectablePatientPayMethod(installmentPaymentModal.method) ? (
+                            <SelectItem value={installmentPaymentModal.method} className="font-bold">
+                              {formatPatientPayMethod(installmentPaymentModal.method)}
+                            </SelectItem>
+                          ) : null}
                         </SelectContent>
                       </Select>
                     </div>
@@ -3953,12 +3951,7 @@ export default function PatientProfile() {
               .filter(p => Number(p.month_index) === Number(monthIndex))
               .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
-            const methodLabel = (m) => {
-              if (m === 'Card') return 'Plastik';
-              if (m === 'Transfer') return "O'tkazma";
-              if (m === 'Cash') return 'Naqd';
-              return m || '—';
-            };
+            const methodLabel = (m) => formatPatientPayMethod(m);
 
             return (
               <>
@@ -4261,8 +4254,8 @@ export default function PatientProfile() {
                     <Label className="text-[9.5px] font-black uppercase tracking-widest text-slate-400 ml-1">To'lov usuli</Label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { value: 'Cash', label: 'Naqd', icon: Wallet },
-                        { value: 'Card', label: 'Plastik', icon: CreditCard }
+                        { value: 'Card', label: 'Karta', icon: CreditCard },
+                        { value: 'Cash', label: 'Naqd pul', icon: Wallet }
                       ].map(m => {
                         const isActive = payForm.method === m.value;
                         const Icon = m.icon;
@@ -4414,7 +4407,7 @@ export default function PatientProfile() {
       )}
 
       {/* Local FAB - Contextual Add Button for BClinic Mobile */}
-      <div className="fixed bottom-24 right-5 z-40 lg:hidden">
+      <div className="fixed right-5 z-40 lg:hidden" style={{ bottom: 'calc(var(--mobile-dock-clearance) + 8px)' }}>
         <BackClose open={!!showLocalActions} onClose={() => setShowLocalActions(false)} />
         {/* local actions popup speed dial */}
         <AnimatePresence>

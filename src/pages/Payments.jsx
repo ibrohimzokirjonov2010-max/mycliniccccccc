@@ -7,12 +7,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { offerNextAppointment } from '@/lib/nextAppointment';
 import { 
   Search, TrendingUp, Wallet, Calendar, Receipt, X, Trash2, 
-  Download, Clock, PlusCircle, Phone, FileText, Printer, 
+  Download, Clock, PlusCircle, Phone, Printer, 
   Camera, Eye, Loader2, Table as TableIcon,
   ArrowUp, ArrowDown, ArrowUpDown, Copy, Check, ChevronDown, Pencil
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PaymentPatientPlans from '@/components/payments/PaymentPatientPlans';
+import PaymentPlanPayList from '@/components/payments/PaymentPlanPayList';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { supabase } from '@/api/supabaseClient';
 import { compressImage, validateImage } from '@/utils/imageUpload';
@@ -33,6 +34,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
+import { invoiceBrandMarkHtml } from '@/lib/invoiceBrand';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency  } from '@/lib/utils';
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
 import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime, toClinicUtcIso } from '@/lib/clinicTime';
@@ -43,6 +45,7 @@ import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerFor
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices } from '@/lib/paymentPlanServices';
 import { namesFromPayment, noteForDisplay } from '@/lib/noteDisplay';
+import { formatPatientPayMethod, isSelectablePatientPayMethod } from '@/lib/patientPayMethods';
 import { toast } from 'sonner';
 import '@/components/payments/paymentAddModal.css';
 
@@ -116,8 +119,12 @@ const getPaymentMethodLabel = (method, t) => {
   if (m.includes('card') || m.includes('karta') || m.includes('humo') || m.includes('uzcard') || m.includes('terminal')) return 'Plastik karta';
   if (m.includes('bank') || m.includes('hisob') || m.includes('transfer') || m.includes('o\'tkazma')) return 'Bank o\'tkazmasi';
   if (m.includes('installment') || m.includes('nasiya') || m.includes('rassrochka') || m.includes('muddatli')) return 'Muddatli to\'lov';
-  if (m.includes('click') || m.includes('payme') || m.includes('uzum')) return 'Onlayn to\'lov';
-  return 'Naqd pul';
+  if (m.includes('click')) return 'Click';
+  if (m.includes('payme')) return 'Payme';
+  if (m.includes('uzum')) return 'Onlayn to\'lov';
+  if (!m) return 'Naqd pul';
+  if (m === 'cash' || m.includes('naqd')) return 'Naqd pul';
+  return formatPatientPayMethod(method);
 };
 
 const getPaymentTypeLabel = (type, t) => {
@@ -175,7 +182,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isDoctor } = useAuth();
-  const { clinicName, clinicPhone, clinicAddress } = useClinic();
+  const { clinicName, clinicPhone, clinicAddress, clinicLogo } = useClinic();
   const queryClient = useQueryClient();
 
   // ── States ───────────────────────────────────────────────────────────
@@ -1592,28 +1599,35 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             gap: 12px;
           }
           .clinic-logo {
-            width: 42px;
-            height: 42px;
-            color: #0284c7;
+            width: 48px;
+            height: 36px;
+            object-fit: contain;
+            display: block;
+            overflow: visible;
           }
           .clinic-title {
             font-size: 22px;
             font-weight: 900;
             color: #0284c7;
             margin: 0;
-            line-height: 1.1;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
           }
           .clinic-sub {
             font-size: 11px;
             color: #64748b;
             margin: 3px 0 0 0;
             font-weight: 500;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
           }
           .clinic-contact {
             font-size: 11px;
             color: #475569;
             margin: 2px 0 0 0;
             font-weight: 600;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
           }
           .invoice-meta {
             text-align: right;
@@ -1672,6 +1686,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             font-size: 13px;
             font-weight: 800;
             color: #0f172a;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+            white-space: normal;
           }
           table {
             width: 100%;
@@ -1802,9 +1819,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       <body>
         <div class="header">
           <div class="clinic-brand">
-            <svg class="clinic-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2C8.7 2 6 4.7 6 8c0 4 3 7 6 10 3-3 6-6 6-10 0-3.3-2.7-6-6-6z" />
-            </svg>
+            ${invoiceBrandMarkHtml(clinicLogo, { width: 48, height: 36 })}
             <div>
               <h1 class="clinic-title">${clinicName}</h1>
               <p class="clinic-sub">Professional stomatologiya klinikasi</p>
@@ -2778,82 +2793,17 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                        )}
                      </div>
                    ) : (
-                     <div className="rounded-lg border border-slate-200 overflow-hidden bg-white">
-                       <div className="grid grid-cols-[20px_minmax(0,1fr)_68px_68px_68px] items-center gap-x-1.5 px-2 py-1 bg-slate-100/80 text-[9px] font-black text-slate-500 uppercase tracking-wider">
-                         <span />
-                         <span>{t('payments.colService')}</span>
-                         <span className="text-right">{t('payments.colPrice')}</span>
-                         <span className="text-right">{t('payments.colPaid')}</span>
-                         <span className="text-right">{t('payments.colRemaining')}</span>
-                       </div>
-                       <div className="max-h-[min(210px,26vh)] overflow-y-auto divide-y divide-slate-100">
-                         {payRows.map(row => {
-                           const planSelected = String(selectedInvoiceId) === String(row.plan.id);
-                           return (
-                             <div key={row.plan.id}>
-                               <div
-                                 onClick={() => togglePlanSelect(row)}
-                                 className={`grid grid-cols-[20px_minmax(0,1fr)_68px_68px_68px] items-center gap-x-1.5 px-2 py-1.5 cursor-pointer text-[11px] tabular-nums transition-colors ${
-                                   planSelected ? 'bg-emerald-50' : 'bg-slate-50/60 hover:bg-emerald-50/60'
-                                 }`}
-                                 title={t('payments.selectPlanHint')}
-                               >
-                                 <input
-                                   type="checkbox"
-                                   checked={planSelected}
-                                   onChange={() => togglePlanSelect(row)}
-                                   onClick={(e) => e.stopPropagation()}
-                                   className="w-3.5 h-3.5 accent-teal-600 cursor-pointer"
-                                   aria-label={row.plan.name}
-                                 />
-                                 <div className="flex items-center gap-1.5 min-w-0">
-                                   <span className="wrap-words min-w-0 font-black text-slate-800">{row.plan.name || t('patientProfile.treatmentPlanSingular', 'Davolash rejasi')}</span>
-                                   <button
-                                     type="button"
-                                     onClick={(e) => { e.stopPropagation(); setSelectedPlanForInvoice(row.plan); setShowPlanInvoiceModal(true); }}
-                                     className="shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-teal-50 border border-teal-100 text-[#0d9488] text-[8px] font-black uppercase tracking-wide hover:bg-teal-100 active:scale-95 transition-all"
-                                   >
-                                     <FileText className="w-2.5 h-2.5" />
-                                     {t('common.invoice', 'Faktura')}
-                                   </button>
-                                 </div>
-                                 <span className="text-right font-bold text-slate-700">{formatMoneyDigits(row.total)}</span>
-                                 <span className="text-right font-bold text-emerald-600">{formatMoneyDigits(row.paid)}</span>
-                                 <span className="text-right font-black text-rose-500">{formatMoneyDigits(row.remaining)}</span>
-                               </div>
-                               {row.services.map(svc => {
-                                 const checked = selectedServiceKeys.includes(svc.key);
-                                 return (
-                                   <label
-                                     key={svc.key}
-                                     className={`grid grid-cols-[20px_minmax(0,1fr)_68px_68px_68px] items-center gap-x-1.5 pl-4 pr-2 py-1 cursor-pointer text-[11px] tabular-nums transition-colors ${
-                                       checked ? 'bg-emerald-50/80' : 'hover:bg-slate-50'
-                                     }`}
-                                   >
-                                     <input
-                                       type="checkbox"
-                                       checked={checked}
-                                       onChange={() => toggleServiceSelect(svc)}
-                                       className="w-3.5 h-3.5 accent-teal-600 cursor-pointer"
-                                     />
-                                     <span className="wrap-words font-semibold text-slate-700" title={svc.name}>{svc.name}</span>
-                                     <span className="text-right text-slate-600">{formatMoneyDigits(svc.price)}</span>
-                                     <span className="text-right text-emerald-600">{svc.paid > 0 ? formatMoneyDigits(svc.paid) : '—'}</span>
-                                     <span className="text-right font-bold text-rose-500">{formatMoneyDigits(svc.remaining)}</span>
-                                   </label>
-                                 );
-                               })}
-                             </div>
-                           );
-                         })}
-                       </div>
-                       <div className="flex items-center justify-between px-2 py-1 bg-slate-50 border-t border-slate-200 text-[10px] font-bold text-slate-500">
-                         <span>{selectedServiceKeys.length > 0 ? `${t('payments.selectedServices')}: ${selectedServiceKeys.length}` : (selectedInvoiceId ? t('payments.planSelected') : t('payments.freeAmountHint'))}</span>
-                         {selectionRemaining > 0 && (
-                           <span className="font-black text-slate-700">{t('payments.selectedRemaining')}: {formatMoneyDigits(selectionRemaining)}</span>
-                         )}
-                       </div>
-                     </div>
+                     <PaymentPlanPayList
+                       payRows={payRows}
+                       selectedInvoiceId={selectedInvoiceId}
+                       selectedServiceKeys={selectedServiceKeys}
+                       selectionRemaining={selectionRemaining}
+                       onTogglePlan={togglePlanSelect}
+                       onToggleService={toggleServiceSelect}
+                       onOpenInvoice={(plan) => { setSelectedPlanForInvoice(plan); setShowPlanInvoiceModal(true); }}
+                       formatMoneyDigits={formatMoneyDigits}
+                       t={t}
+                     />
                    )}
                  </div>
                )}
@@ -2893,11 +2843,8 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                <SelectValue placeholder={t('payments.method') || "Usuli"} />
                              </SelectTrigger>
                              <SelectContent className="rounded-xl border-none shadow-2xl z-[110]">
+                               <SelectItem value="Card" className="font-bold py-2">{t('payments.methods.Card') || 'Karta'}</SelectItem>
                                <SelectItem value="Cash" className="font-bold py-2">{t('payments.methods.Cash') || "Naqd pul"}</SelectItem>
-                               <SelectItem value="Card" className="font-bold py-2">{t('payments.methods.Card') || "Plastik karta"}</SelectItem>
-                               <SelectItem value="Click" className="font-bold py-2">Click</SelectItem>
-                               <SelectItem value="Payme" className="font-bold py-2">Payme</SelectItem>
-                               <SelectItem value="Transfer" className="font-bold py-2">{t('payments.methods.Transfer') || "Bank/O'tkazma"}</SelectItem>
                              </SelectContent>
                            </Select>
                          </div>
@@ -3044,8 +2991,8 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                       })()}
                    </div>
 
-                    {/* Agar Karta, Click yoki Payme tanlansa — Chek yuklash joyi chiqadi */}
-                    {['Card', 'Click', 'Payme', 'Transfer'].includes(form.method) ? (
+                    {/* Karta tanlansa — Chek yuklash joyi chiqadi */}
+                    {form.method === 'Card' ? (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-4 flex items-center gap-1.5">
@@ -3522,11 +3469,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                           onChange={(e) => setPaymentEdit((prev) => ({ ...prev, method: e.target.value }))}
                           className="mt-1 w-full h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 outline-none focus:border-[#1499AD]"
                         >
+                          <option value="Card">Karta</option>
                           <option value="Cash">Naqd pul</option>
-                          <option value="Card">Plastik karta</option>
-                          <option value="Click">Click</option>
-                          <option value="Payme">Payme</option>
-                          <option value="Transfer">Bank/O'tkazma</option>
+                          {paymentEdit.method && !isSelectablePatientPayMethod(paymentEdit.method) ? (
+                            <option value={paymentEdit.method}>{getPaymentMethodLabel(paymentEdit.method, t)}</option>
+                          ) : null}
                         </select>
                       </label>
                     </div>

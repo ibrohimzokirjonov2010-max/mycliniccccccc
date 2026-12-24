@@ -1,22 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
-import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram';
-import { internalIdToFdi } from '@/lib/fdiNotation';
+import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
+import { getToothIllustrationSrc, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { buildImplantChartStatuses } from '@/lib/implantChartStatuses';
+import {
+  implantChartArcs,
+  implantChartPatientType,
+  implantChartToothRole,
+} from '@/lib/implantFdiChart';
 
 /**
  * Read-only "Tish joyi (FDI)" chart for the Implant detail page.
  *
- * Re-uses the patient profile's ProfessionalOdontogram (real Dizyner tooth
- * drawings, upper/lower jaw, cross layout) WITHOUT modifying it: the wrapper
- * only feeds it `toothStatuses` read from the patient's chart data and styles
- * the rendered `[data-fdi]` cells with scoped CSS (FDI numbers, teal implant
- * highlight, "#11" badge). Nothing here writes to the database.
+ * Uses the same orderly 32-tooth FDI cross as Bemor profili → Tish kartasi
+ * (upper 18→11 | 21→28, lower 38→31 | 41→48). Both arches stay visible.
+ * Implant teeth keep the teal highlight and "#18" badge; clicking a case
+ * tooth (or another case tab tooth) inspects that implant. Nothing here
+ * writes to the database.
  */
 
 const TEAL = '#14b8a6';
-const TEAL_DARK = '#0d9488';
 
 const COPY = {
   uz: {
@@ -24,50 +28,102 @@ const COPY = {
     natural: 'Tabiiy tish',
     missing: "Yo'q / olingan",
     right: "O'NG",
+    left: 'CHAP',
     hint: 'Boshqa tishlar bemorning tish kartasidan olingan',
   },
   ru: {
     implant: 'Имплант установлен',
     natural: 'Естественный зуб',
     missing: 'Отсутствует / удалён',
+    right: 'ПРАВ',
+    left: 'ЛЕВ',
     hint: 'Остальные зубы взяты из зубной карты пациента',
   },
 };
 
-function scopedCss(scope, caseFdis, activeFdi, otherImplantFdis, selectableFdis = []) {
-  const cell = (f) => `.${scope} .odontogram-tooth[data-fdi="${f}"]`;
-  const rules = [`
-.${scope} .odontogram-tooth{filter:none !important;cursor:default;}
-.${scope} .odontogram-tooth::before,.${scope} .odontogram-tooth::after{
-  display:block;box-sizing:border-box;width:fit-content;max-width:100%;margin:0 auto;
-  font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-0.02em;
-  color:#475569;padding:3px 2px;border-radius:6px;flex:0 0 auto;
+function toothArt(fdi, statuses) {
+  const status = statuses?.[String(fdi)] || statuses?.[fdi];
+  if (!status || status.status === 'healthy') {
+    return { kind: 'healthy', marked: false, status: 'healthy' };
+  }
+  return {
+    kind: resolveToothIllustrationKind(status) || status.illustrationKind || 'healthy',
+    marked: true,
+    status: status.status,
+  };
 }
-.${scope} .odonto-jaw-upper .odontogram-tooth::after{content:attr(data-fdi);margin-top:2px;}
-.${scope} .odonto-jaw-lower .odontogram-tooth::before{content:attr(data-fdi);margin-bottom:2px;}
-.${scope} .odontogram-tooth .tooth-status-dot{display:none;}
-@media (max-width:767px){
-  .${scope} .odontogram-tooth::before,.${scope} .odontogram-tooth::after{font-size:11px;}
-}`];
-  caseFdis.forEach((f) => {
-    const on = f === activeFdi;
-    rules.push(`
-${cell(f)}{border-radius:10px;background:rgba(20,184,166,${on ? '0.20' : '0.10'});
-  box-shadow:inset 0 0 0 ${on ? '2.5px' : '1.5px'} ${on ? TEAL_DARK : TEAL};}
-.${scope} .odonto-jaw-upper ${cell(f).replace(`.${scope} `, '')}::after,
-.${scope} .odonto-jaw-lower ${cell(f).replace(`.${scope} `, '')}::before{
-  content:"#" attr(data-fdi);background:${on ? TEAL_DARK : TEAL};color:#fff;padding:3px 5px;
-  font-size:11px;box-shadow:0 1px 2px rgba(15,118,110,.35);}
-${cell(f)}{cursor:pointer;}`);
-  });
-  otherImplantFdis.forEach((f) => {
-    rules.push(`
-${cell(f)}{border-radius:10px;background:rgba(20,184,166,0.06);box-shadow:inset 0 0 0 1px rgba(20,184,166,0.55);}
-.${scope} .odonto-jaw-upper ${cell(f).replace(`.${scope} `, '')}::after,
-.${scope} .odonto-jaw-lower ${cell(f).replace(`.${scope} `, '')}::before{color:${TEAL_DARK};}`);
-  });
-  selectableFdis.forEach((f) => { rules.push(`${cell(f)}{cursor:pointer;}`); });
-  return rules.join('\n');
+
+function ImplantChartTooth({ fdi, isUpper, art, role, onSelect }) {
+  const crownDown = fdiCrownDown(fdi);
+  const clickable = role.selectable;
+  return (
+    <button
+      type="button"
+      onClick={() => { if (clickable) onSelect?.(String(fdi)); }}
+      data-fdi={fdi}
+      data-chart-status={art?.status || 'healthy'}
+      data-implant-role={role.active ? 'active' : role.inCase ? 'case' : role.otherImplant ? 'other' : 'plain'}
+      aria-pressed={role.inCase}
+      aria-current={role.active ? 'true' : undefined}
+      aria-label={`${fdi}-tish`}
+      title={`${fdi}-tish`}
+      className={cn(
+        'compact-hit implant-fdi-tooth flex w-full min-w-0 max-w-full flex-col border-0 bg-transparent p-0',
+        isUpper ? 'justify-end' : 'justify-start',
+        clickable ? 'cursor-pointer' : 'cursor-default',
+        role.inCase && 'is-case',
+        role.active && 'is-active',
+        role.otherImplant && 'is-other-implant',
+      )}
+      style={{ '--fdi-len': fdiLengthWeight(fdi) }}
+    >
+      {!isUpper && (
+        <span className={cn('implant-fdi-num', role.inCase && 'is-case', role.active && 'is-active')} aria-hidden="true">
+          {role.inCase ? `#${fdi}` : fdi}
+        </span>
+      )}
+      <span
+        className="tooth-face relative flex w-full max-w-full items-center justify-center overflow-hidden rounded-md"
+        style={{
+          boxSizing: 'border-box',
+          alignItems: crownDown ? 'flex-end' : 'flex-start',
+        }}
+      >
+        <img
+          src={getToothIllustrationSrc(fdi, art?.kind || 'healthy')}
+          alt=""
+          draggable={false}
+          className="h-[94%] w-full max-w-full min-w-0 object-contain pointer-events-none"
+          style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
+        />
+        {art?.kind === 'missing' && (
+          <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-rose-500 pointer-events-none" aria-hidden="true">✕</span>
+        )}
+      </span>
+      {isUpper && (
+        <span className={cn('implant-fdi-num', role.inCase && 'is-case', role.active && 'is-active')} aria-hidden="true">
+          {role.inCase ? `#${fdi}` : fdi}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function ChartHalf({ fdis, isUpper, statuses, roleFor, onSelect }) {
+  return (
+    <div className="odonto-quad" style={{ gridTemplateColumns: fdiGridTemplate(fdis) }}>
+      {fdis.map((n) => (
+        <ImplantChartTooth
+          key={n}
+          fdi={n}
+          isUpper={isUpper}
+          art={toothArt(n, statuses)}
+          role={roleFor(n)}
+          onSelect={onSelect}
+        />
+      ))}
+    </div>
+  );
 }
 
 export default function ImplantToothChart({
@@ -79,16 +135,12 @@ export default function ImplantToothChart({
   onSelectTooth,
   language = 'uz',
   className,
-  jaw,
   hideLegend = false,
 }) {
   const t = COPY[language] || COPY.uz;
-  const scope = useRef(`ifc-${Math.random().toString(36).slice(2, 8)}`).current;
-  const frameRef = useRef(null);
   const [plans, setPlans] = useState([]);
   const [toothRecords, setToothRecords] = useState([]);
 
-  // Read-only: the patient's tooth-chart sources (same entities the profile card uses).
   useEffect(() => {
     let alive = true;
     if (!patientId) { setPlans([]); setToothRecords([]); return undefined; }
@@ -111,74 +163,87 @@ export default function ImplantToothChart({
 
   const caseSet = useMemo(() => new Set((caseFdis || []).map(String)), [caseFdis]);
   const caseList = useMemo(() => [...caseSet], [caseSet]);
-  // Implanted teeth of the patient's other cases that have a tab: clicking opens that case.
   const selectableSet = useMemo(() => new Set((selectableFdis || []).map(String)), [selectableFdis]);
   const otherImplants = useMemo(() => implantFdis.filter((f) => !caseSet.has(f)), [implantFdis, caseSet]);
 
-  // Child (primary) dentition only when the implant itself sits on a 51–85 tooth.
-  const patientType = useMemo(
-    () => (caseList.some((f) => Number(f) >= 51 && Number(f) <= 85) ? 'child' : 'adult'),
-    [caseList],
-  );
+  const patientType = useMemo(() => implantChartPatientType(caseList), [caseList]);
+  const arcs = useMemo(() => implantChartArcs(patientType), [patientType]);
 
-  const css = useMemo(
-    () => scopedCss(scope, caseList, String(activeFdi || ''), otherImplants, [...selectableSet]),
-    [scope, caseList, activeFdi, otherImplants, selectableSet],
-  );
+  const roleFor = (fdi) => implantChartToothRole(fdi, {
+    caseFdis: caseList,
+    activeFdi,
+    selectableFdis: [...selectableSet],
+    otherImplantFdis: otherImplants,
+  });
 
-  // Phones scroll the arch horizontally: bring the active implant into view.
-  useEffect(() => {
-    const root = frameRef.current;
-    if (!root) return;
-    const scroller = root.querySelector('.odonto-scroll');
-    const cell = root.querySelector(`[data-fdi="${activeFdi}"]`);
-    if (!scroller || !cell || scroller.scrollWidth <= scroller.clientWidth + 2) return;
-    const left = cell.offsetLeft + cell.offsetWidth / 2 - scroller.clientWidth / 2;
-    scroller.scrollLeft = Math.max(0, left);
-  }, [activeFdi, statuses, patientType]);
-
-  const handleClick = (toothId) => {
-    const fdi = internalIdToFdi(toothId) || String(toothId);
-    if (caseSet.has(fdi) || selectableSet.has(fdi)) onSelectTooth?.(fdi);
+  const handleSelect = (fdi) => {
+    if (caseSet.has(String(fdi)) || selectableSet.has(String(fdi))) onSelectTooth?.(String(fdi));
   };
 
   return (
-    <div ref={frameRef} className={cn(scope, 'w-full min-w-0', className)} data-testid="implant-tooth-chart">
-      <style>{css + (jaw === 'upper' ? `.${scope} .odonto-jaw-lower{display:none!important}` : jaw === 'lower' ? `.${scope} .odonto-jaw-upper{display:none!important}` : '')}</style>
+    <div
+      className={cn('implant-fdi-chart w-full min-w-0', className)}
+      data-testid="implant-tooth-chart"
+      data-layout="profile-32"
+      data-patient-type={patientType}
+    >
       <div className="mx-auto w-full max-w-3xl min-w-0">
-        <ProfessionalOdontogram
-          toothStatuses={statuses}
-          patientType={patientType}
-          onToothClick={handleClick}
-          hideHeader
-          hideLegend
-          hideStats
-          hideTooltip
-          compact
-        />
+        <div className="odonto-fit-frame w-full min-w-0 select-none" data-compact="true" data-odonto-layout="cross">
+          <div className="odonto-scroll">
+            <div
+              className="odonto-cross"
+              data-fdi-upper-right={arcs.upperRight.join(',')}
+              data-fdi-upper-left={arcs.upperLeft.join(',')}
+              data-fdi-lower-left={arcs.lowerLeft.join(',')}
+              data-fdi-lower-right={arcs.lowerRight.join(',')}
+            >
+              <div className="odonto-jaw-band">
+                <span className="odonto-side odonto-side-r">{t.right}</span>
+                <span className="odonto-side odonto-side-l">{t.left}</span>
+                <div className="odonto-jaw odonto-jaw-upper">
+                  <ChartHalf fdis={arcs.upperRight} isUpper statuses={statuses} roleFor={roleFor} onSelect={handleSelect} />
+                  <div className="odonto-midline" aria-hidden="true" />
+                  <ChartHalf fdis={arcs.upperLeft} isUpper statuses={statuses} roleFor={roleFor} onSelect={handleSelect} />
+                </div>
+              </div>
+              <div className="odonto-bite-line" aria-hidden="true" />
+              <div className="odonto-jaw-band">
+                <span className="odonto-side odonto-side-r">{t.right}</span>
+                <span className="odonto-side odonto-side-l">{t.left}</span>
+                <div className="odonto-jaw odonto-jaw-lower">
+                  <ChartHalf fdis={arcs.lowerLeft} isUpper={false} statuses={statuses} roleFor={roleFor} onSelect={handleSelect} />
+                  <div className="odonto-midline" aria-hidden="true" />
+                  <ChartHalf fdis={arcs.lowerRight} isUpper={false} statuses={statuses} roleFor={roleFor} onSelect={handleSelect} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Legend */}
-      {!hideLegend && <>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-100 px-1 pt-3 text-[11px] font-bold">
-        <div className="flex items-center gap-1.5">
-          <span
-            className="inline-flex h-4 w-4 items-center justify-center rounded-md"
-            style={{ background: 'rgba(20,184,166,0.2)', boxShadow: `inset 0 0 0 2px ${TEAL}` }}
-          />
-          <span className="font-semibold text-slate-700">{t.implant}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-block h-4 w-4 rounded-md border border-slate-300 bg-white" />
-          <span className="font-semibold text-slate-500">{t.natural}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex h-4 w-4 items-center justify-center rounded-md border border-slate-300 bg-slate-50 text-[11px] leading-none text-rose-500">✕</span>
-          <span className="font-semibold text-slate-500">{t.missing}</span>
-        </div>
-      </div>
-      <p className="mt-1.5 text-center text-[10px] font-semibold text-slate-400">{t.hint}</p>
-      </>}
+      {!hideLegend && (
+        <>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-slate-100 px-1 pt-3 text-[11px] font-bold">
+            <div className="flex items-center gap-1.5">
+              <span
+                className="inline-flex h-4 w-4 items-center justify-center rounded-md"
+                style={{ background: 'rgba(20,184,166,0.2)', boxShadow: `inset 0 0 0 2px ${TEAL}` }}
+              />
+              <span className="font-semibold text-slate-700">{t.implant}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-block h-4 w-4 rounded-md border border-slate-300 bg-white" />
+              <span className="font-semibold text-slate-500">{t.natural}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded-md border border-slate-300 bg-slate-50 text-[11px] leading-none text-rose-500">✕</span>
+              <span className="font-semibold text-slate-500">{t.missing}</span>
+            </div>
+          </div>
+          <p className="mt-1.5 text-center text-[10px] font-semibold text-slate-400">{t.hint}</p>
+        </>
+      )}
     </div>
   );
 }
+

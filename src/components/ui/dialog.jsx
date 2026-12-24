@@ -29,7 +29,7 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "app-overlay-fill fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className
     )}
     {...props} />
@@ -74,9 +74,9 @@ const DialogContent = React.forwardRef(({ className, children, style, onPointerD
           ? null
           : {
               maxHeight:
-                'calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1.25rem)',
+                'calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - var(--app-safe-bottom) - 1.25rem)',
             }),
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingBottom: 'var(--app-safe-bottom)',
         ...(columnLayout ? {
           display: 'flex',
           flexDirection: 'column',
@@ -94,7 +94,8 @@ const DialogContent = React.forwardRef(({ className, children, style, onPointerD
         if (isToastTarget(event)) { event.preventDefault(); return; }
         onInteractOutside?.(event);
       }}
-      {...props}>
+      {...props}
+      data-radix-dialog-content="">
       {children}
     </DialogPrimitive.Content>
   </DialogPortal>

@@ -3,11 +3,11 @@ import { useBackClose } from '@/hooks/useBackClose';
 import { BackClose } from '@/hooks/useBackClose';
 import { createPortal } from 'react-dom';
 import {
-  Check, Layers, Plus, Printer, X,
+  Check, Plus, Printer, X,
   ChevronRight, LayoutGrid, Clock, Image as ImageIcon, CloudUpload, FileText, Calendar,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { SurfaceDiagram, CrownTint } from '@/components/patients/ToothSurfaceOverlay';
+import { SurfaceDiagram } from '@/components/patients/ToothSurfaceOverlay';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
@@ -44,7 +44,7 @@ import {
 import { tashkentToday } from '@/lib/clinicTime';
 
 const ADULT_UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-const ADULT_LOWER = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+const ADULT_LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
 const CHILD_UPPER = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65];
 const CHILD_LOWER = [85, 84, 83, 82, 81, 71, 72, 73, 74, 75];
 
@@ -183,11 +183,6 @@ function isSurfaceOnlyRecord(rec) {
 
 // Yuzaga chiziladigan xizmatlar (qolganlari butun tish belgisi bilan ko'rsatiladi).
 const WHOLE_TOOTH_KINDS = new Set(['implant', 'sirkon', 'missing', 'endo', 'breket', 'protez', 'babochka']);
-function crownTintOf(entries) {
-  const list = [...(entries || [])].filter((e) => e.kind === 'plomba' || e.kind === 'caries')
-    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-  return list.length ? list[list.length - 1].kind : null;
-}
 function surfaceColorMap(entries) {
   const map = {};
   [...(entries || [])]
@@ -300,7 +295,7 @@ function collectEntries(plans, implants, toothRecords) {
 
   (plans || []).forEach((plan) => {
     flattenPlanServices(plan).forEach((svc) => {
-      const blob = `${svc.service_name || ''} ${svc.name || ''} ${plan.name || ''} ${svc.category || ''} ${plan.category || ''} ${svc.tooth_number || ''}`;
+      const blob = `${svc.service_name || svc.name || plan.name || ''} ${svc.category || ''} ${plan.category || ''}`;
       const jawMark = jawMarkForService(svc, plan);
       const jawScope = jawMark?.scope || null;
       const jawKind = jawMark?.family || null;
@@ -415,7 +410,7 @@ export default function ToothChartCard({
   const dentitionTouched = useRef(false);
   const [dentition, setDentition] = useState(() => dentitionForAge(patientAgeYears(patient)));
   const [filter, setFilter] = useState('all');
-  const [multi, setMulti] = useState(false);
+  const multi = false;
   const [fullTools, setFullTools] = useState(false);
   const [selected, setSelected] = useState([]);
   const [active, setActive] = useState(null);
@@ -1031,14 +1026,16 @@ export default function ToothChartCard({
     window.print();
   };
 
-  const full = phone && fullArch;
+  const full = Boolean(fullArch);
   const renderHalf = (fdis, isUpper) => (
     <div
       className="odonto-quad"
       style={{
-        gridTemplateColumns: phone
-          ? fdis.map((n) => `minmax(${full ? 44 : 44}px, ${fdiWidthWeight(n)}fr)`).join(' ')
-          : fdiGridTemplate(fdis),
+        gridTemplateColumns: full
+          ? fdis.map((n) => `minmax(0, ${fdiWidthWeight(n)}fr)`).join(' ')
+          : phone
+            ? fdis.map((n) => `minmax(40px, ${fdiWidthWeight(n)}fr)`).join(' ')
+            : fdiGridTemplate(fdis),
       }}
     >
       {fdis.map((n) => {
@@ -1049,8 +1046,6 @@ export default function ToothChartCard({
             fdi={n}
             isUpper={isUpper}
             entry={entry}
-            surfaceColors={surfaceColorMap(byTooth[String(n)])}
-            tintKind={crownTintOf(byTooth[String(n)])}
             active={active === n}
             picked={selected.includes(n)}
             dim={!toothMatches(n, entry)}
@@ -1096,8 +1091,8 @@ export default function ToothChartCard({
                 }
               }}
               options={[
-                { id: 'adult', label: full ? 'Doimiy tishlar (FDI)' : 'Doimiy' },
-                { id: 'child', label: 'Sut tishlari' },
+                { id: 'adult', label: 'Doimiy (32)' },
+                { id: 'child', label: 'Sut (20)' },
               ]}
             />
             {!full && dentitionHint(ageYears) && (
@@ -1105,18 +1100,6 @@ export default function ToothChartCard({
                 {dentitionHint(ageYears)}
               </p>
             )}
-            <button
-              type="button"
-              onClick={() => { setMulti((v) => !v); setSelected([]); }}
-              className={cn(
-                'compact-hit inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold',
-                full && 'ml-auto',
-                multi ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700',
-              )}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Ko‘p tanlash{selected.length ? ` · ${selected.length}` : ''}
-            </button>
             {!phone && (
               <div className="ml-auto flex items-center gap-2">
                 <Seg
@@ -1143,7 +1126,7 @@ export default function ToothChartCard({
             </div>
           )}
 
-          {!phone && (
+          {(!phone || full) && (
           <div className={cn('tooth-legend mt-2', phone && !full && 'chip-rail', full && 'tooth-legend-full flex items-center gap-1.5')}>
             <div className={cn(full ? 'flex min-w-0 flex-1 gap-1.5 overflow-x-auto no-scrollbar' : phone ? 'chip-rail-scroll' : 'tooth-legend-row flex flex-wrap gap-1.5')}>
               {LEGEND.map((k) => (
@@ -1218,12 +1201,6 @@ export default function ToothChartCard({
                     setArchHalf(node.scrollLeft > max / 2 ? 'left' : 'right');
                   }}
                 >
-                  {full && (
-                    <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-extrabold tracking-wide text-rose-600" data-testid="arch-full-sides">
-                      <span>← O‘NG</span>
-                      <span>CHAP →</span>
-                    </div>
-                  )}
                   <div className="odonto-cross">
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-upper">
                       <span className="odonto-side odonto-side-r">O‘NG</span>
@@ -1248,7 +1225,7 @@ export default function ToothChartCard({
                 </div>
               </div>
           </div>
-          {(phone || !full || fullTools) && (<>
+          {(phone || full || !full || fullTools) && (<>
           {phone && (summary.planned > 0 || summary.done > 0) && (
             <p className="mt-1 px-1 text-[11px] text-slate-500">
               {summary.planned > 0 && <b className="text-rose-600">{summary.planned} reja</b>}
@@ -1288,21 +1265,6 @@ export default function ToothChartCard({
           )}
           </>)}
 
-          {multi && selected.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-white">
-              <Layers className="h-4 w-4" />
-              <div className="min-w-0">
-                <b className="block text-xs">{selected.length} ta tish tanlandi</b>
-                <span className="text-[11px] text-white/70">{selected.join(', ')}</span>
-              </div>
-              <span className="ml-auto flex flex-wrap gap-1.5">
-                <button type="button" onClick={() => setSelected([])} className="h-8 rounded-lg bg-white/10 px-2 text-xs font-bold">Bekor qilish</button>
-                <button type="button" disabled={busy} onClick={() => addToActivePlan(selected, 'Bir xil davolash', 'plomba', 'each')} className="h-8 rounded-lg bg-white/10 px-2 text-xs font-bold">Bir xil davolash</button>
-                <button type="button" disabled={busy} onClick={() => addToActivePlan(selected, "Ko‘prik (protez)", 'sirkon', 'once')} className="h-8 rounded-lg bg-white/10 px-2 text-xs font-bold">Ko‘prik (protez)</button>
-                <button type="button" disabled={busy} onClick={() => openJawPrompt('breket', selected[0], 'plan')} className="h-8 rounded-lg bg-pink-600 px-2 text-xs font-bold">Breket — jag'</button>
-              </span>
-            </div>
-          )}
         </div>
 
         {showPanel && !phone && !railNode && (
@@ -1564,9 +1526,17 @@ function Stat({ label, value, unit, accent }) {
   );
 }
 
-function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picked, dim, onClick }) {
-  const hasSurfaceMarks = surfaceColors && Object.keys(surfaceColors).length > 0;
-  const color = entry ? KIND_COLOR[entry.kind] : null;
+function toothStatusColor(entry, active, picked) {
+  if (entry?.kind && entry.kind !== 'healthy') {
+    if (entry.done) return '#16A34A';
+    return KIND_COLOR[entry.kind] || '#E11D48';
+  }
+  if (active || picked) return '#0F766E';
+  return null;
+}
+
+function ToothCell({ fdi, isUpper, entry, active, picked, dim, onClick }) {
+  const color = toothStatusColor(entry, active, picked);
   const src = getToothIllustrationSrc(fdi, entry?.illustration && entry.illustration !== 'missing' ? entry.illustration : (entry?.kind === 'missing' ? 'missing' : 'healthy'));
   const crownDown = fdiCrownDown(fdi);
   const label = `${fdi}-tish`;
@@ -1575,53 +1545,43 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
       type="button"
       onClick={onClick}
       data-fdi={fdi}
-      aria-label={label}
-      title={label}
-      className={cn('compact-hit flex w-full min-w-0 max-w-full flex-col', isUpper ? 'justify-end' : 'justify-start', dim && 'opacity-30')}
-      style={{ '--fdi-len': fdiLengthWeight(fdi) }}
+      aria-label={entry?.name ? `${label} · ${entry.name}` : label}
+      className={cn('compact-hit odontogram-tooth odonto-fit-tooth flex w-full min-w-0 max-w-full flex-col', isUpper ? 'justify-end' : 'justify-start', dim && 'opacity-30')}
+      style={{ '--fdi-len': fdiLengthWeight(fdi), '--tooth-status': color || 'transparent' }}
+      data-tooth-kind={entry?.kind || 'healthy'}
+      data-tooth-done={entry?.done ? 'true' : 'false'}
+      title={entry?.name ? `${label} · ${entry.name}` : label}
     >
       {isUpper && <span className="tooth-fdi-num" aria-hidden="true">{fdi}</span>}
       <span
-        className="tooth-face relative flex w-full max-w-full items-center justify-center overflow-hidden rounded-md"
+        className={cn('tooth-face relative flex w-full max-w-full items-center justify-center overflow-visible rounded-md', color && 'has-status', (active || picked) && 'is-selected')}
         style={{
           boxSizing: 'border-box',
-          border: '2px solid transparent',
           opacity: entry?.kind === 'missing' ? 0.45 : 1,
-          boxShadow: active || picked ? 'inset 0 0 0 2px #0F172A' : 'none',
           alignItems: crownDown ? 'flex-end' : 'flex-start',
         }}
       >
+        {color && <span className="tooth-status-glow" aria-hidden="true" />}
         {src && (
           <img
             src={src}
             alt=""
             draggable={false}
-            className="h-[94%] w-full max-w-full min-w-0 object-contain"
+            className="relative z-[1] h-full w-full max-w-full min-w-0 object-contain"
             style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
           />
         )}
-        {tintKind && <CrownTint kind={tintKind} crownDown={crownDown} />}
-        {hasSurfaceMarks && (
-          <SurfaceDiagram
-            fdi={fdi}
-            colors={surfaceColors}
-            size={20}
-            className="pointer-events-none absolute left-1/2 -translate-x-1/2 drop-shadow-sm"
-            style={crownDown ? { bottom: 2 } : { top: 2 }}
-          />
-        )}
-        {color && !(hasSurfaceMarks && !WHOLE_TOOTH_KINDS.has(entry?.kind)) && (
+        {color && (
           <span
-            className={cn('tooth-status-dot', crownDown ? 'is-upper' : 'is-lower')}
-            style={{ background: color }}
+            className={cn('tooth-status-bar', crownDown ? 'is-upper' : 'is-lower')}
             aria-hidden="true"
           />
         )}
         {entry?.kind === 'missing' && (
-          <X className="absolute h-5 w-5 text-slate-500" strokeWidth={2.5} />
+          <X className="absolute z-[2] h-4 w-4 text-slate-500" strokeWidth={2.5} />
         )}
       </span>
-      {!isUpper && <span className="tooth-fdi-num" aria-hidden="true">{fdi}</span>}
+      {!isUpper && <span className="tooth-fdi-num mt-auto" aria-hidden="true">{fdi}</span>}
     </button>
   );
 }

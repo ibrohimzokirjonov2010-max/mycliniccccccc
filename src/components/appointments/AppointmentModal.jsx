@@ -29,101 +29,30 @@ import { buildAppointmentWritePayload } from '@/lib/appointmentWrite';
 import { createSubmitLock } from '@/lib/submitLock';
 import { formatMoneyAmount } from '@/lib/utils';
 import { filterAppointmentServices } from '@/lib/appointmentServiceFilter';
+import {
+  PAST_TIME_WARNING,
+  addDaysStr,
+  getEffectiveMinutes,
+  getNextReasonableSlot,
+  isAppointmentTimePast,
+  coerceTypedAppointmentTime,
+  normalizeAppointmentTime,
+  normalizeToDateOnly,
+  shouldBlockPastAppointmentSave,
+  snapAppointmentTimeToTenMinutes,
+  tashkentToday,
+  weekdayOfDateStr,
+} from '@/lib/appointmentBookingTime';
 import './appointmentSheet.css';
 const durations = [15, 30, 45, 60, 90, 120];
 const appointmentStatuses = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'Cancelled', 'No-Show'];
 
-const normalizeToDateOnly = (dateStr) => {
-  if (!dateStr) return '';
-  const clean = dateStr.split('T')[0];
-  if (clean.includes('.')) {
-    const [d, m, y] = clean.split('.');
-    if (d.length === 4) return `${d}-${m}-${y}`; // already YYYY.MM.DD
-    return `${y}-${m}-${d}`;
-  }
-  return clean;
-};
-
-const getEffectiveMinutes = (timeStr) => {
-  if (!timeStr) return 0;
-  const [h, m] = timeStr.split(':').map(Number);
-  // Hours from 00:00 to 06:59 belong to night / end of day clinic shift (mapped to 24:00 - 30:59)
-  const effH = h < 7 ? h + 24 : h;
-  return effH * 60 + (m || 0);
-};
-
-const APPOINTMENT_TIME_SLOTS = [
-  ...Array.from({ length: 16 }, (_, i) => `${String(i + 8).padStart(2, '0')}:00`),
-  '23:30',
-  '00:00'
-];
-
-const TASHKENT_TZ = 'Asia/Tashkent';
-
-/** Current wall-clock date/time in Asia/Tashkent (independent of the browser time zone). */
-const tashkentNow = (now = new Date()) => {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TASHKENT_TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
-  const get = (type) => parts.find((p) => p.type === type)?.value || '00';
-  return {
-    date: `${get('year')}-${get('month')}-${get('day')}`,
-    hours: Number(get('hour')) % 24,
-    minutes: Number(get('minute')),
-  };
-};
-
-/** Today's YYYY-MM-DD in Asia/Tashkent (no toISOString UTC shift). */
-const tashkentToday = (now = new Date()) => tashkentNow(now).date;
-
-/** Pure calendar math on YYYY-MM-DD strings (UTC arithmetic only, so no time-zone drift). */
-const addDaysStr = (dateStr, n) => {
-  const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return '';
-  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Number(n || 0)));
-  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
-};
-
-/** Weekday (0 = Sunday) of a YYYY-MM-DD string, or null when unparsable. */
-const weekdayOfDateStr = (dateStr) => {
-  const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return null;
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
-};
-
-const tashkentNowMinutes = (now = new Date()) => {
-  const t = tashkentNow(now);
-  return getEffectiveMinutes(`${String(t.hours).padStart(2, '0')}:${String(t.minutes).padStart(2, '0')}`);
-};
-
-const isSlotPastForDate = (slotTime, dateStr, now = new Date()) => {
-  const selected = normalizeToDateOnly(dateStr);
-  if (!selected) return false;
-  const todayStr = tashkentToday(now);
-  if (selected < todayStr) return true;
-  if (selected > todayStr) return false;
-  return getEffectiveMinutes(slotTime) <= tashkentNowMinutes(now);
-};
-
-/** Next usable grid slot for a date (today: first slot still in the future). */
-const getNextReasonableSlot = (dateStr, now = new Date(), slots = APPOINTMENT_TIME_SLOTS) => {
-  const todayStr = tashkentToday(now);
-  const selected = normalizeToDateOnly(dateStr) || todayStr;
-  if (selected < todayStr) return null;
-  if (selected > todayStr) return slots[0];
-  const nowMins = tashkentNowMinutes(now);
-  const next = slots.find((sl) => getEffectiveMinutes(sl) > nowMins);
-  return next || null;
-};
+const isSlotPastForDate = isAppointmentTimePast;
 
 /** YYYY-MM-DD for the DB `date` column (accepts dd.mm.yyyy / ISO strings). */
 const toDbDate = (value) => normalizeToDateOnly(String(value || ''));
+
+const pastTimeMessage = (translate) => translate?.('appointments.timePassed') || PAST_TIME_WARNING || "Bu vaqt o'tib ketgan, boshqa vaqtni tanlang";
 
 /** Build the exact payload sent to the Appointment table (clean types, no empty junk). */
 const buildAppointmentPayload = (form) => buildAppointmentWritePayload({
@@ -371,7 +300,7 @@ export default function AppointmentModal({
         doctor_id: appointment.doctor_id || '',
         doctor_name: appointment.doctor_name || '',
         date: appointment.date || '',
-        time: appointment.time || '',
+        time: normalizeAppointmentTime(appointment.time) || appointment.time || '',
         duration: appointment.duration || 30,
         service_id: appointment.service_id || '',
         service_name: appointment.service_name || '',
@@ -629,13 +558,41 @@ export default function AppointmentModal({
       return;
     }
 
+    const normalizedTime = snapAppointmentTimeToTenMinutes(form.time) || normalizeAppointmentTime(form.time);
+    if (!normalizedTime) {
+      setShowValidation(true);
+      const errMsg = "Iltimos, uchrashuv vaqtini kiriting";
+      setError(errMsg);
+      toast.error(errMsg);
+      return;
+    }
+    if (normalizedTime !== form.time) {
+      setForm((prev) => ({ ...prev, time: normalizedTime }));
+    }
+    const bookingTime = normalizedTime;
+
+    if (shouldBlockPastAppointmentSave({
+      isEdit: !!appointment?.id,
+      date: form.date,
+      time: bookingTime,
+      originalDate: appointment?.date,
+      originalTime: appointment?.time,
+    })) {
+      const errMsg = pastTimeMessage(t);
+      setShowValidation(true);
+      setError(errMsg);
+      setBusyInfo({ time: bookingTime, isPast: true, message: errMsg });
+      toast.warning(errMsg);
+      return;
+    }
+
     const selectedDoctor = doctors.find((doc) => String(doc.id) === String(form.doctor_id));
     const manager = isClinicManager(user);
     const clinicWindow = { start: workStartHour, end: workEndHour };
     const decision = canBookSlot({
       workingHours: selectedDoctor?.workingHours,
       date: form.date,
-      time: form.time,
+      time: bookingTime,
       clinic: clinicWindow,
       isManager: manager,
       override: scheduleOverride || forcedOverride,
@@ -648,7 +605,7 @@ export default function AppointmentModal({
       return;
     }
 
-    const conflict = checkDoubleBooking();
+    const conflict = findConflictAt(bookingTime, form.date, form.doctor_id, form.duration);
     if (conflict) {
       setError(t('appointments.errors.conflict', { name: conflict.patient_name }));
       toast.error(t('appointments.errors.conflict', { name: conflict.patient_name }));
@@ -661,7 +618,7 @@ export default function AppointmentModal({
       if (appointment) {
         // Update existing appointment
         await base44.entities.Appointment.update(appointment.id, {
-          ...buildAppointmentPayload(form),
+          ...buildAppointmentPayload({ ...form, time: bookingTime }),
           schedule_override: decision.override ? true : undefined,
         });
         
@@ -699,6 +656,7 @@ export default function AppointmentModal({
 
         const payloadForm = {
           ...form,
+          time: bookingTime,
           schedule_override: decision.override ? true : undefined,
           plan_id: planId || undefined,
           notes: withPlanIdInNotes(form.notes, planId),
@@ -797,15 +755,78 @@ export default function AppointmentModal({
     let nextTime = prevTime;
     let hint = null;
     if (nextDate && prevTime) {
-      const isPast = isSlotPastForDate(prevTime, nextDate);
-      const isBusy = !isPast && !!findConflictAt(prevTime, nextDate, form.doctor_id, form.duration);
-      if (isPast || isBusy) {
+      const blockedPast = shouldBlockPastAppointmentSave({
+        isEdit: !!appointment?.id,
+        date: nextDate,
+        time: prevTime,
+        originalDate: appointment?.date,
+        originalTime: appointment?.time,
+      });
+      const isBusy = !blockedPast && !!findConflictAt(prevTime, nextDate, form.doctor_id, form.duration);
+      if (blockedPast) {
+        nextTime = prevTime;
+        hint = { time: prevTime, isPast: true, message: pastTimeMessage(t) };
+      } else if (isBusy) {
         nextTime = '';
-        hint = { time: prevTime, isPast: true, message: "Tanlangan vaqt band/o'tgan — boshqa vaqtni tanlang" };
+        hint = { time: prevTime, isPast: false, message: "Tanlangan vaqt band — boshqa vaqtni tanlang" };
       }
     }
     setForm(prev => ({ ...prev, date: nextDate, time: nextTime }));
     setBusyInfo(hint);
+    if (hint?.isPast) {
+      setError(hint.message);
+      toast.warning(hint.message);
+    } else {
+      setError('');
+    }
+  };
+
+  const applyManualTime = (raw, { snap = false } = {}) => {
+    const typed = String(raw || '');
+    if (!typed.trim()) {
+      setForm((prev) => ({ ...prev, time: '' }));
+      setBusyInfo(null);
+      return;
+    }
+    // Keep half-typed values such as "16:2" so the second minute digit can land.
+    if (!snap && !/^\d{1,2}:\d{2}$/.test(typed.trim())) {
+      setForm((prev) => ({ ...prev, time: typed }));
+      return;
+    }
+    const normalized = coerceTypedAppointmentTime(typed);
+    if (!normalized) {
+      setForm((prev) => ({ ...prev, time: typed }));
+      if (snap) {
+        const msg = "Vaqtni 16:10 kabi kiriting";
+        setError(msg);
+        setBusyInfo({ time: typed, isPast: false, message: msg });
+      }
+      return;
+    }
+    const next = snap ? (snapAppointmentTimeToTenMinutes(normalized) || normalized) : normalized;
+    if (form.date && shouldBlockPastAppointmentSave({
+      isEdit: !!appointment?.id,
+      date: form.date,
+      time: next,
+      originalDate: appointment?.date,
+      originalTime: appointment?.time,
+    })) {
+      const msg = pastTimeMessage(t);
+      setForm((prev) => ({ ...prev, time: next }));
+      setBusyInfo({ time: next, isPast: true, message: msg });
+      setError(msg);
+      toast.warning(msg);
+      return;
+    }
+    setForm((prev) => ({ ...prev, time: next }));
+    setBusyInfo(null);
+    setError('');
+  };
+
+  const formatManualTimeTyping = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '').slice(0, 4);
+    if (digits.length <= 2) return digits;
+    return `${digits.slice(0, 2)}:${digits.slice(2)}`;
   };
 
   const todayStr = tashkentToday();
@@ -857,10 +878,10 @@ export default function AppointmentModal({
   return (
     <>
       <Dialog open={open && !showNewPatient} onOpenChange={onClose}>
-        <DialogContent className="appointment-sheet dialog-shell-fluid w-[95vw] sm:max-w-lg max-h-[min(90vh,calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1.25rem))] p-0 rounded-[2.5rem] border-0 shadow-2xl bg-white flex flex-col overflow-hidden !gap-0">
+        <DialogContent className="appointment-sheet dialog-shell-fluid w-[95vw] sm:max-w-xl max-h-[min(90vh,calc(var(--app-vvh,100lvh)-var(--app-safe-top)-var(--app-safe-bottom)-1.25rem))] p-0 rounded-[2.5rem] border-0 shadow-2xl bg-white flex flex-col overflow-hidden !gap-0">
           
           {/* Header */}
-          <div className="bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem]">
+          <div className="appointment-sheet-header bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem]">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-sm">
                 <Calendar className="w-5 h-5 stroke-[2.5]" />
@@ -881,7 +902,7 @@ export default function AppointmentModal({
           </div>
           
           {/* Scrollable form body. Header and footer stay fixed; patient scrolls with the fields. */}
-          <div className="appointment-sheet-body px-4 sm:px-5 pt-4 pb-4 space-y-3 flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar">
+          <div className="appointment-sheet-body px-4 sm:px-5 pt-4 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar">
             {(error || conflict) && (
               <div className="text-xs font-bold p-3 rounded-xl bg-rose-50 border border-rose-100/50 flex items-center gap-3 text-rose-600 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">
@@ -919,46 +940,43 @@ export default function AppointmentModal({
               />
             </div>
 
-            {/* Doctor + date, then chips and time on one row */}
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
-                  {t('appointments.doctor')} <span className="text-red-500 font-black ml-0.5">*</span>
-                </Label>
-                <Select 
-                  disabled={isDoctor}
-                  value={String(isDoctor && user?.id ? user.id : (form.doctor_id || ''))} 
-                  onValueChange={id => {
-                    const d = doctors.find(doc => String(doc.id) === String(id));
-                    setForm(prev => ({ ...prev, doctor_id: id, doctor_name: d?.name || '' }));
-                    setBusyInfo(null);
-                  }}
-                >
-                  <SelectTrigger className={`h-10 rounded-xl border-slate-100 bg-slate-50 font-bold text-xs transition-all ${
-                    showValidation && !form.doctor_id ? 'border-red-500 ring-2 ring-red-100' : ''
-                  }`}>
-                    <SelectValue placeholder={t('appointments.doctor')} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl border-slate-100">
-                    {doctors.map(d => (
-                      <SelectItem key={String(d.id)} value={String(d.id)} className="rounded-lg font-bold">{d.name}{isDoctorOffOn(d, form.date) ? ' · dam' : ''}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
+                {t('appointments.doctor')} <span className="text-red-500 font-black ml-0.5">*</span>
+              </Label>
+              <Select 
+                disabled={isDoctor}
+                value={String(isDoctor && user?.id ? user.id : (form.doctor_id || ''))} 
+                onValueChange={id => {
+                  const d = doctors.find(doc => String(doc.id) === String(id));
+                  setForm(prev => ({ ...prev, doctor_id: id, doctor_name: d?.name || '' }));
+                  setBusyInfo(null);
+                }}
+              >
+                <SelectTrigger className={`h-11 rounded-xl border-slate-200 bg-slate-50 font-bold text-sm transition-all ${
+                  showValidation && !form.doctor_id ? 'border-red-500 ring-2 ring-red-100' : ''
+                }`}>
+                  <SelectValue placeholder={t('appointments.doctor')} />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-100">
+                  {doctors.map(d => (
+                    <SelectItem key={String(d.id)} value={String(d.id)} className="rounded-lg font-bold">{d.name}{isDoctorOffOn(d, form.date) ? ' · dam' : ''}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 space-y-3" data-testid="appointment-schedule-card">
               <div className="space-y-1.5 min-w-0">
-                <div className="space-y-1 min-w-0">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
-                    {t('appointments.date')} *
-                  </Label>
-                  <ClinicDateField
-                    value={form.date}
-                    onChange={e => applyDate(e.target.value)}
-                    className="h-9 w-full max-w-[11rem] rounded-xl border-slate-100 bg-slate-50 px-2.5 font-bold text-xs"
-                  />
-                </div>
-                <div className="flex items-end gap-1 min-w-0" data-testid="appointment-date-row">
-                <div className="flex min-w-0 flex-1 items-center gap-1">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
+                  {t('appointments.date')} *
+                </Label>
+                <ClinicDateField
+                  value={form.date}
+                  onChange={e => applyDate(e.target.value)}
+                  className="h-11 w-full rounded-xl border-slate-200 bg-white px-3 font-bold text-sm"
+                />
+                <div className="flex items-center gap-1.5 min-w-0" data-testid="appointment-date-row">
                   {quickDateChips.map(chip => {
                     const active = normalizeToDateOnly(form.date) === chip.value;
                     return (
@@ -966,10 +984,10 @@ export default function AppointmentModal({
                         key={chip.label}
                         type="button"
                         onClick={() => applyDate(chip.value)}
-                        className={`h-9 min-w-0 flex-1 px-1 rounded-xl border text-[10px] font-black uppercase whitespace-nowrap overflow-hidden text-ellipsis transition-all active:scale-95 ${
+                        className={`h-10 min-w-0 flex-1 px-2 rounded-xl border text-[11px] font-black uppercase whitespace-nowrap overflow-hidden text-ellipsis transition-all active:scale-95 ${
                           active
                             ? 'bg-[#1499AD] border-[#1499AD] text-white shadow-sm'
-                            : 'bg-white border-slate-100 text-slate-500 hover:border-[#1499AD] hover:text-[#1499AD]'
+                            : 'bg-white border-slate-200 text-slate-500 hover:border-[#1499AD] hover:text-[#1499AD]'
                         }`}
                       >
                         {chip.label}
@@ -977,34 +995,46 @@ export default function AppointmentModal({
                     );
                   })}
                 </div>
-                <div className="space-y-1 shrink-0">
+              </div>
+
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                     {t('appointments.time')} *
                   </Label>
-                  <select
-                    aria-label={t('appointments.time')}
-                    value={form.time || ''}
-                    onChange={e => {
-                      const nextTime = e.target.value;
-                      if (form.date && nextTime && isSlotPastForDate(nextTime, form.date)) {
-                        const msg = language === 'ru' ? 'Время уже прошло' : language === 'en' ? 'Time has passed' : "Ushbu vaqt o'tib ketgan";
-                        toast.warning(msg);
-                        const bumped = getNextReasonableSlot(form.date, new Date(), timeSlots) || '';
-                        setForm(prev => ({ ...prev, time: bumped }));
-                        setBusyInfo({ time: nextTime, isPast: true, message: msg });
-                        return;
-                      }
-                      setForm(prev => ({ ...prev, time: nextTime }));
-                      setBusyInfo(null);
-                    }}
-                    className="h-9 w-[5.25rem] max-w-[5.25rem] rounded-xl border border-slate-100 bg-slate-50 px-1.5 font-bold text-xs"
-                  >
-                    <option value="">—</option>
-                    {timeSlots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
-                  </select>
+                  <span className="text-[10px] font-bold text-slate-400">{t('appointments.manualTimeHint') || "Qo'lda 10 daqiqalik vaqt tanlash mumkin"}</span>
                 </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="16:10"
+                  aria-label={t('appointments.time')}
+                  data-testid="appointment-manual-time"
+                  data-minute-step="10"
+                  value={form.time || ''}
+                  onChange={(e) => applyManualTime(formatManualTimeTyping(e.target.value))}
+                  onBlur={(e) => applyManualTime(e.target.value, { snap: true })}
+                  className={`appointment-manual-time h-11 w-full rounded-xl border bg-white px-3 font-bold text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#1499AD]/30 ${
+                    busyInfo?.isPast || (showValidation && !form.time) ? 'border-amber-300 ring-2 ring-amber-100' : 'border-slate-200'
+                  }`}
+                />
+                {(busyInfo?.isPast || (form.date && form.time && shouldBlockPastAppointmentSave({
+                  isEdit: !!appointment?.id,
+                  date: form.date,
+                  time: form.time,
+                  originalDate: appointment?.date,
+                  originalTime: appointment?.time,
+                }))) && (
+                  <div
+                    className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[12px] font-bold"
+                    data-testid="appointment-past-warning"
+                    role="alert"
+                  >
+                    {pastTimeMessage(t)}
+                  </div>
+                )}
               </div>
-            </div>
             </div>
 
             {(() => {
@@ -1024,34 +1054,35 @@ export default function AppointmentModal({
               );
             })()}
 
-            {/* Time Grid - only full hours */}
+            {/* Time Grid - clinic hour chips. Manual VAQT accepts 10-minute marks. */}
             {form.date && (
-              <div className="bg-slate-50/50 p-2 rounded-xl border border-slate-100" data-testid="appointment-slots">
-                <div className="flex items-center justify-between gap-2 mb-1.5 min-w-0">
-                  <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 shrink-0">
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm" data-testid="appointment-slots">
+                <div className="mb-2 min-w-0 space-y-1.5">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                     {t('appointments.timeGrid') || 'Bo\'sh vaqtlar'}
                   </Label>
-                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap justify-end">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-[#1499AD]" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendSelected') || 'Tanlangan'}</span></div>
                     <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-rose-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendBusy') || 'Band'}</span></div>
-                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendAvailable') || "Bo'sh"}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendPast') || "O'tgan"}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-white border border-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendAvailable') || "Bo'sh"}</span></div>
                   </div>
                 </div>
 
-                {busyInfo && (
-                  <div className={`mb-2 px-2.5 py-1.5 ${busyInfo.isPast ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-rose-50 border-rose-100 text-rose-600'} rounded-xl text-[9px] font-black uppercase tracking-wide flex items-center gap-1.5`}>
-                    <span>{busyInfo.isPast ? '⏳' : '⚠️'} {busyInfo.message || (t('appointments.timeBusy', { time: busyInfo.time, patient: busyInfo.patient_name }) || `${busyInfo.time} da band: ${busyInfo.patient_name}`)}</span>
+                {busyInfo && !busyInfo.isPast && (
+                  <div className="mb-2 px-2.5 py-1.5 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl text-[10px] font-black tracking-wide flex items-center gap-1.5">
+                    <span>⚠️ {busyInfo.message || (t('appointments.timeBusy', { time: busyInfo.time, patient: busyInfo.patient_name }) || `${busyInfo.time} da band: ${busyInfo.patient_name}`)}</span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-1">
-                  {timeSlots.filter((slotTime) => {
-                    // New bookings: hide past slots for today. Editing: keep current time visible.
-                    if (appointment?.id && form.time === slotTime) return true;
-                    return !isSlotPastForDate(slotTime, form.date);
-                  }).map(slotTime => {
+                <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
+                  {timeSlots.map(slotTime => {
                     const slotStart = getEffectiveMinutes(slotTime);
                     const isSelected = form.time === slotTime;
+                    const isPastSlot = isSlotPastForDate(slotTime, form.date);
+                    const keepHistorical = appointment?.id
+                      && normalizeToDateOnly(appointment.date) === normalizeToDateOnly(form.date)
+                      && normalizeAppointmentTime(appointment.time) === slotTime;
                     const slotDoctor = doctors.find((d) => String(d.id) === String(form.doctor_id));
                     const offSchedule = scheduleSlotKind(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour }) !== 'ok';
 
@@ -1078,6 +1109,13 @@ export default function AppointmentModal({
                           type="button"
                           title={busyAppt ? `${t('appointments.legendBusy') || 'Band'}: ${busyPatName} (${busyAppt.service_name || t('appointments.defaultService') || 'Maslahat'})` : undefined}
                           onClick={() => {
+                            if (isPastSlot && !keepHistorical) {
+                              const msg = pastTimeMessage(t);
+                              toast.warning(msg);
+                              setBusyInfo({ time: slotTime, isPast: true, message: msg });
+                              setError(msg);
+                              return;
+                            }
                             if (offSchedule && !isClinicManager(user)) {
                               const msg = bookingTimeWarning(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour });
                               toast.error(msg || 'Bu vaqt ish jadvalidan tashqarida');
@@ -1103,14 +1141,16 @@ export default function AppointmentModal({
                               setBusyInfo(null);
                             }
                           }}
-                          className={`compact-hit py-1 rounded-lg text-[10px] font-black transition-all border min-h-0 ${
-                            offSchedule
+                          className={`compact-hit py-1.5 rounded-xl text-[11px] font-black transition-all border min-h-0 ${
+                            isPastSlot && !keepHistorical
+                                ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-pointer'
+                                : offSchedule
                                 ? 'bg-slate-200 border-slate-200 text-slate-400 cursor-not-allowed'
                                 : busyAppt
                                 ? 'bg-rose-50 border-rose-100 text-rose-500 hover:bg-rose-100/50 hover:border-rose-300 active:scale-95 cursor-pointer shadow-sm shadow-rose-100'
                                 : isSelected
                                   ? 'bg-[#1499AD] border-[#1499AD] text-white shadow-md'
-                                  : 'bg-white border-slate-100 text-slate-600 hover:border-[#1499AD] hover:text-[#1499AD] active:scale-95'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:border-[#1499AD] hover:text-[#1499AD] active:scale-95'
                           }`}
                         >
                           {slotTime}
@@ -1118,9 +1158,14 @@ export default function AppointmentModal({
                       );
                     })}
                 </div>
-                {timeSlots.filter((slotTime) => (appointment?.id && form.time === slotTime) || !isSlotPastForDate(slotTime, form.date)).length === 0 && (
-                  <p className="mt-2 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-2">
+                {timeSlots.filter((slotTime) => !isSlotPastForDate(slotTime, form.date)).length === 0 && (
+                  <p className="mt-2 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-2">
                     {language === 'ru' ? 'На сегодня свободных слотов не осталось — выберите другую дату' : language === 'en' ? 'No future slots left today — pick another date' : "Bugun bo'sh vaqt qolmadi — boshqa sanani tanlang"}
+                  </p>
+                )}
+                {form.time && !timeSlots.includes(form.time) && (
+                  <p className="mt-2 text-[11px] font-bold text-[#0f766e] bg-[#1499AD]/10 border border-[#1499AD]/20 rounded-xl px-2.5 py-2">
+                    Tanlangan vaqt: {form.time}
                   </p>
                 )}
               </div>
@@ -1135,7 +1180,7 @@ export default function AppointmentModal({
                 onChange={(e) => setServiceQuery(e.target.value)}
                 placeholder="Xizmat qidirish"
                 data-testid="appointment-service-search"
-                className="w-full h-9 rounded-xl border border-slate-100 bg-slate-50 px-3 text-xs font-bold outline-none"
+                className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold outline-none"
               />
               {serviceView.categories.length > 0 && (
                 <div className="flex flex-wrap gap-1">
@@ -1181,38 +1226,33 @@ export default function AppointmentModal({
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-1 space-y-1">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.price')}</Label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={form.price === '' || form.price === 0 ? '' : formatMoneyAmount(form.price)}
-                      onChange={e => {
-                        const raw = e.target.value.replace(/\s/g, '').replace(/,/g, '').replace(/\./g, '').replace(/'/g, '');
-                        if (raw === '') setForm(prev => ({ ...prev, price: 0 }));
-                        else if (/^\d+$/.test(raw)) setForm(prev => ({ ...prev, price: Number(raw) }));
-                      }}
-                      onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault(); }}
-                      onWheel={e => e.target.blur()}
-                      placeholder="0"
-                      className="w-full h-10 rounded-xl border border-slate-100 bg-slate-50 px-3 text-xs font-bold outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
             </div>
 
-            {/* Duration and Status */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.price')}</Label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={form.price === '' || form.price === 0 ? '' : formatMoneyAmount(form.price)}
+                  onChange={e => {
+                    const raw = e.target.value.replace(/\s/g, '').replace(/,/g, '').replace(/\./g, '').replace(/'/g, '');
+                    if (raw === '') setForm(prev => ({ ...prev, price: 0 }));
+                    else if (/^\d+$/.test(raw)) setForm(prev => ({ ...prev, price: Number(raw) }));
+                  }}
+                  onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault(); }}
+                  onWheel={e => e.target.blur()}
+                  placeholder="0"
+                  className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold outline-none"
+                />
+              </div>
               <div className="space-y-1">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.duration')} (min)</Label>
                 <Select 
                   value={String(form.duration)} 
                   onValueChange={v => setForm(prev => ({ ...prev, duration: Number(v) }))}
                 >
-                  <SelectTrigger className="h-10 rounded-xl border-slate-100 bg-slate-50 font-bold text-xs">
+                  <SelectTrigger className="h-10 rounded-xl border-slate-200 bg-slate-50 font-bold text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-slate-100">
@@ -1228,7 +1268,7 @@ export default function AppointmentModal({
                   value={form.status} 
                   onValueChange={v => setForm(prev => ({ ...prev, status: v }))}
                 >
-                  <SelectTrigger className="h-10 rounded-xl border-slate-100 bg-slate-50 font-bold text-xs">
+                  <SelectTrigger className="h-10 rounded-xl border-slate-200 bg-slate-50 font-bold text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="z-[220] rounded-xl border-slate-100">

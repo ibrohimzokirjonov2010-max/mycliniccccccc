@@ -147,8 +147,8 @@ export default function MobileLayoutPreview() {
         patients={[{ id: 'p1', full_name: 'Botirlai Aliyev', phone: '+998901112233' }]}
         services={SERVICES}
         allAppointments={[]}
-        prefillDate="2026-12-13"
-        prefillTime="14:00"
+        prefillDate="2026-12-25"
+        prefillTime="16:10"
         prefillDoctorId="d1"
         initialDoctors={DOCTORS}
         prefillPatientId="p1"

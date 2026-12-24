@@ -352,6 +352,173 @@
   }
 }
 
+/* Plan / service picker. Marker: payment-plan-list-readable-v1
+   Phone modal is ~340px: 5 fixed columns + FAKTURA squeeze the name into a
+   1-letter stack. Cards keep the title on a full-width first row. */
+.payment-plan-table-head {
+  display: none;
+}
+
+.payment-plan-row,
+.payment-plan-service {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 6px;
+  align-items: start;
+  padding: 8px 10px;
+}
+
+.payment-plan-service {
+  padding-left: 18px;
+}
+
+.payment-plan-check {
+  margin-top: 2px;
+  justify-self: center;
+}
+
+.payment-plan-title {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.payment-plan-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.3;
+}
+
+.payment-plan-invoice {
+  flex-shrink: 0;
+}
+
+.payment-plan-amounts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-left: 26px;
+}
+
+.payment-plan-service .payment-plan-amounts {
+  padding-left: 26px;
+}
+
+.payment-plan-amount {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.payment-plan-amount-label {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.payment-plan-amount-value {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+@container payment-add (min-width: 520px) {
+  .payment-plan-table-head,
+  .payment-plan-row,
+  .payment-plan-service {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 76px 76px 76px;
+    column-gap: 6px;
+    row-gap: 0;
+    align-items: center;
+    padding: 6px 8px;
+  }
+
+  .payment-plan-table-head {
+    padding: 4px 8px;
+  }
+
+  .payment-plan-service {
+    padding-left: 16px;
+    padding-right: 8px;
+  }
+
+  .payment-plan-check {
+    margin-top: 0;
+  }
+
+  .payment-plan-title {
+    align-items: center;
+  }
+
+  .payment-plan-amounts {
+    display: contents;
+    padding-left: 0;
+  }
+
+  .payment-plan-amount {
+    display: block;
+    text-align: right;
+  }
+
+  .payment-plan-amount-label {
+    display: none;
+  }
+}
+
+/* Viewport fallback: desktop Payments page is ≥768px even if a container
+   query is unavailable. Phone modal stays on the stacked card layout. */
+@media (min-width: 768px) {
+  .payment-plan-table-head,
+  .payment-plan-row,
+  .payment-plan-service {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 76px 76px 76px;
+    column-gap: 6px;
+    row-gap: 0;
+    align-items: center;
+    padding: 6px 8px;
+  }
+
+  .payment-plan-table-head {
+    padding: 4px 8px;
+  }
+
+  .payment-plan-service {
+    padding-left: 16px;
+    padding-right: 8px;
+  }
+
+  .payment-plan-check {
+    margin-top: 0;
+  }
+
+  .payment-plan-title {
+    align-items: center;
+  }
+
+  .payment-plan-amounts {
+    display: contents;
+    padding-left: 0;
+  }
+
+  .payment-plan-amount {
+    display: block;
+    text-align: right;
+  }
+
+  .payment-plan-amount-label {
+    display: none;
+  }
+}
+
 @container payment-add (min-width: 520px) {
   .payment-add-footer-sum {
     display: flex;
@@ -380,8 +547,9 @@
     bottom: auto !important;
     width: min(32rem, calc(100vw - 2rem)) !important;
     max-width: calc(100vw - 2rem) !important;
-    height: min(86dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 8rem)) !important;
-    max-height: min(86dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 8rem)) !important;
+    height: min(86dvh, calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - var(--app-safe-bottom) - 8rem)) !important;
+    max-height: min(86dvh, calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - var(--app-safe-bottom) - 8rem)) !important;
+    top: calc(50% + (var(--app-safe-top) - var(--app-safe-bottom)) / 2) !important;
     min-height: 0 !important;
     margin: 0 !important;
     transform: translate(-50%, -50%) !important;

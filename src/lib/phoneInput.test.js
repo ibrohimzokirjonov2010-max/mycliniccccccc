@@ -120,6 +120,21 @@ test('clinic settings phone field shows the editable mask, not the completing di
   assert.doesNotMatch(src, /formatPhone\(clinic\?\.phone\)/);
 });
 
+test('typing 998901234567 strips the redundant country code without breaking 998123456', () => {
+  assert.equal(typeInto('', '998901234567'), '+998 90 123 45 67');
+  assert.equal(typeInto('', '998123456'), '+998 99 812 34 56');
+  assert.equal(formatUzPhoneInput('998123456'), '+998 99 812 34 56');
+  assert.equal(extractUzLocalDigits('998123456'), '998123456');
+  assert.equal(
+    nextPhoneInputValue('', '+998901234567', 13, 'insertFromPaste').value,
+    '+998 90 123 45 67',
+  );
+  assert.equal(
+    nextPhoneInputValue('', '998901234567', 12, 'insertFromPaste').value,
+    '+998 90 123 45 67',
+  );
+});
+
 test('lead phone mask can clear and still accepts international numbers', () => {
   assert.equal(nextLeadPhoneInputValue('+998 90 123 45 67', '', 0, 'deleteContentBackward').value, '');
   assert.equal(nextLeadPhoneInputValue('', '+12025550123', 12, 'insertFromPaste').value, '+12025550123');

@@ -7,10 +7,12 @@ import '@/index.css'
 import { bootstrapTelegramBotConfig } from '@/lib/telegramBotConfig'
 import { listenForAppUpdates } from '@/lib/swUpdate'
 import { installPreloadErrorReload } from '@/lib/chunkReload'
+import { installViewportFill } from '@/lib/viewportFill'
 
 bootstrapTelegramBotConfig()
 listenForAppUpdates()
 installPreloadErrorReload()
+installViewportFill()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <RootErrorBoundary>

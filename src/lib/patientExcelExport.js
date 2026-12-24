@@ -5,6 +5,7 @@ import { appointmentStatusLabel } from '@/lib/appointmentStatus';
  */
 import { patientGenderLabel } from '@/lib/patientGender';
 import { tashkentToday } from '@/lib/clinicTime';
+import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 
 export function exportPatientToExcel({
   patient,
@@ -160,10 +161,7 @@ export function exportPatientToExcel({
         pm.type === 'Expense' ? "Chiqim" :
         pm.type === 'Refund' ? "Qaytarish" :
         pm.type === 'Discount' ? "Chegirma" : (pm.type || "To'lov");
-      const methodLabel = 
-        pm.method === 'Cash' ? "Naqd pul" :
-        pm.method === 'Card' ? "Plastik karta" :
-        pm.method === 'Transfer' ? "Bank o'tkazmasi" : (pm.method || '—');
+      const methodLabel = formatPatientPayMethod(pm.method || pm.payment_method);
       const docName = doctors.find(d => d.id === pm.doctor_id)?.name || pm.doctor_name || 'Kassa';
       const note = pm.categoryClean || pm.category || pm.notes || '—';
 

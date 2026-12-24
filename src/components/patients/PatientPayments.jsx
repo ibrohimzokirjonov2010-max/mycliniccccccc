@@ -5,7 +5,7 @@ import { CreditCard, TrendingUp, TrendingDown, Wallet, Printer, Receipt, X, Down
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { formatClinicDateTime } from '@/lib/clinicTime';
-import { formatMoneyDigits } from '@/lib/currencyLabel';
+import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 
 /**
  * PatientPayments Component
@@ -44,14 +44,7 @@ function PatientPayments({ payments = [] }) {
     };
     const langLabels = labels[currentLang] || labels['uz'];
 
-    const formatMethod = (m) => {
-      const methods = {
-        Cash: { uz: 'Naqd pul', ru: 'Наличные', en: 'Cash' },
-        Card: { uz: 'Plastik karta', ru: 'Пластиковая карта', en: 'Card' },
-        Transfer: { uz: 'Bank o\'tkazma', ru: 'Банковский перевод', en: 'Bank Transfer' }
-      };
-      return methods[m]?.[currentLang] || m || '—';
-    };
+    const formatMethod = (m) => formatPatientPayMethod(m, currentLang);
 
     win.document.write(`
       <html><head><title>Chek</title>
@@ -251,11 +244,7 @@ function PatientPayments({ payments = [] }) {
                 const formatted = formatClinicDateTime(payment.date);
                 const [formattedDate, formattedTime = ''] = formatted === '—' ? [payment.date || '—', ''] : formatted.split(' ');
                 const pType = (payment.type || '').toLowerCase();
-                const methodLabel =
-                  payment.method === 'Cash' ? t('patientPayments.methodCash') :
-                  payment.method === 'Card' ? t('patientPayments.methodCard') :
-                  payment.method === 'Transfer' ? t('patientPayments.methodTransfer') :
-                  payment.method || '—';
+                const methodLabel = formatPatientPayMethod(payment.method || payment.payment_method, language);
                 
                 const CATEGORY_TRANSLATIONS = {
                   'treatment': 'Davolash',

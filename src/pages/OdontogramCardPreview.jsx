@@ -176,8 +176,12 @@ export default function OdontogramCardPreview() {
               sheetOffset={58}
             />
           </div>
-          <nav className="fixed bottom-0 left-0 right-0 z-40 flex h-[54px] items-center justify-around border-t border-slate-200 bg-white text-[11px] font-bold text-slate-500">
-            <span>Navbat</span><span>Bemorlar</span><span>Qabul</span><span>To‘lov</span>
+          <nav className="mobile-liquid-dock-wrap" aria-label="Asosiy menyu">
+            <div className="mobile-liquid-dock">
+              <div className="mobile-liquid-dock-row text-[11px] font-bold text-slate-600">
+                <span>Navbat</span><span>Bemorlar</span><span>Qabul</span><span>To‘lov</span>
+              </div>
+            </div>
           </nav>
         </div>
       )}
