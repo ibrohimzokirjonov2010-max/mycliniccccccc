@@ -26,7 +26,7 @@ import PageNotFound from './lib/PageNotFound';
 import ErrorBoundary from './components/layout/ErrorBoundary';
 import NoAccess from './components/layout/NoAccess';
 import { accessDecision } from '@/lib/roleNav';
-import { canonicalAppPath, loginPathFor } from '@/lib/authSession';
+import { canonicalAppPath, loginPathFor, pathAfterLogin } from '@/lib/authSession';
 import { useFeature } from './hooks/useFeature';
 import { useIsMobile } from './hooks/useIsMobile';
 import { MyClinicLogoImage } from './components/ui/ShifoCrmLogo';
@@ -168,6 +168,13 @@ const LandingGate = memo(() => {
   return <Landing />;
 });
 
+const SignedInAuthRedirect = memo(() => {
+  const { user, isLoadingAuth } = useAuth();
+  const location = useLocation();
+  if (isLoadingAuth || !user) return <RouteSkeleton />;
+  return <Navigate to={pathAfterLogin(location.pathname, location.search, user.role)} replace />;
+});
+
 const AdminRoute = memo(({ children, pageKey }) => {
   const { user, isLoadingAuth, isAuthenticated } = useAuth();
   const location = useLocation();
@@ -250,6 +257,9 @@ const AuthenticatedApp = memo(() => {
           )}
 
           {isAuthenticated ? (
+            <>
+            <Route path="/login" element={<SignedInAuthRedirect />} />
+            <Route path="/register" element={<SignedInAuthRedirect />} />
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardSwitcher />} />
 
@@ -315,6 +325,7 @@ const AuthenticatedApp = memo(() => {
 
               <Route path="*" element={<PageNotFound />} />
             </Route>
+            </>
           ) : (
             <>
               <Route path="/" element={<LandingGate />} />

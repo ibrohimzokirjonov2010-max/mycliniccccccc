@@ -76,10 +76,11 @@ function parseStoredSession(raw) {
 }
 
 /**
- * Phone tabs keep the Supabase session in sessionStorage unless "remember" is on.
- * iOS drops that store when it discards the tab, and the other store can still
- * hold an older access token with no app_metadata.clinic_id. RLS then matches
- * no clinic row. Prefer the copy whose token still carries the clinic claim.
+ * The clinic session lives in localStorage unless «Meni eslab qolsin» is off.
+ * iOS drops sessionStorage when it discards the tab or Home Screen PWA, and
+ * the other store can still hold an older access token with no
+ * app_metadata.clinic_id. RLS then matches no clinic row. Prefer the copy
+ * whose token still carries the clinic claim.
  */
 export function pickStoredSession(primaryRaw, secondaryRaw) {
   const primary = parseStoredSession(primaryRaw);
