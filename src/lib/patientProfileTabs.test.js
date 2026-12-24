@@ -43,4 +43,8 @@ test('patient profile no longer offers Rentgen, Rozilik, or Ko‘p tanlash', () 
 
   assert.match(css, /tooth-chart-full[\s\S]*minmax\(0,/);
   assert.doesNotMatch(css, /tooth-chart-full \.odonto-jaw \{ width: max-content/);
+  assert.match(chart, /tooth-status-bar/);
+  assert.match(chart, /tooth-status-glow/);
+  assert.doesNotMatch(chart, /tooth-status-dot/);
+  assert.match(mobile, /whitespace-nowrap/);
 });

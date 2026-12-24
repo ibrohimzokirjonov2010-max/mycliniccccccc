@@ -1039,7 +1039,7 @@ export default function MobilePatientProfile() {
                   {financials.debt > 0 && (
                     <button type="button" data-testid="profile-debt-banner"
                       onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
-                      className="inline-flex max-w-full items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-white tabular-nums active:scale-[0.98]">
+                      className="compact-hit inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-1.5 py-1 text-[9px] font-extrabold leading-none text-white tabular-nums active:scale-[0.98]">
                       {t('patientProfile.mobile.debt', 'Qarzdorlik')}: {formatCurrency(financials.debt)}
                     </button>
                   )}

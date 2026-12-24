@@ -7,7 +7,7 @@ import {
   ChevronRight, LayoutGrid, Clock, Image as ImageIcon, CloudUpload, FileText, Calendar,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { SurfaceDiagram, CrownTint } from '@/components/patients/ToothSurfaceOverlay';
+import { SurfaceDiagram } from '@/components/patients/ToothSurfaceOverlay';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
@@ -183,11 +183,6 @@ function isSurfaceOnlyRecord(rec) {
 
 // Yuzaga chiziladigan xizmatlar (qolganlari butun tish belgisi bilan ko'rsatiladi).
 const WHOLE_TOOTH_KINDS = new Set(['implant', 'sirkon', 'missing', 'endo', 'breket', 'protez', 'babochka']);
-function crownTintOf(entries) {
-  const list = [...(entries || [])].filter((e) => e.kind === 'plomba' || e.kind === 'caries')
-    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-  return list.length ? list[list.length - 1].kind : null;
-}
 function surfaceColorMap(entries) {
   const map = {};
   [...(entries || [])]
@@ -1051,8 +1046,6 @@ export default function ToothChartCard({
             fdi={n}
             isUpper={isUpper}
             entry={entry}
-            surfaceColors={surfaceColorMap(byTooth[String(n)])}
-            tintKind={crownTintOf(byTooth[String(n)])}
             active={active === n}
             picked={selected.includes(n)}
             dim={!toothMatches(n, entry)}
@@ -1208,10 +1201,6 @@ export default function ToothChartCard({
                     setArchHalf(node.scrollLeft > max / 2 ? 'left' : 'right');
                   }}
                 >
-                  <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-extrabold tracking-wide text-rose-600" data-testid="arch-full-sides">
-                    <span>O‘NG</span>
-                    <span>CHAP</span>
-                  </div>
                   <div className="odonto-cross">
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-upper">
                       <span className="odonto-side odonto-side-r">O‘NG</span>
@@ -1537,9 +1526,17 @@ function Stat({ label, value, unit, accent }) {
   );
 }
 
-function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picked, dim, onClick }) {
-  const hasSurfaceMarks = surfaceColors && Object.keys(surfaceColors).length > 0;
-  const color = entry ? KIND_COLOR[entry.kind] : null;
+function toothStatusColor(entry, active, picked) {
+  if (entry?.kind && entry.kind !== 'healthy') {
+    if (entry.done) return '#16A34A';
+    return KIND_COLOR[entry.kind] || '#E11D48';
+  }
+  if (active || picked) return '#0F766E';
+  return null;
+}
+
+function ToothCell({ fdi, isUpper, entry, active, picked, dim, onClick }) {
+  const color = toothStatusColor(entry, active, picked);
   const src = getToothIllustrationSrc(fdi, entry?.illustration && entry.illustration !== 'missing' ? entry.illustration : (entry?.kind === 'missing' ? 'missing' : 'healthy'));
   const crownDown = fdiCrownDown(fdi);
   const label = `${fdi}-tish`;
@@ -1550,50 +1547,38 @@ function ToothCell({ fdi, isUpper, entry, surfaceColors, tintKind, active, picke
       data-fdi={fdi}
       aria-label={entry?.name ? `${label} · ${entry.name}` : label}
       className={cn('compact-hit odontogram-tooth odonto-fit-tooth flex w-full min-w-0 max-w-full flex-col', isUpper ? 'justify-end' : 'justify-start', dim && 'opacity-30')}
-      style={{ '--fdi-len': fdiLengthWeight(fdi) }}
+      style={{ '--fdi-len': fdiLengthWeight(fdi), '--tooth-status': color || 'transparent' }}
       data-tooth-kind={entry?.kind || 'healthy'}
+      data-tooth-done={entry?.done ? 'true' : 'false'}
       title={entry?.name ? `${label} · ${entry.name}` : label}
     >
       {isUpper && <span className="tooth-fdi-num" aria-hidden="true">{fdi}</span>}
       <span
-        className="tooth-face relative flex w-full max-w-full items-center justify-center overflow-hidden rounded-md"
+        className={cn('tooth-face relative flex w-full max-w-full items-center justify-center overflow-visible rounded-md', color && 'has-status', (active || picked) && 'is-selected')}
         style={{
           boxSizing: 'border-box',
-          border: color ? `2px solid ${color}` : '2px solid transparent',
-          background: color ? `${color}14` : 'transparent',
           opacity: entry?.kind === 'missing' ? 0.45 : 1,
-          boxShadow: active || picked ? 'inset 0 0 0 2px #0F172A' : 'none',
           alignItems: crownDown ? 'flex-end' : 'flex-start',
         }}
       >
+        {color && <span className="tooth-status-glow" aria-hidden="true" />}
         {src && (
           <img
             src={src}
             alt=""
             draggable={false}
-            className="h-[94%] w-full max-w-full min-w-0 object-contain"
+            className="relative z-[1] h-full w-full max-w-full min-w-0 object-contain"
             style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
-          />
-        )}
-        {tintKind && <CrownTint kind={tintKind} crownDown={crownDown} />}
-        {hasSurfaceMarks && (
-          <SurfaceDiagram
-            fdi={fdi}
-            colors={surfaceColors}
-            size={20}
-            className="pointer-events-none absolute left-1/2 -translate-x-1/2 drop-shadow-sm"
-            style={crownDown ? { bottom: 2 } : { top: 2 }}
           />
         )}
         {color && (
           <span
-            className={cn('tooth-status-dot', crownDown ? 'is-upper' : 'is-lower')}
-            style={{ background: color }}
+            className={cn('tooth-status-bar', crownDown ? 'is-upper' : 'is-lower')}
             aria-hidden="true"
           />
         )}
         {entry?.kind === 'missing' && (
-          <X className="absolute h-5 w-5 text-slate-500" strokeWidth={2.5} />
+          <X className="absolute z-[2] h-4 w-4 text-slate-500" strokeWidth={2.5} />
         )}
       </span>
       {!isUpper && <span className="tooth-fdi-num mt-auto" aria-hidden="true">{fdi}</span>}

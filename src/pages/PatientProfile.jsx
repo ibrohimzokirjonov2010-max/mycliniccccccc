@@ -2805,7 +2805,7 @@ export default function PatientProfile() {
                   type="button"
                   data-testid="profile-debt-banner"
                   onClick={() => setActiveTab('payments')}
-                  className="inline-flex max-w-full items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
+                  className="inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
                 >
                   Qarzdorlik: {formatCurrency(totalDebt)}
                 </button>
@@ -2928,7 +2928,7 @@ export default function PatientProfile() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('payments')}
-                    className="inline-flex max-w-full items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
+                    className="inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
                   >
                     Qarzdorlik: {formatCurrency(totalDebt)}
                   </button>
