@@ -12,7 +12,8 @@ import { base44 } from '@/api/base44Client';
 import { FINANCE_LIST_LIMIT, commissionRateOf, commissionRateLabel, commissionShare, paymentCommissionLabel } from '@/lib/clinicFinance';
 import { compressImage } from '@/utils/imageUpload';
 import PullToRefresh from '@/components/ui/PullToRefresh';
-import { formatCurrency } from '@/lib/utils';
+import { applyPhoneMask, formatCurrency, readPhoneMaskChange } from '@/lib/utils';
+import { clinicStaffLoginUrl, doctorCredentialsClipboardText } from '@/lib/clinicLoginUrl';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -1474,9 +1475,12 @@ export default function MobilePayroll() {
                 <div className="space-y-1">
                   <Label className="text-[10px] font-bold text-slate-500 uppercase">Telefon raqam</Label>
                   <Input 
-                    value={newDoctorForm.phone}
-                    onChange={e => setNewDoctorForm({ ...newDoctorForm, phone: e.target.value })}
-                    placeholder="+998..."
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={applyPhoneMask(newDoctorForm.phone || '')}
+                    onChange={e => setNewDoctorForm({ ...newDoctorForm, phone: readPhoneMaskChange(newDoctorForm.phone || '', e) })}
+                    placeholder="+998 90 123 45 67"
                     className="rounded-xl h-10 text-xs"
                   />
                 </div>
@@ -1575,6 +1579,17 @@ export default function MobilePayroll() {
 
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-left text-xs">
                   <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">KIRISH HAVOLASI (SAYT):</span>
+                    <a
+                      href={clinicStaffLoginUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-blue-600 text-sm break-all underline-offset-2 hover:underline"
+                    >
+                      {clinicStaffLoginUrl()}
+                    </a>
+                  </div>
+                  <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Login (Username):</span>
                     <strong className="font-mono text-slate-900 text-sm">{credentialsModal.username}</strong>
                   </div>
@@ -1586,8 +1601,13 @@ export default function MobilePayroll() {
 
                 <Button 
                   onClick={() => {
-                    navigator.clipboard.writeText(`Login: ${credentialsModal.username}\nParol: ${credentialsModal.password}`);
-                    toast.success("Login va parol nusxalandi!");
+                    const loginUrl = clinicStaffLoginUrl();
+                    navigator.clipboard.writeText(doctorCredentialsClipboardText({
+                      username: credentialsModal.username,
+                      password: credentialsModal.password,
+                      loginUrl,
+                    }));
+                    toast.success("Kirish havolasi, login va parol nusxalandi!");
                     setCredentialsModal(null);
                   }}
                   className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs h-10 font-black flex items-center justify-center gap-1.5"

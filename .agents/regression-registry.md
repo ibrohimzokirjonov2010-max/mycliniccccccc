@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Yangi shifokor: telefon niqobi yo'q va kirish havolasi berilmagan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePayroll.jsx`](src/pages/MobilePayroll.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/lib/clinicLoginUrl.js`](src/lib/clinicLoginUrl.js)
+- **Muammo Tavsifi:** «Yangi Shifokor Qo'shish» da `TELEFON RAQAM` xom yozilardi, `+998 XX XXX XX XX` niqobi yo'q edi. «Shifokor muvaffaqiyatli yaratildi!» oynasi faqat login va parolni ko'rsatardi. Klinika rahbari shifokorga qaysi saytdan kirishni yubora olmasdi.
+- **Sababi:** Telefon maydoni `e.target.value` ni to'g'ridan-to'g'ri saqlardi. Muvaffaqiyat oynasi `window.location.origin/login` ni chiqarmasdi va clipboard matniga qo'shmasdi.
+- **Qanday tuzatildi:** Telefon `applyPhoneMask` / `readPhoneMaskChange` orqali formatlanadi, Backspace bo'sh joyda qotmaydi. Muvaffaqiyat oynasida `KIRISH HAVOLASI (SAYT)` chiqadi. «Nusxalash va Yopish» havola, login va parolni birga nusxalaydi. Localhost da `https://evrodent.uz/login` ko'rsatiladi.
+- **Qaytalamaslik choralari:** Shifokor telefoniga `formatPhone` yoki xom `e.target.value` qo'ymang. Credentials oynasidan kirish havolasini olib tashlamang. `node --test src/lib/clinicLoginUrl.test.js src/lib/phoneInput.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
