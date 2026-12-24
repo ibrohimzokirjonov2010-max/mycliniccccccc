@@ -7,12 +7,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { offerNextAppointment } from '@/lib/nextAppointment';
 import { 
   Search, TrendingUp, Wallet, Calendar, Receipt, X, Trash2, 
-  Download, Clock, PlusCircle, Phone, FileText, Printer, 
+  Download, Clock, PlusCircle, Phone, Printer, 
   Camera, Eye, Loader2, Table as TableIcon,
   ArrowUp, ArrowDown, ArrowUpDown, Copy, Check, ChevronDown, Pencil
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PaymentPatientPlans from '@/components/payments/PaymentPatientPlans';
+import PaymentPlanPayList from '@/components/payments/PaymentPlanPayList';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { supabase } from '@/api/supabaseClient';
 import { compressImage, validateImage } from '@/utils/imageUpload';
@@ -2778,82 +2779,17 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                        )}
                      </div>
                    ) : (
-                     <div className="rounded-lg border border-slate-200 overflow-hidden bg-white">
-                       <div className="grid grid-cols-[20px_minmax(0,1fr)_68px_68px_68px] items-center gap-x-1.5 px-2 py-1 bg-slate-100/80 text-[9px] font-black text-slate-500 uppercase tracking-wider">
-                         <span />
-                         <span>{t('payments.colService')}</span>
-                         <span className="text-right">{t('payments.colPrice')}</span>
-                         <span className="text-right">{t('payments.colPaid')}</span>
-                         <span className="text-right">{t('payments.colRemaining')}</span>
-                       </div>
-                       <div className="max-h-[min(210px,26vh)] overflow-y-auto divide-y divide-slate-100">
-                         {payRows.map(row => {
-                           const planSelected = String(selectedInvoiceId) === String(row.plan.id);
-                           return (
-                             <div key={row.plan.id}>
-                               <div
-                                 onClick={() => togglePlanSelect(row)}
-                                 className={`grid grid-cols-[20px_minmax(0,1fr)_68px_68px_68px] items-center gap-x-1.5 px-2 py-1.5 cursor-pointer text-[11px] tabular-nums transition-colors ${
-                                   planSelected ? 'bg-emerald-50' : 'bg-slate-50/60 hover:bg-emerald-50/60'
-                                 }`}
-                                 title={t('payments.selectPlanHint')}
-                               >
-                                 <input
-                                   type="checkbox"
-                                   checked={planSelected}
-                                   onChange={() => togglePlanSelect(row)}
-                                   onClick={(e) => e.stopPropagation()}
-                                   className="w-3.5 h-3.5 accent-teal-600 cursor-pointer"
-                                   aria-label={row.plan.name}
-                                 />
-                                 <div className="flex items-center gap-1.5 min-w-0">
-                                   <span className="wrap-words min-w-0 font-black text-slate-800">{row.plan.name || t('patientProfile.treatmentPlanSingular', 'Davolash rejasi')}</span>
-                                   <button
-                                     type="button"
-                                     onClick={(e) => { e.stopPropagation(); setSelectedPlanForInvoice(row.plan); setShowPlanInvoiceModal(true); }}
-                                     className="shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-teal-50 border border-teal-100 text-[#0d9488] text-[8px] font-black uppercase tracking-wide hover:bg-teal-100 active:scale-95 transition-all"
-                                   >
-                                     <FileText className="w-2.5 h-2.5" />
-                                     {t('common.invoice', 'Faktura')}
-                                   </button>
-                                 </div>
-                                 <span className="text-right font-bold text-slate-700">{formatMoneyDigits(row.total)}</span>
-                                 <span className="text-right font-bold text-emerald-600">{formatMoneyDigits(row.paid)}</span>
-                                 <span className="text-right font-black text-rose-500">{formatMoneyDigits(row.remaining)}</span>
-                               </div>
-                               {row.services.map(svc => {
-                                 const checked = selectedServiceKeys.includes(svc.key);
-                                 return (
-                                   <label
-                                     key={svc.key}
-                                     className={`grid grid-cols-[20px_minmax(0,1fr)_68px_68px_68px] items-center gap-x-1.5 pl-4 pr-2 py-1 cursor-pointer text-[11px] tabular-nums transition-colors ${
-                                       checked ? 'bg-emerald-50/80' : 'hover:bg-slate-50'
-                                     }`}
-                                   >
-                                     <input
-                                       type="checkbox"
-                                       checked={checked}
-                                       onChange={() => toggleServiceSelect(svc)}
-                                       className="w-3.5 h-3.5 accent-teal-600 cursor-pointer"
-                                     />
-                                     <span className="wrap-words font-semibold text-slate-700" title={svc.name}>{svc.name}</span>
-                                     <span className="text-right text-slate-600">{formatMoneyDigits(svc.price)}</span>
-                                     <span className="text-right text-emerald-600">{svc.paid > 0 ? formatMoneyDigits(svc.paid) : '—'}</span>
-                                     <span className="text-right font-bold text-rose-500">{formatMoneyDigits(svc.remaining)}</span>
-                                   </label>
-                                 );
-                               })}
-                             </div>
-                           );
-                         })}
-                       </div>
-                       <div className="flex items-center justify-between px-2 py-1 bg-slate-50 border-t border-slate-200 text-[10px] font-bold text-slate-500">
-                         <span>{selectedServiceKeys.length > 0 ? `${t('payments.selectedServices')}: ${selectedServiceKeys.length}` : (selectedInvoiceId ? t('payments.planSelected') : t('payments.freeAmountHint'))}</span>
-                         {selectionRemaining > 0 && (
-                           <span className="font-black text-slate-700">{t('payments.selectedRemaining')}: {formatMoneyDigits(selectionRemaining)}</span>
-                         )}
-                       </div>
-                     </div>
+                     <PaymentPlanPayList
+                       payRows={payRows}
+                       selectedInvoiceId={selectedInvoiceId}
+                       selectedServiceKeys={selectedServiceKeys}
+                       selectionRemaining={selectionRemaining}
+                       onTogglePlan={togglePlanSelect}
+                       onToggleService={toggleServiceSelect}
+                       onOpenInvoice={(plan) => { setSelectedPlanForInvoice(plan); setShowPlanInvoiceModal(true); }}
+                       formatMoneyDigits={formatMoneyDigits}
+                       t={t}
+                     />
                    )}
                  </div>
                )}
