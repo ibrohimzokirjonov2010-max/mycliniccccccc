@@ -522,8 +522,8 @@ export default function MobileSettings() {
                 className="h-11 rounded-xl font-bold bg-slate-50 border-slate-100" 
               />
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 gap-2 pt-1 min-[390px]:grid-cols-2">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">Yangi parol</Label>
                 <PasswordInput
                   placeholder="Yangi parol"
@@ -532,7 +532,7 @@ export default function MobileSettings() {
                   className="h-11 rounded-xl text-[14px] bg-slate-50 border-slate-100" 
                 />
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">Tasdiqlash</Label>
                 <PasswordInput
                   placeholder="Qayta kiriting"
@@ -665,19 +665,19 @@ export default function MobileSettings() {
           transition={{ delay: 0.12 }}
           className="bg-white rounded-3xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden"
         >
-          <div className="flex items-center gap-3 px-4 py-3 min-h-[64px]">
+          <div className="flex items-center gap-3 px-4 py-3 min-h-[64px] min-w-0">
             <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 shrink-0"><Globe className="w-5 h-5" /></div>
             <div className="flex-1 min-w-0">
               <h3 className="font-bold text-slate-900 text-[14px]">Til / Язык / Language</h3>
-              <p className="text-[13px] text-slate-400 truncate">Interfeys tilini tanlang</p>
+              <p className="text-[13px] leading-snug text-slate-400">Interfeys tilini tanlang</p>
             </div>
-            <LanguageSwitcher />
+            <div className="shrink-0"><LanguageSwitcher /></div>
           </div>
-          <div className="flex items-center gap-3 px-4 py-3 min-h-[64px]">
+          <div className="flex items-center gap-3 px-4 py-3 min-h-[64px] min-w-0">
             <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 shrink-0"><Bell className="w-5 h-5" /></div>
             <div className="flex-1 min-w-0">
               <h3 className="font-bold text-slate-900 text-[14px]">Bildirishnomalar</h3>
-              <p className="text-[13px] text-slate-400 truncate">Eslatmalarni tekshirish</p>
+              <p className="text-[13px] leading-snug text-slate-400">Eslatmalarni tekshirish</p>
             </div>
             <button type="button" onClick={testNotification} aria-label="Test bildirishnomasini yuborish" className="shrink-0 h-10 px-3 rounded-xl bg-slate-100 text-slate-700 text-[12px] font-bold whitespace-nowrap">
               Test
@@ -685,38 +685,32 @@ export default function MobileSettings() {
           </div>
           {isAdmin && (
             <>
-              <button type="button" onClick={() => navigate('/sms-settings')} className="w-full text-left flex items-center gap-3 px-4 py-3 min-h-[64px] active:bg-slate-50">
+              <button type="button" onClick={() => navigate('/sms-settings')} className="w-full text-left flex items-center gap-3 px-4 py-3 min-h-[64px] min-w-0 active:bg-slate-50">
                 <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center shrink-0"><Bell className="w-5 h-5 text-purple-600" /></div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-slate-900 text-[14px]">SMS Sozlamalari</h3>
-                  <p className="text-[13px] text-slate-400 truncate">Avtomatik xabar yuborish sozlamalari</p>
+                  <p className="text-[13px] leading-snug text-slate-400">Avtomatik xabar yuborish sozlamalari</p>
                 </div>
                 <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
                 <ChevronRight className="w-5 h-5 text-slate-300 shrink-0" />
               </button>
-              <div className="flex items-center gap-3 px-4 py-3 min-h-[64px]">
+              <button type="button" onClick={() => navigate('/public-page')} className="w-full text-left flex items-center gap-3 px-4 py-3 min-h-[64px] min-w-0 active:bg-slate-50">
                 <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 shrink-0"><LayoutIcon className="w-5 h-5" /></div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-slate-900 text-[14px]">Professional sahifa</h3>
-                  <p className="text-[13px] text-slate-400 truncate">Online tashrif qog'ozi</p>
+                  <h3 className="font-bold text-slate-900 text-[14px]">Klinika sahifasi</h3>
+                  <p className="text-[13px] leading-snug text-slate-400">Professional sahifa va onlayn tashrif qog'ozi</p>
                 </div>
-                <Button size="sm" className="rounded-xl h-10 bg-indigo-600 hover:bg-indigo-700 text-[13px] font-bold shrink-0" onClick={() => navigate('/public-page')}>Sozlash</Button>
                 <ChevronRight className="w-5 h-5 text-slate-300 shrink-0" />
-              </div>
+              </button>
               <div>
-                <div className="flex items-center gap-3 px-4 py-3 min-h-[64px]">
-                  <button type="button" onClick={() => setShowClinicForm(v => !v)} className="flex items-center gap-3 flex-1 min-w-0 text-left">
-                    <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white shrink-0"><Building2 className="w-5 h-5" /></div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-slate-900 text-[14px]">Klinika sozlamalari</h3>
-                      <p className="text-[13px] text-slate-400 truncate">Klinika ma'lumotlari va aloqa</p>
-                    </div>
-                  </button>
-                  <Button size="sm" onClick={saveClinicSettings} className="rounded-xl h-10 bg-emerald-600 hover:bg-emerald-700 font-bold text-[13px] shrink-0">Saqlash</Button>
-                  <button type="button" aria-label="Ochish" onClick={() => setShowClinicForm(v => !v)} className="w-8 h-10 -mr-2 flex items-center justify-center text-slate-300 shrink-0">
-                    <ChevronRight className={`w-5 h-5 transition-transform ${showClinicForm ? 'rotate-90' : ''}`} />
-                  </button>
-                </div>
+                <button type="button" onClick={() => setShowClinicForm(v => !v)} className="w-full text-left flex items-center gap-3 px-4 py-3 min-h-[64px] min-w-0 active:bg-slate-50">
+                  <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white shrink-0"><Building2 className="w-5 h-5" /></div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-slate-900 text-[14px]">Klinika sozlamalari</h3>
+                    <p className="text-[13px] leading-snug text-slate-400">Klinika ma'lumotlari va aloqa</p>
+                  </div>
+                  <ChevronRight className={`w-5 h-5 text-slate-300 shrink-0 transition-transform ${showClinicForm ? 'rotate-90' : ''}`} />
+                </button>
                 {showClinicForm && (
                   <div className="px-4 pb-4 space-y-3">
                     <div className="space-y-1">
@@ -733,12 +727,12 @@ export default function MobileSettings() {
                     </div>
                     <div className="space-y-1" data-testid="mobile-settings-work-hours">
                       <Label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Ish vaqti (kalendar)</Label>
-                      <div className="flex items-center gap-2">
-                        <select aria-label="Ish boshlanishi" value={normalizeWorkHours(clinicData.calendar_start_hour, clinicData.calendar_end_hour).start} onChange={e => setClinicData({...clinicData, calendar_start_hour: Number(e.target.value)})} className="flex-1 h-11 rounded-xl bg-slate-50 border-none font-bold text-slate-900 px-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <select aria-label="Ish boshlanishi" value={normalizeWorkHours(clinicData.calendar_start_hour, clinicData.calendar_end_hour).start} onChange={e => setClinicData({...clinicData, calendar_start_hour: Number(e.target.value)})} className="min-w-0 flex-1 h-11 rounded-xl bg-slate-50 border-none font-bold text-slate-900 px-3">
                           {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
                         </select>
-                        <span className="text-slate-400 font-bold">—</span>
-                        <select aria-label="Ish tugashi" value={normalizeWorkHours(clinicData.calendar_start_hour, clinicData.calendar_end_hour).end} onChange={e => setClinicData({...clinicData, calendar_end_hour: Number(e.target.value)})} className="flex-1 h-11 rounded-xl bg-slate-50 border-none font-bold text-slate-900 px-3">
+                        <span className="text-slate-400 font-bold shrink-0">—</span>
+                        <select aria-label="Ish tugashi" value={normalizeWorkHours(clinicData.calendar_start_hour, clinicData.calendar_end_hour).end} onChange={e => setClinicData({...clinicData, calendar_end_hour: Number(e.target.value)})} className="min-w-0 flex-1 h-11 rounded-xl bg-slate-50 border-none font-bold text-slate-900 px-3">
                           {Array.from({ length: 24 }, (_, i) => i + 1).map(h => <option key={h} value={h}>{h === 24 ? '00:00' : `${String(h).padStart(2, '0')}:00`}</option>)}
                         </select>
                       </div>
@@ -747,6 +741,7 @@ export default function MobileSettings() {
                       <Label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Kreslolar / kabinetlar soni</Label>
                       <Input type="number" min={1} max={50} value={clinicData.chairs_count ?? ''} onChange={e => setClinicData({...clinicData, chairs_count: e.target.value === '' ? '' : Math.max(1, Math.min(50, Number.parseInt(e.target.value, 10) || 1))})} placeholder="1" className="h-11 rounded-xl bg-slate-50 border-none font-bold text-slate-900" />
                     </div>
+                    <Button type="button" onClick={saveClinicSettings} className="w-full rounded-xl h-11 bg-emerald-600 hover:bg-emerald-700 font-bold text-[13px]">Saqlash</Button>
                   </div>
                 )}
               </div>
@@ -755,15 +750,11 @@ export default function MobileSettings() {
         </motion.div>
 
         {isAdmin && (
-          <div className="space-y-3 overflow-x-hidden">
-            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 overflow-x-hidden">
-              <h3 className="font-bold text-slate-900 text-sm mb-3">Klinika sahifasi</h3>
-              <Button size="sm" className="rounded-xl h-10 bg-indigo-600 hover:bg-indigo-700 text-[13px] font-bold" onClick={() => navigate('/public-page')}>Sahifani sozlash</Button>
-            </div>
-            <div className="bg-white rounded-3xl p-3 shadow-sm border border-slate-100 overflow-x-hidden">
+          <div className="space-y-3 overflow-x-hidden min-w-0">
+            <div className="overflow-x-hidden min-w-0">
               <WebsiteIntegrationSettings />
             </div>
-            <div className="bg-white rounded-3xl p-3 shadow-sm border border-slate-100 overflow-x-hidden">
+            <div className="overflow-x-hidden min-w-0">
               <BranchSettings />
             </div>
             <StaffRolesPanel users={users} currentUserId={authUser?.id} onChanged={load} />
@@ -879,28 +870,26 @@ export default function MobileSettings() {
 
               <div className="space-y-2">
                 {users.map(u => (
-                  <div key={u.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl">
-                    <div className="flex-1 min-w-0 pr-2">
-                      <p className="font-bold text-sm text-slate-900 truncate">{u.name || u.full_name}</p>
-                      <p className="text-xs text-slate-500 truncate">{u.specialty || u.role || 'Shifokor'}</p>
-                      <span className="text-[10px] font-mono text-slate-400">Login: {u.username || '—'}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-xs font-black bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
+                  <div key={u.id} className="flex items-start justify-between gap-2 p-3 bg-slate-50 rounded-2xl min-w-0">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm text-slate-900 break-words">{u.name || u.full_name}</p>
+                      <p className="text-xs text-slate-500 break-words">{u.specialty || u.role || 'Shifokor'}</p>
+                      <span className="block text-[10px] font-mono text-slate-400 break-all">Login: {u.username || '—'}</span>
+                      <span className="mt-1.5 inline-flex max-w-full text-xs font-black bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
                         <span className={commissionRateLabel(u).unset ? 'font-semibold text-slate-400' : undefined}>
                           {commissionRateLabel(u).text}
                         </span>
                       </span>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl"
-                        onClick={() => deleteStaff(u.id)}
-                        title="O'chirish"
-                      >
-                        <Trash2 className="w-4 h-4 text-rose-400" />
-                      </Button>
                     </div>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 shrink-0 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl"
+                      onClick={() => deleteStaff(u.id)}
+                      title="O'chirish"
+                    >
+                      <Trash2 className="w-4 h-4 text-rose-400" />
+                    </Button>
                   </div>
                 ))}
                 {users.length === 0 && (

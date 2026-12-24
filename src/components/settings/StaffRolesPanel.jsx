@@ -32,18 +32,82 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
     }
   };
 
+  const staffName = (user) => formatDoctorName(user.full_name || user.name) || user.username;
+
+  const roleSelect = (user, access, self) => (
+    <select
+      aria-label={t('staff.role', 'Lavozim')}
+      disabled={busyId === user.id || self}
+      value={user.role || 'doctor'}
+      onChange={(event) => save(user, { role: event.target.value, page_access: access })}
+      className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold md:h-8 md:w-auto md:rounded-lg md:px-2"
+    >
+      {ROLES.map((role) => (
+        <option key={role} value={role}>{t(`staff.roles.${role}`, role)}</option>
+      ))}
+    </select>
+  );
+
+  const pageToggles = (user, access) => (
+    <div className="flex flex-wrap gap-1.5">
+      {PAGE_ACCESS.map((page) => {
+        const on = access[page.key] === true;
+        return (
+          <button
+            key={page.key}
+            type="button"
+            disabled={busyId === user.id}
+            onClick={() => save(user, { page_access: { ...access, [page.key]: !on } })}
+            className={on
+              ? 'min-h-9 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700 md:min-h-0 md:px-2 md:py-1 md:text-[10px]'
+              : 'min-h-9 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-500 md:min-h-0 md:px-2 md:py-1 md:text-[10px]'}
+          >
+            {t(`settings.access.${page.key}`, page.label)}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm" data-testid="staff-roles-panel">
-      <div className="flex items-center gap-2.5 border-b border-slate-300 bg-slate-100 px-4 py-3">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white">
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm" data-testid="staff-roles-panel">
+      <div className="flex items-start gap-2.5 border-b border-slate-300 bg-slate-100 px-4 py-3">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
           <Shield className="h-4 w-4" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h3 className="text-sm font-bold text-slate-900">{t('settings.roles.title', 'Lavozim va huquqlar')}</h3>
-          <p className="text-[11px] font-medium text-slate-500">{t('settings.roles.hint', 'Shifokor to‘lov va qarz sahifasini ochiq ko‘rmaydi. Shu yerda yoqilsa, faqat shu xodim uchun ochiladi.')}</p>
+          <p className="text-[11px] font-medium leading-snug text-slate-500">{t('settings.roles.hint', 'Shifokor to‘lov va qarz sahifasini ochiq ko‘rmaydi. Shu yerda yoqilsa, faqat shu xodim uchun ochiladi.')}</p>
         </div>
       </div>
-      <div className="overflow-x-auto">
+
+      <div className="divide-y divide-slate-100 md:hidden" data-testid="staff-roles-cards">
+        {(users || []).map((user) => {
+          const access = readPageAccess(user);
+          const self = String(user.id) === String(currentUserId);
+          return (
+            <article key={user.id} className="space-y-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('staff.full_name', 'Xodim')}</p>
+                <p className="truncate text-sm font-bold text-slate-800">{staffName(user)}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('staff.role', 'Lavozim')}</p>
+                {roleSelect(user, access, self)}
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('settings.roles.pages', 'Sahifalar')}</p>
+                {pageToggles(user, access)}
+              </div>
+            </article>
+          );
+        })}
+        {(users || []).length === 0 && (
+          <p className="px-4 py-6 text-center text-sm text-slate-400">{t('common.noData', "Ma'lumot yo'q")}</p>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block" data-testid="staff-roles-table">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-black uppercase tracking-wider text-slate-500">
@@ -58,39 +122,12 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
               const self = String(user.id) === String(currentUserId);
               return (
                 <tr key={user.id} className="border-b border-slate-100 align-top">
-                  <td className="px-3 py-2 font-bold text-slate-800">{formatDoctorName(user.full_name || user.name) || user.username}</td>
+                  <td className="px-3 py-2 font-bold text-slate-800">{staffName(user)}</td>
                   <td className="px-3 py-2">
-                    <select
-                      aria-label={t('staff.role', 'Lavozim')}
-                      disabled={busyId === user.id || self}
-                      value={user.role || 'doctor'}
-                      onChange={(event) => save(user, { role: event.target.value, page_access: access })}
-                      className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold"
-                    >
-                      {ROLES.map((role) => (
-                        <option key={role} value={role}>{t(`staff.roles.${role}`, role)}</option>
-                      ))}
-                    </select>
+                    {roleSelect(user, access, self)}
                   </td>
                   <td className="px-3 py-2">
-                    <div className="flex flex-wrap gap-1.5">
-                      {PAGE_ACCESS.map((page) => {
-                        const on = access[page.key] === true;
-                        return (
-                          <button
-                            key={page.key}
-                            type="button"
-                            disabled={busyId === user.id}
-                            onClick={() => save(user, { page_access: { ...access, [page.key]: !on } })}
-                            className={on
-                              ? 'rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700'
-                              : 'rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500'}
-                          >
-                            {t(`settings.access.${page.key}`, page.label)}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {pageToggles(user, access)}
                   </td>
                 </tr>
               );

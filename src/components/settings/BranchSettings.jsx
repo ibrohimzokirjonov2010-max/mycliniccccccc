@@ -80,12 +80,12 @@ export default function BranchSettings() {
 
   if (!canSwitch) {
     return (
-      <section className="max-w-3xl rounded-2xl border border-amber-200 bg-white p-6 shadow-sm" data-testid="branch-upgrade">
+      <section className="min-w-0 max-w-3xl overflow-hidden rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-6" data-testid="branch-upgrade">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
             <Crown className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-black text-slate-900">{t('settings.branches.upgradeTitle')}</h2>
             <p className="mt-1 text-sm font-medium leading-relaxed text-slate-600">{t('settings.branches.upgradeBody')}</p>
             <p className="mt-3 text-xs font-bold uppercase tracking-wide text-slate-400">PRO · BASIC</p>
