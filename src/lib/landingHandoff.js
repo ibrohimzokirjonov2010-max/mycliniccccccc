@@ -1,3 +1,5 @@
+import { applyRememberPreference } from './sessionPersist.js';
+
 /** Landing → CRM `#handoff=` login. The token is read once, then wiped from the URL. */
 
 export const HANDOFF_DISABLED = 'Avtomatik kirish yoqilmagan. Klinika ID va login bilan kiring.';
@@ -65,7 +67,7 @@ function memoryStore(storage) {
 function writeSession(storage, user, extras = {}) {
   const store = memoryStore(storage);
   if (!store) return;
-  store.setItem('crm_remember', '0');
+  applyRememberPreference(store, true);
   store.setItem('crm_auth_mode', extras.billingOnly ? 'billing' : 'server');
   store.removeItem('auth_token');
   store.setItem('is_authenticated', 'true');
@@ -120,7 +122,7 @@ export async function redeemLandingHandoff({
   }
 
   const store = memoryStore(storage);
-  store?.setItem('crm_remember', '0');
+  applyRememberPreference(store, true);
 
   if (viaServer.data.billing_only && viaServer.data.billing_token) {
     const accepted = await acceptServerLogin(viaServer.data);

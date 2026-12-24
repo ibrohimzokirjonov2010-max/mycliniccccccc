@@ -8,6 +8,7 @@ import { consumeLandingHandoff, parseLandingHandoff } from '@/lib/landingHandoff
 import { attachCard, requestCard, verifyCard } from '@/api/cardBindingClient';
 import { acceptServerLogin } from '@/lib/acceptServerLogin';
 import { LOGIN_TIMEOUT_MS, withTimeout } from '@/lib/authGuard';
+import { applyRememberPreference } from '@/lib/sessionPersist';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { useAuth } from '@/lib/AuthContext';
 import SignupMetaPixel from '@/components/register/SignupMetaPixel';
@@ -86,7 +87,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
     clinicId: remembered.clinicId || '',
     username: remembered.username || '',
     password: '',
-    remember: !!remembered.clinicId,
+    remember: true,
     tip: false,
   });
   const [owner, setOwner] = useState({
@@ -192,7 +193,8 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
 
   const patch = (setter) => (partial) => setter((prev) => ({ ...prev, ...partial }));
 
-  const finishLogin = async (payload) => {
+  const finishLogin = async (payload, { remember = true } = {}) => {
+    applyRememberPreference(localStorage, remember);
     const accepted = await withTimeout(acceptServerLogin(payload), LOGIN_TIMEOUT_MS, 'login_timeout');
     if (!accepted.success) {
       setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
@@ -212,6 +214,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       setError(LOGIN_FAIL);
       return;
     }
+    applyRememberPreference(localStorage, login.remember);
     if (login.remember) {
       localStorage.setItem(REMEMBER_KEY, JSON.stringify({ clinicId: login.clinicId.trim(), username: login.username.trim() }));
     } else {
@@ -228,7 +231,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         body: { clinic_id: login.clinicId.trim(), username: login.username.trim(), password: login.password },
       }), LOGIN_TIMEOUT_MS, 'login_timeout');
       if (res.status === 200 && res.data?.ok) {
-        await finishLogin(res.data);
+        await finishLogin(res.data, { remember: login.remember });
         return;
       }
       if (res.status === 0) {

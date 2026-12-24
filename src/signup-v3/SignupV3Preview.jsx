@@ -56,7 +56,7 @@ export default function SignupV3Preview() {
 
   let body = null;
   if (screen === 'splash') body = <SplashScreen />;
-  else if (screen === 'login') body = <LoginScreen form={{ clinicId: '', username: '', password: '', remember: false, tip: false }} set={noop} error="" onSubmit={(e) => e.preventDefault()} onForgot={() => choose('reset')} onRegister={() => choose('role')} onHelp={() => choose('support')} onTip={noop} onGoogle={noop} onBack={() => choose('splash')} />;
+  else if (screen === 'login') body = <LoginScreen form={{ clinicId: '', username: '', password: '', remember: true, tip: false }} set={noop} error="" onSubmit={(e) => e.preventDefault()} onForgot={() => choose('reset')} onRegister={() => choose('role')} onHelp={() => choose('support')} onTip={noop} onGoogle={noop} onBack={() => choose('splash')} />;
   else if (screen === 'role') body = (
     <RoleScreen
       role={role}

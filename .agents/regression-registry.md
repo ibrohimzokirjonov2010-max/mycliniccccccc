@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### iPhone PWA yopilgach Kirish oynasiga qaytish
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/sessionPersist.js`](src/lib/sessionPersist.js)
+  - [`src/api/supabaseClient.js`](src/api/supabaseClient.js)
+  - [`src/signup-v3/SignupV3Flow.jsx`](src/signup-v3/SignupV3Flow.jsx)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`src/lib/landingHandoff.js`](src/lib/landingHandoff.js)
+  - [`src/lib/AuthContext.jsx`](src/lib/AuthContext.jsx)
+  - [`src/App.jsx`](src/App.jsx)
+- **Muammo Tavsifi:** EvroDent CRM ga bir marta kirgandan keyin oynani yoki iPhone Home Screen PWA ni yopib qayta ochsa, foydalanuvchi yana `/login` («Kirish») formasiga tushardi. «Meni eslab qolsin» odatiy holatda o‘chiq edi.
+- **Sababi:** Production `/login` `SignupV3Flow` ni chizadi. `remember` faqat oldin saqlangan klinika ID bo‘lsa yoqilardi (`SignupV3Flow.jsx` 89-qator). Checkbox faqat klinika/loginni `myclinic-crm:remember-login` ga yozardi, `crm_remember` ni qo‘ymardi. `supabaseClient.js` `rememberOn()` esa `crm_remember === '1'` bo‘lmasa JWT ni `sessionStorage` ga yozardi. iOS Safari va standalone PWA `sessionStorage` ni ilova yopilishi bilan o‘chiradi. Landing `#handoff=` ham `crm_remember` ni `'0'` qilardi. Sessiya JWT si cookie emas, shuning uchun `Max-Age` ham yo‘q edi. PWA `start_url` `/`, kirmagan o‘rnatilgan ilova `/login` ga o‘tadi.
+- **Qanday tuzatildi:** Sessiya odatiy holatda `localStorage` da saqlanadi. «Meni eslab qolsin» yoqilgan holda ochiladi. Foydalanuvchi belgini olib tashlasa, sessiya avvalgidek faqat shu tabda qoladi. Google, handoff va yangi klinika kirishi ham sessiyani saqlaydi. Cold start eski `sessionStorage` nusxasini `localStorage` ga ko‘chiradi. Kirgan foydalanuvchi `/login` yoki `/register` ochsa dashboardga o‘tadi. «Chiqish» `crm_remember` va JWT ni ikkala ombordan o‘chiradi.
+- **Qaytalamaslik choralari:** `node --test src/lib/sessionPersist.test.js src/lib/logoutSession.test.js src/lib/landingHandoff.test.js` o‘tsin. `crm_remember` ni `'1'` qilmasdan JWT ni faqat `sessionStorage` ga yozmang. iOS PWA `sessionStorage` ni saqlaydi deb hisoblamang. SignupV3 login `crm_remember` ni `applyServerSession` dan oldin yozsin. «Chiqish» `endClinicSession` ni chetlab o‘tmasin. Yangi `api/` funksiya qo‘shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

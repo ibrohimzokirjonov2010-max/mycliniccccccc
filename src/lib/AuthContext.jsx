@@ -6,6 +6,7 @@ import { sanitizeUser } from '@/utils/password';
 import { profileFromSession } from '@/lib/authSession';
 import { blockAuthPersist } from '@/lib/authGuard';
 import { endClinicSession } from '@/lib/logoutSession';
+import { persistSessionEnabled, promoteSessionToPersistentStore, REMEMBER_FLAG_KEY } from '@/lib/sessionPersist';
 import { applyClinicSession, clearClinicSessionCache, readClinicPlan } from '@/lib/clinicPlan';
 
 const AuthContext = createContext(null);
@@ -71,6 +72,9 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('token');
       try {
+        if (typeof window !== 'undefined' && persistSessionEnabled(localStorage.getItem(REMEMBER_FLAG_KEY))) {
+          promoteSessionToPersistentStore(window.localStorage, window.sessionStorage);
+        }
         const billingToken = localStorage.getItem('crm_billing_token');
         if (billingToken) {
           let cached = null;

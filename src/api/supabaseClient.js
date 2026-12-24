@@ -8,7 +8,8 @@ import {
   storedSessionRecord,
   withTimeout,
 } from '@/lib/authGuard';
-import { clinicSessionAction, pickStoredSession, shouldAbandonSession } from '@/lib/authSession';
+import { clinicSessionAction, shouldAbandonSession } from '@/lib/authSession';
+import { AUTH_STORAGE_KEY, REMEMBER_FLAG_KEY, createAuthStorage } from '@/lib/sessionPersist';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
 import { dropMissingWriteColumn, missingColumnFromError } from './missingColumn';
@@ -59,39 +60,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 // Create Supabase client
-function rememberOn() {
-  try { return window.localStorage.getItem('crm_remember') === '1'; } catch { return false; }
-}
-
-const authStorage = {
-  getItem(key) {
-    if (typeof window === 'undefined') return null;
-    try {
-      const local = window.localStorage.getItem(key);
-      const session = window.sessionStorage.getItem(key);
-      if (key !== 'myclinic-crm-auth') return local || session;
-      const primary = rememberOn() ? local : session;
-      const secondary = rememberOn() ? session : local;
-      return pickStoredSession(primary, secondary);
-    } catch {
-      return null;
-    }
+const authStorage = createAuthStorage({
+  localStore: () => (typeof window === 'undefined' ? null : window.localStorage),
+  sessionStore: () => (typeof window === 'undefined' ? null : window.sessionStorage),
+  readRememberFlag() {
+    try { return typeof window === 'undefined' ? null : window.localStorage.getItem(REMEMBER_FLAG_KEY); } catch { return null; }
   },
-  setItem(key, value) {
-    if (typeof window === 'undefined') return;
-    if (!shouldWriteAuthStorage(key)) return;
-    const primary = rememberOn() ? window.localStorage : window.sessionStorage;
-    const secondary = rememberOn() ? window.sessionStorage : window.localStorage;
-    primary.setItem(key, value);
-    if (key === 'myclinic-crm-auth') secondary.removeItem(key);
-  },
-  removeItem(key) {
-    if (typeof window === 'undefined') return;
-    if (!shouldWriteAuthStorage(key)) return;
-    window.localStorage.removeItem(key);
-    window.sessionStorage.removeItem(key);
-  },
-};
+  canWrite: shouldWriteAuthStorage,
+});
 
 // navigator.locks is not re-entrant. A session refresh on page load can hold
 // the lock while login's setSession waits, and the wait never settles.
@@ -128,8 +104,8 @@ function dropStoredAuth() {
   blockAuthPersist(true);
   try {
     if (typeof window === 'undefined') return;
-    window.localStorage.removeItem('myclinic-crm-auth');
-    window.sessionStorage.removeItem('myclinic-crm-auth');
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
   } catch { /* ignore */ }
 }
 
@@ -235,7 +211,7 @@ function persistMintedSession(session) {
   const raw = storedSessionRecord(session);
   if (!raw) return false;
   blockAuthPersist(false);
-  authStorage.setItem('myclinic-crm-auth', raw);
+  authStorage.setItem(AUTH_STORAGE_KEY, raw);
   // The in-flight refresh that timed out must not overwrite this session.
   blockAuthPersist(true);
   return true;
@@ -244,7 +220,7 @@ function persistMintedSession(session) {
 export async function applyServerSession(session) {
   if (!session?.access_token || !session?.refresh_token) return false;
   blockAuthPersist(false);
-  authStorage.removeItem('myclinic-crm-auth');
+  authStorage.removeItem(AUTH_STORAGE_KEY);
   try {
     const result = await withTimeout(
       supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }),
@@ -271,8 +247,8 @@ export async function applyServerSession(session) {
 export async function clearServerSession() {
   try {
     if (typeof window !== 'undefined') {
-      window.localStorage.removeItem('myclinic-crm-auth');
-      window.sessionStorage.removeItem('myclinic-crm-auth');
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+      window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
       window.localStorage.removeItem('auth_token');
       window.localStorage.removeItem('token');
     }

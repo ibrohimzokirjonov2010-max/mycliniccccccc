@@ -20,6 +20,7 @@ import { applyClinicSession, resolveClinicPlan } from '@/lib/clinicPlan';
 import { clinicAccessClosed } from '@/lib/clinicExpiry';
 import { useAuth } from '@/lib/AuthContext';
 import { pathAfterLogin } from '@/lib/authSession';
+import { applyRememberPreference } from '@/lib/sessionPersist';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 import { mergeLoginFields } from '@/lib/loginForm';
 import {
@@ -66,7 +67,7 @@ export default function Login() {
     clinicId: '',
     username: '',
     password: '',
-    rememberMe: false
+    rememberMe: true
   });
 
   useEffect(() => {
@@ -152,7 +153,7 @@ export default function Login() {
     const watchdog = setTimeout(() => setLoading(false), 15000);
 
     try {
-      localStorage.setItem('crm_remember', remember ? '1' : '0');
+      applyRememberPreference(localStorage, remember);
       const result = await base44.auth.login(clinicId, username, password);
 
       if (result.success) {
@@ -634,6 +635,7 @@ export default function Login() {
             <GoogleAuthButton
               mode="signin"
               onLinked={async (payload) => {
+                applyRememberPreference(localStorage, true);
                 const accepted = await acceptServerLogin(payload);
                 if (!accepted.success) {
                   setError('Sessiya ochilmadi');

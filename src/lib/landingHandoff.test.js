@@ -96,6 +96,7 @@ test('SignupV3Flow /login path redeems action=handoff and stores the clinic sess
   assert.equal(storage.getItem('is_authenticated'), 'true');
   assert.equal(storage.getItem('clinic_id'), 'clinic-1');
   assert.equal(storage.getItem('user_role'), 'admin');
+  assert.equal(storage.getItem('crm_remember'), '1');
   assert.equal(dashboardPathForRole('doctor'), '/doctor/dashboard');
 });
 
