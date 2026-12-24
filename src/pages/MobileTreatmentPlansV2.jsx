@@ -353,15 +353,28 @@ export default function MobileTreatmentPlansV2() {
         
         {/* Page Header (design extra-06) */}
         <div className="px-4 pt-4 pb-3">
-           <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
-              <div className="min-w-0">
+           <div className="mb-3 flex min-w-0 items-center justify-between gap-1.5">
+              <div className="min-w-0 flex-1">
                 <h1 className="whitespace-nowrap text-[22px] font-extrabold leading-tight text-slate-900">Davolash rejalari</h1>
                 <p className="truncate text-[13px] font-semibold uppercase tracking-widest text-slate-400">{t('navigation.systemName')}</p>
               </div>
-              <HeaderAction ariaLabel="Yangi reja" onClick={openNewPlan} />
-           </div>
-           <div className="mb-3">
-              <button type="button" aria-label="Filtr" onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-bold text-[#1499AD]"><SlidersHorizontal className="h-4 w-4" />Filtr</button>
+              <div className="flex shrink-0 items-center gap-1">
+                 <button
+                    type="button"
+                    aria-label="Filtr"
+                    aria-pressed={statusFilter !== 'all'}
+                    onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')}
+                    className={`inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border px-2 text-[12px] font-bold max-[379px]:w-10 max-[379px]:justify-center max-[379px]:px-0 ${
+                       statusFilter !== 'all'
+                          ? 'border-[#1499AD]/40 bg-[#1499AD]/10 text-[#0E7A8A]'
+                          : 'border-slate-200 bg-white text-[#1499AD]'
+                    }`}
+                 >
+                    <SlidersHorizontal className="h-4 w-4" />
+                    <span className="max-[379px]:sr-only">Filtr</span>
+                 </button>
+                 <HeaderAction ariaLabel="Yangi reja" onClick={openNewPlan} className="px-2.5 max-[369px]:w-10 max-[369px]:gap-0 max-[369px]:px-0 max-[369px]:[&>span]:sr-only" />
+              </div>
            </div>
 
            <div className="grid grid-cols-3 gap-2 mb-3">
@@ -395,8 +408,12 @@ export default function MobileTreatmentPlansV2() {
            </div>
         </div>
 
-        {/* Status Filters */}
-        <div className="flex flex-wrap gap-2 px-4 pb-3 items-center">
+        {/* Status Filters — one horizontal row; swipe to reveal the rest */}
+        <div
+           className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar overscroll-x-contain px-4 pb-3"
+           data-testid="treatment-plan-status-chips"
+           style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
+        >
            {[
               { id: 'all', label: 'Barchasi', count: plans.length },
               { id: 'Planned', label: 'Rejalangan', count: plans.filter(p => p.status === 'Planned').length },
@@ -405,8 +422,9 @@ export default function MobileTreatmentPlansV2() {
            ].map(f => (
               <button
                  key={f.id}
+                 type="button"
                  onClick={() => setStatusFilter(f.id)}
-                 className={`shrink-0 flex items-center gap-1.5 h-11 px-3.5 rounded-2xl text-[14px] font-bold transition-all border ${
+                 className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 h-11 px-3.5 rounded-2xl text-[14px] font-bold transition-all border ${
                     statusFilter === f.id ? 'bg-slate-900 border-slate-900 text-white shadow-md' : 'bg-white border-slate-200 text-slate-600'
                  }`}
               >

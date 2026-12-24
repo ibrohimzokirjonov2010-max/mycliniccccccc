@@ -598,7 +598,7 @@ export default function TreatmentPlans() {
           </div>
 
           {/* Status Filter Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+          <div className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar overscroll-x-contain pb-1 lg:pb-0" data-testid="treatment-plan-status-chips">
             {[
               { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: statusCounts.all },
               { id: 'in_progress', label: language === 'ru' ? "В процессе" : language === 'en' ? "In Progress" : "Jarayonda", count: statusCounts.in_progress },
@@ -611,7 +611,7 @@ export default function TreatmentPlans() {
                   key={tab.id}
                   onClick={() => setActiveStatusFilter(tab.id)}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer",
+                    "flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer",
                     isActive 
                       ? "bg-slate-900 text-white shadow-xs font-black" 
                       : "bg-slate-100/70 text-slate-600 hover:bg-slate-200/60 hover:text-slate-900"
