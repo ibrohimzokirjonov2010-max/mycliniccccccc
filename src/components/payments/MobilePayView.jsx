@@ -115,9 +115,9 @@ export default function MobilePayView({
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[120] bg-[#f4f7f9] flex flex-col" data-testid="mobile-pay-view" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="app-overlay-fill app-modal-fullscreen fixed inset-0 z-[120] bg-[#f4f7f9] flex flex-col" data-testid="mobile-pay-view" role="dialog" aria-modal="true" aria-label={title}>
       {/* top bar */}
-      <div className="shrink-0 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-1 flex items-center justify-between">
+      <div className="modal-header-safe shrink-0 px-4 pt-[max(10px,var(--app-safe-top))] pb-1 flex items-center justify-between">
         <button type="button" onClick={onClose} data-testid="mobile-pay-back"
           className="h-11 px-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm inline-flex items-center gap-2 text-[15px] font-semibold text-slate-800 active:scale-95">
           <ArrowLeft className="w-[18px] h-[18px]" /> Orqaga
@@ -130,7 +130,7 @@ export default function MobilePayView({
       <div
         className="flex-1 min-h-0 overflow-y-auto px-4 no-scrollbar"
         data-testid="mobile-pay-scroll"
-        style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom, 0px))' }}
+        style={{ paddingBottom: 'calc(88px + var(--app-safe-bottom))' }}
       >
         <h1 className="mt-2 text-[26px] leading-8 font-extrabold text-[#0b1f44] tracking-tight">{title}</h1>
         <p className="text-[13.5px] text-slate-500 mt-0.5">{subtitle}</p>
@@ -353,7 +353,7 @@ export default function MobilePayView({
       </div>
 
       {/* bottom button */}
-      <div className="shrink-0 px-4 pt-2 bg-[#f4f7f9] border-t border-slate-200/80" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom, 0px))' }}>
+      <div className="modal-footer-safe shrink-0 px-4 pt-2 bg-[#f4f7f9] border-t border-slate-200/80" style={{ paddingBottom: 'max(14px, var(--app-safe-bottom))' }}>
         <button type="button" onClick={onSubmit} disabled={disabled || saving} data-testid="mobile-pay-submit"
           className="w-full h-14 rounded-2xl text-white text-[16px] font-bold inline-flex items-center justify-center gap-2.5 shadow-lg disabled:opacity-50 active:scale-[0.99]"
           style={{ background: 'linear-gradient(180deg,#17a99f 0%,#0f8f86 100%)' }}>

@@ -422,9 +422,9 @@ function AddServiceSheet({ catalog, defaultTooth, onClose, onAdd }) {
     onAdd(rows);
   };
   return (
-    <div className="fixed inset-0 z-[80]" data-testid="visit-add-sheet">
+    <div className="app-overlay-fill fixed inset-0 z-[80]" data-testid="visit-add-sheet">
       <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 max-h-[85vh] bg-white rounded-t-[28px] flex flex-col">
+      <div className="modal-footer-safe absolute inset-x-0 bottom-0 max-h-[85vh] bg-white rounded-t-[28px] flex flex-col">
         <div className="w-12 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5" />
         <div className="flex items-center justify-between px-5 pt-2"><p className="text-[20px] font-black text-slate-900">Xizmat qo'shish</p><button type="button" aria-label="Yopish" onClick={onClose} className="w-11 h-11 flex items-center justify-center text-slate-500"><X className="w-6 h-6" /></button></div>
         <div className="px-5 overflow-y-auto flex-1 pb-3">

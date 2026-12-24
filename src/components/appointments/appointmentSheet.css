@@ -37,7 +37,7 @@
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px) !important;
+    max-height: calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - 8px) !important;
     transform: none !important;
     translate: none !important;
     margin: 0 !important;

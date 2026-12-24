@@ -274,7 +274,7 @@ export default function MobileSmsSettings() {
       </div>
 
       {/* ── Save Button ── */}
-      <div className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-3 bg-gradient-to-t from-[#F4F5FA] via-[#F4F5FA]/95 to-transparent">
+      <div className="mobile-sticky-above-dock fixed left-0 right-0 px-4 pb-3 pt-3 bg-gradient-to-t from-[#F4F5FA] via-[#F4F5FA]/95 to-transparent">
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={handleSave}

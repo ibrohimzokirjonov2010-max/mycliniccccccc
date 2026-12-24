@@ -215,14 +215,16 @@ export default function MobileLayout({ children }) {
       <AdBanner />
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-background border-t md:hidden z-40 safe-area-pb">
-        <div className="flex items-center justify-around h-16">
+      <nav className="mobile-liquid-dock-wrap md:hidden" aria-label="Asosiy menyu">
+        <div className="mobile-liquid-dock">
+        <div className="mobile-liquid-dock-row">
           {MOBILE_NAV_ITEMS.map((item) => (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
-              className={`flex flex-col items-center justify-center flex-1 h-full gap-1 ${
-                isActive(item.path) ? 'text-primary' : 'text-muted-foreground'
+              aria-current={isActive(item.path) ? 'page' : undefined}
+              className={`mobile-liquid-dock-tab ${
+                isActive(item.path) ? 'text-primary' : 'text-slate-700'
               }`}
             >
               <item.icon className={`h-5 w-5 ${isActive(item.path) ? 'fill-current' : ''}`} />
@@ -233,7 +235,7 @@ export default function MobileLayout({ children }) {
           {/* More Menu */}
           <Sheet>
             <SheetTrigger asChild>
-              <button className="flex flex-col items-center justify-center flex-1 h-full gap-1 text-muted-foreground">
+              <button className="mobile-liquid-dock-tab text-slate-700">
                 <div className="relative">
                   <Plus className="h-5 w-5" />
                 </div>
@@ -313,10 +315,8 @@ export default function MobileLayout({ children }) {
             </SheetContent>
           </Sheet>
         </div>
+        </div>
       </nav>
-
-      {/* Safe area spacer for notched phones */}
-      <div className="fixed bottom-0 left-0 right-0 h-safe-area-inset-bottom bg-background md:hidden pointer-events-none" />
     </div>
   );
 }

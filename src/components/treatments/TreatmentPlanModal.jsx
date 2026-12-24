@@ -1072,12 +1072,13 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       }
     }}>
       <DialogContent
-        className="new-patient-dialog dialog-shell-fluid !flex !flex-col !p-0 !gap-0 overflow-hidden border-0 shadow-2xl bg-white max-md:!fixed max-md:!inset-0 max-md:!left-0 max-md:!top-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!w-screen max-md:!max-w-none max-md:!translate-x-0 max-md:!translate-y-0 max-md:!rounded-none md:!left-1/2 md:!top-1/2 md:!-translate-x-1/2 md:!-translate-y-1/2 md:w-[min(1120px,94vw)] md:max-w-[1120px] md:rounded-[2rem] md:!h-[min(900px,calc(100dvh-32px))] md:!max-h-[calc(100dvh-32px)]"
+        className="new-patient-dialog treatment-plan-dialog app-modal-fullscreen dialog-shell-fluid !flex !flex-col !p-0 !gap-0 overflow-hidden border-0 shadow-2xl bg-white max-md:!fixed max-md:!inset-0 max-md:!left-0 max-md:!top-0 max-md:!h-[var(--app-vvh,100lvh)] max-md:!max-h-[var(--app-vvh,100lvh)] max-md:!w-screen max-md:!max-w-none max-md:!translate-x-0 max-md:!translate-y-0 max-md:!rounded-none md:!left-1/2 md:!top-1/2 md:!-translate-x-1/2 md:!-translate-y-1/2 md:w-[min(1120px,94vw)] md:max-w-[1120px] md:rounded-[2rem] md:!h-[min(900px,calc(100dvh-32px))] md:!max-h-[calc(100dvh-32px)]"
+        style={{ paddingBottom: 0 }}
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
         
-        <div className="wizard-header bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-4 pb-0 flex items-center justify-between gap-3 shrink-0 text-white no-print" style={{ paddingTop: 'calc(max(16px, env(safe-area-inset-top, 16px)) + 8px)' }}>
+        <div className="wizard-header treatment-plan-header modal-header-safe bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-4 pb-0 flex items-center justify-between gap-3 shrink-0 text-white no-print" style={{ paddingTop: 'calc(max(16px, var(--app-safe-top)) + 8px)' }}>
           <div className="wizard-header-brand flex items-center gap-3 pb-4 min-w-0">
             {step > 1 ? (
               <button 
@@ -2104,7 +2105,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         </div>
 
         <div className={cn(
-          "p-3 sm:p-4.5 border-t border-slate-100 bg-white flex items-center justify-between shrink-0 mb-safe pointer-events-auto sticky bottom-0 z-50 shadow-sm no-print",
+          "modal-footer-safe p-3 sm:p-4.5 border-t border-slate-100 bg-white flex items-center justify-between shrink-0 mb-safe pointer-events-auto sticky bottom-0 z-50 shadow-sm no-print",
           step === 2 && "hidden md:flex"
         )}>
              <div className="hidden sm:block">

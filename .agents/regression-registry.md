@@ -13,6 +13,34 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### iPhone PWA modal: status bar ustma-ust va pastki oq tasma
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/components/ui/dialog.jsx`](src/components/ui/dialog.jsx)
+  - [`src/components/implants/implantWizard.css`](src/components/implants/implantWizard.css)
+  - [`src/components/implants/ImplantForm.jsx`](src/components/implants/ImplantForm.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/payments/MobilePayView.jsx`](src/components/payments/MobilePayView.jsx)
+- **Muammo Tavsifi:** iPhone Bosh ekran PWA da Yangi implant oynasi status bar ostida ochilardi. Sarlavha, yopish va nishon iOS soati/batareya bilan ustma-ust tushardi. Modal ostida oq tasma qolardi.
+- **Sababi:** To'liq ekran oynalar `100dvh` va `top: 0` ishlatardi, sarlavhada `safe-area-inset-top` yo'q edi. Overlay `inset-0` qisqa layout viewportida pastni yopmasdi.
+- **Qanday tuzatildi:** Overlay va fullscreen oynalar `--app-vvh` bilan to'ldiriladi. Sarlavhalar `--app-safe-top`, footerlar `--app-safe-bottom` oladi. Desktop markazlashgan dialoglar o'zgarmagan.
+- **Qaytalamaslik choralari:** Mobil fullscreen modal sarlavhasini `top: 0` da safe-area siz qoldirmang. Overlay balandligini `100dvh` ga qaytarmang. `node --test src/lib/modalSafeArea.test.js` o'tsin. Desktop layoutga tegmang.
+
+### iPhone pastida oq tasma va tekis pastki panel
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/lib/viewportFill.js`](src/lib/viewportFill.js)
+  - [`src/main.jsx`](src/main.jsx)
+  - [`src/components/layout/NativeMobileLayout.jsx`](src/components/layout/NativeMobileLayout.jsx)
+  - [`src/components/layout/MobileLayout.jsx`](src/components/layout/MobileLayout.jsx)
+  - [`public/manifest.json`](public/manifest.json)
+- **Muammo Tavsifi:** iPhone Safari va Bosh ekran PWA da pastki navigatsiya ostida oq bo'sh tasma chiqardi. Panel to'liq enli oq chiziq edi.
+- **Sababi:** Mobil qobiq `height: 100dvh` bilan qulflangan edi. iOS da `100dvh` ko'rinadigan ekrandan past qolishi mumkin: Safari pastki paneli yig'ilganda yoki `viewport-fit=cover` PWA da. `top/bottom: 0` bilan birga `height: 100dvh` pastki chetni e'tiborsiz qoldiradi. Qobiq yetmagan joyda PWA `background_color: #ffffff` oq tasma bo'lib ko'rinardi. Panel `fixed bottom-0` + `padding-bottom: env(safe-area-inset-bottom)` oq blokni home indicator ustida ushlab turardi.
+- **Qanday tuzatildi:** Kanvas `--app-vvh`, `100lvh` va `-webkit-fill-available` bilan jismoniy pastgacha to'ldiriladi. Manifest foni `#F8FAFC`. Pastki panel suzuvchi Liquid Glass dock, kontent uning ostidan o'tadi, scroll `padding-bottom` dock balandligi va safe-area ni hisobga oladi.
+- **Qaytalamaslik choralari:** Mobil qobiqqa qayta `height: 100dvh` qo'ymang. Dock ni `fixed bottom-0` to'liq enli oq chiziqqa qaytarmang. `node --test src/lib/mobileDock.test.js src/lib/viewportFill.test.js` o'tsin. Desktop Sidebar layoutiga tegmang. Yangi `api/` funksiya qo'shmang.
+
 ### 🦷 Bemor profili — 32 tish kartasi telefonda kesilgan
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

@@ -628,7 +628,7 @@ export default function MobilePatientProfile() {
   /* ── LOADING ── */
   if (loading) return (
     <div className="min-h-screen bg-[#F3F6F8] flex flex-col">
-      <div className="px-4 pb-8" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))', background: 'linear-gradient(165deg, #0f766e 0%, #14b8a6 55%, #0d9488 100%)' }}>
+      <div className="px-4 pb-8" style={{ paddingTop: 'max(12px, var(--app-safe-top))', background: 'linear-gradient(165deg, #0f766e 0%, #14b8a6 55%, #0d9488 100%)' }}>
         <div className="flex items-center justify-between py-2">
           <div className="w-9 h-9 bg-white/20 rounded-full animate-pulse" />
           <div className="w-36 h-4 bg-white/20 rounded animate-pulse" />
@@ -983,7 +983,7 @@ export default function MobilePatientProfile() {
   return (
     <div
       className="bg-[#F3F6F8] flex flex-col w-full min-w-0 max-w-none"
-      style={{ minHeight: 'calc(100dvh - 54px - env(safe-area-inset-bottom, 0px))' }}
+      style={{ minHeight: 'calc(var(--app-vvh, 100dvh) - 54px - var(--mobile-dock-clearance))' }}
     >
 
       {isMain ? (
@@ -992,7 +992,7 @@ export default function MobilePatientProfile() {
       <div
         data-patient-header="true"
         className="bg-[#F3F6F8]/95"
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        style={{ paddingTop: 'var(--app-safe-top)' }}
       >
         <div className="sticky top-0 z-40 flex items-center gap-2 px-3 min-h-[60px] h-auto py-1.5 bg-[#F3F6F8]">
           <button type="button" onClick={handleBack} aria-label={t('patientProfile.backToList', 'Orqaga')}
@@ -1228,7 +1228,7 @@ export default function MobilePatientProfile() {
       ) : (
       <>
       {/* TAB LAYOUT HEADER (profile-exact-1012) */}
-      <div data-patient-header="true" className="sticky top-0 z-30 bg-[#F3F6F8]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+      <div data-patient-header="true" className="sticky top-0 z-30 bg-[#F3F6F8]" style={{ paddingTop: 'var(--app-safe-top)' }}>
         <div className="flex items-center gap-2 px-4 pt-2 min-h-11">
           <button type="button" onClick={() => setActiveTab('main')} aria-label={t('patientProfile.backToList', 'Orqaga')}
             className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
@@ -1717,7 +1717,7 @@ export default function MobilePatientProfile() {
               initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
               className="fixed bottom-0 left-0 right-0 z-[100] bg-white rounded-t-3xl shadow-2xl px-5 pt-4 max-h-[70vh] overflow-y-auto"
-              style={{ paddingBottom: 'calc(54px + env(safe-area-inset-bottom, 0px) + 1rem)' }}
+              style={{ paddingBottom: 'calc(var(--mobile-dock-clearance) + 1rem)' }}
             >
               <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               <div className="flex items-center justify-between mb-4">

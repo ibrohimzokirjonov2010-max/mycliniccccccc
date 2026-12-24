@@ -4407,7 +4407,7 @@ export default function PatientProfile() {
       )}
 
       {/* Local FAB - Contextual Add Button for BClinic Mobile */}
-      <div className="fixed bottom-24 right-5 z-40 lg:hidden">
+      <div className="fixed right-5 z-40 lg:hidden" style={{ bottom: 'calc(var(--mobile-dock-clearance) + 8px)' }}>
         <BackClose open={!!showLocalActions} onClose={() => setShowLocalActions(false)} />
         {/* local actions popup speed dial */}
         <AnimatePresence>
