@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil Sozlamalar: qirqilgan tab, nishon va xodim jadvali
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/WebsiteIntegrationSettings.jsx`](src/components/settings/WebsiteIntegrationSettings.jsx)
+  - [`src/components/settings/StaffRolesPanel.jsx`](src/components/settings/StaffRolesPanel.jsx)
+  - [`src/components/settings/BranchSettings.jsx`](src/components/settings/BranchSettings.jsx)
+- **Muammo Tavsifi:** 375–390px da Sozlamalar sahifasida `Professional sahifa` va `Klinika sahifasi` bir xil `/public-page` ni ochardi. SMS va klinika qatorlari izohi kesilardi. Integratsiya globus ikonkasi oval bo'lib qisilardi, `ULANISHGA TAYYOR` o'ralardi, 4-tab va `Vebsaytni Ochish` o'ng chetdan chiqardi. Lavozim jadvali telefonda siqilardi.
+- **Sababi:** Qatorlarda `truncate` va tugma+chevron birga edi. Integratsiya sarlavhasi `shrink-0` siz flex edi, tablar `flex-1` bilan 4 ta uzun yorliqni siqardi, shablon qatori `justify-between` da wrap qilmasdi. Xodim huquqlari faqat 3 ustunli jadval edi.
+- **Qanday tuzatildi:** Klinika sahifasi bitta qator. Izohlar o'raladi, Saqlash forma ichida. Globus `h-9 w-9 shrink-0`, nishon `whitespace-nowrap`, tablar `overflow-x-auto flex-nowrap`, ochish tugmasi telefonda pastga tushadi. Xodim huquqlari telefonda kartochka, desktopda jadval.
+- **Qaytalamaslik choralari:** `node --test src/lib/settingsMobileLayout.test.js src/lib/settingsUiP2.test.js` o'tsin. Mobil Sozlamalarga ikkinchi `/public-page` kartasini qaytarmang. Integratsiya globusidan `shrink-0` ni olib tashlamang. Filiallar biznes mantiqiga va tarif darvozalariga tegmang. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
