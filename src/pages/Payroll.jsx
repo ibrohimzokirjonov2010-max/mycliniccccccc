@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { formatCurrency } from '@/lib/utils';
+import { applyPhoneMask, formatCurrency, readPhoneMaskChange } from '@/lib/utils';
+import { clinicStaffLoginUrl, doctorCredentialsClipboardText } from '@/lib/clinicLoginUrl';
+import { copyTextSafe } from '@/lib/copyText';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   DollarSign, Users, TrendingUp, Calendar, 
   Search, Trash2,
-  Shield,
+  Shield, Copy,
   Camera, Upload, ArrowUp, ArrowDown, ArrowUpDown, Eye, Printer, X,
   Receipt, Layers
 } from 'lucide-react';
@@ -1876,8 +1878,11 @@ export default function Payroll() {
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-700">{t('staff.phone') || "Telefon"}</Label>
                 <Input 
-                  value={newDoctorForm.phone}
-                  onChange={e => setNewDoctorForm({...newDoctorForm, phone: e.target.value})}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={applyPhoneMask(newDoctorForm.phone || '')}
+                  onChange={e => setNewDoctorForm({...newDoctorForm, phone: readPhoneMaskChange(newDoctorForm.phone || '', e)})}
                   placeholder="+998 90 123 45 67"
                   className="rounded-xl h-10 font-mono font-bold"
                 />
@@ -1993,6 +1998,17 @@ export default function Payroll() {
             
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-left text-xs">
               <div>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">KIRISH HAVOLASI (SAYT)</span>
+                <a
+                  href={clinicStaffLoginUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-sm font-bold text-blue-600 bg-white px-2.5 py-1 rounded-lg border border-slate-100 shadow-xs break-all block underline-offset-2 hover:underline"
+                >
+                  {clinicStaffLoginUrl()}
+                </a>
+              </div>
+              <div>
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">Klinika ID</span>
                 <div className="font-mono text-sm font-bold text-blue-600 bg-white px-2.5 py-1 rounded-lg border border-slate-100 shadow-xs">
                   {credentialsModal?.clinicId}
@@ -2013,10 +2029,22 @@ export default function Payroll() {
             </div>
           </div>
           <Button 
-            onClick={() => setCredentialsModal(null)} 
-            className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl h-10 font-bold uppercase tracking-wider text-xs"
+            onClick={async () => {
+              const loginUrl = clinicStaffLoginUrl();
+              const copied = await copyTextSafe(doctorCredentialsClipboardText({
+                clinicId: credentialsModal?.clinicId,
+                username: credentialsModal?.username,
+                password: credentialsModal?.password,
+                loginUrl,
+              }));
+              if (copied) toast.success("Kirish havolasi, klinika ID, login va parol nusxalandi!");
+              else toast.error("Nusxalab bo'lmadi. Ma'lumotlarni qo'lda ko'chirib oling.");
+              setCredentialsModal(null);
+            }} 
+            className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl h-10 font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-1.5"
           >
-            {t('staff.understand') || "Tushundim"}
+            <Copy className="w-3.5 h-3.5" />
+            <span>Nusxalash va Yopish</span>
           </Button>
         </DialogContent>
       </Dialog>

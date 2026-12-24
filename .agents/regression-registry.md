@@ -13,6 +13,30 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Yangi shifokor: Klinika ID nusxada yo'q, 998 bilan yozilgan raqam buziladi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePayroll.jsx`](src/pages/MobilePayroll.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/lib/clinicLoginUrl.js`](src/lib/clinicLoginUrl.js)
+  - [`src/lib/copyText.js`](src/lib/copyText.js)
+  - [`src/lib/phoneInput.js`](src/lib/phoneInput.js)
+- **Muammo Tavsifi:** Mobil credentials oynasida Klinika ID yo'q edi, nusxa matnida ham yo'q edi. `/login` esa Klinika ID + Login + Parol so'raydi. `navigator.clipboard.writeText` WebView da throw qilishi mumkin edi. `998901234567` ni bittalab yozish `+998 99 890 12 34` bo'lib qolardi.
+- **Sababi:** Mobil oyna Klinika ID ni chizmasdi. Clipboard to'g'ridan-to'g'ri chaqirilardi. Niqob 9 mahalliy raqamdan keyin qo'shimcha raqamni tashlab yuborardi, shuning uchun qayta yozilgan `998` mamlakat kodi sifatida kesilmasdi.
+- **Qanday tuzatildi:** Mobil oynada Klinika ID chiqadi. Nusxa matni havola, Klinika ID, login va parolni oladi. `copyTextSafe` clipboard xatosida textarea fallback ishlatadi va modal yopiladi. 9 raqamdan keyin `998` bilan boshlangan mahalliy qismga yana raqam yozilsa, boshidagi `998` mamlakat kodi deb olinadi. 9 xonali `998123456` esa `+998 99 812 34 56` bo'lib qoladi.
+- **Qaytalamaslik choralari:** Credentials nusxasidan Klinika ID ni olib tashlamang. `navigator.clipboard.writeText` ni try/catch siz chaqirmang. 9 xonali `998...` ni kiritishda mamlakat kodi deb kesmang. `node --test src/lib/clinicLoginUrl.test.js src/lib/phoneInput.test.js src/lib/copyText.test.js` o'tsin.
+
+### Yangi shifokor: telefon niqobi yo'q va kirish havolasi berilmagan
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePayroll.jsx`](src/pages/MobilePayroll.jsx)
+  - [`src/pages/Payroll.jsx`](src/pages/Payroll.jsx)
+  - [`src/lib/clinicLoginUrl.js`](src/lib/clinicLoginUrl.js)
+- **Muammo Tavsifi:** «Yangi Shifokor Qo'shish» da `TELEFON RAQAM` xom yozilardi, `+998 XX XXX XX XX` niqobi yo'q edi. «Shifokor muvaffaqiyatli yaratildi!» oynasi faqat login va parolni ko'rsatardi. Klinika rahbari shifokorga qaysi saytdan kirishni yubora olmasdi.
+- **Sababi:** Telefon maydoni `e.target.value` ni to'g'ridan-to'g'ri saqlardi. Muvaffaqiyat oynasi `window.location.origin/login` ni chiqarmasdi va clipboard matniga qo'shmasdi.
+- **Qanday tuzatildi:** Telefon `applyPhoneMask` / `readPhoneMaskChange` orqali formatlanadi, Backspace bo'sh joyda qotmaydi. Muvaffaqiyat oynasida `KIRISH HAVOLASI (SAYT)` chiqadi. «Nusxalash va Yopish» havola, login va parolni birga nusxalaydi. Localhost da `https://evrodent.uz/login` ko'rsatiladi.
+- **Qaytalamaslik choralari:** Shifokor telefoniga `formatPhone` yoki xom `e.target.value` qo'ymang. Credentials oynasidan kirish havolasini olib tashlamang. `node --test src/lib/clinicLoginUrl.test.js src/lib/phoneInput.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### 🧾 Hisob-faktura — qirqilgan matn va pin logotip
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
