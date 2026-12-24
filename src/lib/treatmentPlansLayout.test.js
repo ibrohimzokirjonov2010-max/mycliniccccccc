@@ -32,6 +32,14 @@ test('mobile treatment plans keep Filtr beside Yangi and status chips on one row
   assert.match(chips, /Yakunlangan/);
 });
 
+test('mobile treatment plan cards wrap long surnames on a full-width name row', () => {
+  const source = read('../pages/MobileTreatmentPlansV2.jsx');
+  const list = source.slice(source.indexOf('{/* Treatment Plans List */}'), source.indexOf('{/* Dialog for Adding New Treatment Plan */}'));
+  assert.match(list, /wrap-words text-\[16px\] font-extrabold text-slate-900/);
+  assert.match(list, /flex flex-wrap items-start justify-between/);
+  assert.doesNotMatch(list, /break-words text-\[16px\]/);
+});
+
 test('desktop treatment plans keep status chips on one scrollable row', () => {
   const source = read('../pages/TreatmentPlans.jsx');
   const chipsStart = source.indexOf('{/* Status Filter Tabs */}');

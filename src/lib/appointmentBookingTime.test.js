@@ -132,6 +132,8 @@ test('new appointment modal wires 10-minute manual time and past-slot warning', 
   assert.match(modal, /snapAppointmentTimeToTenMinutes/);
   assert.match(modal, /data-testid="appointment-past-warning"/);
   assert.match(modal, /shouldBlockPastAppointmentSave/);
+  const slotPast = modal.slice(modal.indexOf('if (isPastSlot && !keepHistorical)'), modal.indexOf('if (offSchedule && !isClinicManager(user))'));
+  assert.doesNotMatch(slotPast, /toast\.warning/);
   assert.match(modal, /isAppointmentTimePast/);
   assert.doesNotMatch(modal, /disabled=\{isPast/);
   assert.match(modal, /legendPast/);

@@ -7,7 +7,7 @@ import {
   Users, UserPlus, Trash2, Shield, Search, Pencil, Phone, Send,
   Calendar, Download, LayoutGrid, List, ChevronRight,
   Award, KeyRound, X, UserCheck, Percent, ShieldCheck,
-  SlidersHorizontal, MoreHorizontal, Settings as SettingsIcon, CreditCard, Database, Bell, LogOut,
+  SlidersHorizontal, MoreHorizontal, Settings as SettingsIcon, CreditCard, Database, Bell, LogOut, Copy,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from '@/components/ui/dialog';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { HeaderAction } from '@/components/layout/PageHeader';
@@ -25,6 +25,8 @@ import { toast } from 'sonner';
 import { useFeature } from '@/hooks/useFeature';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { applyPhoneMask, cn, readPhoneMaskChange } from '@/lib/utils';
+import { clinicStaffLoginUrl } from '@/lib/clinicLoginUrl';
+import { copyTextSafe } from '@/lib/copyText';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
@@ -46,6 +48,55 @@ function tx(language, uz, ru, en) {
   if (language === 'ru') return ru;
   if (language === 'en') return en;
   return uz;
+}
+
+function currentClinicId() {
+  try {
+    return localStorage.getItem('current_clinic_id') || 'default_clinic';
+  } catch {
+    return 'default_clinic';
+  }
+}
+
+async function copyStaffValue(value, label) {
+  const copied = await copyTextSafe(value);
+  if (copied) toast.success(`${label} nusxalandi`);
+  else toast.error("Nusxalab bo'lmadi. Ma'lumotni qo'lda ko'chirib oling.");
+}
+
+function StaffLoginInfo({ language, clinicId }) {
+  const loginUrl = clinicStaffLoginUrl();
+  const id = String(clinicId || currentClinicId());
+  const row = (label, value, testid) => (
+    <div className="min-w-0" data-testid={testid}>
+      <div className="mb-0.5 flex items-center justify-between gap-2">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</span>
+        <button
+          type="button"
+          onClick={() => copyStaffValue(value, label)}
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"
+        >
+          <Copy className="h-3.5 w-3.5" />
+          {tx(language, 'Nusxa', 'Копия', 'Copy')}
+        </button>
+      </div>
+      <div className="break-all rounded-lg border border-slate-100 bg-white px-2.5 py-1.5 font-mono text-[12px] font-bold leading-snug text-slate-800">
+        {value}
+      </div>
+    </div>
+  );
+  return (
+    <div
+      data-testid="staff-login-info"
+      className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2.5"
+    >
+      <p className="text-[12px] font-semibold leading-snug text-slate-600">
+        {tx(language, "Shifokor shu havola, Klinika ID, login va parol bilan kiradi.", 'Врач входит по этой ссылке, ID клиники, логину и паролю.', 'The doctor signs in with this link, clinic ID, login, and password.')}
+      </p>
+      {row(tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL'), loginUrl, 'staff-login-url')}
+      {row(tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID'), id, 'staff-clinic-id')}
+    </div>
+  );
 }
 
 function Avatar({ user, size = 48, className }) {
@@ -422,7 +473,7 @@ export default function Staff() {
     setStaffErrors(errors);
     if (Object.keys(errors).length) return;
     try {
-      const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
+      const clinicId = currentClinicId();
       const cleanUsername = newStaff.username.toLowerCase().replace(/\s+/g, '');
       const existing = users.find((u) => (u.username || '').toLowerCase() === cleanUsername);
       if (existing) {
@@ -1004,13 +1055,13 @@ export default function Staff() {
       );
       const inp = 'w-full h-12 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-[14px] text-slate-900 outline-none focus:border-emerald-400 focus:bg-white';
       return (
-        <DialogContent className="w-[calc(100%-24px)] max-w-[420px] rounded-[28px] p-5 max-h-[90dvh] overflow-y-auto [&>button]:hidden" data-testid="staff-create-phone">
+        <DialogContent className="w-[calc(100%-24px)] max-w-[420px] rounded-[28px] p-5 max-h-[calc(var(--app-vvh,100lvh)-var(--app-safe-top)-var(--app-safe-bottom)-16px)] overflow-y-auto overflow-x-hidden [&>button]:hidden" data-testid="staff-create-phone">
           <div className="mx-auto -mt-2 mb-1 h-1.5 w-12 rounded-full bg-slate-200" />
           <div className="flex items-center gap-3">
             <span className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 grid place-items-center shrink-0"><UserPlus className="w-7 h-7" /></span>
             <div className="flex-1 min-w-0">
               <DialogTitle className="text-[20px] font-extrabold text-slate-900">{tx(language, 'Yangi xodim', 'Новый сотрудник', 'New staff')}</DialogTitle>
-              <p className="text-[13px] text-slate-500">{tx(language, "Xodim ma'lumotlarini kiriting", 'Введите данные сотрудника', 'Enter staff details')}</p>
+              <DialogDescription className="text-[13px] text-slate-500">{tx(language, "Xodim ma'lumotlarini kiriting", 'Введите данные сотрудника', 'Enter staff details')}</DialogDescription>
             </div>
             <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Yopish" className="w-11 h-11 rounded-full bg-slate-100 text-slate-600 grid place-items-center shrink-0"><X className="w-5 h-5" /></button>
           </div>
@@ -1020,6 +1071,7 @@ export default function Staff() {
                 {Object.values(staffErrors).map((msg) => <p key={msg}>{msg}</p>)}
               </div>
             )}
+            <StaffLoginInfo language={language} clinicId={currentClinicId()} />
             {F({ icon: Users, label: t('staff.full_name'), children: <input placeholder="Dr. Alisher Toshmatov" value={newStaff.full_name} onChange={(e) => setNewStaff({ ...newStaff, full_name: e.target.value })} className={inp} /> })}
             <div className="grid grid-cols-2 gap-3">
               {F({ icon: Phone, label: t('staff.phone'), children: <input type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: readPhoneMaskChange(newStaff.phone, e) })} className={inp} /> })}
@@ -1044,8 +1096,10 @@ export default function Staff() {
       <DialogContent className="sm:max-w-[425px] rounded-3xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-black tracking-tight">{t('staff.addNew')}</DialogTitle>
+          <DialogDescription className="sr-only">{tx(language, "Yangi xodim ma'lumotlari, CRM kirish havolasi va Klinika ID", 'Данные нового сотрудника, ссылка CRM и ID клиники', 'New staff details, CRM login URL, and clinic ID')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleAddStaff} className="space-y-4 py-4">
+          <StaffLoginInfo language={language} clinicId={currentClinicId()} />
           {Object.values(staffErrors).length > 0 && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
               {Object.values(staffErrors).map((msg) => <p key={msg}>{msg}</p>)}
@@ -1106,12 +1160,14 @@ export default function Staff() {
           </div>
           <DialogHeader>
             <DialogTitle className="text-2xl font-black text-slate-900">{t('staff.addSuccess')}</DialogTitle>
+            <DialogDescription className="sr-only">{tx(language, 'Yangi xodim kirish havolasi, Klinika ID, login va parol', 'Ссылка входа, ID клиники, логин и пароль нового сотрудника', 'New staff login URL, clinic ID, username, and password')}</DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4 text-left">
             <p className="text-sm text-slate-500 text-center">
               <strong className="text-slate-800">{credentialsModal?.name}</strong> {t('staff.addSuccessDetail')}. {t('staff.credentialsHint')}
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
+              <CredRow label={tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL')} value={clinicStaffLoginUrl()} />
               <CredRow label="Klinika ID" value={credentialsModal?.clinicId} />
               <CredRow label={t('staff.username')} value={credentialsModal?.username} />
               <CredRow label={t('staff.password')} value={credentialsModal?.password} />
@@ -1129,6 +1185,7 @@ export default function Staff() {
         <DialogContent className="sm:max-w-[450px] rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-black tracking-tight">{t('settings.staff.editDoctor') || "Xodim ma'lumotlarini tahrirlash"}</DialogTitle>
+            <DialogDescription className="sr-only">{tx(language, "Xodim ma'lumotlarini tahrirlash oynasi", 'Окно редактирования сотрудника', 'Edit staff details')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleUpdateStaff} className="space-y-4 py-2">
             <div className="space-y-1.5">
@@ -1185,7 +1242,7 @@ function CredRow({ label, value }) {
   return (
     <div>
       <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">{label}</span>
-      <div className="font-mono text-base font-bold text-slate-800 bg-white px-3 py-1.5 rounded-lg border border-slate-100">{value}</div>
+      <div className="break-all font-mono text-base font-bold text-slate-800 bg-white px-3 py-1.5 rounded-lg border border-slate-100">{value}</div>
     </div>
   );
 }
@@ -1596,6 +1653,14 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
 
           {tab === 'login' && (
             <div className="space-y-2 text-sm">
+              <div className="rounded-xl border border-slate-100 p-3 min-w-0">
+                <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL')}</span>
+                <div className="break-all font-mono font-bold">{clinicStaffLoginUrl()}</div>
+              </div>
+              <div className="rounded-xl border border-slate-100 p-3 min-w-0">
+                <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID')}</span>
+                <div className="break-all font-mono font-bold">{currentClinicId()}</div>
+              </div>
               <div className="rounded-xl border border-slate-100 p-3"><span className="text-[10px] uppercase font-bold text-slate-400">Login</span><div className="font-mono font-bold">@{card.username || '—'}</div></div>
               <div className="rounded-xl border border-slate-100 p-3"><span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Telefon', 'Телефон', 'Phone')}</span><div className="font-bold">{card.phone || '—'}</div></div>
               <p className="text-[11px] text-slate-400">{tx(language, 'Parol ko\'rsatilmaydi. Yangilash uchun pastdagi tugmadan foydalaning.', 'Пароль скрыт. Обновите его кнопкой ниже.', 'The password is hidden. Use the button below to change it.')}</p>

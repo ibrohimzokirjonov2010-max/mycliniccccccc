@@ -88,5 +88,8 @@ test('Yangi Shifokor modal uses the Uzbek phone mask and credentials modal shows
   assert.match(mobile, /Shifokor muvaffaqiyatli yaratildi!/);
   assert.match(mobile, /credentialsModal\.clinicId/);
   assert.match(staff, /readPhoneMaskChange\(editStaffForm\.phone/);
+  assert.match(staff, /clinicStaffLoginUrl/);
+  assert.match(staff, /CRM kirish havolasi/);
+  assert.match(staff, /Klinika ID/);
   assert.doesNotMatch(mobile, /editForm\.phone/);
 });
