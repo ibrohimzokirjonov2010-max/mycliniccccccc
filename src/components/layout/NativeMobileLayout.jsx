@@ -251,10 +251,7 @@ export default function NativeMobileLayout({ children }) {
   };
 
   return (
-    <div 
-      className="fixed inset-0 w-full max-w-none h-full bg-[#F8FAFC] overflow-hidden"
-      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100dvh' }}
-    >
+    <div className="mobile-app-shell">
       {/* iOS-style Premium Header — hidden on patient profile (owns a full-bleed teal header) */}
       {!isPatientProfile && (
       <header 
@@ -326,7 +323,7 @@ export default function NativeMobileLayout({ children }) {
           paddingTop: isPatientProfile
             ? 0
             : `${headerH}px`,
-          paddingBottom: 'calc(54px + env(safe-area-inset-bottom, 0px))'
+          paddingBottom: 'var(--mobile-dock-clearance)'
         }}
       >
         {/*
@@ -359,57 +356,56 @@ export default function NativeMobileLayout({ children }) {
         )}
       </main>
 
-      {/* iOS-style Native Bottom Navigation Bar */}
-      <nav 
-        className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-2xl border-t border-slate-200/60 z-40 no-print shadow-[0_-2px_16px_rgba(0,0,0,0.03)]"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      {/* iOS 26+ Liquid Glass floating dock */}
+      <nav
+        className="mobile-liquid-dock-wrap no-print"
+        aria-label="Asosiy menyu"
+        data-testid="mobile-liquid-dock"
       >
-        <div className="flex items-center justify-around min-h-[58px] px-1 relative">
-          {tabs.map((tab) => {
-            const isActive = tab.match ? tab.match.includes(location.pathname) : location.pathname === tab.path;
-            const Icon = tab.icon;
-            
-            return (
-              <button
-                key={tab.path}
-                onClick={() => navigate(tab.path)}
-                className="relative flex flex-col items-center justify-center py-1 px-1 rounded-xl flex-1 h-full active:scale-95 transition-all duration-200"
-              >
-                {/* Premium sliding capsule indicator behind active button */}
-                {isActive && (
+        <div className="mobile-liquid-dock">
+          <div className="mobile-liquid-dock-row">
+            {tabs.map((tab) => {
+              const isActive = tab.match ? tab.match.includes(location.pathname) : location.pathname === tab.path;
+              const Icon = tab.icon;
+
+              return (
+                <button
+                  key={tab.path}
+                  type="button"
+                  onClick={() => navigate(tab.path)}
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-label={tab.label}
+                  className="mobile-liquid-dock-tab active:scale-95 transition-transform duration-200"
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeTabPill"
+                      className="mobile-liquid-pill"
+                      transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+                    />
+                  )}
+
                   <motion.div
-                    layoutId="activeTabPill"
-                    className="absolute inset-x-1 inset-y-1 bg-[#1499AD]/10 rounded-xl -z-10 border border-[#1499AD]/15"
-                    transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-                  />
-                )}
-                
-                {/* Icon */}
-                <motion.div
-                  animate={{ 
-                    scale: isActive ? 1.08 : 1,
-                    y: isActive ? -1 : 0
-                  }}
-                  className="relative flex items-center justify-center"
-                >
-                  <Icon 
-                    className="w-5 h-5 transition-colors duration-200 relative z-10"
-                    style={{ color: isActive ? '#1499AD' : '#64748B' }}
-                    strokeWidth={isActive ? 2.5 : 2}
-                  />
-                </motion.div>
-                
-                {/* Label */}
-                <span 
-                  className={`text-[11px] font-bold mt-0.5 max-w-full text-center whitespace-normal leading-tight ${
-                    isActive ? 'text-[#1499AD]' : 'text-slate-400'
-                  }`}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
+                    animate={{
+                      scale: isActive ? 1.08 : 1,
+                      y: isActive ? -1 : 0
+                    }}
+                    className="relative z-10 flex items-center justify-center"
+                  >
+                    <Icon
+                      className="w-5 h-5 transition-colors duration-200"
+                      style={{ color: isActive ? '#0f766e' : '#334155' }}
+                      strokeWidth={isActive ? 2.5 : 2}
+                    />
+                  </motion.div>
+
+                  <span className="mobile-liquid-dock-label">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
 
@@ -419,7 +415,7 @@ export default function NativeMobileLayout({ children }) {
           whileTap={{ scale: 0.92 }}
           onClick={() => window.dispatchEvent(new CustomEvent('open-expenses-add'))}
           className="fixed right-5 z-40 bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 rounded-full shadow-xl shadow-emerald-500/25 flex items-center justify-center text-white border-[3px] border-white active:scale-95 transition-transform"
-          style={{ width: 48, height: 48, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 58px)' }}
+          style={{ width: 48, height: 48, bottom: 'calc(var(--mobile-dock-clearance) + 8px)' }}
         >
           <Plus className="w-5 h-5 text-white stroke-[2.5]" />
         </motion.button>
@@ -428,7 +424,7 @@ export default function NativeMobileLayout({ children }) {
           whileTap={{ scale: 0.92 }}
           onClick={() => window.dispatchEvent(new CustomEvent('open-cases-upload'))}
           className="fixed right-5 z-40 bg-gradient-to-br from-[#1499AD] to-[#0E7A8A] rounded-full shadow-xl shadow-[#1499AD]/40 flex items-center justify-center text-white border-[3px] border-white active:scale-95 transition-transform"
-          style={{ width: 48, height: 48, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 58px)' }}
+          style={{ width: 48, height: 48, bottom: 'calc(var(--mobile-dock-clearance) + 8px)' }}
         >
           <Camera className="w-5 h-5 text-white" />
         </motion.button>
@@ -437,7 +433,7 @@ export default function NativeMobileLayout({ children }) {
           whileTap={{ scale: 0.92 }}
           onClick={() => window.dispatchEvent(new CustomEvent('open-implants-add'))}
           className="fixed right-5 z-40 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-full shadow-xl shadow-indigo-500/30 flex items-center justify-center text-white border-[3px] border-white active:scale-95 transition-transform"
-          style={{ width: 44, height: 44, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 86px)' }}
+          style={{ width: 44, height: 44, bottom: 'calc(var(--mobile-dock-clearance) + 36px)' }}
         >
           <ImplantIcon className="w-5 h-5 text-white" />
         </motion.button>
@@ -464,7 +460,7 @@ export default function NativeMobileLayout({ children }) {
               exit={{ opacity: 0, scale: 0.85, y: 10 }}
               transition={{ type: 'spring', stiffness: 400, damping: 28 }}
               className="fixed right-4 z-50 flex flex-col items-end gap-2"
-              style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 6px) + 72px)' }}
+              style={{ bottom: 'calc(var(--mobile-dock-clearance) + 12px)' }}
             >
               {quickActions.map((action, index) => (
                 <motion.button

@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### iPhone pastida oq tasma va tekis pastki panel
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/lib/viewportFill.js`](src/lib/viewportFill.js)
+  - [`src/main.jsx`](src/main.jsx)
+  - [`src/components/layout/NativeMobileLayout.jsx`](src/components/layout/NativeMobileLayout.jsx)
+  - [`src/components/layout/MobileLayout.jsx`](src/components/layout/MobileLayout.jsx)
+  - [`public/manifest.json`](public/manifest.json)
+- **Muammo Tavsifi:** iPhone Safari va Bosh ekran PWA da pastki navigatsiya ostida oq bo'sh tasma chiqardi. Panel to'liq enli oq chiziq edi.
+- **Sababi:** Mobil qobiq `height: 100dvh` bilan qulflangan edi. iOS da `100dvh` ko'rinadigan ekrandan past qolishi mumkin: Safari pastki paneli yig'ilganda yoki `viewport-fit=cover` PWA da. `top/bottom: 0` bilan birga `height: 100dvh` pastki chetni e'tiborsiz qoldiradi. Qobiq yetmagan joyda PWA `background_color: #ffffff` oq tasma bo'lib ko'rinardi. Panel `fixed bottom-0` + `padding-bottom: env(safe-area-inset-bottom)` oq blokni home indicator ustida ushlab turardi.
+- **Qanday tuzatildi:** Kanvas `--app-vvh`, `100lvh` va `-webkit-fill-available` bilan jismoniy pastgacha to'ldiriladi. Manifest foni `#F8FAFC`. Pastki panel suzuvchi Liquid Glass dock, kontent uning ostidan o'tadi, scroll `padding-bottom` dock balandligi va safe-area ni hisobga oladi.
+- **Qaytalamaslik choralari:** Mobil qobiqqa qayta `height: 100dvh` qo'ymang. Dock ni `fixed bottom-0` to'liq enli oq chiziqqa qaytarmang. `node --test src/lib/mobileDock.test.js src/lib/viewportFill.test.js` o'tsin. Desktop Sidebar layoutiga tegmang. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

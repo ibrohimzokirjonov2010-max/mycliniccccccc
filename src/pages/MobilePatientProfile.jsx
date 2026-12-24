@@ -987,7 +987,7 @@ export default function MobilePatientProfile() {
   return (
     <div
       className="bg-[#F3F6F8] flex flex-col w-full min-w-0 max-w-none"
-      style={{ minHeight: 'calc(100dvh - 54px - env(safe-area-inset-bottom, 0px))' }}
+      style={{ minHeight: 'calc(var(--app-vvh, 100dvh) - 54px - var(--mobile-dock-clearance))' }}
     >
 
       {isMain ? (
@@ -1737,7 +1737,7 @@ export default function MobilePatientProfile() {
               initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
               className="fixed bottom-0 left-0 right-0 z-[100] bg-white rounded-t-3xl shadow-2xl px-5 pt-4 max-h-[70vh] overflow-y-auto"
-              style={{ paddingBottom: 'calc(54px + env(safe-area-inset-bottom, 0px) + 1rem)' }}
+              style={{ paddingBottom: 'calc(var(--mobile-dock-clearance) + 1rem)' }}
             >
               <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               <div className="flex items-center justify-between mb-4">

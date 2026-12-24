@@ -168,15 +168,28 @@
     @apply border-border outline-ring/50;
     -webkit-tap-highlight-color: transparent;
   }
+  :root {
+    --app-canvas: #F8FAFC;
+    --app-safe-top: env(safe-area-inset-top, 0px);
+    --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --mobile-dock-height: 62px;
+    --mobile-dock-bottom: calc(max(var(--app-safe-bottom), 10px) + 4px);
+    --mobile-dock-clearance: calc(var(--mobile-dock-height) + var(--mobile-dock-bottom) + 14px);
+  }
   html,
   body,
   #root {
     height: 100%;
-    height: 100dvh;
+    height: -webkit-fill-available;
+    height: var(--app-vvh, 100lvh);
+    min-height: 100%;
+    min-height: -webkit-fill-available;
+    min-height: 100lvh;
+    min-height: var(--app-vvh, 100lvh);
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #F8FAFC;
+    background-color: var(--app-canvas);
     overflow: hidden;
   }
   body {
@@ -241,8 +254,9 @@
   box-sizing: border-box;
   height: 100%;
   min-height: 100%;
-  min-height: 100dvh;
-  max-height: 100dvh;
+  min-height: -webkit-fill-available;
+  min-height: var(--app-vvh, 100dvh);
+  max-height: var(--app-vvh, 100dvh);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -635,10 +649,136 @@ img.tooth-illus {
   html,
   body,
   #root {
-    height: 100%;
+    height: var(--app-vvh, 100lvh);
+    min-height: -webkit-fill-available;
+    min-height: var(--app-vvh, 100lvh);
     overflow: hidden;
-    background-color: #F8FAFC;
+    background-color: var(--app-canvas);
     overscroll-behavior-y: none;
+  }
+}
+
+/* iPhone canvas + Liquid Glass dock. Marker: iphone-liquid-dock-v1 */
+.mobile-app-shell {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  min-height: -webkit-fill-available;
+  min-height: var(--app-vvh, 100lvh);
+  max-width: none;
+  background: var(--app-canvas);
+  overflow: hidden;
+}
+
+.mobile-liquid-dock-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px var(--mobile-dock-bottom);
+  pointer-events: none;
+  background: transparent;
+}
+
+.mobile-liquid-dock {
+  pointer-events: auto;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 420px;
+  min-height: var(--mobile-dock-height);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.58) 46%, rgba(255, 255, 255, 0.50) 100%);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 36px rgba(15, 23, 42, 0.12),
+    0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.mobile-liquid-dock::before {
+  content: "";
+  position: absolute;
+  inset: 1px 10px auto;
+  height: 42%;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+}
+
+.mobile-liquid-dock-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  min-height: var(--mobile-dock-height);
+  padding: 4px 6px;
+}
+
+.mobile-liquid-dock-tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+}
+
+.mobile-liquid-dock-tab[aria-current="page"] {
+  color: #0f766e;
+}
+
+.mobile-liquid-pill {
+  position: absolute;
+  inset: 3px 4px;
+  border-radius: 999px;
+  background: rgba(20, 153, 173, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    0 1px 4px rgba(15, 23, 42, 0.06);
+  pointer-events: none;
+}
+
+.mobile-liquid-dock-label {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: inherit;
+}
+
+.mobile-sticky-above-dock {
+  bottom: var(--mobile-dock-clearance) !important;
+}
+
+@media (max-width: 1023px) {
+  .ad-banner-slot {
+    bottom: var(--mobile-dock-clearance) !important;
   }
 }
 
@@ -712,7 +852,7 @@ img.tooth-illus {
   [data-sonner-toaster] {
     left: auto !important;
     right: 12px !important;
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(var(--mobile-dock-clearance) + 8px) !important;
     width: min(220px, calc(100vw - 24px)) !important;
   }
 
@@ -1124,7 +1264,9 @@ body:has([role="dialog"][data-state="open"]) [data-sonner-toaster] {
   html,
   body,
   #root {
+    position: static !important;
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
     background: #fff !important;
   }
