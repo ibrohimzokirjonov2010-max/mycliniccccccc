@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Yangi uchrashuv: 10 daqiqalik qo'lda vaqt va o'tgan vaqt ogohlantirishi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/lib/appointmentBookingTime.js`](src/lib/appointmentBookingTime.js)
+  - [`src/lib/appointmentWrite.js`](src/lib/appointmentWrite.js)
+- **Muammo Tavsifi:** Yangi uchrashuv oynasida VAQT faqat soatlik slotlarni qabul qilardi. 16:10 kabi 10 daqiqalik vaqt tanlab bo'lmasdi. O'tgan slotlar yashirilardi yoki bosilganda jim qolardi. Saqlash o'tgan sana/vaqtni to'smasdi.
+- **Sababi:** VAQT `<select>` faqat `buildClinicTimeSlots` soatlik ro'yxatidan to'ldirilardi. O'tgan slotlar `filter` bilan olib tashlanardi. `handleSave` da o'tgan vaqt tekshiruvi yo'q edi.
+- **Qanday tuzatildi:** Bo'sh vaqtlar soatlik setkada qoldi. Qo'lda VAQT `step=600` bilan 10 daqiqalik vaqtni oladi va yozuvda `16:10` saqlanadi. O'tgan slotlar xira ko'rinadi, bosilganda va saqlashda «Bu vaqt o'tib ketgan, boshqa vaqtni tanlang» chiqadi. Tarixiy tahrir asl o'tgan vaqtni saqlab qolishi mumkin.
+- **Qaytalamaslik choralari:** `node --test src/lib/appointmentBookingTime.test.js` o'tsin. Qo'lda vaqtni soatga yaxlitlamang. Bo'sh vaqtlar setkasini 10 daqiqaga maydalamang. O'tgan slotni `disabled` qilib jim qoldirmang. Yangi uchrashuvni o'tgan vaqtga saqlamang. Bemor maydonini skrolldan tashqariga chiqarmang. Xizmat ro'yxatiga ichki `max-h` skroll qaytarmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
