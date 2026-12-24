@@ -10,7 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import PullToRefresh from '@/components/ui/PullToRefresh';
-import { formatCurrency } from '@/lib/utils';
+import { formatPatientListDebt } from '@/lib/patientListDebt';
 import NewPatientFlow from '@/components/patients/NewPatientFlow';
 import { runSeeder } from '@/utils/seedData';
 
@@ -161,7 +161,7 @@ export default function MobilePatients() {
               <div className="flex items-center gap-1.5">
                 <DollarSign className="w-3.5 h-3.5 text-red-500" />
                 <span className="text-xs text-red-600 font-semibold">
-                  {formatCurrency(patient.total_debt)}
+                  {formatPatientListDebt(patient.total_debt)}
                 </span>
               </div>
             )}

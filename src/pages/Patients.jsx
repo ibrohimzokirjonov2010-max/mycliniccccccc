@@ -32,8 +32,13 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency, formatDate, formatPhone } from '@/lib/utils';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
-import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { tashkentToday } from '@/lib/clinicTime';
+import {
+  ledgerDebtByPatient,
+  listAllEntityRows,
+  listDebtForPatient,
+  summarizeListDebt,
+} from '@/lib/patientListDebt';
 
 // Clean single-line phone number formatter (e.g. +998 90 123 45 67)
 const formatPhoneSingleLine = (phone) => formatPhone(phone);
@@ -157,10 +162,11 @@ export default function Patients() {
     enabled: !!user && !isLoading,
     queryFn: async () => {
       try {
-        const [allPatsRaw, appts, plans] = await Promise.all([
-          base44.entities.Patient.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
-          base44.entities.Appointment.list('-date', FINANCE_LIST_LIMIT).catch(() => []),
-          base44.entities.TreatmentPlan.list('-created_date', FINANCE_LIST_LIMIT).catch(() => []),
+        const [allPatsRaw, appts, plans, payments] = await Promise.all([
+          listAllEntityRows(base44.entities.Patient, '-created_date').catch(() => []),
+          listAllEntityRows(base44.entities.Appointment, '-date').catch(() => []),
+          listAllEntityRows(base44.entities.TreatmentPlan, '-created_date').catch(() => null),
+          listAllEntityRows(base44.entities.Payment, '-date').catch(() => null),
         ]);
         let allPats = allPatsRaw || [];
         if (isDoctor && user?.id) {
@@ -170,19 +176,11 @@ export default function Patients() {
             String(p.created_by_id) === String(user.id)
           );
         }
-        const visitIndex = buildVisitIndex(appts, plans);
-        // Stored total_debt on every patient in this branch. A payment window
-        // of 2 000 rows was replacing that with a partial ledger (150 000
-        // instead of the card's 1 930 000).
-        let debtTotal = 0;
-        let debtorCount = 0;
-        for (const patient of allPats) {
-          const value = Math.max(0, Number(patient?.total_debt) || 0);
-          if (value <= 0) continue;
-          debtTotal += value;
-          debtorCount += 1;
-        }
-        const debt = { totalDebt: debtTotal, debtorCount, byPatient: {} };
+        const visitIndex = buildVisitIndex(appts, Array.isArray(plans) ? plans : []);
+        // To'liq to'lov va reja ro'yxati. Qisman oyna kartadagi qarzni 150 000 qilib qo'ygan edi.
+        const ledgerReady = Array.isArray(payments) && Array.isArray(plans);
+        const debtById = ledgerReady ? ledgerDebtByPatient(payments, plans) : {};
+        const debt = summarizeListDebt(allPats, debtById, { ledgerReady });
         const totalPaid = allPats.reduce((sum, p) => sum + Math.max(0, Number(p.total_paid) || 0), 0);
         const total = allPats.length || (isDoctor ? 0 : await base44.entities.Patient.count().catch(() => 0));
         return {
@@ -315,14 +313,18 @@ export default function Patients() {
   }, [hasMore]);
 
   // ─── Filter & Sorting Logic (Excel Grid) ─────────────────────────────────
+  const debtOf = (patient) => listDebtForPatient(patient, stats?.debtById, {
+    ledgerReady: Boolean(stats?.debtById && Object.keys(stats.debtById).length),
+  });
+
   const filteredPatients = useMemo(() => {
     let list = [...allPatients];
 
     // Status filter
     if (activeFilter === 'debtors') {
-      list = list.filter(p => (Number(p.total_debt) || 0) > 0);
+      list = list.filter(p => debtOf(p) > 0);
     } else if (activeFilter === 'nodebt') {
-      list = list.filter(p => (Number(p.total_debt) || 0) <= 0);
+      list = list.filter(p => debtOf(p) <= 0);
     } else if (activeFilter === 'new') {
       list = list.filter(p => isNewPatient(p, visits));
     } else if (activeFilter === 'active') {
@@ -342,8 +344,8 @@ export default function Patients() {
           valB = (b.phone || '').replace(/\D/g, '');
           return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
         case 'total_debt':
-          valA = Number(a.total_debt) || 0;
-          valB = Number(b.total_debt) || 0;
+          valA = debtOf(a);
+          valB = debtOf(b);
           return sortOrder === 'asc' ? valA - valB : valB - valA;
         case 'total_paid':
           valA = Number(a.total_paid) || 0;
@@ -366,7 +368,7 @@ export default function Patients() {
     });
 
     return list;
-  }, [allPatients, activeFilter, sortField, sortOrder]);
+  }, [allPatients, activeFilter, sortField, sortOrder, stats?.debtById]);
 
   const showAddressColumn = useMemo(() => {
     return filteredPatients.some(p => {
@@ -378,12 +380,12 @@ export default function Patients() {
   // Excel Summary Stats
   const tableSummary = useMemo(() => {
     const totalCount = filteredPatients.length;
-    const sumDebt = filteredPatients.reduce((sum, p) => sum + (Number(p.total_debt) || 0), 0);
+    const sumDebt = filteredPatients.reduce((sum, p) => sum + debtOf(p), 0);
     const sumPaid = filteredPatients.reduce((sum, p) => sum + (Number(p.total_paid) || 0), 0);
-    const debtorCount = filteredPatients.filter(p => (Number(p.total_debt) || 0) > 0).length;
+    const debtorCount = filteredPatients.filter(p => debtOf(p) > 0).length;
     const avgPaid = totalCount > 0 ? Math.round(sumPaid / totalCount) : 0;
     return { totalCount, sumDebt, sumPaid, debtorCount, avgPaid };
-  }, [filteredPatients]);
+  }, [filteredPatients, stats?.debtById]);
 
   // Handle Sort Header Click
   const handleSort = (field) => {
@@ -433,9 +435,9 @@ export default function Patients() {
           idx + 1,
           `"${(p.full_name || '').replace(/"/g, '""')}"`,
           `"${formatPhoneSingleLine(p.phone)}"`,
-          (Number(p.total_debt) || 0) > 0 ? '"Qarzdor"' : '"To\'langan"',
+          debtOf(p) > 0 ? '"Qarzdor"' : '"To\'langan"',
           `"${(p.address || p.region || '').replace(/"/g, '""')}"`,
-          Number(p.total_debt) || 0,
+          debtOf(p),
           Number(p.total_paid) || 0,
           p.last_visit ? `"${new Date(p.last_visit).toLocaleDateString('uz-UZ')}"` : '""',
           p.created_at || p.created_date ? `"${new Date(p.created_at || p.created_date).toLocaleDateString('uz-UZ')}"` : '""'
@@ -751,9 +753,7 @@ export default function Patients() {
                 {/* ─── Excel Table Body ────────────────── */}
                 <tbody className="divide-y divide-slate-200/70 text-xs">
                   {filteredPatients.map((p, idx) => {
-                    const debtAmount = stats?.debtById && Object.prototype.hasOwnProperty.call(stats.debtById, p.id)
-                      ? Number(stats.debtById[p.id]) || 0
-                      : (Number(p.total_debt) || 0);
+                    const debtAmount = debtOf(p);
                     const paidAmount = Number(p.total_paid) || 0;
                     const isDebtor = debtAmount > 0;
                     const isCompact = density === 'compact';

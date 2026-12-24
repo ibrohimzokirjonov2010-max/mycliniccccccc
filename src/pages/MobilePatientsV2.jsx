@@ -10,9 +10,15 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PullToRefresh from '@/components/ui/PullToRefresh';
-import { capitalizeName, formatDate, formatPhone } from '@/lib/utils';
+import { capitalizeName, formatCurrency, formatDate, formatPhone } from '@/lib/utils';
 import { patientMatchesDoctorFilter } from '@/utils/doctorMatch';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
+import {
+  applyListDebt,
+  formatPatientListDebt,
+  ledgerDebtByPatient,
+  listAllEntityRows,
+} from '@/lib/patientListDebt';
 import NewPatientFlow from '@/components/patients/NewPatientFlow';
 import { openQuickPatient } from '@/components/patients/QuickPatientModal';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -26,15 +32,6 @@ import { HeaderAction, PageHeader } from '@/components/layout/PageHeader';
  * Premium SaaS Mobile Patients List
  * Modern healthcare CRM design with strong hierarchy
  */
-function compactSom(n) {
-  const v = Number(n) || 0;
-  const fmt = (x) => (Math.floor(x * 10) / 10).toFixed(1).replace(/\.0$/, '').replace('.', ',');
-  if (v >= 1e9) return `${fmt(v / 1e9)} mlrd so'm`;
-  if (v >= 1e6) return `${fmt(v / 1e6)} mln so'm`;
-  if (v >= 1e3) return `${fmt(v / 1e3)} ming so'm`;
-  return `${Math.round(v)} so'm`;
-}
-
 export default function MobilePatientsV2() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -93,24 +90,28 @@ export default function MobilePatientsV2() {
       let data = [];
       if (isDoctor && user?.id) {
         // Ikki shart: 1) biriktirilgan (main_treatment_provider)  2) qo'shgan (created_by_id)
-        const allPats = await base44.entities.Patient.list('-created_date', 500).catch(() => []);
+        const allPats = await listAllEntityRows(base44.entities.Patient, '-created_date').catch(() => []);
         data = (allPats || []).filter(p =>
           String(p.main_treatment_provider) === String(user.id) ||
           String(p.main_treatment_provider) === String(user.name) ||
           String(p.created_by_id) === String(user.id)
         );
       } else {
-        data = await base44.entities.Patient.list('-created_date', 500);
+        data = await listAllEntityRows(base44.entities.Patient, '-created_date');
       }
-      setPatients(data || []);
-      setTotalCount((data || []).length);
+      const [appts, plans, payments] = await Promise.all([
+        listAllEntityRows(base44.entities.Appointment, '-date').catch(() => []),
+        listAllEntityRows(base44.entities.TreatmentPlan, '-created_date').catch(() => null),
+        listAllEntityRows(base44.entities.Payment, '-date').catch(() => null),
+      ]);
+      const ledgerReady = Array.isArray(payments) && Array.isArray(plans);
+      const debtById = ledgerReady ? ledgerDebtByPatient(payments, plans) : {};
+      const withDebt = applyListDebt(data || [], debtById, { ledgerReady });
+      setPatients(withDebt);
+      setTotalCount(withDebt.length);
       hasLoadedInitial.current = true;
       setLoading(false);
-      const [appts, plans] = await Promise.all([
-        base44.entities.Appointment.list('-date', 1000).catch(() => []),
-        base44.entities.TreatmentPlan.list('-created_date', 500).catch(() => []),
-      ]);
-      setVisitIndex(buildVisitIndex(appts, plans));
+      setVisitIndex(buildVisitIndex(appts, Array.isArray(plans) ? plans : []));
     } catch (error) {
       console.error('Failed to load patients:', error);
       toast.error('Bemorlarni yuklashda xatolik');
@@ -274,7 +275,7 @@ export default function MobilePatientsV2() {
                 { id: 'Active', label: 'Faol' },
                 { id: 'New', label: 'Yangi' },
                 { id: 'Inactive', label: 'Nofaol' },
-                ...(filterStatus === 'Debt' ? [{ id: 'Debt', label: `Qarzdorlar · ${compactSom(totalDebt)}` }] : []),
+                ...(filterStatus === 'Debt' ? [{ id: 'Debt', label: `Qarzdorlar · ${formatCurrency(totalDebt)}` }] : []),
               ].map(filter => (
                 <button
                   key={filter.id}
@@ -316,14 +317,21 @@ export default function MobilePatientsV2() {
                     onClick={() => navigate(`/patients/${patient.id}`, { state: profileState() })}
                     className="bg-white rounded-2xl px-2.5 py-2 mb-2 border border-slate-100 active:scale-[0.99] transition-transform content-visibility-auto"
                   >
-                    <div className="flex items-center gap-2 min-h-[64px] max-h-[88px]">
+                    <div className="flex items-center gap-2 min-h-[64px]">
                       <PersonAvatar name={patient.full_name} src={patient.photo_url || patient.photo} className="h-9 w-9 text-[12px]" />
                       <div className="flex-1 min-w-0">
                         <h3 className="block w-full font-extrabold text-[14px] text-slate-900 leading-tight line-clamp-2 whitespace-normal" title={`${capitalizeName(patient.full_name)}${lastVisit ? ` · ${formatDate(lastVisit)}` : ''}`}>{capitalizeName(patient.full_name)}</h3>
                         <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
                           <span className="text-[12px] font-semibold text-slate-600 truncate" title={patient.phone ? formatPhone(patient.phone) : ''}>{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
-                          <span className={`shrink-0 text-[11px] font-bold ${hasDebt ? 'text-rose-500' : 'text-emerald-700'}`}>{hasDebt ? compactSom(patient.total_debt) : (status.label)}</span>
+                          {!hasDebt && (
+                            <span className="shrink-0 text-[11px] font-bold text-emerald-700">{status.label}</span>
+                          )}
                         </div>
+                        {hasDebt && (
+                          <p className="mt-0.5 text-[11px] font-bold text-rose-500 tabular-nums leading-tight whitespace-normal break-words">
+                            {formatPatientListDebt(patient.total_debt)}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button aria-label="Qo'ng'iroq" onClick={(e) => { e.stopPropagation(); if (patient.phone) { const cleaned = patient.phone.replace(/\D/g, ''); window.open(`tel:+${cleaned.startsWith('998') ? cleaned : '998' + cleaned}`, '_self'); } else toast.error("Raqam yo'q"); }} className="h-8 w-8 rounded-lg bg-[#17A588] text-white grid place-items-center"><Phone className="w-3.5 h-3.5" /></button>
