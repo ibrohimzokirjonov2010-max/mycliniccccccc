@@ -43,6 +43,7 @@ import { computePatientBalances, debtForPatient, isUnallocatedDeposit, ledgerFor
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
 import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelectedServices, buildPlanPaidLines, normalizePaidServices, rescalePaidServices } from '@/lib/paymentPlanServices';
 import { namesFromPayment, noteForDisplay } from '@/lib/noteDisplay';
+import { formatPatientPayMethod, isSelectablePatientPayMethod } from '@/lib/patientPayMethods';
 import { toast } from 'sonner';
 import '@/components/payments/paymentAddModal.css';
 
@@ -116,8 +117,12 @@ const getPaymentMethodLabel = (method, t) => {
   if (m.includes('card') || m.includes('karta') || m.includes('humo') || m.includes('uzcard') || m.includes('terminal')) return 'Plastik karta';
   if (m.includes('bank') || m.includes('hisob') || m.includes('transfer') || m.includes('o\'tkazma')) return 'Bank o\'tkazmasi';
   if (m.includes('installment') || m.includes('nasiya') || m.includes('rassrochka') || m.includes('muddatli')) return 'Muddatli to\'lov';
-  if (m.includes('click') || m.includes('payme') || m.includes('uzum')) return 'Onlayn to\'lov';
-  return 'Naqd pul';
+  if (m.includes('click')) return 'Click';
+  if (m.includes('payme')) return 'Payme';
+  if (m.includes('uzum')) return 'Onlayn to\'lov';
+  if (!m) return 'Naqd pul';
+  if (m === 'cash' || m.includes('naqd')) return 'Naqd pul';
+  return formatPatientPayMethod(method);
 };
 
 const getPaymentTypeLabel = (type, t) => {
@@ -2893,11 +2898,8 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                <SelectValue placeholder={t('payments.method') || "Usuli"} />
                              </SelectTrigger>
                              <SelectContent className="rounded-xl border-none shadow-2xl z-[110]">
+                               <SelectItem value="Card" className="font-bold py-2">{t('payments.methods.Card') || 'Karta'}</SelectItem>
                                <SelectItem value="Cash" className="font-bold py-2">{t('payments.methods.Cash') || "Naqd pul"}</SelectItem>
-                               <SelectItem value="Card" className="font-bold py-2">{t('payments.methods.Card') || "Plastik karta"}</SelectItem>
-                               <SelectItem value="Click" className="font-bold py-2">Click</SelectItem>
-                               <SelectItem value="Payme" className="font-bold py-2">Payme</SelectItem>
-                               <SelectItem value="Transfer" className="font-bold py-2">{t('payments.methods.Transfer') || "Bank/O'tkazma"}</SelectItem>
                              </SelectContent>
                            </Select>
                          </div>
@@ -3044,8 +3046,8 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                       })()}
                    </div>
 
-                    {/* Agar Karta, Click yoki Payme tanlansa — Chek yuklash joyi chiqadi */}
-                    {['Card', 'Click', 'Payme', 'Transfer'].includes(form.method) ? (
+                    {/* Karta tanlansa — Chek yuklash joyi chiqadi */}
+                    {form.method === 'Card' ? (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-4 flex items-center gap-1.5">
@@ -3522,11 +3524,11 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                           onChange={(e) => setPaymentEdit((prev) => ({ ...prev, method: e.target.value }))}
                           className="mt-1 w-full h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 outline-none focus:border-[#1499AD]"
                         >
+                          <option value="Card">Karta</option>
                           <option value="Cash">Naqd pul</option>
-                          <option value="Card">Plastik karta</option>
-                          <option value="Click">Click</option>
-                          <option value="Payme">Payme</option>
-                          <option value="Transfer">Bank/O'tkazma</option>
+                          {paymentEdit.method && !isSelectablePatientPayMethod(paymentEdit.method) ? (
+                            <option value={paymentEdit.method}>{getPaymentMethodLabel(paymentEdit.method, t)}</option>
+                          ) : null}
                         </select>
                       </label>
                     </div>

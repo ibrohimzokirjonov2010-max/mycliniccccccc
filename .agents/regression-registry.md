@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Bemor to'lovida Click, Payme va bank o'tkazmasi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/patientPayMethods.js`](src/lib/patientPayMethods.js)
+  - [`src/components/payments/MobilePayView.jsx`](src/components/payments/MobilePayView.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/MobileVisitFlow.jsx`](src/pages/MobileVisitFlow.jsx)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+- **Muammo Tavsifi:** Bemor to'lov oynasida Click, Payme va Bank o'tkazmasi tanlanardi. Klinika faqat Karta va Naqd pulni xohlaydi.
+- **Sababi:** Mobil `PAY_METHODS`, desktop «Yangi to'lov» va qabul to'lovi Click/Payme/Transfer ni alohida ro'yxatda saqlardi.
+- **Qanday tuzatildi:** Tanlov `PATIENT_PAY_METHODS` orqali faqat Karta va Naqd pul. Eski click/payme/transfer yozuvlari tarix va chekda o'z yorlig'i bilan chiqadi. SaaS Click/Payme (`api/click/*`, `api/payme.js`, `api/card/*`) o'zgarmadi.
+- **Qaytalamaslik choralari:** Bemor to'lov selektoriga Click, Payme yoki Transfer qaytarmang. Tarix yorliqlaridan click/payme/transfer ni o'chirmang. `node --test src/lib/patientPayMethods.test.js` o'tsin. Yangi `api/` funksiya va migratsiya qo'shmang.
+
 ### iPhone / iOS Safari da oq ekran: Notification yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

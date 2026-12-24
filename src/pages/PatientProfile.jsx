@@ -79,6 +79,7 @@ import { compressClinicalImage, compressPatientPhoto } from '@/utils/imageUpload
 import { deleteTreatmentRow } from '@/lib/treatmentDelete';
 import { tashkentToday } from '@/lib/clinicTime';
 import { savedAllergyText } from '@/lib/allergyText';
+import { isSelectablePatientPayMethod, formatPatientPayMethod } from '@/lib/patientPayMethods';
 const formatPlanName = (name) => {
   if (!name) return 'Davolash rejasi';
   const toothMatch = name.match(/\s*\(#\d+\)$/);
@@ -3854,9 +3855,13 @@ export default function PatientProfile() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="rounded-2xl border-slate-100">
-                          <SelectItem value="Cash" className="font-bold">Naqd</SelectItem>
-                          <SelectItem value="Card" className="font-bold">Plastik</SelectItem>
-                          <SelectItem value="Transfer" className="font-bold">O'tkazma</SelectItem>
+                          <SelectItem value="Card" className="font-bold">Karta</SelectItem>
+                          <SelectItem value="Cash" className="font-bold">Naqd pul</SelectItem>
+                          {installmentPaymentModal.method && !isSelectablePatientPayMethod(installmentPaymentModal.method) ? (
+                            <SelectItem value={installmentPaymentModal.method} className="font-bold">
+                              {formatPatientPayMethod(installmentPaymentModal.method)}
+                            </SelectItem>
+                          ) : null}
                         </SelectContent>
                       </Select>
                     </div>
@@ -3953,12 +3958,7 @@ export default function PatientProfile() {
               .filter(p => Number(p.month_index) === Number(monthIndex))
               .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
-            const methodLabel = (m) => {
-              if (m === 'Card') return 'Plastik';
-              if (m === 'Transfer') return "O'tkazma";
-              if (m === 'Cash') return 'Naqd';
-              return m || '—';
-            };
+            const methodLabel = (m) => formatPatientPayMethod(m);
 
             return (
               <>
@@ -4261,8 +4261,8 @@ export default function PatientProfile() {
                     <Label className="text-[9.5px] font-black uppercase tracking-widest text-slate-400 ml-1">To'lov usuli</Label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { value: 'Cash', label: 'Naqd', icon: Wallet },
-                        { value: 'Card', label: 'Plastik', icon: CreditCard }
+                        { value: 'Card', label: 'Karta', icon: CreditCard },
+                        { value: 'Cash', label: 'Naqd pul', icon: Wallet }
                       ].map(m => {
                         const isActive = payForm.method === m.value;
                         const Icon = m.icon;

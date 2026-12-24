@@ -21,10 +21,8 @@ const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
 const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
 const ALL_TEETH = [...UPPER, ...LOWER];
 const METHODS = [
-  { id: 'Cash', label: 'Naqd', icon: Banknote, tone: 'text-emerald-600 bg-emerald-50' },
   { id: 'Card', label: 'Karta', icon: CreditCard, tone: 'text-blue-600 bg-blue-50' },
-  { id: 'Click', label: 'Click', icon: Wallet, tone: 'text-sky-600 bg-sky-50' },
-  { id: 'Payme', label: 'Payme', icon: Wallet, tone: 'text-teal-600 bg-teal-50' },
+  { id: 'Cash', label: 'Naqd', icon: Banknote, tone: 'text-emerald-600 bg-emerald-50' },
 ];
 const WEEK = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
