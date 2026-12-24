@@ -65,8 +65,8 @@ test('past appointment times keep the inline warning and skip the duplicate toas
 test('mobile treatment plan cards give the patient name a full-width row', () => {
   const source = read('../pages/MobileTreatmentPlansV2.jsx');
   const list = source.slice(source.indexOf('{/* Treatment Plans List */}'), source.indexOf('{/* Dialog for Adding New Treatment Plan */}'));
-  assert.match(list, /wrap-words text-\[16px\] font-extrabold text-slate-900/);
-  assert.match(list, /flex flex-wrap items-start justify-between gap-x-2 gap-y-1/);
+  assert.match(list, /wrap-words text-\[16px\] font-extrabold leading-snug text-slate-900 line-clamp-2/);
+  assert.match(list, /flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1/);
   assert.doesNotMatch(list, /break-words text-\[16px\] font-extrabold/);
   assert.doesNotMatch(list, /break-all/);
 });

@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Davolash rejalari kartasi telefonda baland, JARAYONDA KPI dan chiqadi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileTreatmentPlansV2.jsx`](src/pages/MobileTreatmentPlansV2.jsx)
+  - [`src/lib/treatmentPlansLayout.test.js`](src/lib/treatmentPlansLayout.test.js)
+  - [`src/lib/iphoneWalkthroughFixes.test.js`](src/lib/iphoneWalkthroughFixes.test.js)
+- **Muammo Tavsifi:** 375×812 da har bir reja kartasi juda baland edi. Ism to'liq qatorda turgach, telefon ostida `REJALANGAN` va sana alohida o'ng qatorlarga tushib, chapda bo'sh joy qolardi. 3 KPI kartadan o'rtadagi `JARAYONDA` 375px da o'ng chegaradan chiqardi.
+- **Sababi:** Status nishoni `h-7` va sana uning ostida alohida blok edi. Avatar `w-12 h-12`, karta ichki qatorlari bo'sh edi. KPI ikonka `w-8 h-8` va yorliq `text-[11px]` 3 ustunli tor kartaga sig'masdi.
+- **Qanday tuzatildi:** Karta `p-3`, avatar `w-9 h-9`. 1-qator: avatar, to'liq kenglikdagi ism (`wrap-words`, `line-clamp-2`), chevron. 2-qator: telefon chapda, status va sana o'ngda bitta qatorda. Reja nomi, xizmat/tish va narx ixcham. Progress `h-1.5`. KPI kartalar ustma-ust: qiymat `whitespace-nowrap`, yorliq to'liq kenglikda `text-[10px] leading-tight tracking-tight`, `min-w-0`.
+- **Qaytalamaslik choralari:** Reja kartasida ismni status nishoni yonidagi tor ustunga qaytarmang. Status va sanani telefon ostida alohida o'ng qatorlarga tushirmang. Familiyani `break-all` bilan o'rtadan kesmang. KPI yorlig'ini ikonka yonidagi tor ustunga va `text-[11px]` ga qaytarmang. `node --test src/lib/treatmentPlansLayout.test.js src/lib/iphoneWalkthroughFixes.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone: tish varag'i status bar ostida, Staff da kirish havolasi yo'q
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
