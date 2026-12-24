@@ -29,6 +29,39 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Admin birinchi tabi klinika ma'lumotlari. Chiqish pastdagi tugma, tasdiq va `/login`. Ulanish faqat haqiqiy bron, URL yoki muvaffaqiyatli tekshiruvdan keyin. Birinchi saqlash Du–Ju / Du–Sha ni saqlaydi. Yo'q `is_public` ochiq. Mobil kalendar `buildClinicTimeSlots` ishlatadi. Payshanba `Pa`.
 - **Qaytalamaslik choralari:** `node --test src/lib/settingsUiP2.test.js src/lib/publicWorkingHours.test.js` o'tsin. Admin default tabini `website-integration` ga qaytarmang. Yangi klinikaga `ULANDI (200 OK)` yozmang. `working_hours` obyektini `String()` qilmang. Mobil kalendarga 09–23 ni qaytarmang. Filiallar biznes mantiqiga tegmang.
 
+### Landing ro'yxat HTTP 502: klinika CRM ga yozilmadi
+- **Sana:** 2026-12-23
+- **Tuzatilgan Fayllar:**
+  - [`landing/lib/accounts.ts`](landing/lib/accounts.ts)
+  - [`landing/lib/crmRegister.ts`](landing/lib/crmRegister.ts)
+  - [`landing/app/api/auth/register/route.ts`](landing/app/api/auth/register/route.ts)
+  - [`api/_lib/signupSession.js`](api/_lib/signupSession.js)
+  - [`api/_lib/phoneTaken.js`](api/_lib/phoneTaken.js)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo Tavsifi:** `https://shifo-crm-landing.vercel.app/royxatdan-otish` da `POST /api/auth/register` ikki marta `HTTP 502` va «Klinika CRM ga yozilmadi. Qayta urinib ko'ring.» qaytardi. Klinika ochilmadi, CRM ga o'tilmadi. CRM `/register` esa ishladi.
+- **Sababi:** Landing `CRM_SUPABASE_KEY` siz `CRM_FALLBACK_KEY` (anon) bilan `clinics` ga yozardi. RLS va grantlar anon INSERT ni yopgan. Production log: `permission denied for table clinics` (`42501`). Keyin `persistAccess` buni 502 qildi.
+- **Qanday tuzatildi:** Landing ro'yxati CRM `POST /api/auth?action=signup-session` va `register` orqali yoziladi. CRM service role ishlatadi. Javobdagi `clinic_id` va `user_id` handoff tokeniga tushadi. Takroriy telefon `409`. Landingda `CRM_SUPABASE_KEY` shart emas.
+- **Qaytalamaslik choralari:** Landing ro'yxatini anon kalit bilan `clinics`/`users` ga yozmang. Handoff `user-${clinicId}` ga qaytmasin: CRM `user_id` ni saqlang. `cd landing && npm test` va `node --test src/lib/signupFoundation.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
+### 23.12 QA — qabul holati, price_zero, sent-messages, reja soni
+- **Sana:** 2026-12-23
+- **Tuzatilgan Fayllar:**
+  - [`src/components/ui/select.jsx`](src/components/ui/select.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/lib/appointmentWrite.js`](src/lib/appointmentWrite.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/lib/jawServices.js`](src/lib/jawServices.js)
+  - [`src/lib/serviceSeed.js`](src/lib/serviceSeed.js)
+  - [`src/pages/Services.jsx`](src/pages/Services.jsx)
+  - [`src/pages/MobileSentMessages.jsx`](src/pages/MobileSentMessages.jsx)
+  - [`src/lib/messagingBackend.js`](src/lib/messagingBackend.js)
+  - [`src/lib/planGroups.js`](src/lib/planGroups.js)
+  - [`src/pages/PatientProfile.jsx`](src/pages/PatientProfile.jsx)
+- **Muammo Tavsifi:** Tahrirlash oynasida HOLATI tanlanmasdi va PATCH dan keyin ham Rejalashtirilgan qolardi. Sahifa ochilganda Babochka price 0 bilan 400 chiqardi. `/sent-messages` productionda localhost:3000 ga urardi. Bemor kartasida 1 reja 2 bo'lib sanalardi.
+- **Sababi:** Dialog `z-[120]`, Select `z-[110]`. Update xom forma yuborardi, notes dagi eski status qayta yozilardi. Default/jaw seed price 0 yuborardi, trigger `price_zero`. Backend URL `localhost:3000` edi. Sanoq dublikat va xizmat qatorlarini ham qo'shardi.
+- **Qanday tuzatildi:** Select `z-[220]`. Update kanonik status yuboradi, notes dagi tech blok yangilanadi, ustun statusi o'qiladi. Price 0 seed qilinmaydi. Messaging nisbiy yo'l yoki sozlangan URL. Reja soni unique plan id.
+- **Qaytalamaslik choralari:** `node --test src/lib/p1QaAudit2312.test.js` o'tsin. Select ni dialog ostiga tushirmang. Appointment update ga xom `...form` qaytarmang. Price 0 xizmatni avto-yaratmang. Productionda `localhost:3000` fallback qaytarmang. Reja sonini xizmat qatoridan hisoblamang.
+
 ### Klinika telefoni yozilgach Backspace bilan o'chmaydi
 - **Sana:** 2026-12-23
 - **Tuzatilgan Fayllar:**

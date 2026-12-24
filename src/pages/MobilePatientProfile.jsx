@@ -37,7 +37,7 @@ import TreatmentPlanModal from '../components/treatments/TreatmentPlanModal';
 import TreatmentPlanInvoice from '../components/treatments/TreatmentPlanInvoice';
 import MobilePayView from '@/components/payments/MobilePayView';
 import { isPlanLocked, PLAN_LOCKED_BADGE, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
-import { numberPlans, planTitle, planTotal, planStatusKey, isDoneStatus } from '@/lib/planGroups';
+import { numberPlans, planTitle, planTotal, planStatusKey, isDoneStatus, treatmentPlanCount, uniqueTreatmentPlans } from '@/lib/planGroups';
 import ImplantForm from '../components/implants/ImplantForm';
 import {
   fdiToInternalId,
@@ -255,7 +255,7 @@ export default function MobilePatientProfile() {
       if (raw && raw.full_name) raw.full_name = capitalizeName(raw.full_name);
       patientRef.current = raw;
       setPatient(raw);
-      const loadedPlans = plansRes || [];
+      const loadedPlans = uniqueTreatmentPlans(plansRes || []);
       setPlans(loadedPlans);
       setAppointments(apptRes || []);
       setPayments((paysRes || []).filter(p => {
@@ -738,7 +738,7 @@ export default function MobilePatientProfile() {
   const planTabJsx = (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">{t('patientProfile.mobile.plansTitle', 'Davolash rejalari')} ({plans.length})</h2><p className="text-[12px] font-medium text-slate-500">Bemor uchun tuzilgan barcha davolash rejalari</p></div>
+                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">{t('patientProfile.mobile.plansTitle', 'Davolash rejalari')} ({treatmentPlanCount(plans)})</h2><p className="text-[12px] font-medium text-slate-500">Bemor uchun tuzilgan barcha davolash rejalari</p></div>
                   <button onClick={() => setTreatModalOpen(true)} className="flex items-center gap-1.5 px-3.5 h-11 text-white rounded-xl text-[13px] font-semibold active:scale-95 transition-transform bg-[#0f9a72] shrink-0">
                     <Plus className="w-4 h-4" />{t('patientProfile.mobile.newPlanAction', 'Yangi reja')}
                   </button>
@@ -1147,7 +1147,7 @@ export default function MobilePatientProfile() {
         {/* Davolash rejasi summary */}
         <div className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] p-3.5" data-testid="profile-plans-summary">
           <div className="flex items-center justify-between mb-2.5">
-            <h2 className="text-[17px] font-extrabold text-slate-900">Davolash rejasi ({plans.length})</h2>
+            <h2 className="text-[17px] font-extrabold text-slate-900">Davolash rejasi ({treatmentPlanCount(plans)})</h2>
             <button type="button" onClick={() => setTreatModalOpen(true)} className="h-11 px-4 rounded-xl bg-[#13A57E] text-white text-[14px] font-bold flex items-center gap-1.5 active:scale-95"><Plus className="w-5 h-5" />Yangi reja</button>
           </div>
           {plans.length === 0 ? (
@@ -1219,7 +1219,7 @@ export default function MobilePatientProfile() {
           design
           part="stepper"
           groups={planStepper.groups}
-          title={`Davolash rejasi: ${plans.length} ta`}
+          title={`Davolash rejasi: ${treatmentPlanCount(plans)} ta`}
           totalDebt={financials.debt}
           planRemaining={planRemainingTotal}
           plans={plans}
@@ -1773,7 +1773,7 @@ export default function MobilePatientProfile() {
         open={payModalOpen}
         onClose={() => setPayModalOpen(false)}
         patient={patient}
-        plansCount={plans.length}
+        plansCount={treatmentPlanCount(plans)}
         onOpenProfile={() => { setPayModalOpen(false); setActiveTab('main'); }}
         onOpenPlans={() => { setPayModalOpen(false); setActiveTab('plan'); }}
         onOpenCard={() => { setPayModalOpen(false); setActiveTab('main'); }}

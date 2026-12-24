@@ -7,6 +7,7 @@ import { clickCheckoutUrl } from "./payments/click";
 import { paymeCheckoutUrl } from "./payments/payme";
 import { readStore, updateStore, type DemoLead, type PendingOrder, type Subscription } from "./store";
 import { sendSalesAlert } from "./salesAlert";
+import { CrmRegisterError, crmUsername, registerClinicOnCrm } from "./crmRegister";
 import { crmConfig, crmPlanColumn, publishStagedTrial, readCrmClinic, stagePending, stageTrial, SUPPORT_URL, writeClinicAccess, type FetchLike } from "./tenants";
 import { appUrl, requestOrigin } from "./utils";
 import { normalizeClinic, normalizeEmail, normalizeName, normalizePassword, normalizePhone } from "./validators";
@@ -113,7 +114,7 @@ export function parseRegistration(input: RegisterInput) {
   const email = emailRaw ? normalizeEmail(emailRaw) : "";
 
   if (!name) throw new AuthError("Ismingizni to'liq kiriting.", 400);
-  if (!password) throw new AuthError("Parol kamida 8 ta belgidan iborat bo'lsin.", 400);
+  if (!password) throw new AuthError("Parol kamida 8 ta belgi va 1 ta raqamdan iborat bo'lsin.", 400);
   if (!clinicRaw || !clinic) throw new AuthError("Klinika nomini kiriting.", 400);
   if (doctorRaw && !doctor) throw new AuthError("Shifokor ismini to'g'ri kiriting.", 400);
   if (!phoneRaw || !phone) throw new AuthError("Telefon raqamini +998 bilan kiriting.", 400);
@@ -143,7 +144,7 @@ function accountFromSubscription(sub: Subscription): Account {
       : "Kirish muddati tugagan. Tarifni yangilang.";
   return {
     clinicId: sub.id,
-    userId: `user-${sub.id}`,
+    userId: sub.crmUserId || `user-${sub.id}`,
     username: (sub.username || loginName(sub.email, sub.phone, sub.id)).toLowerCase(),
     name: sub.ownerName || sub.doctorName,
     doctorName: sub.doctorName,
@@ -412,47 +413,105 @@ async function persistAccess(sub: Subscription | null, fetchImpl: FetchLike) {
   }
 }
 
+function crmRegisterEnabled() {
+  return process.env.CRM_SUPABASE_DISABLED !== "1";
+}
+
 export async function registerAccount(input: RegisterInput, request: Request, fetchImpl: FetchLike = fetch): Promise<AuthResult> {
   const fields = parseRegistration(input);
   const passwordHash = await hashPassword(fields.password);
   if (!isPasswordHash(passwordHash)) throw new AuthError("Parol saqlanmadi.", 500);
 
   const leadId = randomBytes(8).toString("hex");
-  const saved = await updateStore((db) => {
-    if (identityTaken(Object.values(db.subscriptions), fields.phone, fields.email)) {
-      throw new AuthError("Bu telefon yoki email allaqachon ro'yxatdan o'tgan. Kirishdan foydalaning.", 409);
-    }
-    const taken = new Set(Object.values(db.subscriptions).map((sub) => (sub.username || "").toLowerCase()).filter(Boolean));
-    const username = uniqueUsername(taken, loginName(fields.email, fields.phone, leadId), leadId);
-    const lead: DemoLead = {
-      id: leadId,
-      name: fields.doctorName,
-      phone: fields.phone,
-      clinic: fields.clinicName,
-      email: fields.email,
-      planId: "pro",
-      billingCycle: "month",
-      createdAt: new Date().toISOString(),
-    };
-    return stageTrial(db, lead, { passwordHash, username, ownerName: fields.name });
-  });
+  const existing = await readStore();
+  if (identityTaken(Object.values(existing.subscriptions), fields.phone, fields.email)) {
+    throw new AuthError("Bu telefon yoki email allaqachon ro'yxatdan o'tgan. Kirishdan foydalaning.", 409);
+  }
+  const taken = new Set(Object.values(existing.subscriptions).map((sub) => (sub.username || "").toLowerCase()).filter(Boolean));
+  let username = uniqueUsername(taken, crmUsername(fields.email, fields.phone, leadId), leadId);
+  let clinicId = "";
+  let userId = "";
 
-  let existedBefore = false;
-  if (crmConfig()) {
+  if (crmRegisterEnabled()) {
     try {
-      existedBefore = Boolean(await readCrmClinic(saved.id, fetchImpl));
-    } catch {
-      existedBefore = false;
+      const created = await registerClinicOnCrm({
+        name: fields.name,
+        clinicName: fields.clinicName,
+        phone: fields.phone,
+        email: fields.email,
+        password: fields.password,
+        username,
+      }, fetchImpl);
+      clinicId = created.clinicId;
+      userId = created.userId;
+      username = created.username;
+    } catch (error) {
+      if (error instanceof CrmRegisterError) throw new AuthError(error.message, error.status);
+      console.error("CRM register failed");
+      throw new AuthError("Klinika CRM ga yozilmadi. Qayta urinib ko'ring.", 502);
     }
   }
 
-  await persistAccess(saved, fetchImpl);
-  if (crmConfig() && process.env.CRM_SUPABASE_DISABLED !== "1") {
-    const remote = await readCrmClinic(saved.id, fetchImpl);
-    if (!remote) throw new AuthError("Klinika CRM ga yozilmadi. Qayta urinib ko'ring.", 502);
+  let saved: Subscription;
+  try {
+    saved = await updateStore((db) => {
+      if (!clinicId && identityTaken(Object.values(db.subscriptions), fields.phone, fields.email)) {
+        throw new AuthError("Bu telefon yoki email allaqachon ro'yxatdan o'tgan. Kirishdan foydalaning.", 409);
+      }
+      const lead: DemoLead = {
+        id: leadId,
+        name: fields.doctorName,
+        phone: fields.phone,
+        clinic: fields.clinicName,
+        email: fields.email,
+        planId: "pro",
+        billingCycle: "month",
+        createdAt: new Date().toISOString(),
+      };
+      const staged = stageTrial(db, lead, { passwordHash, username, ownerName: fields.name });
+      if (clinicId && clinicId !== staged.id) {
+        delete db.subscriptions[staged.id];
+        staged.id = clinicId;
+        db.subscriptions[clinicId] = staged;
+      }
+      if (userId) staged.crmUserId = userId;
+      staged.username = username;
+      return staged;
+    });
+  } catch (error) {
+    if (error instanceof AuthError) throw error;
+    if (!clinicId || !userId) throw error;
+    saved = {
+      id: clinicId,
+      doctorName: fields.doctorName,
+      ownerName: fields.name,
+      clinicName: fields.clinicName,
+      phone: fields.phone,
+      email: fields.email,
+      username,
+      crmUserId: userId,
+      planId: "pro",
+      planName: "Pro",
+      billingCycle: "month",
+      status: "trial",
+      subscriptionStatus: "trialing",
+      amountUzs: 0,
+      paymentMethod: "trial",
+      accessUnlocked: true,
+      startedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+      paidAt: null,
+      licenseKey: "",
+      orderId: null,
+      leadId,
+      paymentLedger: [],
+      temporaryPassword: passwordHash,
+      updatedAt: new Date().toISOString(),
+    };
   }
 
-  if (!existedBefore) {
+  if (!crmRegisterEnabled()) {
+    await persistAccess(saved, fetchImpl);
     await sendSalesAlert({
       clinicName: saved.clinicName,
       ownerName: saved.ownerName || saved.doctorName,

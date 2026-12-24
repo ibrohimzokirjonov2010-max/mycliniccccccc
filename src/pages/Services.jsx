@@ -13,6 +13,7 @@ import { cn, cn as classNames, formatCurrency } from '@/lib/utils';
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
 import { base44, DEFAULT_SERVICES_DATA } from '@/api/base44Client';
 import { ensureJawCatalog } from '@/lib/jawServices';
+import { isSeedableService } from '@/lib/serviceSeed';
 import { serviceCategoryList } from '@/lib/clinicFinance';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { HeaderAction } from '@/components/layout/PageHeader';
@@ -435,6 +436,7 @@ export default function Services() {
       const therapyCount = rawList.filter(s => normalizeCategory(getServiceCategory(s)) === 'TERAPIYA (ENDO + PLOMBA)').length;
       if (therapyCount === 0 || rawList.length < 5) {
         for (const defaultSvc of DEFAULT_SERVICES_DATA) {
+          if (!isSeedableService(defaultSvc)) continue;
           const alreadyExists = rawList.some(s => s.name?.toLowerCase().trim() === defaultSvc.name?.toLowerCase().trim());
           if (!alreadyExists) {
             try {
@@ -622,7 +624,7 @@ export default function Services() {
     setLoadingTemplates(true);
     try {
       const missingServices = DEFAULT_SERVICES_DATA.filter(svc =>
-        !services.find(s => s.name?.toLowerCase().trim() === svc.name?.toLowerCase().trim())
+        isSeedableService(svc) && !services.find(s => s.name?.toLowerCase().trim() === svc.name?.toLowerCase().trim())
       );
       if (missingServices.length > 0) {
         await Promise.all(missingServices.map(svc => base44.entities.Service.create({

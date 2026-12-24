@@ -579,7 +579,9 @@ async function saveStaff(sb, req, body) {
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
-  const limits = { login: 20, register: 5, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 5, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
+  // Landing registration is server-to-server, so many clinics share one egress IP.
+  // Keep a per-phone / per-token cap, and a higher IP cap, instead of 5 per IP.
+  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;

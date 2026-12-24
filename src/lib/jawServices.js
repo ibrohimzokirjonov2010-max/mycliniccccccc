@@ -229,6 +229,8 @@ export async function ensureJawCatalog(serviceEntity, existing) {
   for (const spec of jawCatalogSpecs(existing)) {
     const found = (existing || []).some((row) => normServiceName(row?.name) === normServiceName(spec.name));
     if (found) continue;
+    // Babochka has no catalog price until the clinic types one. Inserting 0 hits price_zero.
+    if (!(Number(spec.price) > 0)) continue;
     try {
       const row = await serviceEntity.create(spec);
       if (row && !row.error) created.push(row);
