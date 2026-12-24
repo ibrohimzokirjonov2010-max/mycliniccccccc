@@ -15,6 +15,11 @@ import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 import { notificationStore } from '@/lib/notificationStore';
+import {
+  browserNotificationPermission,
+  requestBrowserNotificationPermission,
+  showBrowserNotification,
+} from '@/lib/browserNotification';
 import { clinicNameInputValue, clinicNameSaveValue } from '@/lib/clinicNameSave';
 import { useAuth } from '@/lib/AuthContext';
 import { compressImage, validateImage } from '@/utils/imageUpload';
@@ -344,11 +349,16 @@ export default function MobileSettings() {
   };
 
   const testNotification = () => {
-    if (Notification.permission === 'default') {
-      Notification.requestPermission().then(permission => {
-        if (permission === 'granted') triggerTest();
+    const permission = browserNotificationPermission();
+    if (permission === 'unsupported') {
+      toast.error("Bildirishnomalar bu brauzerda mavjud emas.");
+      return;
+    }
+    if (permission === 'default') {
+      requestBrowserNotificationPermission().then((next) => {
+        if (next === 'granted') triggerTest();
       });
-    } else if (Notification.permission === 'granted') {
+    } else if (permission === 'granted') {
       triggerTest();
     } else {
       toast.error("Bildirishnomalar bloklangan. Sozlamalardan yoqing.");
@@ -359,7 +369,7 @@ export default function MobileSettings() {
     const title = 'Test Bildirishnoma 🦷';
     const body = 'Bu namunaviy eslatma. Qabulga 20 daqiqa qolganida dokinga eslatma keladi.';
     
-    new Notification(title, { body });
+    showBrowserNotification(title, { body });
     notificationStore.add({ type: 'system', title, message: body });
     
     toast(body, {

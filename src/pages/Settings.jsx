@@ -35,6 +35,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
+import {
+  browserNotificationPermission,
+  requestBrowserNotificationPermission,
+  showBrowserNotification,
+} from '@/lib/browserNotification';
 
 const defaultSchedule = {
   1: { active: true, start: '09:00', end: '18:00' }, // Dushanba
@@ -524,10 +529,11 @@ export default function Settings() {
                         variant="outline"
                         className="h-10 rounded-xl font-bold text-xs"
                         onClick={() => {
-                          if (typeof Notification === 'undefined') return;
-                          if (Notification.permission === 'default') Notification.requestPermission();
-                          else if (Notification.permission === 'granted') {
-                            new Notification('Test Bildirishnoma', { body: 'Qabulga 20 daqiqa qolganida eslatma keladi.' });
+                          const permission = browserNotificationPermission();
+                          if (permission === 'unsupported') return;
+                          if (permission === 'default') void requestBrowserNotificationPermission();
+                          else if (permission === 'granted') {
+                            showBrowserNotification('Test Bildirishnoma', { body: 'Qabulga 20 daqiqa qolganida eslatma keladi.' });
                           }
                         }}
                       >

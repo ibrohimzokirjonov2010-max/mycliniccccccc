@@ -4,6 +4,11 @@ import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import { notificationStore } from '@/lib/notificationStore';
 import { tashkentToday } from '@/lib/clinicTime';
+import {
+  browserNotificationPermission,
+  requestBrowserNotificationPermission,
+  showBrowserNotification,
+} from '@/lib/browserNotification';
 
 /**
  * AppointmentAlerter Component
@@ -19,8 +24,8 @@ export default function AppointmentAlerter() {
 
   // Request browser notification permission
   useEffect(() => {
-    if (Notification && Notification.permission === 'default') {
-      Notification.requestPermission();
+    if (browserNotificationPermission() === 'default') {
+      void requestBrowserNotificationPermission();
     }
   }, []);
 
@@ -60,9 +65,7 @@ export default function AppointmentAlerter() {
     const icon = '/icon-192x192.png?v=evrodent';
 
     // Browser Notification
-    if (Notification && Notification.permission === 'granted') {
-      new Notification(title, { body, icon });
-    }
+    showBrowserNotification(title, { body, icon });
 
     // Add to persistent store
     notificationStore.add({

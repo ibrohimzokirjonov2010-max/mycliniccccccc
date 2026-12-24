@@ -13,6 +13,22 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### iPhone / iOS Safari da oq ekran: Notification yo'q
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/browserNotification.js`](src/lib/browserNotification.js)
+  - [`src/components/notifications/GlobalAlerter.jsx`](src/components/notifications/GlobalAlerter.jsx)
+  - [`src/components/notifications/AppointmentAlerter.jsx`](src/components/notifications/AppointmentAlerter.jsx)
+  - [`src/components/notifications/NativePushManager.jsx`](src/components/notifications/NativePushManager.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/main.jsx`](src/main.jsx)
+  - [`src/components/layout/RootErrorBoundary.jsx`](src/components/layout/RootErrorBoundary.jsx)
+- **Muammo Tavsifi:** iPhone Safari, Telegram/Instagram ichki brauzeri va ba'zi PWA holatlarida EvroDent ochilishi bilan oq ekran. `#root` bo'sh qolardi. Android/Chrome da sahifa ochilardi.
+- **Sababi:** iOS Safari oddiy tabda va in-app WebView da `Notification` globali yo'q. `GlobalAlerter` auth yuklangach `if (Notification && Notification.permission)` ni yalang'och identifikator bilan o'qirdi. JavaScriptCore `ReferenceError: Can't find variable: Notification` tashlardi, React ildizi uzilardi. Production WebKit iPhone testda `/login` 200 ms ichida `#root` ni bo'shatdi; `Notification` stub qo'yilganda Kirish formasi chiqdi. Storage getter `SecurityError` tashlasa, `api-base44` moduli `src/safeLocalStorage.js` dan oldin yiqilardi, chunki polyfill entry ichida vendor importdan keyin edi.
+- **Qanday tuzatildi:** Bildirishnoma API `globalThis.Notification` orqali o'qiladi. Yo'q bo'lsa `unsupported` qaytadi, boot davom etadi. `index.html` moduliydan oldin `/storage-boot.js` ni yuklaydi. `main.jsx` ga ildiz ErrorBoundary qo'yildi, keyingi boot xatosi oq ekran o'rniga o'zbekcha qayta urinishni ko'rsatadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/browserNotification.test.js` o'tsin. Client kodida yalang'och `Notification` identifikatorini o'qimang. iOS tabda `Notification` bor deb hisoblamang. `/storage-boot.js` ni modul skriptdan keyinga qo'ymang. Yangi `api/` funksiya qo'shmang.
+
 ### Google tugmasi /register da jim, GSI 403 da qotadi, nonce qayta yoziladi
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

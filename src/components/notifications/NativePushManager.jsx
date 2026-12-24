@@ -9,6 +9,11 @@ import {
   recordPushSession,
   shouldShowPushPrompt,
 } from '@/lib/pushPrompt';
+import {
+  browserNotificationPermission,
+  requestBrowserNotificationPermission,
+  showBrowserNotification,
+} from '@/lib/browserNotification';
 
 /**
  * Small dismissible card. It stays hidden on the first screen after login
@@ -17,13 +22,13 @@ import {
 export default function NativePushManager() {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
-  const [permission, setPermission] = useState(() => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission));
+  const [permission, setPermission] = useState(() => browserNotificationPermission());
   const [state, setState] = useState(() => pushPromptState());
 
   useEffect(() => {
     const sessions = recordPushSession();
     setState((prev) => ({ ...prev, sessions }));
-    if (typeof Notification !== 'undefined') setPermission(Notification.permission);
+    setPermission(browserNotificationPermission());
     const onAction = () => {
       markPushAction();
       setState((prev) => ({ ...prev, hasAction: true }));
@@ -42,9 +47,8 @@ export default function NativePushManager() {
   });
 
   const requestPermission = async () => {
-    if (typeof Notification === 'undefined') return;
     try {
-      const result = await Notification.requestPermission();
+      const result = await requestBrowserNotificationPermission();
       setPermission(result);
     } catch (error) {
       console.error('Permission request failed:', error);
@@ -81,9 +85,5 @@ export default function NativePushManager() {
 }
 
 export const sendNativeNotification = (title, body, icon) => {
-  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-    new Notification(title, { body, icon: icon || '/icon-192x192.png?v=evrodent' });
-    return true;
-  }
-  return false;
+  return showBrowserNotification(title, { body, icon: icon || '/icon-192x192.png?v=evrodent' });
 };
