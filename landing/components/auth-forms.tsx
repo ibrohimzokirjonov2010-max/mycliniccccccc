@@ -332,7 +332,7 @@ export function RegisterForm({
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="reg-password" label="Parol">
-          <Input id="reg-password" name="password" type="password" autoComplete="new-password" required minLength={8} placeholder="Kamida 8 ta belgi" />
+          <Input id="reg-password" name="password" type="password" autoComplete="new-password" required minLength={8} placeholder="Kamida 8 ta belgi va 1 ta raqam" />
         </Field>
         <Field id="reg-confirm" label="Parolni tasdiqlang">
           <Input id="reg-confirm" name="confirm" type="password" autoComplete="new-password" required minLength={8} placeholder="Qayta kiriting" />

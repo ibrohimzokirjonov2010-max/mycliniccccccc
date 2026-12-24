@@ -12,6 +12,7 @@ import {
 import { resetStoreForTests } from "./store";
 
 process.env.LANDING_DATA_DIR = mkdtempSync(path.join(tmpdir(), "shifo-sales-alert-"));
+process.env.CRM_SUPABASE_DISABLED = "1";
 process.env.BCRYPT_ROUNDS = "4";
 process.env.NEXT_PUBLIC_APP_URL = "https://app-shahobidin-4.vercel.app";
 process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3000";
@@ -143,48 +144,36 @@ describe("sales telegram alerts", { concurrency: 1 }, () => {
     }
   });
 
-  test("landing registration alerts only when the CRM clinic did not already exist", async () => {
+  test("landing registration writes the clinic through CRM auth and leaves the sales alert to CRM", async () => {
     const previous = {
       CRM_SUPABASE_DISABLED: process.env.CRM_SUPABASE_DISABLED,
-      CRM_SUPABASE_URL: process.env.CRM_SUPABASE_URL,
-      CRM_SUPABASE_KEY: process.env.CRM_SUPABASE_KEY,
       VERCEL_ENV: process.env.VERCEL_ENV,
       SALES_TELEGRAM_BOT_TOKEN: process.env.SALES_TELEGRAM_BOT_TOKEN,
       SALES_TELEGRAM_CHAT_ID: process.env.SALES_TELEGRAM_CHAT_ID,
     };
     delete process.env.CRM_SUPABASE_DISABLED;
-    process.env.CRM_SUPABASE_URL = "https://crm.example.test";
-    process.env.CRM_SUPABASE_KEY = "crm-key";
     process.env.VERCEL_ENV = "production";
     process.env.SALES_TELEGRAM_BOT_TOKEN = TOKEN;
     process.env.SALES_TELEGRAM_CHAT_ID = CHAT;
 
-    const clinics = new Map<string, Record<string, unknown>>();
     const telegram: string[] = [];
+    const crmCalls: string[] = [];
     const fetchImpl = async (url: string, init?: RequestInit) => {
       if (String(url).includes("api.telegram.org")) {
         telegram.push(String(init?.body || ""));
         return jsonResponse(200);
       }
-      if (String(url).includes("/rest/v1/clinics") && (!init?.method || init.method === "GET")) {
-        const id = decodeURIComponent(String(url).split("id=eq.")[1]?.split("&")[0] || "");
-        const row = clinics.get(id);
-        return jsonResponse(200, row ? [row] : []);
+      if (String(url).includes("/rest/v1/")) {
+        throw new Error("landing must not write clinics with the anon key");
       }
-      if (String(url).includes("/rest/v1/clinics") && init?.method === "POST") {
-        const row = JSON.parse(String(init.body || "{}")) as Record<string, unknown>;
-        clinics.set(String(row.id), {
-          id: row.id,
-          name: row.name,
-          status: row.status,
-          expires_at: row.expires_at,
-          plan: row.plan,
-          logo: row.logo,
-          monthly_fee: row.monthly_fee,
-        });
-        return jsonResponse(201, {});
+      if (String(url).includes("/api/auth?action=signup-session")) {
+        crmCalls.push("signup-session");
+        return jsonResponse(200, { ok: true, signup_token: "su_test_token" });
       }
-      if (String(url).includes("/rest/v1/users")) return jsonResponse(201, {});
+      if (String(url).includes("/api/auth?action=register")) {
+        crmCalls.push("register");
+        return jsonResponse(200, { ok: true, clinic_id: "smile-dental", user_id: "user-abc123" });
+      }
       return jsonResponse(200, []);
     };
 
@@ -195,9 +184,9 @@ describe("sales telegram alerts", { concurrency: 1 }, () => {
         fetchImpl,
       );
       assert.equal(created.ok, true);
-      assert.equal(telegram.length, 1);
-      assert.match(telegram[0], /Smile Dental/);
-      assert.match(telegram[0], /Manba: landing/);
+      assert.equal(created.clinicId, "smile-dental");
+      assert.deepEqual(crmCalls, ["signup-session", "register"]);
+      assert.equal(telegram.length, 0);
     } finally {
       for (const [key, value] of Object.entries(previous)) {
         if (value === undefined) delete process.env[key];
@@ -207,60 +196,30 @@ describe("sales telegram alerts", { concurrency: 1 }, () => {
     }
   });
 
-  test("landing skips the alert when readCrmClinic finds the clinic before writing", async () => {
-    const previous = {
-      CRM_SUPABASE_DISABLED: process.env.CRM_SUPABASE_DISABLED,
-      CRM_SUPABASE_URL: process.env.CRM_SUPABASE_URL,
-      CRM_SUPABASE_KEY: process.env.CRM_SUPABASE_KEY,
-      VERCEL_ENV: process.env.VERCEL_ENV,
-      SALES_TELEGRAM_BOT_TOKEN: process.env.SALES_TELEGRAM_BOT_TOKEN,
-      SALES_TELEGRAM_CHAT_ID: process.env.SALES_TELEGRAM_CHAT_ID,
-    };
+  test("a duplicate CRM phone returns 409 and does not look like a gateway failure", async () => {
+    const previous = process.env.CRM_SUPABASE_DISABLED;
     delete process.env.CRM_SUPABASE_DISABLED;
-    process.env.CRM_SUPABASE_URL = "https://crm.example.test";
-    process.env.CRM_SUPABASE_KEY = "crm-key";
-    process.env.VERCEL_ENV = "production";
-    process.env.SALES_TELEGRAM_BOT_TOKEN = TOKEN;
-    process.env.SALES_TELEGRAM_CHAT_ID = CHAT;
-
-    const telegram: string[] = [];
-    let clinicReads = 0;
-    const fetchImpl = async (url: string, init?: RequestInit) => {
-      if (String(url).includes("api.telegram.org")) {
-        telegram.push(String(init?.body || ""));
-        return jsonResponse(200);
-      }
-      if (String(url).includes("/rest/v1/clinics") && (!init?.method || init.method === "GET")) {
-        clinicReads += 1;
-        const id = decodeURIComponent(String(url).split("id=eq.")[1]?.split("&")[0] || "");
-        return jsonResponse(200, [{
-          id,
-          name: "Existing Dental",
-          status: "Active",
-          expires_at: "2027-01-03",
-          plan: "pro",
-          logo: "",
-          monthly_fee: 189000,
-        }]);
-      }
-      if (String(url).includes("/rest/v1/")) return jsonResponse(201, {});
-      return jsonResponse(200, []);
-    };
-
     try {
-      const created = await registerAccount(
-        { name: "Jasur Aliyev", clinic: "Existing Dental", phone: "939998877", password: "sinovparol" },
-        request(),
-        fetchImpl,
+      await assert.rejects(
+        () => registerAccount(
+          { name: "Jasur Aliyev", clinic: "Existing Dental", phone: "939998877", password: "sinovparol1" },
+          request(),
+          async (url: string) => {
+            if (String(url).includes("/api/auth?action=signup-session")) {
+              return jsonResponse(409, { ok: false, error: "phone_taken" });
+            }
+            throw new Error(`unexpected ${url}`);
+          },
+        ),
+        (error: unknown) => {
+          assert.equal((error as { status?: number }).status, 409);
+          assert.match(String((error as Error).message), /allaqachon/);
+          return true;
+        },
       );
-      assert.equal(created.ok, true);
-      assert.equal(clinicReads >= 1, true);
-      assert.equal(telegram.length, 0);
     } finally {
-      for (const [key, value] of Object.entries(previous)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
+      if (previous === undefined) delete process.env.CRM_SUPABASE_DISABLED;
+      else process.env.CRM_SUPABASE_DISABLED = previous;
       process.env.CRM_SUPABASE_DISABLED = "1";
     }
   });

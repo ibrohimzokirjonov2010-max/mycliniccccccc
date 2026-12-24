@@ -31,6 +31,7 @@ describe("trial registration", { concurrency: 1 }, () => {
     assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parol1234", phone: "901112233" }), /Klinika nomini/);
     assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parol1234", clinic: "Smile" }), /Telefon/);
     assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "short", clinic: "Smile", phone: "901112233" }), /8 ta/);
+    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parolsiz", clinic: "Smile", phone: "901112233" }), /8 ta/);
   });
 
   test("register starts a cardless 14-day Pro trial immediately", async () => {
@@ -82,13 +83,13 @@ describe("trial registration", { concurrency: 1 }, () => {
 
   test("phone registration creates a login from the phone", async () => {
     const created = await registerAccount(
-      { name: "Jasur Aliyev", clinic: "Nur Dent", phone: "939998877", password: "sinovparol", plan: "premium" },
+      { name: "Jasur Aliyev", clinic: "Nur Dent", phone: "939998877", password: "sinovparol1", plan: "premium" },
       request(),
     );
     assert.equal(created.username, "dr998877");
     assert.equal(created.plan, "pro");
     assert.match(created.handoffUrl, /\/login#handoff=/);
-    const logged = await loginAccount("dr998877", "sinovparol", request());
+    const logged = await loginAccount("dr998877", "sinovparol1", request());
     assert.equal(logged.clinicId, created.clinicId);
   });
 
@@ -125,6 +126,84 @@ describe("trial registration", { concurrency: 1 }, () => {
       assert.equal(bodies.some((body) => body.includes("pending_order")), true);
     } finally {
       process.env.CRM_SUPABASE_DISABLED = previous;
+    }
+  });
+
+  test("CRM bridge creates the clinic and hands the owner to CRM login", async () => {
+    const previous = process.env.CRM_SUPABASE_DISABLED;
+    delete process.env.CRM_SUPABASE_DISABLED;
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+      calls.push({ url, body });
+      if (url.includes("/rest/v1/")) throw new Error("anon supabase write is not allowed");
+      if (url.includes("action=signup-session")) {
+        assert.equal(body.consent, true);
+        assert.equal(body.plan, "pro");
+        assert.equal(body.phone, "+998901112233");
+        assert.equal(typeof body.password, "string");
+        return new Response(JSON.stringify({ ok: true, signup_token: "su_live" }), { status: 200 });
+      }
+      if (url.includes("action=register")) {
+        assert.equal(body.signup_token, "su_live");
+        return new Response(JSON.stringify({ ok: true, clinic_id: "smile-dental", user_id: "user-crm99" }), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    };
+    try {
+      const created = await registerAccount(
+        { name: "Dilnoza Rahimova", clinic: "Smile Dental", phone: "901112233", password: "parol1234" },
+        request(),
+        fetchImpl as typeof fetch,
+      );
+      assert.equal(created.clinicId, "smile-dental");
+      assert.equal(created.username, "dr112233");
+      assert.match(created.handoffUrl, /^https:\/\/app-shahobidin-4\.vercel\.app\/login#handoff=/);
+      const token = decodeURIComponent(created.handoffUrl.split("handoff=")[1]?.split("&")[0] ?? "");
+      const row = redeemHandoff(token);
+      assert.equal(row?.clinicId, "smile-dental");
+      assert.equal(row?.userId, "user-crm99");
+      assert.equal(calls.some((call) => call.url.includes("app-shahobidin-4.vercel.app/api/auth")), true);
+      assert.equal(JSON.stringify(calls).includes("CRM_SUPABASE"), false);
+    } finally {
+      process.env.CRM_SUPABASE_DISABLED = previous || "1";
+    }
+  });
+
+  test("CRM write failure stays a 502 and a duplicate phone stays a 409", async () => {
+    const previous = process.env.CRM_SUPABASE_DISABLED;
+    delete process.env.CRM_SUPABASE_DISABLED;
+    try {
+      await assert.rejects(
+        () => registerAccount(
+          { name: "Malika Tosheva", clinic: "Nur Clinic", phone: "909998877", password: "parol1234" },
+          request(),
+          (async () => new Response(JSON.stringify({ ok: false, error: "db_error" }), { status: 500 })) as typeof fetch,
+        ),
+        (error: unknown) => {
+          assert.equal((error as { status?: number }).status, 502);
+          assert.match(String((error as Error).message), /CRM ga yozilmadi/);
+          return true;
+        },
+      );
+      await assert.rejects(
+        () => registerAccount(
+          { name: "Malika Tosheva", clinic: "Nur Clinic", phone: "909998877", password: "parol1234" },
+          request(),
+          (async (url: string) => {
+            if (String(url).includes("signup-session")) {
+              return new Response(JSON.stringify({ ok: false, error: "phone_taken" }), { status: 409 });
+            }
+            return new Response("{}", { status: 500 });
+          }) as typeof fetch,
+        ),
+        (error: unknown) => {
+          assert.equal((error as { status?: number }).status, 409);
+          return true;
+        },
+      );
+    } finally {
+      process.env.CRM_SUPABASE_DISABLED = previous || "1";
     }
   });
 });

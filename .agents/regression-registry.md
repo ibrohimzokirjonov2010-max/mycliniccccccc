@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Landing ro'yxat HTTP 502: klinika CRM ga yozilmadi
+- **Sana:** 2026-12-23
+- **Tuzatilgan Fayllar:**
+  - [`landing/lib/accounts.ts`](landing/lib/accounts.ts)
+  - [`landing/lib/crmRegister.ts`](landing/lib/crmRegister.ts)
+  - [`landing/app/api/auth/register/route.ts`](landing/app/api/auth/register/route.ts)
+  - [`api/_lib/signupSession.js`](api/_lib/signupSession.js)
+  - [`api/_lib/phoneTaken.js`](api/_lib/phoneTaken.js)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo Tavsifi:** `https://shifo-crm-landing.vercel.app/royxatdan-otish` da `POST /api/auth/register` ikki marta `HTTP 502` va «Klinika CRM ga yozilmadi. Qayta urinib ko'ring.» qaytardi. Klinika ochilmadi, CRM ga o'tilmadi. CRM `/register` esa ishladi.
+- **Sababi:** Landing `CRM_SUPABASE_KEY` siz `CRM_FALLBACK_KEY` (anon) bilan `clinics` ga yozardi. RLS va grantlar anon INSERT ni yopgan. Production log: `permission denied for table clinics` (`42501`). Keyin `persistAccess` buni 502 qildi.
+- **Qanday tuzatildi:** Landing ro'yxati CRM `POST /api/auth?action=signup-session` va `register` orqali yoziladi. CRM service role ishlatadi. Javobdagi `clinic_id` va `user_id` handoff tokeniga tushadi. Takroriy telefon `409`. Landingda `CRM_SUPABASE_KEY` shart emas.
+- **Qaytalamaslik choralari:** Landing ro'yxatini anon kalit bilan `clinics`/`users` ga yozmang. Handoff `user-${clinicId}` ga qaytmasin: CRM `user_id` ni saqlang. `cd landing && npm test` va `node --test src/lib/signupFoundation.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### Klinika telefoni yozilgach Backspace bilan o'chmaydi
 - **Sana:** 2026-12-23
 - **Tuzatilgan Fayllar:**
