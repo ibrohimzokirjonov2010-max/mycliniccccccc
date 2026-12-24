@@ -13,6 +13,23 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 🧾 Hisob-faktura — qirqilgan matn va pin logotip
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/NewPatientReceipt.jsx`](src/components/patients/NewPatientReceipt.jsx)
+  - [`src/components/patients/newPatientReceipt.css`](src/components/patients/newPatientReceipt.css)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/invoices/InvoiceBrandMark.jsx`](src/components/invoices/InvoiceBrandMark.jsx)
+  - [`src/lib/invoiceBrand.js`](src/lib/invoiceBrand.js)
+  - [`src/lib/invoiceCapture.js`](src/lib/invoiceCapture.js)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`src/components/treatments/TreatmentPlanModal.jsx`](src/components/treatments/TreatmentPlanModal.jsx)
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+- **Muammo Tavsifi:** Hisob-fakturada klinika tavsifi, bemor ismi, shifokor va davolash turi pastki yarmi qirqilgan edi. Yuqori chapda rasmiy EvroDent logotipi o'rniga pin belgisi turardi. PNG yuklash qog'ozni 420px ga siqib, html2canvas matnni yanada kesardi.
+- **Sababi:** `truncate` (`overflow: hidden` + `nowrap`), `leading-tight` / `leading-none`, `#new-patient-receipt { overflow: hidden/clip }` va yuklashda `windowWidth: 420`. Pin SVG joy belgisi sifatida chizilgan edi.
+- **Qanday tuzatildi:** Maydonlar `wrap-words` + `leading-normal`/`leading-relaxed` ga o'tkazildi. Qog'oz `overflow: visible`. Logotip: klinika yuklagan rasm, aks holda inline EvroDent D mark. PNG `captureInvoicePng` tabiiy kenglikda, overflow ochiq holda olinadi.
+- **Qaytalamaslik choralari:** Faktura qiymatlariga `truncate` / `overflow-hidden` / `leading-none` qaytarmang. Pin SVG ni qaytarmang. Yuklashda 420px `windowWidth` ishlatmang. Overlay portal, doctor-required va print `inset` taqiqi o'zgarmasin. `node --test src/lib/invoiceBrand.test.js` o'tsin.
+
 ### Implant Tish joyi (FDI) 32 tish tartibsiz va kesilgan
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

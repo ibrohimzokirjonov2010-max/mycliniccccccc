@@ -1,0 +1,29 @@
+/* Shared hisob-faktura paper: keep descenders and wrapped names fully visible. */
+.invoice-paper,
+.invoice-paper * {
+  overflow: visible;
+}
+
+.invoice-paper p,
+.invoice-paper h1,
+.invoice-paper h2,
+.invoice-paper h3,
+.invoice-paper span.wrap-words,
+.invoice-paper .wrap-words {
+  line-height: 1.45;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.invoice-paper p:not(.whitespace-nowrap):not(.tabular-nums),
+.invoice-paper h1,
+.invoice-paper h2,
+.invoice-paper h3,
+.invoice-paper .wrap-words {
+  white-space: normal;
+}
+
+.invoice-paper [data-invoice-logo] {
+  display: block;
+  overflow: visible;
+}

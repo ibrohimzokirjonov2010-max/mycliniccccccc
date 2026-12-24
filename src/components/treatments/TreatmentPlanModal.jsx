@@ -42,6 +42,9 @@ import {
   toothSlotLabel,
 } from '@/lib/jawServices';
 import { tashkentToday } from '@/lib/clinicTime';
+import InvoiceBrandMark from '@/components/invoices/InvoiceBrandMark';
+import '@/components/invoices/invoicePaper.css';
+import { captureInvoicePng } from '@/lib/invoiceCapture';
 
 const idToFdi = (idStr) => {
   if (!idStr) return '';
@@ -278,7 +281,7 @@ function PlanDiscountChips({ discount, onChange, disabled = false, className = '
 export default function TreatmentPlanModal({ open, onClose, plan, patients, services, onSaved, initialPatientId, onPay }) {
   const { t, language } = useTranslation();
   const navigate = useNavigate();
-  const { clinicName, clinicPhone, clinicAddress } = useClinic();
+  const { clinicName, clinicPhone, clinicAddress, clinicLogo } = useClinic();
   const [step, setStep] = useState(1);
   const [patientId, setPatientId] = useState('');
   const [patientName, setPatientName] = useState('');
@@ -747,30 +750,13 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
     try {
       toast.info("Rasm tayyorlanmoqda, kuting...", { id: "invoice-download" });
       
-      // html2canvas loading logic
-      if (!window.html2canvas) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.appendChild(script);
-        });
-      }
-      
       const element = document.getElementById('treatment-plan-receipt');
       if (!element) return;
 
-      const canvas = await window.html2canvas(element, {
-        scale: 2, 
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-      });
-      
+      const href = await captureInvoicePng(element);
       const link = document.createElement('a');
       link.download = `Invoice_${patientName?.replace(/\s+/g, '_') || 'Patient'}.png`;
-      link.href = canvas.toDataURL('image/png', 1.0);
+      link.href = href;
       link.click();
       
       toast.success("Muvaffaqiyatli yuklandi!", { id: "invoice-download" });
@@ -1799,7 +1785,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="max-w-3xl mx-auto space-y-6 pb-20 px-4 sm:px-0">
 
                         {/* PROFESSIONAL INVOICE */}
-                        <div id="treatment-plan-receipt" className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-xl relative">
+                        <div id="treatment-plan-receipt" className="bg-white border border-slate-100 rounded-2xl overflow-visible shadow-xl relative invoice-paper">
                             {/* Print Styles */}
                             {open && (
                               <style dangerouslySetInnerHTML={{__html:`
@@ -1862,15 +1848,11 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                             <div className="p-6 sm:p-8 bg-white font-sans text-slate-900">
                                 <div className="flex items-start justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="text-[#0284c7] shrink-0">
-                                            <svg className="w-10 h-10 text-[#0284c7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <path d="M12 2C8.7 2 6 4.7 6 8c0 4 3 7 6 10 3-3 6-6 6-10 0-3.3-2.7-6-6-6z" />
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <h1 className="text-xl font-black text-[#0284c7] tracking-tight leading-none">{clinicName}</h1>
-                                            <p className="text-[11px] text-slate-500 font-medium mt-1">Professional stomatologiya klinikasi</p>
-                                            {(clinicPhone || clinicAddress) && <p className="text-[11px] text-slate-600 font-semibold mt-0.5">{[clinicPhone ? `Tel: ${formatPhone(clinicPhone)}` : '', clinicAddress || ''].filter(Boolean).join(' | ')}</p>}
+                                        <InvoiceBrandMark logo={clinicLogo} className="w-12 h-9 mt-0.5" />
+                                        <div className="min-w-0">
+                                            <h1 className="text-xl font-black text-[#0284c7] tracking-tight leading-normal wrap-words">{clinicName}</h1>
+                                            <p className="text-[11px] text-slate-500 font-medium mt-1 leading-relaxed wrap-words">Professional stomatologiya klinikasi</p>
+                                            {(clinicPhone || clinicAddress) && <p className="text-[11px] text-slate-600 font-semibold mt-0.5 leading-relaxed wrap-words">{[clinicPhone ? `Tel: ${formatPhone(clinicPhone)}` : '', clinicAddress || ''].filter(Boolean).join(' | ')}</p>}
                                         </div>
                                     </div>
                                     <div className="text-right">
@@ -1894,7 +1876,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                 <div className="grid grid-cols-2 gap-y-3.5 gap-x-8 border-y border-slate-100 py-3.5 mb-5">
                                     <div>
                                         <span className="text-[10px] text-slate-400 font-semibold block mb-0.5">To'liq ismi</span>
-                                        <span className="text-xs font-black text-slate-900 block">{patientName}</span>
+                                        <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">{patientName}</span>
                                     </div>
                                     <div>
                                         <span className="text-[10px] text-slate-400 font-semibold block mb-0.5">Uchrashuv sanasi</span>
@@ -1904,11 +1886,11 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                     </div>
                                     <div>
                                         <span className="text-[10px] text-slate-400 font-semibold block mb-0.5">Doktor</span>
-                                        <span className="text-xs font-black text-slate-900 block">{doctorId ? (doctors.find(d => d.id === doctorId)?.name || 'Dr. Navbatchi') : 'Aliyev Kamol'}</span>
+                                        <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">{doctorId ? (doctors.find(d => d.id === doctorId)?.name || 'Dr. Navbatchi') : 'Aliyev Kamol'}</span>
                                     </div>
                                     <div>
                                         <span className="text-[10px] text-slate-400 font-semibold block mb-0.5">Davolash turi</span>
-                                        <span className="text-xs font-black text-slate-900 block">{getTreatmentTypeLabel(currentPlanTitle, language)}</span>
+                                        <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">{getTreatmentTypeLabel(currentPlanTitle, language)}</span>
                                     </div>
                                     <div>
                                         <span className="text-[10px] text-slate-400 font-semibold block mb-0.5">Holati</span>

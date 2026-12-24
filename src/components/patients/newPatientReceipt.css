@@ -97,14 +97,56 @@
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* receipt-scroll-v2: the paper (overflow hidden) shrank to the sheet's max-height
    and clipped the rows, so nothing could scroll. Keep its natural height; the sheet scrolls. */
 .new-patient-receipt-sheet > #new-patient-receipt {
   flex-shrink: 0;
-  overflow: clip;
+  overflow: visible;
+}
+
+/* invoice-unclip-v1: overflow:hidden / truncate / tight leading sliced descenders
+   on screen and in html2canvas. Keep every invoice line fully painted. */
+#new-patient-receipt.invoice-paper,
+#new-patient-receipt.invoice-paper * {
+  overflow: visible;
+}
+
+#new-patient-receipt.invoice-paper p,
+#new-patient-receipt.invoice-paper h1,
+#new-patient-receipt.invoice-paper h3,
+#new-patient-receipt.invoice-paper h4,
+#new-patient-receipt.invoice-paper span,
+#new-patient-receipt.invoice-paper td,
+#new-patient-receipt.invoice-paper th {
+  line-height: 1.45;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+#new-patient-receipt.invoice-paper p:not(.whitespace-nowrap):not(.tabular-nums),
+#new-patient-receipt.invoice-paper h1,
+#new-patient-receipt.invoice-paper h3,
+#new-patient-receipt.invoice-paper h4 {
+  white-space: normal;
+}
+
+#new-patient-receipt.invoice-paper .whitespace-nowrap,
+#new-patient-receipt.invoice-paper .tabular-nums {
+  white-space: nowrap;
+}
+
+#new-patient-receipt.invoice-paper .wrap-words {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+
+#new-patient-receipt.invoice-paper [data-invoice-logo] {
+  display: block;
+  overflow: visible;
 }
 
 @media (max-width: 767px) {
