@@ -387,12 +387,12 @@ function AddTagModalMobile({ isOpen, onClose, onAdd }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-md">
+    <div className="app-overlay-fill fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-md">
       <motion.div 
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
         exit={{ y: "100%" }}
-        className="w-full bg-white p-8 rounded-t-[3rem] shadow-2xl relative"
+        className="modal-footer-safe w-full bg-white p-8 rounded-t-[3rem] shadow-2xl relative"
       >
         <div className="w-12 h-1.5 bg-slate-100 rounded-full mx-auto mb-8" />
         
@@ -511,9 +511,9 @@ function MobileCaseViewer({ data, onClose, onDelete }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: "100%" }}
       transition={{ type: "spring", damping: 25, stiffness: 200 }}
-      className="fixed inset-0 z-50 bg-slate-50 flex flex-col"
+      className="app-overlay-fill app-modal-fullscreen fixed inset-0 z-50 bg-slate-50 flex flex-col"
     >
-      <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-white relative z-20">
+      <div className="modal-header-safe flex items-center justify-between p-4 border-b border-slate-100 bg-white relative z-20">
         <button onClick={onClose} className="p-2 -ml-2 text-slate-800">
           <X className="w-6 h-6" />
         </button>
@@ -740,9 +740,9 @@ function MobileUploadModal({ isOpen, onClose, onSave, existingTags = [], patient
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="w-screen max-w-none h-[100dvh] max-h-[100dvh] p-0 border-none rounded-none bg-white outline-none overflow-hidden flex flex-col !left-0 !top-0 !translate-x-0 !translate-y-0 [&>button]:hidden" aria-describedby={undefined} data-testid="case-add-sheet">
-        <div className="shrink-0 px-4 pt-4 pb-2 text-center relative">
-          <button onClick={onClose} aria-label="Yopish" className="absolute right-3 top-3 w-11 h-11 rounded-full bg-slate-100 text-slate-600 grid place-items-center"><X className="w-5 h-5" /></button>
+      <DialogContent className="app-modal-fullscreen w-screen max-w-none h-[var(--app-vvh,100lvh)] max-h-[var(--app-vvh,100lvh)] p-0 border-none rounded-none bg-white outline-none overflow-hidden flex flex-col !left-0 !top-0 !translate-x-0 !translate-y-0 [&>button]:hidden" aria-describedby={undefined} data-testid="case-add-sheet">
+        <div className="modal-header-safe shrink-0 px-4 pt-4 pb-2 text-center relative">
+          <button onClick={onClose} aria-label="Yopish" className="absolute right-3 top-[calc(var(--app-safe-top)+12px)] w-11 h-11 rounded-full bg-slate-100 text-slate-600 grid place-items-center"><X className="w-5 h-5" /></button>
           <DialogTitle className="text-[22px] font-extrabold text-slate-900">Yangi klinik keys</DialogTitle>
           <p className="text-[14px] font-medium text-slate-400">Natijani qo'shish va bo'lishish</p>
         </div>
@@ -821,7 +821,7 @@ function MobileUploadModal({ isOpen, onClose, onSave, existingTags = [], patient
           </div>
         </div>
 
-        <div className="px-4 pt-3 bg-white border-t border-slate-100 grid grid-cols-2 gap-3 shrink-0" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="px-4 pt-3 bg-white border-t border-slate-100 grid grid-cols-2 gap-3 shrink-0" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
           <button onClick={onClose} className="h-12 rounded-xl border border-slate-200 font-semibold text-[15px] text-slate-700 bg-white">Bekor qilish</button>
           <button onClick={handleSave} className="h-12 rounded-xl bg-[#1499AD] text-white font-bold text-[15px]">Qo'shish</button>
         </div>

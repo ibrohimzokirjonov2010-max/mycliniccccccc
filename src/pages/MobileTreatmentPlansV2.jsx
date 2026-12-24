@@ -489,10 +489,10 @@ export default function MobileTreatmentPlansV2() {
 
         {/* Dialog for Adding New Treatment Plan */}
         <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
-           <DialogContent className="max-w-md w-full h-[95vh] p-0 border-none rounded-t-2xl bg-white outline-none overflow-hidden flex flex-col">
+           <DialogContent className="app-modal-fullscreen treatment-plan-dialog max-w-md w-full h-[95vh] p-0 border-none rounded-t-2xl bg-white outline-none overflow-hidden flex flex-col">
               {/* Add Modal Header (design extra-07) */}
               <div className="shrink-0 bg-white">
-                 <div className="flex items-center gap-3 px-4 py-4 bg-gradient-to-r from-[#0F8F86] to-[#14A39A] text-white">
+                 <div className="modal-header-safe flex items-center gap-3 px-4 py-4 bg-gradient-to-r from-[#0F8F86] to-[#14A39A] text-white">
                     {step > 1 ? (
                        <button aria-label="Orqaga" onClick={() => setStep(step - 1)} className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 active:scale-95"><ArrowLeft className="w-5 h-5" /></button>
                     ) : (
@@ -790,7 +790,7 @@ export default function MobileTreatmentPlansV2() {
               </div>
               
               {/* Wizard Footer Controls */}
-              <div className="px-5 py-4 border-t border-slate-100 bg-white flex gap-3 shrink-0 shadow-lg">
+              <div className="modal-footer-safe px-5 py-4 border-t border-slate-100 bg-white flex gap-3 shrink-0 shadow-lg">
                  {step === 1 ? (
                     <Button 
                        variant="outline" 

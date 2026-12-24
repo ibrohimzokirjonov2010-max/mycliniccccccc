@@ -1668,7 +1668,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       <DialogContent
         className={cn(
           "new-patient-dialog dialog-shell-fluid !flex !flex-col !p-0 !gap-0 overflow-hidden border-0 shadow-2xl",
-          "max-md:!fixed max-md:!inset-0 max-md:!left-0 max-md:!top-0 max-md:!h-[100dvh] max-md:!max-h-[100dvh] max-md:!w-screen max-md:!max-w-none max-md:!translate-x-0 max-md:!translate-y-0 max-md:!rounded-none",
+          "app-modal-fullscreen max-md:!fixed max-md:!inset-0 max-md:!left-0 max-md:!top-0 max-md:!h-[var(--app-vvh,100lvh)] max-md:!max-h-[var(--app-vvh,100lvh)] max-md:!w-screen max-md:!max-w-none max-md:!translate-x-0 max-md:!translate-y-0 max-md:!rounded-none",
           "md:!left-1/2 md:!top-1/2 md:!-translate-x-1/2 md:!-translate-y-1/2 md:w-[min(1120px,94vw)] md:max-w-[1120px] md:rounded-[2rem]",
           "md:!h-[min(900px,calc(100dvh-32px))] md:!max-h-[calc(100dvh-32px)] md:!min-h-0"
         )}
@@ -1684,7 +1684,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       >
 
          {/* Header. Short laptops fold the stepper into this bar. */}
-         <div className="wizard-header bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-4 pb-0 flex items-center justify-between gap-3 shrink-0 rounded-t-[2rem] sm:rounded-t-[2.5rem] text-white no-print" style={{ paddingTop: 'calc(max(20px, env(safe-area-inset-top, 20px)) + 8px)' }}>
+         <div className="wizard-header bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-4 pb-0 flex items-center justify-between gap-3 shrink-0 rounded-t-[2rem] sm:rounded-t-[2.5rem] text-white no-print" style={{ paddingTop: 'calc(max(20px, var(--app-safe-top)) + 8px)' }}>
             <div className="wizard-header-brand flex items-center gap-3 pb-4 min-w-0">
               {step > 1 ? (
                 <button 
@@ -1927,7 +1927,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 </details>
               </div>
 
-              <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-3 space-y-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+              <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-3 space-y-2" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
                 <WizardSaveError message={savingError} onRetry={handleSavePatient} prefix={t('patients.wizard.saveError')} />
                 <div className="grid grid-cols-[0.8fr_1.2fr] gap-2.5">
                   <button type="button" onClick={handleClose} className="h-12 rounded-xl bg-slate-100 text-slate-800 text-[14px] font-semibold inline-flex items-center justify-center gap-2">
@@ -2174,7 +2174,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
 
               
               {/* Cancel / Save actions (Matching color of screenshot) */}
-              <div className="flex-shrink-0 flex flex-col gap-3 p-4 border-t bg-slate-50 z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.03)] w-full max-md:sticky max-md:bottom-0" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+              <div className="flex-shrink-0 flex flex-col gap-3 p-4 border-t bg-slate-50 z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.03)] w-full max-md:sticky max-md:bottom-0" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
                 <WizardSaveError
                   message={savingError}
                   onRetry={handleSavePatient}
@@ -2628,7 +2628,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                       </div>
                       {jawPrompt && (
                         <div className="fixed inset-0 z-[80] bg-slate-900/40 flex items-end" data-testid="wizard-jaw-prompt" onClick={() => setJawPrompt(null)}>
-                          <div className="w-full bg-white rounded-t-[24px] p-3 max-h-[80dvh] overflow-y-auto" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
+                          <div className="w-full bg-white rounded-t-[24px] p-3 max-h-[80dvh] overflow-y-auto" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }} onClick={(e) => e.stopPropagation()}>
                             <JawChoice title={jawPrompt.title} preset={jawPrompt.preset} family={jawPrompt.family} services={services} onChoose={confirmJawChoice} onClose={() => setJawPrompt(null)} />
                           </div>
                         </div>
@@ -2733,7 +2733,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     </section>
                   </div>
 
-                  <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-2.5 space-y-2" style={{ paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
+                  <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-2.5 space-y-2" style={{ paddingBottom: 'calc(10px + var(--app-safe-bottom))' }}>
                     <WizardSaveError message={savingError} onRetry={handleSavePlan} prefix={t('patients.wizard.saveError')} className="bg-rose-50 border border-rose-100 rounded-xl p-2 text-xs font-bold text-rose-600" />
                     <div className="flex items-center gap-2.5">
                       <button type="button" onClick={() => setStep(1)} aria-label="Oldingi bosqich" className="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center shrink-0">
@@ -2989,7 +2989,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 )}
               </section>
             </div>
-            <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-2.5 grid grid-cols-[0.8fr_1.2fr] gap-2.5" style={{ paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
+            <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-2.5 grid grid-cols-[0.8fr_1.2fr] gap-2.5" style={{ paddingBottom: 'calc(10px + var(--app-safe-bottom))' }}>
               <button type="button" onClick={() => setReceiptOpen(true)} className="h-12 rounded-xl bg-slate-100 text-slate-800 text-[13.5px] font-semibold inline-flex items-center justify-center gap-2">
                 <Printer className="w-4 h-4" />{t('patients.wizard.viewReceipt')}
               </button>

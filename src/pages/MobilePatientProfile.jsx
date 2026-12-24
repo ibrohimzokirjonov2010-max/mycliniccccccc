@@ -632,7 +632,7 @@ export default function MobilePatientProfile() {
   /* ── LOADING ── */
   if (loading) return (
     <div className="min-h-screen bg-[#F3F6F8] flex flex-col">
-      <div className="px-4 pb-8" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))', background: 'linear-gradient(165deg, #0f766e 0%, #14b8a6 55%, #0d9488 100%)' }}>
+      <div className="px-4 pb-8" style={{ paddingTop: 'max(12px, var(--app-safe-top))', background: 'linear-gradient(165deg, #0f766e 0%, #14b8a6 55%, #0d9488 100%)' }}>
         <div className="flex items-center justify-between py-2">
           <div className="w-9 h-9 bg-white/20 rounded-full animate-pulse" />
           <div className="w-36 h-4 bg-white/20 rounded animate-pulse" />
@@ -996,7 +996,7 @@ export default function MobilePatientProfile() {
       <div
         data-patient-header="true"
         className="bg-[#F3F6F8]/95"
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        style={{ paddingTop: 'var(--app-safe-top)' }}
       >
         <div className="sticky top-0 z-40 flex items-center gap-2 px-3 min-h-[60px] h-auto py-1.5 bg-[#F3F6F8]">
           <button type="button" onClick={handleBack} aria-label={t('patientProfile.backToList', 'Orqaga')}
@@ -1237,7 +1237,7 @@ export default function MobilePatientProfile() {
       ) : (
       <>
       {/* TAB LAYOUT HEADER (profile-exact-1012) */}
-      <div data-patient-header="true" className="sticky top-0 z-30 bg-[#F3F6F8]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+      <div data-patient-header="true" className="sticky top-0 z-30 bg-[#F3F6F8]" style={{ paddingTop: 'var(--app-safe-top)' }}>
         <div className="flex items-center gap-2 px-4 pt-2 min-h-11">
           <button type="button" onClick={() => setActiveTab('main')} aria-label={t('patientProfile.backToList', 'Orqaga')}
             className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">

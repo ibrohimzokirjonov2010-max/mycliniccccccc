@@ -382,11 +382,11 @@ export default function QuickPatientModal() {
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div className={cn('fixed inset-0 z-[120] flex bg-slate-900/40 backdrop-blur-[2px]', isPhone ? 'items-end' : 'items-center justify-center p-4')}
+        <motion.div className={cn('app-overlay-fill fixed inset-0 z-[120] flex bg-slate-900/40 backdrop-blur-[2px]', isPhone ? 'items-end' : 'items-center justify-center p-4')}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
           <motion.div role="dialog" aria-modal="true" aria-label="Tezkor bemor qo'shish"
             className={cn('bg-white shadow-2xl overflow-y-auto',
-              isPhone ? 'w-full max-h-[92vh] rounded-t-3xl px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]' : 'w-full max-w-[440px] max-h-[92vh] rounded-3xl p-6')}
+              isPhone ? 'w-full max-h-[92vh] rounded-t-3xl px-5 pt-3 pb-[max(20px,var(--app-safe-bottom))]' : 'w-full max-w-[440px] max-h-[92vh] rounded-3xl p-6')}
             initial={isPhone ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 8 }}
             animate={isPhone ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
             exit={isPhone ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 8 }}

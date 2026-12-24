@@ -1086,13 +1086,13 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       }
     }}>
       <DialogContent
-        className="!p-0 w-[95vw] sm:w-[94vw] md:w-[92vw] max-w-6xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden rounded-[2.5rem] border-0 shadow-2xl bg-white gap-0 !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]"
+        className="treatment-plan-dialog app-modal-fullscreen !p-0 w-[95vw] sm:w-[94vw] md:w-[92vw] max-w-6xl h-[90vh] max-h-[90vh] flex flex-col overflow-hidden rounded-[2.5rem] border-0 shadow-2xl bg-white gap-0 !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
         
         {/* Gradient Header */}
-        <div className="bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem] text-white no-print">
+        <div className="treatment-plan-header modal-header-safe bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem] text-white no-print">
           <div className="flex items-center gap-3">
             {step > 1 ? (
               <button 
@@ -2121,7 +2121,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         </div>
 
         <div className={cn(
-          "p-3 sm:p-4.5 border-t border-slate-100 bg-white flex items-center justify-between shrink-0 mb-safe pointer-events-auto sticky bottom-0 z-50 shadow-sm no-print",
+          "modal-footer-safe p-3 sm:p-4.5 border-t border-slate-100 bg-white flex items-center justify-between shrink-0 mb-safe pointer-events-auto sticky bottom-0 z-50 shadow-sm no-print",
           step === 2 && "hidden md:flex"
         )}>
              <div className="hidden sm:block">

@@ -260,7 +260,7 @@ export default function NativeMobileLayout({ children }) {
         className={`fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200/70 transition-shadow duration-300 ${
           isScrolled ? 'shadow-[0_2px_10px_rgba(15,23,42,0.06)]' : ''
         }`}
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        style={{ paddingTop: 'var(--app-safe-top)' }}
       >
         <div className="flex items-center justify-between min-h-[54px] h-auto w-full max-w-full min-w-0 box-border py-1 px-3 gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -498,7 +498,7 @@ export default function NativeMobileLayout({ children }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50"
+            className="app-overlay-fill fixed inset-0 z-50"
           >
             {/* Backdrop */}
             <div 
@@ -512,13 +512,13 @@ export default function NativeMobileLayout({ children }) {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-0 bottom-0 w-[75%] sm:w-[320px] bg-white shadow-2xl flex flex-col rounded-l-[2rem] overflow-hidden"
+              className="mobile-drawer-panel fixed right-0 top-0 bottom-0 w-[75%] sm:w-[320px] bg-white shadow-2xl flex flex-col rounded-l-[2rem] overflow-hidden"
               data-testid="mobile-drawer"
             >
               {/* User header */}
               <div
                 className="px-4 pb-3.5 border-b border-slate-100 flex items-start justify-between bg-white shrink-0 gap-2.5"
-                style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }}
+                style={{ paddingTop: 'calc(var(--app-safe-top) + 14px)' }}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#14a39a] to-[#0b7f86] flex items-center justify-center text-white font-bold text-[20px] shrink-0 shadow-sm overflow-hidden">

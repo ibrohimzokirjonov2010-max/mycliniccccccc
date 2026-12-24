@@ -1023,14 +1023,14 @@
 /* ---- Mobile ~390px ---- */
 @media (max-width: 767px) {
   .implant-wizard-dialog {
-    width: calc(100vw - 12px) !important;
-    max-width: calc(100vw - 12px) !important;
-    height: calc(100dvh - 12px) !important;
-    max-height: calc(100dvh - 12px) !important;
-    border-radius: 16px !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: var(--app-vvh, 100lvh) !important;
+    max-height: var(--app-vvh, 100lvh) !important;
+    border-radius: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    transform: none !important;
     overflow-x: hidden !important;
   }
 
@@ -1169,7 +1169,7 @@
     justify-content: flex-end;
     gap: 8px;
     min-height: 0;
-    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 12px calc(12px + var(--app-safe-bottom));
     box-shadow: 0 -10px 24px -16px rgba(15, 23, 42, 0.28);
   }
 
@@ -1344,7 +1344,7 @@
   .implant-wizard-header {
     height: auto !important;
     min-height: 52px;
-    padding: 8px 12px !important;
+    padding: calc(8px + var(--app-safe-top)) 12px 8px !important;
     gap: 8px;
     align-items: center;
   }
@@ -1584,14 +1584,14 @@
     align-items: center;
     justify-content: flex-start;
     padding: 8px;
-    padding-top: max(8px, env(safe-area-inset-top, 0px));
-    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    padding-top: max(8px, var(--app-safe-top));
+    padding-bottom: max(8px, var(--app-safe-bottom));
   }
 
   .implant-wizard-factura-sheet {
     width: 100%;
     max-width: none;
-    max-height: calc(100dvh - 16px);
+    max-height: calc(var(--app-vvh, 100lvh) - 16px);
     border-radius: 12px;
     padding: 10px 10px 14px;
   }

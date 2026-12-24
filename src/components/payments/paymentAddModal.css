@@ -380,8 +380,9 @@
     bottom: auto !important;
     width: min(32rem, calc(100vw - 2rem)) !important;
     max-width: calc(100vw - 2rem) !important;
-    height: min(86dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 8rem)) !important;
-    max-height: min(86dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 8rem)) !important;
+    height: min(86dvh, calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - var(--app-safe-bottom) - 8rem)) !important;
+    max-height: min(86dvh, calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - var(--app-safe-bottom) - 8rem)) !important;
+    top: calc(50% + (var(--app-safe-top) - var(--app-safe-bottom)) / 2) !important;
     min-height: 0 !important;
     margin: 0 !important;
     transform: translate(-50%, -50%) !important;

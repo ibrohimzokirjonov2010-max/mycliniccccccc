@@ -2000,7 +2000,7 @@ export default function ImplantForm({
           }}
         >
           <DialogHeader className="shrink-0 space-y-0">
-            <div className="implant-wizard-header h-14 px-5 flex items-center justify-between text-white" style={{ background: '#0d9488' }}>
+            <div className="implant-wizard-header modal-header-safe h-14 px-5 flex items-center justify-between text-white" style={{ background: '#0d9488' }}>
               <button
                 type="button"
                 onClick={() => { setFormError(''); if (step === 1) onClose(); else setStep(step - 1); }}
@@ -2051,7 +2051,7 @@ export default function ImplantForm({
             {step === 3 && renderStep3()}
           </div>
 
-          <div className="implant-wizard-footer" data-step={step}>
+          <div className="implant-wizard-footer modal-footer-safe" data-step={step}>
             {formError ? (
               <p className="implant-wizard-error" role="alert">{formError}</p>
             ) : null}

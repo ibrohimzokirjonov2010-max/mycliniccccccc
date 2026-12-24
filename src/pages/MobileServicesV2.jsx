@@ -680,7 +680,7 @@ export default function MobileServicesV2() {
           </div>
 
           {/* Modal Actions Footer */}
-          <div className="px-4 pt-3 bg-white border-t border-slate-100 grid grid-cols-[0.8fr_1.2fr] gap-3 shrink-0" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="px-4 pt-3 bg-white border-t border-slate-100 grid grid-cols-[0.8fr_1.2fr] gap-3 shrink-0" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
             <Button variant="ghost" onClick={() => setModalOpen(false)} className="h-14 rounded-2xl font-bold uppercase text-[13px] tracking-wider text-slate-500 bg-slate-50 border border-slate-200 px-4">
               Bekor
             </Button>
