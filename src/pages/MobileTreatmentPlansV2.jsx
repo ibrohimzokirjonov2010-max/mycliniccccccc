@@ -414,18 +414,18 @@ export default function MobileTreatmentPlansV2() {
               </div>
            </div>
 
-           <div className="grid grid-cols-3 gap-2 mb-3">
+           <div className="grid grid-cols-3 gap-1.5 mb-3" data-testid="treatment-plan-kpis">
               {[
                 { icon: FileText, cls: 'bg-blue-50/70 border-blue-100', ic: 'bg-blue-100 text-blue-600', v: plans.length, l: 'Jami rejalar' },
                 { icon: Activity, cls: 'bg-emerald-50/70 border-emerald-100', ic: 'bg-emerald-100 text-emerald-600', v: plans.filter(p => p.status === 'In Progress').length, l: 'Jarayonda' },
                 { icon: CheckCircle2, cls: 'bg-violet-50/70 border-violet-100', ic: 'bg-violet-100 text-violet-600', v: formatCompactCurrency(plans.reduce((sum, p) => sum + (p.total_price || 0), 0)), l: 'Jami smeta' },
               ].map((k) => (
-                <div key={k.l} className={`rounded-2xl border ${k.cls} p-2 flex items-center gap-1.5 min-w-0`}>
-                  <span className={`w-8 h-8 rounded-full ${k.ic} flex items-center justify-center shrink-0`}><k.icon className="w-4 h-4" /></span>
-                  <span className="min-w-0">
-                    <span className="block text-[12px] font-extrabold text-slate-900 leading-tight whitespace-normal break-normal tabular-nums">{k.v}</span>
-                    <span className="block text-[11px] font-bold text-slate-500 uppercase leading-tight">{k.l}</span>
+                <div key={k.l} className={`rounded-2xl border ${k.cls} px-1 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0`}>
+                  <span className="flex max-w-full items-center justify-center gap-1 min-w-0">
+                    <span className={`w-5 h-5 rounded-full ${k.ic} flex items-center justify-center shrink-0`}><k.icon className="w-3 h-3" /></span>
+                    <span className="text-[11px] font-extrabold text-slate-900 leading-tight whitespace-nowrap tabular-nums">{k.v}</span>
                   </span>
+                  <span className="block w-full text-center text-[10px] font-bold text-slate-500 uppercase leading-tight tracking-tight">{k.l}</span>
                 </div>
               ))}
            </div>
@@ -472,8 +472,8 @@ export default function MobileTreatmentPlansV2() {
         </div>
 
         {/* Treatment Plans List */}
-        <div className="px-3 space-y-2.5">
-           {loading ? [1,2,3,4].map(i => <div key={i} className="h-24 bg-white rounded-2xl animate-pulse" />) : filteredPlans.length > 0 ? (
+        <div className="px-3 space-y-2">
+           {loading ? [1,2,3,4].map(i => <div key={i} className="h-[7.25rem] bg-white rounded-2xl animate-pulse" />) : filteredPlans.length > 0 ? (
               filteredPlans.map((plan) => {
                  const svcs = (plan.services || []).flatMap(s => s.items || [s]);
                  const progress = Math.round((svcs.filter(s => s.status === 'completed').length / (svcs.length || 1)) * 100);
@@ -491,41 +491,46 @@ export default function MobileTreatmentPlansV2() {
                  };
                  const st = statusColors[plan.status] || statusColors['Planned'];
                  const pat = patients.find((p) => String(p.id) === String(plan.patient_id));
+                 const teethSummary = teethList.length > 0 ? teethList.map((n) => `#${n}`).join(', ') : 'Umumiy';
                  return (
                     <motion.div
                       key={plan.id}
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       onClick={() => { setSelectedPlan(plan); setShowDetailModal(true); }}
-                      className="bg-white rounded-2xl pl-4 pr-3 py-3 border border-slate-100 shadow-sm relative overflow-hidden active:scale-[0.99] transition-all cursor-pointer"
+                      data-testid="treatment-plan-card"
+                      className="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm relative overflow-hidden active:scale-[0.99] transition-all cursor-pointer"
                     >
-                       <div className={`absolute top-0 left-0 w-1.5 h-full ${st.bar}`} />
-                       <div className="flex gap-3 items-start">
-                          <div className={`w-12 h-12 rounded-full ${st.av} flex items-center justify-center shrink-0 text-[16px] font-bold`}>{initials}</div>
-                          <div className="flex-1 min-w-0">
-                             <p className="wrap-words text-[16px] font-extrabold text-slate-900">{plan.patient_name || 'Bemor'}</p>
-                             <div className="mt-1 flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
-                                {pat?.phone ? <p className="min-w-0 wrap-words text-[13px] text-slate-500 leading-tight" title={formatPhone(pat.phone)}>{formatPhone(pat.phone)}</p> : <span />}
-                                <div className="ml-auto text-right shrink-0">
-                                  <span className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[12px] font-bold uppercase ${st.pill}`}><span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />{st.label}</span>
-                                  {plan.created_date && <p className="text-[13px] text-slate-500 mt-0.5">{formatDate(plan.created_date)}</p>}
-                                </div>
-                             </div>
-                             <p className="mt-1 wrap-words text-[13px] font-bold text-slate-800 uppercase flex items-start gap-1">
+                       <div className={`absolute top-0 left-0 w-1 h-full ${st.bar}`} />
+                       <div className="flex items-start gap-2 min-w-0">
+                          <div className={`w-9 h-9 rounded-full ${st.av} flex items-center justify-center shrink-0 text-[12px] font-bold`}>{initials}</div>
+                          <p className="min-w-0 flex-1 wrap-words text-[16px] font-extrabold leading-snug text-slate-900 line-clamp-2">{plan.patient_name || 'Bemor'}</p>
+                          <ChevronRight className="mt-1 w-4 h-4 text-slate-400 shrink-0" />
+                       </div>
+                       <div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                          {pat?.phone ? <p className="min-w-0 truncate text-xs text-slate-500 leading-tight" title={formatPhone(pat.phone)}>{formatPhone(pat.phone)}</p> : <span className="min-w-0" />}
+                          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                            <span className={`inline-flex items-center gap-1 h-5 px-1.5 rounded-full text-[10px] font-bold uppercase ${st.pill}`}><span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />{st.label}</span>
+                            {plan.created_date && <span className="whitespace-nowrap text-[11px] text-slate-500">{formatDate(plan.created_date)}</span>}
+                          </div>
+                       </div>
+                       <div className="mt-2 flex items-start justify-between gap-2 min-w-0">
+                          <div className="min-w-0 flex-1">
+                             <p className="text-xs font-bold text-slate-800 uppercase leading-tight flex items-center gap-1 min-w-0">
                                 {isPlanLocked(plan) && (
                                   <span data-testid="plan-locked-icon" title={PLAN_LOCKED_TOOLTIP} aria-label={PLAN_LOCKED_BADGE} className="inline-flex text-amber-600 shrink-0"><Lock className="w-3.5 h-3.5" /></span>
                                 )}
-                                <span className="wrap-words">{plan.name || (t ? t('patientProfile.treatmentPlanSingular') : 'Davolash rejasi')}</span>
+                                <span className="min-w-0 truncate">{plan.name || (t ? t('patientProfile.treatmentPlanSingular') : 'Davolash rejasi')}</span>
                              </p>
-                             <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal" title={teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'}>{svcs.length} ta xizmat · {teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'} · <b className="text-slate-700">{formatCurrency(plan.total_price || 0)}</b></p>
-                             <div className="flex items-center gap-2 mt-1.5">
-                                <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                   <div className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-[#1499AD]'}`} style={{ width: `${progress}%` }} />
-                                </div>
-                                <span className="text-[13px] font-bold text-slate-700 w-10 text-right">{progress}%</span>
-                             </div>
+                             <p className="mt-0.5 truncate text-xs text-slate-500 leading-tight" title={teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'}>{svcs.length} ta xizmat · {teethSummary}</p>
                           </div>
-                          <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 self-center" />
+                          <b className="shrink-0 whitespace-nowrap text-xs font-extrabold leading-tight text-slate-800">{formatCurrency(plan.total_price || 0)}</b>
+                       </div>
+                       <div className="flex items-center gap-2 mt-1.5">
+                          <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                             <div className={`h-full rounded-full ${progress === 100 ? 'bg-emerald-500' : 'bg-[#1499AD]'}`} style={{ width: `${progress}%` }} />
+                          </div>
+                          <span className="text-[11px] font-bold text-slate-700 w-8 text-right">{progress}%</span>
                        </div>
                     </motion.div>
                  );
