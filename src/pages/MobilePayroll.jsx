@@ -14,6 +14,7 @@ import { compressImage } from '@/utils/imageUpload';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { applyPhoneMask, formatCurrency, readPhoneMaskChange } from '@/lib/utils';
 import { clinicStaffLoginUrl, doctorCredentialsClipboardText } from '@/lib/clinicLoginUrl';
+import { copyTextSafe } from '@/lib/copyText';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -1590,6 +1591,10 @@ export default function MobilePayroll() {
                     </a>
                   </div>
                   <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Klinika ID:</span>
+                    <strong className="font-mono text-blue-600 text-sm">{credentialsModal.clinicId}</strong>
+                  </div>
+                  <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Login (Username):</span>
                     <strong className="font-mono text-slate-900 text-sm">{credentialsModal.username}</strong>
                   </div>
@@ -1600,14 +1605,16 @@ export default function MobilePayroll() {
                 </div>
 
                 <Button 
-                  onClick={() => {
+                  onClick={async () => {
                     const loginUrl = clinicStaffLoginUrl();
-                    navigator.clipboard.writeText(doctorCredentialsClipboardText({
+                    const copied = await copyTextSafe(doctorCredentialsClipboardText({
+                      clinicId: credentialsModal.clinicId,
                       username: credentialsModal.username,
                       password: credentialsModal.password,
                       loginUrl,
                     }));
-                    toast.success("Kirish havolasi, login va parol nusxalandi!");
+                    if (copied) toast.success("Kirish havolasi, klinika ID, login va parol nusxalandi!");
+                    else toast.error("Nusxalab bo'lmadi. Ma'lumotlarni qo'lda ko'chirib oling.");
                     setCredentialsModal(null);
                   }}
                   className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs h-10 font-black flex items-center justify-center gap-1.5"

@@ -21,17 +21,19 @@ test('localhost still yields a clean copyable production login URL', () => {
   assert.equal(clinicStaffLoginUrl({ origin: 'http://127.0.0.1:4173' }), PRODUCTION_CLINIC_LOGIN_URL);
 });
 
-test('copied doctor credentials include login URL, username, and password', () => {
+test('copied doctor credentials include login URL, clinic ID, username, and password', () => {
   const text = doctorCredentialsClipboardText({
+    clinicId: 'smile-dent',
     username: 'dr_4747',
     password: '42670277',
     loginUrl: 'https://evrodent.uz/login',
   });
   assert.equal(
     text,
-    'Kirish havolasi: https://evrodent.uz/login\nLogin: dr_4747\nParol: 42670277',
+    'Kirish havolasi: https://evrodent.uz/login\nKlinika ID: smile-dent\nLogin: dr_4747\nParol: 42670277',
   );
   assert.match(text, /Kirish havolasi:/);
+  assert.match(text, /Klinika ID: smile-dent/);
   assert.match(text, /Login: dr_4747/);
   assert.match(text, /Parol: 42670277/);
 });
@@ -73,13 +75,18 @@ test('Yangi Shifokor modal uses the Uzbek phone mask and credentials modal shows
     assert.match(src, /applyPhoneMask\(newDoctorForm\.phone/);
     assert.match(src, /clinicStaffLoginUrl/);
     assert.match(src, /doctorCredentialsClipboardText/);
+    assert.match(src, /copyTextSafe/);
+    assert.match(src, /clinicId: credentialsModal/);
     assert.match(src, /KIRISH HAVOLASI \(SAYT\)|Kirish havolasi \(Sayt\)/);
+    assert.match(src, /Klinika ID/);
     assert.doesNotMatch(src, /phone: e\.target\.value/);
     assert.doesNotMatch(src, /Login: \$\{credentialsModal/);
+    assert.doesNotMatch(src, /navigator\.clipboard\.writeText/);
   }
 
   assert.match(mobile, /Yangi Shifokor Qo'shish/);
   assert.match(mobile, /Shifokor muvaffaqiyatli yaratildi!/);
+  assert.match(mobile, /credentialsModal\.clinicId/);
   assert.match(staff, /readPhoneMaskChange\(editStaffForm\.phone/);
   assert.doesNotMatch(mobile, /editForm\.phone/);
 });

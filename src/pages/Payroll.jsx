@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { applyPhoneMask, formatCurrency, readPhoneMaskChange } from '@/lib/utils';
 import { clinicStaffLoginUrl, doctorCredentialsClipboardText } from '@/lib/clinicLoginUrl';
+import { copyTextSafe } from '@/lib/copyText';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { 
   DollarSign, Users, TrendingUp, Calendar, 
@@ -2028,14 +2029,16 @@ export default function Payroll() {
             </div>
           </div>
           <Button 
-            onClick={() => {
+            onClick={async () => {
               const loginUrl = clinicStaffLoginUrl();
-              navigator.clipboard.writeText(doctorCredentialsClipboardText({
+              const copied = await copyTextSafe(doctorCredentialsClipboardText({
+                clinicId: credentialsModal?.clinicId,
                 username: credentialsModal?.username,
                 password: credentialsModal?.password,
                 loginUrl,
               }));
-              toast.success("Kirish havolasi, login va parol nusxalandi!");
+              if (copied) toast.success("Kirish havolasi, klinika ID, login va parol nusxalandi!");
+              else toast.error("Nusxalab bo'lmadi. Ma'lumotlarni qo'lda ko'chirib oling.");
               setCredentialsModal(null);
             }} 
             className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl h-10 font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-1.5"

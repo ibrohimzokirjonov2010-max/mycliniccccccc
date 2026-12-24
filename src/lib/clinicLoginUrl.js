@@ -44,11 +44,12 @@ export function clinicStaffLoginUrl(locationLike) {
   }
 }
 
-/** Clipboard text for Telegram/WhatsApp: site, username, and password. */
-export function doctorCredentialsClipboardText({ username, password, loginUrl } = {}) {
+/** Clipboard text for Telegram/WhatsApp: site, clinic ID, username, and password. */
+export function doctorCredentialsClipboardText({ clinicId, username, password, loginUrl } = {}) {
   const url = String(loginUrl || clinicStaffLoginUrl()).trim() || PRODUCTION_CLINIC_LOGIN_URL;
   return [
     `Kirish havolasi: ${url}`,
+    `Klinika ID: ${String(clinicId || '').trim()}`,
     `Login: ${String(username || '').trim()}`,
     `Parol: ${String(password || '').trim()}`,
   ].join('\n');

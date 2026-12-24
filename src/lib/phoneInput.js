@@ -26,6 +26,10 @@ export function isUzCountryPrefixOnly(value) {
  * 9 digits that start with 998 stay local (operator 99). Country code 998 is
  * stripped only when the value has +, more than 9 digits, or a stored 998 prefix
  * longer than a local number.
+ *
+ * After the mask inserts +998, typing 998901234567 fills nine local digits
+ * that start with 998. The 10th digit means those first three were the country
+ * code, so they are dropped and the real subscriber number is kept.
  */
 export function extractUzLocalDigits(value) {
   const raw = String(value ?? '');
@@ -40,6 +44,10 @@ export function extractUzLocalDigits(value) {
   } else if (digits.startsWith('8') && digits.length > 9) {
     digits = digits.replace(/^8+/, '');
     if (digits.startsWith('998')) digits = digits.slice(3);
+  }
+
+  if (digits.startsWith('998') && digits.length > 9) {
+    digits = digits.slice(3);
   }
 
   return digits.slice(0, 9);
