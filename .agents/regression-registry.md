@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### 💳 Yangi to'lov modal — uzun reja nomi telefonda harfma-harf sinadi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/components/payments/PaymentPlanPayList.jsx`](src/components/payments/PaymentPlanPayList.jsx)
+  - [`src/components/payments/paymentAddModal.css`](src/components/payments/paymentAddModal.css)
+  - [`src/lib/paymentPlanListLayout.test.js`](src/lib/paymentPlanListLayout.test.js)
+- **Muammo Tavsifi:** «Yangi to'lov qo'shish» oynasida `DAVOLASH REJALARI VA XIZMATLAR` jadvali 375–430px telefonda 5 ustunli qolardi. `FAKTURA` nishoni va 68px lik narx ustunlari reja nomini ~12px ga siqib, `Ismoil — Davolash...` harflari vertikal ustunga tushardi.
+- **Sababi:** Qator `grid-cols-[20px_minmax(0,1fr)_68px_68px_68px]` edi. Nom katagi `min-w-0` + `wrap-words` (`overflow-wrap: anywhere`) bilan, `FAKTURA` esa `shrink-0` edi. Tor modalda nomga joy qolmasdi.
+- **Qanday tuzatildi:** Ro'yxat `PaymentPlanPayList` ga chiqarildi. Tor modalda (<520px konteyner / <768px viewport) har bir reja kartochka: checkbox + to'liq nom (`line-clamp-2`, `title`) + Faktura birinchi qatorda, Narxi / To'langan / Qoldiq ikkinchi qatorda `whitespace-nowrap tabular-nums`. Keng modalda 5 ustunli jadval, nom ustuni `minmax(0,1fr)`, raqamlar `shrink`. Bemor kartasi, kalendar va mobil kalendar shu `Payments` modalini ishlatadi. Mobil `MobilePayView` allaqachon kartochka.
+- **Qaytalamaslik choralari:** To'lov oynasidagi reja qatorini yana 5 ta qattiq ustunga, Faktura bilan bir qatorda tor `1fr` ga qaytarmang. `node --test src/lib/paymentPlanListLayout.test.js` o'tsin. Tanlash, faktura, shifokor, usul va saqlash oqimini o'zgartirmang. Yangi `api/` funksiya qo'shmang.
+
 ### iPhone PWA yopilgach Kirish oynasiga qaytish
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
