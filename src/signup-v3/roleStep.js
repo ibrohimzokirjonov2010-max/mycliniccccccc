@@ -7,6 +7,7 @@ export function signupRoleControls(role, loginBusy = false) {
     ownerSelected,
     staffSelected,
     continueDisabled: !selected,
-    googleDisabled: !selected || !!loginBusy,
+    googleDisabled: !!loginBusy,
+    googleNeedsRole: !selected,
   };
 }

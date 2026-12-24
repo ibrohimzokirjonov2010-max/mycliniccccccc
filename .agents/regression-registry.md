@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Google tugmasi /register da jim, GSI 403 da qotadi, nonce qayta yoziladi
+- **Sana:** 2026-12-24
+- **Tuzatilgan Fayllar:**
+  - [`src/signup-v3/GoogleContinue.jsx`](src/signup-v3/GoogleContinue.jsx)
+  - [`src/signup-v3/SignupV3Flow.jsx`](src/signup-v3/SignupV3Flow.jsx)
+  - [`src/signup-v3/screens.jsx`](src/signup-v3/screens.jsx)
+  - [`src/signup-v3/roleStep.js`](src/signup-v3/roleStep.js)
+  - [`src/lib/googleGsi.js`](src/lib/googleGsi.js)
+- **Muammo Tavsifi:** `/register` da rol tanlanmaguncha Google tugmasi izohsiz o'chiq edi. Brauzerda GSI iframe 403, adblock yoki tarmoq xatosida bosish hech narsa qilmasdi. Har remount `google.accounts.id.initialize()` ni qayta chaqirib `sessionStorage` nonce ni ustiga yozardi.
+- **Sababi:** `googleDisabled` rol yo'qligida tugmani `disabled` qilardi. Oddiy oynada yuzadagi tugmada `onClick` yo'q edi, faqat shaffof GSI iframe kutilardi. Nonce har mount da yangidan yozilardi.
+- **Qanday tuzatildi:** Rol yo'qida Google bosilsa «Avval rolingizni tanlang» chiqadi, rol kartalari yoritiladi va fokuslanadi. Google OAuth hali ham rolsiz boshlanmaydi. GSI yuklanmasa yoki iframe 0×0 bo'lsa, bosish `/login` redirectiga o'tadi yoki «Google orqali ulanib bo'lmadi. Qayta urinib ko'ring yoki telefon/parol bilan davom eting» chiqadi. GIS `initialize` bir marta ishlaydi, callback oxirgi handlerga yo'naltiriladi, faol nonce qayta ishlatiladi.
+- **Qaytalamaslik choralari:** `node --test src/lib/googleGsi.test.js src/signup-v3/googleContinue.test.js src/signup-v3/roleStep.test.js src/lib/googleStart.test.js` o'tsin. Rolsiz Google OAuth ni ochmang. Shifokor Google orqali klinika ochmasin. GSI iframe yo'qligida tugmani `onClick` siz qoldirmang. Remountda `initialize()` va nonce ni qayta yozmang. `/login#handoff=` ni buzmang. Yangi `api/` funksiya qo'shmang.
+
 ### Landing `/login#handoff=` SignupV3 da avtomatik kirmaydi
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**
