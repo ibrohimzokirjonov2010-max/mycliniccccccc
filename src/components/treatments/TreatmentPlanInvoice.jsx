@@ -6,10 +6,12 @@ import { useClinic } from '@/lib/ClinicContext';
 import { base44 } from '@/api/base44Client';
 import { formatCurrency, getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, formatPhone } from '@/lib/utils';
 import { displayServiceName, formatDoctorName, formatTableDate } from '@/lib/displayText';
+import InvoiceBrandMark from '@/components/invoices/InvoiceBrandMark';
+import '@/components/invoices/invoicePaper.css';
 
 export default function TreatmentPlanInvoice({ open, onClose, plan }) {
   const { t, language } = useTranslation();
-  const { clinicName, clinicPhone, clinicAddress, clinicSubtitle } = useClinic();
+  const { clinicName, clinicPhone, clinicAddress, clinicSubtitle, clinicLogo } = useClinic();
   const [fetchedPayments, setFetchedPayments] = useState([]);
 
   // Fetch payments for this patient/plan if available
@@ -293,24 +295,20 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
 
         {/* ─── Invoice Document Container ─── */}
         <div className="flex-1 overflow-y-auto no-scrollbar bg-white">
-          <div id="plan-invoice-print-container" className="p-6 sm:p-8 bg-white font-sans text-slate-900">
+          <div id="plan-invoice-print-container" className="p-6 sm:p-8 bg-white font-sans text-slate-900 invoice-paper">
             
             {/* 1. BRAND & META HEADER */}
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="text-[#0284c7] shrink-0">
-                  <svg className="w-10 h-10 text-[#0284c7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 2C8.7 2 6 4.7 6 8c0 4 3 7 6 10 3-3 6-6 6-10 0-3.3-2.7-6-6-6z" />
-                  </svg>
-                </div>
-                <div>
-                  <h1 className="text-xl font-black text-[#0284c7] tracking-tight leading-none">
+                <InvoiceBrandMark logo={clinicLogo} className="w-12 h-9 mt-0.5" />
+                <div className="min-w-0">
+                  <h1 className="text-xl font-black text-[#0284c7] tracking-tight leading-normal wrap-words">
                     {clinicName}
                   </h1>
-                  <p className="text-[11px] text-slate-500 font-medium mt-1">
+                  <p className="text-[11px] text-slate-500 font-medium mt-1 leading-relaxed wrap-words">
                     {resolvedSubtitle}
                   </p>
-                  <p className="text-[11px] text-slate-600 font-semibold mt-0.5">
+                  <p className="text-[11px] text-slate-600 font-semibold mt-0.5 leading-relaxed wrap-words">
                     {clinicContact}
                   </p>
                 </div>
@@ -341,7 +339,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
                   To'liq ismi
                 </span>
-                <span className="text-xs font-black text-slate-900 block">
+                <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">
                   {patientName}
                 </span>
               </div>
@@ -357,7 +355,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
                   Doktor
                 </span>
-                <span className="text-xs font-black text-slate-900 block">
+                <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">
                   {doctorName}
                 </span>
               </div>
@@ -365,7 +363,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
                   Davolash turi
                 </span>
-                <span className="text-xs font-black text-slate-900 block">
+                <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">
                   {planName}
                 </span>
               </div>

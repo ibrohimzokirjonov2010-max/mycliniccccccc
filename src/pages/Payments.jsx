@@ -33,6 +33,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useClinic } from '@/lib/ClinicContext';
+import { invoiceBrandMarkHtml } from '@/lib/invoiceBrand';
 import { getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, resolveDoctorId, formatPhone, displayDoctorName, formatCurrency  } from '@/lib/utils';
 import { clampMoney, formatMoneyDigits, formatMoneyInput } from '@/lib/currencyLabel';
 import { paymentStamp, tashkentToday, formatClinicDateTime, parseDisplayDateTime, toClinicUtcIso } from '@/lib/clinicTime';
@@ -175,7 +176,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isDoctor } = useAuth();
-  const { clinicName, clinicPhone, clinicAddress } = useClinic();
+  const { clinicName, clinicPhone, clinicAddress, clinicLogo } = useClinic();
   const queryClient = useQueryClient();
 
   // ── States ───────────────────────────────────────────────────────────
@@ -1592,28 +1593,35 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             gap: 12px;
           }
           .clinic-logo {
-            width: 42px;
-            height: 42px;
-            color: #0284c7;
+            width: 48px;
+            height: 36px;
+            object-fit: contain;
+            display: block;
+            overflow: visible;
           }
           .clinic-title {
             font-size: 22px;
             font-weight: 900;
             color: #0284c7;
             margin: 0;
-            line-height: 1.1;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
           }
           .clinic-sub {
             font-size: 11px;
             color: #64748b;
             margin: 3px 0 0 0;
             font-weight: 500;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
           }
           .clinic-contact {
             font-size: 11px;
             color: #475569;
             margin: 2px 0 0 0;
             font-weight: 600;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
           }
           .invoice-meta {
             text-align: right;
@@ -1672,6 +1680,9 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             font-size: 13px;
             font-weight: 800;
             color: #0f172a;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+            white-space: normal;
           }
           table {
             width: 100%;
@@ -1802,9 +1813,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       <body>
         <div class="header">
           <div class="clinic-brand">
-            <svg class="clinic-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2C8.7 2 6 4.7 6 8c0 4 3 7 6 10 3-3 6-6 6-10 0-3.3-2.7-6-6-6z" />
-            </svg>
+            ${invoiceBrandMarkHtml(clinicLogo, { width: 48, height: 36 })}
             <div>
               <h1 class="clinic-title">${clinicName}</h1>
               <p class="clinic-sub">Professional stomatologiya klinikasi</p>

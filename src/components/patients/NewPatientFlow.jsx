@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { captureInvoicePng } from '@/lib/invoiceCapture';
 import {
   NewPatientReceiptTeaser,
   NewPatientReceiptOverlay,
@@ -1414,63 +1415,22 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   const handleDownloadImage = useCallback(async () => {
     try {
       toast.info("Rasm tayyorlanmoqda, kuting...", { id: "img-download" });
-      if (!window.html2canvas) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.appendChild(script);
-        });
-      }
-      
       const element = document.getElementById('new-patient-receipt');
       if (!element) {
         toast.error(t('common.errorSave'), { id: 'img-download' });
         return;
       }
-      const oldWidth = element.style.width;
-      const oldTransform = element.style.transform;
-      const sheet = element.closest('.new-patient-receipt-sheet');
-      const oldSheetOverflow = sheet?.style.overflow;
-      const oldSheetMaxHeight = sheet?.style.maxHeight;
-      
-      // Use viewport width so it looks good on mobile
-      const viewW = Math.min(window.innerWidth, 420);
-      element.style.width = viewW + 'px';
-      element.style.transform = 'none';
-      if (sheet) {
-        sheet.style.overflow = 'visible';
-        sheet.style.maxHeight = 'none';
-      }
-
-      const canvas = await window.html2canvas(element, {
-        scale: 2, 
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        width: viewW,
-        windowWidth: viewW,
-      });
-      
-      // Revert styles
-      element.style.width = oldWidth;
-      element.style.transform = oldTransform;
-      if (sheet) {
-        sheet.style.overflow = oldSheetOverflow;
-        sheet.style.maxHeight = oldSheetMaxHeight;
-      }
-      
+      const href = await captureInvoicePng(element);
       const link = document.createElement('a');
-      link.download = `Chek_${createdPatient?.full_name?.replace(/\\s+/g, '_') || t('patients.wizard.patient')}.png`;
-      link.href = canvas.toDataURL('image/png', 1.0);
+      link.download = `Chek_${createdPatient?.full_name?.replace(/\s+/g, '_') || t('patients.wizard.patient')}.png`;
+      link.href = href;
       link.click();
       toast.success(t('common.success') || "Muvaffaqiyatli saqlandi!", { id: "img-download" });
     } catch (e) {
       console.error(e);
       toast.error(t('common.errorSave'), { id: "img-download" });
     }
-  }, [createdPatient]);
+  }, [createdPatient, t]);
 
   /**
    * Skip plan creation
