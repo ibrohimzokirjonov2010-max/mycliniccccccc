@@ -375,7 +375,8 @@
     "quick": "Quick",
     "manage": "Management",
     "care": "Patients and treatment",
-    "soloDoctor": "Solo doctor"
+    "soloDoctor": "Solo doctor",
+    "dockHome": "Home"
   },
   "consent": {
     "tab": "Consent",

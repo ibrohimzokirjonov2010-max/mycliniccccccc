@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 /**
+ * Manual rendered-language check. Not an npm script and not part of CI,
+ * because Playwright is not a project dependency.
+ *
+ * Run only when Playwright and Chrome are already available:
+ *   node scripts/assert-rendered-i18n.mjs
+ *
  * Mounts main mobile screens in Russian and English and fails if Uzbek UI
  * words remain in the rendered DOM. Source scanners cannot see t() output.
  */

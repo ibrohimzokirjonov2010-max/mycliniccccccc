@@ -23,7 +23,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Muammo:** RU tanlanganda ba’zi mobil yozuvlar, `so'm`, bo‘sh `countUnit` va noto‘g‘ri ruscha SMS izohi qolgan edi. Manba skaneri `t()` orqali chiqadigan matnni ko‘rmasdi.
 - **Sababi:** Til manbasi hujjatlasha, valyuta `uzs` ni `UZS` ga yig‘ardi, ba’zi UI satrlari esa tarjimasiz qolgan edi.
 - **Qanday tuzatildi:** Tilning yagona manbasi `localStorage.app_language`. O‘zbekcha pul `so'm`, ruscha `сум`, inglizcha `UZS`. Qolgan UI satrlari tarjima qilindi.
-- **Qaytalamaslik choralari:** `npm run assert:i18n`, `npm run assert:i18n-scan` va `npm run assert:i18n-runtime` o‘tishi shart. Placeholderlar uchala tilda bir xil bo‘lishi `i18nCoverage.test.js` da tekshiriladi.
+- **Qaytalamaslik choralari:** `npm run assert:i18n` va `npm run assert:i18n-scan` o‘tishi shart. Render tekshiruvi `scripts/assert-rendered-i18n.mjs` faqat Playwright bor muhitda qo‘lda ishga tushadi. Placeholderlar uchala tilda bir xil bo‘lishi `i18nCoverage.test.js` da tekshiriladi.
 
 ### Valyuta qo‘shimchasi va sana xabari tilga bog‘lanishi
 - **Sana:** 2026-12-25

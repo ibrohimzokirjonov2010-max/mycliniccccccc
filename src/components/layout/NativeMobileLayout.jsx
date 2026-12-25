@@ -231,7 +231,7 @@ export default function NativeMobileLayout({ children }) {
   }, [isDoctor, user, t, plan]);
 
   const tabs = useMemo(() => [
-    { path: '/', icon: Home, label: t('navigation.dashboard'), color: '#1499AD', match: ['/', '/admin/dashboard', '/doctor/dashboard'] },
+    { path: '/', icon: Home, label: t('navigation.dockHome'), color: '#1499AD', match: ['/', '/admin/dashboard', '/doctor/dashboard'] },
     { path: '/patients', icon: Users, label: t('navigation.patients'), color: '#1499AD' },
     { path: '/appointments', icon: Calendar, label: t('appointments.calendar'), color: '#1499AD' },
     { path: '/payments', icon: Wallet, label: t('navigation.payments'), color: '#1499AD' },

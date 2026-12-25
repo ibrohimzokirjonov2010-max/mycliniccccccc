@@ -14,7 +14,9 @@ export function LandingI18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<LandingLang>("uz");
 
   useEffect(() => {
-    setLanguageState(readLandingLang());
+    const saved = readLandingLang();
+    setLanguageState(saved);
+    document.documentElement.lang = saved;
   }, []);
 
   const value = useMemo(() => ({

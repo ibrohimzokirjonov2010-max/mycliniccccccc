@@ -375,7 +375,8 @@
     "quick": "Tezkor",
     "manage": "Boshqaruv",
     "care": "Bemorlar va davolash",
-    "soloDoctor": "Yakka doktor"
+    "soloDoctor": "Yakka doktor",
+    "dockHome": "Bosh sahifa"
   },
   "consent": {
     "tab": "Rozilik",
