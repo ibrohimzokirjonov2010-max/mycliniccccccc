@@ -427,7 +427,7 @@ export default function Implants() {
     ));
 
     try {
-      await base44.entities.Implant.update(id, { lifecycle_status: statusLabel });
+      await base44.entities.Implant.update(id, { lifecycle_status: statusLabel }, { silent: true });
       toast.success(t('implants.statusUpdated'));
       // Reja qatorlari holati (bajarildi) va qarz implant bosqichiga mos yangilanadi.
       const current = implants.find((item) => item.id === id);

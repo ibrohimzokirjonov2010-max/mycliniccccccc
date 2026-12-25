@@ -1250,7 +1250,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           monthly_amount: Math.round((installmentTotal - installmentAdvance) / installmentMonths),
           service_ids: consolidatedServices.map(s => s.service_id)
         } : null
-      }), 12000, t('patients.wizard.plan'));
+      }, { silent: true }), 12000, t('patients.wizard.plan'));
 
       if (!plan || plan.error) {
         throw new Error(plan?.error || t('patients.wizard.planCreateFailed'));
@@ -1274,7 +1274,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           method: '—',
           date: today,
           notes: linkedContext,
-        }));
+        }, { silent: true }));
         totalDebt += planFinalPrice;
       }
 
@@ -1289,7 +1289,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           method: 'Cash',
           date: today,
           notes: linkedContext,
-        }));
+        }, { silent: true }));
       }
       if (paymentWrites.length) await Promise.all(paymentWrites);
 
@@ -1299,7 +1299,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         await base44.entities.Patient.update(patientRecord.id, {
           total_paid: advance,
           total_debt: Math.max(0, totalDebt - advance),
-        });
+        }, { silent: true });
         toast.success(t('patients.wizard.planCreatedWithDebt', { amount: formatMoneyAmount(totalDebt) }));
       } else {
         toast.success(t('patients.wizard.planCreated'));
@@ -1373,7 +1373,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           created_at: today,
           // i18n-allow: stored clinical status
           notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
-        }).catch((impErr) => {
+        }, { silent: true }).catch((impErr) => {
           console.error('Failed to create linked implant in NewPatientFlow:', impErr);
         })));
       }
@@ -1507,7 +1507,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
             category: label,
             // i18n-allow: stored clinical status
             notes: `Avtomatik chegirma: ${label}`
-          });
+          }, { silent: true });
         }
       } else if (discountAmount > 0) {
         const pay = await base44.entities.Payment.create({
@@ -1520,7 +1520,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           date: new Date().toISOString(),
           // i18n-allow: stored clinical status
           notes: `Avtomatik chegirma: ${label}`
-        });
+        }, { silent: true });
         if (pay && pay.id) {
           setDiscountPaymentId(pay.id);
         }
@@ -1563,7 +1563,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 total_price: discountedPlanTotal,
                 discount_amount: roundedDiscountAmt,
                 discount_percent: planDiscountPct
-            });
+            }, { silent: true });
         }
 
         setCreatedPlan(prev => {
@@ -1614,7 +1614,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       await base44.entities.Patient.update(createdPatient.id, {
         total_paid: paid, 
         total_debt: Math.max(0, debt + discount - paid - refund),
-      });
+      }, { silent: true });
       
       if (onSaved) onSaved();
       

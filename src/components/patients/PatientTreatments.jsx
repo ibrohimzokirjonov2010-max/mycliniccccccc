@@ -268,7 +268,7 @@ function PatientTreatments({
       await base44.entities.TreatmentPlan.update(selectedPlan.id, {
         services: updatedServices,
         status: nextStatus,
-      });
+      }, { silent: true });
 
       const getToothFdi = (service) => {
         let val = service.tooth || service.tooth_number || service.tooth_id || '';
@@ -347,9 +347,9 @@ function PatientTreatments({
             };
 
             if (existingRecord?.id) {
-              await base44.entities.ToothRecord.update(existingRecord.id, payload);
+              await base44.entities.ToothRecord.update(existingRecord.id, payload, { silent: true });
             } else {
-              await base44.entities.ToothRecord.create(payload);
+              await base44.entities.ToothRecord.create(payload, { silent: true });
             }
           } else {
             // If the completed checkbox was unchecked, clear the condition & treatment (make it healthy/empty)
@@ -359,7 +359,7 @@ function PatientTreatments({
                 treatment: null,
                 // i18n-allow: stored clinical status
                 notes: (existingRecord.notes || '') + " (Qaytarildi)"
-              });
+              }, { silent: true });
             }
           }
         }

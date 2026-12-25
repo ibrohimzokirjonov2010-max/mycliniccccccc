@@ -208,7 +208,7 @@ export default function ChairsideClinicalTools({
         xray_type: 'xray',
         tooth_number: selectedTooth ? String(selectedTooth) : null,
         date: tashkentToday(),
-      });
+      }, { silent: true });
       await loadXrays();
       toast.success(t('chairside.xrayUploaded'));
     } catch (err) {

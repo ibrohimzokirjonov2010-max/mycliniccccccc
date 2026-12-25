@@ -232,7 +232,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
       await base44.entities.Appointment.update(appointment.id, {
         status: 'Completed',
         end_time: new Date().toISOString()
-      });
+      }, { silent: true });
 
       // 2. Update Treatment Plans
       const planIdsToUpdate = Object.keys(selectedItems);
@@ -263,7 +263,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
         await base44.entities.TreatmentPlan.update(pId, {
           services: updatedServices,
           status: allCompleted ? 'Completed' : 'In Progress'
-        });
+        }, { silent: true });
 
         // 3. Sync completed services to ToothRecords
         const completedInThisPlan = updatedServices.filter(s => itemIds.includes(s.service_id));
@@ -345,9 +345,9 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
             };
 
             if (existingRecord?.id) {
-              await base44.entities.ToothRecord.update(existingRecord.id, payload);
+              await base44.entities.ToothRecord.update(existingRecord.id, payload, { silent: true });
             } else {
-              await base44.entities.ToothRecord.create(payload);
+              await base44.entities.ToothRecord.create(payload, { silent: true });
             }
           }
         }
@@ -367,7 +367,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
             await base44.entities.Inventory.update(item.id, {
               ...item,
               quantity: newQty
-            });
+            }, { silent: true });
           }
         }
       }
@@ -472,7 +472,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   description: t('remaining.appointments.treatmentXrayDesc', { teeth: uniqueTeeth.length > 0 ? t('remaining.appointments.toothSuffix', { teeth: fdiValue }) : t('remaining.appointments.generalXray') }),
                   tooth_number: fdiValue,
                   date: today,
-                });
+                }, { silent: true });
                 resolve();
              } catch (err) { reject(err); }
           };

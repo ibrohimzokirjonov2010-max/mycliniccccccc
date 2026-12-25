@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { entityWriteMessage, rejectPostgrestError, requiredFieldErrors } from './entityWrite.js';
+import {
+  callerWriteErrorText,
+  entityWriteMessage,
+  notifyEntityWrite,
+  rejectPostgrestError,
+  requiredFieldErrors,
+  setEntityWriteToastSink,
+} from './entityWrite.js';
 import { NETWORK_FAILURE_MESSAGE } from '../lib/patientSave.js';
+import { translate } from '../i18n/translate.js';
+
+const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 test('a PGRST204 error is thrown and is not turned into a successful save', () => {
   const error = rejectPostgrestError({
@@ -46,4 +57,82 @@ test('a failed notes pre-read prefixes the save toast once', () => {
 
   const alreadyPrefixed = Object.assign(new Error("Saqlanmadi: mavjud yozuv o'qilmadi"), { code: 'preread_failed' });
   assert.equal(entityWriteMessage('update', alreadyPrefixed), "Saqlanmadi: mavjud yozuv o'qilmadi");
+});
+
+function collectToasts() {
+  const seen = [];
+  setEntityWriteToastSink((kind, message) => seen.push({ kind, message }));
+  return seen;
+}
+
+test('a default entity write still toasts once, and silent leaves the toast to the caller', () => {
+  const seen = collectToasts();
+  notifyEntityWrite('update', null);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].kind, 'success');
+
+  seen.length = 0;
+  notifyEntityWrite('update', null, { silent: true });
+  assert.equal(seen.length, 0);
+
+  const failed = Object.assign(new Error('permission denied'), { code: '42501' });
+  notifyEntityWrite('update', failed, { silent: true });
+  assert.equal(seen.length, 0);
+  assert.equal(failed.notified, undefined);
+
+  setEntityWriteToastSink(null);
+});
+
+test('schedule save shows one toast on success, error, and pre-read abort', () => {
+  const seen = [];
+  const callerToast = (kind, message) => seen.push({ kind, message });
+  setEntityWriteToastSink((kind, message) => seen.push({ kind, message }));
+
+  const save = (error) => {
+    seen.length = 0;
+    notifyEntityWrite('update', error, { silent: true });
+    if (!error) callerToast('success', translate('settings.schedule.saved'));
+    else callerToast('error', callerWriteErrorText(error, translate('settings.schedule.saveError')));
+    return seen;
+  };
+
+  const success = save(null);
+  assert.equal(success.length, 1);
+  assert.equal(success[0].kind, 'success');
+  assert.equal(success[0].message, translate('settings.schedule.saved'));
+
+  const failed = save(Object.assign(new Error('permission denied'), { code: '42501' }));
+  assert.equal(failed.length, 1);
+  assert.equal(failed[0].kind, 'error');
+  assert.equal(failed[0].message, translate('settings.schedule.saveError'));
+
+  const unread = Object.assign(new Error("mavjud yozuv o'qilmadi"), { code: 'preread_failed' });
+  const aborted = save(unread);
+  assert.equal(aborted.length, 1);
+  assert.equal(aborted[0].kind, 'error');
+  assert.equal(aborted[0].message, "Saqlanmadi: mavjud yozuv o'qilmadi");
+  assert.equal(aborted[0].message.match(/Saqlanmadi/g)?.length, 1);
+
+  setEntityWriteToastSink(null);
+});
+
+test('schedule screens silence the entity toast and keep translated caller text', () => {
+  const settings = read('../pages/Settings.jsx');
+  const mobile = read('../pages/MobileSettings.jsx');
+  const staff = read('../pages/Staff.jsx');
+  const client = read('./base44Client.jsx');
+  assert.match(settings, /workingHours: schedule\n\s+\}, \{ silent: true \}/);
+  assert.match(settings, /workingHours: mySchedule\n\s+\}, \{ silent: true \}/);
+  assert.match(mobile, /workingHours: mySchedule\n\s+\}, \{ silent: true \}/);
+  assert.match(settings, /settings\.schedule\.saved/);
+  assert.match(mobile, /settings\.schedule\.saved/);
+  assert.match(settings, /callerWriteErrorText/);
+  assert.match(mobile, /callerWriteErrorText/);
+  assert.match(staff, /updateUser\(card\.id, patch, \{ silent: true \}\)/);
+  assert.match(client, /async update\(id, payload, options\)/);
+  assert.match(client, /notifyEntityWrite\('update', null, options\)/);
+  const updateFn = client.slice(client.indexOf('async update(id, payload, options)'));
+  const preRead = updateFn.indexOf('preread_failed');
+  const write = updateFn.indexOf(".update(recordToUpdate)");
+  assert.ok(preRead > 0 && write > preRead);
 });

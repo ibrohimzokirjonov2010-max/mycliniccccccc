@@ -245,7 +245,7 @@ export default function MobilePayroll() {
     try {
       toast.loading(t('payroll.photoUpdating'), { id: "doctor-avatar-update" });
       const compressed = await compressImage(file, { maxWidth: 400, maxHeight: 400, quality: 0.8 });
-      await base44.entities.User.update(doctorId, { avatar_url: compressed });
+      await base44.entities.User.update(doctorId, { avatar_url: compressed }, { silent: true });
       setDoctors(prev => prev.map(d => String(d.id) === String(doctorId) ? { ...d, avatar_url: compressed } : d));
       toast.success(t('payroll.photoSaved'), { id: "doctor-avatar-update" });
     } catch (err) {
@@ -289,7 +289,7 @@ export default function MobilePayroll() {
         base_salary: baseSalaryVal,
         commission_rate: commissionRateVal,
         avatar_url: avatarVal
-      });
+      }, { silent: true });
 
       setDoctors(prev => [...prev, newUser || {
         id: 'usr-temp-' + Date.now(),
@@ -340,7 +340,7 @@ export default function MobilePayroll() {
           : 0,
         base_salary: editForm.salary_type === 'fixed' ? Number(editForm.base_salary || 0) : 0
       };
-      await base44.entities.User.update(editDoctorModal.id, updatePayload);
+      await base44.entities.User.update(editDoctorModal.id, updatePayload, { silent: true });
       setDoctors(prev => prev.map(d => d.id === editDoctorModal.id ? { ...d, ...updatePayload } : d));
       toast.success(t('payroll.salaryUpdated'));
       setEditDoctorModal(null);

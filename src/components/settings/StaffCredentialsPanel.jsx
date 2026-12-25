@@ -82,7 +82,7 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
     }
     setResetting(true);
     try {
-      await base44.entities.User.update(member.user_id, { password: nextPassword.trim() });
+      await base44.entities.User.update(member.user_id, { password: nextPassword.trim() }, { silent: true });
       toast.success(t('settings.credentials.passwordUpdated'));
       setNextPassword('');
       onReset?.();

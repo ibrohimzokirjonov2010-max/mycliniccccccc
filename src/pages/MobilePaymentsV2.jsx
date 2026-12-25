@@ -754,7 +754,7 @@ export default function MobilePaymentsV2() {
         notes: formData.notes,
         receipt_url: formData.receipt_url || null,
         debt_amount: formData.patient_id ? newDebt : null
-      });
+      }, { silent: true });
 
       if ((formData.type || 'Income').toLowerCase() === 'income' && formData.patient_id && formData.patient_id !== 'patient-y2ii8ynf2') {
         try {
@@ -772,7 +772,7 @@ export default function MobilePaymentsV2() {
               });
               patch.services = newServices;
             }
-            await base44.entities.TreatmentPlan.update(slice.id, patch);
+            await base44.entities.TreatmentPlan.update(slice.id, patch, { silent: true });
           }
         } catch (planErr) {
           console.error("Failed to automatically distribute payment to plans:", planErr);
@@ -784,7 +784,7 @@ export default function MobilePaymentsV2() {
         await base44.entities.Patient.update(formData.patient_id, {
           total_paid: newPaid,
           total_debt: newDebt
-        });
+        }, { silent: true });
 
         // Update local patients state
         setPatients(prev => prev.map(pt =>
@@ -814,6 +814,7 @@ export default function MobilePaymentsV2() {
     } catch (error) {
       console.error('Failed to add payment:', error);
       setFormError(t('common.errorSave'));
+      toast.error(t('common.errorSave'));
     } finally {
       setSaving(false);
     }

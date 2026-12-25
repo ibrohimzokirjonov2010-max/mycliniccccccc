@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
+import { callerWriteErrorText } from '@/api/entityWrite';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
@@ -587,7 +588,7 @@ export default function Staff() {
   const persistStaffFields = async (card, patch, matches) => {
     let verified = false;
     try {
-      await base44.auth.updateUser(card.id, patch);
+      await base44.auth.updateUser(card.id, patch, { silent: true });
       const fresh = await base44.auth.readUserFresh(card.id);
       verified = !!fresh && !!matches(fresh);
     } catch (error) {
@@ -653,7 +654,7 @@ export default function Staff() {
     } catch (error) {
       console.error('Toggle working day error:', error);
       setUsers((prev) => prev.map((u) => (String(u.id) === String(card.id) ? { ...u, workingHours: prevWh } : u)));
-      toast.error(t('staff.workDaySaveError'));
+      toast.error(callerWriteErrorText(error, t('staff.workDaySaveError')));
     }
   };
 
@@ -693,7 +694,7 @@ export default function Staff() {
         }
         updatedData.password = editStaffForm.password.trim();
       }
-      await base44.auth.updateUser(editingStaff.id, updatedData);
+      await base44.auth.updateUser(editingStaff.id, updatedData, { silent: true });
       toast.success(t('settings.staff.doctorUpdated'));
       setIsEditModalOpen(false);
       setEditingStaff(null);

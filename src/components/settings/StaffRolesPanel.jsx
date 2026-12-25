@@ -22,7 +22,7 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
     try {
       const rest = { ...patch };
       delete rest.password;
-      await base44.auth.updateUser(user.id, rest);
+      await base44.auth.updateUser(user.id, rest, { silent: true });
       toast.success(t('settings.roles.saved'));
       onChanged?.();
     } catch (error) {

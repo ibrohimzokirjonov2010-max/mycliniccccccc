@@ -315,7 +315,7 @@ export default function MobileCases() {
                 clinic_id: clinicId
              };
 
-             const saved = await base44.entities.Case.create(caseToSave);
+             const saved = await base44.entities.Case.create(caseToSave, { silent: true });
              if (saved?.id && saved.server) {
                 const enriched = {
                   ...saved,

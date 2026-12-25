@@ -210,7 +210,7 @@ export default function TreatmentPlans() {
         return (old || []).map(p => p.id === id ? { ...p, status: newStatus } : p);
       });
 
-      await base44.entities.TreatmentPlan.update(id, { status: newStatus });
+      await base44.entities.TreatmentPlan.update(id, { status: newStatus }, { silent: true });
       toast.success(t('treatmentPlan.statusUpdated'));
       invalidatePlans();
     } catch (err) {
@@ -393,7 +393,7 @@ export default function TreatmentPlans() {
       await base44.entities.TreatmentPlan.update(activeDetailPlan.id, {
         services: currentServices,
         status: newPlanStatus
-      });
+      }, { silent: true });
       invalidatePlans();
 
       if (allCompleted) {
@@ -1246,7 +1246,7 @@ export default function TreatmentPlans() {
                           await base44.entities.TreatmentPlan.update(activeDetailPlan.id, {
                             status: activeDetailPlan.status,
                             services: activeDetailPlan.services || []
-                          });
+                          }, { silent: true });
                           invalidatePlans();
                         }
                         toast.success(t('treatmentPlan.planSaved'));

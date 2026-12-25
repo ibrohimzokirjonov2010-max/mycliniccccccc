@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Sozlamalar — ish jadvali saqlanganda ikkita toast
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+- **Muammo Tavsifi:** `Mening ish vaqtlarim` yoki rahbar xodim jadvalini saqlaganda muvaffaqiyat va xatoda ikkita toast chiqardi.
+- **Sababi:** `User.update` `notifyEntityWrite` orqali toast chiqarardi, sahifa esa o'z `toast.success` / `toast.error` ini ham ko'rsatardi.
+- **Qanday tuzatildi:** Chaqiruvchi o'zi toast ko'rsatsa `{ silent: true }` uzatiladi. Entity qatlami sukutda toast qiladi. Pre-read abort `Saqlanmadi: mavjud yozuv o'qilmadi` bir marta, yozuvsiz qoladi.
+- **Qaytalamaslik choralari:** Jadval saqlashda `silent: true` ni olib tashlamang. Entity toastini o'chirmang, agar chaqiruvchi toast qilmasa. `node --test src/api/entityWrite.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### Uchrashuv oynasidagi «Tanlangan» yorlig‘i
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

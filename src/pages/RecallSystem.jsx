@@ -382,7 +382,7 @@ export default function RecallSystem() {
             text: msg
           }).catch(() => {});
         }
-        await base44.entities.Recall.update(recall.id, { status: 'Contacted' }).catch(() => {});
+        await base44.entities.Recall.update(recall.id, { status: 'Contacted' }, { silent: true }).catch(() => {});
       }
       toast.success(t('remaining.recall.bulkSent', { count: selected.length }));
       setSelectedRecalls(new Set());
@@ -418,7 +418,7 @@ export default function RecallSystem() {
         status: 'sent'
       });
 
-      await base44.entities.Recall.update(selectedRecall.id, { status: 'Contacted' });
+      await base44.entities.Recall.update(selectedRecall.id, { status: 'Contacted' }, { silent: true });
 
       toast.success(t('remaining.recall.sentSuccess'));
       setSendModalOpen(false);
@@ -434,7 +434,7 @@ export default function RecallSystem() {
 
   const updateStatus = useCallback(async (id, status) => {
     try {
-      await base44.entities.Recall.update(id, { status });
+      await base44.entities.Recall.update(id, { status }, { silent: true });
       toast.success(t('remaining.recall.statusUpdated'));
       await load();
     } catch (error) {

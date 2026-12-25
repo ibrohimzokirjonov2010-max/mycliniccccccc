@@ -36,13 +36,45 @@ export function rejectPostgrestError(error) {
   return err;
 }
 
-export function notifyEntityWrite(kind, error) {
-  const message = entityWriteMessage(kind, error);
-  if (error && typeof error === 'object') error.notified = true;
-  if (typeof window === 'undefined') return message;
-  if (error) toast.error(message);
+/** Caller already shows its own toast. Entity layer must stay quiet. */
+export function writeFeedbackSilent(options) {
+  return Boolean(options && typeof options === 'object' && options.silent);
+}
+
+let toastSink = null;
+
+/** Test hook. Production uses sonner. */
+export function setEntityWriteToastSink(sink) {
+  toastSink = typeof sink === 'function' ? sink : null;
+}
+
+function emitWriteToast(kind, message) {
+  if (toastSink) {
+    toastSink(kind, message);
+    return;
+  }
+  if (typeof window === 'undefined') return;
+  if (kind === 'error') toast.error(message);
   else toast.success(message);
+}
+
+export function notifyEntityWrite(kind, error, options) {
+  const message = entityWriteMessage(kind, error);
+  const silent = writeFeedbackSilent(options);
+  if (error && typeof error === 'object' && !silent) error.notified = true;
+  if (silent) return message;
+  emitWriteToast(error ? 'error' : 'success', message);
   return message;
+}
+
+/** Pre-read abort keeps the single prefixed message. Other errors use the caller fallback. */
+export function callerWriteErrorText(error, fallback) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  if (code === 'preread_failed' || /mavjud yozuv/.test(message)) {
+    return entityWriteMessage('update', error);
+  }
+  return fallback;
 }
 
 /** Blank required inputs. The value is the Uzbek inline message. */

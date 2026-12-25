@@ -1047,23 +1047,23 @@ class HybridEntityLoader {
     return this.get(id);
   }
 
-  _failCreate(error) {
+  _failCreate(error, options) {
     const wrapped = isNetworkFailure(error)
       ? (error?.code === 'network' ? error : networkFailureError(error))
       : error;
-    if (!wrapped?.notified) notifyEntityWrite('create', wrapped);
+    if (!wrapped?.notified) notifyEntityWrite('create', wrapped, options);
     throw wrapped;
   }
 
-  _acceptExistingPatient(existing) {
+  _acceptExistingPatient(existing, options) {
     const enriched = this._enrich([existing])[0] || existing;
     this._saveDeepLocal(enriched);
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-    notifyEntityWrite('create', null);
+    notifyEntityWrite('create', null, options);
     return enriched;
   }
 
-  async create(payload) {
+  async create(payload, options) {
     await this._checkAccess();
     if (this.entityName === 'User' && payload?.password) {
       const encoded = this._encodeNotes({ ...payload, clinic_id: payload.clinic_id || this._getClinicId() });
@@ -1092,7 +1092,7 @@ class HybridEntityLoader {
     try {
       incoming = prepareEntityDateWrites(this.entityName, { ...payload });
     } catch (error) {
-      this._failCreate(error);
+      this._failCreate(error, options);
     }
     if (this.entityName === 'User') delete incoming.password;
     if (this.entityName === 'Payment') incoming = sanitizePaymentWrite(incoming);
@@ -1242,10 +1242,10 @@ class HybridEntityLoader {
       try {
         existing = await readPatientById(callerPatientId, this._projection());
       } catch (error) {
-        this._failCreate(error);
+        this._failCreate(error, options);
       }
       if (patientCreatePlan({ id: callerPatientId, existing, error: null }).action === 'reuse') {
-        return this._acceptExistingPatient(existing);
+        return this._acceptExistingPatient(existing, options);
       }
     }
 
@@ -1257,7 +1257,7 @@ class HybridEntityLoader {
         .select(this._projection())
         .single();
     } catch (error) {
-      this._failCreate(error);
+      this._failCreate(error, options);
     }
     if (!insertResult) throw new Error('Saqlanmadi');
     const { data, error } = insertResult;
@@ -1265,14 +1265,14 @@ class HybridEntityLoader {
     if (error && callerPatientId && patientCreatePlan({ id: callerPatientId, existing: null, error }).action === 'reuse') {
       try {
         const existing = await readPatientById(callerPatientId, this._projection());
-        if (existing) return this._acceptExistingPatient(existing);
+        if (existing) return this._acceptExistingPatient(existing, options);
       } catch (readError) {
-        if (isNetworkFailure(readError)) this._failCreate(readError);
+        if (isNetworkFailure(readError)) this._failCreate(readError, options);
       }
     }
 
     if (error) {
-      if (isNetworkFailure(error)) this._failCreate(error);
+      if (isNetworkFailure(error)) this._failCreate(error, options);
       let wrapped;
       if (error.code === '23505') {
         const detail = error.detail || error.message;
@@ -1285,7 +1285,7 @@ class HybridEntityLoader {
         wrapped = rejectPostgrestError(error);
       }
       console.error(`Error creating ${this.entityName}:`, wrapped);
-      notifyEntityWrite('create', wrapped);
+      notifyEntityWrite('create', wrapped, options);
       throw wrapped;
     }
 
@@ -1298,11 +1298,11 @@ class HybridEntityLoader {
       this._notifyTelegram(enrichedRecord);
     }
 
-    notifyEntityWrite('create', null);
+    notifyEntityWrite('create', null, options);
     return this._enrich([enrichedRecord])[0] || enrichedRecord;
   }
 
-  async update(id, payload) {
+  async update(id, payload, options) {
     await this._checkAccess();
     if (this.entityName === 'User' && payload?.password) {
       const { status, data } = await crmAuthApi('change-password', {
@@ -1325,7 +1325,7 @@ class HybridEntityLoader {
     try {
       incoming = prepareEntityDateWrites(this.entityName, { ...payload });
     } catch (error) {
-      if (!error?.notified) notifyEntityWrite('update', error);
+      if (!error?.notified) notifyEntityWrite('update', error, options);
       throw error;
     }
     if (this.entityName === 'User') delete incoming.password;
@@ -1485,12 +1485,12 @@ class HybridEntityLoader {
       console.log(`✅ Updated ${this.entityName}:`, id);
       this._saveDeepLocal({ ...cleanPayload, id, ...data });
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
-      notifyEntityWrite('update', null);
+      notifyEntityWrite('update', null, options);
       return this._enrich([{ ...data, id }])[0] || data;
     } catch (error) {
       if (error?.code === 402) throw error;
       console.error(`Error updating ${this.entityName}:`, error);
-      if (!error?.notified) notifyEntityWrite('update', error);
+      if (!error?.notified) notifyEntityWrite('update', error, options);
       throw error;
     }
   }
@@ -2741,7 +2741,7 @@ export const base44 = {
     },
 
     // Update user
-    updateUser: async (id, data) => {
+    updateUser: async (id, data, options) => {
       const writeData = { ...data };
       const plainPassword = writeData.password;
       delete writeData.password;
@@ -2764,11 +2764,12 @@ export const base44 = {
 
       // 2. Update via User entity loader (Supabase + local cache)
       try {
-        const updatedUser = await base44.entities.User.update(id, plainPassword ? { ...writeData, password: plainPassword } : writeData);
+        const updatedUser = await base44.entities.User.update(id, plainPassword ? { ...writeData, password: plainPassword } : writeData, options);
         console.log('✅ User updated:', id);
         return sanitizeUser(updatedUser || writeData);
       } catch (error) {
         console.error('Error updating user in entity loader:', error);
+        if (options?.silent) throw error;
         return sanitizeUser(writeData);
       }
     },

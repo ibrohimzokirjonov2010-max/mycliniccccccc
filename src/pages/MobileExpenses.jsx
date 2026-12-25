@@ -315,10 +315,10 @@ export default function MobileExpenses() {
         custom_category: form.category === 'other' ? (form.custom_category || '').trim() : ''
       };
       if (editingExpense) {
-        await base44.entities.Expense.update(editingExpense.id, payload);
+        await base44.entities.Expense.update(editingExpense.id, payload, { silent: true });
         toast.success(t('expenses.edited'));
       } else {
-        await base44.entities.Expense.create(payload);
+        await base44.entities.Expense.create(payload, { silent: true });
         toast.success(t('expenses.addedOk'));
       }
       setModalOpen(false);

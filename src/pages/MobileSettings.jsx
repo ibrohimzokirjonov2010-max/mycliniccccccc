@@ -7,6 +7,7 @@ import { Globe, LogOut,
   Trash2, KeyRound, Camera, ImagePlus, ChevronRight
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { callerWriteErrorText } from '@/api/entityWrite';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -191,7 +192,7 @@ export default function MobileSettings() {
         image: compressed
       };
 
-      await base44.auth.updateUser(currentUser.id, updateData);
+      await base44.auth.updateUser(currentUser.id, updateData, { silent: true });
       
       const updatedUser = { ...currentUser, ...updateData };
       setCurrentUser(updatedUser);
@@ -221,7 +222,7 @@ export default function MobileSettings() {
         image: ''
       };
 
-      await base44.auth.updateUser(currentUser.id, updateData);
+      await base44.auth.updateUser(currentUser.id, updateData, { silent: true });
       
       const updatedUser = { ...currentUser, ...updateData };
       setCurrentUser(updatedUser);
@@ -335,7 +336,7 @@ export default function MobileSettings() {
         updatedFields.current_password = myProfileForm.currentPassword;
       }
 
-      await base44.auth.updateUser(currentUser.id, updatedFields);
+      await base44.auth.updateUser(currentUser.id, updatedFields, { silent: true });
       
       const updatedUser = { ...currentUser, ...updatedFields };
       delete updatedUser.password;
@@ -382,14 +383,14 @@ export default function MobileSettings() {
       await base44.entities.User.update(currentUser.id, {
         ...currentUser,
         workingHours: mySchedule
-      });
+      }, { silent: true });
       setSavedSchedule(mySchedule);
       notifyScheduleSaved();
       toast.success(t('settings.schedule.saved'));
       await load();
     } catch (err) {
       console.error('Error saving schedule:', err);
-      toast.error(t('settings.schedule.saveError'));
+      toast.error(callerWriteErrorText(err, t('settings.schedule.saveError')));
     } finally {
       setSavingMySchedule(false);
     }

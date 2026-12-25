@@ -303,7 +303,7 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
     }
     setSaving(true);
     try {
-      await base44.entities.User.update(userId, { password: nextPassword.trim() });
+      await base44.entities.User.update(userId, { password: nextPassword.trim() }, { silent: true });
       toast.success(t('settings.credentials.passwordUpdated'));
       setNextPassword('');
       setResetOpen(false);
