@@ -1108,6 +1108,28 @@
       "reports": "Отчёты",
       "expenses": "Расходы",
       "staff": "Сотрудники"
+    },
+    "credentials": {
+      "ownTitle": "Данные для входа",
+      "ownHint": "Вход выполняется по этой ссылке, ID клиники, логину и паролю.",
+      "staffTitle": "Данные для входа сотрудников",
+      "staffHint": "Каждому сотруднику можно отправить ссылку, ID клиники, логин и пароль.",
+      "staffEmpty": "Список сотрудников пуст",
+      "loginUrl": "Ссылка для входа в CRM",
+      "clinicId": "ID клиники",
+      "login": "Логин",
+      "password": "Пароль",
+      "copy": "Копия",
+      "copied": "{label} скопирован",
+      "copiedAll": "Данные для входа скопированы",
+      "copyFailed": "Не удалось скопировать",
+      "passwordHidden": "Пароль не отображается — обновите",
+      "resetPassword": "Обновить пароль",
+      "newPassword": "Новый пароль",
+      "passwordUpdated": "Пароль обновлён",
+      "passwordUpdateFailed": "Пароль не сохранён",
+      "showPassword": "Показать пароль",
+      "hidePassword": "Скрыть пароль"
     }
   },
   "treatmentPlan": {

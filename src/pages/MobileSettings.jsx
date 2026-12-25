@@ -27,6 +27,8 @@ import TariffCard from '@/components/settings/TariffCard';
 import BranchSettings from '@/components/settings/BranchSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
+import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
+import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
@@ -401,7 +403,7 @@ export default function MobileSettings() {
   const avatarSource = currentUser?.avatar_url || currentUser?.photo || currentUser?.avatar || currentUser?.image;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 overflow-x-hidden max-w-full">
+    <div className="min-h-screen bg-slate-50 pb-28 overflow-x-hidden max-w-full">
       {/* Header */}
       <div className="px-4 pt-4 pb-1">
         <div className="min-w-0">
@@ -501,6 +503,11 @@ export default function MobileSettings() {
             <h3 className="font-bold text-[15px] text-slate-900 flex-1">Profil & Xavfsizlik</h3>
             <ChevronRight className="w-5 h-5 text-slate-300" />
           </div>
+
+          <OwnCredentialsCard username={currentUser?.username || authUser?.username} />
+          {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
+            <StaffCredentialsPanel />
+          )}
 
           <form onSubmit={handleSaveMyProfile} className="space-y-3">
             <div className="space-y-1">

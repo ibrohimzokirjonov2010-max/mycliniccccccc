@@ -17,6 +17,7 @@ import {
 import { tashkentToday } from './_lib/dates.js';
 import { supabaseAdmin } from './_lib/supabaseAdmin.js';
 import { mintSession } from './_lib/crmSession.js';
+import { rememberPassword } from './_lib/passwordVault.js';
 import { reusePackedSession, revokeAccessToken } from './_lib/reuseAdminSession.js';
 import { consumeDbLimit } from './_lib/rateLimit.js';
 import { subjectHash } from '../src/lib/signupRules.js';
@@ -379,8 +380,9 @@ export default async function handler(req, res) {
       const password = String(body.password || '');
       if (!userId || passwordError(password, { requireDigit: true })) return send(res, 400, { ok: false, error: 'weak_password' });
       const hash = await bcrypt.hash(password, 10);
-      const updated = await sb.from('users').update({ password: hash }).eq('id', userId).select('id');
+      const updated = await sb.from('users').update({ password: hash }).eq('id', userId).select('id,clinic_id');
       if (updated.error || !updated.data?.length) return send(res, 404, { ok: false, error: 'user_not_found' });
+      await rememberPassword(sb, { userId, clinicId: updated.data[0].clinic_id, password });
       return send(res, 200, { ok: true, user_id: userId });
     }
 
@@ -418,6 +420,7 @@ export default async function handler(req, res) {
       };
       const inserted = await sb.from('users').insert(row).select('id');
       if (inserted.error) return send(res, inserted.error.code === '23505' ? 409 : 500, { ok: false, error: 'db_error' });
+      await rememberPassword(sb, { userId: row.id, clinicId, password });
       return send(res, 200, { ok: true, user_id: row.id });
     }
 
@@ -470,6 +473,7 @@ export default async function handler(req, res) {
         await sb.from('clinics').delete().eq('id', clinicId);
         return send(res, 500, { ok: false, error: 'db_error' });
       }
+      await rememberPassword(sb, { userId: userRow.id, clinicId, password });
       return send(res, 200, { ok: true, clinic_id: clinicId, user_id: userRow.id });
     }
 

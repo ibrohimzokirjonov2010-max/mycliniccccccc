@@ -18,6 +18,8 @@ import PublicPageSettings from '@/components/settings/PublicPageSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
 import BranchSettings from '@/components/settings/BranchSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
+import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
+import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
 import SettingsPanelBoundary from '@/components/settings/SettingsPanelBoundary';
 import { useAuth } from '@/lib/AuthContext';
 import { visibleClinicAddress } from '@/lib/clinicAddress';
@@ -1160,6 +1162,13 @@ export default function Settings() {
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block font-mono">Login</span>
                 <span className="font-mono font-bold text-xs text-slate-800">{currentUser?.username || '—'}</span>
               </div>
+            </div>
+
+            <div className="p-4 space-y-3 border-b border-slate-200">
+              <OwnCredentialsCard username={currentUser?.username} />
+              {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
+                <StaffCredentialsPanel />
+              )}
             </div>
 
             {/* Profile Table */}

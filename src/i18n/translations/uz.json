@@ -1108,6 +1108,28 @@
       "reports": "Hisobotlar",
       "expenses": "Xarajatlar",
       "staff": "Xodimlar"
+    },
+    "credentials": {
+      "ownTitle": "Kirish ma'lumotlari",
+      "ownHint": "Shu havola, Klinika ID, login va parol bilan kirasiz.",
+      "staffTitle": "Xodimlar kirish ma'lumotlari",
+      "staffHint": "Har bir xodimga havola, Klinika ID, login va parolni yuborishingiz mumkin.",
+      "staffEmpty": "Xodimlar ro'yxati bo'sh",
+      "loginUrl": "CRM kirish havolasi",
+      "clinicId": "Klinika ID",
+      "login": "Login",
+      "password": "Parol",
+      "copy": "Nusxa",
+      "copied": "{label} nusxalandi",
+      "copiedAll": "Kirish ma'lumotlari nusxalandi",
+      "copyFailed": "Nusxalab bo'lmadi",
+      "passwordHidden": "Parol ko'rsatilmaydi — yangilang",
+      "resetPassword": "Parolni yangilash",
+      "newPassword": "Yangi parol",
+      "passwordUpdated": "Parol yangilandi",
+      "passwordUpdateFailed": "Parol saqlanmadi",
+      "showPassword": "Parolni ko'rsatish",
+      "hidePassword": "Parolni yashirish"
     }
   },
   "treatmentPlan": {

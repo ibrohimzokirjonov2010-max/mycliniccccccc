@@ -28,6 +28,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { applyPhoneMask, cn, readPhoneMaskChange } from '@/lib/utils';
 import { clinicStaffLoginUrl } from '@/lib/clinicLoginUrl';
 import { copyTextSafe } from '@/lib/copyText';
+import { crmAuthApi } from '@/api/supabaseClient';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
@@ -219,7 +220,8 @@ export default function Staff() {
   const queryClient = useQueryClient();
   const phone = useIsMobile(641);
   const inMobileShell = useIsMobile(1024);
-  const { logout } = useAuth();
+  const { logout, user: authUser } = useAuth();
+  const canSeeStaffPasswords = authUser?.role === 'admin' || authUser?.role === 'owner';
   const hasStaffAccess = useFeature('staff');
 
   const [users, setUsers] = useState([]);
@@ -248,6 +250,7 @@ export default function Staff() {
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [focusRole, setFocusRole] = useState(false);
+  const [staffSecrets, setStaffSecrets] = useState({});
 
   const loadData = useCallback(async () => {
     try {
@@ -272,6 +275,19 @@ export default function Staff() {
   }, [t]);
 
   useEffect(() => { loadData(); }, [loadData]);
+
+  useEffect(() => {
+    if (!canSeeStaffPasswords) return undefined;
+    let cancelled = false;
+    (async () => {
+      const result = await crmAuthApi('staff-credentials', { auth: true, body: {} });
+      if (cancelled || result.status !== 200 || !result.data?.ok) return;
+      const next = {};
+      (result.data.staff || []).forEach((row) => { next[row.user_id] = row; });
+      setStaffSecrets(next);
+    })();
+    return () => { cancelled = true; };
+  }, [canSeeStaffPasswords, credentialsModal]);
 
   useEffect(() => {
     if (!isEditModalOpen || !focusRole) return undefined;
@@ -1028,6 +1044,8 @@ export default function Staff() {
           nowMinutes={nowMinutes}
           weekStart={weekStart}
           presenceLabel={presenceLabel(detail.presence)}
+          secret={staffSecrets[detail.id] || null}
+          canSeeStaffPasswords={canSeeStaffPasswords}
           onClose={() => setDetailId(null)}
           onEdit={() => handleOpenEditStaff(detail.user)}
           onDelete={() => handleDeleteStaff(detail.id, detail.name)}
@@ -1459,7 +1477,8 @@ function IconAction({ onClick, children, label }) {
   );
 }
 
-function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, weekStart, presenceLabel, onClose, onEdit, onDelete, onCall, onMessage, onSchedule, onPerms, onToggleAccess, onOpenAppointments, onOpenPatients, users, payments, appointments, plans }) {
+function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, weekStart, presenceLabel, onClose, onEdit, onDelete, onCall, onMessage, onSchedule, onPerms, onToggleAccess, onOpenAppointments, onOpenPatients, users, payments, appointments, plans, secret, canSeeStaffPasswords }) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
   // Telefon/brauzer "Orqaga" tugmasi avval xodim panelini yopadi
   useBackClose(true, onClose);
   // Bu hafta: bosilgan kun shu panel ichida ochiladi (sahifaga o'tmaydi); qayta bossa yopiladi
@@ -1655,16 +1674,52 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
           {tab === 'login' && (
             <div className="space-y-2 text-sm">
               <div className="rounded-xl border border-slate-100 p-3 min-w-0">
-                <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL')}</span>
+                <div className="mb-0.5 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL')}</span>
+                  <button type="button" onClick={() => copyStaffValue(clinicStaffLoginUrl(), tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                </div>
                 <div className="break-all font-mono font-bold">{clinicStaffLoginUrl()}</div>
               </div>
               <div className="rounded-xl border border-slate-100 p-3 min-w-0">
-                <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID')}</span>
+                <div className="mb-0.5 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID')}</span>
+                  <button type="button" onClick={() => copyStaffValue(currentClinicId(), tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                </div>
                 <div className="break-all font-mono font-bold">{currentClinicId()}</div>
               </div>
-              <div className="rounded-xl border border-slate-100 p-3"><span className="text-[10px] uppercase font-bold text-slate-400">Login</span><div className="font-mono font-bold">@{card.username || '—'}</div></div>
+              <div className="rounded-xl border border-slate-100 p-3">
+                <div className="mb-0.5 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase font-bold text-slate-400">Login</span>
+                  <button type="button" onClick={() => copyStaffValue(card.username, 'Login')} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                </div>
+                <div className="font-mono font-bold">@{card.username || '—'}</div>
+              </div>
+              {canSeeStaffPasswords && (
+                <div className="rounded-xl border border-slate-100 p-3" data-testid="staff-login-password">
+                  <div className="mb-0.5 flex items-center justify-between gap-2">
+                    <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Parol', 'Пароль', 'Password')}</span>
+                    <div className="flex items-center gap-1">
+                      {secret?.recoverable && secret?.password ? (
+                        <button type="button" onClick={() => setPasswordVisible((v) => !v)} className="text-[11px] font-bold text-slate-600">
+                          {passwordVisible ? tx(language, 'Yashirish', 'Скрыть', 'Hide') : tx(language, "Ko'rsatish", 'Показать', 'Show')}
+                        </button>
+                      ) : null}
+                      {secret?.recoverable && secret?.password ? (
+                        <button type="button" onClick={() => copyStaffValue(secret.password, tx(language, 'Parol', 'Пароль', 'Password'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                      ) : null}
+                    </div>
+                  </div>
+                  {secret?.recoverable && secret?.password ? (
+                    <div className="font-mono font-bold">{passwordVisible ? secret.password : '••••••••'}</div>
+                  ) : (
+                    <p className="text-[12px] font-semibold text-amber-700">{tx(language, "Parol ko'rsatilmaydi — yangilang", 'Пароль не отображается — обновите', 'Password is hidden — update it')}</p>
+                  )}
+                </div>
+              )}
               <div className="rounded-xl border border-slate-100 p-3"><span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Telefon', 'Телефон', 'Phone')}</span><div className="font-bold">{card.phone || '—'}</div></div>
-              <p className="text-[11px] text-slate-400">{tx(language, 'Parol ko\'rsatilmaydi. Yangilash uchun pastdagi tugmadan foydalaning.', 'Пароль скрыт. Обновите его кнопкой ниже.', 'The password is hidden. Use the button below to change it.')}</p>
+              {!canSeeStaffPasswords && (
+                <p className="text-[11px] text-slate-400">{tx(language, 'Parol ko\'rsatilmaydi. Yangilash uchun pastdagi tugmadan foydalaning.', 'Пароль скрыт. Обновите его кнопкой ниже.', 'The password is hidden. Use the button below to change it.')}</p>
+              )}
             </div>
           )}
         </div>

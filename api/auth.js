@@ -25,6 +25,8 @@ import { sendSalesAlert } from './_lib/salesAlert.js';
 import { createSignupSession } from './_lib/signupSession.js';
 import { consumeDbLimit } from './_lib/rateLimit.js';
 import { cancelOrResumeSubscription } from './_lib/cancelSubscription.js';
+import { rememberPassword } from './_lib/passwordVault.js';
+import { ownCredentials, staffCredentials } from './_lib/credentials.js';
 
 /**
  * Klinika foydalanuvchilari uchun server auth + RLS yoqilganda kerak bo'ladigan ochiq (public) amallar.
@@ -172,6 +174,7 @@ async function login(sb, body) {
   }
   if (!user) return [401, { ok: false, error: 'invalid_credentials' }];
   if (accountLoginBlocked(user)) return [403, { ok: false, error: 'account_disabled' }];
+  await rememberPassword(sb, { userId: user.id, clinicId: user.clinic_id, password });
 
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(user.clinic_id)).limit(1).maybeSingle();
   const blocked = clinicSignInBlock(clinic);
@@ -260,6 +263,7 @@ export async function register(sb, body, ctx) {
     await sb.from('clinics').delete().eq('id', id);
     return [500, { ok: false, error: 'db_error' }];
   }
+  await rememberPassword(sb, { userId: userRow.id, clinicId: id, password: a.password });
   if (ctx?.source !== 'google') {
     await sendSalesAlert({
       clinicName: str(c.name, 200),
@@ -377,6 +381,7 @@ async function doctorRegister(sb, b) {
   };
   const ins = await sb.from('users').insert(row);
   if (ins.error) return [ins.error.code === '23505' ? 409 : 500, { ok: false, error: ins.error.code === '23505' ? 'username_taken' : 'db_error' }];
+  await rememberPassword(sb, { userId: row.id, clinicId: clinic.id, password });
   await notifyClinic(sb, clinic.id, clinic.name || clinic.id,
     `👨‍⚕️ <b>Yangi shifokor o'zi ro'yxatdan o'tdi:</b> ${esc(name)} (login: ${esc(username)}). Tanimasangiz, Xodimlar bo'limidan o'chiring.`);
   return [200, { ok: true, user_id: row.id }];
@@ -516,6 +521,7 @@ async function changePassword(sb, req, body) {
   if (!target) return [404, { ok: false, error: 'user_not_found' }];
   const updated = await sb.from('users').update({ password: await bcrypt.hash(password, 10) }).eq('id', target.id);
   if (updated.error) return [500, { ok: false, error: 'db_error' }];
+  await rememberPassword(sb, { userId: target.id, clinicId: target.clinic_id, password });
   return [200, { ok: true, user_id: target.id }];
 }
 
@@ -568,11 +574,13 @@ async function saveStaff(sb, req, body) {
     if (!password) return [400, { ok: false, error: 'weak_password' }];
     const error = await writeUserRow(sb, record, null);
     if (error) return [error.code === '23505' ? 409 : 500, { ok: false, error: error.code === '23505' ? 'username_taken' : 'db_error' }];
+    await rememberPassword(sb, { userId: record.id, clinicId, password });
     return [200, { ok: true, user: sanitizeUser({ ...record, password: undefined }) }];
   }
 
   const error = await writeUserRow(sb, record, existing.id);
   if (error) return [500, { ok: false, error: 'db_error' }];
+  if (password) await rememberPassword(sb, { userId: existing.id, clinicId, password });
   return [200, { ok: true, user: sanitizeUser({ ...record, id: existing.id, password: undefined }) }];
 }
 
@@ -581,7 +589,7 @@ export default async function handler(req, res) {
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
   // Landing registration is server-to-server, so many clinics share one egress IP.
   // Keep a per-phone / per-token cap, and a higher IP cap, instead of 5 per IP.
-  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
+  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;
@@ -617,6 +625,8 @@ export default async function handler(req, res) {
     else if (action === 'google-auth') out = await googleSignIn(sb, bodyOf(req));
     else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register, ctx: requestContext(req) });
     else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
+    else if (action === 'own-credentials') out = await ownCredentials(sb, await actorFrom(req, sb));
+    else if (action === 'staff-credentials') out = await staffCredentials(sb, await actorFrom(req, sb));
     else if (action === 'cancel-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'cancel');
     else if (action === 'resume-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'resume');
     else if (action === 'login-available') {
