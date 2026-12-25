@@ -40,7 +40,9 @@ test('doctor grid uses working hours instead of 08:00-00:00', () => {
   const clinic = ['08:00', '09:00', '18:00', '19:00', '00:00'];
   const hours = { 1: { active: true, start: '09:00', end: '18:00' } };
   const monday = '2026-12-07';
-  assert.deepEqual(slotsForDoctors([{ workingHours: hours }], monday, clinic), ['09:00']);
+  assert.deepEqual(slotsForDoctors([{ workingHours: hours }], monday, clinic), [
+    '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00',
+  ]);
   assert.deepEqual(slotsForDoctors([{ workingHours: null }], monday, clinic), clinic);
 });
 

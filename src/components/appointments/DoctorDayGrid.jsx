@@ -14,7 +14,7 @@ import AppointmentConfirmationBadge from './AppointmentConfirmationBadge';
 import { APPOINTMENT_STATUS_CARD_CLASS, QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { HOUR_ROW_PX, hourLabels, layoutDayCards, minutesOf, nowBadgeTop } from '@/lib/dayGridLayout';
-import { scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
+import { doctorGridHours, scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
 import { appointmentWall } from '@/lib/appointmentWall';
 import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
 import { isTestName } from '@/lib/testRecords';
@@ -644,8 +644,9 @@ export default function DoctorDayGrid({
   }, [appointments, visibleDoctors, selectedDate, workStartHour, workEndHour]);
 
   const hourRows = useMemo(() => {
-    let start = Number(workStartHour) || 9;
-    let end = Number(workEndHour) || 18;
+    const doctorHours = doctorGridHours(visibleDoctors, selectedDate, workStartHour, workEndHour);
+    let start = Number(doctorHours.start) || 9;
+    let end = Number(doctorHours.end) || 18;
     appointments.forEach((appointment) => {
       const wall = appointmentWall(appointment.date, appointment.time);
       if (wall.day !== selectedDate || appointment.status === 'Cancelled' || !wall.time) return;
@@ -655,7 +656,7 @@ export default function DoctorDayGrid({
       end = Math.max(end, finish);
     });
     return hourLabels(start, end);
-  }, [appointments, selectedDate, workStartHour, workEndHour]);
+  }, [appointments, selectedDate, workStartHour, workEndHour, visibleDoctors]);
 
   const rowPx = useMemo(() => {
     if (!gridMaxH || !hourRows.length) return HOUR_ROW_PX;

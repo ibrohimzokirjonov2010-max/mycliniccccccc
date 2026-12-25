@@ -181,6 +181,17 @@
     --z-dock: 40;
     --z-modal-overlay: 100;
     --z-modal-sheet: 110;
+    --mobile-header-offset: calc(54px + var(--app-safe-top));
+  }
+  /* Desktop settings scroller starts below the top bar; 8px keeps the stuck bar at 68px. */
+  .unsaved-changes-bar {
+    top: 8px;
+  }
+  @media (max-width: 1023px) {
+    /* main padding already clears the header, so sticky top is only the gap under it. */
+    .unsaved-changes-bar {
+      top: 6px;
+    }
   }
   html,
   body,
@@ -908,7 +919,9 @@ img.tooth-illus {
 }
 
 /* Toasts sit ABOVE every dialog/backdrop (owner request 2026-10-06).
-   Marker: toast-above-dialogs-v1 */
+   Marker: toast-above-dialogs-v1
+   Mobile toasts share one bottom stack above the dock.
+   Marker: toast-above-dock-v1 */
 [role="dialog"],
 [data-radix-dialog-content] {
   pointer-events: auto !important;
@@ -925,7 +938,7 @@ img.tooth-illus {
   max-width: min(240px, calc(100vw - 24px)) !important;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   [data-sonner-toaster] {
     left: auto !important;
     right: 12px !important;

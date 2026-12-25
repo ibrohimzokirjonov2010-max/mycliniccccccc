@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { missingColumnFromError } from '../../src/api/missingColumn.js';
 import { readSession } from './crmActor.js';
 import { shadowId } from './crmSession.js';
+import { forgetPassword } from './passwordVault.js';
 
 /**
  * POST /api/auth?action=delete-account
@@ -106,6 +107,7 @@ function foreignKeyBlock(error) {
 /** Removes the CRM row and its password hash. A foreign-key failure removes neither. */
 async function removeLoginRow(sb, userId) {
   try { await sb.rpc('crm_google_identity_unlink', { p_user_id: userId }); } catch { /* identity table may not be applied yet */ }
+  try { await forgetPassword(sb, userId); } catch { /* vault may not be installed yet */ }
   if (typeof sb.rpc === 'function') {
     const rpc = await sb.rpc('crm_account_delete_login', { p_user_id: userId });
     if (!rpc?.error) return null;
@@ -158,6 +160,7 @@ async function disableLoginFallback(sb, userId) {
 }
 
 async function disableLogin(sb, userId) {
+  try { await forgetPassword(sb, userId); } catch { /* vault may not be installed yet */ }
   if (typeof sb.rpc === 'function') {
     const rpc = await sb.rpc('crm_account_disable_login', { p_user_id: userId });
     if (!rpc?.error) return null;

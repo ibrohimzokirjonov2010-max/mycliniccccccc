@@ -27,12 +27,30 @@ import TariffCard from '@/components/settings/TariffCard';
 import BranchSettings from '@/components/settings/BranchSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
+import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
+import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
+import {
+  StaffTableCredentialAccess,
+  StaffTableCredentialHeader,
+  StaffTablePasswordCell,
+} from '@/components/settings/StaffTableCredentialAccess';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
+import WeeklyScheduleEditor from '@/components/settings/WeeklyScheduleEditor';
+import UnsavedChangesBar from '@/components/settings/UnsavedChangesBar';
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
+import {
+  canEditOwnSchedule,
+  DEFAULT_STAFF_SCHEDULE,
+  notifyScheduleSaved,
+  scheduleWindowError,
+  schedulesEqual,
+} from '@/lib/staffSchedule';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { canSeeStaffCredentialSections } from '@/lib/credentialAccess';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 
 const defaultSchedule = {
@@ -49,6 +67,9 @@ export default function MobileSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
+  // Owner is not isAdmin (AuthContext keeps isAdmin as role === 'admin').
+  // Staff/credential sections still treat owner as at least admin.
+  const canSeeStaffSection = isAdmin || canSeeStaffCredentialSections(authUser);
   const { refresh: refreshClinic } = useClinic();
   
   const [currentUser, setCurrentUser] = useState(authUser || null);
@@ -60,7 +81,8 @@ export default function MobileSettings() {
     name: '',
     phone: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    currentPassword: ''
   });
   const [savingMyProfile, setSavingMyProfile] = useState(false);
   const [mySchedule, setMySchedule] = useState({
@@ -73,6 +95,8 @@ export default function MobileSettings() {
     0: { active: false, start: '09:00', end: '15:00' }
   });
   const [savingMySchedule, setSavingMySchedule] = useState(false);
+  const [savedSchedule, setSavedSchedule] = useState(null);
+  const [savedProfile, setSavedProfile] = useState({ name: '', phone: '' });
   const [showMySchedule, setShowMySchedule] = useState(false);
   const [showClinicForm, setShowClinicForm] = useState(false);
 
@@ -88,12 +112,6 @@ export default function MobileSettings() {
     working_hours: defaultSchedule
   });
 
-  const hourOptions = [
-    '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', 
-    '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', 
-    '20:00', '21:00'
-  ];
-
   const load = async () => {
     try {
       const userId = authUser?.id || localStorage.getItem('user_id');
@@ -107,13 +125,24 @@ export default function MobileSettings() {
             name: foundUser.name || foundUser.full_name || '',
             phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
             password: '',
+            currentPassword: '',
             confirmPassword: ''
           });
           if (foundUser.workingHours) {
             setMySchedule(foundUser.workingHours);
+            setSavedSchedule(foundUser.workingHours);
+          } else {
+            setSavedSchedule(DEFAULT_STAFF_SCHEDULE);
           }
+          setSavedProfile({
+            name: foundUser.name || foundUser.full_name || '',
+            phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
+          });
         }
       }
+
+      const clinicUsers = await base44.auth.getUsers(clinicId).catch(() => []);
+      setUsers(clinicUsers || []);
 
       if (isAdmin) {
         const currentClinic = await base44.clinic.getCurrentClinic();
@@ -130,8 +159,6 @@ export default function MobileSettings() {
             working_hours: currentClinic.working_hours || defaultSchedule
           });
         }
-        const allUsers = await base44.auth.getUsers(clinicId);
-        setUsers(allUsers || []);
       }
     } catch (error) {
       console.error('Settings load error:', error);
@@ -140,7 +167,7 @@ export default function MobileSettings() {
     }
   };
 
-  useEffect(() => { load(); }, [authUser?.id, isAdmin]);
+  useEffect(() => { load(); }, [authUser?.id, isAdmin, canSeeStaffSection]);
 
   // Profil rasmini yuklash (Mobile)
   const handleAvatarUpload = async (e) => {
@@ -291,6 +318,10 @@ export default function MobileSettings() {
       toast.error(t('settings.passwordMismatch'));
       return;
     }
+    if (myProfileForm.password && !myProfileForm.currentPassword) {
+      toast.error(t('remaining.api.currentPasswordRequired'));
+      return;
+    }
 
     setSavingMyProfile(true);
     try {
@@ -301,6 +332,7 @@ export default function MobileSettings() {
       };
       if (myProfileForm.password) {
         updatedFields.password = myProfileForm.password;
+        updatedFields.current_password = myProfileForm.currentPassword;
       }
 
       await base44.auth.updateUser(currentUser.id, updatedFields);
@@ -319,7 +351,8 @@ export default function MobileSettings() {
       } else {
         toast.success(t('settings.profileSaved'));
       }
-      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '' }));
+      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
+      setSavedProfile({ name: myProfileForm.name.trim(), phone: myProfileForm.phone || '' });
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -330,19 +363,33 @@ export default function MobileSettings() {
   };
 
   // Shifokor o'z ish vaqtlarini saqlashi
+  const scheduleEditable = canEditOwnSchedule(currentUser, users);
+  const scheduleDirty = scheduleEditable && savedSchedule && !schedulesEqual(mySchedule, savedSchedule);
+  const profileDirty = (myProfileForm.name || '') !== (savedProfile.name || '')
+    || (myProfileForm.phone || '') !== (savedProfile.phone || '')
+    || Boolean(myProfileForm.password);
+  const unsavedMessage = t('settings.schedule.unsaved');
+  useUnsavedGuard(Boolean(scheduleDirty || profileDirty), t('settings.schedule.leaveWarning'));
+
   const handleSaveMySchedule = async () => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id || !scheduleEditable) return;
+    if (scheduleWindowError(mySchedule)) {
+      toast.error(t('settings.schedule.endAfterStart'));
+      return;
+    }
     setSavingMySchedule(true);
     try {
       await base44.entities.User.update(currentUser.id, {
         ...currentUser,
         workingHours: mySchedule
       });
-      toast.success(t('settings.scheduleSaved'));
+      setSavedSchedule(mySchedule);
+      notifyScheduleSaved();
+      toast.success(t('settings.schedule.saved'));
       await load();
     } catch (err) {
       console.error('Error saving schedule:', err);
-      toast.error(t('settings.scheduleSaveError'));
+      toast.error(t('settings.schedule.saveError'));
     } finally {
       setSavingMySchedule(false);
     }
@@ -366,16 +413,15 @@ export default function MobileSettings() {
   };
 
   const triggerTest = () => {
-    const title = t('settings.testNoticeTitle');
-    const body = t('settings.testNoticeBody');
-    
+    const title = t('settings.testNotificationTitle');
+    const body = t('settings.testNotificationBody');
+
     showBrowserNotification(title, { body });
     notificationStore.add({ type: 'system', title, message: body });
-    
+
     toast(body, {
       icon: '⏰',
       duration: 6000,
-      position: 'top-center',
       style: { background: '#0f172a', color: '#fff', borderRadius: '1rem', padding: '1rem', fontWeight: 'bold' }
     });
   };
@@ -401,7 +447,22 @@ export default function MobileSettings() {
   const avatarSource = currentUser?.avatar_url || currentUser?.photo || currentUser?.avatar || currentUser?.image;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 overflow-x-hidden max-w-full">
+    <div className="min-h-screen bg-slate-50 overflow-x-clip max-w-full" style={{ paddingBottom: 'var(--mobile-dock-clearance)' }}>
+      <UnsavedChangesBar
+        visible={Boolean(scheduleDirty || profileDirty)}
+        saving={savingMySchedule || savingMyProfile}
+        message={unsavedMessage}
+        saveLabel={t('settings.schedule.save')}
+        cancelLabel={t('settings.schedule.cancel')}
+        onSave={() => {
+          if (profileDirty) handleSaveMyProfile();
+          if (scheduleDirty) handleSaveMySchedule();
+        }}
+        onCancel={() => {
+          if (savedSchedule) setMySchedule(savedSchedule);
+          setMyProfileForm((prev) => ({ ...prev, name: savedProfile.name, phone: savedProfile.phone, password: '', confirmPassword: '', currentPassword: '' }));
+        }}
+      />
       {/* Header */}
       <div className="px-4 pt-4 pb-1">
         <div className="min-w-0">
@@ -412,7 +473,7 @@ export default function MobileSettings() {
         </div>
       </div>
 
-      <div className="p-4 pt-3 space-y-3 overflow-x-hidden">
+      <div className="p-4 pt-3 space-y-3 overflow-x-clip">
         {/* User Profile Card */}
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
@@ -502,6 +563,11 @@ export default function MobileSettings() {
             <ChevronRight className="w-5 h-5 text-slate-300" />
           </div>
 
+          <OwnCredentialsCard username={currentUser?.username || authUser?.username} />
+          {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
+            <StaffCredentialsPanel />
+          )}
+
           <form onSubmit={handleSaveMyProfile} className="space-y-3">
             <div className="space-y-1">
               <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">{t('settings.fullNameRequired')}</Label>
@@ -520,6 +586,15 @@ export default function MobileSettings() {
                 onChange={e => setMyProfileForm({ ...myProfileForm, phone: readPhoneMaskChange(myProfileForm.phone || '', e) })}
                 placeholder="+998 90 123 45 67"
                 className="h-11 rounded-xl font-bold bg-slate-50 border-slate-100" 
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">{t('settings.credentials.currentPassword')}</Label>
+              <PasswordInput
+                placeholder={t('settings.credentials.currentPassword')}
+                value={myProfileForm.currentPassword || ''}
+                onChange={e => setMyProfileForm({ ...myProfileForm, currentPassword: e.target.value })}
+                className="h-11 rounded-xl text-[14px] bg-slate-50 border-slate-100"
               />
             </div>
             <div className="grid grid-cols-1 gap-2 pt-1 min-[390px]:grid-cols-2">
@@ -559,6 +634,7 @@ export default function MobileSettings() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100"
+            data-testid="my-working-hours"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -566,8 +642,8 @@ export default function MobileSettings() {
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">{t('settings.myWorkingHours')}</h3>
-                  <p className="text-[11px] text-slate-400">{t('settings.manageHours')}</p>
+                  <h3 className="font-bold text-slate-900 text-sm">{t('settings.schedule.mobileTitle')}</h3>
+                  <p className="text-[11px] text-slate-400">{scheduleEditable ? t('settings.schedule.manage') : t('settings.schedule.ownerSets')}</p>
                 </div>
               </div>
               <Button 
@@ -576,83 +652,33 @@ export default function MobileSettings() {
                 onClick={() => setShowMySchedule(!showMySchedule)}
                 className="rounded-xl font-bold text-xs"
               >
-                {showMySchedule ? t('common.close') : t('settings.configure')}
+                {showMySchedule ? t('settings.schedule.close') : (scheduleEditable ? t('settings.schedule.edit') : t('settings.schedule.view'))}
               </Button>
             </div>
 
             {showMySchedule && (
-              <div className="mt-4 pt-4 border-t border-slate-50 space-y-3">
-                {[
-                  { label: t('common.daysFull', { returnObjects: true })[0], dayId: '1' },
-                  { label: t('common.daysFull', { returnObjects: true })[1], dayId: '2' },
-                  { label: t('common.daysFull', { returnObjects: true })[2], dayId: '3' },
-                  { label: t('common.daysFull', { returnObjects: true })[3], dayId: '4' },
-                  { label: t('common.daysFull', { returnObjects: true })[4], dayId: '5' },
-                  { label: t('common.daysFull', { returnObjects: true })[5], dayId: '6' },
-                  { label: t('common.daysFull', { returnObjects: true })[6], dayId: '0' },
-                ].map(({ label, dayId }) => {
-                  const daySettings = mySchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
-                  return (
-                    <div key={dayId} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                      <div className="flex items-center gap-2">
-                        <input 
-                          type="checkbox" 
-                          id={`mob-day-${dayId}`}
-                          checked={daySettings.active}
-                          className="rounded border-slate-300 text-indigo-600 w-4 h-4"
-                          onChange={(e) => {
-                            setMySchedule({
-                              ...mySchedule,
-                              [dayId]: { ...daySettings, active: e.target.checked }
-                            });
-                          }}
-                        />
-                        <label htmlFor={`mob-day-${dayId}`} className="text-xs font-bold text-slate-700 w-20">
-                          {label}
-                        </label>
-                      </div>
-
-                      {daySettings.active ? (
-                        <div className="flex items-center gap-1">
-                          <select 
-                            value={daySettings.start}
-                            className="h-7 rounded-lg border-slate-200 bg-white text-[11px] font-bold px-1"
-                            onChange={(e) => {
-                              setMySchedule({
-                                ...mySchedule,
-                                [dayId]: { ...daySettings, start: e.target.value }
-                              });
-                            }}
-                          >
-                            {hourOptions.map(h => <option key={h} value={h}>{h}</option>)}
-                          </select>
-                          <span className="text-[9px] text-slate-400">-</span>
-                          <select 
-                            value={daySettings.end}
-                            className="h-7 rounded-lg border-slate-200 bg-white text-[11px] font-bold px-1"
-                            onChange={(e) => {
-                              setMySchedule({
-                                ...mySchedule,
-                                [dayId]: { ...daySettings, end: e.target.value }
-                              });
-                            }}
-                          >
-                            {hourOptions.map(h => <option key={h} value={h}>{h}</option>)}
-                          </select>
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 italic">{t('settings.dayOff')}</span>
-                      )}
-                    </div>
-                  );
-                })}
-                <Button 
-                  onClick={handleSaveMySchedule}
-                  disabled={savingMySchedule}
-                  className="w-full h-10 bg-indigo-600 text-white rounded-xl font-bold text-xs mt-2"
-                >
-                  {savingMySchedule ? t('common.saving') : t('settings.saveSchedule')}
-                </Button>
+              <div className="mt-4 pt-4 border-t border-slate-50 space-y-3" style={{ paddingBottom: 'var(--mobile-dock-clearance)' }}>
+                {!scheduleEditable && (
+                  <p className="text-[12px] font-semibold text-slate-500" data-testid="schedule-owner-note">
+                    {t('settings.schedule.ownerSets')}
+                  </p>
+                )}
+                <WeeklyScheduleEditor
+                  schedule={mySchedule}
+                  onChange={setMySchedule}
+                  readOnly={!scheduleEditable}
+                  compact
+                  t={t}
+                />
+                {scheduleEditable && (
+                  <Button 
+                    onClick={handleSaveMySchedule}
+                    disabled={savingMySchedule}
+                    className="w-full h-10 bg-indigo-600 text-white rounded-xl font-bold text-xs mt-2"
+                  >
+                    {savingMySchedule ? t('settings.schedule.saving') : t('settings.schedule.saveSchedule')}
+                  </Button>
+                )}
               </div>
             )}
           </motion.div>
@@ -763,26 +789,30 @@ export default function MobileSettings() {
 
         {canRevealClinicKey(currentUser?.role || authUser?.role) && <TariffCard />}
 
-        {/* ADMIN EXCLUSIVE SECTIONS */}
-        {isAdmin && (
+        {/* Staff credential section: admin, or owner treated as admin for this section only */}
+        {canSeeStaffSection && (
           <>
             {/* Staff Management (Admin Only) */}
+            <StaffTableCredentialAccess enabled={canSeeStaffSection}>
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.22 }}
               className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100"
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-                    <Users className="w-5 h-5" />
+              <div className="mb-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                      <Users className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-sm">{t('settings.staffManagement')}</h3>
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm">{t('settings.staffManagement')}</h3>
+                  <Button size="sm" onClick={() => setShowStaffForm(!showStaffForm)} className="rounded-xl font-bold text-xs">
+                    + Yangi
+                  </Button>
                 </div>
-                <Button size="sm" onClick={() => setShowStaffForm(!showStaffForm)} className="rounded-xl font-bold text-xs">
-                  + {t('common.newBadge')}
-                </Button>
+                <StaffTableCredentialHeader />
               </div>
 
               {showStaffForm && (
@@ -873,8 +903,9 @@ export default function MobileSettings() {
                   <div key={u.id} className="flex items-start justify-between gap-2 p-3 bg-slate-50 rounded-2xl min-w-0">
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-sm text-slate-900 break-words">{u.name || u.full_name}</p>
-                      <p className="text-xs text-slate-500 break-words">{u.specialty || u.role || t('staff.roles.doctor')}</p>
-                      <span className="block text-[10px] font-mono text-slate-400 break-all">{t('staff.username')}: {u.username || '—'}</span>
+                      <p className="text-xs text-slate-500 break-words">{u.specialty || u.role || 'Shifokor'}</p>
+                      <span className="block text-[10px] font-mono text-slate-400 break-all">Login: {u.username || '—'}</span>
+                      <StaffTablePasswordCell userId={u.id} compact />
                       <span className="mt-1.5 inline-flex max-w-full text-xs font-black bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
                         <span className={commissionRateLabel(u).unset ? 'font-semibold text-slate-400' : undefined}>
                           {commissionRateLabel(u).text}
@@ -897,6 +928,7 @@ export default function MobileSettings() {
                 )}
               </div>
             </motion.div>
+            </StaffTableCredentialAccess>
           </>
         )}
 

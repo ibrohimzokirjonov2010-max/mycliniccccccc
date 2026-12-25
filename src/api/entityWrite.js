@@ -3,7 +3,7 @@ import { missingColumnFromError } from './missingColumn.js';
 import { isNetworkFailure, NETWORK_FAILURE_MESSAGE } from '../lib/patientSave.js';
 import { translate } from '../lib/appTranslate.js';
 
-/** Uzbek toast text for a shared create/update. An error is never a success. */
+/** Toast text for a shared create/update. An error is never a success. */
 export function entityWriteMessage(kind, error) {
   if (!error) return kind === 'update' ? translate('remaining.api.changeSaved') : translate('remaining.api.saved');
   if (isNetworkFailure(error)) return NETWORK_FAILURE_MESSAGE;
@@ -14,7 +14,11 @@ export function entityWriteMessage(kind, error) {
   if (code === '42501' || /permission denied/i.test(message)) return translate('remaining.api.saveNoPermission');
   if (code === '23505') return translate('remaining.api.saveDuplicate');
   if (code === '23514') return translate('remaining.api.saveCheckFailed');
-  const clean = message.replace(/^Supabase DB Error \([^)]+\):\s*/, '').trim();
+  if (code === 'preread_failed' || /mavjud yozuv/.test(message)) {
+    const body = translate('settings.schedule.recordUnread');
+    return `${translate('settings.schedule.saveFailedPrefix')}: ${body}`;
+  }
+  const clean = message.replace(/^Supabase DB Error \([^)]+\):\s*/, '').replace(/^Saqlanmadi:\s*/i, '').trim();
   return clean ? translate('remaining.api.saveFailedDetail', { detail: clean }) : translate('remaining.api.saveFailed');
 }
 

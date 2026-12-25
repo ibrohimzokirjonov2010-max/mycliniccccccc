@@ -18,6 +18,13 @@ import PublicPageSettings from '@/components/settings/PublicPageSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
 import BranchSettings from '@/components/settings/BranchSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
+import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
+import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
+import {
+  StaffTableCredentialAccess,
+  StaffTableCredentialHeader,
+  StaffTablePasswordCell,
+} from '@/components/settings/StaffTableCredentialAccess';
 import SettingsPanelBoundary from '@/components/settings/SettingsPanelBoundary';
 import { useAuth } from '@/lib/AuthContext';
 import { visibleClinicAddress } from '@/lib/clinicAddress';
@@ -26,6 +33,16 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import TariffCard from '@/components/settings/TariffCard';
 import { normalizeWorkHours } from '@/lib/clinicHours';
+import WeeklyScheduleEditor from '@/components/settings/WeeklyScheduleEditor';
+import UnsavedChangesBar from '@/components/settings/UnsavedChangesBar';
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
+import {
+  canEditOwnSchedule,
+  DEFAULT_STAFF_SCHEDULE,
+  notifyScheduleSaved,
+  scheduleWindowError,
+  schedulesEqual,
+} from '@/lib/staffSchedule';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { firstSettingsTab } from '@/lib/settingsTabs';
@@ -35,6 +52,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { canSeeStaffCredentialSections } from '@/lib/credentialAccess';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 import {
   browserNotificationPermission,
@@ -42,27 +60,16 @@ import {
   showBrowserNotification,
 } from '@/lib/browserNotification';
 
-const defaultSchedule = {
-  1: { active: true, start: '09:00', end: '18:00' }, // Dushanba
-  2: { active: true, start: '09:00', end: '18:00' }, // Seshanba
-  3: { active: true, start: '09:00', end: '18:00' }, // Chorshanba
-  4: { active: true, start: '09:00', end: '18:00' }, // Payshanba
-  5: { active: true, start: '09:00', end: '18:00' }, // Juma
-  6: { active: false, start: '09:00', end: '15:00' }, // Shanba
-  0: { active: false, start: '09:00', end: '15:00' }, // Yakshanba
-};
-
-const hourOptions = [
-  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', 
-  '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', 
-  '20:00', '21:00'
-];
+const defaultSchedule = DEFAULT_STAFF_SCHEDULE;
 
 export default function Settings() {
   const { t, language, changeLanguage, availableLanguages } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
+  // Owner is not isAdmin (AuthContext keeps isAdmin as role === 'admin').
+  // Staff/credential sections still treat owner as at least admin.
+  const canSeeStaffSection = isAdmin || canSeeStaffCredentialSections(authUser);
   const [settingsTab, setSettingsTab] = useState(() => firstSettingsTab(false));
   const [logoutOpen, setLogoutOpen] = useState(false);
   useEffect(() => {
@@ -95,10 +102,14 @@ export default function Settings() {
     name: '',
     phone: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    currentPassword: ''
   });
   const [savingMyProfile, setSavingMyProfile] = useState(false);
   const [mySchedule, setMySchedule] = useState(defaultSchedule);
+  const [savedSchedule, setSavedSchedule] = useState(defaultSchedule);
+  const [savedProfile, setSavedProfile] = useState({ name: '', phone: '' });
+  const [clinicUsers, setClinicUsers] = useState([]);
   const [savingMySchedule, setSavingMySchedule] = useState(false);
 
   // Admin uchun: boshqa shifokorlar ish vaqtlarini sozlash state'lari
@@ -112,7 +123,7 @@ export default function Settings() {
       const [currentClinic, foundUser, allUsers] = await Promise.all([
         base44.clinic.getCurrentClinic(),
         userId ? base44.auth.getUserById(userId).catch(() => null) : Promise.resolve(null),
-        isAdmin ? base44.auth.getUsers(clinicId).catch(() => []) : Promise.resolve([]),
+        base44.auth.getUsers(clinicId).catch(() => []),
       ]);
       storedClinicNameRef.current = clinicNameInputValue(currentClinic?.name);
       clinicNameTouchedRef.current = false;
@@ -124,9 +135,15 @@ export default function Settings() {
           name: foundUser.name || foundUser.full_name || '',
           phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
           password: '',
-          confirmPassword: ''
+          confirmPassword: '',
+          currentPassword: ''
         });
         setMySchedule(foundUser.workingHours || defaultSchedule);
+        setSavedSchedule(foundUser.workingHours || defaultSchedule);
+        setSavedProfile({
+          name: foundUser.name || foundUser.full_name || '',
+          phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
+        });
       } else if (!userId) {
         const userName = localStorage.getItem('user_name') || 'Admin';
         setCurrentUser({ 
@@ -135,7 +152,8 @@ export default function Settings() {
           role: isAdmin ? 'admin' : 'doctor'
         });
       }
-      if (isAdmin) setUsers(allUsers || []);
+      setClinicUsers(allUsers || []);
+      if (canSeeStaffSection) setUsers(allUsers || []);
     } catch (error) {
       console.error('Settings load error:', error);
     } finally {
@@ -168,7 +186,7 @@ export default function Settings() {
     }
   };
 
-  useEffect(() => { load(); }, [authUser?.id, isAdmin]);
+  useEffect(() => { load(); }, [authUser?.id, isAdmin, canSeeStaffSection]);
 
   // Profil rasmini yuklash / o'zgartirish
   const handleAvatarUpload = async (e) => {
@@ -286,6 +304,10 @@ export default function Settings() {
 
   // Admin uchun: Boshqa shifokor ish vaqtini saqlash
   const saveWorkingHours = async (doctor, schedule) => {
+    if (scheduleWindowError(schedule)) {
+      toast.error(t('settings.schedule.endAfterStart'));
+      return;
+    }
     try {
       setSaving(true);
       const safeDoctor = { ...doctor };
@@ -296,6 +318,7 @@ export default function Settings() {
       });
       toast.success(t('settings.doctorHoursSaved', { name: doctor.name }));
       setEditingScheduleDoctorId(null);
+      notifyScheduleSaved();
       await load();
     } catch (e) {
       console.error('Save schedule error:', e);
@@ -321,6 +344,10 @@ export default function Settings() {
       toast.error(t('settings.passwordMismatch'));
       return;
     }
+    if (myProfileForm.password && !myProfileForm.currentPassword) {
+      toast.error(t('remaining.api.currentPasswordRequired'));
+      return;
+    }
 
     setSavingMyProfile(true);
     try {
@@ -331,6 +358,7 @@ export default function Settings() {
       };
       if (myProfileForm.password) {
         updatedFields.password = myProfileForm.password;
+        updatedFields.current_password = myProfileForm.currentPassword;
       }
 
       await base44.auth.updateUser(currentUser.id, updatedFields);
@@ -343,6 +371,7 @@ export default function Settings() {
       }
       localStorage.setItem('user_name', updatedFields.name);
       localStorage.setItem('user_data', JSON.stringify(updatedUser));
+      setSavedProfile({ name: updatedFields.name, phone: myProfileForm.phone || '' });
       
       if (myProfileForm.password) {
         toast.success(t('settings.profilePasswordChanged'));
@@ -350,7 +379,7 @@ export default function Settings() {
         toast.success(t('settings.profileSavedDesktop'));
       }
       
-      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '' }));
+      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -361,8 +390,20 @@ export default function Settings() {
   };
 
   // Shifokorning o'z ish vaqtlarini saqlashi
+  const scheduleEditable = canEditOwnSchedule(currentUser, clinicUsers);
+  const scheduleDirty = scheduleEditable && !schedulesEqual(mySchedule, savedSchedule);
+  const profileDirty = (myProfileForm.name || '') !== (savedProfile.name || '')
+    || (myProfileForm.phone || '') !== (savedProfile.phone || '')
+    || Boolean(myProfileForm.password);
+  const unsavedMessage = t('settings.schedule.unsaved');
+  useUnsavedGuard(scheduleDirty || profileDirty, t('settings.schedule.leaveWarning'));
+
   const handleSaveMySchedule = async () => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id || !scheduleEditable) return;
+    if (scheduleWindowError(mySchedule)) {
+      toast.error(t('settings.schedule.endAfterStart'));
+      return;
+    }
     setSavingMySchedule(true);
     try {
       const safeUser = { ...currentUser };
@@ -371,11 +412,13 @@ export default function Settings() {
         ...safeUser,
         workingHours: mySchedule
       });
-      toast.success(t('settings.scheduleSaved'));
+      setSavedSchedule(mySchedule);
+      notifyScheduleSaved();
+      toast.success(t('settings.schedule.saved'));
       await load();
     } catch (err) {
       console.error('Error saving schedule:', err);
-      toast.error(t('settings.scheduleSaveError'));
+      toast.error(t('settings.schedule.saveError'));
     } finally {
       setSavingMySchedule(false);
     }
@@ -389,7 +432,22 @@ export default function Settings() {
   const manageSubscription = canRevealClinicKey(currentUser?.role || authUser?.role);
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto overflow-x-hidden">
+    <div className="space-y-5 max-w-7xl mx-auto overflow-x-clip">
+      <UnsavedChangesBar
+        visible={scheduleDirty || profileDirty}
+        saving={savingMySchedule || savingMyProfile}
+        message={unsavedMessage}
+        saveLabel={t('settings.schedule.save')}
+        cancelLabel={t('settings.schedule.cancel')}
+        onSave={() => {
+          if (profileDirty) handleSaveMyProfile();
+          if (scheduleDirty) handleSaveMySchedule();
+        }}
+        onCancel={() => {
+          setMySchedule(savedSchedule);
+          setMyProfileForm((prev) => ({ ...prev, name: savedProfile.name, phone: savedProfile.phone, password: '', confirmPassword: '' }));
+        }}
+      />
       
       {/* Header Bar */}
       <div className="border border-slate-300 rounded-2xl bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -434,8 +492,7 @@ export default function Settings() {
             {t('settings.tabs.myProfile')}
           </TabsTrigger>
 
-          {isAdmin && (
-            <>
+          {canSeeStaffSection && (
               <TabsTrigger 
                 value="staff" 
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
@@ -443,7 +500,10 @@ export default function Settings() {
                 <Users className="w-3.5 h-3.5 text-purple-600" /> 
                 {t('settings.tabs.staff')}
               </TabsTrigger>
+          )}
 
+          {isAdmin && (
+            <>
               <TabsTrigger 
                 value="public-page" 
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
@@ -534,7 +594,10 @@ export default function Settings() {
                           if (permission === 'unsupported') return;
                           if (permission === 'default') void requestBrowserNotificationPermission();
                           else if (permission === 'granted') {
-                            showBrowserNotification(t('settings.testNoticeTitle'), { body: t('settings.testNoticeBody') });
+                            showBrowserNotification(
+                              t('settings.testNotificationTitle'),
+                              { body: t('settings.testNotificationBody') },
+                            );
                           }
                         }}
                       >
@@ -780,8 +843,11 @@ export default function Settings() {
 
               </div>
             </TabsContent>
+          </>
+        )}
 
             {/* TAB 4: STAFF SETTINGS (XODIMLAR) */}
+            {canSeeStaffSection && (
             <TabsContent value="staff" className="space-y-6">
               <StaffRolesPanel users={users} currentUserId={authUser?.id} onChanged={load} />
 
@@ -868,8 +934,9 @@ export default function Settings() {
               </div>
 
               {/* Part 2: Existing Doctors Table */}
+              <StaffTableCredentialAccess enabled={canSeeStaffSection}>
               <div className="border border-slate-300 rounded-2xl bg-white shadow-sm overflow-hidden">
-                <div className="bg-slate-100 border-b border-slate-300 px-4 py-3 flex items-center justify-between">
+                <div className="bg-slate-100 border-b border-slate-300 px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-lg bg-purple-700 text-white flex items-center justify-center font-black text-xs">
                       <Users className="w-4 h-4" />
@@ -878,6 +945,7 @@ export default function Settings() {
                       {t('settings.staff.availableDoctors', { count: users.filter(u => u.role === 'doctor').length })}
                     </h3>
                   </div>
+                  <StaffTableCredentialHeader />
                 </div>
 
                 <div className="overflow-x-auto">
@@ -928,8 +996,8 @@ export default function Settings() {
                               <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-700">
                                 {doctor.username || doctor.name?.toLowerCase().replace(/\s+/g, '.')}
                               </td>
-                              <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-400 bg-slate-50/40 tracking-widest">
-                                ••••••••
+                              <td className="py-2.5 px-3 border-r border-slate-200 bg-slate-50/40">
+                                <StaffTablePasswordCell userId={doctor.id} />
                               </td>
                               <td className="py-2.5 px-3 border-r border-slate-200 text-center">
                                 <Button 
@@ -974,70 +1042,11 @@ export default function Settings() {
                                       </h4>
                                     </div>
 
-                                    {/* Weekly Schedule Grid */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                                      {weekdayFullMondayFirst(language).map((label, index) => {
-                                        const dayId = String(index === 6 ? 0 : index + 1);
-                                        const daySettings = currentSchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
-                                        return (
-                                          <div key={dayId} className="border border-slate-200 rounded-lg p-2 bg-slate-50/50 space-y-1.5">
-                                            <div className="flex items-center justify-between">
-                                              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer">
-                                                <input 
-                                                  type="checkbox" 
-                                                  checked={daySettings.active}
-                                                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer"
-                                                  onChange={(e) => {
-                                                    setCurrentSchedule({
-                                                      ...currentSchedule,
-                                                      [dayId]: { ...daySettings, active: e.target.checked }
-                                                    });
-                                                  }}
-                                                />
-                                                {label}
-                                              </label>
-                                              <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${daySettings.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>
-                                                {daySettings.active ? t('settings.workBadge') : t('settings.offBadge')}
-                                              </span>
-                                            </div>
-
-                                            {daySettings.active && (
-                                              <div className="flex items-center gap-1 text-xs">
-                                                <select 
-                                                  value={daySettings.start}
-                                                  className="h-7 rounded border-slate-200 bg-white text-xs font-bold text-slate-700 px-1 w-full"
-                                                  onChange={(e) => {
-                                                    setCurrentSchedule({
-                                                      ...currentSchedule,
-                                                      [dayId]: { ...daySettings, start: e.target.value }
-                                                    });
-                                                  }}
-                                                >
-                                                  {hourOptions.map(h => (
-                                                    <option key={h} value={h}>{h}</option>
-                                                  ))}
-                                                </select>
-                                                <span className="text-slate-400 font-bold">-</span>
-                                                <select 
-                                                  value={daySettings.end}
-                                                  className="h-7 rounded border-slate-200 bg-white text-xs font-bold text-slate-700 px-1 w-full"
-                                                  onChange={(e) => {
-                                                    setCurrentSchedule({
-                                                      ...currentSchedule,
-                                                      [dayId]: { ...daySettings, end: e.target.value }
-                                                    });
-                                                  }}
-                                                >
-                                                  {hourOptions.map(h => (
-                                                    <option key={h} value={h}>{h}</option>
-                                                  ))}
-                                                </select>
-                                              </div>
-                                            )}
-                                          </div>
-                                        );
-                                      })}
-                                    </div>
+                                    <WeeklyScheduleEditor
+                                      schedule={currentSchedule}
+                                      onChange={setCurrentSchedule}
+                                      t={t}
+                                    />
 
                                     <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                                       <Button 
@@ -1076,10 +1085,10 @@ export default function Settings() {
                   </table>
                 </div>
               </div>
+              </StaffTableCredentialAccess>
 
             </TabsContent>
-          </>
-        )}
+            )}
 
         {/* TAB 5: MY PROFILE SETTINGS */}
         <TabsContent value="profile" className="max-w-4xl space-y-6">
@@ -1156,6 +1165,13 @@ export default function Settings() {
               </div>
             </div>
 
+            <div className="p-4 space-y-3 border-b border-slate-200">
+              <OwnCredentialsCard username={currentUser?.username} />
+              {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
+                <StaffCredentialsPanel />
+              )}
+            </div>
+
             {/* Profile Table */}
             <form onSubmit={handleSaveMyProfile}>
               
@@ -1205,10 +1221,29 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* Row 3: New Password */}
+                {/* Row: current password, required only when changing password */}
                 <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
                   <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
                     3
+                  </div>
+                  <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span className="font-bold text-slate-800">{t('settings.credentials.currentPassword')}</span>
+                  </div>
+                  <div className="col-span-7 p-2">
+                    <PasswordInput
+                      placeholder={t('settings.credentials.currentPassword')}
+                      value={myProfileForm.currentPassword || ''}
+                      onChange={e => setMyProfileForm({ ...myProfileForm, currentPassword: e.target.value })}
+                      className="h-9 text-xs font-mono border-slate-200 rounded-lg focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3: New Password */}
+                <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
+                  <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
+                    4
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
@@ -1230,7 +1265,7 @@ export default function Settings() {
                 {/* Row 4: Confirm Password */}
                 <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
                   <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
-                    4
+                    5
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
@@ -1264,86 +1299,34 @@ export default function Settings() {
 
             {/* Doctor's Own Schedule Table */}
             {isDoctor && (
-              <div className="border-t border-slate-300 p-4 bg-slate-50/50 space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="border-t border-slate-300 p-4 bg-slate-50/50 space-y-3" data-testid="my-working-hours">
+                <div className="flex items-center justify-between gap-2">
                   <h4 className="font-bold text-slate-900 text-xs flex items-center gap-2">
                     <Clock className="w-4 h-4 text-indigo-600" />
-                    {t('settings.myHoursWeekly')}
+                    {t('settings.schedule.title')}
                   </h4>
-                  <Button 
-                    onClick={handleSaveMySchedule}
-                    disabled={savingMySchedule}
-                    size="sm"
-                    className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs px-4"
-                  >
-                    {savingMySchedule ? t('common.saving') : t('settings.saveSchedule')}
-                  </Button>
+                  {scheduleEditable && (
+                    <Button 
+                      onClick={handleSaveMySchedule}
+                      disabled={savingMySchedule}
+                      size="sm"
+                      className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs px-4"
+                    >
+                      {savingMySchedule ? t('settings.schedule.saving') : t('settings.schedule.saveSchedule')}
+                    </Button>
+                  )}
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {weekdayFullMondayFirst(language).map((label, index) => {
-                    const dayId = String(index === 6 ? 0 : index + 1);
-                    const daySettings = mySchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
-                    return (
-                      <div key={dayId} className="border border-slate-200 rounded-lg p-2.5 bg-white space-y-1.5 shadow-xs">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer">
-                            <input 
-                              type="checkbox" 
-                              id={`my-check-${dayId}`}
-                              checked={daySettings.active}
-                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer"
-                              onChange={(e) => {
-                                setMySchedule({
-                                  ...mySchedule,
-                                  [dayId]: { ...daySettings, active: e.target.checked }
-                                });
-                              }}
-                            />
-                            {label}
-                          </label>
-                          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${daySettings.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
-                            {daySettings.active ? t('common.active') : t('settings.offBadge')}
-                          </span>
-                        </div>
-
-                        {daySettings.active && (
-                          <div className="flex items-center gap-1 text-xs">
-                            <select 
-                              value={daySettings.start}
-                              className="h-7 rounded border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 px-1 w-full"
-                              onChange={(e) => {
-                                setMySchedule({
-                                  ...mySchedule,
-                                  [dayId]: { ...daySettings, start: e.target.value }
-                                });
-                              }}
-                            >
-                              {hourOptions.map(h => (
-                                <option key={h} value={h}>{h}</option>
-                              ))}
-                            </select>
-                            <span className="text-slate-400 font-bold">-</span>
-                            <select 
-                              value={daySettings.end}
-                              className="h-7 rounded border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 px-1 w-full"
-                              onChange={(e) => {
-                                setMySchedule({
-                                  ...mySchedule,
-                                  [dayId]: { ...daySettings, end: e.target.value }
-                                });
-                              }}
-                            >
-                              {hourOptions.map(h => (
-                                <option key={h} value={h}>{h}</option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                {!scheduleEditable && (
+                  <p className="text-[11px] font-semibold text-slate-500" data-testid="schedule-owner-note">
+                    {t('settings.schedule.ownerSets')}
+                  </p>
+                )}
+                <WeeklyScheduleEditor
+                  schedule={mySchedule}
+                  onChange={setMySchedule}
+                  readOnly={!scheduleEditable}
+                  t={t}
+                />
               </div>
             )}
 

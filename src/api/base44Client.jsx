@@ -6,6 +6,7 @@ import { missingColumnFromError } from './missingColumn';
 import { notifyEntityWrite, rejectPostgrestError } from './entityWrite';
 import { isNetworkFailure, networkFailureError, patientCreatePlan } from '@/lib/patientSave';
 import { pickWritableColumns } from './entityWriteColumns';
+import { preserveUnknownTechKeys, techPreReadOk } from './techNotes';
 import { sanitizePaymentWrite } from '@/lib/paymentWrite';
 import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
 import { prepareToothRecordWrite } from '@/lib/toothRecord';
@@ -1306,13 +1307,15 @@ class HybridEntityLoader {
     if (this.entityName === 'User' && payload?.password) {
       const { status, data } = await crmAuthApi('change-password', {
         auth: true,
-        body: { user_id: id, password: payload.password },
+        body: { user_id: id, password: payload.password, current_password: payload.current_password || payload.currentPassword || '' },
       });
       if (status !== 200 || !data?.ok) {
         const known = {
           weak_password: translate('remaining.api.passwordMin'),
           forbidden: translate('remaining.api.passwordChangeForbidden'),
           unauthorized: translate('remaining.api.sessionExpired'),
+          current_password_required: translate('remaining.api.currentPasswordRequired'),
+          bad_password: translate('remaining.api.badCurrentPassword'),
         };
         throw new Error(known[data?.error] || translate('remaining.api.passwordSaveFailed'));
       }
@@ -1382,15 +1385,19 @@ class HybridEntityLoader {
           // Patient photos live on photo_url. Selecting "*" downloaded that
           // data URL on every name or balance edit.
           const preserveSelect = this.entityName === 'Patient' ? 'id,notes' : this._projection();
-          const { data: existingRecord } = await supabase
+          const { data: existingRecord, error: preReadError } = await supabase
             .from(tableName)
             .select(preserveSelect)
             .eq('id', id)
             .single();
 
-          const existingEnriched = existingRecord
-            ? (this._enrich([existingRecord])[0] || existingRecord)
-            : null;
+          if (!techPreReadOk(existingRecord, preReadError)) {
+            const err = new Error("mavjud yozuv o'qilmadi"); // i18n-allow: raw schedule read error token
+            err.code = preReadError?.code || 'preread_failed';
+            throw err;
+          }
+
+          const existingEnriched = this._enrich([existingRecord])[0] || existingRecord;
 
           if (existingEnriched) {
             techFields.forEach((field) => {
@@ -1403,6 +1410,7 @@ class HybridEntityLoader {
             if (!Object.prototype.hasOwnProperty.call(cleanPayload, 'notes')) {
               cleanPayload.notes = existingEnriched.notes || '';
             }
+            cleanPayload.notes = preserveUnknownTechKeys(existingRecord?.notes || existingEnriched.notes, cleanPayload.notes);
             const packedPhoto = String(existingEnriched.photo_url || '');
             if (
               this.entityName === 'Patient'
@@ -1414,7 +1422,12 @@ class HybridEntityLoader {
             }
           }
         } catch (preserveError) {
-          console.warn(`⚠️ [${this.entityName}] Existing tech data could not be merged before update:`, preserveError?.message || preserveError);
+          if (preserveError?.code === 'preread_failed' || /mavjud yozuv/.test(String(preserveError?.message || ''))) {
+            throw preserveError;
+          }
+          const err = new Error("mavjud yozuv o'qilmadi"); // i18n-allow: raw schedule read error token
+          err.code = 'preread_failed';
+          throw err;
         }
       }
 
@@ -1632,6 +1645,17 @@ class HybridEntityLoader {
       this._setData(data);
     }
 
+    if (this.entityName === 'User') {
+      try {
+        const clinicId = this._getClinicId();
+        const sysUsers = JSON.parse(localStorage.getItem('system_users') || '[]');
+        sysUsers.forEach((user) => {
+          if (String(user.clinic_id) !== String(clinicId)) return;
+          if (!data.find((row) => String(row.id) === String(user.id))) data.push(user);
+        });
+      } catch { /* local user cache unavailable */ }
+    }
+
     if (orderBy.startsWith('-')) {
       const field = orderBy.substring(1);
       data.sort((a, b) => (b[field] || '') > (a[field] || '') ? 1 : -1);
@@ -1707,12 +1731,26 @@ class HybridEntityLoader {
   _localStorageUpdate(id, payload) {
     const data = this._getData();
     const index = data.findIndex(i => i.id === id);
+    let next = null;
     if (index >= 0) {
       data[index] = { ...data[index], ...payload };
       this._setData(data);
-      return data[index];
+      next = data[index];
+    } else if (this.entityName === 'User') {
+      next = { ...payload, id };
+      data.push(next);
+      this._setData(data);
     }
-    return null;
+    if (this.entityName === 'User' && next) {
+      try {
+        const sysUsers = JSON.parse(localStorage.getItem('system_users') || '[]');
+        const sysIndex = sysUsers.findIndex((user) => String(user.id) === String(id));
+        if (sysIndex >= 0) sysUsers[sysIndex] = { ...sysUsers[sysIndex], ...payload, id };
+        else sysUsers.push(next);
+        localStorage.setItem('system_users', JSON.stringify(sysUsers));
+      } catch { /* local user cache unavailable */ }
+    }
+    return next;
   }
 
   _localStorageDelete(id) {

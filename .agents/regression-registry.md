@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Main bilan birlashtirish: kirish ma'lumotlari va ish jadvali tarjimasi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/i18n/translations/uz.json`](src/i18n/translations/uz.json)
+- **Muammo:** `main` dagi #152, #153 va #154 o‘zgarishlari tarjima tarmog‘iga qo‘shilganda yangi UI matnlari o‘zbekcha qolishi yoki jadval tekshiruvi tilga bog‘lanib qolishi mumkin edi.
+- **Sababi:** Yangi ekranlar `t()` zaxira matni yoki `tx()` ichidagi o‘zbekcha satrlardan foydalangan. Jadval holati esa ogohlantirish matnidagi `dam`/`yopiq` so‘ziga qaragan.
+- **Qanday tuzatildi:** #152/#154 xatti-harakati saqlandi. Yangi kalitlar uchala tilga qo‘yildi. Jadval holati tarjima matnidan emas, `kind` qiymatidan olinadi.
+- **Qaytalamaslik choralari:** `npm run assert:i18n` va `npm test` o‘tishi shart. Ish vaqti ogohlantirishi rus yoki ingliz tilida ham `off`/`outside` ni to‘g‘ri qaytarishi kerak.
+
 ### QA: mobil ekran, valyuta va bo‘sh tarjima birliklari
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
@@ -52,6 +64,71 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** Asosiy ekranlar `t()` o‘rniga qattiq o‘zbekcha matn yozgan, hafta kunlari va valyuta tili hisobga olinmagan. `FilterSheet` va `StatusUpdateSheet` ota komponentdagi `useTranslation` ni ko‘rmasdi.
 - **Qanday tuzatildi:** Matnlar mavjud `LanguageContext` kalitlariga o‘tkazildi. UZ/RU/EN kalitlari sinxron. Landing UI ham tilga bog‘landi. Huquqiy hujjatlarning rasmiy tarjimasi bo‘lmasa, asl o‘zbek matni qoldirildi. Implant filtr va holat varaqlariga o‘z `useTranslation` i qo‘yildi. Desktop implant reestri ham `t()` ga o‘tdi.
 - **Qaytalamaslik choralari:** `src/i18n/i18nCoverage.test.js` uchala tilda kalitlarni tekshiradi. Yangi UI matni `t()` orqali yoziladi. Ichki sheet komponentlari `t` ni o‘zi `useTranslation()` dan oladi. `npm run assert:undef` va `npm run assert:i18n` o‘tishi shart. `scripts/assert-no-hardcoded-uzbek.mjs` `src/` va `landing/` dagi qattiq o‘zbekcha UI matnini CI da ushlaydi. Huquqiy hujjat matni va saqlangan klinik qiymatlar faqat `i18n-allow` izohi bilan qoladi.
+
+### Xodim paroli — admin owner/admin parolini ochardi, owner staff bo'limini ko'rmasdi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/credentialAccess.js`](src/lib/credentialAccess.js)
+  - [`api/_lib/credentials.js`](api/_lib/credentials.js)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/StaffTableCredentialAccess.jsx`](src/components/settings/StaffTableCredentialAccess.jsx)
+  - [`src/components/settings/StaffCredentialsPanel.jsx`](src/components/settings/StaffCredentialsPanel.jsx)
+- **Muammo Tavsifi:** `canRevealTargetCredentials` har qanday adminга klinika owneri va boshqa admin parolini ochishga ruxsat berardi. `AuthContext.isAdmin` faqat `role === 'admin'` bo'lgani uchun `owner` hisobi Sozlamalarda `Mavjud shifokorlar` / `Xodimlar boshqaruvi` ni ko'rmasdi.
+- **Sababi:** Reveal qoidasi parol o'zgartirish qoidasidan keng edi. Staff bo'limlari `isAdmin` ga bog'langan edi.
+- **Qanday tuzatildi:** Owner o'z klinikasidagi har kimni ochadi. Admin faqat owner va admin bo'lmagan xodimni ochadi. Har kim o'zini ochadi. Boshqa klinika 404. `staff-credentials` `canReveal` belgisini qaytaradi; UI ochilmaydigan qatorda faqat niqob ko'rsatadi. Staff/credential bo'limlarida owner admin kabi ko'rinadi. `AuthContext.isAdmin` o'zgarmagan.
+- **Qaytalamaslik choralari:** `node --test src/lib/credentialAccess.test.js src/lib/credentialsUi.test.js` o'tsin. Adminга owner yoki boshqa admin parolini ochmang. `isAdmin` ni owner uchun kengaytirmang. Staff bo'limlaridan tashqari gatingni kengaytirmang. Yangi `api/` funksiya qo'shmang.
+
+### Sozlamalar — Mavjud shifokorlar jadvalida PAROL ochilmaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/StaffTableCredentialAccess.jsx`](src/components/settings/StaffTableCredentialAccess.jsx)
+- **Muammo Tavsifi:** Desktop Sozlamalar → Xodimlar dagi `Mavjud shifokorlar` jadvalida PAROL ustuni faqat `••••••••` ko'rsatardi. Rahbar parolni ochib yoki nusxalay olmasdi. Klinika ID va kirish havolasi shu kartada yo'q edi.
+- **Sababi:** Jadval xavfsizlik tuzatishidan keyin parolni umuman ko'rsatmasdi. Qayta tiklanadigan nusxa vault orqali faqat Profil kartasida ochilardi.
+- **Qanday tuzatildi:** Owner/admin uchun PAROL katagiga ko'z va nusxa tugmasi qo'yildi. Ochish `reveal-credential` va 5 daqiqalik step-up orqali. Qayta tiklanmasa `Parolni yangilash`. Karta sarlavhasida Klinika ID nusxasi va `Kirish havolasi` nusxasi. Mobil xodimlar ro'yxati ham shu oqimda. `users.password` render qilinmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/credentialsUi.test.js src/lib/credentialAccess.test.js src/lib/credentialStepUp.test.js` o'tsin. Jadvalga `doctor.password` yoki `u.password` qaytarmang. Oddiy xodimga PAROL qiymatini ko'rsatmang. Yangi `api/` funksiya qo'shmang.
+
+### Mobil sozlamalar — saqlash paneli header ostida qolmaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/UnsavedChangesBar.jsx`](src/components/settings/UnsavedChangesBar.jsx)
+  - [`src/index.css`](src/index.css)
+- **Muammo Tavsifi:** 375×812 da saqlanmagan o‘zgarishlar paneli status bar va mobil header ustiga chiqardi. Jadvalga skroll qilganda panel ekrandan chiqib ketardi.
+- **Sababi:** `overflow-x-hidden` sticky uchun yangi scroll konteyner yaratardi. Panel `top` faqat safe-area ni hisoblagan, fixed header balandligini emas.
+- **Qanday tuzatildi:** O‘ramlar `overflow-x-clip`. `main` allaqachon header balandligicha padding oladi, shuning uchun mobil panel `top: 6px`. Header balandligini yana qo‘shmang. z-index 45. Desktop panel `top: 68px` da qoladi. Notes oldindan o‘qilmasa, `notes` yozilmaydi va saqlash xato beradi.
+- **Qaytalamaslik choralari:** Mobil panel `top` iga header balandligini qayta qo‘shmang. Pre-read xato yoki `null` bo‘lsa `notes` ni yozmang. `node --test src/lib/staffSchedule.test.js src/api/techNotes.test.js` o‘tsin.
+
+### Ish vaqti — xodim o'zi o'zgartiradi, kalendar 17:00 da tugaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/staffSchedule.js`](src/lib/staffSchedule.js)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`supabase/migrations/20261225140000_staff_schedule_owner_and_midnight.sql`](supabase/migrations/20261225140000_staff_schedule_owner_and_midnight.sql)
+- **Muammo Tavsifi:** Sozlamalarda Dushanba 09:00–21:00 saqlansa ham mobil kalendar faqat 17:00 gacha bo'sh slot ko'rsatardi. Oxirgi yorliq 17:00 edi, bu 17:00–18:00 oralig'i. Xodim o'z jadvalini o'zgartira olardi. Vaqt ro'yxati 21:00 da tugardi.
+- **Sababi:** Mobil kalendar `buildClinicTimeSlots(clinic 09–18)` ni chizardi va shifokor `workingHours` ni o'qimasdi. `slotsForDoctors` klinika oynasidan tashqaridagi soatlarni kesardi. `users` UPDATE siyosati xodimga o'z qatorini yozishga ruxsat berardi, jadval esa `notes` ichida. 00:00 tugash 0 daqiqa deb hisoblanardi.
+- **Qanday tuzatildi:** Kalendar tanlangan shifokorning haftalik soatlarini, Barcha uchun birlashmani ko'rsatadi. Bo'sh kartada `17:00–18:00` oralig'i bor. Xodim jadvali faqat o'qiladi; yakka shifokor va rahbar tahrirlaydi. Trigger xodimning `workingHours` yozuvini rad etadi. Soatlar 00:00 dan 00:00 (yarim tun) gacha.
+- **Qaytalamaslik choralari:** Mobil kalendarni faqat klinika soatlariga qaytarmang. `slotsForDoctors` ni klinika oynasi bilan kesmang, agar shifokor jadvali saqlangan bo'lsa. Xodimga o'z `workingHours` ini yozishga ruxsat bermang. `node --test src/lib/staffSchedule.test.js src/lib/mobilePart2.test.js` o'tsin. Migratsiyani prodga `db push` qilmang. Yangi `api/` funksiya qo'shmang.
+
+### Mobil toast dock ustiga chiqib ketadi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/App.jsx`](src/App.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/notifications/AppointmentAlerter.jsx`](src/components/notifications/AppointmentAlerter.jsx)
+  - [`src/lib/toastDockClearance.test.js`](src/lib/toastDockClearance.test.js)
+- **Muammo Tavsifi:** 375×812 da Test toast dock bilan ~36px ustma-ust tushardi. Keyin top toastlarni pastga mixlash error/success bilan Testni bir joyga qo'ydi: 375 da Test errorni to'liq yopdi, 768/1023 da yonma-yon qisman ustma-ust tushdi.
+- **Sababi:** Sonner har bir `position` uchun alohida ro'yxat ochadi. `top-center` va `bottom-right` bitta stack emas. Top ro'yxatni CSS bilan pastga tushirish ikkala toastni bir koordinataga qo'yadi.
+- **Qanday tuzatildi:** Mobil Toaster `bottom-center`. Mobil Test va boshqa `top-center` chaqiriqlari default pozitsiyani meros qiladi, shunda success/error/Test bitta stackda. Top ro'yxatni pastga majburlaydigan CSS olib tashlandi. Mobil stack `expand`. Dock clearance 1023px gacha, 20px bo'shliq. Desktop `bottom-right` qoldi. Qatlamlar: dock 40, overlay 100, sheet 110.
+- **Qaytalamaslik choralari:** Mobil toastga `top-center` yoki alohida `position` bermang — Sonner balandlik offseti `toast.position` bo'yicha filtrlanadi. Top ro'yxatni pastki toastlar ustiga CSS bilan yopishtirmang. `node --test src/lib/toastDockClearance.test.js` o'tsin. Dock `z-40`, overlay `100`, sheet `110` tartibini buzmang.
+
 
 ### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
 - **Sana:** 2026-12-25

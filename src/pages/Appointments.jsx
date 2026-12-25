@@ -137,6 +137,14 @@ export default function Appointments() {
     staleTime: 10 * 60 * 1000,
   });
 
+  useEffect(() => {
+    const refreshDoctors = () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.doctors });
+    };
+    window.addEventListener('crm-schedule-updated', refreshDoctors);
+    return () => window.removeEventListener('crm-schedule-updated', refreshDoctors);
+  }, [queryClient]);
+
   const loading = apptFetching && rawAppointments.length === 0;
 
   // ── Derived data (same logic as before, now from query cache) ───────────────

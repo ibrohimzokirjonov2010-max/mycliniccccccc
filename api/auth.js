@@ -25,6 +25,10 @@ import { sendSalesAlert } from './_lib/salesAlert.js';
 import { createSignupSession } from './_lib/signupSession.js';
 import { consumeDbLimit } from './_lib/rateLimit.js';
 import { cancelOrResumeSubscription } from './_lib/cancelSubscription.js';
+import { rememberPassword } from './_lib/passwordVault.js';
+import { credentialStepUp, ownCredentials, revealCredential, staffCredentials } from './_lib/credentials.js';
+import { canChangeOtherUserPassword } from '../src/lib/credentialAccess.js';
+import { shadowId } from './_lib/crmSession.js';
 
 /**
  * Klinika foydalanuvchilari uchun server auth + RLS yoqilganda kerak bo'ladigan ochiq (public) amallar.
@@ -172,6 +176,7 @@ async function login(sb, body) {
   }
   if (!user) return [401, { ok: false, error: 'invalid_credentials' }];
   if (accountLoginBlocked(user)) return [403, { ok: false, error: 'account_disabled' }];
+  await rememberPassword(sb, { userId: user.id, clinicId: user.clinic_id, password });
 
   const { data: clinic } = await sb.from('clinics').select(CLINIC_COLS.join(',')).ilike('id', likeId(user.clinic_id)).limit(1).maybeSingle();
   const blocked = clinicSignInBlock(clinic);
@@ -260,6 +265,7 @@ export async function register(sb, body, ctx) {
     await sb.from('clinics').delete().eq('id', id);
     return [500, { ok: false, error: 'db_error' }];
   }
+  await rememberPassword(sb, { userId: userRow.id, clinicId: id, password: a.password });
   if (ctx?.source !== 'google') {
     await sendSalesAlert({
       clinicName: str(c.name, 200),
@@ -377,6 +383,7 @@ async function doctorRegister(sb, b) {
   };
   const ins = await sb.from('users').insert(row);
   if (ins.error) return [ins.error.code === '23505' ? 409 : 500, { ok: false, error: ins.error.code === '23505' ? 'username_taken' : 'db_error' }];
+  await rememberPassword(sb, { userId: row.id, clinicId: clinic.id, password });
   await notifyClinic(sb, clinic.id, clinic.name || clinic.id,
     `👨‍⚕️ <b>Yangi shifokor o'zi ro'yxatdan o'tdi:</b> ${esc(name)} (login: ${esc(username)}). Tanimasangiz, Xodimlar bo'limidan o'chiring.`);
   return [200, { ok: true, user_id: row.id }];
@@ -502,6 +509,23 @@ async function writeUserRow(sb, record, existingId) {
   return { code: 'db_error' };
 }
 
+async function revokeOtherSessions(sb, userId) {
+  const authId = shadowId(`user:${userId}`);
+  const url = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!url || !key || !authId) return false;
+  try {
+    const response = await fetch(`${url}/auth/v1/admin/users/${authId}/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, apikey: key },
+      signal: AbortSignal.timeout(5000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function changePassword(sb, req, body) {
   const actor = await actorFrom(req, sb);
   if (!actor) return [401, { ok: false, error: 'unauthorized' }];
@@ -509,13 +533,22 @@ async function changePassword(sb, req, body) {
   if (passwordError(password, { requireDigit: signupV3Enabled() })) return [400, { ok: false, error: 'weak_password' }];
   const userId = str(body.user_id || actor.userId, 80);
   if (!userId) return [400, { ok: false, error: 'missing_fields' }];
-  if (userId !== actor.userId && !canManageStaff(actor)) return [403, { ok: false, error: 'forbidden' }];
-  let query = sb.from('users').select('id,clinic_id').eq('id', userId);
+  let query = sb.from('users').select('id,clinic_id,role,password').eq('id', userId);
   if (!actor.platform) query = query.eq('clinic_id', actor.clinicId);
   const { data: target } = await query.maybeSingle();
   if (!target) return [404, { ok: false, error: 'user_not_found' }];
+  const own = String(userId) === String(actor.userId);
+  if (own) {
+    const current = String(body.current_password || '');
+    if (!current) return [400, { ok: false, error: 'current_password_required' }];
+    if (!(await checkPassword(current, await storedHash(sb, target)))) return [401, { ok: false, error: 'bad_password' }];
+  } else if (!canChangeOtherUserPassword(actor, target)) {
+    return [403, { ok: false, error: 'forbidden' }];
+  }
   const updated = await sb.from('users').update({ password: await bcrypt.hash(password, 10) }).eq('id', target.id);
   if (updated.error) return [500, { ok: false, error: 'db_error' }];
+  await rememberPassword(sb, { userId: target.id, clinicId: target.clinic_id, password });
+  if (!own) await revokeOtherSessions(sb, target.id);
   return [200, { ok: true, user_id: target.id }];
 }
 
@@ -540,7 +573,7 @@ async function saveStaff(sb, req, body) {
   const requestedId = str(input.id, 80);
   let existing = null;
   if (requestedId) {
-    const { data } = await sb.from('users').select('id,clinic_id,username').eq('id', requestedId).maybeSingle();
+    const { data } = await sb.from('users').select('id,clinic_id,username,role').eq('id', requestedId).maybeSingle();
     existing = data;
     if (existing && !actor.platform && norm(existing.clinic_id) !== norm(clinicId)) return [403, { ok: false, error: 'forbidden' }];
   }
@@ -561,6 +594,9 @@ async function saveStaff(sb, req, body) {
   if (typeof input.notes === 'string') record.notes = scrubTechNotes(input.notes);
   if (input.base_salary != null && input.base_salary !== '') record.base_salary = Number(input.base_salary) || 0;
   if (password) record.password = await bcrypt.hash(password, 10);
+  if (existing && password && String(existing.id) !== String(actor.userId) && !canChangeOtherUserPassword(actor, existing)) {
+    return [403, { ok: false, error: 'forbidden' }];
+  }
 
   if (!existing) {
     record.id = requestedId || `user-${crypto.randomBytes(6).toString('hex')}`;
@@ -568,11 +604,16 @@ async function saveStaff(sb, req, body) {
     if (!password) return [400, { ok: false, error: 'weak_password' }];
     const error = await writeUserRow(sb, record, null);
     if (error) return [error.code === '23505' ? 409 : 500, { ok: false, error: error.code === '23505' ? 'username_taken' : 'db_error' }];
+    await rememberPassword(sb, { userId: record.id, clinicId, password });
     return [200, { ok: true, user: sanitizeUser({ ...record, password: undefined }) }];
   }
 
   const error = await writeUserRow(sb, record, existing.id);
   if (error) return [500, { ok: false, error: 'db_error' }];
+  if (password) {
+    await rememberPassword(sb, { userId: existing.id, clinicId, password });
+    if (String(existing.id) !== String(actor.userId)) await revokeOtherSessions(sb, existing.id);
+  }
   return [200, { ok: true, user: sanitizeUser({ ...record, id: existing.id, password: undefined }) }];
 }
 
@@ -581,7 +622,7 @@ export default async function handler(req, res) {
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
   // Landing registration is server-to-server, so many clinics share one egress IP.
   // Keep a per-phone / per-token cap, and a higher IP cap, instead of 5 per IP.
-  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
+  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;
@@ -592,6 +633,25 @@ export default async function handler(req, res) {
   }
   const sb = supabaseAdmin();
   if (!sb) return send(res, 503, { ok: false, error: 'server_not_configured' });
+  const dbLimited = {
+    'change-password': 10,
+    'reveal-credential': 20,
+    'credentials-step-up': 8,
+    'own-credentials': 30,
+    'staff-credentials': 20,
+  };
+  if (dbLimited[action]) {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'ip').split(',')[0].trim();
+    const limited = await consumeDbLimit(sb, {
+      bucket: `auth_${action}`,
+      subject: ip.slice(0, 200),
+      limit: dbLimited[action],
+      windowSeconds: 10 * 60,
+    });
+    if (limited && limited.unavailable !== true && limited.ok === false) {
+      return send(res, 429, { ok: false, error: 'too_many_requests' });
+    }
+  }
   try {
     let out;
     if (action === 'login') out = await login(sb, bodyOf(req));
@@ -617,6 +677,10 @@ export default async function handler(req, res) {
     else if (action === 'google-auth') out = await googleSignIn(sb, bodyOf(req));
     else if (action === 'google-complete') out = await googleFinish(sb, bodyOf(req), { register, ctx: requestContext(req) });
     else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
+    else if (action === 'own-credentials') out = await ownCredentials(sb, await actorFrom(req, sb));
+    else if (action === 'staff-credentials') out = await staffCredentials(sb, await actorFrom(req, sb));
+    else if (action === 'credentials-step-up') out = await credentialStepUp(sb, await actorFrom(req, sb), bodyOf(req));
+    else if (action === 'reveal-credential') out = await revealCredential(sb, await actorFrom(req, sb), bodyOf(req));
     else if (action === 'cancel-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'cancel');
     else if (action === 'resume-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'resume');
     else if (action === 'login-available') {
