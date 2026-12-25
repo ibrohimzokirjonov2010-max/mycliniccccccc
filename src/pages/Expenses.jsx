@@ -25,62 +25,66 @@ import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { toast } from 'sonner';
 
-// Localized standard month names
-const UZ_MONTHS = [
-  'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
-  'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-];
-const RU_MONTHS = [
-  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-];
-const EN_MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+const SYSTEM_EXPENSE_DEFAULT_UZ = {
+  salary: 'Ish haqi', // i18n-allow: stored default expense category label
+  materials: 'Materiallar', // i18n-allow: stored default expense category label
+  lab: 'Laboratoriya', // i18n-allow: stored default expense category label
+  rent: 'Arenda', // i18n-allow: stored default expense category label
+  utilities: 'Kommunal', // i18n-allow: stored default expense category label
+  marketing: 'Reklama/Marketing', // i18n-allow: stored default expense category label
+  other: 'Boshqa', // i18n-allow: stored default expense category label
+};
+
+function expenseCategoryLabel(cat, t) {
+  if (!cat) return '';
+  const id = cat.value || cat.id;
+  const defUz = SYSTEM_EXPENSE_DEFAULT_UZ[id];
+  if (defUz && (!cat.label || cat.label === defUz)) return t(`expenses.categories.${id}`);
+  return cat.label || '';
+}
 
 // Available icons dictionary for category selection
 const AVAILABLE_ICONS = [
-  { name: 'Banknote', icon: Banknote, label: 'Ish haqi / Naqd pul' },
-  { name: 'Wallet', icon: Wallet, label: 'Hamyon / Kassa' },
-  { name: 'ShoppingCart', icon: ShoppingCart, label: 'Materiallar / Xarid' },
-  { name: 'Wrench', icon: Wrench, label: 'Laboratoriya / Ta\'mirlash' },
-  { name: 'Building2', icon: Building2, label: 'Bino / Arenda' },
-  { name: 'Zap', icon: Zap, label: 'Elektr / Kommunal' },
-  { name: 'TrendingUp', icon: TrendingUp, label: 'Marketing / Reklama' },
-  { name: 'Stethoscope', icon: Stethoscope, label: 'Tibbiyot / Jihozlar' },
-  { name: 'Sparkles', icon: Sparkles, label: 'Gigiyena / Tozalik' },
-  { name: 'Package', icon: Package, label: 'Ombor / Mahsulot' },
-  { name: 'Coffee', icon: Coffee, label: 'Oziq-ovqat / Choyxona' },
-  { name: 'Briefcase', icon: Briefcase, label: 'Ofis / Biznes' },
-  { name: 'Car', icon: Car, label: 'Transport / Yoqilg\'i' },
-  { name: 'Truck', icon: Truck, label: 'Yetkazib berish' },
-  { name: 'Utensils', icon: Utensils, label: 'Oshxona' },
-  { name: 'Gift', icon: Gift, label: 'Bonus / Sovg\'a' },
-  { name: 'Shield', icon: Shield, label: 'Xavfsizlik / Sug\'urta' },
-  { name: 'Laptop', icon: Laptop, label: 'IT / Texnika' },
-  { name: 'Activity', icon: Activity, label: 'Xizmatlar' },
-  { name: 'Tag', icon: Tag, label: 'Kategoriya' },
+  { name: 'Banknote', icon: Banknote, labelKey: 'expenses.icons.salary' },
+  { name: 'Wallet', icon: Wallet, labelKey: 'expenses.icons.wallet' },
+  { name: 'ShoppingCart', icon: ShoppingCart, labelKey: 'expenses.icons.materials' },
+  { name: 'Wrench', icon: Wrench, labelKey: 'expenses.icons.lab' },
+  { name: 'Building2', icon: Building2, labelKey: 'expenses.icons.rent' },
+  { name: 'Zap', icon: Zap, labelKey: 'expenses.icons.utilities' },
+  { name: 'TrendingUp', icon: TrendingUp, labelKey: 'expenses.icons.marketing' },
+  { name: 'Stethoscope', icon: Stethoscope, labelKey: 'expenses.icons.medical' },
+  { name: 'Sparkles', icon: Sparkles, labelKey: 'expenses.icons.hygiene' },
+  { name: 'Package', icon: Package, labelKey: 'expenses.icons.inventory' },
+  { name: 'Coffee', icon: Coffee, labelKey: 'expenses.icons.food' },
+  { name: 'Briefcase', icon: Briefcase, labelKey: 'expenses.icons.office' },
+  { name: 'Car', icon: Car, labelKey: 'expenses.icons.transport' },
+  { name: 'Truck', icon: Truck, labelKey: 'expenses.icons.delivery' },
+  { name: 'Utensils', icon: Utensils, labelKey: 'expenses.icons.kitchen' },
+  { name: 'Gift', icon: Gift, labelKey: 'expenses.icons.bonus' },
+  { name: 'Shield', icon: Shield, labelKey: 'expenses.icons.security' },
+  { name: 'Laptop', icon: Laptop, labelKey: 'expenses.icons.it' },
+  { name: 'Activity', icon: Activity, labelKey: 'expenses.icons.services' },
+  { name: 'Tag', icon: Tag, labelKey: 'expenses.icons.category' },
 ];
 
 const COLOR_OPTIONS = [
-  { value: 'bg-emerald-100 text-emerald-700', label: 'Yashil', border: 'border-emerald-300', ring: 'ring-emerald-500' },
-  { value: 'bg-blue-100 text-blue-700', label: 'Ko\'k', border: 'border-blue-300', ring: 'ring-blue-500' },
-  { value: 'bg-purple-100 text-purple-700', label: 'Binafsha', border: 'border-purple-300', ring: 'ring-purple-500' },
-  { value: 'bg-indigo-100 text-indigo-700', label: 'To\'q ko\'k', border: 'border-indigo-300', ring: 'ring-indigo-500' },
-  { value: 'bg-amber-100 text-amber-700', label: 'Sariq', border: 'border-amber-300', ring: 'ring-amber-500' },
-  { value: 'bg-rose-100 text-rose-700', label: 'Qizil', border: 'border-rose-300', ring: 'ring-rose-500' },
-  { value: 'bg-cyan-100 text-cyan-700', label: 'Moviy', border: 'border-cyan-300', ring: 'ring-cyan-500' },
-  { value: 'bg-slate-100 text-slate-700', label: 'Kulrang', border: 'border-slate-300', ring: 'ring-slate-500' },
+  { value: 'bg-emerald-100 text-emerald-700', labelKey: 'expenses.colors.green', border: 'border-emerald-300', ring: 'ring-emerald-500' },
+  { value: 'bg-blue-100 text-blue-700', labelKey: 'expenses.colors.blue', border: 'border-blue-300', ring: 'ring-blue-500' },
+  { value: 'bg-purple-100 text-purple-700', labelKey: 'expenses.colors.purple', border: 'border-purple-300', ring: 'ring-purple-500' },
+  { value: 'bg-indigo-100 text-indigo-700', labelKey: 'expenses.colors.indigo', border: 'border-indigo-300', ring: 'ring-indigo-500' },
+  { value: 'bg-amber-100 text-amber-700', labelKey: 'expenses.colors.amber', border: 'border-amber-300', ring: 'ring-amber-500' },
+  { value: 'bg-rose-100 text-rose-700', labelKey: 'expenses.colors.rose', border: 'border-rose-300', ring: 'ring-rose-500' },
+  { value: 'bg-cyan-100 text-cyan-700', labelKey: 'expenses.colors.cyan', border: 'border-cyan-300', ring: 'ring-cyan-500' },
+  { value: 'bg-slate-100 text-slate-700', labelKey: 'expenses.colors.slate', border: 'border-slate-300', ring: 'ring-slate-500' },
 ];
 
 const DEFAULT_CATEGORIES = [
-  { id: 'salary', value: 'salary', label: 'Ish haqi', icon: 'Banknote', color: 'bg-emerald-100 text-emerald-700', isSystem: true, isArchived: false },
-  { id: 'materials', value: 'materials', label: 'Materiallar', icon: 'ShoppingCart', color: 'bg-blue-100 text-blue-700', isSystem: true, isArchived: false },
-  { id: 'lab', value: 'lab', label: 'Laboratoriya', icon: 'Wrench', color: 'bg-purple-100 text-purple-700', isSystem: true, isArchived: false },
-  { id: 'rent', value: 'rent', label: 'Arenda', icon: 'Building2', color: 'bg-indigo-100 text-indigo-700', isSystem: true, isArchived: false },
-  { id: 'utilities', value: 'utilities', label: 'Kommunal', icon: 'Zap', color: 'bg-amber-100 text-amber-700', isSystem: true, isArchived: false },
-  { id: 'marketing', value: 'marketing', label: 'Reklama/Marketing', icon: 'TrendingUp', color: 'bg-rose-100 text-rose-700', isSystem: true, isArchived: false },
+  { id: 'salary', value: 'salary', label: 'Ish haqi', icon: 'Banknote', color: 'bg-emerald-100 text-emerald-700', isSystem: true, isArchived: false }, // i18n-allow: stored default expense category label
+  { id: 'materials', value: 'materials', label: 'Materiallar', icon: 'ShoppingCart', color: 'bg-blue-100 text-blue-700', isSystem: true, isArchived: false }, // i18n-allow: stored default expense category label
+  { id: 'lab', value: 'lab', label: 'Laboratoriya', icon: 'Wrench', color: 'bg-purple-100 text-purple-700', isSystem: true, isArchived: false }, // i18n-allow: stored default expense category label
+  { id: 'rent', value: 'rent', label: 'Arenda', icon: 'Building2', color: 'bg-indigo-100 text-indigo-700', isSystem: true, isArchived: false }, // i18n-allow: stored default expense category label
+  { id: 'utilities', value: 'utilities', label: 'Kommunal', icon: 'Zap', color: 'bg-amber-100 text-amber-700', isSystem: true, isArchived: false }, // i18n-allow: stored default expense category label
+  { id: 'marketing', value: 'marketing', label: 'Reklama/Marketing', icon: 'TrendingUp', color: 'bg-rose-100 text-rose-700', isSystem: true, isArchived: false }, // i18n-allow: stored default expense category label
 ];
 
 const loadSavedCategories = () => {
@@ -91,7 +95,7 @@ const loadSavedCategories = () => {
       if (Array.isArray(parsed) && parsed.length > 0) {
         // Filter out 'other' / 'Boshqa' and convert DollarSign to Banknote
         const cleaned = parsed
-          .filter(c => c.value !== 'other' && c.id !== 'other' && (c.label || '').toLowerCase() !== 'boshqa')
+          .filter(c => c.value !== 'other' && c.id !== 'other' && (c.label || '').toLowerCase() !== 'boshqa') // i18n-allow: stored default category name
           .map(c => (c.icon === 'DollarSign' || c.value === 'salary' && c.icon === 'DollarSign') ? { ...c, icon: 'Banknote' } : c);
         if (cleaned.length > 0) return cleaned;
       }
@@ -103,7 +107,8 @@ const loadSavedCategories = () => {
 };
 
 export default function Expenses() {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
+  const monthNames = t('common.months', { returnObjects: true });
   
   // Dynamic categories with localStorage persistence
   const [categories, setCategories] = useState(loadSavedCategories);
@@ -163,7 +168,7 @@ export default function Expenses() {
   const openEditCategory = (cat) => {
     setEditingCat(cat);
     setCatForm({
-      label: cat.label,
+      label: expenseCategoryLabel(cat, t),
       icon: typeof cat.icon === 'string' ? cat.icon : 'Tag',
       color: cat.color || 'bg-blue-100 text-blue-700'
     });
@@ -172,7 +177,7 @@ export default function Expenses() {
 
   const handleSaveCategory = () => {
     if (!catForm.label.trim()) {
-      toast.error("Iltimos, bo'lim nomini kiriting");
+      toast.error(t('expenses.enterCategoryName'));
       return;
     }
     if (editingCat) {
@@ -188,7 +193,7 @@ export default function Expenses() {
         return c;
       });
       saveCategoriesToStorage(updated);
-      toast.success("Bo'lim yangilandi!");
+      toast.success(t('expenses.categoryUpdated'));
     } else {
       const newId = 'cat_' + Date.now();
       const newCat = {
@@ -202,7 +207,7 @@ export default function Expenses() {
       };
       const updated = [...categories, newCat];
       saveCategoriesToStorage(updated);
-      toast.success("Yangi bo'lim qo'shildi!");
+      toast.success(t('expenses.categoryAdded'));
     }
     setCatModalOpen(false);
   };
@@ -218,12 +223,12 @@ export default function Expenses() {
     });
     saveCategoriesToStorage(updated);
     if (isNowArchived) {
-      toast.success(`"${cat.label}" bo'limi arxivlandi`);
+      toast.success(t('expenses.categoryArchived', { name: expenseCategoryLabel(cat, t) }));
       if (selectedCategory === cat.value) {
         setSelectedCategory('all');
       }
     } else {
-      toast.success(`"${cat.label}" bo'limi arxivdan qayta tiklandi`);
+      toast.success(t('expenses.categoryRestored', { name: expenseCategoryLabel(cat, t) }));
     }
     if (catModalOpen) {
       setCatModalOpen(false);
@@ -231,10 +236,10 @@ export default function Expenses() {
   };
 
   const handleDeleteCategory = (catToDelete) => {
-    if (!confirm(`"${catToDelete.label}" bo'limini butunlay o'chirishni tasdiqlaysizmi?`)) return;
+    if (!confirm(t('expenses.confirmDeleteCategory', { name: expenseCategoryLabel(catToDelete, t) }))) return;
     const updated = categories.filter(c => (c.value || c.id) !== (catToDelete.value || catToDelete.id));
     saveCategoriesToStorage(updated);
-    toast.success("Bo'lim o'chirildi!");
+    toast.success(t('expenses.categoryDeleted'));
     if (selectedCategory === catToDelete.value) {
       setSelectedCategory('all');
     }
@@ -244,7 +249,7 @@ export default function Expenses() {
   // All categories with icon components (excluding 'other')
   const allResolvedCategories = useMemo(() => {
     return categories
-      .filter(c => c.value !== 'other' && c.id !== 'other' && (c.label || '').toLowerCase() !== 'boshqa')
+      .filter(c => c.value !== 'other' && c.id !== 'other' && (c.label || '').toLowerCase() !== 'boshqa') // i18n-allow: stored default category name
       .map(c => {
         const found = AVAILABLE_ICONS.find(i => i.name === c.icon);
         return {
@@ -344,16 +349,16 @@ export default function Expenses() {
       switch (sortField) {
         case 'description': {
           const catA = allResolvedCategories.find(c => c.value === a.category);
-          const nameA = a.custom_category || catA?.label || a.description || '';
+          const nameA = a.custom_category || expenseCategoryLabel(catA, t) || a.description || '';
           const catB = allResolvedCategories.find(c => c.value === b.category);
-          const nameB = b.custom_category || catB?.label || b.description || '';
+          const nameB = b.custom_category || expenseCategoryLabel(catB, t) || b.description || '';
           valA = (a.description || nameA).toLowerCase();
           valB = (b.description || nameB).toLowerCase();
           return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
         }
         case 'category': {
-          const catA = allResolvedCategories.find(c => c.value === a.category)?.label || a.category || '';
-          const catB = allResolvedCategories.find(c => c.value === b.category)?.label || b.category || '';
+          const catA = expenseCategoryLabel(allResolvedCategories.find(c => c.value === a.category), t) || a.category || '';
+          const catB = expenseCategoryLabel(allResolvedCategories.find(c => c.value === b.category), t) || b.category || '';
           return sortOrder === 'asc' ? catA.localeCompare(catB) : catB.localeCompare(catA);
         }
         case 'amount':
@@ -368,7 +373,7 @@ export default function Expenses() {
       }
     });
     return list;
-  }, [filteredExpenses, sortField, sortOrder, allResolvedCategories]);
+  }, [filteredExpenses, sortField, sortOrder, allResolvedCategories, t]);
 
   // Calculate totals
   const totals = useMemo(() => {
@@ -404,7 +409,7 @@ export default function Expenses() {
       } catch { /* ignore */ }
       rows.unshift({
         id: 'marketing-ad-spend',
-        description: 'Reklama (marketing)',
+        description: t('expenses.adDescription'),
         category: 'marketing',
         amount: totals.extraAd,
         date: monthLabel,
@@ -412,7 +417,7 @@ export default function Expenses() {
       });
     }
     return rows;
-  }, [sortedDisplayExpenses, totals.salaryCommission, totals.extraAd, selectedCategory, selectedMonth]);
+  }, [sortedDisplayExpenses, totals.salaryCommission, totals.extraAd, selectedCategory, selectedMonth, t]);
 
   // Table summary formula metrics
   const expenseSummary = useMemo(() => {
@@ -425,7 +430,7 @@ export default function Expenses() {
   // Handle save
   const handleSave = useCallback(async () => {
     if (!form.amount || Number(form.amount) <= 0) {
-      toast.error('Summani kiriting');
+      toast.error(t('expenses.enterAmount'));
       return;
     }
     
@@ -439,10 +444,10 @@ export default function Expenses() {
       };
       if (editingExpense) {
         await base44.entities.Expense.update(editingExpense.id, payload);
-        toast.success("Xarajat yangilandi!");
+        toast.success(t('expenses.updated'));
       } else {
         await base44.entities.Expense.create(payload);
-        toast.success("Yangi xarajat saqlandi!");
+        toast.success(t('expenses.saved'));
       }
       setModalOpen(false);
       setEditingExpense(null);
@@ -457,28 +462,28 @@ export default function Expenses() {
       await loadData();
     } catch (error) {
       console.error('Failed to save expense:', error);
-      toast.error("Saqlashda xatolik yuz berdi");
+      toast.error(t('common.errorSave'));
     } finally {
       setSaving(false);
     }
-  }, [form, editingExpense, activeCategories, loadData]);
+  }, [form, editingExpense, activeCategories, loadData, t]);
 
   // Handle delete
   const handleDelete = useCallback(async (id) => {
     if (id === 'marketing-ad-spend') {
       try { localStorage.setItem('clinic_hide_estimate_marketing-ad-spend', '1'); } catch { /* ignore */ }
-      toast.success("Reklama hisobi yopildi");
+      toast.success(t('expenses.adClosed'));
       await loadData();
       return;
     }
-    if (!confirm(t('common.confirmDelete', "Haqiqatan ham o'chirmoqchimisiz?"))) return;
+    if (!confirm(t('common.confirmDelete'))) return;
     try {
       await base44.entities.Expense.delete(id);
-      toast.success("Xarajat o'chirildi!");
+      toast.success(t('expenses.deleted'));
       await loadData();
     } catch (error) {
       console.error('Failed to delete expense:', error);
-      toast.error("O'chirishda xatolik yuz berdi");
+      toast.error(t('common.errorDelete'));
     }
   }, [loadData, t]);
 
@@ -490,7 +495,7 @@ export default function Expenses() {
         category: expense.category || 'marketing',
         custom_category: '',
         amount: expense.amount,
-        description: expense.description || '',
+        description: expense.description || t('expenses.adDescription'),
         date: tashkentToday(),
         receipt_url: '',
       });
@@ -507,27 +512,27 @@ export default function Expenses() {
       receipt_url: expense.receipt_url || ''
     });
     setModalOpen(true);
-  }, [activeCategories]);
+  }, [activeCategories, t]);
 
   // Export CSV with UTF-8 BOM
   const exportCSV = useCallback(() => {
     try {
       if (!sortedDisplayExpenses || sortedDisplayExpenses.length === 0) {
-        toast.warning("Eksport qilish uchun xarajatlar topilmadi");
+        toast.warning(t('expenses.exportEmpty'));
         return;
       }
 
       const headers = [
         "№",
-        "Tavsif / Xarajat Nomi",
-        "Bo'lim (Kategoriya)",
-        "Xarajat Summasi (UZS)",
-        "Sana"
+        t('expenses.exportDesc'),
+        t('expenses.exportCategory'),
+        t('expenses.exportAmount', { currency: t('common.currency') }),
+        t('expenses.date')
       ];
 
       const rows = sortedDisplayExpenses.map((e, idx) => {
         const cat = allResolvedCategories.find(c => c.value === e.category);
-        const catName = cat?.label || e.custom_category || e.category || 'Xarajat';
+        const catName = expenseCategoryLabel(cat, t) || e.custom_category || e.category || t('expenses.fallbackName');
         const desc = (e.description || catName || '').replace(/"/g, '""');
         const amt = Number(e.amount || 0);
         const dt = e.date || '';
@@ -545,38 +550,35 @@ export default function Expenses() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Xarajatlar_Excel_${selectedMonth}_${tashkentToday()}.csv`);
+      link.setAttribute("download", t('expenses.exportFilename', { month: selectedMonth, date: tashkentToday() }));
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Xarajatlar Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('expenses.exportDone'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('expenses.exportError'));
     }
-  }, [sortedDisplayExpenses, selectedMonth, allResolvedCategories]);
+  }, [sortedDisplayExpenses, selectedMonth, allResolvedCategories, t]);
 
   // Standard Month options generator (harmonized with DD.MM.YYYY format)
   const monthOptions = useMemo(() => {
-    const options = [{ value: 'all', label: "Barchasi" }];
+    const options = [{ value: 'all', label: t('common.all') }];
     const today = new Date();
+    const names = Array.isArray(monthNames) ? monthNames : [];
     for (let i = 0; i < 18; i++) {
       const date = new Date(today.getFullYear(), today.getMonth() - i, 1);
       const year = date.getFullYear();
       const monthIdx = date.getMonth();
       const monthNum = String(monthIdx + 1).padStart(2, '0');
       const value = `${year}-${monthNum}`;
-      const monthName = language === 'ru' 
-        ? RU_MONTHS[monthIdx] 
-        : language === 'en' 
-        ? EN_MONTHS[monthIdx] 
-        : UZ_MONTHS[monthIdx];
+      const monthName = names[monthIdx] || '';
       const label = `${monthName} ${year} (${monthNum}.${year})`;
       options.push({ value, label });
     }
     return options;
-  }, [language]);
+  }, [monthNames, t]);
 
   // Standard date formatter (DD.MM.YYYY)
   const formatStandardDate = (dateVal) => formatClinicDate(dateVal);
@@ -588,15 +590,15 @@ export default function Expenses() {
       <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('expenses.title') || "Xarajatlar hisobi"}</h1>
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('expenses.title')}</h1>
             {ledgerRows.length > 0 && (
             <span className="shrink-0 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-rose-700">
-              • {ledgerRows.length} ta
+              • {t('expenses.countItems', { count: ledgerRows.length })}
             </span>
             )}
           </div>
           <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
-            {t('expenses.subtitle') || "Klinika xarajatlari, chiqimlar va foyda/zarar hisob-kitobi"}
+            {t('expenses.subtitle')}
           </p>
         </div>
         <HeaderAction
@@ -612,7 +614,7 @@ export default function Expenses() {
             });
             setModalOpen(true);
           }}
-          ariaLabel={t('expenses.add') || "Xarajat qo'shish"}
+          ariaLabel={t('expenses.add')}
         />
       </div>
 
@@ -634,7 +636,7 @@ export default function Expenses() {
               <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
                 totals.profit >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
               }`}>
-                {totals.profit >= 0 ? 'Ijobiy' : 'Zarar'}
+                {totals.profit >= 0 ? t('expenses.positive') : t('expenses.loss')}
               </span>
             </div>
             <div className={`text-xl font-black font-mono tracking-tight mt-1 tabular-nums ${
@@ -662,13 +664,13 @@ export default function Expenses() {
         >
           <div>
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-              {t('expenses.totalIncome') || "Umumiy Daromad"}
+              {t('expenses.totalIncome')}
             </span>
             <div className="text-xl font-black font-mono tracking-tight text-emerald-600 mt-1 tabular-nums">
               {loading ? <span className="inline-block h-6 w-28 rounded bg-slate-200 animate-pulse" /> : formatCurrency(totals.totalIncome)}
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
-              {t('payments.income') || "Klinika kirimlari"}
+              {t('expenses.clinicIncome')}
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-xs shrink-0">
@@ -685,13 +687,13 @@ export default function Expenses() {
         >
           <div>
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-              {t('expenses.totalExpense') || "Umumiy Xarajat"}
+              {t('expenses.totalExpense')}
             </span>
             <div className="text-xl font-black font-mono tracking-tight text-rose-600 mt-1 tabular-nums">
               {loading ? <span className="inline-block h-6 w-28 rounded bg-slate-200 animate-pulse" /> : formatCurrency(totals.totalExpense)}
             </div>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5">
-              {ledgerRows.length} ta xarajat ro'yxati
+              {t('expenses.listCount', { count: ledgerRows.length })}
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shadow-xs shrink-0">
@@ -706,10 +708,10 @@ export default function Expenses() {
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 uppercase tracking-wider">
               <PieChart className="w-3.5 h-3.5 text-[#1499AD]" />
-              <span>{t('expenses.byCategory') || "Kategoriya bo'yicha"}</span>
+              <span>{t('expenses.byCategory')}</span>
             </div>
             <span className="text-[10px] font-bold text-slate-400">
-              ({activeCategories.length} ta faol)
+              ({t('expenses.activeCount', { count: activeCategories.length })})
             </span>
           </div>
 
@@ -724,21 +726,17 @@ export default function Expenses() {
                   className="h-7 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[9.5px] font-black uppercase tracking-wider gap-1.5 border border-amber-200/80 shadow-2xs transition-all hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   <FolderArchive className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Arxiv ({archivedCategories.length})</span>
+                  <span>{t('expenses.archive', { count: archivedCategories.length })}</span>
                 </Button>
 
                 {/* Hover Tooltip - Nima uchun arxivlangan va qanday tiklash tushuntirishi */}
                 <div className="absolute right-0 top-full mt-1.5 hidden group-hover/arxiv:flex flex-col w-64 p-3 bg-slate-900 text-white rounded-xl shadow-2xl z-50 text-[10px] pointer-events-none transition-all animate-in fade-in duration-200 border border-slate-700">
                   <div className="flex items-center gap-1.5 text-amber-400 font-black mb-1">
                     <FolderArchive className="w-3.5 h-3.5" />
-                    <span>Arxivlangan Bo'limlar</span>
+                    <span>{t('expenses.archivedTitle')}</span>
                   </div>
                   <p className="text-slate-300 leading-snug font-medium">
-                    {language === 'ru'
-                      ? `Эти категории (${archivedCategories.length}) временно скрыты из списка расходов. Нажмите, чтобы просмотреть или восстановить.`
-                      : language === 'en'
-                      ? `These categories (${archivedCategories.length}) are temporarily hidden. Click to view or restore.`
-                      : `Ushbu ${archivedCategories.length} ta kategoriya ro'yxatdan vaqtincha yashirilgan. Bosish orqali ularni ko'rishingiz yoki qayta faollashtirishingiz mumkin.`}
+                    {t('expenses.archiveTooltip', { count: archivedCategories.length })}
                   </p>
                 </div>
               </div>
@@ -752,7 +750,7 @@ export default function Expenses() {
               className="h-7 px-2.5 rounded-lg bg-slate-50 hover:bg-[#1499AD]/10 text-[#1499AD] text-[9.5px] font-black uppercase tracking-wider gap-1 border border-slate-200/70"
             >
               <Plus className="w-3 h-3" />
-              <span>Bo'lim qo'shish</span>
+              <span>{t('expenses.addCategory')}</span>
             </Button>
           </div>
         </div>
@@ -796,7 +794,7 @@ export default function Expenses() {
                         handleToggleArchiveCategory(cat);
                       }}
                       className="w-5 h-5 rounded-md bg-white/90 hover:bg-amber-50 text-slate-600 hover:text-amber-700 shadow-xs flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer"
-                      title="Bo'limni arxivlash"
+                      title={t('expenses.archiveCategory')}
                     >
                       <Archive className="w-2.5 h-2.5" />
                     </button>
@@ -809,7 +807,7 @@ export default function Expenses() {
                         openEditCategory(cat);
                       }}
                       className="w-5 h-5 rounded-md bg-white/90 hover:bg-white text-slate-700 shadow-xs flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer"
-                      title="Nomini yoki ikonkasini tahrirlash"
+                      title={t('expenses.editCategoryHint')}
                     >
                       <Pencil className="w-2.5 h-2.5 text-slate-600" />
                     </button>
@@ -819,8 +817,8 @@ export default function Expenses() {
                 <div>
                   <p className={`text-[9.5px] font-black uppercase tracking-wider truncate ${
                     hasExpense ? 'opacity-85' : 'text-slate-400 group-hover:text-slate-600'
-                  }`} title={cat.label}>
-                    {cat.label}
+                  }`} title={expenseCategoryLabel(cat, t)}>
+                    {expenseCategoryLabel(cat, t)}
                   </p>
                   <div className="flex items-center justify-between mt-0.5">
                     <p className={`text-[12px] font-black font-mono tracking-tight tabular-nums ${
@@ -830,7 +828,7 @@ export default function Expenses() {
                     </p>
                     {!hasExpense && (
                       <span className="text-[8px] font-bold uppercase text-slate-400 bg-slate-200/60 px-1 py-0.5 rounded group-hover:bg-slate-200">
-                        Bo'sh
+                        {t('expenses.emptyBadge')}
                       </span>
                     )}
                   </div>
@@ -849,13 +847,13 @@ export default function Expenses() {
             type="button"
             onClick={openAddCategory}
             className="rounded-xl p-2 border-2 border-dashed border-slate-200 hover:border-[#1499AD] bg-slate-50/50 hover:bg-[#1499AD]/5 flex flex-col items-center justify-center text-slate-400 hover:text-[#1499AD] transition-all min-h-[76px] group cursor-pointer active:scale-95"
-            title="Yangi bo'lim qo'shish"
+            title={t('expenses.addCategoryHint')}
           >
             <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 group-hover:border-[#1499AD] flex items-center justify-center mb-1 shadow-xs group-hover:scale-110 transition-transform">
               <Plus className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#1499AD]" />
             </div>
             <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-500 group-hover:text-[#1499AD] leading-tight text-center">
-              + Bo'lim
+              {t('expenses.addCategoryShort')}
             </span>
           </button>
         </div>
@@ -870,7 +868,7 @@ export default function Expenses() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder="Xarajat tavsifi yoki bo'lim bo'yicha qidiruv..."
+              placeholder={t('expenses.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -905,12 +903,12 @@ export default function Expenses() {
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
               <SelectTrigger className="w-full sm:w-44 h-9 rounded-xl font-bold text-xs bg-slate-50 border-slate-200">
                 <Filter className="w-3.5 h-3.5 mr-2 text-slate-400" />
-                <SelectValue placeholder={t('expenses.category') || "Bo'lim"} />
+                <SelectValue placeholder={t('expenses.category')} />
               </SelectTrigger>
               <SelectContent className="rounded-xl font-bold text-xs">
-                <SelectItem value="all">{t('common.all') || "Barchasi"}</SelectItem>
+                <SelectItem value="all">{t('common.all')}</SelectItem>
                 {activeCategories.map(c => (
-                  <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                  <SelectItem key={c.value} value={c.value}>{expenseCategoryLabel(c, t)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -945,7 +943,7 @@ export default function Expenses() {
                 <th 
                   onClick={() => handleSort('date')}
                   className="w-12 px-2.5 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
-                  title="Tartib raqami"
+                  title={t('expenses.rowNumber')}
                 >
                   <div className="flex items-center justify-center gap-1 font-mono">
                     <span>№</span>
@@ -961,7 +959,7 @@ export default function Expenses() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('expenses.description') || "Tavsif / Xarajat nomi"}</span>
+                    <span>{t('expenses.descriptionName')}</span>
                     {sortField === 'description' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -976,7 +974,7 @@ export default function Expenses() {
                   className="w-48 px-3 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('expenses.category') || "Bo'lim (Kategoriya)"}</span>
+                    <span>{t('expenses.categorySection')}</span>
                     {sortField === 'category' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -991,7 +989,7 @@ export default function Expenses() {
                   className="w-44 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-rose-50/40 select-none whitespace-nowrap"
                 >
                   <div className="flex items-center justify-end gap-1.5 text-rose-700">
-                    <span>{t('expenses.amount') || "Xarajat Summasi"}</span>
+                    <span>{t('expenses.amountCol')}</span>
                     {sortField === 'amount' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -1006,7 +1004,7 @@ export default function Expenses() {
                   className="w-36 px-2.5 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                 >
                   <div className="flex items-center justify-center gap-1.5">
-                    <span>{t('expenses.date') || "Sana"}</span>
+                    <span>{t('expenses.date')}</span>
                     {sortField === 'date' && (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     )}
@@ -1015,7 +1013,7 @@ export default function Expenses() {
 
                 {/* Actions */}
                 <th className="w-20 px-2 py-2.5 text-center text-slate-500 whitespace-nowrap select-none">
-                  {t('common.actions') || "Amallar"}
+                  {t('common.actions')}
                 </th>
 
               </tr>
@@ -1034,7 +1032,7 @@ export default function Expenses() {
               ) : ledgerRows.length > 0 ? (
                 ledgerRows.map((e, idx) => {
                   const category = allResolvedCategories.find(c => c.value === e.category);
-                  const displayCategory = category?.label || e.custom_category || e.category || 'Xarajat';
+                  const displayCategory = expenseCategoryLabel(category, t) || e.custom_category || e.category || t('expenses.fallbackName');
                   const IconComponent = category?.icon || Tag;
                   const isCompact = density === 'compact';
 
@@ -1082,7 +1080,7 @@ export default function Expenses() {
                         <div className="flex items-center justify-end gap-1.5">
                           <span className="font-mono font-black text-rose-600 text-xs tabular-nums">
                             -{Number(e.amount || 0).toLocaleString('ru-RU')}
-                            <span className="text-[9.5px] font-semibold text-rose-400 ml-1">so'm</span>
+                            <span className="text-[9.5px] font-semibold text-rose-400 ml-1">{t('common.currency')}</span>
                           </span>
                           {e.receipt_url && (
                             <button
@@ -1092,9 +1090,9 @@ export default function Expenses() {
                                 setPreviewReceiptUrl(e.receipt_url);
                               }}
                               className="px-1.5 py-0.2 rounded text-[8.5px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 flex items-center gap-0.5 transition-all"
-                              title="Chek rasmini ko'rish"
+                              title={t('expenses.viewReceipt')}
                             >
-                              <Receipt className="w-2.5 h-2.5" /> Chek
+                              <Receipt className="w-2.5 h-2.5" /> {t('expenses.receipt')}
                             </button>
                           )}
                         </div>
@@ -1111,14 +1109,14 @@ export default function Expenses() {
                           {!e.synthetic && <button 
                             onClick={() => openEdit(e)}
                             className="p-1 rounded-lg text-slate-400 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all"
-                            title="Xarajatni tahrirlash"
+                            title={t('expenses.editExpense')}
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>}
                           {!e.synthetic && <button 
                             onClick={() => handleDelete(e.id)}
                             className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
-                            title="Xarajatni o'chirish"
+                            title={t('expenses.deleteExpense')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>}
@@ -1136,14 +1134,14 @@ export default function Expenses() {
                         <TrendingDown className="w-6 h-6" />
                       </div>
                       <p className="text-sm font-bold text-slate-500">
-                        {searchQuery ? `"${searchQuery}" bo'yicha xarajat topilmadi` : "Ushbu oy uchun xarajatlar kiritilmagan"}
+                        {searchQuery ? t('expenses.emptySearch', { query: searchQuery }) : t('expenses.emptyMonth')}
                       </p>
                       {(searchQuery || selectedCategory !== 'all') && (
                         <button
                           onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
                           className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                         >
-                          Filtrlarni tozalash
+                          {t('expenses.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -1173,7 +1171,7 @@ export default function Expenses() {
               <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                 <div className="flex items-center gap-2">
                   <Receipt className="w-4 h-4 text-[#1499AD]" />
-                  <span className="font-extrabold text-sm text-slate-800">Xarajat Cheki / Hujjat</span>
+                  <span className="font-extrabold text-sm text-slate-800">{t('expenses.receiptTitle')}</span>
                 </div>
                 <button
                   onClick={() => setPreviewReceiptUrl(null)}
@@ -1185,7 +1183,7 @@ export default function Expenses() {
               <div className="p-4 flex-1 overflow-auto flex items-center justify-center bg-slate-950/5">
                 <img 
                   src={previewReceiptUrl} 
-                  alt="Chek rasmi" 
+                  alt={t('expenses.receiptAlt')} 
                   className="max-h-[70vh] w-auto object-contain rounded-lg shadow-sm"
                 />
               </div>
@@ -1200,13 +1198,13 @@ export default function Expenses() {
           <DialogHeader>
             <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
               <FolderArchive className="w-4 h-4 text-amber-600" />
-              <span>Arxivlangan Bo'limlar ({archivedCategories.length})</span>
+              <span>{t('expenses.archivedTitleCount', { count: archivedCategories.length })}</span>
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-2.5 py-3 max-h-80 overflow-y-auto">
             {archivedCategories.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-6">Hozirda arxivlangan bo'limlar yo'q</p>
+              <p className="text-xs text-slate-400 text-center py-6">{t('expenses.noArchived')}</p>
             ) : (
               archivedCategories.map(cat => {
                 const IconComp = cat.icon || Tag;
@@ -1221,9 +1219,9 @@ export default function Expenses() {
                         <IconComp className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-extrabold text-xs text-slate-900 truncate">{cat.label}</p>
+                        <p className="font-extrabold text-xs text-slate-900 truncate">{expenseCategoryLabel(cat, t)}</p>
                         <p className="text-[10px] font-mono text-slate-400 mt-0.5">
-                          Jami sarflangan: <strong className="text-slate-700">{formatCurrency(totalSpent)}</strong>
+                          {t('expenses.totalSpent')} <strong className="text-slate-700">{formatCurrency(totalSpent)}</strong>
                         </p>
                       </div>
                     </div>
@@ -1235,10 +1233,10 @@ export default function Expenses() {
                         variant="outline"
                         onClick={() => handleToggleArchiveCategory(cat)}
                         className="h-8 px-2.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200 gap-1"
-                        title="Arxivdan qayta tiklash"
+                        title={t('expenses.restoreHint')}
                       >
                         <RotateCcw className="w-3 h-3" />
-                        <span>Qayta tiklash</span>
+                        <span>{t('expenses.restore')}</span>
                       </Button>
 
                       {/* Butunlay o'chirish */}
@@ -1247,7 +1245,7 @@ export default function Expenses() {
                         variant="ghost"
                         onClick={() => handleDeleteCategory(cat)}
                         className="h-8 w-8 p-0 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                        title="Butunlay o'chirish"
+                        title={t('expenses.deleteForever')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -1265,7 +1263,7 @@ export default function Expenses() {
               onClick={() => setArchiveModalOpen(false)}
               className="rounded-xl font-bold text-xs"
             >
-              Yopish
+              {t('common.close')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1277,19 +1275,19 @@ export default function Expenses() {
           <DialogHeader>
             <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
               <Pencil className="w-4 h-4 text-[#1499AD]" />
-              {editingCat ? "Bo'lim nomini tahrirlash" : "Yangi bo'lim qo'shish"}
+              {editingCat ? t('expenses.editCategoryTitle') : t('expenses.addCategoryTitle')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             {/* Category Name Input */}
             <div>
               <Label className="text-xs font-bold text-slate-700">
-                Bo'lim (Kategoriya) nomi <span className="text-red-500">*</span>
+                {t('expenses.categoryName')} <span className="text-red-500">*</span>
               </Label>
               <Input 
                 value={catForm.label}
                 onChange={e => setCatForm({ ...catForm, label: e.target.value })}
-                placeholder="Masalan: Kantselyariya, Transport, Choyxona..."
+                placeholder={t('expenses.categoryNamePlaceholder')}
                 className="mt-1.5 h-11 rounded-xl bg-slate-50 border-slate-200 font-bold"
                 autoFocus
               />
@@ -1298,7 +1296,7 @@ export default function Expenses() {
             {/* Icon Picker */}
             <div>
               <Label className="text-xs font-bold text-slate-700 block mb-2">
-                Ikonkani tanlang
+                {t('expenses.pickIcon')}
               </Label>
               <div className="grid grid-cols-5 gap-2 max-h-40 overflow-y-auto p-1.5 bg-slate-50 rounded-xl border border-slate-100">
                 {AVAILABLE_ICONS.map(item => {
@@ -1309,7 +1307,7 @@ export default function Expenses() {
                       key={item.name}
                       type="button"
                       onClick={() => setCatForm({ ...catForm, icon: item.name })}
-                      title={item.label}
+                      title={t(item.labelKey)}
                       className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all cursor-pointer ${
                         isSelected 
                           ? 'bg-[#1499AD] text-white shadow-md scale-105' 
@@ -1326,7 +1324,7 @@ export default function Expenses() {
             {/* Color Theme Picker */}
             <div>
               <Label className="text-xs font-bold text-slate-700 block mb-2">
-                Rang mavzusi
+                {t('expenses.colorTheme')}
               </Label>
               <div className="grid grid-cols-4 gap-2">
                 {COLOR_OPTIONS.map(color => {
@@ -1340,7 +1338,7 @@ export default function Expenses() {
                         isSelected ? 'ring-2 ring-[#1499AD] shadow-sm' : 'border-transparent opacity-80 hover:opacity-100'
                       }`}
                     >
-                      <span>{color.label}</span>
+                      <span>{t(color.labelKey)}</span>
                       {isSelected && <Check className="w-3.5 h-3.5" />}
                     </button>
                   );
@@ -1362,7 +1360,7 @@ export default function Expenses() {
                     className="rounded-xl font-bold uppercase text-[10px] tracking-wider text-amber-700 border-amber-200 hover:bg-amber-50"
                   >
                     <Archive className="w-3.5 h-3.5 mr-1" />
-                    {editingCat.isArchived ? "Qayta tiklash" : "Arxivlash"}
+                    {editingCat.isArchived ? t('expenses.restore') : t('expenses.archiveAction')}
                   </Button>
 
                   {/* Butunlay o'chirish */}
@@ -1374,7 +1372,7 @@ export default function Expenses() {
                     className="rounded-xl font-bold uppercase text-[10px] tracking-wider"
                   >
                     <Trash2 className="w-3.5 h-3.5 mr-1" />
-                    O'chirish
+                    {t('common.delete')}
                   </Button>
                 </>
               )}
@@ -1417,7 +1415,7 @@ export default function Expenses() {
                 onValueChange={v => setForm({ ...form, category: v })}
               >
                 <SelectTrigger className="mt-1.5 h-11 rounded-xl font-bold text-xs">
-                  <SelectValue placeholder="Bo'limni tanlang" />
+                  <SelectValue placeholder={t('expenses.selectCategory')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
                   {activeCategories.map(c => {
@@ -1426,7 +1424,7 @@ export default function Expenses() {
                       <SelectItem key={c.value} value={c.value} className="rounded-lg font-bold text-xs">
                         <div className="flex items-center gap-2">
                           <CatIcon className="w-3.5 h-3.5 text-slate-500" />
-                          <span>{c.label}</span>
+                          <span>{expenseCategoryLabel(c, t)}</span>
                         </div>
                       </SelectItem>
                     );
@@ -1465,12 +1463,12 @@ export default function Expenses() {
               <Input 
                 value={form.description}
                 onChange={e => setForm({ ...form, description: e.target.value })}
-                placeholder="Masalan: Tish pastasi va cho'tkalar sotib olindi"
+                placeholder={t('expenses.descriptionPlaceholder')}
                 className="mt-1.5 h-11 rounded-xl font-semibold"
               />
             </div>
             <div>
-              <Label className="text-xs font-bold text-slate-700">Hujjat/Chek (Havola yoki URL)</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('expenses.receiptUrl')}</Label>
               <Input 
                 value={form.receipt_url}
                 onChange={e => setForm({ ...form, receipt_url: e.target.value })}
@@ -1487,7 +1485,7 @@ export default function Expenses() {
                 disabled={saving || !form.amount || Number(String(form.amount).replace(/\s/g, '')) <= 0}
                 className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white rounded-xl px-8 font-black uppercase text-xs tracking-widest border-none"
               >
-                {saving ? t('common.save') + '...' : t('common.save')}
+                {saving ? t('common.saving') : t('common.save')}
               </Button>
             </div>
           </div>

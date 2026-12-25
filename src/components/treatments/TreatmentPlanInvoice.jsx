@@ -52,6 +52,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
       const items = item.items || [item];
       return items.map(s => {
         const rawToothId = item.tooth_id || item.tooth || s.tooth_id || s.tooth || (item.tooth_number ? item.tooth_number : null);
+        // i18n-allow: stored status value
         const isGeneral = !rawToothId || rawToothId === 'general' || rawToothId === 'Umumiy' || rawToothId === 'all';
         const rawName = s.service_name || s.name || '';
         const cleanName = rawName.replace(/^#general/i, '').trim();
@@ -62,7 +63,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
         
         return {
           ...s,
-          service_name: cleanName || rawName || "Xizmat",
+          service_name: cleanName || rawName || t('common.service'),
           category: category,
           tooth_id: isGeneral ? null : rawToothId,
           status: status,
@@ -76,7 +77,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
   if (!plan) return null;
 
   // Clinic contact string (derived from context)
-  const resolvedSubtitle = clinicSubtitle || (language === 'ru' ? 'Профессиональная стоматологическая клиника' : language === 'en' ? 'Professional Dental Clinic' : 'Professional stomatologiya klinikasi');
+  const resolvedSubtitle = clinicSubtitle || t('treatmentPlan.invoiceClinicSubtitle');
   // Sozlamalardagi telefon/manzil; bo'sh bo'lsa soxta qiymat ko'rsatilmaydi.
   const clinicContact = [clinicPhone ? `Tel: ${formatPhone(clinicPhone)}` : '', clinicAddress || ''].filter(Boolean).join(' | ');
 
@@ -88,7 +89,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
   // Dates
   const planDateRaw = plan.created_date || plan.created_at || plan.date || new Date().toISOString();
   const dateFormatted = formatTableDate(planDateRaw);
-  const timeFormatted = new Date(planDateRaw).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) || '09:00';
+  const timeFormatted = new Date(planDateRaw).toLocaleTimeString(t('common.locale'), { hour: '2-digit', minute: '2-digit' }) || '09:00';
   const dateTimeFormatted = `${dateFormatted} ${timeFormatted}`;
   
   const invoiceNo = (plan.id ? plan.id.split('-').pop()?.toUpperCase() : '') || '4F255F';
@@ -96,9 +97,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
   // Status
   const getStatusDisplay = () => {
     const rawSt = String(plan.status || 'planned').toLowerCase();
-    if (rawSt === 'completed') return language === 'ru' ? 'Завершено' : language === 'en' ? 'Completed' : 'Yakunlangan';
-    if (rawSt === 'in_progress') return language === 'ru' ? 'В процессе' : language === 'en' ? 'In progress' : 'Jarayonda';
-    return language === 'ru' ? 'Запланировано' : language === 'en' ? 'Planned' : 'Rejalashtirilgan';
+    if (rawSt === 'completed') return t('treatmentPlan.completedShort');
+    if (rawSt === 'in_progress') return t('treatmentPlan.inProgressShort');
+    return t('treatmentPlan.stats.planned');
   };
 
   // Financial calculations
@@ -158,9 +159,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
       return plan.payments.map(p => {
         const pDateRaw = p.created_date || p.created_at || p.date || planDateRaw;
         return {
-          date: new Date(pDateRaw).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+          date: new Date(pDateRaw).toLocaleDateString(t('common.locale'), { day: '2-digit', month: '2-digit', year: 'numeric' }),
           method: formatPatientPayMethod(p.method || p.payment_method, language),
-          status: language === 'ru' ? 'Оплачено' : language === 'en' ? 'Paid' : "To'langan",
+          status: t('common.paid'),
           amount: Number(p.amount || 0)
         };
       });
@@ -171,9 +172,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
         const pDateRaw = p.created_date || p.created_at || p.date || planDateRaw;
         const methodDisplay = formatPatientPayMethod(p.method || p.payment_method, language);
         return {
-          date: new Date(pDateRaw).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+          date: new Date(pDateRaw).toLocaleDateString(t('common.locale'), { day: '2-digit', month: '2-digit', year: 'numeric' }),
           method: methodDisplay,
-          status: language === 'ru' ? 'Оплачено' : language === 'en' ? 'Paid' : "To'langan",
+          status: t('common.paid'),
           amount: Number(p.amount || 0)
         };
       });
@@ -183,8 +184,8 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
       return [
         {
           date: dateFormatted,
-          method: language === 'ru' ? 'Оплата' : "To'lov",
-          status: language === 'ru' ? 'Оплачено' : language === 'en' ? 'Paid' : "To'langan",
+          method: t('payments.title'),
+          status: t('common.paid'),
           amount: totalPaidSum
         }
       ];
@@ -193,8 +194,8 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
     return [
       {
         date: dateFormatted,
-        method: language === 'ru' ? 'Ожидается' : 'Kutilmoqda',
-        status: language === 'ru' ? 'Не оплачено' : "To'lanmagan",
+        method: t('common.pending'),
+        status: t('treatmentPlan.unpaid'),
         amount: 0
       }
     ];
@@ -273,10 +274,10 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
         {/* ─── Modal Top Navigation Bar ─── */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white sticky top-0 z-20 no-print">
           <DialogTitle className="text-base font-bold text-slate-900 tracking-tight">
-            {language === 'ru' ? 'Hisob-faktura (PDF)' : language === 'en' ? 'Hisob-faktura (PDF)' : 'Hisob-faktura (PDF)'}
+            {t('treatmentPlan.invoicePdfTitle')}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {language === 'ru' ? 'План лечения: счёт и оплата' : language === 'en' ? 'Treatment plan invoice and payments' : "Davolash rejasi hisob-fakturasi va to'lovlari"}
+            {t('treatmentPlan.invoicePdfDesc')}
           </DialogDescription>
           <div className="flex items-center gap-3">
             <button
@@ -284,7 +285,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               className="flex items-center gap-2 px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
             >
               <Printer className="w-4 h-4 text-white" />
-              <span>{language === 'ru' ? 'Chop etish' : language === 'en' ? 'Chop etish' : 'Chop etish'}</span>
+              <span>{t('common.print')}</span>
             </button>
             <button
               onClick={onClose}
@@ -318,10 +319,10 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
 
               <div className="text-right">
                 <h2 className="text-sm font-black text-slate-900 uppercase tracking-wide">
-                  HISOB-FAKTURA
+                  {t('receipt.invoice')}
                 </h2>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Sana: {dateFormatted}
+                  {t('common.date')}: {dateFormatted}
                 </p>
                 <p className="text-[11px] text-slate-600 font-medium mt-0.5">
                   № <span className="font-mono font-bold text-slate-900">{invoiceNo}</span>
@@ -334,12 +335,12 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
 
             {/* 2. BEMOR MA'LUMOTLARI */}
             <div className="text-[11.5px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5">
-              BEMOR MA'LUMOTLARI
+              {t('treatmentPlan.invoicePatientInfo')}
             </div>
             <div className="grid grid-cols-2 gap-y-3.5 gap-x-8 border-y border-slate-200/80 py-3.5 mb-5">
               <div>
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
-                  To'liq ismi
+                  {t('patients.fullName')}
                 </span>
                 <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">
                   {patientName}
@@ -347,7 +348,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               </div>
               <div>
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
-                  Uchrashuv sanasi
+                  {t('patients.appointmentDate')}
                 </span>
                 <span className="text-xs font-black text-slate-900 block">
                   {dateTimeFormatted}
@@ -355,7 +356,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               </div>
               <div>
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
-                  Doktor
+                  {t('common.doctor')}
                 </span>
                 <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">
                   {doctorName}
@@ -363,7 +364,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               </div>
               <div>
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
-                  Davolash turi
+                  {t('patients.treatmentType')}
                 </span>
                 <span className="text-xs font-black text-slate-900 block leading-normal wrap-words">
                   {planName}
@@ -371,7 +372,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               </div>
               <div>
                 <span className="text-[10.5px] text-slate-600 font-bold block mb-0.5">
-                  Holati
+                  {t('common.status')}
                 </span>
                 <span className="text-xs font-black text-slate-900 block">
                   {getStatusDisplay()}
@@ -381,17 +382,17 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
 
             {/* 3. DAVOLASHLAR RO'YXATI */}
             <div className="text-[11.5px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5">
-              DAVOLASHLAR RO'YXATI
+              {t('patients.wizard.treatmentList')}
             </div>
             <div className="overflow-x-auto mb-5">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-[#f1f5f9] border-y border-slate-300">
-                    <th className="py-2.5 px-3 font-extrabold text-slate-800">Davolash nomi</th>
-                    <th className="py-2.5 px-3 font-extrabold text-slate-800">Kategoriya</th>
-                    <th className="py-2.5 px-3 font-extrabold text-slate-800 text-center">Tish #</th>
-                    <th className="py-2.5 px-3 font-extrabold text-slate-800 text-center">Holati</th>
-                    <th className="py-2.5 px-3 font-extrabold text-slate-800 text-right">Narxi</th>
+                    <th className="py-2.5 px-3 font-extrabold text-slate-800">{t('patients.wizard.treatmentName')}</th>
+                    <th className="py-2.5 px-3 font-extrabold text-slate-800">{t('common.category')}</th>
+                    <th className="py-2.5 px-3 font-extrabold text-slate-800 text-center">{t('treatmentPlan.tooth')} #</th>
+                    <th className="py-2.5 px-3 font-extrabold text-slate-800 text-center">{t('common.status')}</th>
+                    <th className="py-2.5 px-3 font-extrabold text-slate-800 text-right">{t('common.price')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -409,7 +410,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                   {/* 1. Davolash rejasining chegirmasiz narxi */}
                   <tr className="border-t-[1.5px] border-slate-300 bg-slate-50/70">
                     <td colSpan="4" className="py-2.5 px-3 text-xs font-bold text-slate-700">
-                      {language === 'ru' ? 'Стоимость плана лечения без скидки' : language === 'en' ? 'Treatment plan price without discount' : 'Davolash rejasining chegirmasiz narxi'}
+                      {t('treatmentPlan.priceWithoutDiscount')}
                     </td>
                     <td className="py-2.5 px-3 text-right text-xs font-bold text-slate-900 font-mono">
                       {formatCurrency(rawTotal)}
@@ -420,7 +421,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                   <tr className="border-t border-slate-200 bg-slate-50/90 font-black">
                     <td colSpan="4" className="py-2.5 px-3 text-xs font-black text-slate-900">
                       <div className="flex items-center gap-2">
-                        <span>{language === 'ru' ? 'Стоимость со скидкой' : language === 'en' ? 'Discounted price' : 'Chegirmali narxi'}</span>
+                        <span>{t('treatmentPlan.discountedPrice')}</span>
                         {discountPercent > 0 && (
                           <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100/80 border border-emerald-300 px-1.5 py-0.5 rounded">
                             -{discountPercent}% ({formatCurrency(discountAmount)})
@@ -436,7 +437,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                   {/* 3. Jami to'langan */}
                   <tr className="border-t border-slate-200 bg-[#dcfce7] text-[#166534] font-black">
                     <td colSpan="4" className="py-2.5 px-3 text-xs font-black text-[#166534]">
-                      {language === 'ru' ? 'Всего оплачено' : language === 'en' ? 'Total Paid' : "Jami to'langan"}
+                      {t('payments.totalPaidLabel')}
                     </td>
                     <td className="py-2.5 px-3 text-right text-xs font-black text-[#166534] font-mono">
                       {formatCurrency(totalPaidSum)}
@@ -446,7 +447,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                   {/* 4. Qoldiq qarzdorlik */}
                   <tr className={`border-t border-slate-200 font-black ${finalDebt > 0 ? "bg-[#ffe4e6] text-[#9f1239]" : "bg-emerald-50/60 text-emerald-800"}`}>
                     <td colSpan="4" className={`py-2.5 px-3 text-xs font-black ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-emerald-800'}`}>
-                      {language === 'ru' ? 'Остаток задолженности' : language === 'en' ? 'Remaining debt' : (finalDebt > 0 ? "Qoldiq qarzdorlik" : "Qarz yo'q (To'liq to'langan)")}
+                      {finalDebt > 0 ? t('treatmentPlan.remainingDebt') : t('treatmentPlan.fullyPaid')}
                     </td>
                     <td className={`py-2.5 px-3 text-right text-xs font-black font-mono ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-emerald-800'}`}>
                       {formatCurrency(finalDebt)}
@@ -458,16 +459,16 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
 
             {/* 4. TO'LOVLAR */}
             <div className="text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5 mt-5">
-              TO'LOVLAR
+              {t('receipt.payments')}
             </div>
             <div className="overflow-x-auto mb-6">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-[#f8fafc] border-y border-slate-200">
-                    <th className="py-2.5 px-3 font-bold text-slate-600">Sana</th>
-                    <th className="py-2.5 px-3 font-bold text-slate-600">To'lov usuli</th>
-                    <th className="py-2.5 px-3 font-bold text-slate-600 text-center">Holati</th>
-                    <th className="py-2.5 px-3 font-bold text-slate-600 text-right">Summa</th>
+                    <th className="py-2.5 px-3 font-bold text-slate-600">{t('common.date')}</th>
+                    <th className="py-2.5 px-3 font-bold text-slate-600">{t('payments.method')}</th>
+                    <th className="py-2.5 px-3 font-bold text-slate-600 text-center">{t('common.status')}</th>
+                    <th className="py-2.5 px-3 font-bold text-slate-600 text-right">{t('patients.wizard.amount')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -483,7 +484,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                   ))}
                   <tr className="bg-[#dcfce7] text-[#166534]">
                     <td colSpan="3" className="py-2.5 px-3 font-black text-sm text-[#166534]">
-                      {language === 'ru' ? 'Всего оплачено' : language === 'en' ? 'Total Paid' : "To'langan jami"}
+                      {t('treatmentPlan.paidTotal')}
                     </td>
                     <td className="py-2.5 px-3 text-right font-black text-sm text-[#166534]">
                       {formatCurrency(totalPaidSum)}
@@ -491,7 +492,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                   </tr>
                   <tr className={finalDebt > 0 ? "bg-[#ffe4e6] text-[#9f1239]" : "bg-[#f8fafc] text-slate-700"}>
                     <td colSpan="3" className={`py-2.5 px-3 font-black text-sm ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-slate-700'}`}>
-                      {language === 'ru' ? 'Общая задолженность' : language === 'en' ? 'Total Debt' : "Jami qarzdorlik"}
+                      {t('treatmentPlan.totalDebt')}
                     </td>
                     <td className={`py-2.5 px-3 text-right font-black text-sm ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-slate-700'}`}>
                       {formatCurrency(finalDebt)}
@@ -505,13 +506,13 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
             {plan.installment_plan && (
               <div className="mb-6">
                 <div className="text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5">
-                  MUDDATLI TO'LOV GRAFIGI
+                  {t('patients.wizard.installmentSchedule')}
                 </div>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-[#f8fafc] border-y border-slate-200">
-                      <th className="py-2 px-3 font-bold text-slate-600">Sana</th>
-                      <th className="py-2 px-3 font-bold text-slate-600 text-right">Oylik to'lov</th>
+                      <th className="py-2 px-3 font-bold text-slate-600">{t('common.date')}</th>
+                      <th className="py-2 px-3 font-bold text-slate-600 text-right">{t('treatmentPlan.monthlyPayment')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -520,7 +521,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                       d.setMonth(d.getMonth() + idx);
                       return (
                         <tr key={idx}>
-                          <td className="py-2 px-3 text-slate-700">{d.toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' })}</td>
+                          <td className="py-2 px-3 text-slate-700">{d.toLocaleDateString(t('common.locale'), { day: '2-digit', month: '2-digit', year: 'numeric' })}</td>
                           <td className="py-2 px-3 text-right font-bold text-slate-900">{formatCurrency(Math.round(plan.installment_plan.monthly_amount || 0))}</td>
                         </tr>
                       );
@@ -535,20 +536,20 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               <div className="w-[42%]">
                 <div className="border-b border-slate-800 w-full mb-1.5" />
                 <p className="text-[11px] font-bold text-slate-700">
-                  Bemor imzosi: {patientName}
+                  {t('receipt.patientSignature')}: {patientName}
                 </p>
               </div>
               <div className="w-[42%]">
                 <div className="border-b border-slate-800 w-full mb-1.5" />
                 <p className="text-[11px] font-bold text-slate-700">
-                  Doktor imzosi: {doctorName}
+                  {t('receipt.doctorSignature')}: {doctorName}
                 </p>
               </div>
             </div>
 
             {/* 7. FOOTER NOTE */}
             <div className="text-center text-[10px] text-slate-400 font-medium mt-6">
-              Hujjat {dateFormatted} sanasida {clinicName} tizimi tomonidan yaratildi | Ushbu hujjat rasmiy hisoblanadi
+              {t('treatmentPlan.invoiceFooter', { date: dateFormatted, clinic: clinicName })}
             </div>
 
           </div>

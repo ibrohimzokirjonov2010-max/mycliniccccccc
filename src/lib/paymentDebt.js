@@ -24,15 +24,15 @@ import { isImplantPlan } from './implantPlanModel.js';
  * 70 000, 220 000, and 250 000 at the same time.
  */
 
-const CANCELLED_PLAN = new Set(['cancelled', 'canceled', 'otkaz', 'draft', 'rejected', 'bekor']);
-const STARTED_PLAN = new Set(['in progress', 'in_progress', 'completed', 'done', 'bajarildi', 'bajarilgan']);
-const DEPOSIT_CATEGORY = /oldindan|avans|advance|depozit|deposit|предоплат|boshlang/i;
+const CANCELLED_PLAN = new Set(['cancelled', 'canceled', 'otkaz', 'draft', 'rejected', 'bekor']); // i18n-allow: stored plan status values
+const STARTED_PLAN = new Set(['in progress', 'in_progress', 'completed', 'done', 'bajarildi', 'bajarilgan']); // i18n-allow: stored plan status values
+const DEPOSIT_CATEGORY = /oldindan|avans|advance|depozit|deposit|предоплат|boshlang/i; // i18n-allow: stored deposit category match
 
 export function isAcceptedPlan(plan) {
   if (!plan) return false;
   const status = String(plan.status || '').trim().toLowerCase();
   if (CANCELLED_PLAN.has(status)) return false;
-  const fromAppointment = String(plan.notes || '').includes('Uchrashuv orqali yaratilgan');
+  const fromAppointment = String(plan.notes || '').includes('Uchrashuv orqali yaratilgan'); // i18n-allow: stored plan note marker
   if (fromAppointment && !STARTED_PLAN.has(status)) return false;
   if (isImplantPlan(plan) && !STARTED_PLAN.has(status)) {
     const startedLine = (plan.services || []).some((svc) => {
@@ -48,7 +48,7 @@ export function isDepositPayment(payment) {
   const type = String(payment?.type || '').toLowerCase();
   if (type === 'deposit' || type === 'advance' || type === 'prepayment') return true;
   if (DEPOSIT_CATEGORY.test(String(payment?.category || ''))) return true;
-  return /bemor avans depoziti|\[deposit\]/i.test(String(payment?.notes || ''));
+  return /bemor avans depoziti|\[deposit\]/i.test(String(payment?.notes || '')); // i18n-allow: stored deposit note marker
 }
 
 /** A deposit reduces debt only after someone allocates it on purpose. */
@@ -75,9 +75,9 @@ export function isLinkedPlanInternal(payment, type) {
   return Boolean(
     payment?.plan_id
     || notes.includes('linked to plan')
-    || notes.includes('reja:')
-    || notes.includes('avtomatik chegirma')
-    || notes.includes('reja yangilandi')
+    || notes.includes('reja:') // i18n-allow: stored plan note marker
+    || notes.includes('avtomatik chegirma') // i18n-allow: stored discount note marker
+    || notes.includes('reja yangilandi') // i18n-allow: stored plan note marker
   );
 }
 

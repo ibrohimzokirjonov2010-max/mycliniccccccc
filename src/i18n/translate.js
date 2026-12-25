@@ -1,6 +1,6 @@
-import uz from './translations/uz.json';
-import ru from './translations/ru.json';
-import en from './translations/en.json';
+import uz from './translations/uz.json' with { type: 'json' };
+import ru from './translations/ru.json' with { type: 'json' };
+import en from './translations/en.json' with { type: 'json' };
 import { lookupTranslation } from './lookup.js';
 
 const dictionaries = { uz, ru, en };

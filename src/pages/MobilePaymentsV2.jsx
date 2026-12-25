@@ -43,32 +43,48 @@ const paymentAddDialogStyle = {
   minHeight: 0,
 };
 
-const CATEGORY_TRANSLATIONS = {
-  'treatment': 'Davolash',
-  'consultation': 'Konsultatsiya',
-  'implant': 'Implantatsiya',
-  'crown': 'Karonka',
-  'bridge': 'Ko\'prik',
-  'whitening': 'Oqartirish',
-  'orthodontics': 'Ortodontiya',
-  'surgery': 'Xirurgiya',
-  'x-ray': 'Rentgen',
-  'lab fee': 'Laboratoriya',
-  'material': 'Materiallar',
-  'materials': 'Materiallar',
-  'equipment': 'Jihozlar / Uskunalar',
-  'salary': 'Oylik',
-  'rent': 'Ijara',
-  'utilities': 'Kommunal',
-  'marketing': 'Marketing',
-  'esthetics': 'Estetika',
-  'hygiene': 'Gigiyena',
-  'other': 'Boshqa'
+const CATEGORY_KEYS = {
+  'treatment': 'payments.categories.treatment',
+  'consultation': 'payments.categories.consultation',
+  'implant': 'payments.categories.implant',
+  'crown': 'payments.categories.crown',
+  'bridge': 'payments.categories.bridge',
+  'whitening': 'payments.categories.whitening',
+  'orthodontics': 'payments.categories.orthodontics',
+  'surgery': 'payments.categories.surgery',
+  'x-ray': 'payments.categories.xray',
+  'lab fee': 'payments.categories.labFee',
+  'material': 'payments.categories.material',
+  'materials': 'payments.categories.materials',
+  'equipment': 'payments.categories.equipment',
+  'salary': 'payments.categories.salary',
+  'rent': 'payments.categories.rent',
+  'utilities': 'payments.categories.utilities',
+  'marketing': 'payments.categories.marketing',
+  'esthetics': 'payments.categories.esthetics',
+  'hygiene': 'payments.categories.hygiene',
+  'other': 'payments.categories.other'
 };
 
-const formatCategory = (category) => {
+const displayCategoryPrefix = (prefix, t) => {
+  const raw = String(prefix || '').trim().replace(/:$/, '');
+  // i18n-allow: stored category prefix match
+  if (/^Muddatli to'lov$/i.test(raw)) return t('payments.methods.installment');
+  // i18n-allow: stored category prefix match
+  if (/^Boshlang'ich to'lov$/i.test(raw)) return t('payments.initialPayment');
+  // i18n-allow: stored category prefix match
+  if (/^Reja yangilandi$/i.test(raw)) return t('payments.planUpdated');
+  // i18n-allow: stored category prefix match
+  if (/^Reja$/i.test(raw)) return t('payments.planPrefix');
+  return raw;
+};
+
+const formatCategory = (category, t, language) => {
   if (!category) return '—';
+  // i18n-allow: stored deposit category
+  if (category === "Oldindan to'lov") return t('payments.prepayment');
   
+  // i18n-allow: stored category prefixes used to parse saved strings
   const prefixMatch = category.match(/^(Muddatli to'lov:\s*|Boshlang'ich to'lov:\s*|Reja yangilandi:\s*|Reja:\s*)/i);
   const prefix = prefixMatch ? prefixMatch[0] : '';
   const remaining = prefixMatch ? category.slice(prefixMatch[0].length) : category;
@@ -81,24 +97,25 @@ const formatCategory = (category) => {
   const parts = baseName.split(',').map(p => {
     const trimmed = p.trim();
     const cleanWord = trimmed.toLowerCase();
-    return CATEGORY_TRANSLATIONS[cleanWord] || getTreatmentTypeLabel(trimmed, 'uz');
+    return CATEGORY_KEYS[cleanWord] ? t(CATEGORY_KEYS[cleanWord]) : getTreatmentTypeLabel(trimmed, language);
   }).filter(Boolean);
   
   let translatedBase = '';
   if (parts.length <= 2) {
     translatedBase = parts.join(', ');
   } else {
-    translatedBase = parts.slice(0, 2).join(', ') + ` +${parts.length - 2} ta`;
+    translatedBase = parts.slice(0, 2).join(', ') + ` ${t('payments.moreItems', { count: parts.length - 2 })}`;
   }
   
-  return prefix ? `${prefix.trim()}: ${translatedBase}${toothSuffix}` : translatedBase + toothSuffix;
+  return prefix ? `${displayCategoryPrefix(prefix, t)}: ${translatedBase}${toothSuffix}` : translatedBase + toothSuffix;
 };
 
-const extractPaymentProcedures = (payment) => {
+  const extractPaymentProcedures = (payment) => {
   const raw = payment?.service_name || payment?.category || '';
   if (!raw) return [];
 
   const cleaned = raw
+    // i18n-allow: stored category prefixes used to parse saved strings
     .replace(/^(Muddatli to'lov:\s*|Boshlang'ich to'lov:\s*|Reja yangilandi:\s*|Reja:\s*)/i, '')
     .replace(/\s*\(#\d+\)$/i, '')
     .replace(/\r?\n+/g, ', ')
@@ -134,7 +151,7 @@ const getLocalDatetimeString = () => {
  * Modern financial dashboard with transaction management
  */
 export default function MobilePaymentsV2() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isDoctor } = useAuth();
@@ -796,7 +813,7 @@ export default function MobilePaymentsV2() {
       loadData();
     } catch (error) {
       console.error('Failed to add payment:', error);
-      setFormError(t('common.errorSave') || t('common.error'));
+      setFormError(t('common.errorSave'));
     } finally {
       setSaving(false);
     }
@@ -824,7 +841,7 @@ export default function MobilePaymentsV2() {
       if (generic.includes(cleaned.toLowerCase())) {
         return noteForDisplay(payment.notes);
       }
-      return formatCategory(cleaned);
+      return formatCategory(cleaned, t, language);
     })();
 
     return (
@@ -858,7 +875,7 @@ export default function MobilePaymentsV2() {
                   }}
                   className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black tracking-wide bg-blue-100 text-blue-700 hover:bg-blue-200 flex items-center gap-0.5 shadow-xs active:scale-90 transition-transform"
                 >
-                  <Receipt className="w-2.5 h-2.5" /> Chek
+                  <Receipt className="w-2.5 h-2.5" /> {t('receipt.title')}
                 </button>
               )}
             </div>
@@ -1088,10 +1105,10 @@ export default function MobilePaymentsV2() {
               setUploadingReceipt(true);
               const compressed = await compressImage(file, { maxWidth: 1200, maxHeight: 1600, quality: 0.8 });
               setFormData(prev => ({ ...prev, receipt_url: compressed }));
-              toast.success("Chek rasmi yuklandi!");
+              toast.success(t('payments.receiptUploaded'));
             } catch (err) {
               console.error('Receipt upload error:', err);
-              toast.error('Chek yuklashda xatolik yuz berdi');
+              toast.error(t('payments.receiptUploadError'));
             } finally { setUploadingReceipt(false); }
           }}
           error={formError || (isIncomeBlockedForPatient ? t('payments.noActiveDebt') : '')}
@@ -1099,7 +1116,7 @@ export default function MobilePaymentsV2() {
           extra={(
             <details className="mt-3 rounded-[20px] bg-white border border-slate-200 shadow-sm group" data-testid="mobile-pay-extra">
               <summary className="list-none cursor-pointer px-4 h-12 flex items-center justify-between text-[14px] font-semibold text-slate-700">
-                Qo'shimcha: shifokor, sana, izoh
+                {t('payments.extraFields')}
                 <span className="text-slate-400 group-open:rotate-180 transition-transform">⌄</span>
               </summary>
               <div className="px-4 pb-4 space-y-3">
@@ -1254,7 +1271,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                       return (
                         <div className="grid grid-cols-1 min-w-0 gap-2">
                           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3">
-                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Reja (asl narxi)</p>
+                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">{t('payments.planOriginalPrice')}</p>
                             <p className="text-[12px] font-[900] text-slate-800 break-words">{origPrice == null ? '…' : formatCurrency(origPrice)}</p>
                           </div>
                           <div className="rounded-2xl bg-purple-50/60 border border-purple-100 p-3">
@@ -1262,11 +1279,11 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                             <p className="text-[12px] font-[900] text-purple-700">{discPct}% ({discAmt.toLocaleString('ru-RU')} UZS)</p>
                           </div>
                           <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3">
-                            <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">Chegirmali jami summa</p>
+                            <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">{t('payments.totalAfterDiscount')}</p>
                             <p className="text-[12px] font-[900] text-blue-700 break-words">{finTotal == null ? '…' : formatCurrency(finTotal)}</p>
                           </div>
                           <div className={`rounded-2xl border p-3 ${qarzVal > 0 ? 'bg-rose-50 border-rose-100' : 'bg-slate-50 border-slate-100'}`}>
-                            <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${qarzVal > 0 ? 'text-rose-400' : 'text-slate-500'}`}>Qolgan qarz</p>
+                            <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${qarzVal > 0 ? 'text-rose-400' : 'text-slate-500'}`}>{t('payments.remainingDebt')}</p>
                             <p className={`text-[12px] font-[900] break-words ${qarzVal > 0 ? 'text-rose-700' : 'text-slate-700'}`}>
                               {qarzVal == null ? '…' : qarzVal > 0 ? formatCurrency(qarzVal) : t('payments.fullyClosed')}
                             </p>
@@ -1300,24 +1317,24 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                       <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-[10px] font-black text-blue-700 uppercase tracking-widest flex items-center gap-1.5">
-                            <Receipt className="w-3.5 h-3.5 text-blue-600" /> {t('payments.receipt')} / Kvitansiya
+                            <Receipt className="w-3.5 h-3.5 text-blue-600" /> {t('payments.receiptVoucher')}
                           </p>
                           <button
                             type="button"
                             onClick={() => setPreviewReceiptUrl(sp.receipt_url || sp.receipt_image || sp.check_image)}
                             className="text-[10px] font-bold text-blue-700 hover:underline flex items-center gap-1 cursor-pointer"
                           >
-                            <Eye className="w-3 h-3" /> Kattalashtirish
+                            <Eye className="w-3 h-3" /> {t('payments.enlarge')}
                           </button>
                         </div>
                         <div 
                           onClick={() => setPreviewReceiptUrl(sp.receipt_url || sp.receipt_image || sp.check_image)}
                           className="w-full h-44 rounded-xl overflow-hidden bg-slate-900/5 border border-blue-200 cursor-pointer relative group flex items-center justify-center"
                         >
-                          <img src={sp.receipt_url || sp.receipt_image || sp.check_image} alt="{t('payments.receipt')}" className="w-full h-full object-contain" />
+                          <img src={sp.receipt_url || sp.receipt_image || sp.check_image} alt={t('payments.receipt')} className="w-full h-full object-contain" />
                           <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                             <span className="bg-slate-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                              <Eye className="w-3.5 h-3.5" /> Chekni to'liq ko'rish
+                              <Eye className="w-3.5 h-3.5" /> {t('payments.viewReceiptFull')}
                             </span>
                           </div>
                         </div>
@@ -1328,7 +1345,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                     {sp.notes && (
                       <div className="rounded-2xl bg-blue-50 border border-blue-100 p-3">
                         <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest mb-1.5 flex items-center gap-1">
-                          <FileText className="w-3 h-3" /> Izoh / Reja
+                          <FileText className="w-3 h-3" /> {t('payments.notesOrPlan')}
                         </p>
                         <p className="text-[12px] font-bold text-blue-800 whitespace-pre-wrap break-words leading-5">{noteForDisplay(sp.notes) || '—'}</p>
                       </div>
@@ -1341,7 +1358,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                       onClick={() => setSelectedPayment(null)}
                       className="w-full h-11 rounded-2xl bg-slate-900 text-white text-[13px] font-black uppercase tracking-widest active:scale-95 transition-all"
                     >
-                      Yopish
+                      {t('common.close')}
                     </button>
                   </div>
                 </div>
@@ -1357,7 +1374,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
             <DialogDescription className="sr-only">{t('payments.viewReceiptPhoto')}</DialogDescription>
             <div className="p-3.5 px-5 bg-slate-900 text-white flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-emerald-400" /> {t('payments.receipt')} / Kvitansiya
+                <Receipt className="w-4 h-4 text-emerald-400" /> {t('payments.receiptVoucher')}
               </span>
               <button
                 type="button"
@@ -1371,7 +1388,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
               {previewReceiptUrl && (
                 <img 
                   src={previewReceiptUrl} 
-                  alt="Chek" 
+                  alt={t('payments.receiptAlt')} 
                   className="max-h-[72vh] max-w-full object-contain rounded-xl shadow-2xl" 
                 />
               )}
@@ -1379,17 +1396,17 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
             <div className="p-3.5 px-5 bg-slate-900 flex justify-end gap-2">
               <a
                 href={previewReceiptUrl}
-                download="tolov_cheki.jpg"
+                download={t('payments.receiptFilename')}
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors"
               >
-                <Download className="w-3.5 h-3.5" /> Yuklab olish
+                <Download className="w-3.5 h-3.5" /> {t('receipt.download')}
               </a>
               <button
                 type="button"
                 onClick={() => setPreviewReceiptUrl(null)}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-colors"
               >
-                Yopish
+                {t('common.close')}
               </button>
             </div>
           </DialogContent>

@@ -29,6 +29,7 @@ import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
+import { useTranslation } from '@/i18n/LanguageContext';
 import {
   Package,
   AlertTriangle,
@@ -122,30 +123,65 @@ import {
 
 /** @type {string[]} */
 const CATEGORIES = [
-  'Tibbiy materiallar',
-  'Instrumentlar',
-  'Sarflanuvchi buyumlar',
-  'Dorilar',
-  'Protezlar',
-  'Ortodontik materiallar',
-  'Gigiena vositalari',
-  'Boshqa'
+  'Tibbiy materiallar', // i18n-allow: stored default inventory category
+  'Instrumentlar', // i18n-allow: stored default inventory category
+  'Sarflanuvchi buyumlar', // i18n-allow: stored default inventory category
+  'Dorilar', // i18n-allow: stored default inventory category
+  'Protezlar', // i18n-allow: stored default inventory category
+  'Ortodontik materiallar', // i18n-allow: stored default inventory category
+  'Gigiena vositalari', // i18n-allow: stored default inventory category
+  'Boshqa' // i18n-allow: stored default inventory category
 ];
+
+const CATEGORY_KEYS = {
+  'Tibbiy materiallar': 'inventory.categories.medicalMaterials',
+  Instrumentlar: 'inventory.categories.tools',
+  'Sarflanuvchi buyumlar': 'inventory.categories.consumables',
+  Dorilar: 'inventory.categories.medicines',
+  Protezlar: 'inventory.categories.prosthetics',
+  'Ortodontik materiallar': 'inventory.categories.orthoMaterials',
+  'Gigiena vositalari': 'inventory.categories.hygiene',
+  Boshqa: 'common.other',
+};
 
 /** @type {string[]} */
 const UNITS = [
-  'dona',
-  'paket',
-  'quti',
+  'dona', // i18n-allow: stored unit code
+  'paket', // i18n-allow: stored unit code
+  'quti', // i18n-allow: stored unit code
   'kg',
-  'gramm',
-  'litr',
+  'gramm', // i18n-allow: stored unit code
+  'litr', // i18n-allow: stored unit code
   'ml',
-  'metr',
+  'metr', // i18n-allow: stored unit code
   'sm',
   'blister',
-  'ampula'
+  'ampula' // i18n-allow: stored unit code
 ];
+
+const UNIT_KEYS = {
+  dona: 'inventory.units.dona',
+  paket: 'inventory.units.paket',
+  quti: 'inventory.units.quti',
+  kg: 'inventory.units.kg',
+  gramm: 'inventory.units.gramm',
+  litr: 'inventory.units.litr',
+  ml: 'inventory.units.ml',
+  metr: 'inventory.units.metr',
+  sm: 'inventory.units.sm',
+  blister: 'inventory.units.blister',
+  ampula: 'inventory.units.ampula',
+};
+
+function categoryLabel(cat, t) {
+  const key = CATEGORY_KEYS[cat];
+  return key ? t(key) : (cat || t('common.other'));
+}
+
+function unitLabel(unit, t) {
+  const key = UNIT_KEYS[unit];
+  return key ? t(key) : (unit || t('inventory.units.dona'));
+}
 
 /**
  * Enhanced Inventory Page Component
@@ -153,6 +189,7 @@ const UNITS = [
  */
 export default function InventoryEnhanced() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   // State
@@ -177,7 +214,7 @@ export default function InventoryEnhanced() {
     quantity: 0,
     minQuantity: 10,
     maxQuantity: 100,
-    unit: 'dona',
+    unit: 'dona', // i18n-allow: stored unit code
     unitPrice: 0,
     supplierId: '',
     location: '',
@@ -235,17 +272,17 @@ export default function InventoryEnhanced() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['inventoryItems'] });
-      toast.success('Mahsulot qoshildi', { description: 'Yangi mahsulot muvaffaqiyatli qoshildi' });
+      toast.success(t('inventory.enhanced.itemAdded'), { description: t('inventory.enhanced.itemAddedDesc') });
       setIsAddDialogOpen(false);
       setNewItem({
         name: '', category: '', description: '', barcode: '', quantity: 0,
-        minQuantity: 10, maxQuantity: 100, unit: 'dona', unitPrice: 0,
+        minQuantity: 10, maxQuantity: 100, unit: 'dona', unitPrice: 0, // i18n-allow: stored unit code
         supplierId: '', location: '', expiryDate: '', batchNumber: '',
         reorderPoint: 15, reorderQuantity: 50
       });
     },
     onError: (error) => {
-      toast.error('Xatolik', { description: error.message });
+      toast.error(t('common.error'), { description: error.message });
     }
   });
 
@@ -262,7 +299,7 @@ export default function InventoryEnhanced() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stockMovements'] });
       queryClient.invalidateQueries({ queryKey: ['inventoryItems'] });
-      toast.success('Harakat qayd etildi', { description: 'Ombor harakati muvaffaqiyatli saqlandi' });
+      toast.success(t('inventory.enhanced.movementRecorded'), { description: t('inventory.enhanced.movementRecordedDesc') });
       setIsMovementDialogOpen(false);
       setMovementQuantity('');
       setMovementReason('');
@@ -281,7 +318,7 @@ export default function InventoryEnhanced() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lowStockAlerts'] });
-      toast.success('Bildirishnoma oqib olindi');
+      toast.success(t('inventory.enhanced.alertAcknowledged'));
     }
   });
 
@@ -299,11 +336,11 @@ export default function InventoryEnhanced() {
    */
   const handleCreateItem = useCallback(() => {
     if (!newItem.name || !newItem.category) {
-      toast.error('Xatolik', { description: 'Nomi va kategoriyani kiriting' });
+      toast.error(t('common.error'), { description: t('inventory.enhanced.nameAndCategoryRequired') });
       return;
     }
     createItem.mutate({ ...newItem, status: 'active' });
-  }, [newItem, createItem]);
+  }, [newItem, createItem, t]);
 
   /**
    * Handle stock movement recording
@@ -385,19 +422,19 @@ export default function InventoryEnhanced() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Omborxona</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('inventory.enhanced.title')}</h1>
           <p className="text-muted-foreground mt-1">
-            Zaxiralarni boshqarish va nazorat
+            {t('inventory.enhanced.subtitle')}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => {}}>
             <Download className="w-4 h-4 mr-2" />
-            Export
+            {t('common.export')}
           </Button>
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="w-4 h-4 mr-2" />
-            Yangi mahsulot
+            {t('inventory.enhanced.newProduct')}
           </Button>
         </div>
       </div>
@@ -408,7 +445,7 @@ export default function InventoryEnhanced() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Jami mahsulotlar</p>
+                <p className="text-sm text-muted-foreground">{t('inventory.enhanced.totalItems')}</p>
                 <p className="text-2xl font-bold">{stats.totalItems}</p>
               </div>
               <Package className="w-8 h-8 text-blue-500" />
@@ -419,7 +456,7 @@ export default function InventoryEnhanced() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Ombor qiymati</p>
+                <p className="text-sm text-muted-foreground">{t('inventory.enhanced.stockValue')}</p>
                 <p className="text-2xl font-bold">{formatCurrency(stats.totalValue)}</p>
               </div>
               <DollarSign className="w-8 h-8 text-green-500" />
@@ -430,7 +467,7 @@ export default function InventoryEnhanced() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Kam zaxira</p>
+                <p className="text-sm text-muted-foreground">{t('inventory.enhanced.lowStock')}</p>
                 <p className="text-2xl font-bold text-red-500">{stats.lowStockCount}</p>
               </div>
               <AlertTriangle className="w-8 h-8 text-red-500" />
@@ -441,7 +478,7 @@ export default function InventoryEnhanced() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Muddati yaqin</p>
+                <p className="text-sm text-muted-foreground">{t('inventory.enhanced.expiringSoon')}</p>
                 <p className="text-2xl font-bold text-orange-500">{stats.expiringSoon}</p>
               </div>
               <Calendar className="w-8 h-8 text-orange-500" />
@@ -452,7 +489,7 @@ export default function InventoryEnhanced() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Kategoriyalar</p>
+                <p className="text-sm text-muted-foreground">{t('inventory.enhanced.categories')}</p>
                 <p className="text-2xl font-bold">{stats.categories}</p>
               </div>
               <Archive className="w-8 h-8 text-purple-500" />
@@ -466,7 +503,7 @@ export default function InventoryEnhanced() {
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <div className="flex items-center gap-2 mb-3">
             <Bell className="w-5 h-5 text-red-500" />
-            <h3 className="font-medium text-red-900">Kam zaxira bildirishnomalari</h3>
+            <h3 className="font-medium text-red-900">{t('inventory.enhanced.alertsTitle')}</h3>
             <Badge variant="destructive">{alerts.length}</Badge>
           </div>
           <div className="space-y-2">
@@ -476,7 +513,7 @@ export default function InventoryEnhanced() {
                   <AlertCircle className="w-4 h-4 text-red-500" />
                   <span className="font-medium">{alert.itemName}</span>
                   <span className="text-sm text-gray-500">
-                    Qoldiq: {alert.currentQuantity} (min: {alert.minQuantity})
+                    {t('inventory.enhanced.remaining', { qty: alert.currentQuantity, min: alert.minQuantity })}
                   </span>
                 </div>
                 <div className="flex gap-2">
@@ -490,7 +527,7 @@ export default function InventoryEnhanced() {
                     }}
                   >
                     <Plus className="w-3 h-3 mr-1" />
-                    Qoshish
+                    {t('inventory.enhanced.addStock')}
                   </Button>
                   <Button
                     size="sm"
@@ -498,7 +535,7 @@ export default function InventoryEnhanced() {
                     onClick={() => acknowledgeAlert.mutate(alert.id)}
                   >
                     <CheckCircle className="w-3 h-3 mr-1" />
-                    Oqib olindi
+                    {t('inventory.enhanced.acknowledged')}
                   </Button>
                 </div>
               </div>
@@ -511,19 +548,19 @@ export default function InventoryEnhanced() {
         <TabsList>
           <TabsTrigger value="items">
             <Package className="w-4 h-4 mr-2" />
-            Mahsulotlar
+            {t('inventory.enhanced.tabItems')}
           </TabsTrigger>
           <TabsTrigger value="movements">
             <History className="w-4 h-4 mr-2" />
-            Harakatlar
+            {t('inventory.enhanced.tabMovements')}
           </TabsTrigger>
           <TabsTrigger value="suppliers">
             <Truck className="w-4 h-4 mr-2" />
-            Yetkazib beruvchilar
+            {t('inventory.enhanced.tabSuppliers')}
           </TabsTrigger>
           <TabsTrigger value="reports">
             <BarChart3 className="w-4 h-4 mr-2" />
-            Hisobotlar
+            {t('inventory.enhanced.tabReports')}
           </TabsTrigger>
         </TabsList>
 
@@ -536,7 +573,7 @@ export default function InventoryEnhanced() {
                 <div className="flex-1 relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input
-                    placeholder="Mahsulot nomi yoki barcode..."
+                    placeholder={t('inventory.enhanced.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10"
@@ -545,12 +582,12 @@ export default function InventoryEnhanced() {
                 <Select value={categoryFilter} onValueChange={setCategoryFilter}>
                   <SelectTrigger className="w-48">
                     <Filter className="w-4 h-4 mr-2" />
-                    <SelectValue placeholder="Barcha kategoriyalar" />
+                    <SelectValue placeholder={t('inventory.enhanced.allCategories')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Barcha kategoriyalar</SelectItem>
+                    <SelectItem value="all">{t('inventory.enhanced.allCategories')}</SelectItem>
                     {CATEGORIES.map(cat => (
-                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      <SelectItem key={cat} value={cat}>{categoryLabel(cat, t)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -571,7 +608,7 @@ export default function InventoryEnhanced() {
                       <div>
                         <h3 className="font-medium">{item.name}</h3>
                         <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <Badge variant="secondary">{item.category}</Badge>
+                          <Badge variant="secondary">{categoryLabel(item.category, t)}</Badge>
                           {item.barcode && (
                             <span className="font-mono">{item.barcode}</span>
                           )}
@@ -585,7 +622,7 @@ export default function InventoryEnhanced() {
                       <div className="w-32">
                         <div className="flex items-center justify-between text-sm mb-1">
                           <span className={getStockLevelColor(item.quantity, item.minQuantity, item.maxQuantity)}>
-                            {item.quantity} {item.unit}
+                            {item.quantity} {unitLabel(item.unit, t)}
                           </span>
                         </div>
                         <Progress
@@ -593,13 +630,13 @@ export default function InventoryEnhanced() {
                           className="h-2"
                         />
                         <p className="text-xs text-gray-400 mt-1">
-                          Min: {item.minQuantity} | Max: {item.maxQuantity}
+                          {t('inventory.enhanced.minMax', { min: item.minQuantity, max: item.maxQuantity })}
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="font-medium">{formatCurrency(item.unitPrice)}</p>
                         <p className="text-sm text-gray-500">
-                          Jami: {formatCurrency(item.quantity * item.unitPrice)}
+                          {t('inventory.enhanced.totalValue', { amount: formatCurrency(item.quantity * item.unitPrice) })}
                         </p>
                       </div>
                       <div className="flex gap-2">
@@ -634,7 +671,7 @@ export default function InventoryEnhanced() {
             {filteredItems.length === 0 && (
               <div className="text-center py-12 text-gray-400">
                 <Package className="w-12 h-12 mx-auto mb-4" />
-                <p>Mahsulotlar topilmadi</p>
+                <p>{t('inventory.noProducts')}</p>
               </div>
             )}
           </div>
@@ -644,8 +681,8 @@ export default function InventoryEnhanced() {
         <TabsContent value="movements" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Ombor harakatlari</CardTitle>
-              <CardDescription>So'nggi 100 ta harakat</CardDescription>
+              <CardTitle>{t('inventory.enhanced.movementsTitle')}</CardTitle>
+              <CardDescription>{t('inventory.enhanced.movementsHint')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -686,7 +723,7 @@ export default function InventoryEnhanced() {
                 {movements.length === 0 && (
                   <div className="text-center py-8 text-gray-400">
                     <History className="w-12 h-12 mx-auto mb-4" />
-                    <p>Hali harakatlar yo'q</p>
+                    <p>{t('inventory.enhanced.noMovements')}</p>
                   </div>
                 )}
               </div>
@@ -699,7 +736,7 @@ export default function InventoryEnhanced() {
           <div className="flex justify-end">
             <Button onClick={() => setIsSupplierDialogOpen(true)}>
               <Plus className="w-4 h-4 mr-2" />
-              Yangi yetkazib beruvchi
+              {t('inventory.enhanced.newSupplier')}
             </Button>
           </div>
           <div className="grid grid-cols-3 gap-4">
@@ -712,7 +749,7 @@ export default function InventoryEnhanced() {
                       <p className="text-sm text-gray-500">{supplier.contactPerson}</p>
                     </div>
                     <Badge variant={supplier.isActive ? 'default' : 'secondary'}>
-                      {supplier.isActive ? 'Faol' : 'Nofaol'}
+                      {supplier.isActive ? t('common.active') : t('common.inactive')}
                     </Badge>
                   </div>
                   <Separator className="my-3" />
@@ -732,7 +769,7 @@ export default function InventoryEnhanced() {
           <div className="grid grid-cols-2 gap-4">
             <Card>
               <CardHeader>
-                <CardTitle>Kategoriya bo'yicha taqsimot</CardTitle>
+                <CardTitle>{t('inventory.enhanced.byCategory')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -742,9 +779,9 @@ export default function InventoryEnhanced() {
                     if (catItems.length === 0) return null;
                     return (
                       <div key={cat} className="flex items-center justify-between">
-                        <span>{cat}</span>
+                        <span>{categoryLabel(cat, t)}</span>
                         <div className="text-right">
-                          <p className="font-medium">{catItems.length} ta</p>
+                          <p className="font-medium">{t('inventory.enhanced.countItems', { count: catItems.length })}</p>
                           <p className="text-sm text-gray-500">{formatCurrency(catValue)}</p>
                         </div>
                       </div>
@@ -756,7 +793,7 @@ export default function InventoryEnhanced() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Top sarflanuvchi buyumlar</CardTitle>
+                <CardTitle>{t('inventory.enhanced.topConsumables')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -771,7 +808,7 @@ export default function InventoryEnhanced() {
                     .map(([name, qty]) => (
                       <div key={name} className="flex items-center justify-between">
                         <span>{name}</span>
-                        <Badge>{qty} ta</Badge>
+                        <Badge>{t('inventory.enhanced.countItems', { count: qty })}</Badge>
                       </div>
                     ))}
                 </div>
@@ -785,36 +822,36 @@ export default function InventoryEnhanced() {
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Yangi mahsulot</DialogTitle>
-            <DialogDescription>Omborga yangi mahsulot qoshish</DialogDescription>
+            <DialogTitle>{t('inventory.enhanced.newProduct')}</DialogTitle>
+            <DialogDescription>{t('inventory.enhanced.addProductHint')}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <Label>Nomi *</Label>
+              <Label>{t('common.name')} *</Label>
               <Input
                 value={newItem.name}
                 onChange={(e) => handleNewItemChange('name', e.target.value)}
-                placeholder="Mahsulot nomi"
+                placeholder={t('inventory.mobile.namePlaceholder')}
               />
             </div>
             <div>
-              <Label>Kategoriya *</Label>
+              <Label>{t('inventory.category')} *</Label>
               <Select
                 value={newItem.category}
                 onValueChange={(value) => handleNewItemChange('category', value)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder={t('common.select')} />
                 </SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map(cat => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    <SelectItem key={cat} value={cat}>{categoryLabel(cat, t)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Barcode/SKU</Label>
+              <Label>{t('inventory.enhanced.barcode')}</Label>
               <Input
                 value={newItem.barcode}
                 onChange={(e) => handleNewItemChange('barcode', e.target.value)}
@@ -822,7 +859,7 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Boshlangich miqdor</Label>
+              <Label>{t('inventory.enhanced.initialQty')}</Label>
               <Input
                 type="number"
                 value={newItem.quantity}
@@ -830,7 +867,7 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Birlik</Label>
+              <Label>{t('inventory.enhanced.unit')}</Label>
               <Select
                 value={newItem.unit}
                 onValueChange={(value) => handleNewItemChange('unit', value)}
@@ -840,13 +877,13 @@ export default function InventoryEnhanced() {
                 </SelectTrigger>
                 <SelectContent>
                   {UNITS.map(u => (
-                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                    <SelectItem key={u} value={u}>{unitLabel(u, t)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Narxi (birlik uchun)</Label>
+              <Label>{t('inventory.enhanced.pricePerUnit')}</Label>
               <Input
                 type="number"
                 value={newItem.unitPrice}
@@ -854,7 +891,7 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Minimum miqdor</Label>
+              <Label>{t('inventory.enhanced.minQty')}</Label>
               <Input
                 type="number"
                 value={newItem.minQuantity}
@@ -862,7 +899,7 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Maximum miqdor</Label>
+              <Label>{t('inventory.enhanced.maxQty')}</Label>
               <Input
                 type="number"
                 value={newItem.maxQuantity}
@@ -870,7 +907,7 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Qayta buyurtma nuqtasi</Label>
+              <Label>{t('inventory.enhanced.reorderPoint')}</Label>
               <Input
                 type="number"
                 value={newItem.reorderPoint}
@@ -878,7 +915,7 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Qayta buyurtma miqdori</Label>
+              <Label>{t('inventory.enhanced.reorderQty')}</Label>
               <Input
                 type="number"
                 value={newItem.reorderQuantity}
@@ -886,35 +923,35 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Joylashuv</Label>
+              <Label>{t('inventory.enhanced.location')}</Label>
               <Input
                 value={newItem.location}
                 onChange={(e) => handleNewItemChange('location', e.target.value)}
-                placeholder="Shkaf A, polka 3"
+                placeholder={t('inventory.enhanced.locationPlaceholder')}
               />
             </div>
             <div>
-              <Label>Muddati</Label>
+              <Label>{t('inventory.enhanced.expiry')}</Label>
               <ClinicDateField
                 value={newItem.expiryDate}
                 onChange={(e) => handleNewItemChange('expiryDate', e.target.value)}
               />
             </div>
             <div className="col-span-2">
-              <Label>Tavsif</Label>
+              <Label>{t('common.description')}</Label>
               <Input
                 value={newItem.description}
                 onChange={(e) => handleNewItemChange('description', e.target.value)}
-                placeholder="Qoshimcha ma'lumot"
+                placeholder={t('inventory.enhanced.descriptionPlaceholder')}
               />
             </div>
           </div>
           <div className="flex gap-2 mt-4">
             <Button onClick={handleCreateItem} disabled={createItem.isPending} className="flex-1">
               {createItem.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-              Qoshish
+              {t('common.add')}
             </Button>
-            <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Bekor qilish</Button>
+            <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>{t('common.cancel')}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -923,25 +960,25 @@ export default function InventoryEnhanced() {
       <Dialog open={isMovementDialogOpen} onOpenChange={setIsMovementDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Ombor harakati</DialogTitle>
+            <DialogTitle>{t('inventory.enhanced.movementTitle')}</DialogTitle>
             <DialogDescription>{selectedItem?.name}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Harakat turi</Label>
+              <Label>{t('inventory.enhanced.movementType')}</Label>
               <Select value={movementType} onValueChange={setMovementType}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="in">Kirim (Qoshish)</SelectItem>
-                  <SelectItem value="out">Chiqim (Ayirish)</SelectItem>
-                  <SelectItem value="adjustment">Tuzatish</SelectItem>
+                  <SelectItem value="in">{t('inventory.enhanced.movementIn')}</SelectItem>
+                  <SelectItem value="out">{t('inventory.enhanced.movementOut')}</SelectItem>
+                  <SelectItem value="adjustment">{t('inventory.enhanced.movementAdjust')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Miqdor</Label>
+              <Label>{t('common.quantity')}</Label>
               <Input
                 type="number"
                 value={movementQuantity}
@@ -950,21 +987,21 @@ export default function InventoryEnhanced() {
               />
             </div>
             <div>
-              <Label>Sabab</Label>
+              <Label>{t('inventory.enhanced.reason')}</Label>
               <Input
                 value={movementReason}
                 onChange={(e) => setMovementReason(e.target.value)}
-                placeholder="Masalan: Yangi yetkazib berish"
+                placeholder={t('inventory.enhanced.reasonPlaceholder')}
               />
             </div>
             <div className="bg-gray-50 p-3 rounded">
-              <p className="text-sm text-gray-600">Joriy qoldiq: <strong>{selectedItem?.quantity} {selectedItem?.unit}</strong></p>
+              <p className="text-sm text-gray-600">{t('inventory.enhanced.currentStock')} <strong>{selectedItem?.quantity} {unitLabel(selectedItem?.unit, t)}</strong></p>
               {movementQuantity && (
                 <p className="text-sm text-gray-600">
-                  Yangi qoldiq: <strong>
+                  {t('inventory.enhanced.newStock')} <strong>
                     {movementType === 'in' ? selectedItem?.quantity + parseInt(movementQuantity) :
                      movementType === 'out' ? selectedItem?.quantity - parseInt(movementQuantity) :
-                     parseInt(movementQuantity)} {selectedItem?.unit}
+                     parseInt(movementQuantity)} {unitLabel(selectedItem?.unit, t)}
                   </strong>
                 </p>
               )}
@@ -973,9 +1010,9 @@ export default function InventoryEnhanced() {
           <div className="flex gap-2 mt-4">
             <Button onClick={handleRecordMovement} disabled={!movementQuantity || !movementReason || recordMovement.isPending} className="flex-1">
               {recordMovement.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-              Saqlash
+              {t('common.save')}
             </Button>
-            <Button variant="outline" onClick={() => setIsMovementDialogOpen(false)}>Bekor qilish</Button>
+            <Button variant="outline" onClick={() => setIsMovementDialogOpen(false)}>{t('common.cancel')}</Button>
           </div>
         </DialogContent>
       </Dialog>

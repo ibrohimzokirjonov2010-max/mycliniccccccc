@@ -14,32 +14,73 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatMoneyAmount } from '@/lib/utils';
 import { HeaderAction } from '@/components/layout/PageHeader';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
-  'Restavratsiya',
-  'Plomba materiallari',
-  'Anesteziya',
-  'Endodontiya',
-  'Ortopediya',
-  'Xirurgiya',
-  'Ortodontiya',
-  'Asboblar',
-  'Bir martalik (Sarf)',
-  'Dezinfeksiya',
-  'Boshqa'
+  'Restavratsiya', // i18n-allow: stored default inventory category
+  'Plomba materiallari', // i18n-allow: stored default inventory category
+  'Anesteziya', // i18n-allow: stored default inventory category
+  'Endodontiya', // i18n-allow: stored default inventory category
+  'Ortopediya', // i18n-allow: stored default inventory category
+  'Xirurgiya', // i18n-allow: stored default inventory category
+  'Ortodontiya', // i18n-allow: stored default inventory category
+  'Asboblar', // i18n-allow: stored default inventory category
+  'Bir martalik (Sarf)', // i18n-allow: stored default inventory category
+  'Dezinfeksiya', // i18n-allow: stored default inventory category
+  'Boshqa' // i18n-allow: stored default inventory category
 ];
 
+const BUILTIN_INVENTORY_CATEGORY_KEYS = {
+  Restavratsiya: 'inventory.categories.restoration',
+  'Plomba materiallari': 'inventory.categories.fillings',
+  Anesteziya: 'inventory.categories.anesthesia',
+  Endodontiya: 'inventory.categories.endodontics',
+  Ortopediya: 'inventory.categories.orthopedics',
+  Xirurgiya: 'inventory.categories.surgery',
+  Ortodontiya: 'inventory.categories.orthodontics',
+  Asboblar: 'inventory.categories.instruments',
+  'Bir martalik (Sarf)': 'inventory.categories.disposables',
+  Dezinfeksiya: 'inventory.categories.disinfection',
+  Boshqa: 'common.other',
+};
+
+const UNIT_LABEL_KEYS = {
+  dona: 'inventory.units.dona',
+  quti: 'inventory.units.quti',
+  flakon: 'inventory.units.flakon',
+  ampula: 'inventory.units.ampula',
+  'to\'plam': 'inventory.units.toplam', // i18n-allow: stored unit code
+  gramm: 'inventory.units.gramm',
+  ml: 'inventory.units.ml',
+  pachka: 'inventory.units.pachka',
+  rulon: 'inventory.units.rulon',
+  dastak: 'inventory.units.dastak',
+};
+
 const formatItemUnit = (unit) => {
-  if (!unit) return 'dona';
+  if (!unit) return 'dona'; // i18n-allow: stored unit code
   const u = String(unit).trim();
-  if (/^\d+$/.test(u) || u.toLowerCase() === 'gdfgdf') return 'dona';
-  if (u === 'pcs') return 'dona';
-  if (u === 'box') return 'quti';
-  if (u === 'pack') return 'pachka';
+  if (/^\d+$/.test(u) || u.toLowerCase() === 'gdfgdf') return 'dona'; // i18n-allow: stored unit code
+  if (u === 'pcs') return 'dona'; // i18n-allow: stored unit code
+  if (u === 'box') return 'quti'; // i18n-allow: stored unit code
+  if (u === 'pack') return 'pachka'; // i18n-allow: stored unit code
   return u;
 };
 
+function inventoryCategoryLabel(cat, t) {
+  if (!cat) return t('common.other');
+  const key = BUILTIN_INVENTORY_CATEGORY_KEYS[cat];
+  return key ? t(key) : cat;
+}
+
+function inventoryUnitLabel(unit, t) {
+  const code = formatItemUnit(unit);
+  const key = UNIT_LABEL_KEYS[code];
+  return key ? t(key) : code;
+}
+
 export default function MobileInventoryV2() {
+  const { t } = useTranslation();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useRestorableState('searchQuery', '');
@@ -65,10 +106,10 @@ export default function MobileInventoryV2() {
   // Form state
   const [formData, setFormData] = useState({
     name: '',
-    category: 'Restavratsiya',
+    category: 'Restavratsiya', // i18n-allow: stored default inventory category
     quantity: '',
     min_quantity: '10',
-    unit: 'dona',
+    unit: 'dona', // i18n-allow: stored unit code
     price: '',
     supplier: '',
     location: '',
@@ -120,7 +161,7 @@ export default function MobileInventoryV2() {
   // Handle save
   const handleSave = async () => {
     if (!formData.name) {
-      alert('Material nomini kiriting');
+      alert(t('inventory.mobile.nameRequired'));
       return;
     }
 
@@ -150,7 +191,7 @@ export default function MobileInventoryV2() {
       loadItems();
     } catch (error) {
       console.error('Failed to save item:', error);
-      alert('Xatolik yuz berdi');
+      alert(t('inventory.mobile.errorGeneric'));
     } finally {
       setSaving(false);
     }
@@ -158,14 +199,14 @@ export default function MobileInventoryV2() {
 
   // Handle delete
   const handleDelete = async (id) => {
-    if (!confirm('Materialni o\'chirishni xohlaysizmi?')) return;
+    if (!confirm(t('inventory.mobile.confirmDelete'))) return;
     
     try {
       await base44.entities.Inventory.delete(id);
       loadItems();
     } catch (error) {
       console.error('Failed to delete item:', error);
-      alert('O\'chirishda xatolik');
+      alert(t('inventory.deleteError'));
     }
   };
 
@@ -231,20 +272,20 @@ export default function MobileInventoryV2() {
               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
             )}
           </div>
-          <p className="text-[13px] font-bold text-slate-700 mt-1 uppercase tracking-wide truncate">{item.category}</p>
+          <p className="text-[13px] font-bold text-slate-700 mt-1 uppercase tracking-wide truncate">{inventoryCategoryLabel(item.category, t)}</p>
         </div>
 
         {/* Right: Stock */}
         <div className="flex items-center gap-2">
           <div className="text-right">
              <p className={`text-[15px] font-black ${isLowStock ? 'text-rose-500' : 'text-slate-850'}`}>
-               {item.quantity} <span className="text-[13px] font-bold text-slate-500 uppercase">{formatItemUnit(item.unit)}</span>
+               {item.quantity} <span className="text-[13px] font-bold text-slate-500 uppercase">{inventoryUnitLabel(item.unit, t)}</span>
              </p>
-             <p className="text-[13px] font-bold text-slate-400 mt-0.5 break-all">{item.price ? `${formatMoneyAmount(item.price)} so'm` : 'Narxsiz'}</p>
+             <p className="text-[13px] font-bold text-slate-400 mt-0.5 break-all">{item.price ? `${formatMoneyAmount(item.price)} ${t('common.currency')}` : t('inventory.mobile.noPrice')}</p>
           </div>
           <button
             type="button"
-            aria-label="Tahrirlash"
+            aria-label={t('common.edit')}
             onClick={(e) => { e.stopPropagation(); startEdit(item); }}
             className="w-9 h-11 -mr-1.5 border-l border-slate-100 flex items-center justify-center text-slate-500"
           >
@@ -255,15 +296,15 @@ export default function MobileInventoryV2() {
        <div className="grid grid-cols-3 gap-2 mt-3">
          <div className="rounded-xl bg-blue-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
            <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-blue-600 shrink-0"><Package className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[11px] text-slate-500 leading-tight truncate">Min. miqdor</span><span className="block text-[14px] font-black text-slate-800 leading-tight">{item.min_quantity || 10}</span></span>
+           <span className="min-w-0"><span className="block text-[11px] text-slate-500 leading-tight truncate">{t('inventory.mobile.minQty')}</span><span className="block text-[14px] font-black text-slate-800 leading-tight">{item.min_quantity || 10}</span></span>
          </div>
          <div className="rounded-xl bg-emerald-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
            <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-emerald-600 shrink-0"><Tag className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[13px] font-black text-slate-800 leading-tight break-all tabular-nums">{formatMoneyAmount(item.price || 0)}</span><span className="block text-[11px] text-slate-500 leading-tight">narxi</span></span>
+           <span className="min-w-0"><span className="block text-[13px] font-black text-slate-800 leading-tight break-all tabular-nums">{formatMoneyAmount(item.price || 0)}</span><span className="block text-[11px] text-slate-500 leading-tight">{t('inventory.mobile.price')}</span></span>
          </div>
          <div className="rounded-xl bg-violet-50/70 px-2 py-2 flex items-center gap-1.5 min-w-0">
            <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-violet-600 shrink-0"><Coins className="w-4 h-4" /></span>
-           <span className="min-w-0"><span className="block text-[12px] font-black text-violet-700 leading-tight break-all tabular-nums">{formatMoneyAmount((item.price || 0) * (item.quantity || 0))} so'm</span><span className="block text-[11px] text-slate-500 leading-tight">qiymati</span></span>
+           <span className="min-w-0"><span className="block text-[12px] font-black text-violet-700 leading-tight break-all tabular-nums">{formatMoneyAmount((item.price || 0) * (item.quantity || 0))} {t('common.currency')}</span><span className="block text-[11px] text-slate-500 leading-tight">{t('inventory.mobile.itemValue')}</span></span>
          </div>
        </div>
       </motion.div>
@@ -295,8 +336,8 @@ export default function MobileInventoryV2() {
             {/* Title Row */}
             <div className="mb-4 flex min-w-0 items-center justify-between gap-2">
               <div className="min-w-0">
-                <h1 className="truncate text-[26px] font-black leading-none tracking-tight text-slate-900">Ombor</h1>
-                <p className="mt-1.5 truncate text-[13px] font-black uppercase tracking-wider text-emerald-600">Materiallar boshqaruvi</p>
+                <h1 className="truncate text-[26px] font-black leading-none tracking-tight text-slate-900">{t('inventory.title')}</h1>
+                <p className="mt-1.5 truncate text-[13px] font-black uppercase tracking-wider text-emerald-600">{t('inventory.mobile.subtitle')}</p>
               </div>
               <HeaderAction
                 onClick={() => {
@@ -304,7 +345,7 @@ export default function MobileInventoryV2() {
                   resetForm();
                   setShowAddModal(true);
                 }}
-                ariaLabel="Yangi material"
+                ariaLabel={t('inventory.addNew')}
               />
             </div>
 
@@ -312,15 +353,15 @@ export default function MobileInventoryV2() {
             <div className="grid grid-cols-3 gap-2.5 mb-4">
               <div className="bg-white rounded-2xl p-2.5 border border-slate-100 shadow-sm flex items-center gap-2 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><Package className="w-5 h-5" /></span>
-                <span className="min-w-0"><span className="block text-[20px] font-black text-slate-900 leading-none">{totalItems}</span><span className="block text-[11px] font-bold text-slate-500 uppercase mt-1">Jami</span></span>
+                <span className="min-w-0"><span className="block text-[20px] font-black text-slate-900 leading-none">{totalItems}</span><span className="block text-[11px] font-bold text-slate-500 uppercase mt-1">{t('inventory.mobile.total')}</span></span>
               </div>
               <div className={`rounded-2xl p-2.5 border flex items-center gap-2 min-w-0 ${lowStockItems.length > 0 ? 'bg-rose-50 border-rose-100' : 'bg-amber-50/70 border-amber-100'}`}>
                 <span className={`w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 ${lowStockItems.length > 0 ? 'text-rose-500' : 'text-amber-500'}`}><ShoppingBasket className="w-5 h-5" /></span>
-                <span className="min-w-0"><span className={`block text-[20px] font-black leading-none ${lowStockItems.length > 0 ? 'text-rose-600' : 'text-slate-900'}`}>{lowStockItems.length}</span><span className="block text-[11px] font-bold text-slate-500 uppercase mt-1 leading-tight">Kam qolgan</span></span>
+                <span className="min-w-0"><span className={`block text-[20px] font-black leading-none ${lowStockItems.length > 0 ? 'text-rose-600' : 'text-slate-900'}`}>{lowStockItems.length}</span><span className="block text-[11px] font-bold text-slate-500 uppercase mt-1 leading-tight">{t('inventory.statusLow')}</span></span>
               </div>
               <div className="bg-emerald-50/50 rounded-2xl p-2.5 border border-emerald-100 flex items-center gap-2 min-w-0">
                 <span className="w-9 h-9 rounded-full bg-white text-emerald-600 flex items-center justify-center shrink-0"><Tag className="w-5 h-5" /></span>
-                <span className="min-w-0"><span className="block text-[11px] font-bold text-slate-500 uppercase leading-tight">Qiymati</span><span className="block text-[13px] font-black text-slate-900 leading-tight break-all tabular-nums mt-0.5">{formatMoneyAmount(totalValue)} so'm</span></span>
+                <span className="min-w-0"><span className="block text-[11px] font-bold text-slate-500 uppercase leading-tight">{t('inventory.mobile.value')}</span><span className="block text-[13px] font-black text-slate-900 leading-tight break-all tabular-nums mt-0.5">{formatMoneyAmount(totalValue)} {t('common.currency')}</span></span>
               </div>
             </div>
 
@@ -332,10 +373,10 @@ export default function MobileInventoryV2() {
                     <AlertTriangle className="w-4.5 h-4.5 text-rose-600" />
                   </div>
                   <div>
-                    <p className="font-extrabold text-[12px] text-rose-800">Kam qolgan materiallar ({lowStockItems.length})</p>
+                    <p className="font-extrabold text-[12px] text-rose-800">{t('inventory.mobile.lowItems', { count: lowStockItems.length })}</p>
                     <p className="text-[10px] font-semibold text-rose-600 mt-0.5 leading-snug">
                       {lowStockItems.slice(0, 3).map(i => i.name).join(', ')}
-                      {lowStockItems.length > 3 && ` va ${lowStockItems.length - 3} ta boshqa`}
+                      {lowStockItems.length > 3 && ` ${t('inventory.mobile.andOthers', { count: lowStockItems.length - 3 })}`}
                     </p>
                   </div>
                 </div>
@@ -348,7 +389,7 @@ export default function MobileInventoryV2() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input
                 type="text"
-                placeholder="Material nomi bo'yicha qidirish..."
+                placeholder={t('inventory.mobile.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-12 pl-11 pr-3 rounded-xl border border-slate-200 bg-white shadow-sm text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/10 transition-all text-[14px]"
@@ -356,7 +397,7 @@ export default function MobileInventoryV2() {
             </div>
             <button
               type="button"
-              aria-label="Filtr"
+              aria-label={t('common.filter')}
               onClick={() => setFilterStatus(filterStatus === 'all' ? 'low' : filterStatus === 'low' ? 'ok' : 'all')}
               className="w-12 h-12 shrink-0 rounded-xl border border-slate-200 bg-white shadow-sm flex items-center justify-center text-slate-600"
             >
@@ -367,9 +408,9 @@ export default function MobileInventoryV2() {
             {/* Filter Pills */}
             <div className="flex gap-2 mt-3 overflow-x-auto scrollbar-hide pb-0.5">
               {[
-                { key: 'all', label: 'Barchasi', count: items.length },
-                { key: 'low', label: 'Kam qolgan', count: lowStockItems.length },
-                { key: 'ok', label: 'Yetarli', count: items.length - lowStockItems.length }
+                { key: 'all', label: t('inventory.all'), count: items.length },
+                { key: 'low', label: t('inventory.statusLow'), count: lowStockItems.length },
+                { key: 'ok', label: t('inventory.statusOk'), count: items.length - lowStockItems.length }
               ].map((filter) => (
                 <button
                   key={filter.key}
@@ -407,8 +448,8 @@ export default function MobileInventoryV2() {
               <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-slate-100">
                 <Package className="w-6 h-6 text-slate-300" />
               </div>
-              <p className="text-slate-650 font-bold text-sm">Materiallar topilmadi</p>
-              <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest leading-none">Boshqa so'z bilan qidirib ko'ring</p>
+              <p className="text-slate-650 font-bold text-sm">{t('inventory.mobile.empty')}</p>
+              <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest leading-none">{t('inventory.mobile.emptyHint')}</p>
             </div>
           )}
         </div>
@@ -429,9 +470,9 @@ export default function MobileInventoryV2() {
                   </div>
                   <div>
                     <DialogTitle className="text-[14px] font-black text-white uppercase leading-none tracking-tight">
-                      {editingItem ? 'Tahrirlash' : 'Yangi material'}
+                      {editingItem ? t('common.edit') : t('inventory.addNew')}
                     </DialogTitle>
-                    <p className="text-[8px] font-bold text-white/70 uppercase tracking-widest mt-0.5">Ombor katalogi</p>
+                    <p className="text-[8px] font-bold text-white/70 uppercase tracking-widest mt-0.5">{t('inventory.mobile.catalog')}</p>
                   </div>
                 </div>
                 <button 
@@ -451,9 +492,9 @@ export default function MobileInventoryV2() {
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5 no-scrollbar">
               {/* Name */}
               <div>
-                <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Nomi</Label>
+                <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('common.name')}</Label>
                 <Input
-                  placeholder="Material nomi"
+                  placeholder={t('inventory.mobile.namePlaceholder')}
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
                   className="h-10 rounded-xl bg-slate-50 border-none focus-visible:ring-emerald-500/10 font-bold text-slate-800 text-xs px-4"
@@ -463,14 +504,14 @@ export default function MobileInventoryV2() {
               {/* Category */}
               <div>
                 <div className="flex items-center justify-between ml-1 mb-1.5">
-                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Kategoriya / Bo'lim</Label>
+                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">{t('inventory.mobile.categorySection')}</Label>
                   <button
                     type="button"
                     onClick={() => setIsAddingInlineCat(!isAddingInlineCat)}
                     className="text-[9px] font-bold text-emerald-600 hover:underline cursor-pointer flex items-center gap-0.5"
                   >
                     <Plus className="w-3 h-3" />
-                    {isAddingInlineCat ? 'Tanlash' : '+ Yangi bo\'lim'}
+                    {isAddingInlineCat ? t('inventory.choose') : t('inventory.newCategory')}
                   </button>
                 </div>
 
@@ -479,7 +520,7 @@ export default function MobileInventoryV2() {
                     <Input 
                       value={inlineNewCat} 
                       onChange={e => setInlineNewCat(e.target.value)} 
-                      placeholder="Bo'lim nomi (masalan: Restavratsiya)..." 
+                      placeholder={t('inventory.mobile.inlineCategoryPlaceholder')} 
                       className="h-10 rounded-xl bg-slate-50 border-none font-bold text-slate-800 text-xs px-3"
                       autoFocus
                     />
@@ -500,7 +541,7 @@ export default function MobileInventoryV2() {
                       }}
                       className="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0"
                     >
-                      Qo'shish
+                      {t('common.add')}
                     </Button>
                   </div>
                 ) : (
@@ -520,7 +561,7 @@ export default function MobileInventoryV2() {
                     <SelectContent className="rounded-xl border-none shadow-2xl max-h-56">
                       {Array.from(new Set([...categories, ...items.map(i => i.category).filter(Boolean)])).map(cat => (
                         <SelectItem key={cat} value={cat} className="font-bold py-2 focus:bg-slate-50 text-xs">
-                          {cat}
+                          {inventoryCategoryLabel(cat, t)}
                         </SelectItem>
                       ))}
                       <div className="p-1 border-t border-slate-100 mt-1">
@@ -533,7 +574,7 @@ export default function MobileInventoryV2() {
                           className="w-full py-1 px-2 text-left text-xs font-bold text-emerald-600 hover:bg-emerald-50 rounded-lg flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          + Yangi bo'lim
+                          {t('inventory.newCategory')}
                         </button>
                       </div>
                     </SelectContent>
@@ -544,7 +585,7 @@ export default function MobileInventoryV2() {
               {/* Quantity & Unit */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Miqdori</Label>
+                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('common.quantity')}</Label>
                   <Input
                     type="number"
                     placeholder="0"
@@ -554,7 +595,7 @@ export default function MobileInventoryV2() {
                   />
                 </div>
                 <div>
-                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Birligi</Label>
+                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('inventory.mobile.unit')}</Label>
                   <Select 
                     value={formData.unit} 
                     onValueChange={(v) => setFormData({...formData, unit: v})}
@@ -563,16 +604,16 @@ export default function MobileInventoryV2() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                      <SelectItem value="dona" className="font-bold text-xs">dona</SelectItem>
-                      <SelectItem value="quti" className="font-bold text-xs">quti</SelectItem>
-                      <SelectItem value="flakon" className="font-bold text-xs">flakon</SelectItem>
-                      <SelectItem value="ampula" className="font-bold text-xs">ampula</SelectItem>
-                      <SelectItem value="to'plam" className="font-bold text-xs">to'plam</SelectItem>
-                      <SelectItem value="pachka" className="font-bold text-xs">pachka</SelectItem>
-                      <SelectItem value="gramm" className="font-bold text-xs">gramm</SelectItem>
-                      <SelectItem value="ml" className="font-bold text-xs">ml</SelectItem>
-                      <SelectItem value="rulon" className="font-bold text-xs">rulon</SelectItem>
-                      <SelectItem value="dastak" className="font-bold text-xs">dastak</SelectItem>
+                      <SelectItem value="dona" className="font-bold text-xs">{t('inventory.units.dona')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="quti" className="font-bold text-xs">{t('inventory.units.quti')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="flakon" className="font-bold text-xs">{t('inventory.units.flakon')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="ampula" className="font-bold text-xs">{t('inventory.units.ampula')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="to'plam" className="font-bold text-xs">{t('inventory.units.toplam')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="pachka" className="font-bold text-xs">{t('inventory.units.pachka')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="gramm" className="font-bold text-xs">{t('inventory.units.gramm')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="ml" className="font-bold text-xs">{t('inventory.units.ml')}</SelectItem>
+                      <SelectItem value="rulon" className="font-bold text-xs">{t('inventory.units.rulon')}</SelectItem> {/* i18n-allow: stored unit code */}
+                      <SelectItem value="dastak" className="font-bold text-xs">{t('inventory.units.dastak')}</SelectItem> {/* i18n-allow: stored unit code */}
                     </SelectContent>
                   </Select>
                 </div>
@@ -581,7 +622,7 @@ export default function MobileInventoryV2() {
               {/* Min Quantity & Price */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Min. miqdor</Label>
+                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('inventory.mobile.minQty')}</Label>
                   <Input
                     type="number"
                     placeholder="10"
@@ -591,7 +632,7 @@ export default function MobileInventoryV2() {
                   />
                 </div>
                 <div>
-                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Narxi</Label>
+                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('common.price')}</Label>
                   <div className="relative">
                     <Input
                       type="number"
@@ -600,7 +641,7 @@ export default function MobileInventoryV2() {
                       onChange={(e) => setFormData({...formData, price: e.target.value})}
                       className="h-10 rounded-xl bg-slate-50 border-none focus-visible:ring-emerald-500/10 font-black text-slate-800 text-xs pr-12"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400 uppercase">so'm</span>
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400 uppercase">{t('common.currency')}</span>
                   </div>
                 </div>
               </div>
@@ -608,18 +649,18 @@ export default function MobileInventoryV2() {
               {/* Supplier & Location */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Yetkazib beruvchi</Label>
+                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('inventory.mobile.supplier')}</Label>
                   <Input
-                    placeholder="Kompaniya nomi"
+                    placeholder={t('inventory.mobile.supplierPlaceholder')}
                     value={formData.supplier}
                     onChange={(e) => setFormData({...formData, supplier: e.target.value})}
                     className="h-10 rounded-xl bg-slate-50 border-none focus-visible:ring-emerald-500/10 font-bold text-slate-800 text-xs"
                   />
                 </div>
                 <div>
-                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Joylashuv</Label>
+                  <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('inventory.mobile.location')}</Label>
                   <Input
-                    placeholder="Ombordagi joyi"
+                    placeholder={t('inventory.mobile.locationPlaceholder')}
                     value={formData.location}
                     onChange={(e) => setFormData({...formData, location: e.target.value})}
                     className="h-10 rounded-xl bg-slate-50 border-none focus-visible:ring-emerald-500/10 font-bold text-slate-800 text-xs"
@@ -629,9 +670,9 @@ export default function MobileInventoryV2() {
 
               {/* Notes */}
               <div>
-                <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Izoh</Label>
+                <Label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">{t('common.notes')}</Label>
                 <textarea
-                  placeholder="Qo'shimcha ma'lumot..."
+                  placeholder={t('inventory.mobile.notesPlaceholder')}
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
                   className="w-full bg-slate-50 border-none rounded-xl p-3 text-xs font-bold text-slate-800 placeholder:text-slate-350 min-h-[60px] resize-none outline-none focus:ring-2 focus:ring-emerald-500/10"
@@ -645,7 +686,7 @@ export default function MobileInventoryV2() {
                 <button 
                   onClick={() => handleDelete(editingItem.id)}
                   className="w-10 h-10 bg-rose-50 border border-rose-100 text-rose-500 rounded-xl flex items-center justify-center shrink-0 active:scale-95 active:bg-rose-100 transition-all cursor-pointer"
-                  title="O'chirish"
+                  title={t('common.delete')}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -659,14 +700,14 @@ export default function MobileInventoryV2() {
                 }}
                 className="h-10 flex-1 rounded-xl font-bold uppercase text-[10px] tracking-wider text-slate-400 hover:bg-slate-100 px-4 border-none"
               >
-                Bekor
+                {t('expenses.cancelShort')}
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={saving}
                 className="h-10 flex-[2] rounded-xl font-black uppercase text-xs tracking-wider border-none shadow-md bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white active:scale-95 transition-all flex items-center justify-center gap-1.5"
               >
-                {saving ? '...' : <><Check className="w-4 h-4 stroke-[3]" /> Saqlash</>}
+                {saving ? '...' : <><Check className="w-4 h-4 stroke-[3]" /> {t('common.save')}</>}
               </Button>
             </div>
           </DialogContent>

@@ -75,6 +75,7 @@ export async function createDonePlan({ patient, doctor, lines }) {
   const shown = names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2} ta` : '');
   const total = rows.reduce((s, r) => s + svcPrice(r), 0);
   const plan = await base44.entities.TreatmentPlan.create({
+    // i18n-allow: stored status value
     name: [shown || 'Davolash rejasi', teeth.length ? `· ${teeth.join(', ')}` : ''].filter(Boolean).join(' '),
     patient_id: patient.id,
     patient_name: patient.full_name || '',
@@ -87,6 +88,7 @@ export async function createDonePlan({ patient, doctor, lines }) {
     total_price: total,
     discount_percent: 0,
     discount_amount: 0,
+    // i18n-allow: stored status value
     notes: `Davolash rejasi: ${teeth.join(', ')}`,
     installment_plan: null,
   });
@@ -96,6 +98,7 @@ export async function createDonePlan({ patient, doctor, lines }) {
       patient_name: patient.full_name || '',
       doctor_id: doctor?.id || '',
       type: 'Debt',
+      // i18n-allow: stored status value
       category: `Reja: ${teeth.join(', ')}`,
       amount: total,
       method: '—',

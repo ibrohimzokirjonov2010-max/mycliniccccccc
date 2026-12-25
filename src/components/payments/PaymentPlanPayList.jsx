@@ -35,7 +35,7 @@ export default function PaymentPlanPayList({
       <div className="payment-plan-list-body max-h-[min(210px,26vh)] overflow-y-auto divide-y divide-slate-100">
         {payRows.map((row) => {
           const planSelected = String(selectedInvoiceId) === String(row.plan.id);
-          const planName = row.plan.name || t('patientProfile.treatmentPlanSingular', 'Davolash rejasi');
+          const planName = row.plan.name || t('patientProfile.treatmentPlanSingular');
           return (
             <div key={row.plan.id}>
               <div
@@ -71,7 +71,7 @@ export default function PaymentPlanPayList({
                     className="payment-plan-invoice shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-teal-50 border border-teal-100 text-[#0d9488] text-[8px] font-black uppercase tracking-wide hover:bg-teal-100 active:scale-95 transition-all"
                   >
                     <FileText className="w-2.5 h-2.5" />
-                    {t('common.invoice', 'Faktura')}
+                    {t('common.invoice')}
                   </button>
                 </div>
                 <div className="payment-plan-amounts">

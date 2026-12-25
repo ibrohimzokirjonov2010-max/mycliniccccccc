@@ -10,17 +10,11 @@ import { displayDoctorName, getTreatmentTypeLabel } from '@/lib/utils';
 import { tashkentToday } from '@/lib/clinicTime';
 const ReportsDashboard = lazy(() => import('@/pages/reports/ReportsDashboard'));
 
-// Standard Uzbek Months
-const UZ_MONTHS = [
-  'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
-  'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-];
-
 /**
  * Reports Page - Professional Excel Spreadsheet View
  */
 export default function Reports() {
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const [payments, setPayments] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -83,32 +77,24 @@ export default function Reports() {
     load();
   }, []);
 
-  const chartLocale = useMemo(() => {
-    if (language === 'uz') return 'uz-UZ';
-    if (language === 'ru') return 'ru-RU';
-    return 'en-US';
-  }, [language]);
-
   const formatMonthLabel = useCallback((monthStr) => {
     if (!monthStr) return '';
     const [year, month] = monthStr.split('-').map(Number);
     if (!year || !month) return monthStr;
-    if (language === 'uz') {
-      return `${UZ_MONTHS[month - 1]} ${year}`;
-    }
-    const date = new Date(year, month - 1, 15);
-    return date.toLocaleDateString(chartLocale, { month: 'short', year: 'numeric' });
-  }, [language, chartLocale]);
+    const months = t('common.months', { returnObjects: true });
+    const name = Array.isArray(months) ? months[month - 1] : '';
+    return `${name} ${year}`.trim();
+  }, [t]);
 
   const formatChartYAxis = useCallback((val) => {
     if (!val || val === 0) return '0';
     const num = Number(val);
     if (isNaN(num)) return '0';
-    if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1).replace(/\.0$/, '')} ${language === 'ru' ? 'млрд' : language === 'en' ? 'B' : 'mlrd'}`;
-    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(/\.0$/, '')} ${language === 'ru' ? 'млн' : language === 'en' ? 'M' : 'mln'}`;
-    if (num >= 1_000) return `${(num / 1_000).toFixed(0)} ${language === 'ru' ? 'тыс' : language === 'en' ? 'k' : 'ming'}`;
+    if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(1).replace(/\.0$/, '')} ${t('reports.unitBillion')}`;
+    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(/\.0$/, '')} ${t('reports.unitMillion')}`;
+    if (num >= 1_000) return `${(num / 1_000).toFixed(0)} ${t('reports.unitThousand')}`;
     return num.toLocaleString();
-  }, [language]);
+  }, [t]);
 
   // Date range filter helpers
   const now = new Date();
@@ -151,7 +137,7 @@ export default function Reports() {
     const docMap = {};
 
     doctors.forEach(doc => {
-      const name = displayDoctorName(doc.name || doc.full_name) || 'Shifokor';
+      const name = displayDoctorName(doc.name || doc.full_name) || t('common.doctor');
       docMap[String(doc.id)] = {
         id: doc.id,
         name,
@@ -174,7 +160,7 @@ export default function Reports() {
       if (!docMap[key]) {
         docMap[key] = {
           id: matchedDocId || key,
-          name: 'Biriktirilmagan',
+          name: t('payments.unassigned'),
           specialty: '',
           role: '',
           roleLabel: '',
@@ -202,7 +188,7 @@ export default function Reports() {
       if (!docMap[key]) {
         docMap[key] = {
           id: matchedDocId || key,
-          name: 'Biriktirilmagan',
+          name: t('payments.unassigned'),
           specialty: '',
           role: '',
           roleLabel: '',
@@ -243,7 +229,7 @@ export default function Reports() {
     let result = list.map(doc => ({
       ...doc,
       name: /^shifokor$/i.test(String(doc.name || '').trim()) && doc.revenue > 0 && doc.appointmentCount === 0
-        ? 'Biriktirilmagan'
+        ? t('payments.unassigned')
         : doc.name,
       revenueShare: Math.round((doc.revenue / totalRev) * 100)
     })).filter((doc) => !(doc.revenue === 0 && doc.appointmentCount === 0 && /^shifokor$/i.test(String(doc.name || '').trim())));
@@ -297,7 +283,7 @@ export default function Reports() {
     });
 
     return result.map((doc, idx) => ({ ...doc, rank: idx + 1 }));
-  }, [doctors, filteredPayments, filteredAppointments, searchQuery, docSortField, docSortOrder, language]);
+  }, [doctors, filteredPayments, filteredAppointments, searchQuery, docSortField, docSortOrder, language, t]);
 
   // ═════════════════════════════════════════════════════════════════════════
   // 2. MONTHLY FINANCIAL REPORT DATA & EXCEL SORTING
@@ -396,7 +382,7 @@ export default function Reports() {
     const map = {};
 
     filteredPayments.filter(isIncomePayment).forEach(p => {
-      const name = getTreatmentTypeLabel(p.service_name || p.category || 'Boshqa xizmatlar', language);
+      const name = getTreatmentTypeLabel(p.service_name || p.category || t('reports.otherServices'), language);
       if (!map[name]) {
         map[name] = { name, count: 0, revenue: 0 };
       }
@@ -444,7 +430,7 @@ export default function Reports() {
     });
 
     return list;
-  }, [filteredPayments, searchQuery, srvSortField, srvSortOrder, language]);
+  }, [filteredPayments, searchQuery, srvSortField, srvSortOrder, language, t]);
 
   // ═════════════════════════════════════════════════════════════════════════
   // 4. APPOINTMENTS BREAKDOWN DATA
@@ -454,46 +440,45 @@ export default function Reports() {
     filteredAppointments.forEach(a => {
       const rawStatus = a.status || '';
       const lower = rawStatus.toLowerCase();
-      let status = language === 'ru' ? 'Запланировано' : language === 'en' ? 'Scheduled' : 'Rejalashtirilgan';
-      if (lower === 'completed' || lower === 'done' || lower === 'bajarilgan') status = language === 'ru' ? 'Выполнено' : language === 'en' ? 'Completed' : 'Bajarildi';
-      else if (lower === 'cancelled' || lower === 'canceled') status = language === 'ru' ? 'Отменено' : language === 'en' ? 'Cancelled' : 'Bekor qilingan';
-      else if (lower.includes('no_show') || lower.includes('no-show') || lower.includes('noshow') || lower.includes('kelmagan')) status = language === 'ru' ? 'Неявка' : language === 'en' ? 'No-show' : 'Kelmagan';
-      else if (lower.includes('progress')) status = language === 'ru' ? 'На приёме' : language === 'en' ? 'In progress' : 'Qabulda';
-      else if (lower.includes('wait')) status = language === 'ru' ? 'Ожидание' : language === 'en' ? 'Waiting' : 'Kutilmoqda';
-      else if (lower === 'scheduled' || lower === 'planned' || lower === '') status = language === 'ru' ? 'Запланировано' : language === 'en' ? 'Scheduled' : 'Rejalashtirilgan';
-      else status = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
-      statusCounts[status] = (statusCounts[status] || 0) + 1;
+      let statusKey = 'scheduled';
+      // i18n-allow: stored status value
+      if (lower === 'completed' || lower === 'done' || lower === 'bajarilgan') statusKey = 'completed';
+      else if (lower === 'cancelled' || lower === 'canceled') statusKey = 'cancelled';
+      // i18n-allow: stored status value
+      else if (lower.includes('no_show') || lower.includes('no-show') || lower.includes('noshow') || lower.includes('kelmagan')) statusKey = 'noShow';
+      else if (lower.includes('progress')) statusKey = 'inProgress';
+      else if (lower.includes('wait')) statusKey = 'waiting';
+      else if (lower === 'scheduled' || lower === 'planned' || lower === '') statusKey = 'scheduled';
+      else statusKey = rawStatus;
+      statusCounts[statusKey] = (statusCounts[statusKey] || 0) + 1;
     });
 
     const total = filteredAppointments.length || 1;
+    const labels = {
+      completed: t('appointments.completed'),
+      scheduled: t('appointments.scheduled'),
+      cancelled: t('appointments.statusLabels.Cancelled'),
+      noShow: t('appointments.noShow'),
+      waiting: t('appointments.waiting'),
+      inProgress: t('appointments.inProgress'),
+    };
     const colors = {
-      'Bajarildi': '#059669',
-      'Выполнено': '#059669',
-      'Completed': '#059669',
-      'Rejalashtirilgan': '#3B82F6',
-      'Запланировано': '#3B82F6',
-      'Scheduled': '#3B82F6',
-      'Bekor qilingan': '#F43F5E',
-      'Отменено': '#F43F5E',
-      'Cancelled': '#F43F5E',
-      'Kelmagan': '#94A3B8',
-      'Неявка': '#94A3B8',
-      'No-show': '#94A3B8',
-      'Kutilmoqda': '#F59E0B',
-      'Ожидание': '#F59E0B',
-      'Waiting': '#F59E0B',
-      'Qabulda': '#1499AD',
-      'На приёме': '#1499AD',
-      'In progress': '#1499AD',
+      completed: '#059669',
+      scheduled: '#3B82F6',
+      cancelled: '#F43F5E',
+      noShow: '#94A3B8',
+      waiting: '#F59E0B',
+      inProgress: '#1499AD',
     };
 
-    return Object.entries(statusCounts).map(([status, count]) => ({
-      status,
+    return Object.entries(statusCounts).map(([statusKey, count]) => ({
+      status: labels[statusKey] || (statusKey.charAt(0).toUpperCase() + statusKey.slice(1)),
+      statusKey,
       count,
       share: Math.round((count / total) * 100),
-      color: colors[status] || '#94a3b8'
+      color: colors[statusKey] || '#94a3b8'
     }));
-  }, [filteredAppointments, language]);
+  }, [filteredAppointments, t]);
 
   /**
    * Export Active Report Table to CSV with UTF-8 BOM
@@ -502,10 +487,10 @@ export default function Reports() {
     try {
       let headers = [];
       let rows = [];
-      let filename = `Hisobot_${activeReportTab}_${tashkentToday()}.csv`;
+      let filename = `${t('reports.exportFilePrefix')}_${activeReportTab}_${tashkentToday()}.csv`;
 
       if (activeReportTab === 'doctors' || activeReportTab === 'overview') {
-        headers = ["№", "Shifokor (F.I.Sh)", "Mutaxassislik", "Qabullar Soni", "Bajarilgan", "Noyob Bemorlar", "Umumiy Tushum (UZS)", "O'rtacha Chek (UZS)", "Ulush (%)"];
+        headers = ["№", t('reports.doctorCol'), t('reports.specialtyCol'), t('reports.csvVisits'), t('reports.completedCol'), t('reports.csvUniquePatients'), t('reports.csvRevenueUzs'), t('reports.csvAvgCheckUzs'), t('reports.csvSharePct')];
         rows = doctorLeaderboard.map((d, idx) => [
           idx + 1,
           `"${d.name.replace(/"/g, '""')}"`,
@@ -518,7 +503,7 @@ export default function Reports() {
           `${d.revenueShare}%`
         ].join(","));
       } else if (activeReportTab === 'finance') {
-        headers = ["№", "Oy / Davr", "Qabullar Soni", "Kirim / Tushum (UZS)", "Chiqim / Xarajat (UZS)", "Sof Foyda (UZS)", "Rentabellik (%)"];
+        headers = ["№", t('reports.csvMonthPeriod'), t('reports.csvVisits'), t('reports.csvIncomeUzs'), t('reports.csvExpenseUzs'), t('reports.csvNetUzs'), t('reports.csvMarginPct')];
         rows = visibleMonths.map((f, idx) => [
           idx + 1,
           `"${f.monthLabel}"`,
@@ -529,7 +514,7 @@ export default function Reports() {
           `${f.margin}%`
         ].join(","));
       } else if (activeReportTab === 'services') {
-        headers = ["№", "Xizmat Nomi", "Bajarilganlar Soni", "Umumiy Tushum (UZS)", "O'rtacha Narx (UZS)", "Ulush (%)"];
+        headers = ["№", t('reports.csvServiceName'), t('reports.csvDoneCount'), t('reports.csvRevenueUzs'), t('reports.csvAvgPriceUzs'), t('reports.csvSharePct')];
         rows = servicesReport.map((s, idx) => [
           idx + 1,
           `"${s.name.replace(/"/g, '""')}"`,
@@ -539,7 +524,7 @@ export default function Reports() {
           `${s.share}%`
         ].join(","));
       } else {
-        headers = ["№", "Qabul Holati", "Uchrashuvlar Soni", "Ulush (%)"];
+        headers = ["№", t('reports.csvVisitStatus'), t('reports.csvAppointmentCount'), t('reports.csvSharePct')];
         rows = appointmentsStatusReport.map((a, idx) => [
           idx + 1,
           `"${a.status}"`,
@@ -558,12 +543,12 @@ export default function Reports() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Hisobot Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('reports.exportSuccess'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('reports.exportError'));
     }
-  }, [activeReportTab, doctorLeaderboard, visibleMonths, servicesReport, appointmentsStatusReport]);
+  }, [activeReportTab, doctorLeaderboard, visibleMonths, servicesReport, appointmentsStatusReport, t]);
 
   const trends = useMemo(() => {
     const iso = (dt) => {
@@ -590,9 +575,9 @@ export default function Reports() {
       if (mode === 'count') {
         const diff = current - previous;
         if (diff === 0) return { dir: 'flat', text: '0' };
-        return { dir: diff > 0 ? 'up' : 'down', text: `${diff > 0 ? '+' : ''}${diff} ta` };
+        return { dir: diff > 0 ? 'up' : 'down', text: `${diff > 0 ? '+' : ''}${diff} ${t('common.count')}` };
       }
-      if (previous === 0) return { dir: current > 0 ? 'up' : 'down', text: current > 0 ? 'yangi' : '0' };
+      if (previous === 0) return { dir: current > 0 ? 'up' : 'down', text: current > 0 ? t('common.newBadge') : '0' };
       const pct = Math.round(((current - previous) / Math.abs(previous)) * 100);
       if (pct === 0) return { dir: 'flat', text: '0%' };
       return { dir: pct > 0 ? 'up' : 'down', text: `${pct > 0 ? '+' : ''}${pct}%` };
@@ -606,19 +591,19 @@ export default function Reports() {
       const prevEnd = new Date(now.getFullYear(), now.getMonth(), 0);
       current = { income: stats.totalIncome, expense: stats.totalExpense, profit: stats.netProfit, appointments: filteredAppointments.length };
       previous = pack(`${lastMonthStr}-01`, iso(prevEnd));
-      note = language === 'ru' ? 'К прошлому месяцу' : language === 'en' ? 'Vs last month' : "O'tgan oyga nisbatan";
+      note = t('reports.vsLastMonth');
       void end;
     } else if (period === 'last_month') {
       const prevStart = new Date(now.getFullYear(), now.getMonth() - 2, 1);
       const prevEnd = new Date(now.getFullYear(), now.getMonth() - 1, 0);
       current = { income: stats.totalIncome, expense: stats.totalExpense, profit: stats.netProfit, appointments: filteredAppointments.length };
       previous = pack(iso(prevStart), iso(prevEnd));
-      note = language === 'ru' ? 'К предыдущему месяцу' : language === 'en' ? 'Vs the month before' : 'Oldingi oyga nisbatan';
+      note = t('reports.vsPrevMonth');
     } else if (period === 'year') {
       const y = now.getFullYear() - 1;
       current = { income: stats.totalIncome, expense: stats.totalExpense, profit: stats.netProfit, appointments: filteredAppointments.length };
       previous = pack(`${y}-01-01`, `${y}-12-31`);
-      note = language === 'ru' ? 'К прошлому году' : language === 'en' ? 'Vs last year' : "O'tgan yilga nisbatan";
+      note = t('reports.vsLastYear');
     } else if (period === 'custom' && customFrom && customTo) {
       const from = new Date(`${customFrom}T00:00:00`);
       const to = new Date(`${customTo}T00:00:00`);
@@ -629,13 +614,13 @@ export default function Reports() {
       prevFrom.setDate(prevFrom.getDate() - (len - 1));
       current = { income: stats.totalIncome, expense: stats.totalExpense, profit: stats.netProfit, appointments: filteredAppointments.length };
       previous = pack(iso(prevFrom), iso(prevTo));
-      note = language === 'ru' ? 'К предыдущему периоду' : language === 'en' ? 'Vs previous range' : 'Oldingi davrga nisbatan';
+      note = t('reports.vsPrevRange');
     } else if (period === 'all') {
       const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
       const prevEnd = new Date(now.getFullYear(), now.getMonth(), 0);
       current = pack(`${currentMonthStr}-01`, iso(monthEnd));
       previous = pack(`${lastMonthStr}-01`, iso(prevEnd));
-      note = language === 'ru' ? 'Этот месяц к прошлому' : language === 'en' ? 'This month vs last month' : "Bu oy, o'tgan oyga nisbatan";
+      note = t('reports.thisMonthVsLast');
     } else {
       return null;
     }
@@ -647,7 +632,7 @@ export default function Reports() {
       expense: change(current.expense, previous.expense, 'money'),
       profit: change(current.profit, previous.profit, 'money'),
     };
-  }, [period, payments, expenses, commissionOf, appointments, stats, filteredAppointments.length, lastMonthStr, currentMonthStr, now, language, customFrom, customTo]);
+  }, [period, payments, expenses, commissionOf, appointments, stats, filteredAppointments.length, lastMonthStr, currentMonthStr, now, customFrom, customTo, t]);
 
   const insights = useMemo(() => {
     const items = [];
@@ -657,10 +642,8 @@ export default function Reports() {
     if (rate != null && totalAp >= 5 && rate < 40) {
       items.push({
         tone: 'warn',
-        title: language === 'ru' ? `Низкая завершённость: ${rate}%` : `Bajarilish darajasi past: ${rate}%`,
-        body: language === 'ru'
-          ? `${done} из ${totalAp} приёмов завершены. Стоит обновлять статус после визита.`
-          : `${done} ta qabul yakunlangan, ${totalAp} tadan. Qabuldan keyin holatni yangilash tavsiya etiladi.`,
+        title: t('reports.insightLowCompletion', { rate }),
+        body: t('reports.insightLowCompletionBody', { done, total: totalAp }),
       });
     }
     const idle = doctorLeaderboard.filter((d) => d.role === 'doctor' && d.appointmentCount === 0);
@@ -668,8 +651,8 @@ export default function Reports() {
       const names = idle.slice(0, 2).map((d) => d.name).join(', ');
       items.push({
         tone: 'alert',
-        title: language === 'ru' ? `Нет приёмов: ${idle.length}` : `Qabul yo'q: ${idle.length} ta shifokor`,
-        body: language === 'ru' ? `${names} — нет записей за выбранный период.` : `${names} bo'yicha tanlangan davrda qabul yozuvi yo'q.`,
+        title: t('reports.insightNoVisits', { count: idle.length }),
+        body: t('reports.insightNoVisitsBody', { names }),
       });
     }
     const weak = [...doctorLeaderboard].filter((d) => d.appointmentCount >= 5 && d.completionRate < 25).sort((a, b) => a.completionRate - b.completionRate)[0];
@@ -678,47 +661,43 @@ export default function Reports() {
       const completedCount = Number.isFinite(completed) ? completed : 0;
       items.push({
         tone: 'info',
-        title: `${weak.name}: ${weak.appointmentCount} ${language === 'ru' ? 'приёмов' : 'qabul'}, ${weak.completionRate}%`,
-        body: language === 'ru'
-          ? `Завершено ${completedCount}. Средний чек ${fmtMoney(weak.avgCheck)}.`
-          : `Bajarilgani ${completedCount} ta. O'rtacha to'lov ${fmtMoney(weak.avgCheck)}.`,
+        title: t('reports.insightWeakDoctor', { name: weak.name, count: weak.appointmentCount, rate: weak.completionRate }),
+        body: t('reports.insightWeakDoctorBody', { count: completedCount, avg: fmtMoney(weak.avgCheck) }),
       });
     }
-    const noShow = appointmentsStatusReport.find((s) => /kelmagan|неявк|no-show/i.test(s.status));
+    const noShow = appointmentsStatusReport.find((s) => s.statusKey === 'noShow');
     if (noShow && noShow.count > 0) {
       items.push({
         tone: 'warn',
-        title: language === 'ru' ? `Неявки: ${noShow.count}` : `Kelmaganlar: ${noShow.count} ta`,
-        body: language === 'ru' ? `Это ${noShow.share}% приёмов выбранного периода.` : `Tanlangan davrdagi qabullarning ${noShow.share}% i.`,
+        title: t('reports.insightNoShow', { count: noShow.count }),
+        body: t('reports.insightNoShowBody', { share: noShow.share }),
       });
     }
     if (stats.totalIncome > 0 && stats.totalExpense / stats.totalIncome >= 0.3) {
       const ratio = Math.round((stats.totalExpense / stats.totalIncome) * 100);
       items.push({
         tone: 'alert',
-        title: language === 'ru' ? `Расходы — ${ratio}% дохода` : `Xarajatlar daromadning ${ratio}% ini tashkil qiladi`,
-        body: `${language === 'ru' ? 'Расход' : 'Chiqim'} ${fmtMoney(stats.totalExpense)} · ${language === 'ru' ? 'доход' : 'daromad'} ${fmtMoney(stats.totalIncome)}.`,
+        title: t('reports.insightExpenseRatio', { ratio }),
+        body: t('reports.insightExpenseRatioBody', { expense: fmtMoney(stats.totalExpense), income: fmtMoney(stats.totalIncome) }),
       });
     }
     const unmatched = doctorLeaderboard.find((d) => String(d.id) === 'unknown' && d.revenue > 0);
     if (unmatched) {
       items.push({
         tone: 'info',
-        title: language === 'ru' ? 'Есть выручка без врача' : 'Shifokorga bog\'lanmagan tushum bor',
-        body: `${fmtMoney(unmatched.revenue)} ${language === 'ru' ? 'не привязаны к сотруднику.' : 'xodimga biriktirilmagan.'}`,
+        title: t('reports.insightUnassignedRevenue'),
+        body: t('reports.insightUnassignedRevenueBody', { amount: fmtMoney(unmatched.revenue) }),
       });
     }
     if (!items.length) {
       items.push({
         tone: 'ok',
-        title: language === 'ru' ? 'Отклонений не найдено' : 'E\'tibor talab qiladigan og\'ish topilmadi',
-        body: language === 'ru'
-          ? 'За выбранный период автоматических предупреждений нет.'
-          : 'Tanlangan davr bo\'yicha avtomatik ogohlantirish yo\'q.',
+        title: t('reports.insightNone'),
+        body: t('reports.insightNoneBody'),
       });
     }
     return items.slice(0, 4);
-  }, [filteredAppointments.length, stats, doctorLeaderboard, appointmentsStatusReport, language]);
+  }, [filteredAppointments.length, stats, doctorLeaderboard, appointmentsStatusReport, t]);
 
   return (
     <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" data-testid="route-skeleton" />}>

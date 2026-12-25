@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from '@/i18n/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import {
   Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -11,12 +12,6 @@ import {
 import { cn, getTreatmentTypeLabel } from '@/lib/utils';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { fmtMoney, fmtCompact, initials, avatarTone } from '@/utils/clinicMetrics';
-
-function tx(language, uz, ru, en) {
-  if (language === 'ru') return ru;
-  if (language === 'en') return en;
-  return uz;
-}
 
 const SERVICE_COLORS = ['#0D9488', '#3B82F6', '#8B5CF6', '#F59E0B', '#059669', '#F43F5E', '#1499AD'];
 
@@ -50,6 +45,7 @@ export default function ReportsDashboard({
   onPrint,
   insights,
 }) {
+  const { t } = useTranslation();
   const [rangeOpen, setRangeOpen] = useState(false);
   const maxRevenue = Math.max(1, ...doctorLeaderboard.map((d) => d.revenue));
   const maxServiceShare = Math.max(1, ...servicesReport.map((s) => s.share));
@@ -65,18 +61,18 @@ export default function ReportsDashboard({
   const boardAvg = boardDone > 0 ? Math.round(boardRevenue / boardDone) : 0;
 
   const periods = [
-    { key: 'all', label: tx(language, 'Barchasi', 'Все', 'All') },
-    { key: 'this_month', label: tx(language, 'Bu oy', 'Этот месяц', 'This month') },
-    { key: 'last_month', label: tx(language, "O'tgan oy", 'Прошлый месяц', 'Last month') },
-    { key: 'year', label: tx(language, 'Yillik', 'За год', 'This year') },
+    { key: 'all', label: t('common.all') },
+    { key: 'this_month', label: t('reports.thisMonth') },
+    { key: 'last_month', label: t('reports.lastMonth') },
+    { key: 'year', label: t('reports.thisYear') },
   ];
 
   const tabs = [
-    { id: 'overview', label: tx(language, "Umumiy ko'rinish", 'Обзор', 'Overview'), icon: LayoutGrid },
-    { id: 'doctors', label: tx(language, 'Shifokorlar reytingi', 'Рейтинг врачей', 'Doctor ranking'), icon: Award, count: doctorLeaderboard.length },
-    { id: 'finance', label: tx(language, 'Oylik kirim & chiqim', 'Доходы и расходы', 'Income & expense'), icon: DollarSign, count: monthlyFinanceReport.length },
-    { id: 'services', label: tx(language, 'Xizmatlar', 'Топ услуг', 'Top services'), icon: Layers, count: servicesReport.length },
-    { id: 'appointments', label: tx(language, 'Qabullar taqsimoti', 'Приёмы', 'Visits'), icon: Receipt, count: appointmentsStatusReport.length },
+    { id: 'overview', label: t('reports.overview'), icon: LayoutGrid },
+    { id: 'doctors', label: t('reports.doctorRating'), icon: Award, count: doctorLeaderboard.length },
+    { id: 'finance', label: t('reports.monthlyFinance'), icon: DollarSign, count: monthlyFinanceReport.length },
+    { id: 'services', label: t('reports.topServices'), icon: Layers, count: servicesReport.length },
+    { id: 'appointments', label: t('reports.visitsBreakdown'), icon: Receipt, count: appointmentsStatusReport.length },
   ];
 
   const showDoctors = activeTab === 'overview' || activeTab === 'doctors';
@@ -92,21 +88,21 @@ export default function ReportsDashboard({
   const expenseRatio = stats.totalIncome > 0 ? Math.round((stats.totalExpense / stats.totalIncome) * 1000) / 10 : null;
 
   const phoneTabs = [
-    { id: 'overview', label: tx(language, 'Umumiy', 'Обзор', 'Overview') },
-    { id: 'doctors', label: tx(language, 'Shifokorlar', 'Врачи', 'Doctors'), count: doctorLeaderboard.length },
-    { id: 'finance', label: tx(language, 'Kirim & chiqim', 'Доходы', 'Finance'), count: monthlyFinanceReport.length },
-    { id: 'services', label: tx(language, 'Xizmatlar', 'Услуги', 'Services'), count: servicesReport.length },
-    { id: 'appointments', label: tx(language, 'Qabullar', 'Приёмы', 'Visits'), count: appointmentsStatusReport.length },
+    { id: 'overview', label: t('reports.overviewShort') },
+    { id: 'doctors', label: t('staff.stats.doctors'), count: doctorLeaderboard.length },
+    { id: 'finance', label: t('reports.financeShort'), count: monthlyFinanceReport.length },
+    { id: 'services', label: t('navigation.services'), count: servicesReport.length },
+    { id: 'appointments', label: t('reports.visitsCol'), count: appointmentsStatusReport.length },
   ];
 
   const rangePanel = rangeOpen && (
     <div className={cn('z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-3 space-y-2', phone ? 'mt-2' : 'absolute right-0 mt-1 w-[240px] max-w-[80vw]')}>
       <label className="block text-[11px] font-semibold text-slate-500">
-        {tx(language, 'Dan', 'С', 'From')}
+        {t('common.from')}
         <ClinicDateField value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="mt-1 w-full h-9 rounded-lg border border-slate-200 px-2 text-sm" />
       </label>
       <label className="block text-[11px] font-semibold text-slate-500">
-        {tx(language, 'Gacha', 'По', 'To')}
+        {t('common.to')}
         <ClinicDateField value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="mt-1 w-full h-9 rounded-lg border border-slate-200 px-2 text-sm" />
       </label>
       <button
@@ -114,7 +110,7 @@ export default function ReportsDashboard({
         onClick={() => { setPeriod('custom'); setRangeOpen(false); }}
         className="w-full h-9 rounded-lg bg-[#0C1222] text-white text-xs font-bold"
       >
-        {tx(language, 'Qo\'llash', 'Применить', 'Apply')}
+        {t('reports.apply')}
       </button>
     </div>
   );
@@ -125,13 +121,13 @@ export default function ReportsDashboard({
         <div className="mb-2 min-w-0">
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">{tx(language, 'Hisobotlar', 'Отчёты', 'Reports')}</h1>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">{tx(language, 'Moliya, shifokorlar reytingi va xizmatlar', 'Финансы, рейтинг врачей и услуги', 'Finance, ranking and services')}</p>
+              <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">{t('reports.title')}</h1>
+              <p className="text-xs text-slate-500 mt-0.5 truncate">{t('reports.mobileSubtitle')}</p>
             </div>
             <button
               type="button"
               onClick={() => setRangeOpen((v) => !v)}
-              aria-label={tx(language, 'Davr tanlash', 'Выбрать период', 'Pick range')}
+              aria-label={t('reports.pickRange')}
               className={cn('no-print w-10 h-10 rounded-xl border bg-white grid place-items-center shrink-0', period === 'custom' ? 'border-[#1499AD] text-teal-700' : 'border-slate-200 text-slate-600')}
             >
               <Calendar className="w-4 h-4" />
@@ -153,7 +149,7 @@ export default function ReportsDashboard({
               onClick={() => setRangeOpen((v) => !v)}
               className={cn('h-[34px] px-2.5 rounded-full border text-[12.5px] font-semibold whitespace-nowrap shrink-0', period === 'custom' ? 'bg-[#0C1222] text-white border-[#0C1222]' : 'bg-white text-slate-700 border-slate-200')}
             >
-              {tx(language, 'Davr…', 'Период…', 'Range…')}
+              {t('reports.rangeShort')}
             </button>
           </div>
           {rangePanel}
@@ -162,13 +158,13 @@ export default function ReportsDashboard({
       <div className="flex flex-col gap-3 mb-4 min-w-0">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 flex flex-wrap items-center gap-2">
-            {tx(language, 'Hisobotlar', 'Отчёты', 'Reports')}
+            {t('reports.title')}
             <span className="text-[10px] font-extrabold tracking-widest uppercase text-teal-800 bg-teal-50 border border-teal-100 rounded-full px-2 py-0.5">
-              {tx(language, 'Hisobot va boshqaruv', 'Аналитика и управление', 'Analytics')}
+              {t('reports.badgeAnalytics')}
             </span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            {tx(language, 'Klinika umumiy moliyaviy hisoboti, shifokorlar reytingi va xizmatlar tahlili', 'Финансовый отчёт клиники, рейтинг врачей и анализ услуг', 'Clinic finance, doctor ranking and service mix')}
+            {t('reports.subtitle')}
           </p>
         </div>
         <div className="no-print flex items-center gap-2 min-w-0 overflow-x-auto no-scrollbar">
@@ -187,7 +183,7 @@ export default function ReportsDashboard({
           <div className="relative shrink-0">
             <button type="button" onClick={() => setRangeOpen((v) => !v)} className={cn('h-9 px-3 rounded-xl border bg-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap', period === 'custom' ? 'border-[#1499AD] text-teal-800' : 'border-slate-200 text-slate-700')}>
               <Calendar className="w-3.5 h-3.5" />
-              {tx(language, 'Davr tanlash', 'Выбрать период', 'Pick range')}
+              {t('reports.pickRange')}
             </button>
             {rangePanel}
           </div>
@@ -206,14 +202,14 @@ export default function ReportsDashboard({
         <KpiCard
           pending={loading}
           compact={phone}
-          label={tx(language, 'Jami qabullar', 'Всего приёмов', 'Total visits')}
-          value={<>{appointmentCount} <small>ta</small></>}
+          label={t('reports.totalVisits')}
+          value={<>{appointmentCount} <small>{t('common.count')}</small></>}
           icon={<Calendar className="w-4 h-4" />}
           iconClass="bg-blue-50 text-blue-600"
           tint="bg-blue-50/60 border-blue-100"
           bar={doneBar}
           barClass="bg-blue-500"
-          foot={phone ? `${stats.completedAppts} ${tx(language, 'yakunlangan', 'завершено', 'completed')}` : `${stats.completedAppts} ${tx(language, 'ta yakunlangan', 'завершено', 'completed')} · ${doneBar}%`}
+          foot={phone ? `${stats.completedAppts} ${t('reports.completedLower')}` : `${stats.completedAppts} ${t('reports.completedCount')} · ${doneBar}%`}
           trend={trends?.appointments}
           period={period}
           trendNote={trends?.note}
@@ -221,15 +217,15 @@ export default function ReportsDashboard({
         <KpiCard
           pending={loading}
           compact={phone}
-          label={tx(language, 'Umumiy daromad', 'Общий доход', 'Total income')}
-          value={phone ? fmtMoney(stats.totalIncome).replace(/\s*so['ʻ‘’]m$/i, '') : <>{fmtMoney(stats.totalIncome)}</>}
-          unit={phone ? "so'm" : undefined}
+          label={t('reports.totalRevenue')}
+          value={phone ? fmtMoney(stats.totalIncome).replace(new RegExp(`\\s*${t('common.currency')}$`, 'i'), '') : <>{fmtMoney(stats.totalIncome)}</>}
+          unit={phone ? t('common.currency') : undefined}
           tint="bg-emerald-50/60 border-emerald-100"
           icon={<DollarSign className="w-4 h-4" />}
           iconClass="bg-emerald-50 text-emerald-600"
           bar={incomeBar}
           barClass="bg-emerald-500"
-          foot={phone ? (stats.totalIncome ? `${fmtMoney(stats.totalIncome)}` : '—') : `${tx(language, "O'rtacha to'lov", 'Средний платёж', 'Avg. payment')}: ${stats.avgCheck ? fmtMoney(stats.avgCheck) : '—'}`}
+          foot={phone ? (stats.totalIncome ? `${fmtMoney(stats.totalIncome)}` : '—') : `${t('reports.avgCheckCol')}: ${stats.avgCheck ? fmtMoney(stats.avgCheck) : '—'}`}
           trend={trends?.income}
           period={period}
           trendNote={trends?.note}
@@ -237,15 +233,15 @@ export default function ReportsDashboard({
         <KpiCard
           pending={loading}
           compact={phone}
-          label={phone ? tx(language, 'Chiqimlar', 'Расходы', 'Expenses') : tx(language, 'Chiqimlar (ish haqi bilan)', 'Расходы (с зарплатой)', 'Expenses (incl. salaries)')}
-          value={phone ? fmtMoney(stats.totalExpense).replace(/\s*so['ʻ‘’]m$/i, '') : <>{fmtMoney(stats.totalExpense)}</>}
-          unit={phone ? "so'm" : undefined}
+          label={phone ? t('reports.expensesShort') : t('reports.expensesWithSalary')}
+          value={phone ? fmtMoney(stats.totalExpense).replace(new RegExp(`\\s*${t('common.currency')}$`, 'i'), '') : <>{fmtMoney(stats.totalExpense)}</>}
+          unit={phone ? t('common.currency') : undefined}
           tint="bg-rose-50/60 border-rose-100"
           icon={<ArrowDownRight className="w-4 h-4" />}
           iconClass="bg-rose-50 text-rose-600"
           bar={expenseBar}
           barClass="bg-rose-500"
-          foot={phone ? (stats.totalExpense ? `${fmtMoney(stats.totalExpense)}` : '—') : (expenseRatio != null ? `${tx(language, 'Daromadning', 'От дохода', 'Of income')} ${String(expenseRatio).replace('.', ',')} ${tx(language, 'foizi', '%', '%')}` : tx(language, 'Daromad yo\'q', 'Нет дохода', 'No income'))}
+          foot={phone ? (stats.totalExpense ? `${fmtMoney(stats.totalExpense)}` : '—') : (expenseRatio != null ? `${t('reports.ofIncome')} ${String(expenseRatio).replace('.', ',')} ${t('reports.percentWord')}` : t('reports.noIncome'))}
           trend={trends?.expense}
           period={period}
           trendNote={trends?.note}
@@ -255,13 +251,13 @@ export default function ReportsDashboard({
           pending={loading}
           compact={phone}
           dark
-          label={tx(language, 'Sof foyda', 'Чистая прибыль', 'Net profit')}
-          value={phone ? fmtMoney(stats.netProfit).replace(/\s*so['ʻ‘’]m$/i, '') : <>{fmtMoney(stats.netProfit)}</>}
-          unit={phone ? "so'm" : undefined}
+          label={t('reports.netProfit')}
+          value={phone ? fmtMoney(stats.netProfit).replace(new RegExp(`\\s*${t('common.currency')}$`, 'i'), '') : <>{fmtMoney(stats.netProfit)}</>}
+          unit={phone ? t('common.currency') : undefined}
           icon={<ArrowUpRight className="w-4 h-4" />}
           bar={profitBar}
           barClass="bg-emerald-400"
-          foot={phone ? (margin != null ? `${tx(language, 'Foyda ulushi', 'Рентабельность', 'Margin')} ${margin}%` : '—') : (margin != null ? `${tx(language, 'Foyda ulushi', 'Рентабельность', 'Margin')}: ${margin}%` : tx(language, 'Daromad yo\'q', 'Нет дохода', 'No income'))}
+          foot={phone ? (margin != null ? `${t('reports.profitShare')} ${margin}%` : '—') : (margin != null ? `${t('reports.profitShare')}: ${margin}%` : t('reports.noIncome'))}
           trend={trends?.profit}
           period={period}
           trendNote={trends?.note}
@@ -274,11 +270,11 @@ export default function ReportsDashboard({
         <div className="mb-3 bg-white border border-slate-200/80 rounded-[18px] p-3.5 grid grid-cols-2 gap-x-4">
           <div className="flex items-center gap-2.5 min-w-0 pr-3 border-r border-slate-100">
             <span className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center shrink-0"><FileText className="w-5 h-5" /></span>
-            <div className="min-w-0"><p className="text-[13px] text-slate-500 wrap-words">{tx(language, "O'rtacha to'lov", 'Средний платёж', 'Avg. payment')}:</p><p className="wrap-words text-[15px] font-extrabold text-slate-900 leading-tight">{stats.avgCheck ? fmtMoney(stats.avgCheck) : '—'}</p></div>
+            <div className="min-w-0"><p className="text-[13px] text-slate-500 wrap-words">{t('reports.avgCheckCol')}:</p><p className="wrap-words text-[15px] font-extrabold text-slate-900 leading-tight">{stats.avgCheck ? fmtMoney(stats.avgCheck) : '—'}</p></div>
           </div>
           <div className="flex items-center gap-2.5 pl-1 min-w-0">
             <span className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center shrink-0"><Users className="w-5 h-5" /></span>
-            <div className="min-w-0"><p className="text-[13px] text-slate-500">{tx(language, 'Yakunlangan', 'Завершено', 'Completed')}:</p><p className="text-[16px] font-extrabold text-slate-900">{stats.completedAppts} <small className="text-[13px] text-slate-400">ta</small></p></div>
+            <div className="min-w-0"><p className="text-[13px] text-slate-500">{t('reports.completedCol')}:</p><p className="text-[16px] font-extrabold text-slate-900">{stats.completedAppts} <small className="text-[13px] text-slate-400">{t('common.count')}</small></p></div>
           </div>
         </div>
       ))}
@@ -307,7 +303,7 @@ export default function ReportsDashboard({
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={activeTab === 'services' ? tx(language, 'Xizmat nomi…', 'Услуга…', 'Service…') : tx(language, 'Shifokor nomi…', 'Имя врача…', 'Doctor…')}
+                placeholder={activeTab === 'services' ? t('reports.searchService') : t('reports.searchDoctor')}
                 className="w-full h-10 pl-9 pr-8 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-[#1499AD]"
               />
               {searchQuery && (
@@ -340,7 +336,7 @@ export default function ReportsDashboard({
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={activeTab === 'services' ? tx(language, 'Xizmat nomi…', 'Услуга…', 'Service…') : tx(language, 'Shifokor nomi…', 'Имя врача…', 'Doctor…')}
+              placeholder={activeTab === 'services' ? t('reports.searchService') : t('reports.searchDoctor')}
               className="w-full h-9 pl-8 pr-7 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-[#1499AD]"
             />
             {searchQuery && (
@@ -359,19 +355,19 @@ export default function ReportsDashboard({
             <section className="bg-white border border-slate-200/80 rounded-2xl p-4 min-w-0 shadow-sm">
               <div className={cn('flex flex-wrap items-start justify-between gap-2 mb-2', phone && 'flex-col')}>
                 <div>
-                  <h3 className="text-sm font-bold">{phone ? tx(language, 'Kirim va chiqim', 'Доходы и расходы', 'Income and expense') : tx(language, 'Kirim va chiqim dinamikasi', 'Динамика доходов и расходов', 'Income and expense')}</h3>
-                  <p className="text-[11.5px] text-slate-400">{phone ? tx(language, "mln so'm · chiziq — sof foyda", 'млн · линия — прибыль', 'line is net profit') : tx(language, 'Oylar kesimida · chiziq — sof foyda', 'По месяцам · линия — прибыль', 'By month · line is net profit')}</p>
+                  <h3 className="text-sm font-bold">{phone ? t('reports.incomeExpense') : t('reports.incomeExpenseTrend')}</h3>
+                  <p className="text-[11.5px] text-slate-400">{phone ? t('reports.chartHintPhone') : t('reports.chartHint')}</p>
                 </div>
                 <div className="flex gap-3 text-[11px] font-semibold text-slate-500">
-                  <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-sm bg-emerald-600" />{tx(language, 'Kirim', 'Доход', 'Income')}</span>
-                  <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-sm bg-rose-500" />{tx(language, 'Chiqim', 'Расход', 'Expense')}</span>
-                  <span className="inline-flex items-center gap-1"><i className="w-3 h-0.5 rounded bg-[#0C1222]" />{tx(language, 'Sof foyda', 'Прибыль', 'Profit')}</span>
+                  <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-sm bg-emerald-600" />{t('payments.income')}</span>
+                  <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-sm bg-rose-500" />{t('payments.expense')}</span>
+                  <span className="inline-flex items-center gap-1"><i className="w-3 h-0.5 rounded bg-[#0C1222]" />{t('reports.profitShort')}</span>
                 </div>
               </div>
               {loading ? (
                 <div className={cn('w-full rounded-xl bg-slate-100 animate-pulse', phone ? 'h-[190px]' : 'h-[220px] sm:h-[250px]')} aria-hidden="true" />
               ) : financeChartData.length === 0 ? (
-                <Empty text={tx(language, 'Tanlangan davrda moliyaviy yozuv yo\'q.', 'Нет финансовых записей за период.', 'No finance records in this period.')} />
+                <Empty text={t('reports.noFinanceRecords')} />
               ) : (
                 <div className={cn('w-full min-w-0', phone ? 'h-[190px]' : 'h-[220px] sm:h-[250px]')}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -380,9 +376,9 @@ export default function ReportsDashboard({
                       <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                       <YAxis domain={[0, Math.max(1, ...financeChartData.map((row) => Math.max(Number(row.income) || 0, Number(row.expense) || 0, Number(row.net) || 0)))]} tickFormatter={(v) => formatChartYAxis(v)} tick={{ fontSize: phone ? 10 : 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={phone ? 58 : 52} />
                       <Tooltip content={<MoneyTip />} />
-                      <Bar dataKey="income" name={tx(language, 'Kirim', 'Доход', 'Income')} fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={26} />
-                      <Bar dataKey="expense" name={tx(language, 'Chiqim', 'Расход', 'Expense')} fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={26} />
-                      <Line dataKey="net" name={tx(language, 'Sof foyda', 'Прибыль', 'Profit')} stroke="#0C1222" strokeWidth={2.4} dot={{ r: 3, fill: '#0C1222' }} />
+                      <Bar dataKey="income" name={t('payments.income')} fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                      <Bar dataKey="expense" name={t('payments.expense')} fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                      <Line dataKey="net" name={t('reports.profitShort')} stroke="#0C1222" strokeWidth={2.4} dot={{ r: 3, fill: '#0C1222' }} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
@@ -405,47 +401,47 @@ export default function ReportsDashboard({
         <section className="bg-white border border-slate-200/80 rounded-2xl shadow-sm mb-3.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-2">
             <div>
-              <h3 className="text-sm font-bold">{tx(language, 'Shifokorlar reytingi', 'Рейтинг врачей', 'Doctor ranking')}</h3>
-              <p className="text-[11.5px] text-slate-400">{tx(language, 'Umumiy tushum bo\'yicha', 'По общей выручке', 'By revenue')}{!phone && <> · {doctorLeaderboard.length}</>}</p>
+              <h3 className="text-sm font-bold">{t('reports.doctorRating')}</h3>
+              <p className="text-[11.5px] text-slate-400">{t('reports.byRevenue')}{!phone && <> · {doctorLeaderboard.length}</>}</p>
             </div>
             {phone ? (
               <label className="relative inline-flex items-center gap-0.5 h-8 text-[12px] font-semibold text-teal-700 shrink-0 cursor-pointer">
-                {tx(language, 'Saralash', 'Сортировка', 'Sort')}
+                {t('reports.sort')}
                 <ChevronDown className="w-3 h-3" />
-                <select aria-label={tx(language, 'Saralash', 'Сортировка', 'Sort')} value={docSortField} onChange={(e) => onDocSort(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer">
-                  <option value="revenue">{tx(language, 'Umumiy tushum', 'Выручка', 'Revenue')}</option>
-                  <option value="appointments">{tx(language, 'Qabullar', 'Приёмы', 'Visits')}</option>
-                  <option value="completed">{tx(language, 'Bajarilgan', 'Выполнено', 'Completed')}</option>
-                  <option value="patients">{tx(language, 'Bemorlar', 'Пациенты', 'Patients')}</option>
-                  <option value="avg_check">{tx(language, "O'rtacha to'lov", 'Средний платёж', 'Avg. payment')}</option>
-                  <option value="share">{tx(language, 'Ulush', 'Доля', 'Share')}</option>
-                  <option value="name">{tx(language, 'Ism', 'Имя', 'Name')}</option>
+                <select aria-label={t('reports.sort')} value={docSortField} onChange={(e) => onDocSort(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer">
+                  <option value="revenue">{t('reports.revenueCol')}</option>
+                  <option value="appointments">{t('reports.visitsCol')}</option>
+                  <option value="completed">{t('reports.completedCol')}</option>
+                  <option value="patients">{t('navigation.patients')}</option>
+                  <option value="avg_check">{t('reports.avgCheckCol')}</option>
+                  <option value="share">{t('payroll.share')}</option>
+                  <option value="name">{t('common.name')}</option>
                 </select>
               </label>
             ) : (
             <label className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold">
-              <span className="text-slate-400">{tx(language, 'Saralash', 'Сортировка', 'Sort')}:</span>
+              <span className="text-slate-400">{t('reports.sort')}:</span>
               <select value={docSortField} onChange={(e) => onDocSort(e.target.value)} className="bg-transparent outline-none">
-                <option value="revenue">{tx(language, 'Umumiy tushum', 'Выручка', 'Revenue')}</option>
-                <option value="appointments">{tx(language, 'Qabullar', 'Приёмы', 'Visits')}</option>
-                <option value="completed">{tx(language, 'Bajarilgan', 'Выполнено', 'Completed')}</option>
-                <option value="patients">{tx(language, 'Bemorlar', 'Пациенты', 'Patients')}</option>
-                <option value="avg_check">{tx(language, "O'rtacha to'lov", 'Средний платёж', 'Avg. payment')}</option>
-                <option value="share">{tx(language, 'Ulush', 'Доля', 'Share')}</option>
-                <option value="name">{tx(language, 'Ism', 'Имя', 'Name')}</option>
+                <option value="revenue">{t('reports.revenueCol')}</option>
+                <option value="appointments">{t('reports.visitsCol')}</option>
+                <option value="completed">{t('reports.completedCol')}</option>
+                <option value="patients">{t('navigation.patients')}</option>
+                <option value="avg_check">{t('reports.avgCheckCol')}</option>
+                <option value="share">{t('payroll.share')}</option>
+                <option value="name">{t('common.name')}</option>
               </select>
             </label>
             )}
           </div>
 
           {phone ? <div className="px-4 pb-2">
-            {doctorLeaderboard.length === 0 && <Empty text={tx(language, 'Shifokorlar topilmadi.', 'Врачи не найдены.', 'No doctors found.')} />}
+            {doctorLeaderboard.length === 0 && <Empty text={t('reports.noDoctors')} />}
             {doctorLeaderboard.map((d) => (
               <DoctorCard key={d.id} doc={d} maxRevenue={maxRevenue} />
             ))}
             {doctorLeaderboard.length > 0 && (
               <div className="flex items-center justify-between gap-3 py-2.5 border-t border-dashed border-slate-200 text-[12.5px] font-bold">
-                <span>{tx(language, 'Jami', 'Итого', 'Total')} · {boardAppts} {tx(language, 'qabul', 'приём', 'visits')}</span>
+                <span>{t('common.total')} · {boardAppts} {t('reports.visitWord')}</span>
                 <span className="text-emerald-700 tabular-nums">{fmtMoney(boardRevenue)}</span>
               </div>
             )}
@@ -456,13 +452,13 @@ export default function ReportsDashboard({
               <thead>
                 <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
                   <th className="px-3 py-2 w-12">#</th>
-                  <th className="px-3 py-2">{tx(language, 'Shifokor (F.I.Sh)', 'Врач', 'Doctor')}</th>
-                  <Th field="appointments" current={docSortField} onSort={onDocSort}>{tx(language, 'Qabullar', 'Приёмы', 'Visits')}</Th>
-                  <Th field="completed" current={docSortField} onSort={onDocSort}>{tx(language, 'Bajarilgan', 'Выполнено', 'Done')}</Th>
-                  <Th field="patients" current={docSortField} onSort={onDocSort}>{tx(language, 'Bemorlar soni', 'Пациенты', 'Patients')}</Th>
-                  <Th field="revenue" current={docSortField} onSort={onDocSort} className="text-emerald-700">{tx(language, 'Umumiy tushum', 'Выручка', 'Revenue')}</Th>
-                  <Th field="avg_check" current={docSortField} onSort={onDocSort}>{tx(language, "O'rtacha to'lov", 'Средний чек', 'Avg')}</Th>
-                  <Th field="share" current={docSortField} onSort={onDocSort}>{tx(language, 'Klinika ulushi', 'Доля', 'Share')}</Th>
+                  <th className="px-3 py-2">{t('reports.doctorCol')}</th>
+                  <Th field="appointments" current={docSortField} onSort={onDocSort}>{t('reports.visitsCol')}</Th>
+                  <Th field="completed" current={docSortField} onSort={onDocSort}>{t('reports.completedCol')}</Th>
+                  <Th field="patients" current={docSortField} onSort={onDocSort}>{t('reports.patientsCol')}</Th>
+                  <Th field="revenue" current={docSortField} onSort={onDocSort} className="text-emerald-700">{t('reports.revenueCol')}</Th>
+                  <Th field="avg_check" current={docSortField} onSort={onDocSort}>{t('reports.avgCheckCol')}</Th>
+                  <Th field="share" current={docSortField} onSort={onDocSort}>{t('reports.clinicShareCol')}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -475,13 +471,13 @@ export default function ReportsDashboard({
                         <div className="min-w-0">
                           <b className="block text-[13px] font-bold truncate">
                             {d.name}
-                            {d.appointmentCount === 0 && d.id !== 'unassigned' && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1 py-0.5">{tx(language, "Qabul yo'q", 'Нет приёма', 'No visits')}</span>}
+                            {d.appointmentCount === 0 && d.id !== 'unassigned' && <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1 py-0.5">{t('reports.noVisitBadge')}</span>}
                           </b>
                           <span className="text-[11px] text-slate-400">{d.specialty || d.roleLabel || '—'}</span>
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-sm">{d.appointmentCount} <span className="text-slate-400 text-xs">ta</span></td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-sm">{d.appointmentCount} <span className="text-slate-400 text-xs">{t('common.count')}</span></td>
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2 justify-end">
                         <div className="w-14 h-1.5 rounded bg-slate-100 overflow-hidden"><i className="block h-full bg-[#1499AD]" style={{ width: `${d.completionRate}%` }} /></div>
@@ -489,7 +485,7 @@ export default function ReportsDashboard({
                         <small className="text-[11px] text-slate-400 w-8">{d.completionRate}%</small>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-sm">{d.uniquePatients} <span className="text-slate-400 text-xs">ta</span></td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-sm">{d.uniquePatients} <span className="text-slate-400 text-xs">{t('common.count')}</span></td>
                     <td className="px-3 py-2.5">
                       <div className="flex flex-col items-end gap-1">
                         <b className="text-sm text-emerald-700 tabular-nums">{fmtMoney(d.revenue)}</b>
@@ -507,10 +503,10 @@ export default function ReportsDashboard({
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50/60">
                     <td />
-                    <td className="px-3 py-3 font-extrabold text-sm">{tx(language, 'Jami', 'Итого', 'Total')}</td>
-                    <td className="px-3 py-3 text-right font-bold tabular-nums">{boardAppts} ta</td>
+                    <td className="px-3 py-3 font-extrabold text-sm">{t('common.total')}</td>
+                    <td className="px-3 py-3 text-right font-bold tabular-nums">{boardAppts} {t('common.count')}</td>
                     <td className="px-3 py-3 text-right font-bold tabular-nums">{boardDone} · {boardRate}%</td>
-                    <td className="px-3 py-3 text-right font-bold tabular-nums">{boardPatients > 0 ? `${boardPatients} ta` : '—'}</td>
+                    <td className="px-3 py-3 text-right font-bold tabular-nums">{boardPatients > 0 ? `${boardPatients} ${t('common.count')}` : '—'}</td>
                     <td className="px-3 py-3 text-right font-extrabold text-emerald-700 tabular-nums">{fmtMoney(boardRevenue)}</td>
                     <td className="px-3 py-3 text-right font-bold tabular-nums">{boardAvg ? fmtMoney(boardAvg) : '—'}</td>
                     <td className="px-3 py-3 text-right"><span className="inline-block min-w-[44px] text-center text-xs font-bold px-2 py-1 rounded-md bg-slate-100">100%</span></td>
@@ -518,7 +514,7 @@ export default function ReportsDashboard({
                 </tfoot>
               )}
             </table>
-            {doctorLeaderboard.length === 0 && <Empty text={tx(language, 'Shifokorlar topilmadi.', 'Врачи не найдены.', 'No doctors found.')} />}
+            {doctorLeaderboard.length === 0 && <Empty text={t('reports.noDoctors')} />}
           </div>}
         </section>
       )}
@@ -529,19 +525,19 @@ export default function ReportsDashboard({
             <section className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm min-w-0">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h3 className="text-sm font-bold">{tx(language, 'Eng ko\'p bajarilgan xizmatlar', 'Топ услуг', 'Top services')}</h3>
-                  <p className="text-[11.5px] text-slate-400">{tx(language, 'Tushum bo\'yicha', 'По выручке', 'By revenue')}</p>
+                  <h3 className="text-sm font-bold">{t('reports.topServices')}</h3>
+                  <p className="text-[11.5px] text-slate-400">{t('reports.byRevenueShort')}</p>
                 </div>
                 {activeTab === 'overview' && (
-                  <button type="button" onClick={() => setActiveTab('services')} className="text-xs font-semibold text-teal-700">{tx(language, 'Barchasi', 'Все', 'All')} →</button>
+                  <button type="button" onClick={() => setActiveTab('services')} className="text-xs font-semibold text-teal-700">{t('common.all')} →</button>
                 )}
               </div>
-              {servicesReport.length === 0 && <Empty text={tx(language, 'To\'lovlarda xizmat nomi yo\'q.', 'В платежах нет названий услуг.', 'Payments have no service names.')} />}
+              {servicesReport.length === 0 && <Empty text={t('reports.noServiceNames')} />}
               <div className="space-y-3">
                 {(activeTab === 'overview' ? servicesReport.slice(0, 5) : servicesReport).map((s, i) => (
                   <div key={s.name}>
                     <div className="flex justify-between gap-3 text-[12.5px] mb-1.5 min-w-0">
-                      <span className="font-semibold text-slate-700 truncate">{getTreatmentTypeLabel(s.name, language)} <em className="not-italic text-slate-400 font-medium">{s.count} ta</em></span>
+                      <span className="font-semibold text-slate-700 truncate">{getTreatmentTypeLabel(s.name, language)} <em className="not-italic text-slate-400 font-medium">{s.count} {t('common.count')}</em></span>
                       <span className="shrink-0"><b className="tabular-nums">{phone ? fmtCompact(s.revenue) : fmtMoney(s.revenue)}</b> {!phone && <em className="not-italic text-slate-400">{s.share}%</em>}</span>
                     </div>
                     <div className="h-2 rounded bg-slate-100 overflow-hidden">
@@ -554,8 +550,8 @@ export default function ReportsDashboard({
           )}
           {showInsights && (
             <section className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm min-w-0">
-              <h3 className="text-sm font-bold">{tx(language, 'Diqqat talab qiladi', 'Требует внимания', 'Needs attention')} <em className="not-italic text-[9px] font-extrabold tracking-wider text-violet-600 bg-violet-50 px-1.5 py-0.5 rounded ml-1">YANGI</em></h3>
-              <p className="text-[11.5px] text-slate-400 mb-3">{tx(language, 'Hisobot ma\'lumotlaridan avtomatik xulosalar', 'Автоматические выводы по отчёту', 'Automatic notes from this report')}</p>
+              <h3 className="text-sm font-bold">{t('reports.needsAttention')} <em className="not-italic text-[9px] font-extrabold tracking-wider text-violet-600 bg-violet-50 px-1.5 py-0.5 rounded ml-1">{t('common.newBadge')}</em></h3>
+              <p className="text-[11.5px] text-slate-400 mb-3">{t('reports.autoInsights')}</p>
               <div className="space-y-2">
                 {insights.map((item) => (
                   <div key={item.title} className={cn('flex gap-2.5 rounded-xl p-2.5', toneClass(item.tone))}>
@@ -574,13 +570,13 @@ export default function ReportsDashboard({
 
       {activeTab === 'services' && (
         <section className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
-          <h3 className="text-sm font-bold mb-3">{tx(language, 'Eng ko\'p bajarilgan xizmatlar', 'Топ услуг', 'Top services')}</h3>
-          {servicesReport.length === 0 && <Empty text={tx(language, 'Xizmatlar topilmadi.', 'Услуги не найдены.', 'No services.')} />}
+          <h3 className="text-sm font-bold mb-3">{t('reports.topServices')}</h3>
+          {servicesReport.length === 0 && <Empty text={t('reports.noServices')} />}
           <div className="space-y-3">
             {servicesReport.map((s, i) => (
               <div key={s.name}>
                 <div className="flex justify-between gap-3 text-[12.5px] mb-1.5">
-                  <span className="font-semibold truncate">{getTreatmentTypeLabel(s.name, language)} <em className="not-italic text-slate-400">{s.count} ta</em></span>
+                  <span className="font-semibold truncate">{getTreatmentTypeLabel(s.name, language)} <em className="not-italic text-slate-400">{s.count} {t('common.count')}</em></span>
                   <span className="shrink-0 tabular-nums"><b>{phone ? fmtCompact(s.revenue) : fmtMoney(s.revenue)}</b> {!phone && <em className="not-italic text-slate-400">{s.share}%</em>}</span>
                 </div>
                 <div className="h-2 rounded bg-slate-100 overflow-hidden"><i className="block h-full" style={{ width: `${(s.share / maxServiceShare) * 100}%`, background: SERVICE_COLORS[i % SERVICE_COLORS.length] }} /></div>
@@ -592,7 +588,7 @@ export default function ReportsDashboard({
 
       {activeTab === 'finance' && (phone ? (
         <div className="space-y-2 mt-1">
-          {monthlyFinanceReport.length === 0 && <Empty text={tx(language, 'Oylar bo\'yicha yozuv yo\'q.', 'Нет помесячных записей.', 'No monthly records.')} />}
+          {monthlyFinanceReport.length === 0 && <Empty text={t('reports.noMonthly')} />}
           {monthlyFinanceReport.map((m) => (
             <article key={m.rawMonth} className="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-sm">
               <div className="flex items-center justify-between gap-2">
@@ -600,13 +596,13 @@ export default function ReportsDashboard({
                 <span className="text-xs font-bold text-slate-500">{m.margin}%</span>
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 text-[12px]">
-                <span className="text-slate-400">{tx(language, 'Qabullar', 'Приёмы', 'Visits')}</span>
+                <span className="text-slate-400">{t('reports.visitsCol')}</span>
                 <b className="text-right tabular-nums">{m.appointments}</b>
-                <span className="text-slate-400">{tx(language, 'Kirim', 'Доход', 'Income')}</span>
+                <span className="text-slate-400">{t('payments.income')}</span>
                 <b className="text-right tabular-nums text-emerald-700">{fmtCompact(m.income)}</b>
-                <span className="text-slate-400">{tx(language, 'Chiqim', 'Расход', 'Expense')}</span>
+                <span className="text-slate-400">{t('payments.expense')}</span>
                 <b className="text-right tabular-nums text-rose-600">{fmtCompact(m.expense)}</b>
-                <span className="text-slate-400">{tx(language, 'Sof foyda', 'Прибыль', 'Profit')}</span>
+                <span className="text-slate-400">{t('reports.profitShort')}</span>
                 <b className="text-right tabular-nums">{fmtCompact(m.net)}</b>
               </div>
             </article>
@@ -617,12 +613,12 @@ export default function ReportsDashboard({
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="text-[10px] uppercase tracking-wider text-slate-400 border-b">
-                <th className="text-left px-3 py-2">{tx(language, 'Oy', 'Месяц', 'Month')}</th>
-                <th className="text-right px-3 py-2">{tx(language, 'Qabullar', 'Приёмы', 'Visits')}</th>
-                <th className="text-right px-3 py-2">{tx(language, 'Kirim', 'Доход', 'Income')}</th>
-                <th className="text-right px-3 py-2">{tx(language, 'Chiqim', 'Расход', 'Expense')}</th>
-                <th className="text-right px-3 py-2">{tx(language, 'Sof foyda', 'Прибыль', 'Profit')}</th>
-                <th className="text-right px-3 py-2">{tx(language, 'Rentabellik', 'Маржа', 'Margin')}</th>
+                <th className="text-left px-3 py-2">{t('reports.monthCol')}</th>
+                <th className="text-right px-3 py-2">{t('reports.visitsCol')}</th>
+                <th className="text-right px-3 py-2">{t('payments.income')}</th>
+                <th className="text-right px-3 py-2">{t('payments.expense')}</th>
+                <th className="text-right px-3 py-2">{t('reports.profitShort')}</th>
+                <th className="text-right px-3 py-2">{t('reports.margin')}</th>
               </tr>
             </thead>
             <tbody>
@@ -638,7 +634,7 @@ export default function ReportsDashboard({
               ))}
             </tbody>
           </table>
-          {monthlyFinanceReport.length === 0 && <Empty text={tx(language, 'Oylar bo\'yicha yozuv yo\'q.', 'Нет помесячных записей.', 'No monthly records.')} />}
+          {monthlyFinanceReport.length === 0 && <Empty text={t('reports.noMonthly')} />}
         </section>
       ))}
 
@@ -646,11 +642,11 @@ export default function ReportsDashboard({
         <div className="no-print grid grid-cols-2 gap-2 mt-3">
           <button type="button" onClick={onPrint} className="h-[46px] rounded-[13px] border border-slate-200 bg-white text-sm font-semibold inline-flex items-center justify-center gap-2 text-slate-800">
             <Printer className="w-4 h-4" />
-            {tx(language, 'Chop etish', 'Печать', 'Print')}
+            {t('common.print')}
           </button>
           <button type="button" onClick={onExport} className="h-[46px] rounded-[13px] bg-emerald-600 text-white text-sm font-bold inline-flex items-center justify-center gap-2">
             <FileSpreadsheet className="w-4 h-4" />
-            {tx(language, 'Excel yuklash', 'Скачать Excel', 'Download Excel')}
+            {t('reports.downloadExcel')}
           </button>
         </div>
       )}
@@ -701,12 +697,13 @@ function KpiCard({ label, value, icon, iconClass, bar, barClass, foot, trend, tr
 }
 
 function TrendChip({ trend, note, invert, dark, showScope, compact }) {
+  const { t } = useTranslation();
   if (!trend) return null;
   const up = trend.dir === 'up';
   const down = trend.dir === 'down';
   const good = invert ? down : up;
   const bad = invert ? up : down;
-  const scope = showScope ? (note?.includes('Этот') ? 'мес.' : note?.toLowerCase().includes('this month') ? 'mo' : 'bu oy') : '';
+  const scope = showScope ? t('reports.thisMonthShort') : '';
   return (
     <span title={note || ''} className={cn('inline-flex items-center gap-0.5 font-bold shrink-0 rounded-md', compact ? 'px-1 py-px text-[10px]' : 'px-1.5 py-0.5', dark && good && 'bg-emerald-400/15 text-emerald-300', dark && bad && 'bg-rose-400/15 text-rose-300', !dark && good && 'bg-emerald-50 text-emerald-700', !dark && bad && 'bg-rose-50 text-rose-600', !up && !down && 'bg-slate-100 text-slate-500')}>
       {scope && <span className="font-semibold opacity-70">{scope}</span>}
@@ -717,13 +714,14 @@ function TrendChip({ trend, note, invert, dark, showScope, compact }) {
 }
 
 function DonutCard({ language, rows, total, wide, compact }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const noShow = rows.find((r) => /kelmagan|неявк|no-show/i.test(r.status));
+  const noShow = rows.find((r) => r.statusKey === 'noShow' || /kelmagan|неявк|no-show/i.test(r.status));
   return (
     <section className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm min-w-0">
-      <h3 className="text-sm font-bold">{tx(language, 'Qabullar taqsimoti', 'Распределение приёмов', 'Visit mix')}</h3>
-      <p className="text-[11.5px] text-slate-400 mb-2">{tx(language, 'Holat bo\'yicha', 'По статусу', 'By status')} · {total} {tx(language, 'ta qabul', 'приёмов', 'visits')}</p>
-      {total === 0 ? <Empty text={tx(language, 'Tanlangan davrda qabul yo\'q.', 'Нет приёмов за период.', 'No visits in this period.')} /> : (
+      <h3 className="text-sm font-bold">{t('reports.visitsBreakdown')}</h3>
+      <p className="text-[11.5px] text-slate-400 mb-2">{t('reports.byStatus')} · {total} {t('reports.visitsCount')}</p>
+      {total === 0 ? <Empty text={t('reports.noVisitsPeriod')} /> : (
         <div className={cn('flex items-center gap-4 min-w-0', wide && 'flex-col sm:flex-row')}>
           <div className={cn('relative shrink-0', compact ? 'w-[120px] h-[120px]' : 'w-[150px] h-[150px]')}>
             <ResponsiveContainer width="100%" height="100%">
@@ -734,7 +732,7 @@ function DonutCard({ language, rows, total, wide, compact }) {
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 grid place-items-center pointer-events-none">
-              <div className="text-center"><b className="block text-xl font-extrabold leading-none">{total}</b><span className="text-[10px] text-slate-400">{tx(language, 'jami', 'всего', 'total')}</span></div>
+              <div className="text-center"><b className="block text-xl font-extrabold leading-none">{total}</b><span className="text-[10px] text-slate-400">{t('reports.totalLower')}</span></div>
             </div>
           </div>
           <div className="flex-1 min-w-0 space-y-2">
@@ -748,7 +746,7 @@ function DonutCard({ language, rows, total, wide, compact }) {
             ))}
             {noShow && (
               <button type="button" onClick={() => navigate('/no-show')} className="text-[11.5px] font-semibold text-teal-700 pt-1">
-                {tx(language, 'Kelmaganlar ro\'yxati', 'Список неявок', 'No-show list')} →
+                {t('reports.noShowList')} →
               </button>
             )}
           </div>
@@ -759,6 +757,7 @@ function DonutCard({ language, rows, total, wide, compact }) {
 }
 
 function DoctorCard({ doc, maxRevenue }) {
+  const { t } = useTranslation();
   return (
     <div className="flex gap-2.5 items-center py-2.5 border-b border-slate-100 last:border-0 min-w-0">
       <Rank n={doc.rank} />
@@ -766,14 +765,14 @@ function DoctorCard({ doc, maxRevenue }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
           <b className="text-[13.5px] font-bold truncate">{doc.name}</b>
-          {doc.appointmentCount === 0 && doc.id !== 'unassigned' && <span className="shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1 py-0.5">Qabul yo&apos;q</span>}
+          {doc.appointmentCount === 0 && doc.id !== 'unassigned' && <span className="shrink-0 text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1 py-0.5">{t('reports.noVisitBadge')}</span>}
         </div>
-        <div className="text-[11px] text-slate-400 mt-0.5 truncate">{doc.appointmentCount} qabul · {doc.completionRate || 0}% bajarildi · {doc.uniquePatients || 0} bemor</div>
+        <div className="text-[11px] text-slate-400 mt-0.5 truncate">{t('reports.doctorCardMeta', { visits: doc.appointmentCount, rate: doc.completionRate || 0, patients: doc.uniquePatients || 0 })}</div>
         <div className="h-[5px] rounded-sm bg-slate-100 overflow-hidden mt-1.5"><i className="block h-full bg-emerald-600 rounded-sm" style={{ width: `${Math.max(0, Math.min(100, (doc.revenue / maxRevenue) * 100))}%` }} /></div>
       </div>
       <div className="text-right shrink-0">
         <b className="block text-[13px] font-bold text-emerald-700 tabular-nums">{fmtCompact(doc.revenue)}</b>
-        <span className="text-[11px] text-slate-400 font-semibold">{doc.revenueShare}% ulush</span>
+        <span className="text-[11px] text-slate-400 font-semibold">{t('reports.sharePct', { share: doc.revenueShare })}</span>
       </div>
     </div>
   );

@@ -13,11 +13,11 @@ import StatCard from '../components/ui/StatCard';
 import EmptyState from '../components/ui/EmptyState';
 import PatientModal from '../components/patients/PatientModal';
 import { tashkentToday } from '@/lib/clinicTime';
-
-const TYPE_LABELS = { Income: "To'lov", Debt: "Qarz", Expense: "Chiqim", Refund: "Qaytarish" };
-const METHOD_LABELS = { Cash: "Naqd", Card: "Karta", Transfer: "O'tkazma" };
+import { formatCurrency } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export default function Payments() {
+  const { t } = useTranslation();
   const location = useLocation();
   const [payments, setPayments] = useState([]);
   const [patients, setPatients] = useState([]);
@@ -32,6 +32,20 @@ export default function Payments() {
     amount: 0, method: 'Cash', date: tashkentToday(), notes: ''
   });
   const [saving, setSaving] = useState(false);
+
+  const typeLabel = (type) => {
+    if (type === 'Income') return t('payments.types.Income');
+    if (type === 'Debt') return t('payments.types.Debt');
+    if (type === 'Expense') return t('payments.types.Expense');
+    if (type === 'Refund') return t('payments.types.Refund');
+    return type;
+  };
+  const methodLabel = (method) => {
+    if (method === 'Cash') return t('payments.methods.Cash');
+    if (method === 'Card') return t('payments.methods.Card');
+    if (method === 'Transfer') return t('payments.methods.Transfer');
+    return method;
+  };
 
   // Check for navigation state to open modal
   useEffect(() => {
@@ -116,41 +130,41 @@ export default function Payments() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">To'lovlar</h1>
-          <p className="text-sm text-muted-foreground mt-1">Moliyaviy boshqaruv</p>
+          <h1 className="text-2xl font-bold">{t('payments.title')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('payments.oldSubtitle')}</p>
         </div>
         <Button onClick={() => setModalOpen(true)} className="bg-primary hover:bg-primary/90">
-          <Plus className="w-4 h-4 mr-2" /> Yangi to'lov
+          <Plus className="w-4 h-4 mr-2" /> {t('payments.oldAdd')}
         </Button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard title="Jami kirim" value={`${totalIncome.toLocaleString()} so'm`} icon={TrendingUp} />
-        <StatCard title="Qaytarilgan" value={`${totalRefunds.toLocaleString()} so'm`} icon={TrendingDown} />
-        <StatCard title="Sof daromad" value={`${netIncome.toLocaleString()} so'm`} icon={DollarSign} />
+        <StatCard title={t('payments.oldTotalIncome')} value={formatCurrency(totalIncome)} icon={TrendingUp} />
+        <StatCard title={t('payments.refunded')} value={formatCurrency(totalRefunds)} icon={TrendingDown} />
+        <StatCard title={t('payments.netIncome')} value={formatCurrency(netIncome)} icon={DollarSign} />
       </div>
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Qidirish..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
+        <Input placeholder={t('common.search')} value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
       </div>
 
       <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 space-y-4">{[1,2,3].map(i => <div key={i} className="h-14 bg-muted rounded-lg animate-pulse" />)}</div>
         ) : filtered.length === 0 ? (
-          <EmptyState icon={DollarSign} title="To'lovlar yo'q" />
+          <EmptyState icon={DollarSign} title={t('payments.oldEmpty')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/50">
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Sana</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Bemor</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Tur</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3 hidden md:table-cell">Kategoriya</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Summa</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3 hidden md:table-cell">To'lov usuli</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('common.date')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('payments.patient')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('payments.type')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3 hidden md:table-cell">{t('payments.category')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('payments.amountShort')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3 hidden md:table-cell">{t('payments.method')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -164,11 +178,11 @@ export default function Payments() {
                         p.type === 'Debt' ? 'bg-red-50 text-red-700 border-red-200' :
                         p.type === 'Expense' ? 'bg-gray-50 text-gray-600 border-gray-200' :
                         'bg-orange-50 text-orange-700 border-orange-200'
-                      }`}>{TYPE_LABELS[p.type] || p.type}</span>
+                      }`}>{typeLabel(p.type)}</span>
                     </td>
                     <td className="px-5 py-3.5 text-sm hidden md:table-cell">{p.category || '—'}</td>
-                    <td className="px-5 py-3.5 text-sm font-semibold">{p.amount?.toLocaleString()} so'm</td>
-                    <td className="px-5 py-3.5 text-sm hidden md:table-cell">{METHOD_LABELS[p.method] || p.method}</td>
+                    <td className="px-5 py-3.5 text-sm font-semibold">{formatCurrency(p.amount)}</td>
+                    <td className="px-5 py-3.5 text-sm hidden md:table-cell">{methodLabel(p.method)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -180,24 +194,24 @@ export default function Payments() {
       {/* New Payment Modal */}
       <Dialog open={modalOpen} onOpenChange={resetModal}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Yangi to'lov</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('payments.oldAdd')}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             {/* Patient + add new */}
             <div>
-              <Label>Bemor</Label>
+              <Label>{t('payments.patient')}</Label>
               <div className="flex gap-2 mt-1">
                 <Select value={form.patient_id} onValueChange={v => {
                   const pat = patients.find(p => p.id === v);
                   setForm({ ...form, patient_id: v, patient_name: pat?.full_name || '' });
                 }}>
-                  <SelectTrigger className="flex-1"><SelectValue placeholder="Bemor tanlang" /></SelectTrigger>
+                  <SelectTrigger className="flex-1"><SelectValue placeholder={t('payments.oldSelectPatient')} /></SelectTrigger>
                   <SelectContent>
                     {patients.map(p => <SelectItem key={p.id} value={p.id}>{p.full_name} — {p.phone}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Button
                   type="button" variant="outline" size="icon"
-                  title="Yangi bemor qo'shish"
+                  title={t('patients.addNew')}
                   onClick={() => setNewPatientOpen(true)}
                 >
                   <Plus className="w-4 h-4" />
@@ -207,7 +221,7 @@ export default function Payments() {
 
             {/* Services auto-price */}
             <div>
-              <Label>Xizmatlar (narx avtomatik hisoblanadi)</Label>
+              <Label>{t('payments.oldServicesAuto')}</Label>
               <div className="mt-2 border border-border rounded-xl p-3 max-h-40 overflow-y-auto space-y-2">
                 {services.map(svc => (
                   <div key={svc.id} className="flex items-center gap-3">
@@ -216,34 +230,34 @@ export default function Payments() {
                       onCheckedChange={() => toggleService(svc)}
                     />
                     <span className="text-sm flex-1">{svc.name}</span>
-                    <span className="text-sm font-medium text-primary">{svc.price?.toLocaleString()} so'm</span>
+                    <span className="text-sm font-medium text-primary">{formatCurrency(svc.price)}</span>
                   </div>
                 ))}
-                {services.length === 0 && <p className="text-xs text-muted-foreground">Xizmatlar yo'q</p>}
+                {services.length === 0 && <p className="text-xs text-muted-foreground">{t('patientTreatments.noServices')}</p>}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Tur</Label>
+                <Label>{t('payments.type')}</Label>
                 <Select value={form.type} onValueChange={v => setForm({ ...form, type: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Income">To'lov (kirim)</SelectItem>
-                    <SelectItem value="Debt">Qarz yozish</SelectItem>
-                    <SelectItem value="Expense">Chiqim</SelectItem>
-                    <SelectItem value="Refund">Qaytarish</SelectItem>
+                    <SelectItem value="Income">{t('payments.types.Income')}</SelectItem>
+                    <SelectItem value="Debt">{t('payments.types.Debt')}</SelectItem>
+                    <SelectItem value="Expense">{t('payments.types.Expense')}</SelectItem>
+                    <SelectItem value="Refund">{t('payments.types.Refund')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>To'lov usuli</Label>
+                <Label>{t('payments.method')}</Label>
                 <Select value={form.method} onValueChange={v => setForm({ ...form, method: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Cash">Naqd</SelectItem>
-                    <SelectItem value="Card">Karta</SelectItem>
-                    <SelectItem value="Transfer">O'tkazma</SelectItem>
+                    <SelectItem value="Cash">{t('payments.methods.Cash')}</SelectItem>
+                    <SelectItem value="Card">{t('payments.methods.Card')}</SelectItem>
+                    <SelectItem value="Transfer">{t('payments.methods.Transfer')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -251,30 +265,30 @@ export default function Payments() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Summa *</Label>
+                <Label>{t('payments.oldAmountRequired')}</Label>
                 <Input type="number" value={form.amount} onChange={e => setForm({ ...form, amount: Number(e.target.value) })} />
               </div>
               <div>
-                <Label>Kategoriya</Label>
+                <Label>{t('payments.category')}</Label>
                 <Input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} />
               </div>
             </div>
 
-            <div><Label>Sana *</Label><Input type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></div>
-            <div><Label>Izoh</Label><Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} /></div>
+            <div><Label>{t('payments.oldDateRequired')}</Label><Input type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></div>
+            <div><Label>{t('common.note')}</Label><Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} /></div>
 
             {/* Total preview */}
             {form.amount > 0 && (
               <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 flex justify-between items-center">
-                <span className="text-sm font-medium">Jami summa:</span>
-                <span className="text-lg font-bold text-primary">{form.amount.toLocaleString()} so'm</span>
+                <span className="text-sm font-medium">{t('payments.oldTotalAmount')}</span>
+                <span className="text-lg font-bold text-primary">{formatCurrency(form.amount)}</span>
               </div>
             )}
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={resetModal}>Bekor</Button>
+              <Button variant="outline" onClick={resetModal}>{t('payments.oldCancel')}</Button>
               <Button onClick={handleSave} disabled={saving || !form.amount} className="bg-primary hover:bg-primary/90">
-                {saving ? 'Saqlanmoqda...' : 'Saqlash'}
+                {saving ? t('common.saving') : t('common.save')}
               </Button>
             </div>
           </div>

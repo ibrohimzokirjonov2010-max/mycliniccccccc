@@ -19,31 +19,31 @@ import { toast } from 'sonner';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 
+const DEFAULT_PLAN_NAME = 'Davolash rejasi'; // i18n-allow: stored default plan name
+
+function displayPlanName(name, t, index) {
+  const raw = String(name || '').trim();
+  if (!raw) return t('debts.planN', { n: index + 1 });
+  if (raw === DEFAULT_PLAN_NAME) return t('treatmentPlan.planSuffix');
+  return name;
+}
 
 const getPaymentMethodLabel = (method, t) => {
   const label = formatPatientPayMethod(method);
-  if (!t) return label;
-  if (method === 'Card') return t('payments.methods.Card') || label;
-  if (method === 'Transfer') return t('payments.methods.Transfer') || label;
-  if (method === 'Cash') return t('payments.methods.Cash') || label;
-  if (String(method || '').toLowerCase() === 'click') return t('payments.methods.Click') || label;
-  if (String(method || '').toLowerCase() === 'payme') return t('payments.methods.Payme') || label;
+  if (method === 'Card') return t('payments.methods.Card');
+  if (method === 'Transfer') return t('payments.methods.Transfer');
+  if (method === 'Cash') return t('payments.methods.Cash');
+  if (String(method || '').toLowerCase() === 'click') return t('payments.methods.Click');
+  if (String(method || '').toLowerCase() === 'payme') return t('payments.methods.Payme');
   return label;
 };
 
 const getPaymentTypeLabel = (type, t) => {
-  if (!t) {
-    if (type === 'Expense') return 'Chiqim';
-    if (type === 'Refund') return 'Qaytarish';
-    if (type === 'Discount') return 'Chegirma';
-    if (type === 'Debt') return 'Qarz';
-    return 'Kirim';
-  }
-  if (type === 'Expense') return t('payments.types.Expense') || 'Chiqim';
-  if (type === 'Refund') return t('payments.types.Refund') || 'Qaytarish';
-  if (type === 'Discount') return t('payments.types.Discount') || 'Chegirma';
-  if (type === 'Debt') return t('payments.types.Debt') || 'Qarz';
-  return t('payments.types.Income') || 'Kirim';
+  if (type === 'Expense') return t('payments.types.Expense');
+  if (type === 'Refund') return t('payments.types.Refund');
+  if (type === 'Discount') return t('payments.types.Discount');
+  if (type === 'Debt') return t('payments.types.Debt');
+  return t('payments.types.Income');
 };
 
 export default function MobileDebts() {
@@ -68,8 +68,7 @@ export default function MobileDebts() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await base44.entities.Patient.list('full_name', 300); // ⚡ tez
-      // Doktor bo'lsa faqat o'z bemorlarining qarzlarini ko'rsin
+      const data = await base44.entities.Patient.list('full_name', 300);
       let filtered = data || [];
       if (isDoctor && user?.id) {
         filtered = filtered.filter(p =>
@@ -81,11 +80,11 @@ export default function MobileDebts() {
       setPatients(filtered.filter(p => (p.total_debt || 0) > 0));
     } catch (err) {
       console.error(err);
-      toast.error("Ma'lumotlarni yuklashda xatolik");
+      toast.error(t('debts.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [isDoctor, user?.id]);
+  }, [isDoctor, user?.id, t]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -101,7 +100,7 @@ export default function MobileDebts() {
       const finalPhone = cleanPhone.length === 9 ? `998${cleanPhone}` : cleanPhone;
       window.location.href = `tel:+${finalPhone}`;
     } else {
-      toast.error("Telefon raqami topilmadi");
+      toast.error(t('noShow.phoneNotFound'));
     }
   };
 
@@ -109,17 +108,21 @@ export default function MobileDebts() {
     if (phone) {
       const cleanPhone = phone.replace(/\D/g, '');
       const finalPhone = cleanPhone.length === 9 ? `998${cleanPhone}` : cleanPhone;
-      const message = `Assalomu alaykum, hurmatli ${name}! Sizning klinikamizdan ${formatCurrency(debt)} miqdorida qarzdorligingiz mavjud. Iltimos, to'lovni amalga oshirishingizni so'raymiz.`;
+      const message = t('debts.smsReminder', {
+        name: name || '',
+        amount: formatCurrency(debt),
+        clinic: t('debts.clinicFallback'),
+      });
       window.open(`https://t.me/share/url?url=https://shifocrm.uz&text=${encodeURIComponent(message)}`, '_blank');
     } else {
-      toast.error("Telefon raqami topilmadi");
+      toast.error(t('noShow.phoneNotFound'));
     }
   };
 
   const handleCopy = (text, id) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
-    toast.success("Nusxalandi");
+    toast.success(t('patients.copied'));
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -199,7 +202,7 @@ export default function MobileDebts() {
         const notesLower = (pay.notes || '').toLowerCase();
         const pType = (pay.type || '').toLowerCase();
         const isInternalNote = (pType === 'debt' || pType === 'discount') && 
-          (pay.plan_id || notesLower.includes('linked to plan') || notesLower.includes('reja:') || notesLower.includes('avtomatik chegirma'));
+          (pay.plan_id || notesLower.includes('linked to plan') || notesLower.includes('reja:') || notesLower.includes('avtomatik chegirma')); // i18n-allow: stored notes match
         return !isInternalNote;
       }).sort((a, b) => {
         const ta = a.created_date || a.created_at || a.date || '';
@@ -253,7 +256,7 @@ export default function MobileDebts() {
       });
     } catch (err) {
       console.error('Error fetching patient debt details:', err);
-      toast.error("Ma'lumotlarni yuklashda xatolik yuz berdi");
+      toast.error(t('debts.detailLoadError'));
     } finally {
       setLoadingDetail(false);
     }
@@ -268,7 +271,7 @@ export default function MobileDebts() {
         prefillPatientName: patient.full_name,
         prefillAmount: patient.total_debt || 0,
         prefillDoctor: patient.main_treatment_provider || '',
-        prefillCategory: "Qarzdorlik to'lovi"
+        prefillCategory: "Qarzdorlik to'lovi" // i18n-allow: stored payment category
       }
     });
   };
@@ -290,7 +293,7 @@ export default function MobileDebts() {
                 {t('navigation.debts')}
               </h1>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                {patients.length} bemor
+                {t('debts.mobilePatientCount', { count: patients.length })}
               </p>
             </div>
           </div>
@@ -303,7 +306,7 @@ export default function MobileDebts() {
           >
             <div className="relative z-10 flex justify-between items-center">
               <div>
-                <p className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] mb-0.5">Umumiy qarzdorlik</p>
+                <p className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] mb-0.5">{t('debts.totalDebt')}</p>
                 <h2 className="text-2xl font-black text-white tracking-tighter">
                   {formatCurrency(totalDebt)}
                 </h2>
@@ -319,7 +322,7 @@ export default function MobileDebts() {
           <div className="relative group">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-slate-900 transition-colors" />
             <Input
-              placeholder="Bemor ismi yoki telefon..."
+              placeholder={t('debts.mobileSearchPlaceholder')}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="h-10 pl-10 pr-4 rounded-xl border-0 bg-slate-100/80 focus:bg-white focus:ring-2 focus:ring-slate-900/5 transition-all text-sm font-bold placeholder:text-slate-400"
@@ -347,10 +350,10 @@ export default function MobileDebts() {
                 <Wallet className="w-9 h-9 text-slate-300" />
               </div>
               <h3 className="text-lg font-black text-slate-900 mb-1">
-                {search ? "Topilmadi" : "Qarzdorlar yo'q"}
+                {search ? t('debts.emptyNotFound') : t('debts.emptyNoDebtors')}
               </h3>
               <p className="text-sm font-medium text-slate-400 text-center max-w-[200px]">
-                {search ? "Qidiruv bo'yicha natija yo'q" : "Hamma bemorlar to'lovlarini amalga oshirgan"}
+                {search ? t('debts.emptySearchHint') : t('debts.emptyAllPaid')}
               </p>
             </div>
           ) : (
@@ -410,7 +413,7 @@ export default function MobileDebts() {
                       <div 
                         className="text-right shrink-0 cursor-pointer active:scale-95 transition-transform"
                         onClick={() => handlePayDebt(patient)}
-                        title="To'lov oynasini ochish"
+                        title={t('debts.openPaymentWindow')}
                       >
                         <p className={`text-[14px] font-black tracking-tight leading-none ${
                           (patient.total_debt || 0) > 1000000 ? 'text-rose-600' : 'text-amber-600'
@@ -418,7 +421,7 @@ export default function MobileDebts() {
                           {formatCurrency(patient.total_debt || 0)}
                         </p>
                         <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
-                          Qarz
+                          {t('common.debt')}
                         </p>
                       </div>
                     </div>
@@ -430,7 +433,7 @@ export default function MobileDebts() {
                         className="h-9 flex items-center justify-center gap-1 rounded-xl bg-emerald-600 text-white text-[11px] font-black shadow-sm active:scale-95 transition-transform"
                       >
                         <CreditCard className="w-3.5 h-3.5" />
-                        To'lov
+                        {t('debts.pay')}
                       </button>
                       <button
                         onClick={() => handleCall(patient.phone)}
@@ -438,7 +441,7 @@ export default function MobileDebts() {
                         className="h-9 flex items-center justify-center gap-1 rounded-xl bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100 active:bg-emerald-100 transition-colors disabled:opacity-40"
                       >
                         <Phone className="w-3.5 h-3.5" />
-                        Qo'ng'iroq
+                        {t('common.call')}
                       </button>
                       <button
                         onClick={() => handleSMS(patient.phone, patient.full_name, patient.total_debt)}
@@ -446,7 +449,7 @@ export default function MobileDebts() {
                         className="h-9 flex items-center justify-center gap-1 rounded-xl bg-blue-50 text-blue-700 text-[11px] font-bold border border-blue-100 active:bg-blue-100 transition-colors disabled:opacity-40"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
-                        Xabar
+                        {t('debts.messageAction')}
                       </button>
                       <button
                         onClick={() => openPatientDebtDetail(patient)}
@@ -476,18 +479,18 @@ export default function MobileDebts() {
                 <X className="w-4 h-4" />
               </button>
               <p className="text-[8px] font-black text-white/60 uppercase tracking-[0.3em] mb-0.5">
-                Davolash Rejalari & Qarz
+                {t('debts.detailEyebrowMobile')}
               </p>
               <h2 className="text-xl font-[900] tracking-tight">
                 {selectedDebtPatient.full_name}
               </h2>
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-rose-500/20 text-white border border-rose-300/30">
-                  Qolgan qarz: {formatCurrency(patientDetailData?.currentDebt ?? selectedDebtPatient.total_debt)}
+                  {t('debts.remainingDebtPrefix')} {formatCurrency(patientDetailData?.currentDebt ?? selectedDebtPatient.total_debt)}
                 </span>
                 {patientDetailData?.totalPaid > 0 && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-500/20 text-white border border-emerald-300/30">
-                    To'langan: {formatCurrency(patientDetailData.totalPaid)}
+                    {t('debts.paidPrefix')} {formatCurrency(patientDetailData.totalPaid)}
                   </span>
                 )}
               </div>
@@ -498,7 +501,7 @@ export default function MobileDebts() {
               {loadingDetail ? (
                 <div className="py-12 text-center space-y-2">
                   <div className="w-7 h-7 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-[11px] font-bold text-slate-400 uppercase">Yuklanmoqda...</p>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase">{t('common.loading')}</p>
                 </div>
               ) : (
                 <>
@@ -513,45 +516,44 @@ export default function MobileDebts() {
                     return (
                       <div className="grid grid-cols-2 gap-2">
                         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                          <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Asl narxi</p>
+                          <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{t('debts.originalPrice')}</p>
                           <p className="text-xs font-[900] text-slate-800">
-                            {origPrice.toLocaleString()} <span className="text-[8px] font-bold text-slate-400">so'm</span>
+                            {formatCurrency(origPrice)}
                           </p>
                         </div>
                         <div className="p-2.5 rounded-xl bg-purple-50/60 border border-purple-100">
-                          <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-0.5">Chegirma</p>
+                          <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-0.5">{t('status.discount')}</p>
                           <p className="text-xs font-[900] text-purple-700">
-                            {discPct}% ({discAmt.toLocaleString()})
+                            {discPct}% ({formatCurrency(discAmt)})
                           </p>
                         </div>
                         <div className="p-2.5 rounded-xl bg-blue-50/60 border border-blue-100">
-                          <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-0.5">Chegirmali jami</p>
+                          <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-0.5">{t('debts.discountedTotal')}</p>
                           <p className="text-xs font-[900] text-blue-700">
-                            {finTotal.toLocaleString()} <span className="text-[8px] font-bold text-blue-500">so'm</span>
+                            {formatCurrency(finTotal)}
                           </p>
                         </div>
                         <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-100">
-                          <p className="text-[8px] font-black text-rose-400 uppercase tracking-widest mb-0.5">Qolgan qarz</p>
+                          <p className="text-[8px] font-black text-rose-400 uppercase tracking-widest mb-0.5">{t('payments.remainingDebt')}</p>
                           <p className={`text-xs font-[900] ${curDebt > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                            {curDebt > 0 ? `${curDebt.toLocaleString()} so'm` : "To'liq"}
+                            {curDebt > 0 ? formatCurrency(curDebt) : t('payments.fullyPaid')}
                           </p>
                         </div>
                       </div>
                     );
                   })()}
 
-                  {/* Davolash rejalari bo'limi */}
                   <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
                     <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                       <h3 className="text-[10px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                         <Receipt className="w-3 h-3 text-slate-400" />
-                        Davolash rejalari ({detailPlans.length})
+                        {t('treatmentPlan.title')} ({detailPlans.length})
                       </h3>
                     </div>
 
                     {detailPlans.length === 0 ? (
                       <div className="p-4 text-center text-slate-400">
-                        <p className="text-xs font-bold text-slate-500">Davolash rejasi yo'q</p>
+                        <p className="text-xs font-bold text-slate-500">{t('debts.noTreatmentPlan')}</p>
                       </div>
                     ) : (
                       <div className="p-3 space-y-2.5">
@@ -568,11 +570,11 @@ export default function MobileDebts() {
                             <div key={plan.id || pIdx} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
                               <div className="flex items-center justify-between gap-1 border-b border-slate-200 pb-1.5">
                                 <div>
-                                  <h4 className="text-xs font-[900] text-slate-900">{plan.name || `Reja #${pIdx + 1}`}</h4>
+                                  <h4 className="text-xs font-[900] text-slate-900">{displayPlanName(plan.name, t, pIdx)}</h4>
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black ${planRemaining > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                                    {planRemaining > 0 ? `${formatCurrency(planRemaining)}` : 'Yopilgan'}
+                                    {planRemaining > 0 ? `${formatCurrency(planRemaining)}` : t('debts.planClosed')}
                                   </span>
                                   <button
                                     type="button"
@@ -582,7 +584,7 @@ export default function MobileDebts() {
                                     }}
                                     className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-600 text-[9px] font-black border border-blue-200"
                                   >
-                                    Faktura
+                                    {t('common.invoice')}
                                   </button>
                                 </div>
                               </div>
@@ -593,7 +595,6 @@ export default function MobileDebts() {
                     )}
                   </div>
 
-                  {/* To'lovlar tarixi */}
                   <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
                     <div 
                       onClick={() => setShowDetailHistory(!showDetailHistory)}
@@ -601,17 +602,17 @@ export default function MobileDebts() {
                     >
                       <h3 className="text-[10px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                         <Clock className="w-3 h-3 text-emerald-600" />
-                        To'lovlar tarixi ({detailHistory.length})
+                        {t('payments.history')} ({detailHistory.length})
                       </h3>
                       <span className="text-[9px] font-bold text-slate-400">
-                        {showDetailHistory ? '▲ Yopish' : '▼ Ko\'rish'}
+                        {showDetailHistory ? t('debts.hideHistoryShort') : t('debts.viewHistory')}
                       </span>
                     </div>
 
                     {showDetailHistory && (
                       <div className="p-3 space-y-1.5 max-h-[160px] overflow-y-auto no-scrollbar">
                         {detailHistory.length === 0 ? (
-                          <p className="text-[11px] font-bold text-slate-400 py-2 text-center">To'lovlar topilmadi</p>
+                          <p className="text-[11px] font-bold text-slate-400 py-2 text-center">{t('payments.noPayments')}</p>
                         ) : (
                           detailHistory.map((hPay, hIdx) => {
                             const hAmt = Number(hPay.amount) || 0;
@@ -623,7 +624,7 @@ export default function MobileDebts() {
                                 </div>
                                 <div className="text-right">
                                   <p className={`font-black ${isExpense ? 'text-rose-600' : 'text-emerald-600'}`}>
-                                    {isExpense ? '-' : '+'}{hAmt.toLocaleString()} so'm
+                                    {isExpense ? '-' : '+'}{formatCurrency(hAmt)}
                                   </p>
                                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
                                     {getPaymentTypeLabel(hPay.type, t)}
@@ -644,7 +645,7 @@ export default function MobileDebts() {
                       onClick={() => setSelectedDebtPatient(null)}
                       className="flex-1 h-10 rounded-xl font-bold uppercase text-[10px] border-slate-200 text-slate-600"
                     >
-                      Yopish
+                      {t('common.close')}
                     </Button>
                     <Button
                       onClick={() => {
@@ -655,7 +656,7 @@ export default function MobileDebts() {
                       className="flex-1 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[10px] flex items-center justify-center gap-1.5"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
-                      To'lov qilish
+                      {t('debts.payDebt')}
                     </Button>
                   </div>
                 </>

@@ -12,17 +12,17 @@ function compactSuffix(value) {
 }
 
 /** Keep a single currency word. "so'muzs" and "so'm uzs" become "so'm". */
-export function collapseCurrencySuffix(suffix = "so'm") {
+export function collapseCurrencySuffix(suffix = "so'm") { // i18n-allow: default stored currency token
   const raw = String(suffix ?? '').replace(/\s+/g, ' ').trim();
-  if (!raw) return "so'm";
+  if (!raw) return "so'm"; // i18n-allow: default stored currency token
   const compact = compactSuffix(raw);
   const doubled = /(som|sum|сум).*(uzs)|(uzs).*(som|sum|сум)/.test(compact)
     || compact === 'somuzs'
     || compact === 'sumuzs'
-    || compact === 'soʻmuzs';
-  if (doubled || compact === 'som' || compact === 'sum') return "so'm";
+    || compact === 'soʻmuzs'; // i18n-allow: duplicated suffix detector
+  if (doubled || compact === 'som' || compact === 'sum') return "so'm"; // i18n-allow: collapsed stored currency token
   if (compact === 'uzs') return 'UZS';
-  if (compact === 'сум') return 'сум';
+  if (compact === 'сум') return 'сум'; // i18n-allow: stored Russian currency token
   return raw;
 }
 
@@ -56,7 +56,7 @@ export function formatMoneyDigits(amount) {
 }
 
 /** "5000000" → "5 000 000 so'm". Never "so'muzs". */
-export function formatClinicMoney(amount, currency = "so'm") {
+export function formatClinicMoney(amount, currency = "so'm") { // i18n-allow: default stored currency token
   const grouped = formatMoneyDigits(amount);
   if (grouped == null) return '—';
   if (currency === '' || currency === null || currency === false) return grouped;
