@@ -14,6 +14,13 @@ function readTech(notes) {
   }
 }
 
+/** A failed or empty pre-read must not rewrite notes. */
+export function techPreReadOk(record, error) {
+  if (error) return false;
+  if (!record || typeof record !== 'object') return false;
+  return true;
+}
+
 /**
  * Reattach tech keys from the stored notes when the outgoing notes dropped them.
  * Known fields are still overwritten later by the encoder.

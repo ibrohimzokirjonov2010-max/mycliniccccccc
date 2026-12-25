@@ -6,7 +6,7 @@ import { missingColumnFromError } from './missingColumn';
 import { notifyEntityWrite, rejectPostgrestError } from './entityWrite';
 import { isNetworkFailure, networkFailureError, patientCreatePlan } from '@/lib/patientSave';
 import { pickWritableColumns } from './entityWriteColumns';
-import { preserveUnknownTechKeys } from './techNotes';
+import { preserveUnknownTechKeys, techPreReadOk } from './techNotes';
 import { sanitizePaymentWrite } from '@/lib/paymentWrite';
 import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
 import { prepareToothRecordWrite } from '@/lib/toothRecord';
@@ -1382,15 +1382,19 @@ class HybridEntityLoader {
           // Patient photos live on photo_url. Selecting "*" downloaded that
           // data URL on every name or balance edit.
           const preserveSelect = this.entityName === 'Patient' ? 'id,notes' : this._projection();
-          const { data: existingRecord } = await supabase
+          const { data: existingRecord, error: preReadError } = await supabase
             .from(tableName)
             .select(preserveSelect)
             .eq('id', id)
             .single();
 
-          const existingEnriched = existingRecord
-            ? (this._enrich([existingRecord])[0] || existingRecord)
-            : null;
+          if (!techPreReadOk(existingRecord, preReadError)) {
+            const err = new Error("Saqlanmadi: mavjud yozuv o'qilmadi");
+            err.code = preReadError?.code || 'preread_failed';
+            throw err;
+          }
+
+          const existingEnriched = this._enrich([existingRecord])[0] || existingRecord;
 
           if (existingEnriched) {
             techFields.forEach((field) => {
@@ -1415,7 +1419,12 @@ class HybridEntityLoader {
             }
           }
         } catch (preserveError) {
-          console.warn(`⚠️ [${this.entityName}] Existing tech data could not be merged before update:`, preserveError?.message || preserveError);
+          if (preserveError?.code === 'preread_failed' || /mavjud yozuv/.test(String(preserveError?.message || ''))) {
+            throw preserveError;
+          }
+          const err = new Error("Saqlanmadi: mavjud yozuv o'qilmadi");
+          err.code = 'preread_failed';
+          throw err;
         }
       }
 

@@ -118,6 +118,7 @@ test('migration locks employee hour writes and treats midnight as day end', () =
   const bar = read('../components/settings/UnsavedChangesBar.jsx');
   const css = read('../index.css');
   assert.match(bar, /unsaved-changes-bar/);
-  assert.match(css, /--mobile-header-offset/);
+  assert.match(css, /main padding already clears the header/);
+  assert.match(css, /@media \(max-width: 1023px\)[\s\S]*\.unsaved-changes-bar[\s\S]*top:\s*6px/);
   assert.match(css, /\.unsaved-changes-bar[\s\S]*top:\s*8px/);
 });

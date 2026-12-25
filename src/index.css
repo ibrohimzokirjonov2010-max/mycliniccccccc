@@ -188,8 +188,9 @@
     top: 8px;
   }
   @media (max-width: 1023px) {
+    /* main padding already clears the header, so sticky top is only the gap under it. */
     .unsaved-changes-bar {
-      top: calc(var(--mobile-header-offset, calc(54px + var(--app-safe-top))) + 4px);
+      top: 6px;
     }
   }
   html,

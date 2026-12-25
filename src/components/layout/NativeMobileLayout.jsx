@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { BackClose } from '@/hooks/useBackClose';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -142,6 +142,17 @@ export default function NativeMobileLayout({ children }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const contentRef = useRef(null);
   const headerRef = useRef(null);
+  const headerObserverRef = useRef(null);
+  const setHeaderNode = useCallback((node) => {
+    headerRef.current = node;
+    headerObserverRef.current?.disconnect();
+    if (!node) return;
+    const measure = () => setHeaderH(node.offsetHeight || 54);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    headerObserverRef.current = observer;
+  }, []);
   const [headerH, setHeaderH] = useState(54);
   // Orqaga qaytganda scroll joyi tiklanadi, yangi sahifa tepadan boshlanadi
   useScrollRestoration(() => contentRef.current);
@@ -194,8 +205,12 @@ export default function NativeMobileLayout({ children }) {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [location.pathname, showBack, currentClinic?.name]);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [location.pathname, showBack, currentClinic?.name, isPatientProfile]);
 
   // Track scroll for header blur effect
   useEffect(() => {
@@ -256,7 +271,7 @@ export default function NativeMobileLayout({ children }) {
       {/* iOS-style Premium Header — hidden on patient profile (owns a full-bleed teal header) */}
       {!isPatientProfile && (
       <header 
-        ref={headerRef}
+        ref={setHeaderNode}
         data-testid="mobile-app-header"
         className={`fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200/70 transition-shadow duration-300 ${
           isScrolled ? 'shadow-[0_2px_10px_rgba(15,23,42,0.06)]' : ''

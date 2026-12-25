@@ -21,8 +21,8 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
   - [`src/index.css`](src/index.css)
 - **Muammo Tavsifi:** 375×812 da saqlanmagan o‘zgarishlar paneli status bar va mobil header ustiga chiqardi. Jadvalga skroll qilganda panel ekrandan chiqib ketardi.
 - **Sababi:** `overflow-x-hidden` sticky uchun yangi scroll konteyner yaratardi. Panel `top` faqat safe-area ni hisoblagan, fixed header balandligini emas.
-- **Qanday tuzatildi:** O‘ramlar `overflow-x-clip`. Mobil panel `top` header balandligi + 4px. z-index 45: dock dan yuqori, overlay dan past. Desktop panel `top: 68px` da qoladi.
-- **Qaytalamaslik choralari:** Mobil Sozlamalar o‘ramiga `overflow-x-hidden` qaytarmang. Panelni header ostidan yuqoriga chiqarmang. `node --test src/lib/staffSchedule.test.js` o‘tsin.
+- **Qanday tuzatildi:** O‘ramlar `overflow-x-clip`. `main` allaqachon header balandligicha padding oladi, shuning uchun mobil panel `top: 6px`. Header balandligini yana qo‘shmang. z-index 45. Desktop panel `top: 68px` da qoladi. Notes oldindan o‘qilmasa, `notes` yozilmaydi va saqlash xato beradi.
+- **Qaytalamaslik choralari:** Mobil panel `top` iga header balandligini qayta qo‘shmang. Pre-read xato yoki `null` bo‘lsa `notes` ni yozmang. `node --test src/lib/staffSchedule.test.js src/api/techNotes.test.js` o‘tsin.
 
 ### Ish vaqti — xodim o'zi o'zgartiradi, kalendar 17:00 da tugaydi
 - **Sana:** 2026-12-25
