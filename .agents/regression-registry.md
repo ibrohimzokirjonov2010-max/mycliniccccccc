@@ -38,6 +38,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Kalendar tanlangan shifokorning haftalik soatlarini, Barcha uchun birlashmani ko'rsatadi. Bo'sh kartada `17:00–18:00` oralig'i bor. Xodim jadvali faqat o'qiladi; yakka shifokor va rahbar tahrirlaydi. Trigger xodimning `workingHours` yozuvini rad etadi. Soatlar 00:00 dan 00:00 (yarim tun) gacha.
 - **Qaytalamaslik choralari:** Mobil kalendarni faqat klinika soatlariga qaytarmang. `slotsForDoctors` ni klinika oynasi bilan kesmang, agar shifokor jadvali saqlangan bo'lsa. Xodimga o'z `workingHours` ini yozishga ruxsat bermang. `node --test src/lib/staffSchedule.test.js src/lib/mobilePart2.test.js` o'tsin. Migratsiyani prodga `db push` qilmang. Yangi `api/` funksiya qo'shmang.
 
+### Mobil toast dock ustiga chiqib ketadi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/App.jsx`](src/App.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/notifications/AppointmentAlerter.jsx`](src/components/notifications/AppointmentAlerter.jsx)
+  - [`src/lib/toastDockClearance.test.js`](src/lib/toastDockClearance.test.js)
+- **Muammo Tavsifi:** 375×812 da Test toast dock bilan ~36px ustma-ust tushardi. Keyin top toastlarni pastga mixlash error/success bilan Testni bir joyga qo'ydi: 375 da Test errorni to'liq yopdi, 768/1023 da yonma-yon qisman ustma-ust tushdi.
+- **Sababi:** Sonner har bir `position` uchun alohida ro'yxat ochadi. `top-center` va `bottom-right` bitta stack emas. Top ro'yxatni CSS bilan pastga tushirish ikkala toastni bir koordinataga qo'yadi.
+- **Qanday tuzatildi:** Mobil Toaster `bottom-center`. Mobil Test va boshqa `top-center` chaqiriqlari default pozitsiyani meros qiladi, shunda success/error/Test bitta stackda. Top ro'yxatni pastga majburlaydigan CSS olib tashlandi. Mobil stack `expand`. Dock clearance 1023px gacha, 20px bo'shliq. Desktop `bottom-right` qoldi. Qatlamlar: dock 40, overlay 100, sheet 110.
+- **Qaytalamaslik choralari:** Mobil toastga `top-center` yoki alohida `position` bermang — Sonner balandlik offseti `toast.position` bo'yicha filtrlanadi. Top ro'yxatni pastki toastlar ustiga CSS bilan yopishtirmang. `node --test src/lib/toastDockClearance.test.js` o'tsin. Dock `z-40`, overlay `100`, sheet `110` tartibini buzmang.
+
 ### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

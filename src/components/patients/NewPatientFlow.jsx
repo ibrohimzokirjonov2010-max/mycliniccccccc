@@ -1604,7 +1604,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       
       if (onSaved) onSaved();
       
-      toast.success(val === 0 && mode === 'pct' ? t('patients.wizard.discountRemoved') : t('patients.wizard.discountApplied', { label }), isPhone ? { position: 'top-center', duration: 2500 } : undefined);
+      toast.success(val === 0 && mode === 'pct' ? t('patients.wizard.discountRemoved') : t('patients.wizard.discountApplied', { label }), isPhone ? { duration: 2500 } : undefined);
     } catch (error) {
       console.error('Chegirma tizimida xatolik:', error);
       toast.error(t('patients.wizard.discountError'));

@@ -573,7 +573,10 @@ export default function Settings() {
                           if (permission === 'unsupported') return;
                           if (permission === 'default') void requestBrowserNotificationPermission();
                           else if (permission === 'granted') {
-                            showBrowserNotification('Test Bildirishnoma', { body: 'Qabulga 20 daqiqa qolganida eslatma keladi.' });
+                            showBrowserNotification(
+                              t('settings.testNotificationTitle', 'EvroDent'),
+                              { body: t('settings.testNotificationBody', 'Qabulga 20 daqiqa qolganda eslatma keladi.') },
+                            );
                           }
                         }}
                       >
