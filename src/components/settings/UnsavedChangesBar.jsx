@@ -13,8 +13,7 @@ export default function UnsavedChangesBar({
   return (
     <div
       data-testid="unsaved-changes-bar"
-      className="sticky z-[45] mx-0 mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 shadow-sm"
-      style={{ top: 'calc(var(--app-safe-top, 0px) + 8px)' }}
+      className="unsaved-changes-bar sticky z-[45] mx-0 mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 shadow-sm"
     >
       <p className="min-w-0 flex-1 text-[12px] font-bold leading-tight text-amber-900">{message}</p>
       <Button

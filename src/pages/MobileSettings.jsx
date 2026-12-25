@@ -430,7 +430,7 @@ export default function MobileSettings() {
   const avatarSource = currentUser?.avatar_url || currentUser?.photo || currentUser?.avatar || currentUser?.image;
 
   return (
-    <div className="min-h-screen bg-slate-50 overflow-x-hidden max-w-full" style={{ paddingBottom: 'var(--mobile-dock-clearance)' }}>
+    <div className="min-h-screen bg-slate-50 overflow-x-clip max-w-full" style={{ paddingBottom: 'var(--mobile-dock-clearance)' }}>
       <UnsavedChangesBar
         visible={Boolean(scheduleDirty || profileDirty)}
         saving={savingMySchedule || savingMyProfile}
@@ -456,7 +456,7 @@ export default function MobileSettings() {
         </div>
       </div>
 
-      <div className="p-4 pt-3 space-y-3 overflow-x-hidden">
+      <div className="p-4 pt-3 space-y-3 overflow-x-clip">
         {/* User Profile Card */}
         <motion.div 
           initial={{ opacity: 0, y: 10 }}

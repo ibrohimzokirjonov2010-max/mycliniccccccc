@@ -71,6 +71,13 @@ export function scheduleMinutes(value) {
   return hour * 60 + minute;
 }
 
+/** User-facing end clock. Midnight is shown as 24:00; storage may stay 00:00. */
+export function displayEndClock(value) {
+  const raw = String(value || '').trim();
+  if (raw === '00:00' || raw === '24:00' || raw === '24:00:00') return '24:00';
+  return normalizeScheduleClock(value, raw.slice(0, 5) || '');
+}
+
 /** Closing clock. 00:00 and 24:00 mean the end of the day. */
 export function scheduleEndMinutes(value) {
   const raw = String(value || '').trim();
@@ -141,10 +148,10 @@ export function slotRangeLabel(startClock, endClock) {
   let close = endClock ? normalizeScheduleClock(endClock, '') : '';
   if (!close) {
     const next = endMins + 60;
-    close = next >= 24 * 60 ? '00:00' : `${String(Math.floor(next / 60)).padStart(2, '0')}:00`;
+    close = next >= 24 * 60 ? '24:00' : `${String(Math.floor(next / 60)).padStart(2, '0')}:00`;
   }
-  if (close === '00:00' && scheduleEndMinutes(endClock || '00:00') === 24 * 60 && endMins < 24 * 60) {
-    close = '00:00';
+  if ((close === '00:00' || close === '24:00') && endMins < 24 * 60) {
+    close = '24:00';
   }
   return `${start}–${close}`;
 }

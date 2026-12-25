@@ -413,7 +413,7 @@ export default function Settings() {
   const manageSubscription = canRevealClinicKey(currentUser?.role || authUser?.role);
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto overflow-x-hidden">
+    <div className="space-y-5 max-w-7xl mx-auto overflow-x-clip">
       <UnsavedChangesBar
         visible={scheduleDirty || profileDirty}
         saving={savingMySchedule || savingMyProfile}

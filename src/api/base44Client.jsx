@@ -6,6 +6,7 @@ import { missingColumnFromError } from './missingColumn';
 import { notifyEntityWrite, rejectPostgrestError } from './entityWrite';
 import { isNetworkFailure, networkFailureError, patientCreatePlan } from '@/lib/patientSave';
 import { pickWritableColumns } from './entityWriteColumns';
+import { preserveUnknownTechKeys } from './techNotes';
 import { sanitizePaymentWrite } from '@/lib/paymentWrite';
 import { normalizeImplantRead, prepareImplantWrite, stripImplantGhostColumns } from '@/lib/implantRecord';
 import { prepareToothRecordWrite } from '@/lib/toothRecord';
@@ -1402,6 +1403,7 @@ class HybridEntityLoader {
             if (!Object.prototype.hasOwnProperty.call(cleanPayload, 'notes')) {
               cleanPayload.notes = existingEnriched.notes || '';
             }
+            cleanPayload.notes = preserveUnknownTechKeys(existingRecord?.notes || existingEnriched.notes, cleanPayload.notes);
             const packedPhoto = String(existingEnriched.photo_url || '');
             if (
               this.entityName === 'Patient'

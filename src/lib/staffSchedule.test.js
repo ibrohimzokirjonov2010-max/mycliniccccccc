@@ -5,6 +5,7 @@ import { bookingTimeWarning, canBookSlot, doctorGridHours, slotsForDoctors } fro
 import {
   canEditOwnSchedule,
   canEditStaffSchedule,
+  displayEndClock,
   hourlySlotsForWindow,
   isValidDayWindow,
   nextHourClock,
@@ -35,6 +36,8 @@ test('hour selects stay hourly and reach midnight', () => {
   assert.equal(starts.includes('08:30'), false);
   assert.equal(ends.includes('21:00'), true);
   assert.equal(ends.at(-1), '00:00');
+  assert.equal(displayEndClock('00:00'), '24:00');
+  assert.equal(displayEndClock('24:00'), '24:00');
   assert.equal(ends.includes('08:30'), false);
   assert.equal(scheduleEndMinutes('00:00'), 24 * 60);
   assert.equal(scheduleEndMinutes('24:00'), 24 * 60);
@@ -64,9 +67,9 @@ test('end 00:00 is midnight so 23:00 stays inside the saved schedule', () => {
   const slots = slotsForDoctors([{ workingHours: mondayMidnight }], '2026-12-07', ['09:00', '17:00']);
   assert.equal(slots.includes('23:00'), true);
   assert.equal(hourlySlotsForWindow('09:00', '00:00').at(-1), '23:00');
-  assert.equal(slotRangeLabel('23:00'), '23:00–00:00');
+  assert.equal(slotRangeLabel('23:00'), '23:00–24:00');
   assert.equal(bookingTimeWarning(mondayMidnight, '2026-12-07', '23:00', { start: 9, end: 18 }), '');
-  assert.match(bookingTimeWarning(mondayMidnight, '2026-12-07', '00:00', { start: 9, end: 18 }), /Ish vaqti/);
+  assert.match(bookingTimeWarning(mondayMidnight, '2026-12-07', '00:00', { start: 9, end: 18 }), /09:00–24:00/);
   assert.deepEqual(doctorGridHours([{ workingHours: mondayMidnight }], '2026-12-07', 9, 18), { start: 9, end: 24 });
 });
 
@@ -78,6 +81,7 @@ test('Barcha unions doctor windows and a missing schedule keeps clinic slots', (
   ], '2026-12-07', clinic);
   assert.equal(union.includes('20:00'), true);
   assert.deepEqual(slotsForDoctors([{ workingHours: null }], '2026-12-07', clinic), clinic);
+  assert.deepEqual(slotsForDoctors([{ workingHours: mondayLate }], '2026-12-12', clinic), []);
 });
 
 test('employee cannot edit own schedule; owner and solo doctor can', () => {
@@ -96,6 +100,7 @@ test('migration locks employee hour writes and treats midnight as day end', () =
   assert.match(sql, /crm_reject_employee_schedule_change/);
   assert.match(sql, /working hours are set by the clinic owner/);
   assert.match(sql, /clinic_has_other_owner/);
+  assert.match(sql, /NEW\.clinic_id IS NOT DISTINCT FROM crm_private\.jwt_clinic_id\(\)/);
   assert.match(sql, /end_min := 24 \* 60/);
   assert.match(sql, /hours IS NULL OR hours = '\{\}'::jsonb/);
   assert.doesNotMatch(sql, /DROP POLICY[\s\S]*crm_users_update/);
@@ -108,4 +113,11 @@ test('migration locks employee hour writes and treats midnight as day end', () =
   assert.match(calendar, /slotsForDoctors/);
   assert.match(calendar, /slotRangeLabel/);
   assert.match(mobile, /unsaved-changes-bar|UnsavedChangesBar/);
+  assert.match(mobile, /overflow-x-clip/);
+  assert.doesNotMatch(mobile, /min-h-screen bg-slate-50 overflow-x-hidden/);
+  const bar = read('../components/settings/UnsavedChangesBar.jsx');
+  const css = read('../index.css');
+  assert.match(bar, /unsaved-changes-bar/);
+  assert.match(css, /--mobile-header-offset/);
+  assert.match(css, /\.unsaved-changes-bar[\s\S]*top:\s*8px/);
 });

@@ -252,7 +252,7 @@ export default function NativeMobileLayout({ children }) {
   };
 
   return (
-    <div className="mobile-app-shell">
+    <div className="mobile-app-shell" style={{ '--mobile-header-offset': `${headerH}px` }}>
       {/* iOS-style Premium Header — hidden on patient profile (owns a full-bleed teal header) */}
       {!isPatientProfile && (
       <header 

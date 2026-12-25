@@ -3,6 +3,7 @@
 import { appointmentWall } from './appointmentWall.js';
 import { normalizeWorkHours } from './clinicHours.js';
 import {
+  displayEndClock,
   hourlySlotsForWindow,
   scheduleEndMinutes,
   scheduleMinutes,
@@ -58,7 +59,7 @@ function doctorScheduleWarning(workingHours, dateStr, timeStr) {
   const end = endMinutes(row.end);
   if (slot == null || start == null || end == null) return '';
   if (slot < start || slot >= end) {
-    const endLabel = String(row.end).slice(0, 5) === '24:00' ? '00:00' : String(row.end).slice(0, 5);
+    const endLabel = displayEndClock(row.end);
     return `Ish vaqti ${String(row.start).slice(0, 5)}–${endLabel}. ${wall.time} bu oraliqda emas.`;
   }
   return '';
@@ -120,7 +121,12 @@ function dayWindow(doc, dateStr) {
  * No stored doctor schedule keeps the clinic window passed in.
  */
 export function slotsForDoctors(doctors, dateStr, clinicSlots) {
-  const windows = (doctors || []).map((doc) => dayWindow(doc, dateStr)).filter(Boolean);
+  const scheduled = (doctors || []).filter((doc) => {
+    const hours = parseWorkingHours(doc?.workingHours || doc?.working_hours);
+    return !!(hours && Object.keys(hours).length > 0);
+  });
+  const windows = scheduled.map((doc) => dayWindow(doc, dateStr)).filter(Boolean);
+  if (scheduled.length && !windows.length) return [];
   if (!windows.length) return clinicSlots || [];
   const start = Math.min(...windows.map((window) => window.start));
   const end = Math.max(...windows.map((window) => window.end));

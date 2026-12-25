@@ -98,7 +98,11 @@ BEGIN
   IF actor IS NULL THEN
     RETURN NEW;
   END IF;
-  IF crm_private.is_platform_admin() OR crm_private.is_clinic_admin() THEN
+  IF crm_private.is_platform_admin()
+     OR (
+       crm_private.is_clinic_admin()
+       AND NEW.clinic_id IS NOT DISTINCT FROM crm_private.jwt_clinic_id()
+     ) THEN
     RETURN NEW;
   END IF;
 

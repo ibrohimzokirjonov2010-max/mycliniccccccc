@@ -1,5 +1,6 @@
 import {
   SCHEDULE_DAYS,
+  displayEndClock,
   scheduleEndOptions,
   scheduleStartOptions,
 } from '@/lib/staffSchedule';
@@ -88,7 +89,7 @@ export default function WeeklyScheduleEditor({
                   onChange={(e) => patchDay(dayId, { ...daySettings, end: e.target.value })}
                 >
                   {scheduleEndOptions(daySettings.end).map((hour) => (
-                    <option key={`end-${hour}`} value={hour}>{hour}</option>
+                    <option key={`end-${hour}`} value={hour}>{displayEndClock(hour)}</option>
                   ))}
                 </select>
               </div>
