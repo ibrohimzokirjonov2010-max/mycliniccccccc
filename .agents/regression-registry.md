@@ -13,6 +13,31 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil sozlamalar — saqlash paneli header ostida qolmaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/UnsavedChangesBar.jsx`](src/components/settings/UnsavedChangesBar.jsx)
+  - [`src/index.css`](src/index.css)
+- **Muammo Tavsifi:** 375×812 da saqlanmagan o‘zgarishlar paneli status bar va mobil header ustiga chiqardi. Jadvalga skroll qilganda panel ekrandan chiqib ketardi.
+- **Sababi:** `overflow-x-hidden` sticky uchun yangi scroll konteyner yaratardi. Panel `top` faqat safe-area ni hisoblagan, fixed header balandligini emas.
+- **Qanday tuzatildi:** O‘ramlar `overflow-x-clip`. `main` allaqachon header balandligicha padding oladi, shuning uchun mobil panel `top: 6px`. Header balandligini yana qo‘shmang. z-index 45. Desktop panel `top: 68px` da qoladi. Notes oldindan o‘qilmasa, `notes` yozilmaydi va saqlash xato beradi.
+- **Qaytalamaslik choralari:** Mobil panel `top` iga header balandligini qayta qo‘shmang. Pre-read xato yoki `null` bo‘lsa `notes` ni yozmang. `node --test src/lib/staffSchedule.test.js src/api/techNotes.test.js` o‘tsin.
+
+### Ish vaqti — xodim o'zi o'zgartiradi, kalendar 17:00 da tugaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/staffSchedule.js`](src/lib/staffSchedule.js)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`supabase/migrations/20261225140000_staff_schedule_owner_and_midnight.sql`](supabase/migrations/20261225140000_staff_schedule_owner_and_midnight.sql)
+- **Muammo Tavsifi:** Sozlamalarda Dushanba 09:00–21:00 saqlansa ham mobil kalendar faqat 17:00 gacha bo'sh slot ko'rsatardi. Oxirgi yorliq 17:00 edi, bu 17:00–18:00 oralig'i. Xodim o'z jadvalini o'zgartira olardi. Vaqt ro'yxati 21:00 da tugardi.
+- **Sababi:** Mobil kalendar `buildClinicTimeSlots(clinic 09–18)` ni chizardi va shifokor `workingHours` ni o'qimasdi. `slotsForDoctors` klinika oynasidan tashqaridagi soatlarni kesardi. `users` UPDATE siyosati xodimga o'z qatorini yozishga ruxsat berardi, jadval esa `notes` ichida. 00:00 tugash 0 daqiqa deb hisoblanardi.
+- **Qanday tuzatildi:** Kalendar tanlangan shifokorning haftalik soatlarini, Barcha uchun birlashmani ko'rsatadi. Bo'sh kartada `17:00–18:00` oralig'i bor. Xodim jadvali faqat o'qiladi; yakka shifokor va rahbar tahrirlaydi. Trigger xodimning `workingHours` yozuvini rad etadi. Soatlar 00:00 dan 00:00 (yarim tun) gacha.
+- **Qaytalamaslik choralari:** Mobil kalendarni faqat klinika soatlariga qaytarmang. `slotsForDoctors` ni klinika oynasi bilan kesmang, agar shifokor jadvali saqlangan bo'lsa. Xodimga o'z `workingHours` ini yozishga ruxsat bermang. `node --test src/lib/staffSchedule.test.js src/lib/mobilePart2.test.js` o'tsin. Migratsiyani prodga `db push` qilmang. Yangi `api/` funksiya qo'shmang.
+
 ### Mobil toast dock ustiga chiqib ketadi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

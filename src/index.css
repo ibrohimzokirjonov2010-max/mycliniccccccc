@@ -181,6 +181,17 @@
     --z-dock: 40;
     --z-modal-overlay: 100;
     --z-modal-sheet: 110;
+    --mobile-header-offset: calc(54px + var(--app-safe-top));
+  }
+  /* Desktop settings scroller starts below the top bar; 8px keeps the stuck bar at 68px. */
+  .unsaved-changes-bar {
+    top: 8px;
+  }
+  @media (max-width: 1023px) {
+    /* main padding already clears the header, so sticky top is only the gap under it. */
+    .unsaved-changes-bar {
+      top: 6px;
+    }
   }
   html,
   body,

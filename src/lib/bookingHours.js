@@ -2,16 +2,21 @@
 
 import { appointmentWall } from './appointmentWall.js';
 import { normalizeWorkHours } from './clinicHours.js';
+import {
+  displayEndClock,
+  hourlySlotsForWindow,
+  scheduleEndMinutes,
+  scheduleMinutes,
+} from './staffSchedule.js';
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 function minutes(time) {
-  if (!time) return null;
-  const [h, m] = String(time).split(':');
-  const hour = Number(h);
-  const min = Number(m || 0);
-  if (!Number.isFinite(hour)) return null;
-  return hour * 60 + (Number.isFinite(min) ? min : 0);
+  return scheduleMinutes(time);
+}
+
+function endMinutes(time) {
+  return scheduleEndMinutes(time);
 }
 
 /** workingHours may be an object or a JSON string stored on the user row. */
@@ -51,10 +56,11 @@ function doctorScheduleWarning(workingHours, dateStr, timeStr) {
   if (!wall.time || !row?.start || !row?.end) return '';
   const slot = minutes(wall.time);
   const start = minutes(row.start);
-  const end = minutes(row.end);
+  const end = endMinutes(row.end);
   if (slot == null || start == null || end == null) return '';
   if (slot < start || slot >= end) {
-    return `Ish vaqti ${String(row.start).slice(0, 5)}–${String(row.end).slice(0, 5)}. ${wall.time} bu oraliqda emas.`;
+    const endLabel = displayEndClock(row.end);
+    return `Ish vaqti ${String(row.start).slice(0, 5)}–${endLabel}. ${wall.time} bu oraliqda emas.`;
   }
   return '';
 }
@@ -80,10 +86,13 @@ export function clinicScheduleWarning(clinic, dateStr, timeStr) {
 }
 
 /**
- * Doctor schedule AND clinic hours. A missing doctor schedule does not
- * fall open: the clinic window still applies when `clinic` is passed.
+ * Saved doctor hours for that weekday are the booking window.
+ * Clinic hours apply only when the doctor has no stored schedule.
  */
 export function bookingTimeWarning(workingHours, dateStr, timeStr, clinic) {
+  const hours = parseWorkingHours(workingHours);
+  const hasSchedule = !!(hours && Object.keys(hours).length > 0);
+  if (hasSchedule) return doctorScheduleWarning(workingHours, dateStr, timeStr);
   const doctor = doctorScheduleWarning(workingHours, dateStr, timeStr);
   if (doctor && /dam/.test(doctor)) return doctor;
   const house = clinicScheduleWarning(clinic, dateStr, timeStr);
@@ -91,32 +100,54 @@ export function bookingTimeWarning(workingHours, dateStr, timeStr, clinic) {
   return doctor || house;
 }
 
+function dayWindow(doc, dateStr) {
+  const hours = parseWorkingHours(doc?.workingHours || doc?.working_hours);
+  if (!hours || !dateStr) return null;
+  const dayKey = appointmentWall(dateStr, '').day || String(dateStr).slice(0, 10);
+  const day = new Date(`${dayKey}T12:00:00Z`).getUTCDay();
+  const row = dayRow(hours, day);
+  if (!row?.start || !row?.end) return null;
+  const open = 'active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : true);
+  if (!open) return null;
+  const start = minutes(row.start);
+  const end = endMinutes(row.end);
+  if (start == null || end == null || end <= start) return null;
+  return { start, end, startClock: String(row.start).slice(0, 5), endClock: String(row.end).slice(0, 5) };
+}
+
 /**
  * Hours the doctors on screen actually work that day.
+ * Saved doctor hours win over the clinic window, including hours past clinic close.
  * No stored doctor schedule keeps the clinic window passed in.
- * A booked time outside the window is added by the grid itself.
  */
 export function slotsForDoctors(doctors, dateStr, clinicSlots) {
-  const windows = (doctors || []).map((doc) => {
+  const scheduled = (doctors || []).filter((doc) => {
     const hours = parseWorkingHours(doc?.workingHours || doc?.working_hours);
-    if (!hours || !dateStr) return null;
-    const day = new Date(`${appointmentWall(dateStr, '').day || String(dateStr).slice(0, 10)}T12:00:00Z`).getUTCDay();
-    const row = dayRow(hours, day);
-    if (!row?.start || !row?.end) return null;
-    const open = 'active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : true);
-    if (!open) return null;
-    const start = minutes(row.start);
-    const end = minutes(row.end);
-    if (start == null || end == null || end <= start) return null;
-    return { start, end };
-  }).filter(Boolean);
+    return !!(hours && Object.keys(hours).length > 0);
+  });
+  const windows = scheduled.map((doc) => dayWindow(doc, dateStr)).filter(Boolean);
+  if (scheduled.length && !windows.length) return [];
   if (!windows.length) return clinicSlots || [];
   const start = Math.min(...windows.map((window) => window.start));
   const end = Math.max(...windows.map((window) => window.end));
-  return (clinicSlots || []).filter((time) => {
-    const slot = minutes(time);
-    return slot != null && slot >= start && slot < end;
-  });
+  const startClock = `${String(Math.floor(start / 60)).padStart(2, '0')}:00`;
+  const endClock = end >= 24 * 60 ? '00:00' : `${String(Math.floor(end / 60)).padStart(2, '0')}:00`;
+  const generated = hourlySlotsForWindow(startClock, endClock);
+  return generated.length ? generated : (clinicSlots || []);
+}
+
+/** Grid hour bounds for the visible doctors on a date. Falls back to the clinic window. */
+export function doctorGridHours(doctors, dateStr, clinicStart, clinicEnd) {
+  const windows = (doctors || []).map((doc) => dayWindow(doc, dateStr)).filter(Boolean);
+  if (!windows.length) {
+    return { start: Number(clinicStart) || 9, end: Number(clinicEnd) || 18 };
+  }
+  const start = Math.min(...windows.map((window) => window.start));
+  const end = Math.max(...windows.map((window) => window.end));
+  return {
+    start: Math.floor(start / 60),
+    end: end >= 24 * 60 ? 24 : Math.ceil(end / 60),
+  };
 }
 
 /** 'ok' | 'off' | 'outside'. Unknown schedule is 'ok' so clinics without hours keep booking. */
