@@ -5,16 +5,17 @@ import AppointmentModal from '@/components/appointments/AppointmentModal';
 import DayStageCard from '@/components/appointments/DayStageCard';
 import DoctorDayGrid from '@/components/appointments/DoctorDayGrid';
 import '@/components/appointments/appointmentSheet.css';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const DOCTORS = [{ id: 'd1', name: 'TEST Mobil Doktor' }];
 
 const SERVICES = [
-  { id: 's1', name: 'Kanal davolash (3 kanal)', price: 400000, category: 'TERAPIYA( ENDO +PLOMBA)' },
-  { id: 's2', name: '4 kanalli tish davolash', price: 340000, category: 'TERAPIYA( ENDO +PLOMBA)' },
-  { id: 's3', name: 'Pulpotomiya', price: 450000, category: 'TERAPIYA( ENDO +PLOMBA)' },
-  { id: 's4', name: 'Plomba (1 sirt)', price: 180000, category: 'TERAPIYA( ENDO +PLOMBA)' },
-  { id: 's5', name: 'Tish tozalash', price: 150000, category: 'GIGIENA VA PROFILAKTIKA' },
-  { id: 's6', name: "Tish sug'urish (oddiy)", price: 200000, category: 'XIRURGIYA' },
+  { id: 's1', name: 'Kanal davolash (3 kanal)', price: 400000, category: 'TERAPIYA( ENDO +PLOMBA)' }, // i18n-allow: seed catalog value
+  { id: 's2', name: '4 kanalli tish davolash', price: 340000, category: 'TERAPIYA( ENDO +PLOMBA)' }, // i18n-allow: seed catalog value
+  { id: 's3', name: 'Pulpotomiya', price: 450000, category: 'TERAPIYA( ENDO +PLOMBA)' }, // i18n-allow: seed catalog value
+  { id: 's4', name: 'Plomba (1 sirt)', price: 180000, category: 'TERAPIYA( ENDO +PLOMBA)' }, // i18n-allow: seed catalog value
+  { id: 's5', name: 'Tish tozalash', price: 150000, category: 'GIGIENA VA PROFILAKTIKA' }, // i18n-allow: seed catalog value
+  { id: 's6', name: "Tish sug'urish (oddiy)", price: 200000, category: 'XIRURGIYA' }, // i18n-allow: seed catalog value
 ];
 
 const STAGES = [
@@ -30,6 +31,7 @@ const STAGES = [
  * It does not read or write the clinic database.
  */
 export default function MobileLayoutPreview() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const view = params.get('view') || 'sheet';
   const canPay = params.get('pay') === '1';
@@ -55,10 +57,10 @@ export default function MobileLayoutPreview() {
                 <div className="flex items-center gap-3">
                   <span className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 grid place-items-center shrink-0" />
                   <div className="flex-1 min-w-0 text-left">
-                    <DialogTitle title="Xizmat Ma'lumotlarini O'zgartirish" className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">Xizmat Ma'lumotlarini O'zgartirish</DialogTitle>
-                    <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Xizmatlar katalogi</p>
+                    <DialogTitle title={t('remaining.ui.editServiceTitle')} className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">{t('remaining.ui.editServiceTitle')}</DialogTitle>
+                    <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">{t('odontogram.serviceCatalog')}</p>
                   </div>
-                  <button type="button" aria-label="Yopish" className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 grid place-items-center shrink-0">×</button>
+                  <button type="button" aria-label={t('common.close')} className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 grid place-items-center shrink-0">×</button>
                 </div>
               </div>
             </DialogHeader>
@@ -154,7 +156,7 @@ export default function MobileLayoutPreview() {
         prefillPatientId="p1"
         prefillPatientName="Botirlai Aliyev"
         prefillServiceId="s1"
-        prefillServiceName="Kanal davolash (3 kanal)"
+        prefillServiceName={"Kanal davolash (3 kanal)" /* i18n-allow: seed catalog value */}
         prefillPrice={400000}
         skipRemoteLoad
         onSaved={() => {}}

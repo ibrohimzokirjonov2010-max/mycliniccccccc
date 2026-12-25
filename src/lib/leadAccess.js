@@ -1,3 +1,5 @@
+import { translate } from './appTranslate.js';
+
 /** Lead delete is owner/admin only. Doctors may still edit a lead they can see. */
 export function canDeleteLead(user) {
   const role = String(user?.role || '').toLowerCase();
@@ -15,11 +17,11 @@ export function isDoctorUser(user) {
 export function doctorLeadEmptyCopy(user) {
   const doctor = isDoctorUser(user);
   if (!doctor) {
-    return { title: 'Lidlar topilmadi', detail: "Yangi lead qo'shing yoki CSV yuklang", canAdd: true };
+    return { title: translate('leads.noLeadsFound'), detail: translate('remaining.lib.leadsEmptyDetail'), canAdd: true };
   }
   return {
-    title: "Sizga biriktirilgan lidlar yo'q",
-    detail: "Tayinlanmagan lidlar klinika administratorida qoladi.",
+    title: translate('remaining.lib.doctorLeadsEmpty'),
+    detail: translate('remaining.lib.doctorLeadsEmptyDetail'),
     canAdd: true,
   };
 }

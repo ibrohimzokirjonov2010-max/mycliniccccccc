@@ -12,11 +12,12 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { crmAuthApi } from '@/api/supabaseClient';
-import { LOGIN_PLACEHOLDER, registerFieldErrors } from '@/lib/registerStep';
+import { loginPlaceholder, registerFieldErrors } from '@/lib/registerStep';
 import { acceptServerLogin } from '@/lib/acceptServerLogin';
 import GoogleAuthButton, { readGooglePending, clearGooglePending } from '@/components/auth/GoogleAuthButton';
 import GoogleSignupFinish from '@/components/auth/GoogleSignupFinish';
 import { useAuth } from '@/lib/AuthContext';
+import { useTranslation } from '@/i18n/LanguageContext';
 import SignupMetaPixel, { reportSignupComplete } from '@/components/register/SignupMetaPixel';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 import { normalizeClinicBilling } from '@/utils/superAdminBilling';
@@ -42,6 +43,7 @@ const formatUzPhone = (raw = '') => applyPhoneMask(raw);
 
 export default function Register() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { setAuthData } = useAuth();
   const [searchParams] = useSearchParams();
   const fromLanding = searchParams.get('from') === 'landing';
@@ -84,7 +86,7 @@ export default function Register() {
   const [doctorForm, setDoctorForm] = useState({
     clinicId: '',
     fullName: '',
-    specialty: 'Stomatolog',
+    specialty: 'Stomatolog', // i18n-allow: stored specialty value
     phone: '',
     username: '',
     password: '',
@@ -109,7 +111,7 @@ export default function Register() {
     try {
       const loginResult = await base44.auth.login(clinicId, adminForm.username, adminForm.password);
       if (loginResult?.success && loginResult.user) {
-        toast.success(`Klinika ochildi! ${TRIAL_DAYS} kunlik bepul sinov boshlandi.`);
+        toast.success(t('remaining.register.clinicOpenedTrial', { days: TRIAL_DAYS }));
         if (setAuthData) setAuthData(loginResult.user);
         setTimeout(() => navigate('/admin/dashboard'), 100);
         return;
@@ -117,7 +119,7 @@ export default function Register() {
     } catch (loginErr) {
       console.warn('Auto-login after register failed:', loginErr);
     }
-    toast.success('Klinika muvaffaqiyatli ochildi! Endi tizimga kiring.');
+    toast.success(t('remaining.register.clinicOpenedLogin'));
     navigate('/login');
   };
 
@@ -140,8 +142,8 @@ export default function Register() {
 
   const handleSignupV3 = async () => {
     const fields = registerFieldErrors(adminForm, { requireDigit: true });
-    if (ownerName.trim().length < 2) fields.ownerName = 'Ism familiyani kiriting';
-    if (!termsOk) fields.terms = 'Davom etish uchun rozilik kerak';
+    if (ownerName.trim().length < 2) fields.ownerName = t('remaining.register.enterFullName');
+    if (!termsOk) fields.terms = t('remaining.register.consentNeeded');
     if (Object.keys(fields).length) {
       setFieldErrors(fields);
       return;
@@ -166,13 +168,13 @@ export default function Register() {
       });
       if (opened.status !== 200 || !opened.data?.signup_token) {
         const known = {
-          weak_password: 'Parol kamida 8 ta belgi va 1 ta raqamdan iborat bo‘lsin',
-          bad_username: 'Bu login band yoki noto‘g‘ri',
-          consent_required: 'Davom etish uchun rozilik kerak',
-          phone_format: 'Telefon +998 XX XXX XX XX ko‘rinishida bo‘lsin',
-          too_many_requests: 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring',
+          weak_password: t('remaining.register.weakPassword'),
+          bad_username: t('remaining.register.badUsername'),
+          consent_required: t('remaining.register.consentNeeded'),
+          phone_format: t('remaining.register.phoneFormat'),
+          too_many_requests: t('remaining.register.tooManySoon'),
         };
-        setError(known[opened.data?.error] || 'Ro‘yxatdan o‘tishni boshlab bo‘lmadi');
+        setError(known[opened.data?.error] || t('remaining.register.signupStartFailed'));
         return;
       }
       const created = await crmAuthApi('register', {
@@ -181,12 +183,12 @@ export default function Register() {
       });
       const clinicId = String(created.data?.clinic_id || '');
       if (created.status !== 200 || !clinicId) {
-        setError('Klinika yaratilmadi. Qayta urinib ko‘ring');
+        setError(t('remaining.register.clinicCreateRetry'));
         return;
       }
       await finishRegistration(clinicId);
     } catch (err) {
-      setError(err.message || 'Xatolik yuz berdi');
+      setError(err.message || t('remaining.register.genericError'));
     } finally {
       setLoading(false);
     }
@@ -211,7 +213,7 @@ export default function Register() {
     }
     setFieldErrors({});
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(adminForm.clinicId)) {
-      setError("Klinika manzili faqat lotin harflari, raqam va defisdan iborat bo'lsin");
+      setError(t('remaining.register.slugFormat'));
       return;
     }
 
@@ -223,15 +225,15 @@ export default function Register() {
         query: { username: String(adminForm.username || '').trim().toLowerCase() },
       });
       if (taken.status === 429) {
-        setError('Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring');
+        setError(t('remaining.register.tooManySoon'));
         return;
       }
       if (taken.status !== 200) {
-        setError('Loginni tekshirib bo‘lmadi. Qayta urinib ko‘ring');
+        setError(t('remaining.register.loginCheckFailed'));
         return;
       }
       if (taken.data?.available === false) {
-        setFieldErrors({ username: 'Bu login band' });
+        setFieldErrors({ username: t('staff.usernameTaken') });
         return;
       }
 
@@ -239,7 +241,7 @@ export default function Register() {
         // 1-qadam tugadi -> karta qadami. Avval Click holatini aniqlaymiz.
         const status = await getBindingStatus();
         if (status.mode === 'unavailable') {
-          setError("Karta tekshiruvi xizmati hozircha mavjud emas. Birozdan so'ng qayta urinib ko'ring.");
+          setError(t('remaining.register.cardServiceDown'));
           return;
         }
         // ?card_demo=1 (flag o'chiq) faqat TEST REJIMda ko'rsatiladi: Click haqiqiy ulangan bo'lsa — eski oqim.
@@ -248,7 +250,7 @@ export default function Register() {
           const avail = await crmAuthApi('clinic-available', { method: 'GET', query: { id: clinicId } });
           const existing = avail.status === 200 ? [] : await base44.clinic.getAll();
           if ((avail.status === 200 && avail.data?.available === false) || existing.find((c) => String(c.id).toLowerCase() === clinicId)) {
-            setError('Ushbu Klinika ID band!');
+            setError(t('remaining.register.clinicIdTaken'));
             return;
           }
           setBindMode(status.mode);
@@ -266,7 +268,7 @@ export default function Register() {
       );
       await finishRegistration(clinicId);
     } catch (err) {
-      setError(err.message || 'Xatolik yuz berdi');
+      setError(err.message || t('remaining.register.genericError'));
     } finally {
       setLoading(false);
     }
@@ -300,11 +302,11 @@ export default function Register() {
         const clinicId = String(created.data?.clinic_id || created.data?.clinic?.id || '');
         if (created.status !== 200 || !created.data?.ok || !clinicId) {
           const known = {
-            card_required: 'Karta tasdiqlanmadi. Qayta urinib ko‘ring',
-            signup_expired: 'Sessiya tugadi. Ro‘yxatdan o‘tishni qaytadan boshlang',
-            clinic_taken: 'Bu klinika nomi band. Nomni biroz o‘zgartiring',
+            card_required: t('remaining.register.cardNotVerified'),
+            signup_expired: t('remaining.register.sessionExpiredRestart'),
+            clinic_taken: t('remaining.register.clinicNameTaken'),
           };
-          setCardError(known[created.data?.error] || 'Klinika yaratilmadi');
+          setCardError(known[created.data?.error] || t('remaining.register.clinicNotCreated'));
           return;
         }
         await attachCard(bindMode, { clinicId, proof, consentVersion, token: signupToken });
@@ -314,7 +316,7 @@ export default function Register() {
         }
         setCreatedClinicId(clinicId);
       } catch (err) {
-        setCardError(err.message || 'Xatolik yuz berdi. Qayta urinib ko‘ring');
+        setCardError(err.message || t('remaining.register.genericRetry'));
       } finally {
         setLoading(false);
       }
@@ -334,7 +336,7 @@ export default function Register() {
       await attachCard(bindMode, { clinicId, proof, consentVersion });
       await finishRegistration(clinicId);
     } catch (err) {
-      setCardError(err.message || 'Xatolik yuz berdi. Qayta urinib ko\'ring');
+      setCardError(err.message || t('remaining.register.genericRetry'));
     } finally {
       setLoading(false);
     }
@@ -345,15 +347,15 @@ export default function Register() {
     setError('');
     
     if (!doctorForm.clinicId || !doctorForm.fullName || !doctorForm.username || !doctorForm.password) {
-      setError('Iltimos, barcha maydonlarni to\'ldiring');
+      setError(t('login.fillAllFields'));
       return;
     }
     if (String(doctorForm.password).length < 8 || (SIGNUP_V3 && !/\d/.test(String(doctorForm.password)))) {
-      setError(SIGNUP_V3 ? "Parol kamida 8 ta belgi va 1 ta raqamdan iborat bo'lsin" : "Parol kamida 8 ta belgidan iborat bo'lishi kerak");
+      setError(SIGNUP_V3 ? t('remaining.register.passwordNeedDigit') : t('remaining.register.passwordMin8'));
       return;
     }
     if (SIGNUP_V3 && clinicLookup.state !== 'found') {
-      setError('Bunday Klinika ID topilmadi');
+      setError(t('remaining.register.clinicIdMissing'));
       return;
     }
 
@@ -373,25 +375,25 @@ export default function Register() {
         },
       });
       if (status === 200 && data?.ok) {
-        toast.success('Ro\'yxatdan o\'tdingiz! Endi kirishingiz mumkin.');
+        toast.success(t('remaining.register.doctorRegistered'));
         navigate('/login');
         return;
       }
       const known = {
-        username_taken: 'Bu login ushbu klinikada band',
-        clinic_not_found: 'Klinika topilmadi. Klinika ID ni tekshiring',
-        clinic_inactive: 'Klinika faol emas',
-        subscription_expired: 'Klinika obunasi muddati tugagan',
-        bad_username: 'Login faqat lotin harflari, raqam va . _ - belgilaridan iborat bo\'lsin (kamida 3 ta)',
-        weak_password: 'Parol kamida 8 ta belgidan iborat bo\'lishi kerak',
-        plan_required: 'Shifokor hisobi uchun PRO tarif kerak',
-        missing_fields: 'Iltimos, barcha maydonlarni to\'ldiring',
-        too_many_requests: 'Juda ko\'p urinish. Birozdan keyin qayta urinib ko\'ring',
+        username_taken: t('remaining.register.loginTakenHere'),
+        clinic_not_found: t('remaining.register.clinicNotFoundCheck'),
+        clinic_inactive: t('remaining.register.clinicInactive'),
+        subscription_expired: t('remaining.register.clinicSubExpired'),
+        bad_username: t('remaining.register.loginCharset'),
+        weak_password: t('remaining.register.passwordMin8'),
+        plan_required: t('remaining.register.doctorNeedsPro'),
+        missing_fields: t('login.fillAllFields'),
+        too_many_requests: t('remaining.register.tooManySoonAscii'),
       };
       if (data?.error && known[data.error]) throw new Error(known[data.error]);
-      throw new Error('Ro\'yxatdan o\'tish serverda yakunlanmadi. Qayta urinib ko\'ring.');
+      throw new Error(t('remaining.register.doctorSignupIncomplete'));
     } catch (err) {
-      setError(err.message || 'Xatolik yuz berdi');
+      setError(err.message || t('remaining.register.genericError'));
     } finally {
       setLoading(false);
     }
@@ -412,7 +414,7 @@ export default function Register() {
         <div className="mb-4 flex items-center justify-between">
           <Link to={fromLanding ? '/landing' : '/login'} className="flex items-center gap-1.5 text-slate-400 hover:text-teal-600 transition-colors font-bold text-xs group">
             <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-            Ortga qaytish
+            {t('remaining.register.back')}
           </Link>
         </div>
 
@@ -420,7 +422,7 @@ export default function Register() {
           <MyClinicLogoImage variant="light" className="h-14 w-auto" />
           {role !== 'doctor' && (
             <span className="rounded-full bg-teal-50 px-3 py-1 text-[11px] font-bold text-teal-700">
-              {TRIAL_DAYS} kunlik bepul sinov · Pro tarifi
+              {t('remaining.register.trialProBadge', { days: TRIAL_DAYS })}
             </span>
           )}
         </div>
@@ -429,14 +431,14 @@ export default function Register() {
           /* ── Role Selector ── */
           <div className="text-center">
             <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight mb-1.5 sm:mb-4">
-              Ro'yxatdan o'tish
+              {t('remaining.register.registerTitle')}
             </h1>
             <div className="mb-6">
               <GoogleAuthButton
                 mode="signup"
                 onLinked={async (payload) => {
                   const accepted = await acceptServerLogin(payload);
-                  if (!accepted.success) { setError('Sessiya ochilmadi'); return; }
+                  if (!accepted.success) { setError(t('remaining.register.sessionFailed')); return; }
                   clearGooglePending();
                   setAuthData(accepted.user);
                   navigate('/');
@@ -445,7 +447,7 @@ export default function Register() {
               />
             </div>
             <p className="text-slate-400 font-medium text-sm mb-6 sm:mb-10">
-              Tizimda kim sifatida davom etasiz?
+              {t('remaining.register.whoContinue')}
             </p>
 
             <div className="grid grid-cols-2 gap-3">
@@ -456,12 +458,12 @@ export default function Register() {
                 <div className="w-11 h-11 sm:w-14 sm:h-14 bg-teal-600 rounded-xl sm:rounded-2xl flex items-center justify-center mb-3 sm:mb-6 shadow-lg shadow-teal-200 transition-transform group-hover:scale-110">
                   <Building2 className="w-5 h-5 sm:w-8 sm:h-8 text-white" />
                 </div>
-                <h3 className="text-sm sm:text-xl font-black text-slate-900 mb-1">Klinika Admin</h3>
+                <h3 className="text-sm sm:text-xl font-black text-slate-900 mb-1">{t('remaining.register.clinicAdmin')}</h3>
                 <p className="text-[10px] text-slate-400 font-bold leading-relaxed hidden sm:block">
-                  Yangi klinika ochish va shifokorlarni boshqarish uchun
+                  {t('remaining.register.adminHint')}
                 </p>
                 <p className="text-[9px] text-slate-400 font-bold leading-relaxed sm:hidden">
-                  Yangi klinika ochish
+                  {t('remaining.register.openClinic')}
                 </p>
               </button>
 
@@ -472,12 +474,12 @@ export default function Register() {
                 <div className="w-11 h-11 sm:w-14 sm:h-14 bg-teal-500 rounded-xl sm:rounded-2xl flex items-center justify-center mb-3 sm:mb-6 shadow-lg shadow-teal-200 transition-transform group-hover:scale-110">
                   <Stethoscope className="w-5 h-5 sm:w-8 sm:h-8 text-white" />
                 </div>
-                <h3 className="text-sm sm:text-xl font-black text-slate-900 mb-1">Shifokor</h3>
+                <h3 className="text-sm sm:text-xl font-black text-slate-900 mb-1">{t('remaining.register.doctor')}</h3>
                 <p className="text-[10px] text-slate-400 font-bold leading-relaxed hidden sm:block">
-                  Mavjud klinikaga qo'shilish va bemorlarni ko'rish uchun
+                  {t('remaining.register.doctorHint')}
                 </p>
                 <p className="text-[9px] text-slate-400 font-bold leading-relaxed sm:hidden">
-                  Klinikaga qo'shilish
+                  {t('remaining.register.joinClinic')}
                 </p>
               </button>
             </div>
@@ -494,7 +496,7 @@ export default function Register() {
                 }
               </div>
               <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight sm:mt-4">
-                {role === 'admin' ? 'Klinikangizni 1 daqiqada ulang' : 'Shifokor Ro\'yxati'}
+                {role === 'admin' ? t('remaining.register.ownerFormTitle') : t('remaining.register.doctorFormTitle')}
               </h2>
             </div>
 
@@ -513,10 +515,10 @@ export default function Register() {
 
             {createdClinicId ? (
               <div className="space-y-3 text-center" data-testid="clinic-created">
-                <h3 className="text-lg font-black text-slate-900">Klinika yaratildi</h3>
-                <p className="text-sm font-semibold text-slate-500">Kirish uchun Klinika ID</p>
+                <h3 className="text-lg font-black text-slate-900">{t('remaining.register.clinicCreated')}</h3>
+                <p className="text-sm font-semibold text-slate-500">{t('remaining.register.loginClinicId')}</p>
                 <p className="rounded-xl bg-slate-50 px-3 py-3 text-lg font-black tracking-wide text-slate-900" data-testid="created-clinic-id">{createdClinicId}</p>
-                <Button type="button" onClick={() => navigate('/login')} className="h-11 w-full rounded-xl bg-teal-600 font-black text-white">Kirish oynasiga</Button>
+                <Button type="button" onClick={() => navigate('/login')} className="h-11 w-full rounded-xl bg-teal-600 font-black text-white">{t('remaining.register.toLogin')}</Button>
               </div>
             ) : role === 'admin' && step === 'card' ? (
               <CardBindingStep
@@ -527,7 +529,7 @@ export default function Register() {
                 submitError={cardError}
                 authToken={signupToken}
                 onBack={() => {
-                  if (createdClinicRef.current) { setCardError('Klinika allaqachon yaratilgan. Karta biriktirishni yakunlang.'); return; }
+                  if (createdClinicRef.current) { setCardError(t('remaining.register.clinicAlreadyCreated')); return; }
                   setStep('form'); setCardError('');
                 }}
                 onComplete={handleCardComplete}
@@ -548,7 +550,7 @@ export default function Register() {
                 onDone={async (payload) => {
                   reportSignupComplete({ plan: explicitPlan });
                   const accepted = await acceptServerLogin(payload);
-                  if (!accepted.success) { setError('Sessiya ochilmadi'); return; }
+                  if (!accepted.success) { setError(t('remaining.register.sessionFailed')); return; }
                   clearGooglePending();
                   setAuthData(accepted.user);
                   navigate('/');
@@ -557,9 +559,9 @@ export default function Register() {
             ) : role === 'admin' ? (
               <form onSubmit={handleAdminRegister} className="space-y-3">
                 <div className="space-y-1">
-                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Klinika Nomi</Label>
+                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.clinicName')}</Label>
                   <Input 
-                    placeholder="Masalan: Grand Dental" 
+                    placeholder={t('remaining.register.clinicNamePh')} 
                     value={adminForm.clinicName}
                     aria-invalid={!!fieldErrors.clinicName}
                     onChange={e => { const v = e.target.value; setFieldErrors((prev) => ({ ...prev, clinicName: '' })); setAdminForm(f => ({ ...f, clinicName: v, clinicId: slugEdited ? f.clinicId : slugifyClinic(v) })); }}
@@ -569,7 +571,7 @@ export default function Register() {
                 </div>
                 {SIGNUP_V3 && (
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Ism familiya</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.fullName')}</Label>
                     <Input
                       value={ownerName}
                       onChange={(e) => { setFieldErrors((prev) => ({ ...prev, ownerName: '' })); setOwnerName(e.target.value); }}
@@ -580,15 +582,15 @@ export default function Register() {
                 )}
                 {SIGNUP_V3 && (
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Shahar / viloyat</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.city')}</Label>
                     <select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 sm:h-12 w-full rounded-xl border-none bg-slate-50 px-3 text-sm font-semibold">
-                      <option value="">Tanlanmagan</option>
+                      <option value="">{t('remaining.register.notSelected')}</option>
                       {UZ_CITIES.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
                   </div>
                 )}
                 <div className="space-y-1">
-                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Telefon raqamingiz (yordam uchun)</Label>
+                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.phoneHelp')}</Label>
                   <Input 
                     type="tel"
                     inputMode="tel"
@@ -604,9 +606,9 @@ export default function Register() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Login</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.login')}</Label>
                     <Input 
-                      placeholder={LOGIN_PLACEHOLDER}
+                      placeholder={loginPlaceholder()}
                       value={adminForm.username}
                       aria-invalid={!!fieldErrors.username}
                       onChange={e => { setFieldErrors((prev) => ({ ...prev, username: '' })); setAdminForm({...adminForm, username: e.target.value}); }}
@@ -615,7 +617,7 @@ export default function Register() {
                     {fieldErrors.username && <p className="ml-1 text-[11px] font-semibold text-rose-600">{fieldErrors.username}</p>}
                   </div>
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Parol</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.password')}</Label>
                     <PasswordInput
                       placeholder="••••••" 
                       value={adminForm.password}
@@ -630,36 +632,36 @@ export default function Register() {
                   disabled={loading}
                   className="w-full h-11 sm:h-14 bg-teal-600 hover:bg-teal-700 text-white rounded-xl sm:rounded-2xl font-black uppercase tracking-widest mt-2 text-xs sm:text-sm"
                 >
-                  {loading ? <Loader2 className="animate-spin w-4 h-4" /> : (bindingWanted ? 'Davom etish' : `${TRIAL_DAYS} kun bepul boshlash`)}
+                  {loading ? <Loader2 className="animate-spin w-4 h-4" /> : (bindingWanted ? t('remaining.register.continue') : t('remaining.register.startFree', { days: TRIAL_DAYS }))}
                 </Button>
                 {SIGNUP_V3 && (
                   <label className="flex items-start gap-2 text-[12px] font-semibold text-slate-600">
                     <input type="checkbox" checked={termsOk} onChange={(e) => { setTermsOk(e.target.checked); setFieldErrors((prev) => ({ ...prev, terms: '' })); }} className="mt-0.5 h-4 w-4 accent-teal-600" />
-                    <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
+                    <span>{t('remaining.register.consent')}</span>
                   </label>
                 )}
                 {fieldErrors.terms && <p className="text-[11px] font-semibold text-rose-600">{fieldErrors.terms}</p>}
                 {!bindingWanted && (
                   <p className="text-center text-[11.5px] font-medium text-slate-500 leading-snug" data-testid="register-no-card">
-                    Karta so'ralmaydi. {TRIAL_DAYS} kundan keyin avtomatik pul yechilmaydi.
+                    {t('remaining.register.noCard', { days: TRIAL_DAYS })}
                   </p>
                 )}
               </form>
             ) : (
               <form onSubmit={handleDoctorRegister} className="space-y-3">
                 <div className="space-y-1">
-                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Klinika ID</Label>
+                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.clinicId')}</Label>
                   <Input 
-                    placeholder="Klinika bergan IDni yozing" 
+                    placeholder={t('remaining.register.clinicIdPh')} 
                     value={doctorForm.clinicId}
                     onChange={e => { setClinicLookup({ state: '', name: '' }); setDoctorForm({...doctorForm, clinicId: e.target.value}); }}
                     className="h-10 sm:h-12 border-none bg-slate-50 rounded-xl font-semibold text-sm"
                   />
-                  {SIGNUP_V3 && clinicLookup.state === 'found' && <p className="ml-1 text-[11px] font-semibold text-emerald-700">Klinika topildi: {clinicLookup.name}</p>}
-                  {SIGNUP_V3 && clinicLookup.state === 'missing' && <p className="ml-1 text-[11px] font-semibold text-rose-600">Bunday Klinika ID topilmadi</p>}
+                  {SIGNUP_V3 && clinicLookup.state === 'found' && <p className="ml-1 text-[11px] font-semibold text-emerald-700">{t('remaining.register.clinicFound', { name: clinicLookup.name })}</p>}
+                  {SIGNUP_V3 && clinicLookup.state === 'missing' && <p className="ml-1 text-[11px] font-semibold text-rose-600">{t('remaining.register.clinicIdMissing')}</p>}
                 </div>
                 <div className="space-y-1">
-                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">To'liq ismingiz</Label>
+                  <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.fullNameYours')}</Label>
                   <Input 
                     placeholder="Dr. Karimov" 
                     value={doctorForm.fullName}
@@ -669,7 +671,7 @@ export default function Register() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Telefon</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.phone')}</Label>
                     <Input 
                       placeholder="+998" 
                       value={doctorForm.phone}
@@ -678,7 +680,7 @@ export default function Register() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Mutaxassislik</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.specialty')}</Label>
                     <Input 
                       placeholder="Ortodont" 
                       value={doctorForm.specialty}
@@ -689,7 +691,7 @@ export default function Register() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Login</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.login')}</Label>
                     <Input 
                       placeholder="dr_karim" 
                       value={doctorForm.username}
@@ -698,7 +700,7 @@ export default function Register() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">Parol</Label>
+                    <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400 ml-1">{t('remaining.register.password')}</Label>
                     <PasswordInput
                       placeholder="••••••" 
                       value={doctorForm.password}
@@ -711,7 +713,7 @@ export default function Register() {
                   disabled={loading}
                   className="w-full h-11 sm:h-14 bg-teal-600 hover:bg-teal-700 text-white rounded-xl sm:rounded-2xl font-black uppercase tracking-widest mt-2 text-xs sm:text-sm"
                 >
-                  {loading ? <Loader2 className="animate-spin w-4 h-4" /> : 'Ro\'yxatdan O\'tish'}
+                  {loading ? <Loader2 className="animate-spin w-4 h-4" /> : t('remaining.register.registerSubmit')}
                 </Button>
               </form>
             )}
@@ -719,19 +721,19 @@ export default function Register() {
         )}
 
         <p className="mt-5 text-center text-[13px] font-medium text-slate-500">
-          Akkauntingiz bormi?{' '}
-          <Link to="/login" className="font-bold text-teal-600 hover:text-teal-700" data-testid="register-login-link">Kirish</Link>
+          {t('remaining.register.haveAccount')}{' '}
+          <Link to="/login" className="font-bold text-teal-600 hover:text-teal-700" data-testid="register-login-link">{t('remaining.register.signIn')}</Link>
         </p>
         <p className="mt-3 text-center text-[11.5px] font-medium text-slate-400">
-          Ma'lumotlaringiz himoyalangan ·{' '}
+          {t('remaining.register.dataProtected')}{' '}
           <a href="https://t.me/dentist_shaxin" target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-600 hover:text-teal-700">
-            Yordam: Telegram
+            {t('remaining.register.helpTelegram')}
           </a>
         </p>
         <p className="mt-2 flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-400">
-          <Link to="/privacy" className="hover:text-teal-600">Maxfiylik siyosati</Link>
+          <Link to="/privacy" className="hover:text-teal-600">{t('remaining.register.privacy')}</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/terms" className="hover:text-teal-600">Foydalanish shartlari</Link>
+          <Link to="/terms" className="hover:text-teal-600">{t('remaining.register.terms')}</Link>
         </p>
       </motion.div>
     </div>

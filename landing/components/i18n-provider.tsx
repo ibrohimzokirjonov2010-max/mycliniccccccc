@@ -1,12 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { landingT, readLandingLang, type LandingLang } from "@/lib/i18n";
+import { landingError, landingT, readLandingLang, type LandingLang } from "@/lib/i18n";
 
 const LandingI18nContext = createContext<{
   language: LandingLang;
   setLanguage: (lang: LandingLang) => void;
-  t: (key: string) => string;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  te: (code: string | undefined, fallback: string) => string;
 } | null>(null);
 
 export function LandingI18nProvider({ children }: { children: ReactNode }) {
@@ -23,7 +24,8 @@ export function LandingI18nProvider({ children }: { children: ReactNode }) {
       try { localStorage.setItem("app_language", lang); } catch { /* ignore */ }
       document.documentElement.lang = lang;
     },
-    t: (key: string) => landingT(language, key),
+    t: (key: string, vars?: Record<string, string | number>) => landingT(language, key, vars),
+    te: (code: string | undefined, fallback: string) => landingError(language, code, fallback),
   }), [language]);
 
   return <LandingI18nContext.Provider value={value}>{children}</LandingI18nContext.Provider>;

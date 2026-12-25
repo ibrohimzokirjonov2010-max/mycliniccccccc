@@ -26,8 +26,8 @@ export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete
   const host = useRef(null);
   const [failed, setFailed] = useState('');
   const label = mode === 'signup'
-    ? t('login.googleSignUp', "Google orqali ro'yxatdan o'tish")
-    : t('login.googleSignIn', 'Google orqali kirish');
+    ? t('login.googleSignUp')
+    : t('login.googleSignIn');
 
   useEffect(() => {
     if (!CLIENT_ID || !host.current) return undefined;
@@ -52,7 +52,7 @@ export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete
             onComplete?.(pending);
             return;
           }
-          setFailed(t('login.googleFailed', 'Google orqali kirib bo‘lmadi'));
+          setFailed(t('login.googleFailed'));
         },
       });
       host.current.innerHTML = '';
@@ -74,7 +74,7 @@ export default function GoogleAuthButton({ mode = 'signin', onLinked, onComplete
     script.src = `https://accounts.google.com/gsi/client?hl=${hl}`;
     script.async = true;
     script.onload = mount;
-    script.onerror = () => setFailed(t('login.googleFailed', 'Google orqali kirib bo‘lmadi'));
+    script.onerror = () => setFailed(t('login.googleFailed'));
     document.head.appendChild(script);
     return () => { cancelled = true; };
   }, [mode, onComplete, onLinked, t, hl]);

@@ -1,11 +1,12 @@
 // Saqlangan davolash rejasi qulflanadi: unga xizmat qo'shib, o'chirib yoki
 // narx/tishlarini o'zgartirib bo'lmaydi. Faqat to'lov va "bajarildi / jarayonda"
 // belgilari ruxsat etiladi. Yangi xizmat kerak bo'lsa - YANGI reja yaratiladi.
-export const PLAN_LOCKED_TOOLTIP =
-  "Qulflangan: saqlangan rejaga xizmat qo'shib, o'chirib yoki narxini o'zgartirib bo'lmaydi. Yangi xizmat uchun yangi reja yarating.";
-export const PLAN_LOCKED_BADGE = 'Qulflangan';
-export const PLAN_LOCKED_ADD_PROMPT = "Saqlangan rejaga qo'shib bo'lmaydi. Yangi reja yaratiladimi?";
-export const PLAN_LOCKED_TOAST = "Saqlangan reja qulflangan. Yangi ish uchun \"Yangi reja\" yarating.";
+import { translate } from './appTranslate.js';
+
+export const PLAN_LOCKED_TOOLTIP = translate('remaining.lib.planLockedTooltip');
+export const PLAN_LOCKED_BADGE = translate('remaining.lib.planLockedBadge');
+export const PLAN_LOCKED_ADD_PROMPT = translate('remaining.lib.planLockedAdd');
+export const PLAN_LOCKED_TOAST = translate('remaining.lib.planLockedToast');
 
 const DRAFT_STATUSES = ['draft', 'qoralama'];
 

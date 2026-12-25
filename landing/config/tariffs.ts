@@ -14,41 +14,10 @@ const ALIASES: Record<string, PlanId> = {
   klinika: "premium",
 };
 
-const COPY: Record<PlanId, { audience: string; features: { id: string; label: string }[] }> = {
-  basic: {
-    audience: "Yakka shifokor yoki kichik kabinet uchun.",
-    features: [
-      { id: "calendar", label: "Bugungi navbat va uchrashuvlar kalendari" },
-      { id: "patients", label: "Bemorlar bazasi va FDI tish kartasi (sut tishlari avtomatik)" },
-      { id: "history", label: "Tish tarixi, rentgen/RVG yuklash, rozilik" },
-      { id: "plans", label: "Davolash rejalari va bosqichlari" },
-      { id: "payments", label: "To'lovlar (naqd, karta, o'tkazma) va qarzlar" },
-      { id: "services", label: "Xizmatlar narxlari ro'yxati" },
-      { id: "phone", label: "Telefonda to'liq ishlaydi" },
-    ],
-  },
-  pro: {
-    audience: "2–5 kreslolik klinikalar uchun.",
-    features: [
-      { id: "all", label: "Basic'dagi hamma narsa" },
-      { id: "implant", label: "Implantlar bo'limi va PDF implant pasporti" },
-      { id: "staff", label: "Xodimlar, ish haqi va xarajatlar hisobi" },
-      { id: "stock", label: "Ombor va hisobotlar" },
-      { id: "leads", label: "Lidlar, kelmagan bemorlar va davolash kuzatuvi" },
-      { id: "marketing", label: "Marketing va \"Mening keyslarim\" (portfolio)" },
-      { id: "doctor", label: "Shifokor uchun alohida cheklangan kirish" },
-    ],
-  },
-  premium: {
-    audience: "Katta klinikalar va filiallar uchun.",
-    features: [
-      { id: "all", label: "Pro'dagi hamma narsa" },
-      { id: "manager", label: "Shaxsiy menejer va ustuvor qo'llab-quvvatlash" },
-      { id: "migrate", label: "Ma'lumotlarni eski tizimdan bepul ko'chirish" },
-      { id: "train", label: "Xodimlarni joyida o'qitish" },
-      { id: "setup", label: "Klinikaga moslab sozlash" },
-    ],
-  },
+const FEATURE_IDS: Record<PlanId, string[]> = {
+  basic: ["calendar", "patients", "history", "plans", "payments", "services", "phone"],
+  pro: ["all", "implant", "staff", "stock", "leads", "marketing", "doctor"],
+  premium: ["all", "manager", "migrate", "train", "setup"],
 };
 
 export const TARIFF_CATALOG = catalog;
@@ -81,8 +50,8 @@ export const TARIFFS: Array<{
       period: plan.period,
       recommended: plan.recommended,
       crmPlan: crm,
-      audience: COPY[id].audience,
-      features: COPY[id].features,
+      audience: "",
+      features: FEATURE_IDS[id].map((featureId) => ({ id: featureId, label: featureId })),
     };
   });
 

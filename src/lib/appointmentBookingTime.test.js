@@ -126,7 +126,7 @@ test('editing a historical appointment can keep its original past time', () => {
 test('new appointment modal wires 10-minute manual time and past-slot warning', () => {
   const modal = read('../components/appointments/AppointmentModal.jsx');
   assert.match(modal, /PAST_TIME_WARNING/);
-  assert.match(modal, /Bu vaqt o'tib ketgan, boshqa vaqtni tanlang/);
+  assert.match(modal, /appointments\.timePassed/);
   assert.match(modal, /data-minute-step="10"/);
   assert.match(modal, /data-testid="appointment-manual-time"/);
   assert.match(modal, /snapAppointmentTimeToTenMinutes/);

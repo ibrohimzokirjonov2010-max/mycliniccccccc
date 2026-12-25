@@ -246,7 +246,7 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
         </div>
         <div className="flex items-center gap-1 text-slate-300">
           <AlertCircle className="w-2.5 h-2.5" />
-          <span className="text-[8px] font-medium italic">Vaqt ustiga bosib navbat qo'shing</span>
+          <span className="text-[8px] font-medium italic">{t('remaining.ui.clickSlotHint')}</span>
         </div>
       </div>
 

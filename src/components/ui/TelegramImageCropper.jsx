@@ -15,6 +15,7 @@ import {
   Maximize
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Telegram-style High-End Image Cropper & Photo Editor Modal
@@ -29,10 +30,12 @@ import { Button } from '@/components/ui/button';
 export default function TelegramImageCropper({
   isOpen,
   imageSrc,
-  title = "Rasmni tahrirlash",
+  title,
   onClose,
   onApply
 }) {
+  const { t } = useTranslation();
+  const resolvedTitle = title || t('remaining.cases.cropTitle');
   const containerRef = useRef(null);
   const imageRef = useRef(null);
 
@@ -315,7 +318,7 @@ export default function TelegramImageCropper({
               <div className="w-8 h-8 rounded-xl bg-[#1499AD]/20 text-[#1499AD] flex items-center justify-center">
                 <CropIcon className="w-4 h-4" />
               </div>
-              <h3 className="text-white font-black text-sm tracking-tight uppercase">{title}</h3>
+              <h3 className="text-white font-black text-sm tracking-tight uppercase">{resolvedTitle}</h3>
             </div>
             <button 
               onClick={onClose}
@@ -430,7 +433,7 @@ export default function TelegramImageCropper({
                     aspectRatio === 'free' ? 'bg-[#1499AD] text-white shadow-sm' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Erkin
+                  {t('remaining.cases.cropFree')}
                 </button>
                 <button
                   type="button"
@@ -480,7 +483,7 @@ export default function TelegramImageCropper({
                   className="bg-slate-800 hover:bg-slate-700 text-white border-slate-700 rounded-xl h-9 px-3 gap-1.5 font-bold text-xs"
                 >
                   <RotateCw className="w-3.5 h-3.5" />
-                  <span>90° Burish</span>
+                  <span>{t('remaining.cases.cropRotate')}</span>
                 </Button>
 
                 <Button
@@ -493,7 +496,7 @@ export default function TelegramImageCropper({
                   }`}
                 >
                   <FlipHorizontal2 className="w-3.5 h-3.5" />
-                  <span>Aylantirish</span>
+                  <span>{t('remaining.cases.cropFlip')}</span>
                 </Button>
 
                 <Button
@@ -502,7 +505,7 @@ export default function TelegramImageCropper({
                   variant="ghost"
                   onClick={handleReset}
                   className="text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl h-9 px-2.5"
-                  title="Qaytarish"
+                  title={t('remaining.cases.cropReset')}
                 >
                   <Undo2 className="w-4 h-4" />
                 </Button>
@@ -517,7 +520,7 @@ export default function TelegramImageCropper({
                 onClick={onClose}
                 className="text-slate-400 hover:text-white hover:bg-slate-800 font-black text-xs uppercase tracking-wider h-11 px-5 rounded-xl"
               >
-                Bekor qilish
+                {t('common.cancel')}
               </Button>
 
               <Button
@@ -526,7 +529,7 @@ export default function TelegramImageCropper({
                 className="bg-gradient-to-r from-[#1499AD] to-[#0E7A8A] hover:from-[#1acced] hover:to-[#1499AD] text-white font-black text-xs uppercase tracking-wider h-11 px-8 rounded-xl shadow-lg shadow-[#1499AD]/20 flex items-center gap-2 border-none active:scale-95 transition-all"
               >
                 <Check className="w-4 h-4" />
-                <span>Qirqish va Saqlash</span>
+                <span>{t('remaining.cases.cropSave')}</span>
               </Button>
             </div>
 

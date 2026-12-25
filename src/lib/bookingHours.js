@@ -2,6 +2,7 @@
 
 import { appointmentWall } from './appointmentWall.js';
 import { normalizeWorkHours } from './clinicHours.js';
+import { translate } from './appTranslate.js';
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
@@ -39,56 +40,79 @@ function dayRow(workingHours, jsDay) {
 
 function doctorScheduleWarning(workingHours, dateStr, timeStr) {
   const wall = appointmentWall(dateStr, timeStr);
-  if (!wall.day) return '';
+  if (!wall.day) return { kind: 'ok', warning: '' };
   const hours = parseWorkingHours(workingHours);
   const day = new Date(`${wall.day}T12:00:00Z`).getUTCDay();
   const row = dayRow(hours, day);
   const hasSchedule = !!(hours && Object.keys(hours).length > 0);
   const known = row ? ('active' in row ? !!row.active : ('isOpen' in row ? !!row.isOpen : !!(row.start || row.end))) : null;
   if (known === false || (known == null && hasSchedule && (day === 0 || day === 6))) {
-    return 'Shifokor bu kuni dam oladi. Boshqa kunni tanlang.';
+    return { kind: 'off', warning: translate('remaining.lib.doctorDayOff') };
   }
-  if (!wall.time || !row?.start || !row?.end) return '';
+  if (!wall.time || !row?.start || !row?.end) return { kind: 'ok', warning: '' };
   const slot = minutes(wall.time);
   const start = minutes(row.start);
   const end = minutes(row.end);
-  if (slot == null || start == null || end == null) return '';
+  if (slot == null || start == null || end == null) return { kind: 'ok', warning: '' };
   if (slot < start || slot >= end) {
-    return `Ish vaqti ${String(row.start).slice(0, 5)}–${String(row.end).slice(0, 5)}. ${wall.time} bu oraliqda emas.`;
+    return {
+      kind: 'outside',
+      warning: translate('remaining.lib.doctorHoursOutside', {
+        start: String(row.start).slice(0, 5),
+        end: String(row.end).slice(0, 5),
+        time: wall.time,
+      }),
+    };
   }
-  return '';
+  return { kind: 'ok', warning: '' };
 }
 
 /** Clinic window: Sunday closed, Mon–Sat start–end. No stored hours means 09:00–18:00. */
-export function clinicScheduleWarning(clinic, dateStr, timeStr) {
-  if (!clinic) return '';
+function clinicScheduleResult(clinic, dateStr, timeStr) {
+  if (!clinic) return { kind: 'ok', warning: '' };
   const hours = normalizeWorkHours(clinic.start, clinic.end);
   const wall = appointmentWall(dateStr, timeStr);
-  if (!wall.day) return '';
+  if (!wall.day) return { kind: 'ok', warning: '' };
   const day = new Date(`${wall.day}T12:00:00Z`).getUTCDay();
-  if (day === 0) return 'Klinika yakshanba yopiq. Du–Sha kunlarini tanlang.';
-  if (!wall.time) return '';
+  if (day === 0) return { kind: 'off', warning: translate('remaining.lib.clinicSundayClosed') };
+  if (!wall.time) return { kind: 'ok', warning: '' };
   const slot = minutes(wall.time);
   const start = hours.start * 60;
   const end = hours.end * 60;
-  if (slot == null) return '';
+  if (slot == null) return { kind: 'ok', warning: '' };
   if (slot < start || slot >= end) {
     const endLabel = hours.end === 24 ? '00:00' : `${String(hours.end).padStart(2, '0')}:00`;
-    return `Klinika ish vaqti ${String(hours.start).padStart(2, '0')}:00–${endLabel}. ${wall.time} bu oraliqda emas.`;
+    return {
+      kind: 'outside',
+      warning: translate('remaining.lib.clinicHoursOutside', {
+        start: `${String(hours.start).padStart(2, '0')}:00`,
+        end: endLabel,
+        time: wall.time,
+      }),
+    };
   }
-  return '';
+  return { kind: 'ok', warning: '' };
+}
+
+export function clinicScheduleWarning(clinic, dateStr, timeStr) {
+  return clinicScheduleResult(clinic, dateStr, timeStr).warning;
 }
 
 /**
  * Doctor schedule AND clinic hours. A missing doctor schedule does not
  * fall open: the clinic window still applies when `clinic` is passed.
  */
-export function bookingTimeWarning(workingHours, dateStr, timeStr, clinic) {
+function bookingTimeResult(workingHours, dateStr, timeStr, clinic) {
   const doctor = doctorScheduleWarning(workingHours, dateStr, timeStr);
-  if (doctor && /dam/.test(doctor)) return doctor;
-  const house = clinicScheduleWarning(clinic, dateStr, timeStr);
-  if (house && /yopiq/.test(house)) return house;
-  return doctor || house;
+  if (doctor.kind === 'off') return doctor;
+  const house = clinicScheduleResult(clinic, dateStr, timeStr);
+  if (house.kind === 'off') return house;
+  if (doctor.warning) return doctor;
+  return house;
+}
+
+export function bookingTimeWarning(workingHours, dateStr, timeStr, clinic) {
+  return bookingTimeResult(workingHours, dateStr, timeStr, clinic).warning;
 }
 
 /**
@@ -121,14 +145,12 @@ export function slotsForDoctors(doctors, dateStr, clinicSlots) {
 
 /** 'ok' | 'off' | 'outside'. Unknown schedule is 'ok' so clinics without hours keep booking. */
 export function scheduleSlotKind(workingHours, dateStr, timeStr, clinic) {
-  const warning = bookingTimeWarning(workingHours, dateStr, timeStr, clinic);
-  if (!warning) return 'ok';
-  return /dam|yopiq/.test(warning) ? 'off' : 'outside';
+  return bookingTimeResult(workingHours, dateStr, timeStr, clinic).kind;
 }
 
 export function canBookSlot({ workingHours, date, time, clinic, isManager = false, override = false } = {}) {
-  const warning = bookingTimeWarning(workingHours, date, time, clinic);
-  const kind = warning ? (/dam|yopiq/.test(warning) ? 'off' : 'outside') : 'ok';
+  const result = bookingTimeResult(workingHours, date, time, clinic);
+  const { kind, warning } = result;
   if (!warning) return { ok: true, kind, warning: '' };
   if (isManager && override) return { ok: true, kind, warning, override: true };
   return { ok: false, kind, warning };

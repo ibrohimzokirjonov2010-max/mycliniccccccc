@@ -3,10 +3,9 @@
 import { TrialButton } from "@/components/auth-forms";
 import { useLandingI18n } from "@/components/i18n-provider";
 
-const chips = ["EvroDent", "Stomatologiya klinikalari", "14 kun bepul"];
-
 export function FinalCta() {
   const { t } = useLandingI18n();
+  const chips = ["EvroDent", t("ctaChipClinics"), t("ctaChipTrial")];
   return (
     <section id="aloqa" className="scroll-mt-24 py-20" aria-labelledby="final-cta-title">
       <div className="mx-auto max-w-6xl px-4">
@@ -34,13 +33,13 @@ export function FinalCta() {
             </div>
           </div>
           <div className="rounded-2xl border border-white/10 bg-[#0c121c]/80 p-6">
-            <p className="text-sm font-semibold text-[#9db7ff]">Aloqa</p>
+            <p className="text-sm font-semibold text-[#9db7ff]">{t("contact")}</p>
             <ul className="mt-4 space-y-3 text-sm">
               <li><a className="font-semibold hover:text-[#9db7ff]" href="mailto:hello@shifo.uz">hello@shifo.uz</a></li>
               <li><a className="font-semibold hover:text-[#9db7ff]" href="https://t.me/shifocrm">Telegram @shifocrm</a></li>
-              <li><a className="font-semibold hover:text-[#9db7ff]" href="/tariflar">Ochiq tariflar</a></li>
+              <li><a className="font-semibold hover:text-[#9db7ff]" href="/tariflar">{t("openPricing")}</a></li>
             </ul>
-            <p className="mt-6 text-sm leading-relaxed text-mute">Savol bo&apos;lsa yozing. Sinov uchun ariza kutib o&apos;tirmaysiz — hisob o&apos;zi ochiladi.</p>
+            <p className="mt-6 text-sm leading-relaxed text-mute">{t("ctaHelp")}</p>
           </div>
         </div>
       </div>

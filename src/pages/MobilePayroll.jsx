@@ -792,9 +792,9 @@ export default function MobilePayroll() {
             </div>
             <div className="bg-purple-50/90 border border-purple-100 rounded-2xl p-3 flex items-center gap-2.5 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-white/80 text-purple-600 grid place-items-center shrink-0"><ClipboardList className="w-5 h-5" /></span>
-              <div className="min-w-0"><p className="text-[11px] font-bold leading-tight text-purple-600 uppercase whitespace-normal">Amallar / Ishlar</p>
+              <div className="min-w-0"><p className="text-[11px] font-bold leading-tight text-purple-600 uppercase whitespace-normal">{t('payroll.proceduresWorks')}</p>
               <p className="text-[15px] font-extrabold text-purple-800 mt-0.5 whitespace-normal tabular-nums">
-                {totals.treatments} ta muolaja
+                {t('payroll.treatmentsCount', { count: totals.treatments })}
               </p></div>
             </div>
             <div className="bg-slate-100 border border-slate-200 rounded-2xl p-3 flex items-center gap-2.5 min-w-0">
@@ -881,7 +881,7 @@ export default function MobilePayroll() {
                                 : 'text-[9px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-md border border-emerald-200'}
                               title={rateLabel.unset ? t('payroll.enterPercentOnEdit') : undefined}
                             >
-                              {rateLabel.unset ? rateLabel.text : `${rateLabel.text} foizda`}
+                              {rateLabel.unset ? rateLabel.text : t('payroll.percentOf', { rate: rateLabel.text })}
                             </span>
                           )}
                           <span className="text-[9.5px] font-bold text-slate-400 uppercase">{doctor.specialty || t('payroll.defaultSpecialty')}</span>
@@ -891,7 +891,7 @@ export default function MobilePayroll() {
                         <div className="flex items-center justify-between mt-2">
                           <div className="flex items-center gap-1 text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">
                             <Activity className="w-3 h-3 text-blue-500" />
-                            <span>{doctor.patientCount || doctor.treatments || 0} ta ish</span>
+                            <span>{t('payroll.jobsCount', { count: doctor.patientCount || doctor.treatments || 0 })}</span>
                           </div>
                           <p className="text-[16px] font-extrabold text-emerald-600 tabular-nums">
                             {formatCurrency(doctor.totalSalary)}

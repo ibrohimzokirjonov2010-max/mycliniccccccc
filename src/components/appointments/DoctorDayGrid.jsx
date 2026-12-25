@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Clock, Wallet, X, ChevronRight, Phone, Calendar, Stethoscope, CreditCard, FileText, History, Receipt, Edit3, UserCircle, Camera } from 'lucide-react';
 import { cn, formatDateWithWeekday } from '@/lib/utils';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { translate } from '@/i18n/translate';
 import { base44 } from '@/api/base44Client';
 import { serverAccessToken } from '@/api/supabaseClient';
 import { compressImage } from '@/utils/imageUpload';
@@ -54,11 +55,11 @@ function useTestReminder() {
         const evt = new CustomEvent('test-reminder-sent', { detail: { ok: true, name: data.patient_name || appointment.patient_name } });
         window.dispatchEvent(evt);
       } else {
-        const evt = new CustomEvent('test-reminder-sent', { detail: { ok: false, msg: data.message || 'Xato' } });
+        const evt = new CustomEvent('test-reminder-sent', { detail: { ok: false, msg: data.message || translate('common.error') } });
         window.dispatchEvent(evt);
       }
     } catch (err) {
-      const evt = new CustomEvent('test-reminder-sent', { detail: { ok: false, msg: 'Server bilan bog\'lanishda xato' } });
+      const evt = new CustomEvent('test-reminder-sent', { detail: { ok: false, msg: translate('remaining.appointments.serverConnectError') } });
       window.dispatchEvent(evt);
     } finally {
       setLoadingId(null);
@@ -256,16 +257,16 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
     const file = e.target.files?.[0];
     if (!file || !a.patient_id) return;
     try {
-      toast.loading("Bemor rasmi yuklanmoqda...", { id: "quick-patient-photo" });
+      toast.loading(t('remaining.appointments.patientPhotoUploading'), { id: "quick-patient-photo" });
       const compressed = await compressImage(file, { maxWidth: 500, maxHeight: 500, quality: 0.8 });
       await base44.entities.Patient.update(a.patient_id, { photo_url: compressed, photo: compressed });
       setCurrentPhoto(compressed);
       a.patient_photo = compressed;
       a.photo_url = compressed;
-      toast.success("Bemor rasmi saqlandi!", { id: "quick-patient-photo" });
+      toast.success(t('remaining.appointments.patientPhotoSaved'), { id: "quick-patient-photo" });
     } catch (err) {
       console.error("Failed to upload quick patient photo:", err);
-      toast.error("Rasm yuklashda xatolik yuz berdi", { id: "quick-patient-photo" });
+      toast.error(t('settings.photoUploadError'), { id: "quick-patient-photo" });
     }
   };
   
@@ -327,7 +328,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
           <div className="relative group/patient-avatar shrink-0">
             <button
               onClick={goToProfile}
-              title="Bemor profiliga o'tish"
+              title={t('remaining.appointments.goToPatientProfile')}
               className="w-14 h-14 rounded-xl bg-gradient-to-br from-[#1499AD] to-[#0d7a8a] flex items-center justify-center text-white font-black text-lg shadow-md shrink-0 border-none cursor-pointer hover:opacity-90 hover:scale-105 transition-all active:scale-95 overflow-hidden p-0"
             >
               {currentPhoto ? (
@@ -345,7 +346,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             <label 
               onClick={(e) => e.stopPropagation()} 
               className="absolute inset-0 bg-slate-900/60 text-white rounded-xl flex items-center justify-center opacity-0 group-hover/patient-avatar:opacity-100 transition-opacity cursor-pointer shadow-md"
-              title="Bemor rasmini yuklash / almashtirish"
+              title={t('remaining.appointments.uploadOrReplacePatientPhoto')}
             >
               <Camera className="w-4 h-4 text-white" />
               <input 
@@ -365,7 +366,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
                 onClick={goToProfile}
                 className="wrap-words font-black text-slate-900 text-[15px] leading-tight hover:text-[#1499AD] transition-colors border-none bg-transparent cursor-pointer p-0 text-left"
               >
-                {a.patient_name || t('appointments.patient') || 'Bemor'}
+                {a.patient_name || t('appointments.patient')}
               </button>
             </div>
             {/* Telefon */}
@@ -403,7 +404,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             </span>
             {a.is_paid && (
               <span className="ml-auto text-[11px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                {t('common.paid') || "To'langan"}
+                {t('common.paid')}
               </span>
             )}
           </div>
@@ -419,7 +420,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             <div className="flex items-center gap-2.5">
               <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="text-[12px] text-slate-600 font-medium truncate">
-                {a.tooth_number ? `${a.tooth_number}-tish: ` : ''}{a.service_name}
+                {a.tooth_number ? `${t('remaining.appointments.toothSuffix', { teeth: a.tooth_number })}: ` : ''}{a.service_name}
               </span>
             </div>
           )}
@@ -427,7 +428,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
           {age !== null && (
             <div className="flex items-center gap-2.5">
               <UserCircle className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="text-[12px] text-slate-500 font-medium">{t('patientProfile.age', { age }) || `${age} yosh`}</span>
+              <span className="text-[12px] text-slate-500 font-medium">{t('patientProfile.age', { age })}</span>
             </div>
           )}
           {/* Izoh */}
@@ -446,7 +447,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             className="flex-1 h-9 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-black rounded-xl flex items-center justify-center gap-1.5 border-none cursor-pointer transition-all active:scale-95"
           >
             <Edit3 className="w-3.5 h-3.5" />
-            {t('appointments.actionEdit') || 'Tahrirlash'}
+            {t('appointments.actionEdit')}
           </button>
           {/* To'lov sahifasiga o'tadi */}
           <button
@@ -454,7 +455,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             className="flex-1 h-9 bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-black rounded-xl flex items-center justify-center gap-1.5 border-none cursor-pointer transition-all active:scale-95"
           >
             <CreditCard className="w-3.5 h-3.5" />
-            {t('appointments.actionPayment') || "To'lov"}
+            {t('appointments.actionPayment')}
           </button>
         </div>
 
@@ -466,7 +467,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             className="flex-1 flex flex-col items-center gap-0.5 py-1.5 text-slate-500 hover:text-[#1499AD] hover:bg-slate-50 rounded-lg transition-colors border-none bg-transparent cursor-pointer"
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span className="text-[9px] font-bold">{t('appointments.actionQueue') || "Navbatlar"}</span>
+            <span className="text-[9px] font-bold">{t('appointments.actionQueue')}</span>
           </button>
           {/* Rejalar */}
           <button
@@ -474,7 +475,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             className="flex-1 flex flex-col items-center gap-0.5 py-1.5 text-slate-500 hover:text-[#1499AD] hover:bg-slate-50 rounded-lg transition-colors border-none bg-transparent cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
-            <span className="text-[9px] font-bold">{t('appointments.actionPlans') || "Rejalar"}</span>
+            <span className="text-[9px] font-bold">{t('appointments.actionPlans')}</span>
           </button>
           {/* Tarix — bemor profiliga o'tadi */}
           <button
@@ -482,7 +483,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             className="flex-1 flex flex-col items-center gap-0.5 py-1.5 text-slate-500 hover:text-[#1499AD] hover:bg-slate-50 rounded-lg transition-colors border-none bg-transparent cursor-pointer"
           >
             <History className="w-3.5 h-3.5" />
-            <span className="text-[9px] font-bold">{t('appointments.actionHistory') || "Tarix"}</span>
+            <span className="text-[9px] font-bold">{t('appointments.actionHistory')}</span>
           </button>
           {/* Hisobot — payments sahifasiga o'tadi */}
           <button
@@ -490,7 +491,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
             className="flex-1 flex flex-col items-center gap-0.5 py-1.5 text-slate-500 hover:text-[#1499AD] hover:bg-slate-50 rounded-lg transition-colors border-none bg-transparent cursor-pointer"
           >
             <Receipt className="w-3.5 h-3.5" />
-            <span className="text-[9px] font-bold">{t('appointments.actionReport') || "Hisobot"}</span>
+            <span className="text-[9px] font-bold">{t('appointments.actionReport')}</span>
           </button>
         </div>
       </div>
@@ -589,7 +590,7 @@ export default function DoctorDayGrid({
   useMemo(() => {
     const handler = (e) => {
       const { ok, name, msg } = e.detail;
-      setTestToast({ ok, text: ok ? `✅ Test xabari "${name}" ga yuborildi!` : `❌ ${msg}` });
+      setTestToast({ ok, text: ok ? t('remaining.appointments.testMessageSent', { name }) : `❌ ${msg}` });
       setTimeout(() => setTestToast(null), 4000);
     };
     window.addEventListener('test-reminder-sent', handler);
@@ -736,7 +737,7 @@ export default function DoctorDayGrid({
       {canScrollRight && (
         <button
           type="button"
-          aria-label="Boshqa shifokorlar"
+          aria-label={t('remaining.appointments.otherDoctors')}
           data-testid="doctor-grid-scroll-right"
           onClick={() => gridRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
           className="absolute right-2 top-2 z-50 w-7 h-7 rounded-full bg-white border-2 border-orange-400 text-orange-500 shadow-md flex items-center justify-center hover:bg-orange-50"
@@ -797,7 +798,7 @@ export default function DoctorDayGrid({
                         {doc.name}
                       </h4>
                       <p className="text-[9px] lg:text-[8px] font-bold uppercase tracking-wider truncate max-w-[130px] lg:max-w-none lg:min-w-0 lg:shrink" style={{ color: palette.primary }}>
-                        {doc.specialty || t('staff.roles.doctor') || 'Stomatolog'}
+                        {doc.specialty || t('staff.roles.doctor')}
                       </p>
                     </div>
                   </div>

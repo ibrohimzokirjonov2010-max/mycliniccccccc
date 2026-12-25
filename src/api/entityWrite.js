@@ -1,20 +1,21 @@
 import { toast } from 'sonner';
 import { missingColumnFromError } from './missingColumn.js';
 import { isNetworkFailure, NETWORK_FAILURE_MESSAGE } from '../lib/patientSave.js';
+import { translate } from '../lib/appTranslate.js';
 
 /** Uzbek toast text for a shared create/update. An error is never a success. */
 export function entityWriteMessage(kind, error) {
-  if (!error) return kind === 'update' ? "O'zgarish saqlandi" : 'Saqlandi';
+  if (!error) return kind === 'update' ? translate('remaining.api.changeSaved') : translate('remaining.api.saved');
   if (isNetworkFailure(error)) return NETWORK_FAILURE_MESSAGE;
   const column = error.column || missingColumnFromError(error);
-  if (column) return `Saqlanmadi: «${column}» ustuni bazada yo'q`;
+  if (column) return translate('remaining.api.missingColumn', { column });
   const code = String(error.code || '');
   const message = String(error.message || '');
-  if (code === '42501' || /permission denied/i.test(message)) return "Saqlanmadi: bu jadvalga ruxsat yo'q";
-  if (code === '23505') return "Saqlanmadi: bu ma'lumot allaqachon mavjud";
-  if (code === '23514') return "Saqlanmadi: maydon tekshiruvdan o'tmadi";
+  if (code === '42501' || /permission denied/i.test(message)) return translate('remaining.api.saveNoPermission');
+  if (code === '23505') return translate('remaining.api.saveDuplicate');
+  if (code === '23514') return translate('remaining.api.saveCheckFailed');
   const clean = message.replace(/^Supabase DB Error \([^)]+\):\s*/, '').trim();
-  return clean ? `Saqlanmadi: ${clean}` : 'Saqlanmadi';
+  return clean ? translate('remaining.api.saveFailedDetail', { detail: clean }) : translate('remaining.api.saveFailed');
 }
 
 /**
@@ -23,7 +24,7 @@ export function entityWriteMessage(kind, error) {
  */
 export function rejectPostgrestError(error) {
   const column = missingColumnFromError(error);
-  const err = new Error(error?.message || 'Saqlanmadi');
+  const err = new Error(error?.message || translate('remaining.api.saveFailed'));
   err.code = error?.code || 'save_failed';
   if (column) err.column = column;
   if (error?.details) err.details = error.details;
@@ -44,7 +45,7 @@ export function notifyEntityWrite(kind, error) {
 export function requiredFieldErrors(fields) {
   const errors = {};
   Object.entries(fields || {}).forEach(([key, value]) => {
-    if (value == null || String(value).trim() === '') errors[key] = "To'ldirish shart";
+    if (value == null || String(value).trim() === '') errors[key] = translate('remaining.api.requiredField');
   });
   return errors;
 }

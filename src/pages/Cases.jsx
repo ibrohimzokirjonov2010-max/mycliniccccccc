@@ -22,7 +22,8 @@ export default function Cases() {
   const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
 
   const [searchQuery, setSearchQuery] = useRestorableState('searchQuery', "");
-  const [activeTag, setActiveTag] = useState("Barchasi");
+  const ALL_TAG = 'Barchasi'; // i18n-allow: stored catalog value
+  const [activeTag, setActiveTag] = useState(ALL_TAG);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [dbPatients, setDbPatients] = useState([]);
@@ -71,7 +72,7 @@ export default function Cases() {
         } catch (e) {
           console.warn("Cases fetch error:", e);
           setCases([]);
-          toast.error(e?.message || "Natijalar serverdan yuklanmadi");
+          toast.error(e?.message || t('remaining.cases.loadFailed'));
         }
 
         // Fetch Categories
@@ -85,7 +86,7 @@ export default function Cases() {
         }
 
       } catch (err) {
-        console.error("Umumiy yuklashda xatolik:", err);
+        console.error(t('remaining.cases.loadError'), err);
       } finally {
         setIsLoading(false);
       }
@@ -99,21 +100,21 @@ export default function Cases() {
       await mediaStorage.deleteCaseMedia(caseId);
       setCases(prev => prev.filter(c => c.id !== caseId));
       setSelectedCase(null);
-      toast.success(language === 'ru' ? "Кейс успешно удален!" : "Natija o'chirildi!");
+      toast.success(t('remaining.cases.deleted'));
     } catch (err) {
       console.error("Delete error:", err);
-      toast.error(err.message || (language === 'ru' ? "Ошибка при удалении" : "O'chirishda xatolik"));
+      toast.error(err.message || t('remaining.cases.deleteError'));
     }
   };
 
-  const ALL_TAGS = ["Barchasi", ...new Set([...cases.flatMap(c => c.tags), ...customTags])];
+  const ALL_TAGS = [ALL_TAG, ...new Set([...cases.flatMap(c => c.tags), ...customTags])];
 
   const handleAddTag = async (tagName) => {
     if (!tagName || !tagName.trim()) return;
     const trimmed = tagName.trim();
     
     if (ALL_TAGS.includes(trimmed)) {
-      toast.error("Ushbu kategoriya allaqachon mavjud");
+      toast.error(t('remaining.cases.categoryExists'));
       return;
     }
 
@@ -126,10 +127,10 @@ export default function Cases() {
         setCustomTags([...customTags, trimmed]);
         setActiveTag(trimmed);
         setIsTagModalOpen(false);
-        toast.success(`"${trimmed}" kategoriyasi doimiy saqlandi`);
+        toast.success(t('remaining.cases.categorySaved', { name: trimmed }));
       }
     } catch (e) {
-      console.warn("Bazaga saqlab bo'mladi (jadval yaratilmagan bo'lishi mumkin), vaqtinchalik saqlanadi:", e.message);
+      console.warn(t('remaining.cases.categoryTempSave'), e.message);
       setCustomTags([...customTags, trimmed]);
       setActiveTag(trimmed);
       setIsTagModalOpen(false);
@@ -143,7 +144,7 @@ export default function Cases() {
     const matchesSearch = name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           String(c.description || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
                           tags.join("").toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesTag = activeTag === "Barchasi" || tags.includes(activeTag);
+    const matchesTag = activeTag === ALL_TAG || tags.includes(activeTag);
     return matchesSearch && matchesTag;
   });
 
@@ -158,13 +159,13 @@ export default function Cases() {
         {/* HEADER SECTION - Compact */}
         <PageHeader
           className="mb-3"
-          title={t('cases.title') || 'Klinik keyslar'}
-          subtitle={t('cases.subtitle') || "Bemorlarning oldin va keyingi davolash natijalari"}
+          title={t('cases.title')}
+          subtitle={t('cases.subtitle')}
           icon={Camera}
           actions={(
             <HeaderAction
               onClick={() => setIsModalOpen(true)}
-              ariaLabel={t('cases.addNewCase') || "Yangi keys qo'shish"}
+              ariaLabel={t('remaining.cases.addNew')}
             />
           )}
         />
@@ -175,7 +176,7 @@ export default function Cases() {
             <AlertCircle className="w-3.5 h-3.5" />
           </div>
           <p className="text-xs font-semibold text-slate-600 tracking-tight">
-            Rasm hajmi 2 MB dan oshmasin
+            {t('remaining.cases.imageSizeLimit')}
           </p>
         </div>
 
@@ -193,7 +194,7 @@ export default function Cases() {
                       : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
                   }`}
                 >
-                  {tag === "Barchasi" ? (t('cases.all') || "Barchasi") : tag}
+                  {tag === ALL_TAG ? t('cases.all') : tag}
                 </button>
               ))}
               <button
@@ -201,7 +202,7 @@ export default function Cases() {
                 className="px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider whitespace-nowrap border border-dashed border-[#1499AD]/40 text-[#1499AD] hover:bg-[#1499AD]/5 transition-all flex items-center gap-1.5 ml-1"
               >
                 <Sparkles className="w-3 h-3" />
-                <span>{t('cases.newCategory') || "Yangi Kategoriya"}</span>
+                <span>{t('cases.newCategory')}</span>
               </button>
             </div>
           </div>
@@ -212,7 +213,7 @@ export default function Cases() {
             <Input 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('cases.searchPlaceholder') || "Keys qidirish..."} 
+              placeholder={t('remaining.cases.searchPlaceholder')} 
               className="w-full h-10 bg-white border-slate-200/80 pl-10 rounded-2xl text-xs text-slate-900 placeholder:text-slate-300 focus:ring-2 focus:ring-[#1499AD]/10 focus:border-[#1499AD] shadow-xs"
             />
           </div>
@@ -243,8 +244,8 @@ export default function Cases() {
             {filteredCases.length === 0 && (
               <div className="py-32 flex flex-col items-center justify-center text-slate-500 bg-white/5 rounded-[3rem] border border-white/5 border-dashed">
                 <ImageIcon className="w-16 h-16 mb-4 opacity-50" />
-                <p className="text-lg font-bold">{t('cases.noCasesFound') || "Hech qanday keys topilmadi"}</p>
-                <p className="text-sm mt-1">{t('cases.noCasesFoundDesc') || "Boshqa so'z bilan qidirib ko'ring yoki yangi qo'shing"}</p>
+                <p className="text-lg font-bold">{t('remaining.cases.noneFound')}</p>
+                <p className="text-sm mt-1">{t('cases.noCasesFoundDesc')}</p>
               </div>
             )}
           </>
@@ -266,11 +267,11 @@ export default function Cases() {
       <CaseUploadModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
-        existingTags={ALL_TAGS.filter(t => t !== "Barchasi")}
+        existingTags={ALL_TAGS.filter(tag => tag !== ALL_TAG)}
         patients={dbPatients}
         doctors={dbDoctors.map(d => d.name || d.full_name)}
         onSave={async (newCase) => {
-          const loadingToast = toast.loading("Natija saqlanmoqda...");
+          const loadingToast = toast.loading(t('remaining.cases.saving'));
           try {
              let finalImages = { ...newCase.images };
 
@@ -300,14 +301,14 @@ export default function Cases() {
                 await mediaStorage.saveCaseMedia(enriched.id, enriched.images);
 
                 setCases(prev => [enriched, ...prev.filter(c => c.id !== enriched.id)]);
-                toast.success("Natija saqlandi!", { id: loadingToast });
+                toast.success(t('remaining.cases.saved'), { id: loadingToast });
                 setIsModalOpen(false);
              } else {
-                toast.error("Natija serverga saqlanmadi", { id: loadingToast });
+                toast.error(t('remaining.cases.saveFailed'), { id: loadingToast });
              }
           } catch (e) {
              console.error("Save error:", e);
-             toast.error(e.message || "Natija serverga saqlanmadi", { id: loadingToast });
+             toast.error(e.message || t('remaining.cases.saveFailed'), { id: loadingToast });
           }
         }} 
       />
@@ -327,6 +328,7 @@ export default function Cases() {
 /* -------------------------------------------------------------------------- */
 function AddTagModal({ isOpen, onClose, onAdd }) {
   useBackClose(isOpen, onClose);
+  const { t } = useTranslation();
   const [tagName, setTagName] = useState("");
 
   if (!isOpen) return null;
@@ -346,8 +348,8 @@ function AddTagModal({ isOpen, onClose, onAdd }) {
           <Sparkles className="w-6 h-6 text-[#1499AD]" />
         </div>
         
-        <h3 className="text-2xl font-black text-slate-900 mb-2">Yangi Kategoriya</h3>
-        <p className="text-slate-400 text-sm font-bold uppercase tracking-widest mb-8">Keyslarni guruhlash uchun nom kiriting</p>
+        <h3 className="text-2xl font-black text-slate-900 mb-2">{t('cases.newCategory')}</h3>
+        <p className="text-slate-400 text-sm font-bold uppercase tracking-widest mb-8">{t('remaining.cases.categoryNameHint')}</p>
 
         <div className="space-y-6">
           <Input 
@@ -355,13 +357,13 @@ function AddTagModal({ isOpen, onClose, onAdd }) {
              value={tagName}
              onChange={e => setTagName(e.target.value)}
              onKeyDown={e => e.key === 'Enter' && onAdd(tagName)}
-             placeholder="Masalan: Implantatsiya..."
+             placeholder={t('remaining.cases.categoryPlaceholder')}
              className="h-16 rounded-2xl bg-slate-50 border-slate-100 text-lg px-6 focus:ring-2 focus:ring-[#1499AD]/10"
           />
           
           <div className="flex gap-3 pt-2">
-            <Button variant="ghost" onClick={onClose} className="flex-1 h-14 rounded-xl font-black text-xs text-slate-400 uppercase tracking-widest">Bekor</Button>
-            <Button onClick={() => onAdd(tagName)} className="flex-1 h-14 rounded-xl bg-[#1499AD] hover:bg-[#0E7A8A] font-black text-xs text-white uppercase tracking-widest shadow-lg shadow-[#1499AD]/20">Qo'shish</Button>
+            <Button variant="ghost" onClick={onClose} className="flex-1 h-14 rounded-xl font-black text-xs text-slate-400 uppercase tracking-widest">{t('remaining.cases.cancelShort')}</Button>
+            <Button onClick={() => onAdd(tagName)} className="flex-1 h-14 rounded-xl bg-[#1499AD] hover:bg-[#0E7A8A] font-black text-xs text-white uppercase tracking-widest shadow-lg shadow-[#1499AD]/20">{t('common.add')}</Button>
           </div>
         </div>
       </motion.div>
@@ -373,6 +375,7 @@ function AddTagModal({ isOpen, onClose, onAdd }) {
 /*                                 CASE CARD                                  */
 /* -------------------------------------------------------------------------- */
 function CaseCard({ data, onClick }) {
+  const { t } = useTranslation();
   // We show only the "After" image as a cover, with a hint for 'Before & After'
   return (
     <div 
@@ -382,17 +385,17 @@ function CaseCard({ data, onClick }) {
       <div className="relative w-full overflow-hidden aspect-[4/5]">
         <img 
           src={data.images?.after || data.image_after || "/placeholder-dentist.jpg"} 
-          alt="Natija" 
+          alt={t('cases.detail.result')} 
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
         
         {/* Floating Badge */}
         <div 
           className="absolute top-3.5 right-3.5 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-xl shadow-md flex items-center gap-1.5 border border-white"
-          title="Davolashdan keyingi yakuniy klinik natija (Before/After taqqoslash uchun bosing)"
+          title={t('remaining.cases.resultHint')}
         >
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-xs" />
-          <span className="text-[9px] font-black text-slate-900 uppercase tracking-wider">Davolash Natijasi</span>
+          <span className="text-[9px] font-black text-slate-900 uppercase tracking-wider">{t('remaining.cases.resultBadge')}</span>
         </div>
         
         {/* Overlay gradient for text readability */}
@@ -532,7 +535,7 @@ function CaseDetailModal({ data, onClose, onDelete }) {
         <div className="px-4 sm:px-6 py-3 bg-[#131B2E] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <h2 className="text-base sm:text-lg font-black text-white truncate">
-              {data.patientname || data.patient_name || data.patientName || "Keys Ko'rinishi"}
+              {data.patientname || data.patient_name || data.patientName || t('remaining.cases.viewTitle')}
             </h2>
             {data.date && (
               <span className="shrink-0 px-2.5 py-0.5 rounded-md bg-[#1499AD]/15 border border-[#1499AD]/30 text-[#1499AD] text-[11px] font-bold tracking-wider">
@@ -541,11 +544,11 @@ function CaseDetailModal({ data, onClose, onDelete }) {
             )}
             {data.consent_given && (
               <span 
-                title="Bemor fotosuratlarni portfolioda namoyish etishga rasmiy rozilik bergan (KVKK/GDPR)"
+                title={t('remaining.cases.consentTitle')}
                 className="hidden sm:inline-flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold tracking-wider"
               >
                 <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                <span>KVKK Rozilik</span>
+                <span>{t('remaining.cases.consentBadge')}</span>
               </span>
             )}
           </div>
@@ -556,7 +559,7 @@ function CaseDetailModal({ data, onClose, onDelete }) {
             <div className="flex items-center gap-1 bg-white/5 border border-white/10 p-1 rounded-xl">
               <button 
                 onClick={() => setIsDrawingMode(!isDrawingMode)}
-                title="Chizish rejimi"
+                title={t('remaining.cases.drawMode')}
                 className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all ${isDrawingMode ? 'bg-[#1499AD] text-white shadow-md shadow-[#1499AD]/40' : 'text-slate-400 hover:text-white hover:bg-white/10'}`}
               >
                 <Pen className="w-3.5 h-3.5" />
@@ -572,7 +575,7 @@ function CaseDetailModal({ data, onClose, onDelete }) {
                       style={{ backgroundColor: c }}
                     />
                   ))}
-                  <button onClick={clearCanvas} title="Tozalash" className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-rose-400">
+                  <button onClick={clearCanvas} title={t('common.clear')} className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-rose-400">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -642,20 +645,20 @@ function CaseDetailModal({ data, onClose, onDelete }) {
             {/* LABELS */}
             <div className="absolute top-3 left-3 pointer-events-none">
               <div className="bg-black/80 backdrop-blur-md px-3 py-1.5 rounded-lg text-white font-black text-[9px] uppercase tracking-wider border border-white/10 shadow-lg">
-                {t('cases.detail.before') || "Oldin"} <span className="text-[7px] opacity-40 ml-0.5">{t('cases.detail.status') || "Holat"}</span>
+                {t('cases.detail.before')} <span className="text-[7px] opacity-40 ml-0.5">{t('cases.detail.status')}</span>
               </div>
             </div>
             
             <div className="absolute top-3 right-3 pointer-events-none">
               <div className="bg-[#1499AD] backdrop-blur-md px-3 py-1.5 rounded-lg text-white font-black text-[9px] uppercase tracking-wider shadow-md shadow-[#1499AD]/30">
-                {t('cases.detail.after') || "Keyin"} <span className="text-[7px] text-white/60 ml-0.5">{t('cases.detail.result') || "Natija"}</span>
+                {t('cases.detail.after')} <span className="text-[7px] text-white/60 ml-0.5">{t('cases.detail.result')}</span>
               </div>
             </div>
             
             {isDrawingMode && (
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-md px-4 py-1.5 rounded-xl border border-white/10 text-white text-[10px] font-bold shadow-lg pointer-events-none flex items-center gap-2">
                 <Pen className="w-3 h-3 text-[#1499AD]" />
-                <span>{t('cases.detail.canvasInstruction') || "Chizish orqali holatni tushuntiring"}</span>
+                <span>{t('cases.detail.canvasInstruction')}</span>
               </div>
             )}
           </div>
@@ -666,20 +669,20 @@ function CaseDetailModal({ data, onClose, onDelete }) {
               {/* Doctor */}
               <div>
                 <h4 className="text-slate-400 text-[10px] font-black uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-[#1499AD]" /> {t('cases.detail.doctor') || "Davolovchi Shifokor"}
+                  <Sparkles className="w-3 h-3 text-[#1499AD]" /> {t('cases.detail.doctor')}
                 </h4>
                 <div className="flex items-center gap-2.5 bg-white/5 p-2.5 rounded-xl border border-white/5">
                   <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#1499AD] to-emerald-500 text-white flex items-center justify-center font-black text-xs shadow-md">
                     {(data.doctor || "D")[0]}
                   </div>
-                  <span className="text-white font-bold text-xs sm:text-sm truncate">{data.doctor || "Shifokor biriktirilmagan"}</span>
+                  <span className="text-white font-bold text-xs sm:text-sm truncate">{data.doctor || t('remaining.cases.noDoctor')}</span>
                 </div>
               </div>
               
               {/* Tags */}
               {data.tags && data.tags.length > 0 && (
                 <div>
-                  <h4 className="text-slate-400 text-[10px] font-black uppercase tracking-wider mb-2">{t('cases.detail.tags') || "Kategoriyalar"}</h4>
+                  <h4 className="text-slate-400 text-[10px] font-black uppercase tracking-wider mb-2">{t('cases.detail.tags')}</h4>
                   <div className="flex flex-wrap gap-1.5">
                     {data.tags.map(tag => (
                       <span key={tag} className="px-2 py-0.5 bg-[#0C1222] border border-white/10 text-slate-200 text-[10px] font-bold rounded-md">
@@ -692,7 +695,7 @@ function CaseDetailModal({ data, onClose, onDelete }) {
 
               {/* Description */}
               <div>
-                <h4 className="text-slate-400 text-[10px] font-black uppercase tracking-wider mb-2">{t('cases.detail.description') || "Tavsif va Izoh"}</h4>
+                <h4 className="text-slate-400 text-[10px] font-black uppercase tracking-wider mb-2">{t('cases.detail.description')}</h4>
                 {data.description ? (
                   <p className="text-slate-300 text-xs leading-relaxed bg-white/5 p-3 rounded-xl border border-white/5 whitespace-pre-wrap max-h-36 overflow-y-auto">
                     {data.description}
@@ -700,11 +703,11 @@ function CaseDetailModal({ data, onClose, onDelete }) {
                 ) : (
                   <div className="bg-white/5 p-3 rounded-xl border border-white/5 space-y-1.5">
                     <p className="text-slate-400 text-xs italic">
-                      {t('cases.detail.noDescription') || "Izoh kiritilmagan."}
+                      {t('cases.detail.noDescription')}
                     </p>
                     <p className="text-[10px] text-teal-400/90 font-semibold leading-tight flex items-start gap-1">
                       <span>💡</span>
-                      <span>{language === 'ru' ? 'Рекомендация: Добавьте описание клинического процесса для публикаций в соцсетях и портфолио.' : 'Tavsiya: Ijtimoiy tarmoqlar va marketingda foydalanish uchun davolash tafsilotlarini kiritish tavsiya etiladi.'}</span>
+                      <span>{t('remaining.cases.descRecommendation')}</span>
                     </p>
                   </div>
                 )}
@@ -720,14 +723,14 @@ function CaseDetailModal({ data, onClose, onDelete }) {
                     className="w-full py-2 px-3 bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>{language === 'ru' ? 'Удалить кейс' : 'Keysni o\'chirish'}</span>
+                    <span>{t('remaining.cases.deleteCase')}</span>
                   </button>
                 ) : (
                   <div className="bg-rose-950/40 border border-rose-500/30 p-3 rounded-2xl space-y-2.5 animate-in fade-in zoom-in-95">
                     <div className="flex items-start gap-2 text-rose-200">
                       <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                       <p className="text-[11px] font-semibold leading-snug">
-                        {language === 'ru' ? 'Вы уверены? Этот клинический кейс и медиаматериалы будут удалены.' : 'Haqiqatan ham o\'chirilsinmi? Ushbu foto-material va keys butunlay o\'chiriladi.'}
+                        {t('remaining.cases.deleteConfirm')}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -735,14 +738,14 @@ function CaseDetailModal({ data, onClose, onDelete }) {
                         onClick={() => setShowDeleteConfirm(false)}
                         className="flex-1 py-1.5 px-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
                       >
-                        {language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                        {t('common.cancel')}
                       </button>
                       <button
                         onClick={() => onDelete(data.id)}
                         className="flex-1 py-1.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black shadow-md transition-all cursor-pointer flex items-center justify-center gap-1"
                       >
                         <Trash2 className="w-3 h-3" />
-                        <span>{language === 'ru' ? 'Да, удалить' : 'Ha, o\'chirilsin'}</span>
+                        <span>{t('remaining.cases.confirmDelete')}</span>
                       </button>
                     </div>
                   </div>
@@ -831,8 +834,8 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        setImageError('Rasm hajmi 2 MB dan oshmasin');
-        toast.error('Rasm hajmi 2 MB dan oshmasin');
+        setImageError(t('remaining.cases.imageSizeLimit'));
+        toast.error(t('remaining.cases.imageSizeLimit'));
         e.target.value = '';
         return;
       }
@@ -859,37 +862,35 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
       setAfterImg(compressed);
     }
     setCropperState({ isOpen: false, imageSrc: null, targetType: 'before' });
-    toast.success("Rasm tahrirlandi va sifatli saqlandi!");
+    toast.success(t('remaining.cases.imageEdited'));
   };
  
   const handleSave = (e) => {
     if (e) e.preventDefault();
     const errors = {};
-    if (!selectedPatient) errors.patient = "To'ldirish shart";
-    if (!afterImg) errors.after = "To'ldirish shart";
+    if (!selectedPatient) errors.patient = t('remaining.cases.required');
+    if (!afterImg) errors.after = t('remaining.cases.required');
     setFieldErrors(errors);
     if (!selectedPatient) {
-      toast.error(language === 'ru' ? "Выберите пациента или укажите 'Анонимный кейс'" : "Iltimos bemorni tanlang yoki 'Anonim keys'ni bosing");
+      toast.error(t('remaining.cases.selectOrAnonymous'));
       return;
     }
     if (!afterImg) {
-      toast.error(t('cases.upload.errorUploadAfterImage') || "Kamida 'Keyin' rasmini yuklang");
+      toast.error(t('cases.upload.errorUploadAfterImage'));
       return;
     }
     if (!consentGiven) {
-      toast.error(language === 'ru'
-        ? 'Отметьте согласие пациента перед публикацией фото'
-        : 'Fotosuratlarni saqlashdan oldin bemor roziligini belgilang');
+      toast.error(t('remaining.cases.consentRequired'));
       return;
     }
     
     // UI expects images.before and images.after
     const caseData = {
-      doctor: selectedDoctor || "Noma'lum",
+      doctor: selectedDoctor || t('common.unknown'),
       patientname: selectedPatient.full_name || selectedPatient.name,
       patient_id: selectedPatient.id,
       date: tashkentToday(),
-      tags: selectedTags.length > 0 ? selectedTags : ["Yangi"],
+      tags: selectedTags.length > 0 ? selectedTags : [t('common.newBadge')],
       images: {
         before: beforeImg || afterImg, 
         after: afterImg
@@ -937,8 +938,8 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
         </button>
  
         <div className="mb-3">
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-0.5 tracking-tight">{t('cases.upload.title') || "Yangi Keys Qo'shish"}</h2>
-          <p className="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-widest">{t('cases.upload.subtitle') || "Davolash natijalari portfoliosi"}</p>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-0.5 tracking-tight">{t('remaining.cases.uploadTitle')}</h2>
+          <p className="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-widest">{t('cases.upload.subtitle')}</p>
         </div>
 
         {/* Memory Warning Alert in Upload Modal - Compact */}
@@ -947,7 +948,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
             <AlertCircle className="w-3 h-3" />
           </div>
           <p className={`text-xs font-semibold tracking-tight ${imageError ? 'text-rose-600' : 'text-slate-600'}`}>
-            {imageError || 'Rasm hajmi 2 MB dan oshmasin'}
+            {imageError || t('remaining.cases.imageSizeLimit')}
           </p>
         </div>
 
@@ -967,13 +968,13 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
                      className="px-3 py-1.5 rounded-lg bg-white text-slate-900 hover:bg-[#1499AD] hover:text-white font-black text-[10px] uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
                    >
                      <Crop className="w-3 h-3" />
-                     <span>Qirqish</span>
+                     <span>{t('remaining.cases.crop')}</span>
                    </button>
                    <button
                      type="button"
                      onClick={() => setBeforeImg(null)}
                      className="w-8 h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-md transition-all cursor-pointer"
-                     title="O'chirish"
+                     title={t('common.delete')}
                    >
                      <Trash2 className="w-3.5 h-3.5" />
                    </button>
@@ -981,7 +982,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
 
                  {/* Permanent Badge */}
                  <div className="absolute top-2.5 left-2.5 bg-slate-900/80 backdrop-blur-md px-2.5 py-0.5 rounded-full text-white text-[9px] font-black uppercase tracking-wider pointer-events-none">
-                   "Oldin" holati
+                   {t('cases.upload.beforePhoto')}
                  </div>
                </div>
              ) : (
@@ -990,8 +991,8 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
                  <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-slate-300 mb-2 shadow-xs group-hover:text-[#1499AD] transition-colors">
                    <ImageIcon className="w-5 h-5" />
                  </div>
-                 <span className="text-slate-500 font-black text-xs uppercase tracking-wider block">{t('cases.upload.beforePhoto') || "\"Oldin\" holati"}</span>
-                 <span className="text-slate-400 text-[9px] font-bold mt-0.5">Rasm yuklash & Qirqish</span>
+                 <span className="text-slate-500 font-black text-xs uppercase tracking-wider block">{t('cases.upload.beforePhoto')}</span>
+                 <span className="text-slate-400 text-[9px] font-bold mt-0.5">{t('remaining.cases.uploadAndCrop')}</span>
                </label>
              )}
            </div>
@@ -1010,13 +1011,13 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
                      className="px-3 py-1.5 rounded-lg bg-white text-slate-900 hover:bg-emerald-600 hover:text-white font-black text-[10px] uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
                    >
                      <Crop className="w-3 h-3" />
-                     <span>Qirqish</span>
+                     <span>{t('remaining.cases.crop')}</span>
                    </button>
                    <button
                      type="button"
                      onClick={() => setAfterImg(null)}
                      className="w-8 h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-md transition-all cursor-pointer"
-                     title="O'chirish"
+                     title={t('common.delete')}
                    >
                      <Trash2 className="w-3.5 h-3.5" />
                    </button>
@@ -1024,7 +1025,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
 
                  {/* Permanent Badge */}
                  <div className="absolute top-2.5 left-2.5 bg-emerald-600 px-2.5 py-0.5 rounded-full text-white text-[9px] font-black uppercase tracking-wider pointer-events-none">
-                   "Keyin" holati
+                   {t('cases.upload.afterPhoto')}
                  </div>
                </div>
              ) : (
@@ -1033,8 +1034,8 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
                  <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-emerald-500 mb-2 shadow-xs group-hover:text-emerald-600 transition-colors">
                    <CheckCircle2 className="w-5 h-5" />
                  </div>
-                 <span className="text-emerald-600 font-black text-xs uppercase tracking-wider block">{t('cases.upload.afterPhoto') || "\"Keyin\" holati"}</span>
-                 <span className="text-emerald-600/70 text-[9px] font-bold mt-0.5">Rasm yuklash & Qirqish</span>
+                 <span className="text-emerald-600 font-black text-xs uppercase tracking-wider block">{t('cases.upload.afterPhoto')}</span>
+                 <span className="text-emerald-600/70 text-[9px] font-bold mt-0.5">{t('remaining.cases.uploadAndCrop')}</span>
                </label>
              )}
            </div>
@@ -1044,7 +1045,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
         <TelegramImageCropper
           isOpen={cropperState.isOpen}
           imageSrc={cropperState.imageSrc}
-          title={cropperState.targetType === 'before' ? "\"Oldin\" rasmini tahrirlash va qirqish" : "\"Keyin\" rasmini tahrirlash va qirqish"}
+          title={cropperState.targetType === 'before' ? t('remaining.cases.cropBeforeTitle') : t('remaining.cases.cropAfterTitle')}
           onClose={() => setCropperState({ isOpen: false, imageSrc: null, targetType: 'before' })}
           onApply={handleApplyCroppedImage}
         />
@@ -1053,7 +1054,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
           <div className="space-y-3.5">
             {/* Shifokor */}
             <div>
-               <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest ml-1 mb-1.5 block">{t('cases.upload.doctor') || "Davolovchi Shifokor"}</label>
+               <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest ml-1 mb-1.5 block">{t('cases.upload.doctor')}</label>
                <div className="flex flex-wrap gap-1.5">
                  {doctors.map(doc => (
                    <button 
@@ -1072,20 +1073,20 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
             <div className="relative">
               <div className="flex items-center justify-between ml-1 mb-1.5">
                 <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest block">
-                  {t('cases.upload.selectPatient') || "Bemorni tanlash"} <span className="text-rose-500">*</span>
+                  {t('cases.upload.selectPatient')} <span className="text-rose-500">*</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => {
                     setSelectedPatient({
                       id: 'anon-' + Date.now(),
-                      full_name: language === 'ru' ? 'Анонимный пациент' : 'Anonim bemor',
+                      full_name: t('remaining.cases.anonymousPatient'),
                       phone: ''
                     });
                   }}
                   className="text-[10px] text-[#1499AD] hover:underline font-bold lowercase cursor-pointer"
                 >
-                  + {language === 'ru' ? 'анонимный кейс' : 'anonim keys'}
+                  + {t('remaining.cases.anonymousCase')}
                 </button>
               </div>
                
@@ -1114,7 +1115,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
                         setShowPatientDropdown(true);
                       }}
                       onFocus={() => setShowPatientDropdown(true)}
-                      placeholder={t('cases.upload.patientSearchPlaceholder') || "Bemorning ismi yoki raqami..."} 
+                      placeholder={t('cases.upload.patientSearchPlaceholder')} 
                       className="bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-300 h-10 pl-10 rounded-xl text-xs focus:ring-2 focus:ring-[#1499AD]/10 focus:border-[#1499AD]" 
                     />
                     
@@ -1135,7 +1136,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
                             </div>
                           ))
                         ) : (
-                          <div className="p-4 text-slate-400 text-xs text-center font-medium">{t('cases.upload.noPatientsFound') || "Bemor topilmadi..."}</div>
+                          <div className="p-4 text-slate-400 text-xs text-center font-medium">{t('cases.upload.noPatientsFound')}</div>
                         )}
                       </div>
                     )}
@@ -1147,7 +1148,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
           <div className="space-y-3.5">
             {/* Kategoriyalar (Tags) */}
             <div>
-               <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest ml-1 mb-1.5 block">{t('cases.upload.categories') || "Kategoriya / Teglar"}</label>
+               <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest ml-1 mb-1.5 block">{t('cases.upload.categories')}</label>
                <div className="flex flex-wrap gap-1.5">
                  {existingTags.map(tag => (
                    <button
@@ -1162,7 +1163,7 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
                  <button
                    type="button"
                    onClick={() => {
-                     const n = window.prompt(t('cases.upload.promptNewCategory') || "Yangi kategoriya:");
+                     const n = window.prompt(t('cases.upload.promptNewCategory'));
                      if(n && n.trim()) {
                        toggleTag(n.trim());
                      }
@@ -1176,19 +1177,19 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
  
             <div>
               <div className="flex items-center justify-between ml-1 mb-1.5">
-                <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest block">{t('cases.upload.detailedNote') || "Batafsil Izoh (ixtiyoriy)"}</label>
+                <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest block">{t('cases.upload.detailedNote')}</label>
                 <span className="text-[10px] text-[#1499AD] font-bold">
-                  {language === 'ru' ? '💡 Для SMM и портфолио' : '💡 SMM & Portfolio uchun tavsiya'}
+                  {t('remaining.cases.smmHint')}
                 </span>
               </div>
               <textarea 
                 value={description} 
                 onChange={e => setDescription(e.target.value)} 
-                placeholder={t('cases.upload.notePlaceholder') || "Davolash jarayoni haqida qisqacha izoh (masalan: 21, 22-tishlarga zirkon tojbirlar o'rnatildi)..."} 
+                placeholder={t('remaining.cases.notePlaceholderLong')} 
                 className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-300 p-3 rounded-2xl focus:ring-2 focus:ring-[#1499AD]/10 focus:border-[#1499AD] outline-none min-h-[75px] text-xs leading-relaxed" 
               />
               <p className="text-[10px] text-slate-400 font-semibold mt-1 ml-1 leading-tight">
-                {language === 'ru' ? 'Описание помогает при публикации результатов в соцсетях и демонстрации пациентам.' : 'Batafsil izoh bemorlarga ko\'rsatish va ijtimoiy tarmoqlarda sifatli taqdimot qilishda yordam beradi.'}
+                {t('remaining.cases.noteHelp')}
               </p>
             </div>
           </div>
@@ -1206,23 +1207,21 @@ function CaseUploadModal({ isOpen, onClose, onSave, existingTags = [], patients 
           />
           <label htmlFor="case-consent-checkbox" className="text-[11px] text-teal-950 font-semibold cursor-pointer select-none leading-snug">
             <span className="font-black text-teal-900 block mb-0.5">
-              {language === 'ru' ? 'Согласие пациента на публикацию (KVKK / GDPR)' : 'Bemorning foto-roziligi olindi (KVKK / GDPR)'}
+              {t('remaining.cases.consentLabel')}
             </span>
-            {language === 'ru' 
-              ? 'Пациент дал согласие на использование фотографий в клиническом портфолио и учебных/маркетинговых целях.' 
-              : 'Bemor fotosuratlarni klinik portfolio va marketing/o\'quv maqsadlarida namoyish etishga rozilik bergan.'}
+            {t('remaining.cases.consentBody')}
           </label>
         </div>
  
         {(fieldErrors.patient || fieldErrors.after) ? (
           <p className="text-xs font-bold text-rose-600 mt-3">
-            {fieldErrors.patient ? "Bemor: To'ldirish shart. " : ''}
-            {fieldErrors.after ? "Keyin rasmi: To'ldirish shart." : ''}
+            {fieldErrors.patient ? `${t('remaining.cases.patientRequired')} ` : ''}
+            {fieldErrors.after ? t('remaining.cases.afterRequired') : ''}
           </p>
         ) : null}
         <div className="flex items-center justify-end gap-3 mt-4 pt-3 border-t border-slate-100">
-          <Button type="button" variant="ghost" onClick={onClose} className="text-slate-400 hover:text-slate-900 hover:bg-slate-50 h-10 px-5 rounded-xl font-bold text-xs uppercase tracking-wider">{t('common.cancel') || "BEKOR QILISH"}</Button>
-          <Button type="button" onClick={handleSave} className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white h-10 px-7 rounded-xl font-black text-xs uppercase tracking-wider shadow-md shadow-[#1499AD]/20">{t('cases.upload.saveCase') || "KEYS SAQLASH"}</Button>
+          <Button type="button" variant="ghost" onClick={onClose} className="text-slate-400 hover:text-slate-900 hover:bg-slate-50 h-10 px-5 rounded-xl font-bold text-xs uppercase tracking-wider">{t('common.cancel')}</Button>
+          <Button type="button" onClick={handleSave} className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white h-10 px-7 rounded-xl font-black text-xs uppercase tracking-wider shadow-md shadow-[#1499AD]/20">{t('remaining.cases.saveCase')}</Button>
         </div>
       </motion.div>
     </div>

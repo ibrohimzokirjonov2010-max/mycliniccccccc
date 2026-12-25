@@ -19,6 +19,7 @@ import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { resolveClinicHours } from '@/lib/clinicHours';
 import { displayPublicWorkingHours } from '@/lib/publicWorkingHours';
 import { tashkentToday } from '@/lib/clinicTime';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 // ─── Official Authentic Telegram Vector Icon ────────────────────────────────
 function TelegramOfficialIcon({ className = "w-10 h-10" }) {
@@ -66,6 +67,7 @@ const getMapEmbedUrl = (link) => {
 
 export default function PublicClinicPage() {
   const { slug } = useParams();
+  const { t, language, changeLanguage, availableLanguages } = useTranslation();
   const [clinic, setClinic] = useState(null);
   const [loading, setLoading] = useState(true);
   const [doctors, setDoctors] = useState([]);
@@ -243,7 +245,7 @@ export default function PublicClinicPage() {
       setAvailableSlots(slots);
     } catch (err) {
       console.error('❌ Failed to load slots:', err);
-      toast.error('Vaqtlarni yuklashda xatolik');
+      toast.error(t('remaining.public.slotsLoadError'));
     } finally {
       setLoadingSlots(false);
     }
@@ -253,7 +255,7 @@ export default function PublicClinicPage() {
 
   const handleBookingSubmit = async () => {
     if (!patientInfo.name || !patientInfo.phone || !selectedTime) {
-      toast.error('Iltimos, barcha maydonlarni to\'ldiring');
+      toast.error(t('remaining.public.fillAllFields'));
       return;
     }
 
@@ -274,11 +276,11 @@ export default function PublicClinicPage() {
       });
       if (srvBook.status === 200 && srvBook.data?.ok) {
         setStep(4);
-        toast.success('Arizangiz muvaffaqiyatli qabul qilindi!');
+        toast.success(t('remaining.public.bookingAccepted'));
         return;
       }
       if (srvBook.status >= 400 && srvBook.status < 500 && srvBook.status !== 404) {
-        throw new Error(srvBook.data?.error || 'Saqlashda xato yuz berdi');
+        throw new Error(srvBook.data?.error || t('remaining.public.saveFailed'));
       }
 
       // Fallback (server yo'q): eski brauzer oqimi — faqat RLS o'chiq paytda ishlaydi.
@@ -289,7 +291,7 @@ export default function PublicClinicPage() {
         full_name: patientInfo.name,
         phone: patientInfo.phone,
         status: 'Active',
-        notes: '[ONLINE YOZILISH] Public sahifa orqali'
+        notes: t('remaining.public.onlineBookingNote')
       };
       
       const newPatient = await base44.entities.Patient.create(patientData);
@@ -299,7 +301,7 @@ export default function PublicClinicPage() {
         clinic_id: String(clinic.id),
         name: patientInfo.name,
         phone: patientInfo.phone,
-        notes: `Shifokor: ${selectedDoctor.name}. Xabar: ${patientInfo.notes}`,
+        notes: t('remaining.public.leadNote', { doctor: selectedDoctor.name, notes: patientInfo.notes }),
         status: 'new', // Matches Leads.jsx columns
         source: 'Website',
         created_date: new Date().toISOString() // Standardized column name
@@ -318,10 +320,10 @@ export default function PublicClinicPage() {
         date: selectedDate.trim(),
         time: selectedTime.trim(),
         status: 'Scheduled',
-        service_name: 'Online yozilish',
+        service_name: t('remaining.public.onlineBooking'),
         price: 0,
         duration: 30,
-        notes: `ONLINE YOZILISH. Izoh: ${patientInfo.notes}`,
+        notes: t('remaining.public.appointmentNote', { notes: patientInfo.notes }),
         created_date: new Date().toISOString()
       };
 
@@ -329,10 +331,10 @@ export default function PublicClinicPage() {
 
       console.log('✅ Booking completed with patient linking');
       setStep(4);
-      toast.success('Arizangiz muvaffaqiyatli qabul qilindi!');
+      toast.success(t('remaining.public.bookingAccepted'));
     } catch (err) {
       console.error('❌ Booking failed:', err);
-      toast.error('Xatolik: ' + (err.message || 'Saqlashda xato yuz berdi'));
+      toast.error(t('remaining.public.errorPrefix', { message: err.message || t('remaining.public.saveFailed') }));
       setSubmitting(false);
     }
   };
@@ -342,7 +344,7 @@ export default function PublicClinicPage() {
       <div className="min-h-screen bg-gradient-to-b from-[#0f8fa0] to-[#0a6b7a] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin" />
-          <p className="text-sm font-bold text-white/60 uppercase tracking-widest">Yuklanmoqda...</p>
+          <p className="text-sm font-bold text-white/60 uppercase tracking-widest">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -355,19 +357,19 @@ export default function PublicClinicPage() {
           <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mx-auto text-rose-500">
             <AlertCircle className="w-10 h-10" />
           </div>
-          <h2 className="text-2xl font-black text-slate-900">Klinika topilmadi</h2>
-          <p className="text-slate-500">Havola noto'g'ri yoki klinika ommaviy sahifasini o'chirgan.</p>
-          <Button onClick={() => window.location.href = '/'} className="bg-slate-900">Bosh sahifaga qaytish</Button>
+          <h2 className="text-2xl font-black text-slate-900">{t('remaining.public.clinicNotFound')}</h2>
+          <p className="text-slate-500">{t('remaining.public.clinicNotFoundHint')}</p>
+          <Button onClick={() => window.location.href = '/'} className="bg-slate-900">{t('remaining.public.backHome')}</Button>
         </div>
       </div>
     );
   }
 
   const services = [
-    { name: 'Terapiya', desc: "Og'riqsiz davolash", icon: Star, color: 'text-amber-500', bg: 'bg-amber-50', border: 'border-amber-100' },
-    { name: 'Ortopediya', desc: 'Vinir va koronkalar', icon: Sparkles, color: 'text-indigo-500', bg: 'bg-indigo-50', border: 'border-indigo-100' },
-    { name: 'Xirurgiya', desc: 'Implantatsiya', icon: ShieldCheck, color: 'text-rose-500', bg: 'bg-rose-50', border: 'border-rose-100' },
-    { name: 'Gigiyena', desc: 'Tishlarni oqartirish', icon: Sparkles, color: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-emerald-100' },
+    { name: t('remaining.public.serviceTherapy'), desc: t('remaining.public.serviceTherapyDesc'), icon: Star, color: 'text-amber-500', bg: 'bg-amber-50', border: 'border-amber-100' },
+    { name: t('remaining.public.serviceOrtho'), desc: t('remaining.public.serviceOrthoDesc'), icon: Sparkles, color: 'text-indigo-500', bg: 'bg-indigo-50', border: 'border-indigo-100' },
+    { name: t('remaining.public.serviceSurgery'), desc: t('remaining.public.serviceSurgeryDesc'), icon: ShieldCheck, color: 'text-rose-500', bg: 'bg-rose-50', border: 'border-rose-100' },
+    { name: t('remaining.public.serviceHygiene'), desc: t('remaining.public.serviceHygieneDesc'), icon: Sparkles, color: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-emerald-100' },
   ];
 
   return (
@@ -375,6 +377,18 @@ export default function PublicClinicPage() {
 
       {/* ── HERO ───────────────────────────────────────────────── */}
       <div className="relative bg-gradient-to-br from-[#1499AD] via-[#0f8fa0] to-[#0a6b7a] pt-14 pb-24 px-5 text-center overflow-hidden">
+        <div className="absolute top-4 right-4 z-20 flex gap-1">
+          {availableLanguages.map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              onClick={() => changeLanguage(lang.code)}
+              className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${language === lang.code ? 'bg-white text-[#0a6b7a]' : 'bg-white/15 text-white'}`}
+            >
+              {lang.nativeName}
+            </button>
+          ))}
+        </div>
         {/* Decorative circles */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
@@ -439,15 +453,15 @@ export default function PublicClinicPage() {
               <MapPin className="w-4 h-4 text-indigo-500 group-hover:text-rose-500 transition-colors" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Manzil</p>
+              <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none mb-0.5">{t('common.address')}</p>
               <p className="text-[13px] font-bold text-slate-800 wrap-words leading-snug">
-                {clinic.address || "Manzil ko'rsatilmagan"}
+                {clinic.address || t('remaining.public.addressMissing')}
               </p>
             </div>
             {clinic.yandex_map_link && (
               <div
                 className="w-9 h-9 bg-slate-50 rounded-xl flex items-center justify-center border border-slate-100 group-hover:bg-rose-50 group-hover:border-rose-100 transition-colors shrink-0"
-                title="Xaritada ko'rish"
+                title={t('remaining.public.viewOnMap')}
               >
                 <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-rose-500 transition-colors" />
               </div>
@@ -460,11 +474,11 @@ export default function PublicClinicPage() {
               <Clock className="w-4 h-4 text-emerald-500" />
             </div>
             <div className="flex-1">
-              <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none mb-0.5">Ish vaqti</p>
+              <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest leading-none mb-0.5">{t('settings.publicPage.workingHours')}</p>
               <p className="text-[13px] font-bold text-slate-800">{displayPublicWorkingHours(clinic)}</p>
             </div>
             <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-lg tracking-wider">
-              OCHIQ
+              {t('remaining.public.openNow')}
             </span>
           </div>
         </motion.div>
@@ -483,14 +497,14 @@ export default function PublicClinicPage() {
         >
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
           <Calendar className="w-5 h-5" />
-          <span>ONLINE NAVBAT OLISH</span>
+          <span>{t('remaining.public.bookOnline')}</span>
           <Sparkles className="w-4 h-4 text-white/50 group-hover:text-yellow-300 transition-colors" />
         </motion.button>
 
         {/* SERVICES */}
         <section>
           <div className="flex items-center gap-3 mb-4">
-            <h2 className="text-lg font-black text-slate-900 tracking-tight">Xizmatlarimiz</h2>
+            <h2 className="text-lg font-black text-slate-900 tracking-tight">{t('remaining.public.ourServices')}</h2>
             <div className="h-px bg-slate-200 flex-1" />
           </div>
 
@@ -519,7 +533,7 @@ export default function PublicClinicPage() {
         {(clinic.yandex_map_link || clinic.address) && (
           <section>
             <div className="flex items-center gap-3 mb-4">
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">Klinika joylashuvi</h2>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">{t('remaining.public.clinicLocation')}</h2>
               <div className="h-px bg-slate-200 flex-1" />
             </div>
 
@@ -540,8 +554,8 @@ export default function PublicClinicPage() {
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 wrap-words leading-snug">{clinic.address || "Toshkent shahri"}</p>
-                    <p className="text-[10px] text-slate-400 font-medium">Yandex Maps orqali yo'nalish olish</p>
+                    <p className="text-xs font-bold text-slate-900 wrap-words leading-snug">{clinic.address || t('remaining.public.defaultCity')}</p>
+                    <p className="text-[10px] text-slate-400 font-medium">{t('remaining.public.directionsHint')}</p>
                   </div>
                 </div>
 
@@ -551,7 +565,7 @@ export default function PublicClinicPage() {
                   rel="noreferrer"
                   className="px-3 py-2 bg-[#fc3f1d] text-white rounded-xl text-xs font-bold shrink-0 hover:bg-[#e03415] transition-colors flex items-center gap-1.5 shadow-sm shadow-[#fc3f1d]/20"
                 >
-                  <span>Xaritada ochish</span>
+                  <span>{t('remaining.public.openMap')}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -563,7 +577,7 @@ export default function PublicClinicPage() {
         {(clinic.telegram_link || clinic.instagram_link || clinic.whatsapp_link || clinic.yandex_map_link) && (
           <section>
             <div className="flex items-center gap-3 mb-4">
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">Bog'lanish</h2>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">{t('remaining.public.contact')}</h2>
               <div className="h-px bg-slate-200 flex-1" />
             </div>
 
@@ -624,8 +638,8 @@ export default function PublicClinicPage() {
                 >
                   <YandexMapsIcon className="w-10 h-10" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Xarita (Yandex Maps)</p>
-                    <p className="text-[13px] font-bold text-slate-800 wrap-words leading-snug">{clinic.address || "Xaritada ochish"}</p>
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t('remaining.public.mapYandex')}</p>
+                    <p className="text-[13px] font-bold text-slate-800 wrap-words leading-snug">{clinic.address || t('remaining.public.openMap')}</p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#fc3f1d] transition-colors" />
                 </a>
@@ -669,8 +683,8 @@ export default function PublicClinicPage() {
                     <Calendar className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-black text-slate-900 text-sm leading-none">Online navbat</h3>
-                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1">Bo'sh vaqtni tanlang</p>
+                    <h3 className="font-black text-slate-900 text-sm leading-none">{t('remaining.public.onlineQueue')}</h3>
+                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1">{t('remaining.public.pickFreeTime')}</p>
                   </div>
                 </div>
                 <button 
@@ -694,7 +708,7 @@ export default function PublicClinicPage() {
                 {/* STEP 1: Select Doctor */}
                 {step === 1 && (
                   <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-3">
-                    <h4 className="text-sm font-black text-slate-500 uppercase tracking-widest">Shifokorni tanlang</h4>
+                    <h4 className="text-sm font-black text-slate-500 uppercase tracking-widest">{t('remaining.public.pickDoctor')}</h4>
                     <div className="bg-slate-50 rounded-2xl overflow-hidden border border-slate-100">
                       {doctors.length > 0 ? doctors.map((doc, idx) => (
                         <button
@@ -710,13 +724,13 @@ export default function PublicClinicPage() {
                           <div className="flex-1 min-w-0">
                             <p className="font-bold text-slate-900 text-[13px] leading-tight truncate">{doc.name}</p>
                             <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider leading-tight">
-                              {doc.specialty || 'Stomatolog'}
+                              {doc.specialty || t('remaining.public.dentist')}
                             </p>
                           </div>
                           <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#1499AD] transition-colors shrink-0" />
                         </button>
                       )) : (
-                        <p className="text-center py-6 text-slate-400 font-bold text-sm">Klinikada shifokorlar topilmadi.</p>
+                        <p className="text-center py-6 text-slate-400 font-bold text-sm">{t('remaining.public.noDoctors')}</p>
                       )}
                     </div>
                   </motion.div>
@@ -733,19 +747,19 @@ export default function PublicClinicPage() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-[13px] font-bold text-slate-900 leading-tight truncate">{selectedDoctor?.name}</p>
-                          <p className="text-[10px] text-[#1499AD] font-bold uppercase tracking-wider">{selectedDoctor?.specialty || 'Stomatolog'}</p>
+                          <p className="text-[10px] text-[#1499AD] font-bold uppercase tracking-wider">{selectedDoctor?.specialty || t('remaining.public.dentist')}</p>
                         </div>
                       </div>
                       <button 
                         onClick={() => setStep(1)} 
                         className="text-[11px] font-bold text-[#1499AD] hover:bg-[#1499AD]/10 px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
                       >
-                        O'zgartirish
+                        {t('remaining.public.change')}
                       </button>
                     </div>
                     
                     <div className="space-y-4">
-                      <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Sana</Label>
+                      <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('common.date')}</Label>
                       <ClinicDateField
                         value={selectedDate}
                         min={tashkentToday()}
@@ -756,7 +770,7 @@ export default function PublicClinicPage() {
 
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Bo'sh vaqtlar</Label>
+                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('remaining.public.freeSlots')}</Label>
                         {loadingSlots && <div className="w-4 h-4 border-2 border-slate-300 border-t-[#1499AD] rounded-full animate-spin" />}
                       </div>
                       
@@ -773,7 +787,7 @@ export default function PublicClinicPage() {
                           ))
                         ) : !loadingSlots && (
                           <div className="col-span-4 py-8 text-center bg-slate-50 rounded-3xl">
-                            <p className="text-xs font-bold text-slate-400">Bu kunda bo'sh vaqt yo'q.</p>
+                            <p className="text-xs font-bold text-slate-400">{t('remaining.public.noSlotsToday')}</p>
                           </div>
                         )}
                       </div>
@@ -784,7 +798,7 @@ export default function PublicClinicPage() {
                       onClick={() => setStep(3)}
                       className="w-full h-13 rounded-xl bg-[#1499AD] text-sm font-black shadow-lg shadow-[#1499AD]/20 active:scale-95"
                     >
-                      DAVOM ETISH
+                      {t('common.continue')}
                     </Button>
                   </motion.div>
                 )}
@@ -793,7 +807,7 @@ export default function PublicClinicPage() {
                 {step === 3 && (
                   <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
                     <button onClick={() => setStep(2)} className="flex items-center gap-2 text-[#1499AD] font-bold text-xs uppercase tracking-widest hover:translate-x-[-4px] transition-transform">
-                      <ChevronLeft className="w-4 h-4" /> Vaqtni o'zgartirish
+                      <ChevronLeft className="w-4 h-4" /> {t('remaining.public.changeTime')}
                     </button>
 
                     <div className="bg-[#1499AD] p-6 rounded-3xl text-white shadow-xl shadow-[#1499AD]/10 relative overflow-hidden">
@@ -803,7 +817,7 @@ export default function PublicClinicPage() {
                           {selectedDoctor?.name?.[0]}
                         </div>
                         <div>
-                          <p className="text-[10px] font-black text-white/60 uppercase tracking-widest">Sizning tanlovingiz</p>
+                          <p className="text-[10px] font-black text-white/60 uppercase tracking-widest">{t('remaining.public.yourChoice')}</p>
                           <p className="font-bold">{selectedDoctor?.name}</p>
                           <p className="text-xs font-bold mt-0.5">{selectedDate} / {selectedTime}</p>
                         </div>
@@ -812,16 +826,16 @@ export default function PublicClinicPage() {
 
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Ismingiz</Label>
+                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('remaining.public.yourName')}</Label>
                         <Input 
-                          placeholder="Ismingizni kiriting"
+                          placeholder={t('remaining.public.yourNamePlaceholder')}
                           value={patientInfo.name}
                           onChange={e => setPatientInfo({...patientInfo, name: e.target.value})}
                           className="h-12 rounded-xl border-slate-200"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Telefon raqamingiz</Label>
+                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('remaining.public.yourPhone')}</Label>
                         <Input 
                           placeholder="+998"
                           value={patientInfo.phone}
@@ -830,9 +844,9 @@ export default function PublicClinicPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Qo'shimcha izoh (ixtiyoriy)</Label>
+                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('remaining.public.extraNote')}</Label>
                         <Input 
-                          placeholder="Shikoyatingiz haqida..."
+                          placeholder={t('remaining.public.complaintPlaceholder')}
                           value={patientInfo.notes}
                           onChange={e => setPatientInfo({...patientInfo, notes: e.target.value})}
                           className="h-12 rounded-xl border-slate-200"
@@ -848,9 +862,9 @@ export default function PublicClinicPage() {
                       {submitting ? (
                         <div className="flex items-center gap-2">
                           <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                          YUBORILMOQDA...
+                          {t('remaining.public.sending')}
                         </div>
-                      ) : 'NAVBATGA YOZILISH'}
+                      ) : t('remaining.public.joinQueue')}
                     </Button>
                   </motion.div>
                 )}
@@ -862,16 +876,16 @@ export default function PublicClinicPage() {
                       <CheckCircle2 className="w-12 h-12" />
                     </div>
                     <div>
-                      <h4 className="text-2xl font-black text-slate-900">Muvaffaqiyatli!</h4>
+                      <h4 className="text-2xl font-black text-slate-900">{t('remaining.public.successTitle')}</h4>
                       <p className="text-slate-500 font-medium mt-2 px-6">
-                        Arizangiz qabul qilindi. CRM tizimida "Lidlar" va "Uchrashuvlar" bo'limida paydo bo'ldi.
+                        {t('remaining.public.successBody')}
                       </p>
                     </div>
                     <Button 
                       onClick={() => setShowBooking(false)}
                       className="w-full h-14 rounded-2xl bg-slate-100 text-slate-900 font-black hover:bg-slate-200"
                     >
-                      BOSH SAHIFAGA QAYTISH
+                      {t('remaining.public.backHome')}
                     </Button>
                   </motion.div>
                 )}

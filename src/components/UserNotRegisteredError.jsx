@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Mail, RefreshCw, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * UserNotRegisteredError Component
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button';
  * @returns {JSX.Element} Access restricted error page
  */
 const UserNotRegisteredError = () => {
+  const { t } = useTranslation();
   /**
    * Handle logout action
    */
@@ -40,13 +42,12 @@ const UserNotRegisteredError = () => {
           
           {/* Title */}
           <h1 className="text-2xl font-bold text-slate-900 mb-3">
-            Kirish cheklangan
+            {t('remaining.register.accessRestricted')}
           </h1>
           
           {/* Description */}
           <p className="text-slate-600 mb-6">
-            Siz ushbu ilovadan foydalanish uchun ro'yxatdan o'tmagansiz. 
-            Iltimos, administrator bilan bog'laning.
+            {t('remaining.register.notRegistered')}
           </p>
           
           {/* Action Buttons */}
@@ -57,7 +58,7 @@ const UserNotRegisteredError = () => {
               onClick={handleRefresh}
             >
               <RefreshCw className="w-4 h-4" />
-              Qayta yuklash
+              {t('remaining.register.reload')}
             </Button>
             <Button 
               variant="default" 
@@ -65,17 +66,17 @@ const UserNotRegisteredError = () => {
               onClick={handleLogout}
             >
               <LogOut className="w-4 h-4" />
-              Chiqish
+              {t('remaining.register.logout')}
             </Button>
           </div>
           
           {/* Help Section */}
           <div className="p-4 bg-slate-50 rounded-xl text-sm text-slate-600 text-left">
-            <p className="font-medium mb-2">Agar bu xatolik deb o'ylasangiz:</p>
+            <p className="font-medium mb-2">{t('remaining.register.ifMistake')}</p>
             <ul className="list-disc list-inside space-y-1.5">
-              <li>To'g'ri hisobga kirganingizni tekshiring</li>
-              <li>Administrator bilan bog'laning</li>
-              <li>Qayta kirishga harakat qiling</li>
+              <li>{t('remaining.register.checkAccount')}</li>
+              <li>{t('remaining.register.contactAdmin')}</li>
+              <li>{t('remaining.register.tryLoginAgain')}</li>
             </ul>
           </div>
           

@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * LeadSourceIcon
@@ -7,6 +8,7 @@ import { cn } from '@/lib/utils';
  * Supports: Instagram, Facebook, Telegram, WhatsApp, Phone/Call, Website, TikTok, Direct
  */
 export default function LeadSourceIcon({ source = '', className = "w-8 h-8", size = 32 }) {
+  const { t } = useTranslation();
   const s = String(source || '').toLowerCase().trim();
 
   // 1. INSTAGRAM
@@ -81,6 +83,7 @@ export default function LeadSourceIcon({ source = '', className = "w-8 h-8", siz
   }
 
   // 5. CALL / PHONE
+  // i18n-allow: stored source alias
   if (s.includes('call') || s.includes('phone') || s.includes('telefon') || s.includes('qo\'ng\'iroq') || s.includes('qongiroq') || s.includes('direct')) {
     return (
       <div 
@@ -88,7 +91,7 @@ export default function LeadSourceIcon({ source = '', className = "w-8 h-8", siz
           "rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs ring-1 ring-emerald-500/30 select-none bg-gradient-to-tr from-emerald-600 to-teal-500",
           className
         )}
-        title={`Telefon Qo'ng'irog'i: ${source}`}
+        title={`${t('remaining.leads.phoneCallTitle')}: ${source}`}
       >
         <svg viewBox="0 0 24 24" width="58%" height="58%" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
@@ -141,7 +144,7 @@ export default function LeadSourceIcon({ source = '', className = "w-8 h-8", siz
         "rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs ring-1 ring-slate-400/20 select-none bg-gradient-to-tr from-slate-700 to-slate-800",
         className
       )}
-      title={`Lid: ${source || 'Noma\'lum'}`}
+      title={`${t('remaining.leads.leadSourceFallback')}: ${source || t('common.unknown')}`}
     >
       <svg viewBox="0 0 24 24" width="58%" height="58%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />

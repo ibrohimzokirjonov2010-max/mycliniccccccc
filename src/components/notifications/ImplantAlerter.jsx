@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { isAppointmentCalendarPath } from '@/lib/alertRoutes';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const SESSION_KEY = 'implant-incomplete-toast-shown';
 
@@ -29,6 +30,7 @@ const isBlockingModalOpen = () => {
  */
 export default function ImplantAlerter() {
   const { user, isAuthenticated } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const initialTimerRef = useRef(null);
@@ -68,15 +70,15 @@ export default function ImplantAlerter() {
 
         const top = incompleteList[0];
         const toothNum = top.tooth_number || (top.tooth_numbers && top.tooth_numbers[0]) || '';
-        const toothText = toothNum ? ` (Tish #${toothNum})` : '';
-        const patientName = top.patient_name || 'Bemor';
-        const moreCount = incompleteList.length > 1 ? ` va yana ${incompleteList.length - 1} ta` : '';
+        const toothText = toothNum ? t('remaining.implants.alerter.tooth', { n: toothNum }) : '';
+        const patientName = top.patient_name || t('remaining.implants.patientFallback');
+        const moreCount = incompleteList.length > 1 ? t('remaining.implants.alerter.more', { count: incompleteList.length - 1 }) : '';
 
-        toast.warning('Implant ma\'lumotlari to\'liq emas', {
+        toast.warning(t('remaining.implants.alerter.incomplete'), {
           id: 'implant-incomplete-notification',
           description: `${patientName}${toothText}${moreCount}`,
           action: {
-            label: 'Ochish',
+            label: t('remaining.implants.alerter.open'),
             onClick: () => navigate('/implants')
           },
           duration: 3200,

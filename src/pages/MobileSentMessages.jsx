@@ -7,10 +7,7 @@ import {
 } from 'lucide-react';
 
 import { messagingUrl, readMessagingEnv, sentMessagesFromResponse } from '@/lib/messagingBackend';
-const DAY_LABELS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
-
-const MONTHS_UZ = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
-  'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+import { useTranslation } from '@/i18n/LanguageContext';
 
 function toYMD(d) {
   const y = d.getFullYear();
@@ -19,8 +16,8 @@ function toYMD(d) {
   return `${y}-${m}-${day}`;
 }
 
-function formatDate(d) {
-  return `${d.getDate()} ${MONTHS_UZ[d.getMonth()]} ${d.getFullYear()}`;
+function formatDate(d, months) {
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 function getWeekDays(baseDate) {
@@ -45,9 +42,9 @@ function isToday(d) {
 }
 
 const STATUS_CONFIG = {
-  sent: { color: 'text-emerald-600', bg: 'bg-emerald-50', label: 'Yuborildi', icon: CheckCheck },
-  pending: { color: 'text-amber-500', bg: 'bg-amber-50', label: 'Kutilmoqda', icon: Clock },
-  failed: { color: 'text-red-500', bg: 'bg-red-50', label: 'Xato', icon: AlertCircle },
+  sent: { color: 'text-emerald-600', bg: 'bg-emerald-50', labelKey: 'remaining.sms.statusSent', icon: CheckCheck },
+  pending: { color: 'text-amber-500', bg: 'bg-amber-50', labelKey: 'common.pending', icon: Clock },
+  failed: { color: 'text-red-500', bg: 'bg-red-50', labelKey: 'remaining.sms.statusFailed', icon: AlertCircle },
 };
 
 const TYPE_CONFIG = {
@@ -62,7 +59,7 @@ const formatHM = (iso) => {
   } catch { return ''; }
 };
 
-const MessageCard = memo(({ msg }) => {
+const MessageCard = memo(({ msg, t }) => {
   const status = STATUS_CONFIG[msg.status] || STATUS_CONFIG.sent;
   const type = TYPE_CONFIG[msg.type] || TYPE_CONFIG.sms;
   const StatusIcon = status.icon;
@@ -77,14 +74,14 @@ const MessageCard = memo(({ msg }) => {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[13px] font-black text-slate-800 truncate">{msg.patient_name || 'Bemor'}</span>
+            <span className="text-[13px] font-black text-slate-800 truncate">{msg.patient_name || t('remaining.sms.patientFallback')}</span>
             <span className="text-[10px] text-slate-400 ml-2 shrink-0">{formatHM(msg.sent_at)}</span>
           </div>
           <p className="text-[12px] text-slate-500 leading-relaxed line-clamp-2">{msg.message || msg.text}</p>
           <div className="flex items-center gap-2 mt-2">
             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${type.bg} ${type.color}`}>{type.label}</span>
             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${status.bg} ${status.color} flex items-center gap-1`}>
-              <StatusIcon className="w-3 h-3" />{status.label}
+              <StatusIcon className="w-3 h-3" />{t(status.labelKey)}
             </span>
             {msg.phone && <span className="text-[10px] text-slate-400">{msg.phone}</span>}
           </div>
@@ -96,6 +93,9 @@ const MessageCard = memo(({ msg }) => {
 
 
 export default function MobileSentMessages() {
+  const { t } = useTranslation();
+  const months = t('common.months', { returnObjects: true });
+  const dayLabels = t('common.days', { returnObjects: true });
   const navigate = useNavigate();
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [weekBase, setWeekBase] = useState(new Date());
@@ -153,7 +153,7 @@ export default function MobileSentMessages() {
         >
           <ChevronLeft className="w-5 h-5 text-slate-600" />
         </button>
-        <h1 className="text-[17px] font-black text-slate-800 tracking-tight">Yuborilgan xabarlar</h1>
+        <h1 className="text-[17px] font-black text-slate-800 tracking-tight">{t('remaining.sms.sentTitle')}</h1>
         <button
           onClick={() => navigate('/sms-settings')}
           className="w-9 h-9 flex items-center justify-center rounded-xl bg-emerald-500 shadow-md active:scale-90 transition-transform"
@@ -169,9 +169,9 @@ export default function MobileSentMessages() {
             <ChevronLeft className="w-4 h-4 text-slate-500" />
           </button>
           <div className="text-center">
-            <p className="text-[13px] font-black text-slate-800">{formatDate(selectedDate)}</p>
+            <p className="text-[13px] font-black text-slate-800">{formatDate(selectedDate, months)}</p>
             {isToday(selectedDate) && (
-              <span className="text-[10px] font-bold text-purple-500 bg-purple-50 px-2 py-0.5 rounded-full">Bugun</span>
+              <span className="text-[10px] font-bold text-purple-500 bg-purple-50 px-2 py-0.5 rounded-full">{t('common.today')}</span>
             )}
           </div>
           <button onClick={nextWeek} className="w-7 h-7 rounded-lg bg-slate-50 flex items-center justify-center active:scale-90">
@@ -180,7 +180,7 @@ export default function MobileSentMessages() {
         </div>
 
         <div className="grid grid-cols-7 gap-1">
-          {DAY_LABELS.map((d, i) => (
+          {dayLabels.map((d, i) => (
             <div key={i} className="text-center text-[10px] font-bold text-slate-400 mb-1">{d}</div>
           ))}
           {weekDays.map((day, i) => {
@@ -211,7 +211,7 @@ export default function MobileSentMessages() {
       <div className="px-4 pb-6">
         <div className="flex items-center justify-between mb-3">
           <p className="text-[12px] font-black text-slate-400 uppercase tracking-wider">
-            {selectedDate.getDate()}-{MONTHS_UZ[selectedDate.getMonth()]} — xabarlar
+            {t('remaining.sms.dayMessages', { day: selectedDate.getDate(), month: months[selectedDate.getMonth()] })}
           </p>
           <button
             onClick={() => loadMessages(selectedDate)}
@@ -231,7 +231,7 @@ export default function MobileSentMessages() {
                 <div className="absolute inset-0 border-4 border-transparent border-t-purple-400 rounded-full animate-spin" />
                 <div className="absolute inset-2 border-2 border-transparent border-t-purple-200 rounded-full animate-spin" style={{ animationDirection: 'reverse' }} />
               </div>
-              <p className="text-[13px] text-slate-400 mt-4 font-semibold">Yuklanmoqda...</p>
+              <p className="text-[13px] text-slate-400 mt-4 font-semibold">{t('common.loading')}</p>
             </motion.div>
           ) : messages.length === 0 ? (
             <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -241,19 +241,19 @@ export default function MobileSentMessages() {
                 <div className="absolute inset-0 border-4 border-slate-100 rounded-full" />
                 <div className="absolute inset-0 border-4 border-transparent border-t-slate-200 rounded-full animate-spin" />
               </div>
-              <p className="text-[14px] text-slate-400 font-semibold">Ma'lumot mavjud emas</p>
-              <p className="text-[12px] text-slate-300 mt-1">Bu kunda xabar yuborilmagan</p>
+              <p className="text-[14px] text-slate-400 font-semibold">{t('remaining.sms.noData')}</p>
+              <p className="text-[12px] text-slate-300 mt-1">{t('remaining.sms.noMessagesDay')}</p>
             </motion.div>
           ) : (
             <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <div className="flex items-center gap-2 mb-3">
                 <div className="flex items-center gap-1.5 bg-white rounded-xl px-3 py-1.5 shadow-sm">
                   <Send className="w-3.5 h-3.5 text-purple-500" />
-                  <span className="text-[12px] font-black text-slate-700">{messages.length} ta xabar</span>
+                  <span className="text-[12px] font-black text-slate-700">{t('remaining.sms.messageCount', { count: messages.length })}</span>
                 </div>
               </div>
               {messages.slice(0, visibleLimit).map((msg, i) => (
-                <MessageCard key={msg.id || i} msg={msg} />
+                <MessageCard key={msg.id || i} msg={msg} t={t} />
               ))}
               {messages.length > visibleLimit && (
                 <button
@@ -261,7 +261,7 @@ export default function MobileSentMessages() {
                   className="w-full py-3.5 bg-white border border-slate-100 rounded-2xl text-[12px] font-black text-purple-600 active:scale-[0.98] transition-transform shadow-sm flex items-center justify-center gap-1.5 mt-2"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  Yana ko'proq yuklash
+                  {t('remaining.sms.loadMore')}
                 </button>
               )}
             </motion.div>

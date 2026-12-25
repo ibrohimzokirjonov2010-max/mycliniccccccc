@@ -244,7 +244,7 @@ export default function ChairsideToday() {
             type="button"
             onClick={() => { setSearchOpen((v) => !v); if (searchOpen) setQuery(''); }}
             className="md:hidden h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-700 shadow-sm"
-            aria-label={t('common.search') || 'Qidirish'}
+            aria-label={t('common.search')}
           >
             <Search className="w-5 h-5" />
           </button>
@@ -258,7 +258,7 @@ export default function ChairsideToday() {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Bemor, telefon yoki shifokor..."
+            placeholder={t('remaining.appointments.chairsideSearchPlaceholder')}
             className="w-full h-12 rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-teal-500/30"
           />
         </div>
@@ -266,10 +266,10 @@ export default function ChairsideToday() {
 
       <div className="md:hidden grid grid-cols-4 gap-2">
         {[
-          { k: 'total', label: 'Bugungi navbat', Icon: Users, box: 'bg-emerald-50/70 border-emerald-100', ic: 'text-emerald-600' },
-          { k: 'done', label: 'Bajarilgan', Icon: CheckCircle2, box: 'bg-emerald-50/40 border-slate-100', ic: 'text-emerald-500' },
-          { k: 'waiting', label: 'Kutilmoqda', Icon: Loader, box: 'bg-blue-50/70 border-blue-100', ic: 'text-blue-600' },
-          { k: 'cancelled', label: 'Bekor qilingan', Icon: XCircle, box: 'bg-rose-50/70 border-rose-100', ic: 'text-rose-500' },
+          { k: 'total', label: t('navigation.chairsideToday'), Icon: Users, box: 'bg-emerald-50/70 border-emerald-100', ic: 'text-emerald-600' },
+          { k: 'done', label: t('appointments.completed'), Icon: CheckCircle2, box: 'bg-emerald-50/40 border-slate-100', ic: 'text-emerald-500' },
+          { k: 'waiting', label: t('appointments.waiting'), Icon: Loader, box: 'bg-blue-50/70 border-blue-100', ic: 'text-blue-600' },
+          { k: 'cancelled', label: t('appointments.statusLabels.Cancelled'), Icon: XCircle, box: 'bg-rose-50/70 border-rose-100', ic: 'text-rose-500' },
         ].map(({ k, label, Icon, box, ic }) => (
           <div key={k} className={cn('rounded-2xl border p-2.5 min-h-[92px] flex flex-col', box)}>
             <Icon className={cn('w-5 h-5', ic)} />
@@ -367,7 +367,7 @@ export default function ChairsideToday() {
                 ) : null}
                 <span className="ml-auto inline-flex items-center gap-1 h-11 px-3 rounded-xl bg-emerald-600 text-white text-[14px] font-bold shrink-0">
                   <Play className="w-4 h-4 fill-current" />
-                  Boshlash
+                  {t('common.start')}
                 </span>
               </div>
             </button>
@@ -377,8 +377,8 @@ export default function ChairsideToday() {
               <CalendarDays className="w-9 h-9 text-blue-600" />
               <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center"><Plus className="w-4 h-4" /></span>
             </div>
-            <p className="mt-5 text-[15px] font-black text-slate-900">Bugun boshqa uchrashuvlar yo'q</p>
-            <p className="mt-1 text-[13px] text-slate-500">Tanlangan sana va filtr bo'yicha uchrashuvlar topilmadi.</p>
+            <p className="mt-5 text-[15px] font-black text-slate-900">{t('remaining.appointments.noMoreToday')}</p>
+            <p className="mt-1 text-[13px] text-slate-500">{t('remaining.appointments.noMatchForDateFilter')}</p>
           </div>
         </div>
       )}

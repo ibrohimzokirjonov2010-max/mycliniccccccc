@@ -11,7 +11,7 @@ export function Testimonials() {
       <div className="mx-auto max-w-6xl px-4">
         <h2 id="fikrlar-title" className="text-4xl font-semibold tracking-tight sm:text-5xl">{copy.reviewsTitle}</h2>
         <div className="mt-10 grid gap-4 lg:grid-cols-3">
-          {copy.reviews.map((item) => (
+          {copy.reviews.slice(0, 3).map((item) => (
             <figure key={item.name} className="rounded-2xl border border-line bg-surface p-5">
               <p className="text-[#f5c451]" aria-label={copy.reviewsAria}>★★★★★</p>
               <blockquote className="mt-4 text-[15px] leading-relaxed text-[#e7edf5]">&ldquo;{item.quote}&rdquo;</blockquote>

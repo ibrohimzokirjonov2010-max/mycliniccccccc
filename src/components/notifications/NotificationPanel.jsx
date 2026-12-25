@@ -4,9 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, X, Trash2, Clock, AlertCircle } from 'lucide-react';
 import { notificationStore } from '@/lib/notificationStore';
 import { formatClinicDate } from '@/lib/clinicTime';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export default function NotificationPanel({ isOpen, onClose }) {
   useBackClose(isOpen, onClose);
+  const { t } = useTranslation();
   const [notifications, setNotifications] = useState([]);
 
   const loadNotifications = useCallback(() => {
@@ -34,10 +36,10 @@ export default function NotificationPanel({ isOpen, onClose }) {
     const date = new Date(dateStr);
     const diff = Math.round((now - date) / 60000); // minutes
     
-    if (diff < 1) return 'Hozirgina';
-    if (diff < 60) return `${diff} daqiqa oldin`;
+    if (diff < 1) return t('remaining.ui.justNow');
+    if (diff < 60) return t('remaining.ui.minutesAgo', { count: diff });
     const hours = Math.round(diff / 60);
-    if (hours < 24) return `${hours} soat oldin`;
+    if (hours < 24) return t('remaining.ui.hoursAgo', { count: hours });
     return formatClinicDate(date);
   };
 
@@ -66,14 +68,14 @@ export default function NotificationPanel({ isOpen, onClose }) {
               style={{ paddingTop: 'calc(1.25rem + var(--app-safe-top))' }}
             >
               <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">Bildirishnomalar</h2>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Xabarlar tarixi</p>
+                <h2 className="text-xl font-black text-slate-900 tracking-tight">{t('settings.notifications')}</h2>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{t('remaining.ui.messageHistory')}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button 
                   onClick={handleClear}
                   className="p-2.5 rounded-xl bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                  title="Barchasini tozalash"
+                  title={t('remaining.ui.clearAll')}
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
@@ -128,8 +130,8 @@ export default function NotificationPanel({ isOpen, onClose }) {
                   <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4">
                     <Bell className="w-10 h-10 text-slate-300" />
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">Xabarlar yo'q</h3>
-                  <p className="text-xs font-bold text-slate-400 tracking-widest uppercase mt-2">Hozircha barchasi tinch</p>
+                  <h3 className="text-lg font-bold text-slate-900">{t('remaining.ui.noMessages')}</h3>
+                  <p className="text-xs font-bold text-slate-400 tracking-widest uppercase mt-2">{t('remaining.ui.allQuiet')}</p>
                 </div>
               )}
             </div>
@@ -145,7 +147,7 @@ export default function NotificationPanel({ isOpen, onClose }) {
                   }}
                   className="w-full py-3.5 bg-slate-900 text-white rounded-2xl text-sm font-black tracking-tight shadow-xl shadow-slate-200 active:scale-[0.98] transition-all hover:bg-slate-800"
                 >
-                  O'qilgan deb belgilash
+                  {t('remaining.ui.markRead')}
                 </button>
               </div>
             )}

@@ -66,11 +66,11 @@ export default function Leads() {
   const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
 
   const DEFAULT_COLUMNS = [
-    { id: 'new', title: 'Yangi', color: 'bg-blue-500', hex: '#3b82f6' },
-    { id: 'contacted', title: 'Bog\'lanildi', color: 'bg-purple-500', hex: '#a855f7' },
-    { id: 'qualified', title: 'Qiziqqan', color: 'bg-amber-500', hex: '#f59e0b' },
-    { id: 'converted', title: 'Bemor', color: 'bg-emerald-500', hex: '#10b981' },
-    { id: 'lost', title: 'Rad etilgan', color: 'bg-slate-400', hex: '#94a3b8' }
+    { id: 'new', title: t('leads.columns.new'), color: 'bg-blue-500', hex: '#3b82f6' },
+    { id: 'contacted', title: t('leads.columns.contacted'), color: 'bg-purple-500', hex: '#a855f7' },
+    { id: 'qualified', title: t('leads.columns.qualified'), color: 'bg-amber-500', hex: '#f59e0b' },
+    { id: 'converted', title: t('leads.columns.converted'), color: 'bg-emerald-500', hex: '#10b981' },
+    { id: 'lost', title: t('leads.columns.lost'), color: 'bg-slate-400', hex: '#94a3b8' }
   ];
 
   const [kanbanColumns, setKanbanColumns] = useState(() => {
@@ -137,19 +137,19 @@ export default function Leads() {
   const statusSummary = useMemo(() => leadStatusChips(leads), [leads]);
   const statusLabel = (id) => {
     const labels = {
-      all: t('leads.allTab') || (language === 'ru' ? 'Все' : language === 'en' ? 'All' : 'Barchasi'),
-      new: t('leads.newTab') || (language === 'ru' ? 'Новые' : language === 'en' ? 'New' : 'Yangi'),
-      contacted: t('leads.contactedTab') || (language === 'ru' ? 'Связались' : language === 'en' ? 'Contacted' : "Bog'lanildi"),
-      qualified: language === 'ru' ? 'Заинтересован' : language === 'en' ? 'Interested' : 'Qiziqqan',
-      converted: t('leads.convertedTab') || (language === 'ru' ? 'Пациент' : language === 'en' ? 'Patient' : 'Bemor'),
-      lost: language === 'ru' ? 'Отклонено' : language === 'en' ? 'Rejected' : 'Rad etildi',
+      all: t('leads.allTab'),
+      new: t('leads.newTab'),
+      contacted: t('leads.contactedTab'),
+      qualified: t('leads.status.qualified'),
+      converted: t('leads.convertedTab'),
+      lost: t('leads.statusLost'),
     };
     return labels[id] || id;
   };
   const countOf = (id) => statusSummary.chips.find((chip) => chip.id === id)?.count || 0;
 
   useEffect(() => {
-    if (isError) toast.error('Lidlar yuklanmadi');
+    if (isError) toast.error(t('remaining.leads.loadFailed'));
   }, [isError]);
 
   // ─── Mutations ────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ export default function Leads() {
     },
     onError: (err, variables, context) => {
       queryClient.setQueryData(['leads'], context?.previousLeads);
-      toast.error("Xatolik yuz berdi");
+      toast.error(t('remaining.leads.genericError'));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
@@ -178,9 +178,9 @@ export default function Leads() {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       setModalOpen(false);
       setEditLead(null);
-      toast.success(editLead ? "Yangilandi" : "Qo'shildi");
+      toast.success(editLead ? t('remaining.leads.updated') : t('remaining.leads.added'));
     },
-    onError: () => toast.error("Lid saqlanmadi"),
+    onError: () => toast.error(t('remaining.leads.saveFailed')),
   });
 
   const deleteMutation = useMutation({
@@ -188,7 +188,7 @@ export default function Leads() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       setDeleteId(null);
-      toast.success("O'chirildi");
+      toast.success(t('common.deleted'));
     }
   });
 
@@ -200,14 +200,14 @@ export default function Leads() {
         phone: targetLead.phone,
         clinic_id: userClinic,
         status: 'Active',
-        notes: `Marketing (Lidlar) bo'limidan o'tkazildi. Izoh: ${targetLead.notes || ''}`
+        notes: t('remaining.leads.convertedFromLeadsNote', { notes: targetLead.notes || '' })
       });
       await base44.entities.Lead.update(targetLead.id, { status: 'converted' });
       queryClient.invalidateQueries({ queryKey: ['leads'] });
-      toast.success("Mijoz bemorlar bazasiga muvaffaqiyatli o'tkazildi!");
+      toast.success(t('remaining.leads.convertSuccess'));
     } catch (err) {
       console.error(err);
-      toast.error("Bemorga o'tkazishda xatolik: " + err.message);
+      toast.error(t('remaining.leads.convertError', { message: err.message }));
     }
   };
 
@@ -238,8 +238,8 @@ export default function Leads() {
     const dateError = newVisitDateError(form.visit_date, editLead?.visit_date || '');
     if (dateError) {
       toast.error(dateError === 'invalid'
-        ? "Tashrif sanasi noto'g'ri"
-        : "Tashrif sanasi haqiqiy bo'lishi kerak. Masalan, bugun yoki yaqin kun.");
+        ? t('remaining.leads.visitDateInvalid')
+        : t('remaining.leads.visitDateMustBeReal'));
       return;
     }
     saveMutation.mutate({ ...form, phone: phoneErr ? form.phone : normalizeLeadPhone(form.phone) });
@@ -295,9 +295,10 @@ export default function Leads() {
         iconBg: 'bg-[#1877F2] text-white',
       };
     }
+    // i18n-allow: stored source alias
     if (s.includes('call') || s.includes('phone') || s.includes('telefon') || s.includes('qo\'ng\'iroq')) {
       return {
-        label: 'Telefon',
+        label: t('common.phone'),
         icon: Phone,
         bg: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
         iconBg: 'bg-emerald-600 text-white',
@@ -305,7 +306,7 @@ export default function Leads() {
     }
     if (s.includes('website') || s.includes('sayt') || s.includes('web') || s.includes('google')) {
       return {
-        label: 'Veb-sayt',
+        label: t('remaining.leads.sourceWebsite'),
         icon: Globe,
         bg: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
         iconBg: 'bg-indigo-600 text-white',
@@ -313,14 +314,14 @@ export default function Leads() {
     }
     if (s.includes('import') || s.includes('csv') || s.includes('excel')) {
       return {
-        label: 'Fayldan',
+        label: t('remaining.leads.sourceImport'),
         icon: FileSpreadsheet,
         bg: 'bg-teal-50 text-teal-700 border-teal-200/80',
         iconBg: 'bg-[#107C41] text-white',
       };
     }
     return {
-      label: source || 'Boshqa',
+      label: source || t('common.other'),
       icon: Target,
       bg: 'bg-slate-100 text-slate-700 border-slate-200',
       iconBg: 'bg-slate-600 text-white',
@@ -346,14 +347,14 @@ export default function Leads() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200/80 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-            {t('leads.statusNew') || (language === 'ru' ? 'Новый' : 'Yangi')}
+{t('leads.statusNew')}
           </span>
         );
       case 'contacted':
         return (
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200/80 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-            {t('leads.statusContacted') || (language === 'ru' ? 'Связались' : 'Bog\'lanildi')}
+{t('leads.statusContacted')}
           </span>
         );
       case 'qualified':
@@ -361,21 +362,21 @@ export default function Leads() {
         return (
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            {t('leads.statusQualified') || (language === 'ru' ? 'Заинтересован' : 'Qiziqqan')}
+{t('leads.statusQualified')}
           </span>
         );
       case 'converted':
         return (
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            {t('leads.statusConverted') || (language === 'ru' ? 'Пациент' : 'Bemor')}
+{t('leads.statusConverted')}
           </span>
         );
       case 'lost':
         return (
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-            {t('leads.statusLost') || (language === 'ru' ? 'Отклонено' : 'Rad etildi')}
+{t('leads.statusLost')}
           </span>
         );
       default:
@@ -399,10 +400,10 @@ export default function Leads() {
   // ─── Export to Excel (CSV with UTF-8 BOM) ─────────────────────────────
   const exportToExcel = () => {
     if (!filtered || filtered.length === 0) {
-      toast.error("Eksport qilish uchun lidlar topilmadi");
+      toast.error(t('remaining.leads.exportEmpty'));
       return;
     }
-    const headers = ["№", "Ism", "Telefon", "Tashrif Sanasi", "Manba", "Status", "Izoh"];
+    const headers = ["№", t("leads.form.name"), t("leads.form.phone"), t("leads.visitDateCol"), t("leads.source"), t("leads.statusLabel"), t("leads.form.notes")];
     const rows = filtered.map((l, index) => [
       index + 1,
       `"${(l.name || '').replace(/"/g, '""')}"`,
@@ -422,7 +423,7 @@ export default function Leads() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success("Excel (CSV) fayli muvaffaqiyatli yuklab olindi!");
+    toast.success(t('remaining.leads.excelDownloaded'));
   };
 
   const handleFileUpload = async (e) => {
@@ -435,7 +436,7 @@ export default function Leads() {
       try {
         const text = event.target.result;
         const rows = text.split('\n').map(row => row.trim()).filter(row => row);
-        if (rows.length < 2) return toast.error("Fayl bo'sh ko'rinadi");
+        if (rows.length < 2) return toast.error(t('remaining.leads.fileLooksEmpty'));
         
         const headers = rows[0].split(',').map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
         
@@ -481,11 +482,11 @@ export default function Leads() {
           }
         }
         
-        toast.success(`🎉 ${successCount} ta lead muvaffaqiyatli yuklandi!`);
+        toast.success(t('remaining.leads.importSuccess', { count: successCount }));
         queryClient.invalidateQueries({ queryKey: ['leads'] });
       } catch (err) {
          console.error('Import error:', err);
-         toast.error("Import qilishda xatolik yuz berdi. Fayl formatini tekshiring.");
+         toast.error(t('remaining.leads.importError'));
       } finally {
          setIsImporting(false);
          if (fileInputRef.current) fileInputRef.current.value = '';
@@ -510,8 +511,8 @@ export default function Leads() {
           </div>
           <PageHeader
             className="min-w-0"
-            title={t('leads.title') || 'Lidlar Boshqaruvi'}
-            subtitle={t('leads.subtitle') || 'Potentsial mijozlar va murojaatlar'}
+            title={t('leads.title')}
+            subtitle={t('leads.subtitle')}
           />
         </div>
 
@@ -528,11 +529,11 @@ export default function Leads() {
             size="sm"
             onClick={() => fileInputRef.current?.click()}
             disabled={isImporting}
-            aria-label={t('leads.csvImport') || 'CSV Import'}
+            aria-label={t('leads.csvImport')}
             className="h-9 rounded-lg border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-100"
           >
             <Upload className="mr-1.5 h-3.5 w-3.5 text-slate-500" /> 
-            <span className="max-xl:sr-only">{isImporting ? (language === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...') : (t('leads.csvImport') || 'CSV Import')}</span>
+            <span className="max-xl:sr-only">{isImporting ? t('common.loading') : t('leads.csvImport')}</span>
           </Button>
 
           <Button 
@@ -540,15 +541,15 @@ export default function Leads() {
             className="h-9 rounded-lg border-none bg-[#0088cc] px-2.5 text-xs font-bold text-white shadow-2xs hover:bg-[#0077b5]"
             asChild
           >
-            <a href={`https://t.me/${botUsername}?start=admin_${clinicId}`} target="_blank" rel="noopener noreferrer" aria-label={t('leads.telegramBot') || 'Telegram Bot'}>
-              <Bell className="mr-1.5 h-3.5 w-3.5" /> <span className="max-xl:sr-only">{t('leads.telegramBot') || 'Telegram Bot'}</span>
+            <a href={`https://t.me/${botUsername}?start=admin_${clinicId}`} target="_blank" rel="noopener noreferrer" aria-label={t('leads.telegramBot')}>
+              <Bell className="mr-1.5 h-3.5 w-3.5" /> <span className="max-xl:sr-only">{t('leads.telegramBot')}</span>
             </a>
           </Button>
 
           <HeaderAction
             icon={UserPlus}
             onClick={() => { setEditLead(null); setModalOpen(true); }}
-            ariaLabel={t('leads.newLead') || 'Yangi lead'}
+            ariaLabel={t('leads.newLead')}
           />
         </div>
       </motion.div>
@@ -565,7 +566,7 @@ export default function Leads() {
           className={`cursor-pointer bg-white border rounded-xl px-3 py-2 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between ${statusFilter === 'all' ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200/80'}`}
         >
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t('leads.totalLeads') || (language === 'ru' ? 'Всего лидов' : 'Jami Lidlar')}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t('leads.totalLeads')}</p>
             <p className="text-xl font-black text-slate-900 font-mono">{countOf('all')}</p>
           </div>
           <div className="w-7 h-7 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center border border-blue-100 shadow-2xs">
@@ -578,7 +579,7 @@ export default function Leads() {
           className={`cursor-pointer bg-white border rounded-xl px-3 py-2 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between ${statusFilter === 'new' ? 'border-purple-500 ring-2 ring-purple-100' : 'border-slate-200/80'}`}
         >
           <div>
-            <p className="text-[11px] font-bold text-purple-600 uppercase tracking-wider">{t('leads.columns.new') || 'Yangi'}</p>
+            <p className="text-[11px] font-bold text-purple-600 uppercase tracking-wider">{t('leads.columns.new')}</p>
             <p className="text-xl font-black text-purple-950 font-mono">{countOf('new')}</p>
           </div>
           <div className="w-7 h-7 bg-purple-50 text-purple-600 rounded-lg flex items-center justify-center border border-purple-100 shadow-2xs">
@@ -591,7 +592,7 @@ export default function Leads() {
           className={`cursor-pointer bg-white border rounded-xl px-3 py-2 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between ${statusFilter === 'contacted' ? 'border-amber-500 ring-2 ring-amber-100' : 'border-slate-200/80'}`}
         >
           <div>
-            <p className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">{t('leads.columns.contacted') || 'Bog\'lanildi'}</p>
+            <p className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">{t('leads.columns.contacted')}</p>
             <p className="text-xl font-black text-amber-950 font-mono">{countOf('contacted')}</p>
           </div>
           <div className="w-7 h-7 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center border border-amber-100 shadow-2xs">
@@ -604,7 +605,7 @@ export default function Leads() {
           className={`cursor-pointer bg-white border rounded-xl px-3 py-2 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between ${statusFilter === 'converted' ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200/80'}`}
         >
           <div>
-            <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">{t('leads.columns.converted') || 'Bemor (Konvertatsiya)'}</p>
+            <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">{t('remaining.leads.convertedStat')}</p>
             <p className="text-xl font-black text-emerald-950 font-mono">{countOf('converted')}</p>
           </div>
           <div className="w-7 h-7 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center border border-emerald-100 shadow-2xs">
@@ -644,7 +645,7 @@ export default function Leads() {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
-            placeholder={t('leads.searchPlaceholder') || "Ism yoki telefon raqami bo'yicha qidirish..."} 
+            placeholder={t('leads.searchPlaceholder')} 
             value={search} 
             onChange={e => setSearch(e.target.value)} 
             className="pl-9 pr-3 min-h-11 text-xs rounded-lg border-slate-200 focus:border-cyan-500 transition-colors bg-slate-50/50" 
@@ -688,7 +689,7 @@ export default function Leads() {
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{t('leads.excelTable') || (language === 'ru' ? 'Excel таблица' : 'Jadval')}</span>
+            <span>{t('leads.excelTable')}</span>
           </button>
           <button 
             onClick={() => setView('kanban')}
@@ -697,7 +698,7 @@ export default function Leads() {
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5 text-purple-500" />
-            <span>{t('leads.kanban') || (language === 'ru' ? 'Канбан' : 'Ustunlar')}</span>
+            <span>{t('leads.kanban')}</span>
           </button>
         </div>
       </motion.div>
@@ -715,17 +716,17 @@ export default function Leads() {
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-700 flex items-center gap-1.5">
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                {t('leads.leadsDataTable') || (language === 'ru' ? "Таблица данных лидов" : "Lidlar Ma'lumotlar Jadvali")}
+                {t('leads.leadsDataTable')}
               </span>
               <span className="text-slate-300">|</span>
               <span className="text-slate-500 text-[11px]">
-                {language === 'ru' ? 'Показано: ' : language === 'en' ? 'Showing: ' : "Ko'rsatilyapti: "}<strong className="text-slate-800 font-mono">{filtered.length}</strong> {language === 'ru' ? 'строк' : language === 'en' ? 'rows' : 'ta qator'}
+                {t('leads.showingRows', { count: filtered.length })}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold mr-1">
-                {language === 'ru' ? 'РЕЖИМ: EXCEL ТАБЛИЦА' : language === 'en' ? 'GRID: EXCEL MODE' : 'JADVAL KO\'RINISHI'}
+                {t('remaining.leads.gridViewLabel')}
               </span>
             </div>
           </div>
@@ -737,12 +738,12 @@ export default function Leads() {
           ) : filtered.length === 0 ? (
             <EmptyState 
               icon={<Target className="w-12 h-12 text-slate-300" />}
-              title={search ? 'Lidlar topilmadi' : doctorLeadEmptyCopy(user).title}
-              description={search ? "Qidiruv so'zini o'zgartiring" : doctorLeadEmptyCopy(user).detail}
+              title={search ? t('leads.noLeadsFound') : doctorLeadEmptyCopy(user).title}
+              description={search ? t('remaining.leads.changeSearchTerm') : doctorLeadEmptyCopy(user).detail}
               action={
                 !search && doctorLeadEmptyCopy(user).canAdd && (
                   <Button onClick={() => { setEditLead(null); setModalOpen(true); }} className="mt-3 bg-[#1499AD] text-white">
-                    <UserPlus className="w-4 h-4 mr-2" /> Birinchi leadni qo'shish
+                    <UserPlus className="w-4 h-4 mr-2" /> {t('remaining.leads.addFirstLead')}
                   </Button>
                 )
               }
@@ -753,17 +754,17 @@ export default function Leads() {
                 <thead>
                   <tr className="bg-slate-100/90 text-slate-600 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider select-none">
                     <th className="py-1.5 px-2.5 w-12 text-center border-r border-slate-200/80">#</th>
-                    <th className="py-1.5 px-2.5 min-w-[200px] border-r border-slate-200/80">{t('leads.clientPatientName') || (language === 'ru' ? 'Имя клиента / пациента' : 'Mijoz / Bemor Ismi')}</th>
-                    <th className="py-1.5 px-2.5 min-w-[170px] whitespace-nowrap border-r border-slate-200/80">{t('leads.contactPhone') || (language === 'ru' ? 'Контакт (Телефон)' : 'Aloqa (Telefon)')}</th>
-                    <th className="py-1.5 px-2.5 w-16 text-center whitespace-nowrap border-r border-slate-200/80">{t('leads.source') || (language === 'ru' ? 'Источник' : 'Manba')}</th>
-                    <th className="py-1.5 px-2.5 min-w-[130px] whitespace-nowrap border-r border-slate-200/80">{t('leads.visitDateCol') || (language === 'ru' ? 'Дата обращения' : 'Tashrif Sanasi')}</th>
+                    <th className="py-1.5 px-2.5 min-w-[200px] border-r border-slate-200/80">{t('leads.clientPatientName')}</th>
+                    <th className="py-1.5 px-2.5 min-w-[170px] whitespace-nowrap border-r border-slate-200/80">{t('leads.contactPhone')}</th>
+                    <th className="py-1.5 px-2.5 w-16 text-center whitespace-nowrap border-r border-slate-200/80">{t('leads.source')}</th>
+                    <th className="py-1.5 px-2.5 min-w-[130px] whitespace-nowrap border-r border-slate-200/80">{t('leads.visitDateCol')}</th>
                     <th className="py-1.5 px-2.5 min-w-[240px] border-r border-slate-200/80">
                       <div className="flex items-center gap-1.5">
                         <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
-                        <span>{language === 'ru' ? 'Статус и Изox (Заметки)' : 'Holat va izoh'}</span>
+                        <span>{t('remaining.leads.statusAndNote')}</span>
                       </div>
                     </th>
-                    <th className="py-1.5 px-2.5 text-center min-w-[140px]">{t('leads.actions') || (language === 'ru' ? 'Действия' : 'Amallar')}</th>
+                    <th className="py-1.5 px-2.5 text-center min-w-[140px]">{t('leads.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-xs">
@@ -814,7 +815,7 @@ export default function Leads() {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   navigator.clipboard.writeText(l.phone);
-                                  toast.success(language === 'ru' ? 'Номер скопирован!' : 'Raqam nusxalandi!');
+                                  toast.success(t('leads.phoneCopied'));
                                 }}
                                 className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-slate-700 transition-opacity p-1 rounded hover:bg-slate-200/60"
                                 title="Nusxalash"
@@ -859,10 +860,10 @@ export default function Leads() {
                                   setNotesModalLead(l);
                                 }}
                                 className="opacity-0 group-hover/izoh:opacity-100 text-[10px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all shadow-2xs"
-                                title="Izoh yozish yoki ko'rish"
+                                title={t('remaining.leads.writeOrViewNote')}
                               >
                                 <Edit2 className="w-2.5 h-2.5" />
-                                <span>Izoh yozish</span>
+                                <span>{t('remaining.leads.writeNote')}</span>
                               </button>
                             </div>
 
@@ -879,7 +880,7 @@ export default function Leads() {
                               </div>
                             ) : (
                               <span className="text-[10.5px] font-bold text-slate-400 group-hover/izoh:text-indigo-600 flex items-center gap-1 transition-colors">
-                                <Plus className="w-3 h-3 text-slate-300 group-hover/izoh:text-indigo-500" /> Izoh qoldirish
+                                <Plus className="w-3 h-3 text-slate-300 group-hover/izoh:text-indigo-500" /> {t('remaining.leads.leaveNote')}
                               </span>
                             )}
                           </div>
@@ -894,7 +895,7 @@ export default function Leads() {
                                 size="icon"
                                 className="h-6 w-6 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100/70 rounded-lg transition-all cursor-pointer"
                                 onClick={() => window.open(`tel:${l.phone}`, '_self')}
-                                title={language === 'ru' ? 'Позвонить' : "Qo'ng'iroq qilish"}
+                                title={t('leads.callBtn')}
                               >
                                 <Phone className="w-3.5 h-3.5" />
                               </Button>
@@ -908,7 +909,7 @@ export default function Leads() {
                                   const phone = l.phone?.replace(/\D/g, '');
                                   if (phone) window.open(`https://t.me/+${phone}`, '_blank');
                                 }}
-                                title={language === 'ru' ? 'Написать в Telegram' : 'Telegramda yozish'}
+                                title={t('leads.telegramBtn')}
                               >
                                 <Send className="w-3.5 h-3.5" />
                               </Button>
@@ -918,7 +919,7 @@ export default function Leads() {
                               size="icon"
                               className="h-6 w-6 text-amber-600 hover:text-amber-700 hover:bg-amber-100/70 rounded-lg transition-all cursor-pointer"
                               onClick={() => { setEditLead(l); setModalOpen(true); }}
-                              title={language === 'ru' ? 'Редактировать' : 'Tahrirlash'}
+                              title={t('leads.editBtn')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </Button>
@@ -928,7 +929,7 @@ export default function Leads() {
                               size="icon"
                               className="h-6 w-6 text-rose-500 hover:text-rose-700 hover:bg-rose-100/70 rounded-lg transition-all cursor-pointer"
                               onClick={() => setDeleteId(l.id)}
-                              title={language === 'ru' ? 'Удалить' : "O'chirish"}
+                              title={t('leads.deleteBtn')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
@@ -946,14 +947,14 @@ export default function Leads() {
           {/* Excel Status Bar Footer */}
           <div className="bg-slate-100/90 border-t border-slate-200 px-3 py-1.5 flex flex-wrap items-center justify-between text-[11px] font-medium text-slate-600">
             <div className="flex items-center gap-4">
-              <span>{language === 'ru' ? 'Всего строк: ' : 'Jami qatorlar: '}<strong className="text-slate-900 font-mono">{filtered.length}</strong></span>
+              <span>{t('leads.totalRows', { count: filtered.length })}</span>
               <span className="text-slate-300">|</span>
-              <span>{language === 'ru' ? 'Новые: ' : 'Yangi: '}<strong className="text-blue-600 font-mono">{countOf('new')}</strong></span>
-              <span>{language === 'ru' ? 'Связались: ' : 'Bog\'lanildi: '}<strong className="text-purple-600 font-mono">{countOf('contacted')}</strong></span>
-              <span>{language === 'ru' ? 'Пациенты: ' : 'Bemor: '}<strong className="text-emerald-600 font-mono">{countOf('converted')}</strong></span>
+              <span>{t('leads.statusNew')}: <strong className="text-blue-600 font-mono">{countOf('new')}</strong></span>
+              <span>{t('leads.statusContacted')}: <strong className="text-purple-600 font-mono">{countOf('contacted')}</strong></span>
+              <span>{t('leads.statusConverted')}: <strong className="text-emerald-600 font-mono">{countOf('converted')}</strong></span>
             </div>
             <div className="text-slate-400 text-[10px] hidden sm:block">
-              💡 {t('leads.hintClickRow') || (language === 'ru' ? 'Нажмите на строку для подробного просмотра или перевода в пациенты' : 'Qator ustiga bosib batafsil ko\'rish yoki bemorga o\'tkazish mumkin')}
+              💡 {t('leads.hintClickRow')}
             </div>
           </div>
         </motion.div>
@@ -975,7 +976,7 @@ export default function Leads() {
                         <PopoverTrigger asChild>
                           <button 
                             className={`w-4 h-4 rounded-full ${col.color} shadow-2xs hover:scale-125 transition-transform cursor-pointer border-2 border-white`}
-                            title="Rangni o'zgartirish"
+                            title={t('remaining.leads.changeColor')}
                           />
                         </PopoverTrigger>
                         <PopoverContent className="w-48 p-3 rounded-xl shadow-2xl border-slate-100">
@@ -1096,7 +1097,7 @@ export default function Leads() {
                                           setNotesModalLead(l);
                                         }}
                                         className="w-6 h-6 flex items-center justify-center bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors"
-                                        title="Izoh va qaydlar"
+                                        title={t('remaining.leads.notesAndRecords')}
                                       >
                                         <MessageSquare className="w-3.5 h-3.5" />
                                       </button>
@@ -1104,7 +1105,7 @@ export default function Leads() {
                                         <button 
                                           className="w-6 h-6 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
                                           onClick={(e) => { e.stopPropagation(); window.open(`tel:${l.phone}`, '_self'); }}
-                                          title="Qo'ng'iroq"
+                                          title={t('common.call')}
                                         >
                                           <Phone className="w-3.5 h-3.5" />
                                         </button>
@@ -1121,7 +1122,7 @@ export default function Leads() {
                         {colLeads.length === 0 && (
                           <div className="border border-dashed border-slate-200 rounded-xl p-4 flex flex-col items-center justify-center text-center">
                             <Target className="w-5 h-5 text-slate-300 mb-1" />
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('common.noData') || "Bo'sh"}</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('appointments.legendAvailable')}</p>
                           </div>
                         )}
                       </div>
@@ -1142,21 +1143,21 @@ export default function Leads() {
               <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
                 <Target className="w-4 h-4" />
               </div>
-              <span>{editLead ? (t('leads.editLead') || "Lead tahrirlash") : (t('leads.newLeadModalTitle') || "Yangi lead qo'shish")}</span>
+              <span>{editLead ? t('leads.editLead') : t('leads.newLeadModalTitle')}</span>
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3.5 mt-3 text-xs">
             <div>
-              <Label className="text-xs font-bold text-slate-700">{t('common.name') || 'Ism va Familiya'} *</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('remaining.leads.fullName')} *</Label>
               <Input 
                 value={form.name} 
                 onChange={e => setForm({ ...form, name: e.target.value })} 
                 className="mt-1 h-9 rounded-lg border-slate-200 focus:border-purple-500 text-xs"
-                placeholder={t('common.name') || "Masalan: Alisher Vohidov"}
+                placeholder={t('remaining.leads.fullNamePlaceholder')}
               />
             </div>
             <div>
-              <Label className="text-xs font-bold text-slate-700">{t('common.phone') || 'Telefon raqami'} *</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('remaining.leads.phoneNumber')} *</Label>
               <Input 
                 value={form.phone} 
                 onChange={e => { setPhoneError(''); setForm({ ...form, phone: readLeadPhoneChange(form.phone, e) }); }} 
@@ -1169,7 +1170,7 @@ export default function Leads() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-bold text-slate-700">{t('leads.visitDate') || 'Tashrif sanasi'}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('leads.visitDate')}</Label>
                 <ClinicDateField
                   value={form.visit_date} 
                   onChange={e => setForm({ ...form, visit_date: e.target.value })} 
@@ -1177,7 +1178,7 @@ export default function Leads() {
                 />
               </div>
               <div>
-                <Label className="text-xs font-bold text-slate-700">{t('leads.source') || 'Manba'}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('leads.source')}</Label>
                 <Select value={form.source} onValueChange={v => setForm({ ...form, source: v })}>
                   <SelectTrigger className="mt-1 h-9 rounded-lg border-slate-200 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -1185,10 +1186,10 @@ export default function Leads() {
                       { value: 'Instagram', label: 'Instagram', icon: Instagram, color: 'text-pink-500' },
                       { value: 'Telegram', label: 'Telegram', icon: Send, color: 'text-sky-500' },
                       { value: 'Facebook', label: 'Facebook', icon: Facebook, color: 'text-blue-500' },
-                      { value: 'Call', label: 'Telefon (Call)', icon: Phone, color: 'text-emerald-500' },
-                      { value: 'Website', label: 'Veb-sayt', icon: Globe, color: 'text-indigo-500' },
-                      { value: 'Import', label: 'Fayldan', icon: FileSpreadsheet, color: 'text-teal-600' },
-                      { value: 'Other', label: 'Boshqa', icon: Target, color: 'text-slate-500' }
+                      { value: 'Call', label: t('remaining.leads.sourceCall'), icon: Phone, color: 'text-emerald-500' },
+                      { value: 'Website', label: t('remaining.leads.sourceWebsite'), icon: Globe, color: 'text-indigo-500' },
+                      { value: 'Import', label: t('remaining.leads.sourceImport'), icon: FileSpreadsheet, color: 'text-teal-600' },
+                      { value: 'Other', label: t('common.other'), icon: Target, color: 'text-slate-500' }
                     ].map(item => {
                       const Icon = item.icon;
                       return (
@@ -1205,16 +1206,16 @@ export default function Leads() {
               </div>
             </div>
             <div>
-              <Label className="text-xs font-bold text-slate-700">Status</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('leads.statusLabel')}</Label>
               <Select value={form.status?.toLowerCase()} onValueChange={v => setForm({ ...form, status: v })}>
                 <SelectTrigger className="mt-1 h-9 rounded-lg border-slate-200 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {[
-                    { id: 'new', label: 'Yangi' },
-                    { id: 'contacted', label: 'Bog\'lanildi' },
-                    { id: 'qualified', label: 'Qiziqqan' },
-                    { id: 'converted', label: 'Bemor (Konvertatsiya)' },
-                    { id: 'lost', label: 'Rad etilgan' }
+                    { id: 'new', label: t('leads.status.new') },
+                    { id: 'contacted', label: t('leads.status.contacted') },
+                    { id: 'qualified', label: t('leads.status.qualified') },
+                    { id: 'converted', label: t('remaining.leads.convertedStat') },
+                    { id: 'lost', label: t('leads.columns.lost') }
                   ].map(s => (
                     <SelectItem key={s.id} value={s.id} className="text-xs font-semibold">{s.label}</SelectItem>
                   ))}
@@ -1222,13 +1223,13 @@ export default function Leads() {
               </Select>
             </div>
             <div>
-              <Label className="text-xs font-bold text-slate-700">{t('common.notes') || 'Izohlar'}</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('appointments.notes')}</Label>
               <Textarea 
                 value={form.notes} 
                 onChange={e => setForm({ ...form, notes: e.target.value })} 
                 rows={2}
                 className="mt-1 rounded-lg border-slate-200 focus:border-purple-500 text-xs"
-                placeholder={t('leads.notesPlaceholder') || "Qo'shimcha ma'lumotlar..."}
+                placeholder={t('leads.notesPlaceholder')}
               />
             </div>
 
@@ -1237,7 +1238,7 @@ export default function Leads() {
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 mt-2">
                 <div className="flex items-center gap-2 mb-2">
                   <Target className="w-3.5 h-3.5 text-purple-600" />
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">{t('leads.fbFormResponses') || 'Target Form Javoblari'}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">{t('leads.fbFormResponses')}</span>
                 </div>
                 <div className="space-y-2">
                   {Object.entries(editLead.form_data).map(([question, answer], idx) => (
@@ -1256,7 +1257,7 @@ export default function Leads() {
                 onClick={() => { setModalOpen(false); setEditLead(null); }}
                 className="rounded-lg text-xs"
               >
-                {t('common.cancel') || 'Bekor qilish'}
+                {t('common.cancel')}
               </Button>
               <Button 
                 size="sm"
@@ -1275,15 +1276,15 @@ export default function Leads() {
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent className="rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold">{t('leads.deleteConfirmTitle') || (language === 'ru' ? 'Удалить лид' : "Leadni o'chirish")}</AlertDialogTitle>
+            <AlertDialogTitle className="text-lg font-bold">{t('leads.deleteConfirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription className="text-xs">
-              {t('leads.deleteConfirmDesc') || (language === 'ru' ? 'Вы действительно хотите удалить этот лид? Это действие необратимо.' : 'Haqiqatan ham bu leadni o\'chirmoqchimisiz? Ushbu amalni qaytarib bo\'lmaydi.')}
+              {t('leads.deleteConfirmDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-lg text-xs">{t('common.cancel') || (language === 'ru' ? 'Отмена' : 'Bekor qilish')}</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-lg text-xs">{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold">
-              {t('leads.deleteBtn') || (language === 'ru' ? 'Удалить' : "O'chirish")}
+              {t('leads.deleteBtn')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

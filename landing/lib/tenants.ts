@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { canonicalPlanId, catalogMonthly, chargeAmount, crmPlanForTariff, getTariff, LICENSE_DAYS, TRIAL_DAYS, type BillingCycle } from "../config/tariffs";
 import { clinicNameFor } from "./billing";
+import { landingT } from "./i18n";
 import {
   readStore,
   updateStore,
@@ -209,7 +210,7 @@ export function mergeLedger(previous: LedgerEntry[] | undefined, sub: Subscripti
   const id = ledgerId(sub);
   if (prior.some((entry) => entry.id === id)) return prior;
   if (sub.subscriptionStatus === "expired") return prior;
-  const note = sub.subscriptionStatus === "trialing" ? "Bepul sinov" : `${sub.planName} to'lovi`;
+  const note = sub.subscriptionStatus === "trialing" ? landingT("uz", "ledgerTrial") : landingT("uz", "ledgerPayment", { plan: sub.planName });
   return [
     ...prior,
     {

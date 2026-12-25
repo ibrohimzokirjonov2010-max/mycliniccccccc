@@ -14,22 +14,22 @@ import { useAuth } from '@/lib/AuthContext';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { formatClinicDate } from '@/lib/clinicTime';
 
-const QUICK_TEMPLATES = [
-  "3 kundan keyin qo'ng'iroq qilish",
-  "3 kundan keyin klinika boradi",
-  "Narx haqida o'ylayapti",
-  "Konsultatsiyaga yozildi",
-  "Qayta bog'lanish kerak",
-  "Telefon ko'tarmadi",
-  "Kelishga rozi bo'ldi"
+const QUICK_TEMPLATE_KEYS = [
+  'remaining.leads.noteTplCallIn3Days',
+  'remaining.leads.noteTplVisitIn3Days',
+  'remaining.leads.noteTplThinkingPrice',
+  'remaining.leads.noteTplBookedConsult',
+  'remaining.leads.noteTplNeedReconnect',
+  'remaining.leads.noteTplNoAnswer',
+  'remaining.leads.noteTplAgreedToCome',
 ];
 
 const STATUS_OPTIONS = [
-  { id: 'new', label: 'Yangi', color: 'bg-blue-50 text-blue-700 border-blue-200 ring-blue-500' },
-  { id: 'contacted', label: "Bog'lanildi", color: 'bg-purple-50 text-purple-700 border-purple-200 ring-purple-500' },
-  { id: 'qualified', label: 'Qiziqqan', color: 'bg-amber-50 text-amber-700 border-amber-200 ring-amber-500' },
-  { id: 'converted', label: 'Bemor', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-500' },
-  { id: 'lost', label: 'Rad etildi', color: 'bg-slate-100 text-slate-600 border-slate-200 ring-slate-400' }
+  { id: 'new', labelKey: 'leads.status.new', color: 'bg-blue-50 text-blue-700 border-blue-200 ring-blue-500' },
+  { id: 'contacted', labelKey: 'leads.status.contacted', color: 'bg-purple-50 text-purple-700 border-purple-200 ring-purple-500' },
+  { id: 'qualified', labelKey: 'leads.status.qualified', color: 'bg-amber-50 text-amber-700 border-amber-200 ring-amber-500' },
+  { id: 'converted', labelKey: 'marketing.status.converted', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-500' },
+  { id: 'lost', labelKey: 'leads.statusLost', color: 'bg-slate-100 text-slate-600 border-slate-200 ring-slate-400' }
 ];
 
 export function parseLeadNotes(lead) {
@@ -61,7 +61,7 @@ export default function LeadNotesModal({
   onSaveLead,
   onConvertToPatient 
 }) {
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const { user } = useAuth();
   
   const [notesHistory, setNotesHistory] = useState([]);
@@ -84,7 +84,7 @@ export default function LeadNotesModal({
   const handleAddNote = async (e) => {
     e?.preventDefault();
     if (!newNoteText.trim() && currentStatus === lead.status) {
-      toast.warning("Iltimos, izoh matnini kiriting!");
+      toast.warning(t('remaining.leads.pleaseEnterNote'));
       return;
     }
 
@@ -116,20 +116,20 @@ export default function LeadNotesModal({
       };
 
       await onSaveLead(lead.id, payload);
-      toast.success("Izoh va holat muvaffaqiyatli saqlandi!");
+      toast.success(t('remaining.leads.noteAndStatusSaved'));
       setNewNoteText('');
       setFollowUpDate('');
       setNotesHistory(updatedHistory);
     } catch (err) {
       console.error(err);
-      toast.error("Izohni saqlashda xatolik yuz berdi");
+      toast.error(t('remaining.leads.noteSaveError'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteNoteItem = async (noteId) => {
-    if (!window.confirm("Ushbu izohni o'chirmoqchimisiz?")) return;
+    if (!window.confirm(t('remaining.leads.confirmDeleteNote'))) return;
     try {
       const updatedHistory = notesHistory.filter(n => n.id !== noteId);
       const latestNoteText = updatedHistory[0]?.text || '';
@@ -141,12 +141,14 @@ export default function LeadNotesModal({
 
       await onSaveLead(lead.id, payload);
       setNotesHistory(updatedHistory);
-      toast.success("Izoh o'chirildi");
+      toast.success(t('remaining.leads.noteDeleted'));
     } catch (err) {
       console.error(err);
-      toast.error("O'chirishda xatolik");
+      toast.error(t('patientProfile.mobile.deleteError'));
     }
   };
+
+  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ';
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -163,11 +165,11 @@ export default function LeadNotesModal({
                   {lead.name}
                 </DialogTitle>
                 <span className="text-[10px] font-mono font-bold bg-white/10 px-2 py-0.5 rounded-full text-slate-300">
-                  {lead.phone || "Telefon yo'q"}
+                  {lead.phone || t('patientProfile.mobile.noPhone')}
                 </span>
               </div>
               <p className="text-[11px] font-medium text-slate-300 mt-0.5">
-                Mijoz bilan suhbat izohlari, qaydlari va holat tarixi
+                {t('remaining.leads.notesModalSubtitle')}
               </p>
             </div>
           </div>
@@ -186,7 +188,7 @@ export default function LeadNotesModal({
           {/* 1. Holat (Status) Switcher */}
           <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
             <Label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
-              Mijozning Joriy Holati (Status):
+              {t('remaining.leads.currentClientStatus')}
             </Label>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
               {STATUS_OPTIONS.map(st => {
@@ -203,7 +205,7 @@ export default function LeadNotesModal({
                         : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100/80"
                     )}
                   >
-                    {st.label}
+                    {t(st.labelKey)}
                   </button>
                 );
               })}
@@ -214,16 +216,16 @@ export default function LeadNotesModal({
           <form onSubmit={handleAddNote} className="bg-white p-4 rounded-2xl border-2 border-indigo-200/80 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <Label className="text-[11px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5 text-indigo-600" /> Yangi Izoh / Qayd Qo'shish:
+                <Plus className="w-3.5 h-3.5 text-indigo-600" /> {t('remaining.leads.addNewNote')}
               </Label>
               <span className="text-[10px] font-bold text-slate-400">
-                Masalan: "3 kundan keyin tel qiling", "3 kundan keyin boraman"...
+                {t('remaining.leads.noteExampleHint')}
               </span>
             </div>
 
             <Textarea
               rows={3}
-              placeholder="Mijoz nima dedi? Qachon qo'ng'iroq qilish yoki kelish kerak? Izohni shu yerga yozing..."
+              placeholder={t('remaining.leads.notePlaceholder')}
               value={newNoteText}
               onChange={e => setNewNoteText(e.target.value)}
               className="bg-slate-50/50 border-slate-200 focus:border-indigo-500 rounded-xl text-xs font-semibold text-slate-800"
@@ -232,18 +234,21 @@ export default function LeadNotesModal({
 
             {/* Tezkor Shablon Tugmalari */}
             <div className="space-y-1.5">
-              <span className="text-[9.5px] font-bold text-slate-400 block">Tezkor shablonlar (bitta bosishda kiritish):</span>
+              <span className="text-[9.5px] font-bold text-slate-400 block">{t('remaining.leads.quickTemplatesHint')}</span>
               <div className="flex items-center gap-1.5 flex-wrap">
-                {QUICK_TEMPLATES.map(tpl => (
+                {QUICK_TEMPLATE_KEYS.map(key => {
+                  const tpl = t(key);
+                  return (
                   <button
-                    key={tpl}
+                    key={key}
                     type="button"
                     onClick={() => setNewNoteText(prev => prev ? `${prev} | ${tpl}` : tpl)}
                     className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80 transition-all cursor-pointer active:scale-95"
                   >
                     + {tpl}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -251,7 +256,7 @@ export default function LeadNotesModal({
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1 border-t border-slate-100">
               <div className="flex items-center gap-2">
                 <Label className="text-[10px] font-bold text-slate-500 whitespace-nowrap">
-                  Eslatma sanasi (ixtiyoriy):
+                  {t('remaining.leads.reminderDateOptional')}
                 </Label>
                 <ClinicDateField
                   value={followUpDate}
@@ -265,7 +270,7 @@ export default function LeadNotesModal({
                 disabled={saving}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-9 px-5 font-black text-xs shadow-md shadow-indigo-500/20 cursor-pointer active:scale-95 transition-all ml-auto"
               >
-                {saving ? "Saqlanmoqda..." : "Izohni Saqlash"}
+                {saving ? t('common.saving') : t('remaining.leads.saveNote')}
               </Button>
             </div>
           </form>
@@ -274,7 +279,7 @@ export default function LeadNotesModal({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-slate-500" /> Izohlar & Suhbat Tarixi ({notesHistory.length})
+                <Clock className="w-3.5 h-3.5 text-slate-500" /> {t('remaining.leads.notesHistory', { count: notesHistory.length })}
               </h4>
             </div>
 
@@ -282,7 +287,7 @@ export default function LeadNotesModal({
               <div className="space-y-2.5">
                 {notesHistory.map((item, idx) => {
                   const isLatest = idx === 0;
-                  const dateStr = item.created_at ? new Date(item.created_at).toLocaleString('uz-UZ', {
+                  const dateStr = item.created_at ? new Date(item.created_at).toLocaleString(locale, {
                     day: '2-digit',
                     month: 'short',
                     year: 'numeric',
@@ -313,7 +318,7 @@ export default function LeadNotesModal({
                           </span>
                           {isLatest && (
                             <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
-                              Oxirgi izoh
+                              {t('remaining.leads.latestNote')}
                             </span>
                           )}
                         </div>
@@ -328,7 +333,7 @@ export default function LeadNotesModal({
                             type="button"
                             onClick={() => handleDeleteNoteItem(item.id)}
                             className="opacity-0 group-hover:opacity-100 p-1 text-slate-300 hover:text-rose-600 transition-opacity cursor-pointer rounded"
-                            title="O'chirish"
+                            title={t('common.delete')}
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -342,7 +347,7 @@ export default function LeadNotesModal({
                       {item.follow_up_date && (
                         <div className="mt-2 pl-4 text-[10.5px] font-bold text-amber-700 flex items-center gap-1.5">
                           <Calendar className="w-3 h-3" />
-                          <span>Eslatma belgilangan: {formatClinicDate(item.follow_up_date)}</span>
+                          <span>{t('remaining.leads.reminderSet', { date: formatClinicDate(item.follow_up_date) })}</span>
                         </div>
                       )}
                     </motion.div>
@@ -352,8 +357,8 @@ export default function LeadNotesModal({
             ) : (
               <div className="py-8 text-center bg-white rounded-2xl border border-slate-200/80 text-slate-400 font-bold text-xs space-y-1">
                 <MessageSquare className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                <p>Hozircha hech qanday izoh yozilmagan</p>
-                <p className="text-[10px] text-slate-400">Yuqoridagi maydonga mijoz bilan suhbat tafsilotlarini yozib saqlang</p>
+                <p>{t('remaining.leads.noNotesYet')}</p>
+                <p className="text-[10px] text-slate-400">{t('remaining.leads.noNotesHint')}</p>
               </div>
             )}
           </div>
@@ -372,7 +377,7 @@ export default function LeadNotesModal({
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black h-9.5 px-4 gap-1.5 shadow-sm shadow-emerald-500/20 cursor-pointer"
             >
               <UserCheck className="w-4 h-4" />
-              <span>Bemorlar bazasiga o'tkazish</span>
+              <span>{t('remaining.leads.convertToPatientsDb')}</span>
             </Button>
           )}
 
@@ -383,7 +388,7 @@ export default function LeadNotesModal({
               onClick={onClose}
               className="rounded-xl text-xs font-bold h-9.5 px-4"
             >
-              Yopish
+              {t('common.close')}
             </Button>
           </div>
         </div>

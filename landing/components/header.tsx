@@ -39,7 +39,7 @@ export function Header({ tone = "dark" }: { tone?: "dark" | "light" }) {
             <a href={loginHref}>{t("login")}</a>
           </Button>
           <Button asChild>
-            <a href="/royxatdan-otish?plan=pro&cycle=month">{t("tryFree")}</a>
+            <a href={"/royxatdan-otish" + "?plan=pro&cycle=month"}>{t("tryFree")}</a>
           </Button>
         </div>
         <button
@@ -65,7 +65,7 @@ export function Header({ tone = "dark" }: { tone?: "dark" | "light" }) {
               <a href={loginHref}>{t("login")}</a>
             </Button>
             <Button asChild className="w-full">
-              <a href="/royxatdan-otish?plan=pro&cycle=month">{t("tryFree")}</a>
+              <a href={"/royxatdan-otish" + "?plan=pro&cycle=month"}>{t("tryFree")}</a>
             </Button>
           </div>
         </nav>

@@ -1,3 +1,5 @@
+import { translate } from './appTranslate.js';
+
 function serviceRows(services) {
   return (Array.isArray(services) ? services : []).filter((row) => {
     if (!row || typeof row !== 'object') return false;
@@ -8,8 +10,8 @@ function serviceRows(services) {
 
 /** Block a saved plan that has no services or a zero total. Does not rewrite stored rows. */
 export function planDraftError(services, totalPrice) {
-  if (!serviceRows(services).length) return 'Rejada kamida bitta xizmat bo‘lishi kerak';
-  if (!(Number(totalPrice) > 0)) return 'Reja narxi 0 bo‘lishi mumkin emas';
+  if (!serviceRows(services).length) return translate('remaining.lib.planNeedService');
+  if (!(Number(totalPrice) > 0)) return translate('remaining.lib.planPriceZero');
   return '';
 }
 

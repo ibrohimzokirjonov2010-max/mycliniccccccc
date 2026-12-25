@@ -3,6 +3,8 @@
  * Stored values stay as they are. Empty or unknown values display as planned.
  */
 
+import { translate } from '../i18n/translate.js';
+
 export const IMPLANT_STATUS_ORDER = [
   'planned',
   'placed',
@@ -14,15 +16,15 @@ export const IMPLANT_STATUS_ORDER = [
   'failure',
 ];
 
-const LABELS = {
-  planned: { uz: 'Rejalashtirilgan', ru: 'Запланирован', en: 'Planned' },
-  placed: { uz: "O'rnatildi", ru: 'Установлен', en: 'Placed' },
-  healing: { uz: 'Integratsiyada', ru: 'В интеграции', en: 'Integrating' },
-  formik: { uz: "Shakllantiruvchi qo'yildi", ru: 'Формирователь', en: 'Healing abutment' },
-  abutment: { uz: "Abutment qo'yildi", ru: 'Абатмент установлен', en: 'Abutment placed' },
-  crown: { uz: 'Koronka', ru: 'Коронка', en: 'Crown' },
-  completed: { uz: 'Tugallangan', ru: 'Завершено', en: 'Completed' },
-  failure: { uz: 'Rad etildi', ru: 'Отклонено', en: 'Failed' },
+const LABEL_KEYS = {
+  planned: 'implants.status.planned',
+  placed: 'implants.status.placed',
+  healing: 'implants.status.healing',
+  formik: 'implants.status.formik',
+  abutment: 'implants.status.abutment',
+  crown: 'implants.status.crown',
+  completed: 'implants.status.completed',
+  failure: 'implants.status.failure',
 };
 
 const TONE = {
@@ -66,10 +68,7 @@ export function normalizeImplantStatus(raw) {
 
 export function implantStatusLabel(raw, language = 'uz') {
   const code = normalizeImplantStatus(raw);
-  const row = LABELS[code] || LABELS.planned;
-  if (language === 'ru') return row.ru;
-  if (language === 'en') return row.en;
-  return row.uz;
+  return translate(LABEL_KEYS[code] || LABEL_KEYS.planned, undefined, language);
 }
 
 /** Exact status words only. Free-text notes stay as written. */
@@ -78,10 +77,7 @@ export function implantStatusLabelIfKnown(raw, language = 'uz') {
   if (!folded) return null;
   for (const [code, list] of ALIASES) {
     if (list.some((alias) => folded === alias)) {
-      const row = LABELS[code];
-      if (language === 'ru') return row.ru;
-      if (language === 'en') return row.en;
-      return row.uz;
+      return translate(LABEL_KEYS[code] || LABEL_KEYS.planned, undefined, language);
     }
   }
   return null;

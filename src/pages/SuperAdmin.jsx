@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { motion } from 'framer-motion';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { translate } from '@/i18n/translate';
 import { 
   getAllAds, 
   saveAd, 
@@ -39,7 +40,7 @@ import {
   Bar
 } from 'recharts';
 import BillingPanel from '@/components/superadmin/BillingPanel';
-import { PREVIEW_ADS, PREVIEW_CLINICS, PREVIEW_PAYMENTS, PREVIEW_USERS } from '@/components/superadmin/previewData';
+import { getPreviewAds, getPreviewClinics, getPreviewPayments, PREVIEW_USERS } from '@/components/superadmin/previewData';
 import '@/components/superadmin/sa-cards.css';
 import {
   METHOD_LABELS,
@@ -90,12 +91,13 @@ function pendingOrderOf(clinic) {
 }
 
 function PendingOrders({ clinics, onActivate, activating }) {
+  const { t } = useTranslation();
   const rows = (clinics || []).filter((clinic) => pendingOrderOf(clinic));
   if (!rows.length) return null;
   return (
     <section className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4">
-      <h3 className="text-sm font-bold text-amber-100">Kutilayotgan to&apos;lovlar</h3>
-      <p className="mt-1 text-xs text-amber-100/80">Merchant kaliti yo&apos;q. Tasdiqlangach klinika shu tarifda ochiladi.</p>
+      <h3 className="text-sm font-bold text-amber-100">{t('remaining.superAdmin.pendingPayments')}</h3>
+      <p className="mt-1 text-xs text-amber-100/80">{t('remaining.superAdmin.pendingPaymentsHint')}</p>
       <div className="mt-3 space-y-2">
         {rows.map((clinic) => {
           const order = pendingOrderOf(clinic);
@@ -105,7 +107,7 @@ function PendingOrders({ clinics, onActivate, activating }) {
               <div>
                 <p className="text-sm font-semibold text-white">{clinic.name}</p>
                 <p className="text-[11px] text-slate-300">
-                  {String(order.planId || clinic.plan || '').toUpperCase()} · {order.cycle === 'year' ? 'yillik' : 'oylik'} · {formatMoney(order.amountUzs)} so&apos;m · {days} kun
+                  {t('remaining.superAdmin.pendingCycleDays', { plan: String(order.planId || clinic.plan || '').toUpperCase(), cycle: order.cycle === 'year' ? t('remaining.superAdmin.yearly') : t('remaining.superAdmin.monthly'), amount: formatMoney(order.amountUzs), days })}
                 </p>
               </div>
               <Button
@@ -115,7 +117,7 @@ function PendingOrders({ clinics, onActivate, activating }) {
                 onClick={() => onActivate(clinic)}
                 className="h-8 bg-teal-500 text-[#04221e] hover:bg-teal-400"
               >
-                Faollashtirish
+                {t('remaining.superAdmin.activate')}
               </Button>
             </div>
           );
@@ -129,7 +131,7 @@ function landingTariffLabel(clinic) {
   const tariff = String(clinic?.tariff || '').toLowerCase();
   if (tariff === 'start' || tariff === 'basic') return 'BASIC';
   if (tariff === 'pro') return 'PRO';
-  if (tariff === 'klinika' || tariff === 'premium') return 'PREMIUM';
+  if (tariff === 'klinika' || tariff === 'premium') return 'PREMIUM'; // i18n-allow: stored plan id
   if (tariff === 'trial') return 'SINOV';
   return '';
 }
@@ -145,7 +147,7 @@ function landingPayLabel(method) {
   if (method === 'payme') return 'Payme';
   if (method === 'click') return 'Click';
   if (method === 'mock') return 'Demo';
-  if (method === 'trial') return 'Sinov';
+  if (method === 'trial') return translate('remaining.superAdmin.trial');
   return '';
 }
 
@@ -159,7 +161,7 @@ const AnimatedBackground = () => (
 const copyToClipboard = (text, label, { sensitive = false } = {}) => {
   if (!text) return;
   navigator.clipboard.writeText(text);
-  toast.success(sensitive ? `${label} buferga nusxalandi` : `${label} nusxalandi`);
+  toast.success(sensitive ? translate('remaining.superAdmin.copiedSensitive', { label }) : translate('remaining.superAdmin.copied', { label }));
 };
 
 function LifecycleBadge({ clinic }) {
@@ -253,7 +255,7 @@ export default function SuperAdmin() {
     description: '',
     image_url: '',
     link_url: '',
-    cta_text: 'Batafsil',
+    cta_text: t('remaining.superAdmin.detailsCta'),
     start_time: '08:00',
     end_time: '22:00',
     enabled: true
@@ -292,7 +294,7 @@ export default function SuperAdmin() {
   const submitStepUp = async (event) => {
     event.preventDefault();
     if (!stepUpPassword) {
-      toast.error('Parolni kiriting');
+      toast.error(t('login.enterPassword'));
       return;
     }
     setStepUpBusy(true);
@@ -308,13 +310,13 @@ export default function SuperAdmin() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.confirm_token) {
         if (data.totp_enabled) setTotpEnabled(true);
-        toast.error('Parol yoki tasdiqlash kodi noto\'g\'ri');
+        toast.error(t('remaining.superAdmin.wrongPasswordOrCode'));
         setStepUpBusy(false);
         return;
       }
       closeStepUp({ confirm_token: data.confirm_token, purpose: stepUp?.purpose });
     } catch {
-      toast.error('Tasdiqlanmadi');
+      toast.error(t('remaining.superAdmin.notConfirmed'));
       setStepUpBusy(false);
     }
   };
@@ -336,12 +338,15 @@ export default function SuperAdmin() {
 
   useEffect(() => {
     if (devPreview) {
-      setClinics(PREVIEW_CLINICS);
+      const previewClinics = getPreviewClinics();
+      const previewAds = getPreviewAds();
+      const previewPayments = getPreviewPayments();
+      setClinics(previewClinics);
       setUsers(PREVIEW_USERS);
-      setAds(PREVIEW_ADS);
-      setSubPayments(PREVIEW_PAYMENTS);
-      setLedger(mergeLedgers(PREVIEW_CLINICS, []));
-      setSalesLeads(buildSalesLeads({ clinics: PREVIEW_CLINICS, users: PREVIEW_USERS, today: tashkentToday() }));
+      setAds(previewAds);
+      setSubPayments(previewPayments);
+      setLedger(mergeLedgers(previewClinics, []));
+      setSalesLeads(buildSalesLeads({ clinics: previewClinics, users: PREVIEW_USERS, today: tashkentToday() }));
       setAdminUsername('preview');
       setIsLoggedIn(true);
       setLoading(false);
@@ -395,14 +400,14 @@ export default function SuperAdmin() {
         loadClinics();
         loadSubPayments();
       } else if (data.error === 'not_configured') {
-        toast.error("SuperAdmin login serverda sozlanmagan (SUPERADMIN_USERNAME / SUPERADMIN_PASSWORD)");
+        toast.error(t('remaining.superAdmin.loginNotConfigured'));
       } else if (data.error === 'totp_required' || data.error === 'invalid_totp') {
         setTotpEnabled(true);
-        toast.error(data.error === 'totp_required' ? 'Tasdiqlash kodini kiriting' : 'Tasdiqlash kodi noto\'g\'ri');
+        toast.error(data.error === 'totp_required' ? t('remaining.superAdmin.enterConfirmCode') : t('remaining.superAdmin.wrongConfirmCode'));
       } else if (data.error === 'rate_limit_unavailable') {
-        toast.error('Kirish cheklovi hozir ishlamayapti');
+        toast.error(t('remaining.superAdmin.rateLimitUnavailable'));
       } else if (data.error === 'too_many_requests') {
-        toast.error('Juda ko\'p urinish. Birozdan keyin qayta urinib ko\'ring');
+        toast.error(t('remaining.superAdmin.tooManyAttempts'));
       } else {
         toast.error(t('login.invalidCredentials'));
       }
@@ -461,7 +466,7 @@ export default function SuperAdmin() {
       
     } catch (error) {
       console.error('Error loading clinics:', error);
-      toast.error('Klinikalarni yuklashda xatolik yuz berdi');
+      toast.error(t('remaining.superAdmin.loadClinicsError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -488,7 +493,7 @@ export default function SuperAdmin() {
     }
     localStorage.setItem('is_authenticated', 'true');
     
-    toast.success(`'${clinic.name}' klinikasiga kirilmoqda...`);
+    toast.success(t('remaining.superAdmin.enteringClinic', { name: clinic.name }));
     setTimeout(() => {
       window.location.href = '/';
     }, 400);
@@ -514,7 +519,7 @@ export default function SuperAdmin() {
     const days = order.cycle === 'year' ? 365 : 30;
     const amount = Number(order.amountUzs);
     if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error('Buyurtma summası yo\'q');
+      toast.error(t('remaining.superAdmin.orderAmountMissing'));
       return;
     }
     setPaySaving(true);
@@ -526,7 +531,7 @@ export default function SuperAdmin() {
         amount,
         method: 'manual',
         periodDays: days,
-        note: `Tarif to'lovi · ${String(order.planId || '').toUpperCase()} · ${order.cycle === 'year' ? 'yillik' : 'oylik'}`,
+        note: t('remaining.superAdmin.planPaymentNote', { plan: String(order.planId || '').toUpperCase(), cycle: order.cycle === 'year' ? t('remaining.superAdmin.yearly') : t('remaining.superAdmin.monthly') }),
       });
       const updatedClinics = clinics.map((row) => row.id === clinic.id ? withoutCancelMarks({
         ...row,
@@ -545,10 +550,10 @@ export default function SuperAdmin() {
       setClinics(updatedClinics);
       setLedger(mergeLedgers(updatedClinics, []));
       await recordManualPayment(clinic, { amount, months: order.cycle === 'year' ? 12 : 1, note: entry.note, expires, method: 'manual' });
-      toast.success('Tarif faollashtirildi');
+      toast.success(t('remaining.superAdmin.planActivated'));
     } catch (error) {
       console.error(error);
-      toast.error('Faollashtirib bo\'lmadi');
+      toast.error(t('remaining.superAdmin.activateFailed'));
     } finally {
       setPaySaving(false);
     }
@@ -560,7 +565,7 @@ export default function SuperAdmin() {
     const periodDays = months;
     const amount = Number(payAmount);
     if (!Number.isFinite(amount) || amount < 0) {
-      toast.error('To\'lov summasini kiriting');
+      toast.error(t('remaining.superAdmin.enterPaymentAmount'));
       return;
     }
 
@@ -597,9 +602,9 @@ export default function SuperAdmin() {
       await recordManualPayment({ ...renewingClinic, plan: renewPlan }, { amount, months, note: entry.note, expires: newExpiryStr, method: payMethod });
       setRenewModalOpen(false);
       setRenewingClinic(null);
-      toast.success(`'${renewingClinic.name}' to'lovi qabul qilindi. Muddat ${newExpiryStr} gacha.`);
+      toast.success(t('remaining.superAdmin.paymentAcceptedUntil', { name: renewingClinic.name, date: newExpiryStr }));
     } catch (err) {
-      toast.error('To\'lovni saqlashda xatolik yuz berdi');
+      toast.error(t('remaining.superAdmin.savePaymentError'));
     } finally {
       setPaySaving(false);
     }
@@ -638,7 +643,7 @@ export default function SuperAdmin() {
     a.download = `evrodent_backup_${tashkentToday()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Zaxira nusxasi yuklab olindi');
+    toast.success(t('remaining.superAdmin.backupDownloaded'));
   };
 
   const handleExportBackup = async () => {
@@ -664,7 +669,7 @@ export default function SuperAdmin() {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.backup) {
-      toast.error('Zaxira tasdiqlanmadi');
+      toast.error(t('remaining.superAdmin.backupNotConfirmed'));
       return;
     }
     downloadBackup(data.backup);
@@ -699,22 +704,22 @@ export default function SuperAdmin() {
   };
 
   const handleDeleteUser = async (userId) => {
-    if (confirm('Haqiqatdan ham bu foydalanuvchini o\'chirib tashlamoqchimisiz?')) {
+    if (confirm(t('remaining.superAdmin.confirmDeleteUser'))) {
       await base44.auth.deleteUser(userId);
       const updated = await base44.auth.getAllUsers();
       setUsers(updated);
-      toast.success('Foydalanuvchi tizimdan o\'chirildi');
+      toast.success(t('remaining.superAdmin.userDeleted'));
     }
   };
 
   const handleUserSubmit = async (e) => {
     e.preventDefault();
     if (!userForm.username || !userForm.name || !userForm.clinic_id) {
-      toast.error('Barcha majburiy maydonlarni to\'ldiring!');
+      toast.error(t('remaining.superAdmin.fillRequired'));
       return;
     }
     if (!editingUser && !userForm.password) {
-      toast.error('Yangi xodim uchun parol kiriting!');
+      toast.error(t('remaining.superAdmin.enterNewStaffPassword'));
       return;
     }
     const password = String(userForm.password || '');
@@ -738,14 +743,14 @@ export default function SuperAdmin() {
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || 'password_not_saved');
         }
-        toast.success('Foydalanuvchi muvaffaqiyatli yangilandi');
+        toast.success(t('remaining.superAdmin.userUpdated'));
       } else {
         const existingUser = users.find(u => 
           u.clinic_id?.toLowerCase() === userForm.clinic_id?.toLowerCase() && 
           u.username?.toLowerCase() === userForm.username?.toLowerCase()
         );
         if (existingUser) {
-          toast.error('Bu login ushbu klinikada allaqachon mavjud!');
+          toast.error(t('remaining.superAdmin.loginExists'));
           return;
         }
         if (!devPreview) {
@@ -756,7 +761,7 @@ export default function SuperAdmin() {
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || 'user_not_created');
         }
-        toast.success('✅ Yangi foydalanuvchi qo\'shildi');
+        toast.success(t('remaining.superAdmin.userAdded'));
       }
       
       const updatedUsers = await base44.auth.getAllUsers();
@@ -765,7 +770,7 @@ export default function SuperAdmin() {
       setEditingUser(null);
     } catch (error) {
       console.error('Error saving user:', error);
-      toast.error('Foydalanuvchini saqlashda xatolik yuz berdi');
+      toast.error(t('remaining.superAdmin.saveUserError'));
     }
   };
 
@@ -814,7 +819,12 @@ export default function SuperAdmin() {
     const receptionistCount = users.filter(u => u.role === 'receptionist').length;
 
     // Real hisobot: subscription_payments (server) + klinika ledger'i (takrorlanmasdan), klinika created_at
-    const MONTHS_UZ = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+    const MONTHS_UZ = [
+      t('remaining.superAdmin.monthJan'), t('remaining.superAdmin.monthFeb'), t('remaining.superAdmin.monthMar'),
+      t('remaining.superAdmin.monthApr'), t('remaining.superAdmin.monthMay'), t('remaining.superAdmin.monthJun'),
+      t('remaining.superAdmin.monthJul'), t('remaining.superAdmin.monthAug'), t('remaining.superAdmin.monthSep'),
+      t('remaining.superAdmin.monthOct'), t('remaining.superAdmin.monthNov'), t('remaining.superAdmin.monthDec'),
+    ];
     const now = new Date();
     const buckets = Array.from({ length: 6 }, (_, i) => {
       const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
@@ -868,7 +878,7 @@ export default function SuperAdmin() {
       clinicGrowth,
       newClinicsThisMonth
     };
-  }, [clinics, users, subPayments, ledger]);
+  }, [clinics, users, subPayments, ledger, t]);
 
   // Filtered Clinics
   const filteredClinics = useMemo(() => {
@@ -955,12 +965,12 @@ export default function SuperAdmin() {
     e.preventDefault();
     
     if (!form.id || !form.name || (!editingClinic && !form.password)) { 
-      toast.error('Barcha majburiy maydonlarni to\'ldiring!'); 
+      toast.error(t('remaining.superAdmin.fillRequired')); 
       return; 
     }
 
     if (!/^[a-zA-Z0-9_]+$/.test(form.id)) {
-      toast.error('Klinika ID faqat lotin harflari, sonlar va _ belgisidan iborat bo\'lishi shart!');
+      toast.error(t('remaining.superAdmin.clinicIdInvalid'));
       return;
     }
     const masterPassword = String(form.password || '').trim();
@@ -997,10 +1007,10 @@ export default function SuperAdmin() {
           if (!response.ok) throw new Error(data.error || 'password_not_saved');
         }
         setClinics(newClinics);
-        toast.success('Klinika ma\'lumotlari tahrirlandi');
+        toast.success(t('remaining.superAdmin.clinicUpdated'));
       } else {
         if (clinics.find(c => c.id.toLowerCase() === form.id.toLowerCase())) { 
-          toast.error('Ushbu ID bilan klinika allaqachon mavjud!'); 
+          toast.error(t('remaining.superAdmin.clinicIdExists')); 
           return; 
         }
         
@@ -1032,7 +1042,7 @@ export default function SuperAdmin() {
           if (!response.ok) throw new Error(data.error || 'clinic_not_created');
         }
 
-        toast.success(`'${newClinic.name}' yaratildi`);
+        toast.success(t('remaining.superAdmin.clinicCreated', { name: newClinic.name }));
         setIssuedCreds({
           clinicName: newClinic.name,
           clinicId: newClinic.id,
@@ -1046,8 +1056,8 @@ export default function SuperAdmin() {
       resetForm();
       await loadClinics();
     } catch (error) {
-      console.error('Klinika saqlashda xatolik:', error);
-      toast.error(`❌ Xatolik: ${error.message || 'Saqlab bo\'lmadi'}`);
+      console.error(t('remaining.superAdmin.saveClinicErrorLog'), error);
+      toast.error(t('remaining.superAdmin.errorWithMessage', { message: error.message || t('remaining.superAdmin.couldNotSave') }));
     }
   };
 
@@ -1067,15 +1077,15 @@ export default function SuperAdmin() {
           body: JSON.stringify({ confirm_token: creds.confirm_token, clinic_id: deleteTarget.id }),
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error === 'protected_clinic' ? 'Bu klinikani o\'chirib bo\'lmaydi' : 'Klinikani o\'chirib bo\'lmadi');
+        if (!response.ok) throw new Error(data.error === 'protected_clinic' ? t('remaining.superAdmin.cannotDeleteClinic') : t('remaining.superAdmin.deleteClinicFailed'));
       }
       setClinics((prev) => prev.filter((clinic) => clinic.id !== deleteTarget.id));
       setUsers((prev) => prev.filter((user) => String(user.clinic_id || '').toLowerCase() !== String(deleteTarget.id).toLowerCase()));
       setDeleteTarget(null);
-      toast.success('Klinika, xodimlari va ma\'lumotlari o\'chirildi');
+      toast.success(t('remaining.superAdmin.clinicDeleted'));
       if (!devPreview) await loadClinics();
     } catch (error) {
-      toast.error(error?.message || 'Klinikani o\'chirib bo\'lmadi');
+      toast.error(error?.message || t('remaining.superAdmin.deleteClinicFailed'));
     }
   };
 
@@ -1130,7 +1140,7 @@ export default function SuperAdmin() {
       description: '',
       image_url: '',
       link_url: '',
-      cta_text: 'Batafsil',
+      cta_text: t('remaining.superAdmin.detailsCta'),
       start_time: '08:00',
       end_time: '22:00',
       enabled: true
@@ -1145,7 +1155,7 @@ export default function SuperAdmin() {
       description: ad.description || '',
       image_url: ad.image_url || '',
       link_url: ad.link_url || '',
-      cta_text: ad.cta_text || 'Batafsil',
+      cta_text: ad.cta_text || t('remaining.superAdmin.detailsCta'),
       start_time: ad.start_time || '08:00',
       end_time: ad.end_time || '22:00',
       enabled: ad.enabled !== false
@@ -1154,27 +1164,27 @@ export default function SuperAdmin() {
   };
 
   const handleDeleteAd = async (adId) => {
-    if (confirm('Reklamani o\'chirishni xohlaysizmi?')) {
+    if (confirm(t('remaining.superAdmin.confirmDeleteAd'))) {
       await deleteAd(adId);
       setAds(await getAllAds());
-      toast.success('Reklama o\'chirildi');
+      toast.success(t('remaining.superAdmin.adDeleted'));
     }
   };
 
   const handleAdSubmit = async (e) => {
     e.preventDefault();
     if (!adForm.title) {
-      toast.error('Reklama sarlavhasini kiriting');
+      toast.error(t('remaining.superAdmin.enterAdTitle'));
       return;
     }
     
     try {
       if (editingAd) {
         await saveAd({ ...adForm, id: editingAd.id });
-        toast.success('Reklama yangilandi');
+        toast.success(t('remaining.superAdmin.adUpdated'));
       } else {
         await saveAd(adForm);
-        toast.success('Yangi reklama qo\'shildi');
+        toast.success(t('remaining.superAdmin.adAdded'));
       }
       
       const updatedAds = await getAllAds();
@@ -1183,7 +1193,7 @@ export default function SuperAdmin() {
       setEditingAd(null);
     } catch (error) {
       console.error('Ad save error:', error);
-      toast.error('Reklamani saqlashda xatolik yuz berdi');
+      toast.error(t('remaining.superAdmin.saveAdError'));
     }
   };
 
@@ -1191,9 +1201,9 @@ export default function SuperAdmin() {
     try {
       await saveAd({ ...ad, enabled: !ad.enabled, id: ad.id });
       setAds(await getAllAds());
-      toast.success(ad.enabled ? 'Reklama o\'chirildi' : 'Reklama faollashtirildi');
+      toast.success(ad.enabled ? t('remaining.superAdmin.adDeleted') : t('remaining.superAdmin.adEnabled'));
     } catch (error) {
-      toast.error('Statusni o\'zgartirishda xatolik');
+      toast.error(t('remaining.superAdmin.adStatusError'));
     }
   };
 
@@ -1223,14 +1233,14 @@ export default function SuperAdmin() {
 
       if (result.success) {
         setAdForm({ ...adForm, image_url: result.data });
-        toast.success('Rasm muvaffaqiyatli yuklandi');
+        toast.success(t('remaining.superAdmin.imageUploaded'));
       } else {
         toast.error(result.error);
         setSelectedFile(null);
       }
     } catch (error) {
       console.error('Upload error:', error);
-      toast.error('Rasm yuklashda xatolik yuz berdi');
+      toast.error(t('remaining.superAdmin.imageUploadError'));
     } finally {
       setUploadingImage(false);
     }
@@ -1261,25 +1271,25 @@ export default function SuperAdmin() {
             <div className="text-center mb-8">
               <img src="/brand/lockup-on-dark.svg" alt="EvroDent CRM" className="mx-auto mb-4 h-12 w-auto" />
               <h1 data-testid="app-brand-title" className="text-2xl font-black text-white tracking-tight">EvroDent</h1>
-              <p className="text-slate-400 font-bold uppercase text-[10px] tracking-[0.25em] mt-1">Tizim Boshqaruv Markazi</p>
+              <p className="text-slate-400 font-bold uppercase text-[10px] tracking-[0.25em] mt-1">{t('remaining.superAdmin.controlCenter')}</p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Login</Label>
+                <Label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">{t('remaining.superAdmin.loginLabel')}</Label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <Input 
                     value={loginForm.username} 
                     onChange={e => setLoginForm({...loginForm, username: e.target.value})} 
-                    placeholder="Login" 
+                    placeholder={t('remaining.superAdmin.loginLabel')} 
                     className="h-11 pl-10 bg-white/[0.04] border-white/10 rounded-xl text-white text-sm focus:border-teal-400" 
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Parol</Label>
+                <Label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">{t('common.password')}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <PasswordInput
@@ -1293,13 +1303,13 @@ export default function SuperAdmin() {
 
               {totpEnabled && (
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Tasdiqlash kodi</Label>
+                  <Label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">{t('remaining.superAdmin.confirmCode')}</Label>
                   <Input
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     value={loginTotp}
                     onChange={(e) => setLoginTotp(e.target.value)}
-                    placeholder="6 raqam"
+                    placeholder={t('remaining.superAdmin.sixDigits')}
                     className="h-11 bg-white/[0.04] border-white/10 rounded-xl text-white text-sm focus:border-teal-400"
                   />
                 </div>
@@ -1314,14 +1324,14 @@ export default function SuperAdmin() {
                   <Loader2 className="w-5 h-5 animate-spin mx-auto" />
                 ) : (
                   <span className="flex items-center justify-center gap-2">
-                    Tizimga Kirish <ArrowRight className="w-4 h-4" />
+                    {t('remaining.superAdmin.signIn')} <ArrowRight className="w-4 h-4" />
                   </span>
                 )}
               </Button>
             </form>
 
             <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-[10px] font-bold text-slate-500">
-              <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" /> Xavfsiz Shifrlangan Tizim</span>
+              <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" /> {t('remaining.superAdmin.secureEncrypted')}</span>
               <span>v2.6.0</span>
             </div>
           </div>
@@ -1346,14 +1356,14 @@ export default function SuperAdmin() {
                   SuperAdmin
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 truncate">Boshqaruv xonasi — klinikalar, obuna va to'lovlar</p>
+              <p className="text-[11px] text-slate-400 truncate">{t('remaining.superAdmin.roomSubtitle')}</p>
             </div>
           </div>
 
           <div className="hidden lg:flex items-center gap-3 px-3 py-1.5 bg-white/[0.03] border border-white/[0.06] rounded-xl text-xs">
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-teal-300" />
-              <span className="text-slate-400">Faol obuna:</span>
+              <span className="text-slate-400">{t('remaining.superAdmin.activeSubscription')}</span>
               <strong className="text-white tabular-nums">{stats.active}/{stats.total}</strong>
             </div>
             <span className="text-slate-700">|</span>
@@ -1376,10 +1386,10 @@ export default function SuperAdmin() {
               size="sm" 
               disabled={refreshing}
               className="h-9 px-3 bg-white/[0.04] border-white/10 hover:bg-white/[0.08] text-slate-300 rounded-xl text-xs"
-              title="Yangilash"
+              title={t('common.refresh')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-teal-300' : ''}`} />
-              <span className="hidden sm:inline ml-1.5">Yangilash</span>
+              <span className="hidden sm:inline ml-1.5">{t('common.refresh')}</span>
             </Button>
 
             <Button 
@@ -1387,7 +1397,7 @@ export default function SuperAdmin() {
               variant="outline" 
               size="sm" 
               className="h-9 px-3 bg-white/[0.04] border-white/10 hover:bg-white/[0.08] text-slate-300 rounded-xl text-xs"
-              title="Tizim zaxirasini yuklab olish"
+              title={t('remaining.superAdmin.downloadBackupTitle')}
             >
               <Download className="w-3.5 h-3.5 text-teal-300" />
               <span className="hidden sm:inline ml-1.5">Backup JSON</span>
@@ -1398,10 +1408,10 @@ export default function SuperAdmin() {
               variant="ghost" 
               size="sm" 
               className="h-9 px-3 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 rounded-xl text-xs"
-              title="Tizimdan chiqish"
+              title={t('remaining.superAdmin.logoutTitle')}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline ml-1.5">Chiqish</span>
+              <span className="hidden sm:inline ml-1.5">{t('common.logout')}</span>
             </Button>
           </div>
 
@@ -1414,7 +1424,7 @@ export default function SuperAdmin() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Jami klinikalar</span>
+              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">{t('superAdmin.totalClinics')}</span>
               <Building2 className="w-4 h-4 text-teal-300" />
             </div>
             <div className="text-3xl font-semibold text-white tabular-nums tracking-tight">{stats.total}</div>
@@ -1427,39 +1437,39 @@ export default function SuperAdmin() {
 
           <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Obuna holati</span>
+              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">{t('remaining.superAdmin.subscriptionStatus')}</span>
               <CalendarDays className="w-4 h-4 text-teal-300" />
             </div>
             <div className="text-3xl font-semibold text-white tabular-nums tracking-tight">{stats.active}</div>
-            <p className="text-[11px] text-slate-500 mt-0.5">faol obuna</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{t('remaining.superAdmin.activeSubscriptionShort')}</p>
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400 pt-2 border-t border-white/[0.05]">
-              <span>Sinov <strong className="text-teal-200">{stats.trialing}</strong></span>
-              <span>Tugayapti <strong className="text-amber-200">{stats.expiring}</strong></span>
-              <span>≤15 kun <strong className="text-slate-200">{stats.watch}</strong></span>
+              <span>{t('remaining.superAdmin.trial')} <strong className="text-teal-200">{stats.trialing}</strong></span>
+              <span>{t('remaining.superAdmin.expiring')} <strong className="text-amber-200">{stats.expiring}</strong></span>
+              <span>{t('remaining.superAdmin.daysWatch')} <strong className="text-slate-200">{stats.watch}</strong></span>
             </div>
           </div>
 
           <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">E'tibor talab</span>
+              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">{t('remaining.superAdmin.needsAttention')}</span>
               <AlertTriangle className="w-4 h-4 text-amber-300" />
             </div>
             <div className="text-3xl font-semibold text-white tabular-nums tracking-tight">{stats.pastDue + stats.expired}</div>
             <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/[0.05]">
-              <span>Qarzdor <strong className="text-orange-200">{stats.pastDue}</strong></span>
-              <span>Tugagan <strong className={stats.expired ? 'text-rose-300' : 'text-slate-300'}>{stats.expired}</strong></span>
+              <span>{t('remaining.superAdmin.pastDue')} <strong className="text-orange-200">{stats.pastDue}</strong></span>
+              <span>{t('remaining.superAdmin.expiredShort')} <strong className={stats.expired ? 'text-rose-300' : 'text-slate-300'}>{stats.expired}</strong></span>
             </div>
           </div>
 
           <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Oylik MRR</span>
+              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wide">{t('remaining.superAdmin.monthlyMrr')}</span>
               <CreditCard className="w-4 h-4 text-teal-300" />
             </div>
             <div className="text-[28px] leading-none font-semibold text-white tabular-nums tracking-tight">{formatMoney(stats.mrr)}</div>
-            <p className="text-[11px] text-slate-500 mt-1">UZS · faol va tugayotgan</p>
+            <p className="text-[11px] text-slate-500 mt-1">{t('remaining.superAdmin.mrrHint')}</p>
             <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/[0.05]">
-              <span>Xavf ostida</span>
+              <span>{t('remaining.superAdmin.atRisk')}</span>
               <strong className="text-orange-200 tabular-nums">{formatMoney(stats.atRisk)}</strong>
             </div>
           </div>
@@ -1470,13 +1480,13 @@ export default function SuperAdmin() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-teal-300" />
-              <h3 className="text-xs font-black text-white uppercase tracking-wider">O'sish va Daromad Dinamikasi</h3>
+              <h3 className="text-xs font-black text-white uppercase tracking-wider">{t('remaining.superAdmin.growthRevenue')}</h3>
             </div>
             <button 
               onClick={() => setShowCharts(!showCharts)}
               className="text-[11px] text-slate-400 hover:text-white underline decoration-dotted"
             >
-              {showCharts ? 'Grafiklarni yashirish' : 'Grafiklarni ko\'rsatish'}
+              {showCharts ? t('remaining.superAdmin.hideCharts') : t('remaining.superAdmin.showCharts')}
             </button>
           </div>
 
@@ -1485,7 +1495,7 @@ export default function SuperAdmin() {
               {/* Chart 1: MRR Daromad */}
               <div className="bg-black/20 border border-white/5 rounded-xl p-3.5">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold text-slate-300">Oylik Daromad Dinamikasi (UZS)</span>
+                  <span className="text-[11px] font-bold text-slate-300">{t('remaining.superAdmin.monthlyRevenueTrend')}</span>
                   <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
                     <TrendingUp className="w-3 h-3" /> {stats.revenueGrowth === null ? "—" : `${stats.revenueGrowth > 0 ? '+' : ''}${stats.revenueGrowth}%`}
                   </span>
@@ -1504,7 +1514,7 @@ export default function SuperAdmin() {
                       <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 9 }} />
                       <Tooltip 
                         contentStyle={{ backgroundColor: '#0f111a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }} 
-                        formatter={(val) => [`${Number(val).toLocaleString()} UZS`, "To'langan"]}
+                        formatter={(val) => [`${Number(val).toLocaleString()} UZS`, t('common.paid')]}
                       />
                       <Area type="monotone" dataKey="value" stroke="#2dd4bf" strokeWidth={2.5} fillOpacity={1} fill="url(#revenueGrad)" />
                     </AreaChart>
@@ -1515,9 +1525,9 @@ export default function SuperAdmin() {
               {/* Chart 2: Klinikalar va Xodimlar */}
               <div className="bg-black/20 border border-white/5 rounded-xl p-3.5">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold text-slate-300">Klinikalar va Foydalanuvchilar O'sishi</span>
+                  <span className="text-[11px] font-bold text-slate-300">{t('remaining.superAdmin.clinicsUsersGrowth')}</span>
                   <span className="text-[10px] text-teal-300 font-semibold flex items-center gap-1">
-                    <Activity className="w-3 h-3" /> Bu oy: +{stats.newClinicsThisMonth} klinika
+                    <Activity className="w-3 h-3" /> {t('remaining.superAdmin.thisMonthClinics', { count: stats.newClinicsThisMonth })}
                   </span>
                 </div>
                 <div className="h-[140px] w-full">
@@ -1529,8 +1539,8 @@ export default function SuperAdmin() {
                       <Tooltip 
                         contentStyle={{ backgroundColor: '#0f111a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', fontSize: '11px' }} 
                       />
-                      <Bar dataKey="clinics" name="Klinikalar" fill="#2dd4bf" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="users" name="Foydalanuvchilar" fill="#115e59" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="clinics" name={t('superAdmin.clinics')} fill="#2dd4bf" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="users" name={t('remaining.superAdmin.users')} fill="#115e59" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1553,7 +1563,7 @@ export default function SuperAdmin() {
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
-              <span>Klinikalar</span>
+              <span>{t('superAdmin.clinics')}</span>
               <span className="px-1.5 py-0.2 bg-black/30 rounded-full text-[10px]">{clinics.length}</span>
             </button>
 
@@ -1565,7 +1575,7 @@ export default function SuperAdmin() {
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
               }`}
             >
-              <span>Yangi ro&apos;yxatdan o&apos;tganlar (Sotuv lidlari)</span>
+              <span>{t('remaining.superAdmin.salesLeadsTab')}</span>
               <span className="px-1.5 py-0.2 bg-black/30 rounded-full text-[10px]">{salesLeads.length}</span>
             </button>
 
@@ -1578,7 +1588,7 @@ export default function SuperAdmin() {
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Foydalanuvchilar</span>
+              <span>{t('remaining.superAdmin.users')}</span>
               <span className="px-1.5 py-0.2 bg-black/30 rounded-full text-[10px]">{users.length}</span>
             </button>
 
@@ -1591,7 +1601,7 @@ export default function SuperAdmin() {
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5" />
-              <span>Reklamalar</span>
+              <span>{t('remaining.superAdmin.ads')}</span>
               <span className="px-1.5 py-0.2 bg-black/30 rounded-full text-[10px]">{ads.length}</span>
             </button>
 
@@ -1604,7 +1614,7 @@ export default function SuperAdmin() {
               }`}
             >
               <CreditCard className="w-3.5 h-3.5" />
-              <span>To'lovlar & Tariflar</span>
+              <span>{t('remaining.superAdmin.paymentsPlans')}</span>
             </button>
 
             <button
@@ -1616,7 +1626,7 @@ export default function SuperAdmin() {
               }`}
             >
               <Database className="w-3.5 h-3.5" />
-              <span>Tizim & Zaxira</span>
+              <span>{t('remaining.superAdmin.systemBackup')}</span>
             </button>
           </div>
 
@@ -1627,7 +1637,7 @@ export default function SuperAdmin() {
                 onClick={() => { resetForm(); setModalOpen(true); }} 
                 className="h-9 px-4 bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs rounded-xl"
               >
-                <Plus className="w-3.5 h-3.5 mr-1.5" /> Yangi Klinika
+                <Plus className="w-3.5 h-3.5 mr-1.5" /> {t('remaining.superAdmin.newClinic')}
               </Button>
             )}
 
@@ -1636,7 +1646,7 @@ export default function SuperAdmin() {
                 onClick={() => handleAddUser()} 
                 className="h-9 px-4 bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs rounded-xl"
               >
-                <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Yangi Foydalanuvchi
+                <UserPlus className="w-3.5 h-3.5 mr-1.5" /> {t('remaining.superAdmin.newUser')}
               </Button>
             )}
 
@@ -1645,7 +1655,7 @@ export default function SuperAdmin() {
                 onClick={handleAddAd} 
                 className="h-9 px-4 bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs rounded-xl"
               >
-                <Plus className="w-3.5 h-3.5 mr-1.5" /> Reklama Qo'shish
+                <Plus className="w-3.5 h-3.5 mr-1.5" /> {t('remaining.superAdmin.addAd')}
               </Button>
             )}
           </div>
@@ -1654,20 +1664,20 @@ export default function SuperAdmin() {
 
         {activeTab === 'leads' && (
           <div className="space-y-3">
-            <p className="text-xs text-slate-400">Yangi klinikalar, eng yangisi birinchi. Telefon users.phone yoki landing [EXT] dan olinadi.</p>
+            <p className="text-xs text-slate-400">{t('remaining.superAdmin.leadsHint')}</p>
             <div className="overflow-x-auto rounded-2xl border border-white/10">
               <table className="w-full text-left text-xs text-slate-200">
                 <thead className="bg-white/[0.04] text-[10px] uppercase tracking-wide text-slate-400">
                   <tr>
-                    <th className="px-3 py-2">Sana</th>
-                    <th className="px-3 py-2">Klinika</th>
-                    <th className="px-3 py-2">Egasi</th>
-                    <th className="px-3 py-2">Telefon</th>
-                    <th className="px-3 py-2">Manba</th>
-                    <th className="px-3 py-2">Sinov</th>
-                    <th className="px-3 py-2">Karta</th>
-                    <th className="px-3 py-2">Holat</th>
-                    <th className="px-3 py-2">Izoh</th>
+                    <th className="px-3 py-2">{t('common.date')}</th>
+                    <th className="px-3 py-2">{t('remaining.superAdmin.clinic')}</th>
+                    <th className="px-3 py-2">{t('remaining.superAdmin.owner')}</th>
+                    <th className="px-3 py-2">{t('common.phone')}</th>
+                    <th className="px-3 py-2">{t('remaining.superAdmin.source')}</th>
+                    <th className="px-3 py-2">{t('remaining.superAdmin.trial')}</th>
+                    <th className="px-3 py-2">{t('remaining.superAdmin.card')}</th>
+                    <th className="px-3 py-2">{t('superAdmin.status')}</th>
+                    <th className="px-3 py-2">{t('common.notes')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1678,8 +1688,8 @@ export default function SuperAdmin() {
                       <td className="px-3 py-2">{lead.owner_name || '—'}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{lead.phone || '—'}</td>
                       <td className="px-3 py-2">{lead.signup_source || '—'}</td>
-                      <td className="px-3 py-2">{lead.remaining_trial_days == null ? '—' : `${lead.remaining_trial_days} kun`}</td>
-                      <td className="px-3 py-2">{lead.card_bound ? 'Bor' : "Yo'q"}</td>
+                      <td className="px-3 py-2">{lead.remaining_trial_days == null ? '—' : t('remaining.superAdmin.daysCount', { days: lead.remaining_trial_days })}</td>
+                      <td className="px-3 py-2">{lead.card_bound ? t('remaining.superAdmin.yes') : t('common.no')}</td>
                       <td className="px-3 py-2">
                         <select
                           value={lead.sales_status}
@@ -1695,7 +1705,13 @@ export default function SuperAdmin() {
                             }
                           }}
                         >
-                          {SALES_STATUSES.map((status) => <option key={status} value={status} className="bg-slate-900">{status}</option>)}
+                          {SALES_STATUSES.map((status, index) => <option key={status} value={status} className="bg-slate-900">{[
+                            t('remaining.superAdmin.salesNew'),
+                            t('remaining.superAdmin.salesContacted'),
+                            t('remaining.superAdmin.salesExplained'),
+                            t('remaining.superAdmin.salesPaid'),
+                            t('remaining.superAdmin.salesRejected'),
+                          ][index] || status}</option>)}
                         </select>
                       </td>
                       <td className="px-3 py-2">
@@ -1718,7 +1734,7 @@ export default function SuperAdmin() {
                 </tbody>
               </table>
             </div>
-            {salesSaving ? <p className="text-[11px] text-slate-400">Saqlanmoqda...</p> : null}
+            {salesSaving ? <p className="text-[11px] text-slate-400">{t('common.saving')}</p> : null}
           </div>
         )}
 
@@ -1734,7 +1750,7 @@ export default function SuperAdmin() {
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input 
-                  placeholder="Nom, ID, email yoki telefon..." 
+                  placeholder={t('remaining.superAdmin.searchClinic')} 
                   value={search} 
                   onChange={e => setSearch(e.target.value)} 
                   className="h-10 pl-10 bg-white/[0.04] border-white/10 rounded-xl text-white text-xs placeholder:text-slate-500" 
@@ -1749,58 +1765,58 @@ export default function SuperAdmin() {
               {/* Status and Plan Filters */}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex flex-wrap items-center gap-1 bg-black/20 p-1 rounded-xl border border-white/5 text-xs">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase px-2">Holat:</span>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase px-2">{t('remaining.superAdmin.statusColon')}</span>
                   <button 
                     onClick={() => setClinicStatusFilter('all')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'all' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Barchasi ({clinics.length})
+                    {t('remaining.superAdmin.allCount', { count: clinics.length })}
                   </button>
                   <button 
                     onClick={() => setClinicStatusFilter('active')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'active' ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Faol ({stats.active})
+                    {t('remaining.superAdmin.activeCount', { count: stats.active })}
                   </button>
                   <button 
                     onClick={() => setClinicStatusFilter('trialing')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'trialing' ? 'bg-teal-500/20 text-teal-200' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Sinov ({stats.trialing})
+                    {t('remaining.superAdmin.trialCount', { count: stats.trialing })}
                   </button>
                   <button 
                     onClick={() => setClinicStatusFilter('expiring')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'expiring' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Tugayapti ({stats.expiring})
+                    {t('remaining.superAdmin.expiringCount', { count: stats.expiring })}
                   </button>
                   <button 
                     onClick={() => setClinicStatusFilter('past_due')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'past_due' ? 'bg-orange-500/20 text-orange-200' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Qarzdor ({stats.pastDue})
+                    {t('remaining.superAdmin.pastDueCount', { count: stats.pastDue })}
                   </button>
                   <button 
                     onClick={() => setClinicStatusFilter('expired')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'expired' ? 'bg-rose-500/20 text-rose-300' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Tugagan ({stats.expired})
+                    {t('remaining.superAdmin.expiredCount', { count: stats.expired })}
                   </button>
                   <button
                     onClick={() => setClinicStatusFilter('canceled')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicStatusFilter === 'canceled' ? 'bg-amber-500/20 text-amber-200' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Bekor ({stats.canceled})
+                    {t('remaining.superAdmin.canceledCount', { count: stats.canceled })}
                   </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1 bg-black/20 p-1 rounded-xl border border-white/5 text-xs">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase px-2">Ta'rif:</span>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase px-2">{t('remaining.superAdmin.planColon')}</span>
                   <button 
                     onClick={() => setClinicPlanFilter('all')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${clinicPlanFilter === 'all' ? 'bg-white/10 text-white' : 'text-slate-400'}`}
                   >
-                    Barchasi
+                    {t('common.all')}
                   </button>
                   <button 
                     onClick={() => setClinicPlanFilter('pro')}
@@ -1827,20 +1843,20 @@ export default function SuperAdmin() {
 
             {/* Clinics Table */}
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-              <p className="text-xs text-slate-400">Jami MRR <strong className="text-teal-200 tabular-nums">{formatMoney(stats.mrr)}</strong> UZS</p>
-              <p className="text-[11px] text-slate-500">Faol va tugayotgan klinikalar. Sinov, bekor qilingan, test va bepul summa 0.</p>
+              <p className="text-xs text-slate-400">{t('remaining.superAdmin.totalMrr')} <strong className="text-teal-200 tabular-nums">{formatMoney(stats.mrr)}</strong> UZS</p>
+              <p className="text-[11px] text-slate-500">{t('remaining.superAdmin.mrrClinicsHint')}</p>
             </div>
             <div className="bg-[#0e141c] border border-white/[0.07] rounded-2xl overflow-hidden">
               <div className="sa-wrap">
                 <table className="sa-cards sa-clinic-card w-full text-left">
                   <thead>
                     <tr className="sticky top-0 z-10 bg-[#121920] border-b border-white/[0.06] text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                      <th className="py-3 px-4">Klinika Nomi & ID</th>
-                      <th className="py-3 px-4">Ta'rif</th>
-                      <th className="py-3 px-4">Xodimlar</th>
-                      <th className="py-3 px-4">Obuna Muddati</th>
-                      <th className="py-3 px-4">Oylik To'lov</th>
-                      <th className="py-3 px-4 text-right">Tezkor Amallar</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.clinicNameId')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.plan')}</th>
+                      <th className="py-3 px-4">{t('common.staff')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.subscriptionTerm')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.monthlyFeeCap')}</th>
+                      <th className="py-3 px-4 text-right">{t('remaining.superAdmin.quickActions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.04] text-xs">
@@ -1856,8 +1872,8 @@ export default function SuperAdmin() {
                       <tr>
                         <td colSpan={6} className="py-14 text-center text-slate-500">
                           <Building2 className="w-8 h-8 mx-auto mb-2 text-teal-700" />
-                          <p className="text-sm font-medium text-slate-300">Mos klinika topilmadi</p>
-                          <p className="text-xs mt-1">Qidiruv yoki holat filtrini tozalang.</p>
+                          <p className="text-sm font-medium text-slate-300">{t('remaining.superAdmin.noMatchingClinic')}</p>
+                          <p className="text-xs mt-1">{t('remaining.superAdmin.clearSearchOrFilter')}</p>
                         </td>
                       </tr>
                     ) : (
@@ -1883,27 +1899,27 @@ export default function SuperAdmin() {
                                     <LifecycleBadge clinic={c} />
                                   </div>
                                   {c.canceled_at ? (
-                                    <p className="text-[10px] leading-tight text-amber-200">Bekor qilingan · {formatCanceledStamp(c.canceled_at)}</p>
+                                    <p className="text-[10px] leading-tight text-amber-200">{t('remaining.superAdmin.canceledStamp', { stamp: formatCanceledStamp(c.canceled_at) })}</p>
                                   ) : null}
                                   <div className="sa-clinic-id flex items-center gap-1 text-[11px] text-slate-400">
                                     <span className="min-w-0 truncate font-mono text-slate-400">ID: {c.id}</span>
                                     <button 
-                                      onClick={() => copyToClipboard(c.id, 'Klinika ID')}
+                                      onClick={() => copyToClipboard(c.id, t('superAdmin.clinicId'))}
                                       className="p-0.5 hover:text-white transition-colors shrink-0" 
-                                      title="ID nusxalash"
+                                      title={t('remaining.superAdmin.copyId')}
                                     >
                                       <Copy className="w-3 h-3" />
                                     </button>
                                   </div>
                                   <p className="sa-clinic-meta text-[10px] text-slate-500" title={[c.doctor_name, c.owner_email || c.email, c.owner_phone || c.phone].filter(Boolean).join(' · ')}>
-                                    {[c.doctor_name, (c.owner_email || c.email) || 'Email yo\'q', (c.owner_phone || c.phone) || 'Tel yo\'q', SOURCE_LABELS[c.signup_source] || (c.tariff ? 'Landing' : 'Qo\'lda')].filter(Boolean).join(' · ')}
+                                    {[c.doctor_name, (c.owner_email || c.email) || t('remaining.superAdmin.noEmail'), (c.owner_phone || c.phone) || t('remaining.superAdmin.noPhone'), SOURCE_LABELS[c.signup_source] || (c.tariff ? 'Landing' : t('remaining.superAdmin.methodManual'))].filter(Boolean).join(' · ')}
                                   </p>
                                 </div>
                               </div>
                             </td>
 
                             {/* 2. Plan */}
-                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Ta'rif">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label={t('remaining.superAdmin.plan')}>
                               {(() => {
                                 const badge = planBadge(c);
                                 return (
@@ -1919,7 +1935,7 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 3. Users count */}
-                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Xodimlar">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label={t('common.staff')}>
                               <div className="flex items-center gap-1.5">
                                 <button 
                                   onClick={() => {
@@ -1927,15 +1943,15 @@ export default function SuperAdmin() {
                                     setDetailModalOpen(true);
                                   }}
                                   className="flex items-center gap-1 px-2 py-0.5 bg-white/[0.04] hover:bg-white/[0.08] border border-white/5 rounded-lg text-slate-300 font-bold text-[11px] transition-colors"
-                                  title="Xodimlar ro'yxatini ko'rish"
+                                  title={t('remaining.superAdmin.viewStaff')}
                                 >
                                   <Users className="w-3 h-3 text-cyan-400" />
-                                  <span className="whitespace-nowrap">{clinicUsers.length} xodim</span>
+                                  <span className="whitespace-nowrap">{t('remaining.superAdmin.staffCount', { count: clinicUsers.length })}</span>
                                 </button>
                                 <button 
                                   onClick={() => handleAddUser(c.id)}
                                   className="p-1 hover:bg-cyan-500/20 rounded-md text-cyan-400 transition-colors"
-                                  title="Ushbu klinikaga xodim qo'shish"
+                                  title={t('remaining.superAdmin.addStaffToClinic')}
                                 >
                                   <UserPlus className="w-3.5 h-3.5" />
                                 </button>
@@ -1943,11 +1959,11 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 4. Expiry Date */}
-                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Obuna">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label={t('remaining.superAdmin.subscription')}>
                               <div className="space-y-0.5">
                                 <div className="flex items-center gap-1.5 text-slate-300 text-[11px]">
                                   <CalendarDays className="w-3.5 h-3.5 text-slate-500" />
-                                  <span>{c.expires_at || "Belgilanmagan"}</span>
+                                  <span>{c.expires_at || t('remaining.superAdmin.notSet')}</span>
                                 </div>
                                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${timeInfo.bg} ${timeInfo.color}`}>
                                   <Clock className="w-2.5 h-2.5" />
@@ -1957,15 +1973,15 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 5. Monthly Fee */}
-                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label="Oylik">
+                            <td className="py-1 px-2 md:py-3.5 md:px-4" data-label={t('remaining.superAdmin.monthlyShort')}>
                               <div className="min-w-0 max-w-full">
                                 <p className="font-semibold text-white text-xs tabular-nums whitespace-nowrap">{formatMoney(displayMonthlyFee({ ...c, plan: resolveClinicPlan(c) }))} <span className="text-[10px] text-slate-400 font-normal">UZS</span></p>
                                 <p className="mt-0.5 h-4 whitespace-nowrap text-[10px] text-teal-300">
                                   {badge ? <span className="inline-flex whitespace-nowrap rounded-md border border-slate-400/30 bg-slate-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100">{badge}</span> : null}
-                                  {!badge && isCustomMonthly({ ...c, plan: resolveClinicPlan(c) }) ? `Maxsus · ${formatMoney(catalogAmount(resolveClinicPlan(c)))}` : null}
+                                  {!badge && isCustomMonthly({ ...c, plan: resolveClinicPlan(c) }) ? t('remaining.superAdmin.customCatalog', { amount: formatMoney(catalogAmount(resolveClinicPlan(c))) }) : null}
                                 </p>
                                 <p className={`truncate whitespace-nowrap text-[10px] ${overdue ? 'text-orange-300' : 'text-emerald-400'}`}>
-                                  Oxirgi: {paidOn || 'To\'lanmagan'}{landingPayLabel(c.payment_method) ? ` · ${landingPayLabel(c.payment_method)}` : ''}{c.billing_status ? (c.access_unlocked ? ' · ochiq' : ' · yopiq') : ''}
+                                  {t('remaining.superAdmin.lastPaid', { date: paidOn || t('remaining.superAdmin.unpaid') })}{landingPayLabel(c.payment_method) ? ` · ${landingPayLabel(c.payment_method)}` : ''}{c.billing_status ? (c.access_unlocked ? ` · ${t('remaining.superAdmin.accessOpen')}` : ` · ${t('remaining.superAdmin.accessClosed')}`) : ''}
                                 </p>
                               </div>
                             </td>
@@ -1980,10 +1996,10 @@ export default function SuperAdmin() {
                                   variant="outline"
                                   onClick={() => handleImpersonateClinic(c)}
                                   className="h-8 px-2.5 bg-teal-500/10 border-teal-400/30 text-teal-100 hover:bg-teal-500/20 text-xs font-semibold rounded-lg"
-                                  title="Klinika boshqaruviga kirish"
+                                  title={t('remaining.superAdmin.enterClinicAdmin')}
                                 >
                                   <KeyRound className="w-3.5 h-3.5 mr-1 text-teal-300" />
-                                  <span>Kirish</span>
+                                  <span>{t('common.login')}</span>
                                 </Button>
 
                                 {/* Quick Extend (+1 Oy) */}
@@ -1992,10 +2008,10 @@ export default function SuperAdmin() {
                                   variant="outline"
                                   onClick={() => handleOpenRenewModal(c)}
                                   className="h-8 px-2 bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 text-xs font-bold rounded-lg"
-                                  title="Obunani uzaytirish"
+                                  title={t('remaining.superAdmin.extendSubscription')}
                                 >
                                   <CalendarCheck className="w-3.5 h-3.5 mr-1 text-emerald-400" />
-                                  <span>+Muddat</span>
+                                  <span>{t('remaining.superAdmin.plusTerm')}</span>
                                 </Button>
 
                                 {/* Edit */}
@@ -2004,7 +2020,7 @@ export default function SuperAdmin() {
                                   size="icon" 
                                   onClick={() => { resetForm(c); setModalOpen(true); }} 
                                   className="h-8 w-8 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg"
-                                  title="Tahrirlash"
+                                  title={t('common.edit')}
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </Button>
@@ -2015,7 +2031,7 @@ export default function SuperAdmin() {
                                   size="icon" 
                                   onClick={() => handleDelete(c.id)} 
                                   className="h-8 w-8 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg"
-                                  title="O'chirish"
+                                  title={t('common.delete')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </Button>
@@ -2042,19 +2058,19 @@ export default function SuperAdmin() {
             {/* User Quick Stats Pills */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-white/[0.02] border border-white/[0.06] p-3 rounded-xl flex items-center justify-between">
-                <span className="text-xs text-slate-400">Jami Foydalanuvchilar:</span>
+                <span className="text-xs text-slate-400">{t('remaining.superAdmin.totalUsers')}</span>
                 <strong className="text-white text-base">{users.length}</strong>
               </div>
               <div className="bg-white/[0.02] border border-white/[0.06] p-3 rounded-xl flex items-center justify-between">
-                <span className="text-xs text-cyan-400">Shifokorlar:</span>
+                <span className="text-xs text-cyan-400">{t('remaining.superAdmin.doctors')}</span>
                 <strong className="text-cyan-300 text-base">{stats.doctorsCount}</strong>
               </div>
               <div className="bg-white/[0.02] border border-white/[0.06] p-3 rounded-xl flex items-center justify-between">
-                <span className="text-xs text-indigo-400">Administratorlar:</span>
+                <span className="text-xs text-indigo-400">{t('remaining.superAdmin.admins')}</span>
                 <strong className="text-indigo-300 text-base">{stats.adminUsersCount}</strong>
               </div>
               <div className="bg-white/[0.02] border border-white/[0.06] p-3 rounded-xl flex items-center justify-between">
-                <span className="text-xs text-amber-400">Qabulxona (Reception):</span>
+                <span className="text-xs text-amber-400">{t('remaining.superAdmin.reception')}</span>
                 <strong className="text-amber-300 text-base">{stats.receptionistCount}</strong>
               </div>
             </div>
@@ -2066,7 +2082,7 @@ export default function SuperAdmin() {
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input 
-                  placeholder="Ism, login yoki klinika bo'yicha qidirish..." 
+                  placeholder={t('remaining.superAdmin.searchUsers')} 
                   value={userSearch} 
                   onChange={e => setUserSearch(e.target.value)} 
                   className="h-10 pl-10 bg-white/[0.04] border-white/10 rounded-xl text-white text-xs placeholder:text-slate-500" 
@@ -2083,18 +2099,18 @@ export default function SuperAdmin() {
                 
                 {/* Role filter */}
                 <div className="flex flex-wrap items-center gap-1 bg-black/20 p-1 rounded-xl border border-white/5 text-xs">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase px-2">Rol:</span>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase px-2">{t('remaining.superAdmin.roleColon')}</span>
                   <button 
                     onClick={() => setUserRoleFilter('all')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${userRoleFilter === 'all' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Barchasi
+                    {t('common.all')}
                   </button>
                   <button 
                     onClick={() => setUserRoleFilter('doctor')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${userRoleFilter === 'doctor' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-slate-200'}`}
                   >
-                    Shifokor
+                    {t('common.doctor')}
                   </button>
                   <button 
                     onClick={() => setUserRoleFilter('admin')}
@@ -2116,7 +2132,7 @@ export default function SuperAdmin() {
                   onChange={e => setUserClinicFilter(e.target.value)}
                   className="h-9 px-3 bg-black/20 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
                 >
-                  <option value="all" className="bg-slate-900 text-white">Barcha Klinikalar</option>
+                  <option value="all" className="bg-slate-900 text-white">{t('remaining.superAdmin.allClinics')}</option>
                   {clinics.map(c => (
                     <option key={c.id} value={c.id} className="bg-slate-900 text-white">
                       {c.name} ({c.id})
@@ -2134,11 +2150,11 @@ export default function SuperAdmin() {
                 <table className="sa-cards w-full text-left">
                   <thead>
                     <tr className="sticky top-0 z-10 bg-[#121920] border-b border-white/[0.06] text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                      <th className="py-3 px-4">Foydalanuvchi & Login</th>
-                      <th className="py-3 px-4">Biriktirilgan Klinika</th>
-                      <th className="py-3 px-4">Tizimdagi Roli</th>
-                      <th className="py-3 px-4">Komissiya</th>
-                      <th className="py-3 px-4 text-right">Amallar</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.userLogin')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.assignedClinic')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.systemRole')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.commission')}</th>
+                      <th className="py-3 px-4 text-right">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.04] text-xs">
@@ -2146,8 +2162,8 @@ export default function SuperAdmin() {
                       <tr>
                         <td colSpan={5} className="py-14 text-center text-slate-500">
                           <Users className="w-8 h-8 mx-auto mb-2 text-teal-700" />
-                          <p className="text-sm font-medium text-slate-300">Foydalanuvchi topilmadi</p>
-                          <p className="text-xs mt-1">Boshqa klinika yoki rolni tanlang.</p>
+                          <p className="text-sm font-medium text-slate-300">{t('remaining.superAdmin.userNotFound')}</p>
+                          <p className="text-xs mt-1">{t('remaining.superAdmin.pickOtherClinicOrRole')}</p>
                         </td>
                       </tr>
                     ) : (
@@ -2174,9 +2190,9 @@ export default function SuperAdmin() {
                                   <div className="flex items-center gap-1 text-[11px] text-slate-400">
                                     <span className="font-mono">@{u.username}</span>
                                     <button 
-                                      onClick={() => copyToClipboard(u.username, 'Login')}
+                                      onClick={() => copyToClipboard(u.username, t('remaining.superAdmin.loginLabel'))}
                                       className="p-0.5 hover:text-white"
-                                      title="Loginni nusxalash"
+                                      title={t('remaining.superAdmin.copyLogin')}
                                     >
                                       <Copy className="w-3 h-3" />
                                     </button>
@@ -2186,7 +2202,7 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 2. Clinic */}
-                            <td className="py-3.5 px-4" data-label="Klinika">
+                            <td className="py-3.5 px-4" data-label={t('remaining.superAdmin.clinic')}>
                               <div>
                                 <span className="font-semibold text-white">{clinic?.name || u.clinic_id}</span>
                                 <span className="block text-[10px] text-slate-500 font-mono">ID: {u.clinic_id}</span>
@@ -2194,20 +2210,20 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 3. Role */}
-                            <td className="py-3.5 px-4" data-label="Rol">
+                            <td className="py-3.5 px-4" data-label={t('common.role')}>
                               {u.role === 'admin' && (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold uppercase">
-                                  <ShieldCheck className="w-3 h-3" /> Administrator
+                                  <ShieldCheck className="w-3 h-3" /> {t('remaining.superAdmin.administrator')}
                                 </span>
                               )}
                               {u.role === 'doctor' && (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold uppercase">
-                                  <Stethoscope className="w-3 h-3" /> Shifokor
+                                  <Stethoscope className="w-3 h-3" /> {t('common.doctor')}
                                 </span>
                               )}
                               {u.role === 'receptionist' && (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase">
-                                  <User className="w-3 h-3" /> Qabulxona
+                                  <User className="w-3 h-3" /> {t('remaining.superAdmin.receptionist')}
                                 </span>
                               )}
                               {!['admin', 'doctor', 'receptionist'].includes(u.role) && (
@@ -2218,7 +2234,7 @@ export default function SuperAdmin() {
                             </td>
 
                             {/* 4. Commission rate */}
-                            <td className="py-3.5 px-4" data-label="Komissiya">
+                            <td className="py-3.5 px-4" data-label={t('remaining.superAdmin.commission')}>
                               <span className="text-slate-300 font-semibold">{u.commission_rate ? `${u.commission_rate}%` : '—'}</span>
                             </td>
 
@@ -2230,7 +2246,7 @@ export default function SuperAdmin() {
                                   size="icon" 
                                   onClick={() => handleEditUser(u)} 
                                   className="h-8 w-8 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg"
-                                  title="Tahrirlash"
+                                  title={t('common.edit')}
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </Button>
@@ -2239,7 +2255,7 @@ export default function SuperAdmin() {
                                   size="icon" 
                                   onClick={() => handleDeleteUser(u.id)} 
                                   className="h-8 w-8 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg"
-                                  title="O'chirish"
+                                  title={t('common.delete')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </Button>
@@ -2265,19 +2281,19 @@ export default function SuperAdmin() {
             {/* Ad Stats Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="p-3.5 rounded-xl bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border border-blue-500/20">
-                <span className="text-[11px] font-bold text-blue-300 uppercase">Jami Reklamalar</span>
+                <span className="text-[11px] font-bold text-blue-300 uppercase">{t('remaining.superAdmin.totalAds')}</span>
                 <p className="text-2xl font-black text-white mt-1">{adStats.totalAds}</p>
               </div>
               <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-500/10 border border-emerald-500/20">
-                <span className="text-[11px] font-bold text-emerald-300 uppercase">Faol Reklamalar</span>
+                <span className="text-[11px] font-bold text-emerald-300 uppercase">{t('remaining.superAdmin.activeAds')}</span>
                 <p className="text-2xl font-black text-white mt-1">{adStats.activeAds}</p>
               </div>
               <div className="p-3.5 rounded-xl bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-purple-500/20">
-                <span className="text-[11px] font-bold text-purple-300 uppercase">Jami Clicklar</span>
+                <span className="text-[11px] font-bold text-purple-300 uppercase">{t('remaining.superAdmin.totalClicks')}</span>
                 <p className="text-2xl font-black text-white mt-1">{adStats.totalClicks}</p>
               </div>
               <div className="p-3.5 rounded-xl bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-                <span className="text-[11px] font-bold text-amber-300 uppercase">O'rtacha CTR</span>
+                <span className="text-[11px] font-bold text-amber-300 uppercase">{t('remaining.superAdmin.avgCtr')}</span>
                 <p className="text-2xl font-black text-white mt-1">{adStats.ctr}%</p>
               </div>
             </div>
@@ -2288,12 +2304,12 @@ export default function SuperAdmin() {
                 <table className="sa-cards w-full text-left">
                   <thead>
                     <tr className="sticky top-0 z-10 bg-[#121920] border-b border-white/[0.06] text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                      <th className="py-3 px-4">Reklama & Banner</th>
-                      <th className="py-3 px-4">Havola (Link)</th>
-                      <th className="py-3 px-4">Vaqt Grafigi</th>
-                      <th className="py-3 px-4">Ko'rishlar / Click</th>
-                      <th className="py-3 px-4">Holat</th>
-                      <th className="py-3 px-4 text-right">Amallar</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.adBanner')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.link')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.timeSchedule')}</th>
+                      <th className="py-3 px-4">{t('remaining.superAdmin.viewsClicks')}</th>
+                      <th className="py-3 px-4">{t('superAdmin.status')}</th>
+                      <th className="py-3 px-4 text-right">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.04] text-xs">
@@ -2301,8 +2317,8 @@ export default function SuperAdmin() {
                       <tr>
                         <td colSpan={6} className="py-14 text-center text-slate-500">
                           <ImageIcon className="w-8 h-8 mx-auto mb-2 text-teal-700" />
-                          <p className="text-sm font-medium text-slate-300">Reklama hali yo'q</p>
-                          <p className="text-xs mt-1">Banner qo'shish uchun yuqoridagi tugmani bosing.</p>
+                          <p className="text-sm font-medium text-slate-300">{t('remaining.superAdmin.noAds')}</p>
+                          <p className="text-xs mt-1">{t('remaining.superAdmin.addBannerHint')}</p>
                         </td>
                       </tr>
                     ) : (
@@ -2325,31 +2341,31 @@ export default function SuperAdmin() {
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4" data-label="Havola">
+                          <td className="py-3.5 px-4" data-label={t('remaining.superAdmin.linkShort')}>
                             {ad.link_url ? (
                               <a href={ad.link_url} target="_blank" rel="noreferrer" className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 text-[11px]">
-                                <LinkIcon className="w-3 h-3" /> Ochish
+                                <LinkIcon className="w-3 h-3" /> {t('remaining.superAdmin.open')}
                               </a>
                             ) : (
-                              <span className="text-slate-500 text-[11px]">Havola yo'q</span>
+                              <span className="text-slate-500 text-[11px]">{t('remaining.superAdmin.noLink')}</span>
                             )}
                           </td>
 
-                          <td className="py-3.5 px-4 text-slate-300 text-[11px]" data-label="Vaqt">
+                          <td className="py-3.5 px-4 text-slate-300 text-[11px]" data-label={t('common.time')}>
                             <div className="flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-slate-500" />
                               <span>{ad.start_time || '08:00'} — {ad.end_time || '22:00'}</span>
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4" data-label="Statistika">
+                          <td className="py-3.5 px-4" data-label={t('remaining.superAdmin.stats')}>
                             <div className="space-y-0.5 text-[11px]">
-                              <p className="text-slate-400">Ko'rildi: <strong className="text-white">{ad.impressions || 0}</strong></p>
+                              <p className="text-slate-400">{t('remaining.superAdmin.viewed')} <strong className="text-white">{ad.impressions || 0}</strong></p>
                               <p className="text-slate-400">Click: <strong className="text-cyan-300">{ad.clicks || 0}</strong></p>
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4" data-label="Holat">
+                          <td className="py-3.5 px-4" data-label={t('superAdmin.status')}>
                             <button
                               onClick={() => toggleAdStatus(ad)}
                               className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border transition-all ${
@@ -2358,7 +2374,7 @@ export default function SuperAdmin() {
                                   : 'bg-slate-700 text-slate-400 border-slate-600'
                               }`}
                             >
-                              {ad.enabled ? '● Faol' : '○ O\'chirilgan'}
+                              {ad.enabled ? t('remaining.superAdmin.enabledDot') : t('remaining.superAdmin.disabledDot')}
                             </button>
                           </td>
 
@@ -2423,24 +2439,24 @@ export default function SuperAdmin() {
               <div className="bg-white/[0.02] border border-white/[0.07] rounded-2xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <Database className="w-4 h-4 text-teal-300" />
-                  <h4 className="text-sm font-bold text-white">Ma'lumotlar Bazasi</h4>
+                  <h4 className="text-sm font-bold text-white">{t('remaining.superAdmin.database')}</h4>
                 </div>
                 <div className="space-y-2 text-xs text-slate-300">
                   <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">Holat:</span>
-                    <strong className="text-emerald-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Ulanish Faol</strong>
+                    <span className="text-slate-400">{t('remaining.superAdmin.statusColon')}</span>
+                    <strong className="text-emerald-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> {t('remaining.superAdmin.connectionActive')}</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">Jami Klinikalar:</span>
-                    <strong className="text-white">{clinics.length} ta</strong>
+                    <span className="text-slate-400">{t('remaining.superAdmin.totalClinicsColon')}</span>
+                    <strong className="text-white">{t('remaining.superAdmin.countUnit', { count: clinics.length })}</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">Jami Xodimlar:</span>
-                    <strong className="text-white">{users.length} ta</strong>
+                    <span className="text-slate-400">{t('remaining.superAdmin.totalStaffColon')}</span>
+                    <strong className="text-white">{t('remaining.superAdmin.countUnit', { count: users.length })}</strong>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-400">Reklama Bannerlari:</span>
-                    <strong className="text-white">{ads.length} ta</strong>
+                    <span className="text-slate-400">{t('remaining.superAdmin.adBanners')}</span>
+                    <strong className="text-white">{t('remaining.superAdmin.countUnit', { count: ads.length })}</strong>
                   </div>
                 </div>
               </div>
@@ -2448,7 +2464,7 @@ export default function SuperAdmin() {
               <div className="bg-white/[0.02] border border-white/[0.07] rounded-2xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <ShieldCheck className="w-4 h-4 text-cyan-400" />
-                  <h4 className="text-sm font-bold text-white">Xavfsizlik & Kirish</h4>
+                  <h4 className="text-sm font-bold text-white">{t('remaining.superAdmin.securityAccess')}</h4>
                 </div>
                 <div className="space-y-2 text-xs text-slate-300">
                   <div className="flex justify-between py-1 border-b border-white/5">
@@ -2456,20 +2472,20 @@ export default function SuperAdmin() {
                     <strong className="font-mono text-white">{adminUsername || '—'}</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">Sessiya Turi:</span>
+                    <span className="text-slate-400">{t('remaining.superAdmin.sessionType')}</span>
                     <strong className="text-cyan-300">Root Administrator</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-white/5">
-                    <span className="text-slate-400">Tizim Versiyasi:</span>
+                    <span className="text-slate-400">{t('remaining.superAdmin.systemVersion')}</span>
                     <strong className="text-white">v2.6.0</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-white/5">
                     <span className="text-slate-400">Offline Fallback:</span>
-                    <strong className="text-emerald-400">Yoqilgan (LocalStorage Sync)</strong>
+                    <strong className="text-emerald-400">{t('remaining.superAdmin.offlineFallback')}</strong>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-400">To'lov daftari:</span>
-                    <strong className="text-white">{subPayments.length} yozuv</strong>
+                    <span className="text-slate-400">{t('remaining.superAdmin.paymentLedger')}</span>
+                    <strong className="text-white">{t('remaining.superAdmin.ledgerEntries', { count: subPayments.length })}</strong>
                   </div>
                 </div>
               </div>
@@ -2478,15 +2494,15 @@ export default function SuperAdmin() {
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <Download className="w-4 h-4 text-teal-300" />
-                    <h4 className="text-sm font-bold text-white">Tizim Zaxira Nusxasi (Backup)</h4>
+                    <h4 className="text-sm font-bold text-white">{t('remaining.superAdmin.backupTitle')}</h4>
                   </div>
-                  <p className="text-xs text-slate-400 mb-4">Barcha klinika va foydalanuvchilar ma'lumotlarini to'liq JSON formatida eksport qiling.</p>
+                  <p className="text-xs text-slate-400 mb-4">{t('remaining.superAdmin.backupHint')}</p>
                 </div>
                 <Button 
                   onClick={handleExportBackup}
                   className="w-full bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs h-10 rounded-xl"
                 >
-                  <Download className="w-3.5 h-3.5 mr-2" /> Zaxira Nusxani Yuklab Olish
+                  <Download className="w-3.5 h-3.5 mr-2" /> {t('remaining.superAdmin.downloadBackup')}
                 </Button>
               </div>
 
@@ -2503,10 +2519,10 @@ export default function SuperAdmin() {
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
               <Building2 className="w-5 h-5 text-teal-300" />
-              {editingClinic ? 'Klinika ma\'lumotlarini tahrirlash' : 'Yangi klinika yaratish'}
+              {editingClinic ? t('remaining.superAdmin.editClinicDetails') : t('remaining.superAdmin.createClinic')}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Klinika asosiy ma'lumotlari, ta'rifi va administrator hisobini sozlang.
+              {t('remaining.superAdmin.clinicFormHint')}
             </DialogDescription>
           </DialogHeader>
 
@@ -2514,7 +2530,7 @@ export default function SuperAdmin() {
             
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Klinika ID *</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.clinicIdRequired')}</Label>
                 <Input 
                   disabled={!!editingClinic} 
                   value={form.id} 
@@ -2524,14 +2540,14 @@ export default function SuperAdmin() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">{editingClinic ? 'Yangi master parol' : 'Master parol *'}</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{editingClinic ? t('remaining.superAdmin.newMasterPassword') : t('remaining.superAdmin.masterPasswordRequired')}</Label>
                 <div className="relative">
                   <Input 
                     type={showFormPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     value={form.password} 
                     onChange={e => setForm({...form, password: e.target.value})} 
-                    placeholder={editingClinic ? 'Bo\'sh qolsa o\'zgarmaydi' : 'Parol'} 
+                    placeholder={editingClinic ? t('remaining.superAdmin.leaveBlankUnchanged') : t('common.password')} 
                     className={`${FIELD} pr-10`} 
                   />
                   <button type="button" onClick={() => setShowFormPassword(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
@@ -2542,7 +2558,7 @@ export default function SuperAdmin() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[10px] font-bold text-slate-400 uppercase">Klinika Nomi *</Label>
+              <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.clinicNameRequired')}</Label>
               <Input 
                 value={form.name} 
                 onChange={e => {
@@ -2560,38 +2576,38 @@ export default function SuperAdmin() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Egasi emaili</Label>
-                <Input value={form.owner_email || ''} onChange={e => setForm({...form, owner_email: e.target.value})} placeholder="owner@klinika.uz" className={FIELD} />
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.ownerEmail')}</Label>
+                <Input value={form.owner_email || ''} onChange={e => setForm({...form, owner_email: e.target.value})} placeholder={t('remaining.superAdmin.ownerEmailPlaceholder')} className={FIELD} />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Egasi telefoni</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.ownerPhone')}</Label>
                 <Input value={form.owner_phone || ''} onChange={e => setForm({...form, owner_phone: e.target.value})} placeholder="+998 90 000 00 00" className={FIELD} />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Ro'yxat manbai</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.signupSource')}</Label>
                 <select value={form.signup_source || 'manual'} onChange={e => setForm({...form, signup_source: e.target.value})} className={SELECT}>
-                  <option value="manual" className="bg-slate-900">Qo'lda</option>
+                  <option value="manual" className="bg-slate-900">{t('remaining.superAdmin.methodManual')}</option>
                   <option value="landing" className="bg-slate-900">Landing</option>
                   <option value="telegram" className="bg-slate-900">Telegram</option>
-                  <option value="referral" className="bg-slate-900">Tavsiya</option>
-                  <option value="other" className="bg-slate-900">Boshqa</option>
+                  <option value="referral" className="bg-slate-900">{t('remaining.superAdmin.sourceReferral')}</option>
+                  <option value="other" className="bg-slate-900">{t('common.other')}</option>
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Obuna holati</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.subscriptionState')}</Label>
                 <select value={form.subscription_status || 'auto'} onChange={e => setForm({...form, subscription_status: e.target.value === 'auto' ? '' : e.target.value})} className={SELECT}>
-                  <option value="auto" className="bg-slate-900">Sanalardan hisoblansin</option>
-                  <option value="trialing" className="bg-slate-900">Sinov (14 kun)</option>
-                  <option value="active" className="bg-slate-900">Faol</option>
-                  <option value="past_due" className="bg-slate-900">Qarzdor</option>
-                  <option value="expired" className="bg-slate-900">Tugagan</option>
-                  <option value="canceled" className="bg-slate-900">Bekor qilingan</option>
+                  <option value="auto" className="bg-slate-900">{t('remaining.superAdmin.computeFromDates')}</option>
+                  <option value="trialing" className="bg-slate-900">{t('remaining.superAdmin.trial14')}</option>
+                  <option value="active" className="bg-slate-900">{t('common.active')}</option>
+                  <option value="past_due" className="bg-slate-900">{t('remaining.superAdmin.pastDue')}</option>
+                  <option value="expired" className="bg-slate-900">{t('remaining.superAdmin.expiredShort')}</option>
+                  <option value="canceled" className="bg-slate-900">{t('remaining.superAdmin.lifeCanceled')}</option>
                 </select>
                 {form.canceled_at ? (
-                  <p className="text-[11px] text-amber-200">Bekor qilingan · {formatCanceledStamp(form.canceled_at)}{form.canceled_by ? ` · ${form.canceled_by}` : ''}</p>
+                  <p className="text-[11px] text-amber-200">{t('remaining.superAdmin.canceledStamp', { stamp: formatCanceledStamp(form.canceled_at) })}{form.canceled_by ? ` · ${form.canceled_by}` : ''}</p>
                 ) : null}
               </div>
             </div>
@@ -2600,12 +2616,12 @@ export default function SuperAdmin() {
               <div className="p-3.5 rounded-2xl bg-teal-500/10 border border-teal-400/20 space-y-2.5">
                 <div className="flex items-center gap-1.5">
                   <UserPlus className="w-3.5 h-3.5 text-teal-300" />
-                  <span className="text-[11px] font-semibold text-teal-100 uppercase">Klinika bosh administratori</span>
+                  <span className="text-[11px] font-semibold text-teal-100 uppercase">{t('remaining.superAdmin.clinicAdmin')}</span>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <Label className="text-[9px] font-bold text-slate-400 uppercase">Admin Logini</Label>
+                    <Label className="text-[9px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.adminLogin')}</Label>
                     <Input 
                       value={form.admin_username || form.id} 
                       onChange={e => setForm({...form, admin_username: e.target.value})} 
@@ -2614,22 +2630,22 @@ export default function SuperAdmin() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[9px] font-bold text-slate-400 uppercase">Admin Paroli</Label>
+                    <Label className="text-[9px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.adminPassword')}</Label>
                     <PasswordInput
                       autoComplete="new-password"
                       value={form.admin_password || ''} 
                       onChange={e => setForm({...form, admin_password: e.target.value})} 
-                      placeholder="Bo'sh bo'lsa master parol" 
+                      placeholder={t('remaining.superAdmin.blankUsesMaster')} 
                       className="h-9 bg-black/30 border-white/10 rounded-lg text-xs" 
                     />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[9px] font-bold text-slate-400 uppercase">Admin To'liq Ismi</Label>
+                  <Label className="text-[9px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.adminFullName')}</Label>
                   <Input 
                     value={form.admin_name} 
                     onChange={e => setForm({...form, admin_name: e.target.value})} 
-                    placeholder="Admin F.I.O" 
+                    placeholder={t('remaining.superAdmin.adminFio')} 
                     className="h-9 bg-black/30 border-white/10 rounded-lg text-xs" 
                   />
                 </div>
@@ -2638,7 +2654,7 @@ export default function SuperAdmin() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Ta'rif</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.plan')}</Label>
                 <select 
                   value={form.plan || 'pro'} 
                   onChange={e => {
@@ -2656,12 +2672,12 @@ export default function SuperAdmin() {
                   <option value="premium" className="bg-slate-900 text-white">PREMIUM · {shifoTariffs.legacyPortalMonthlyFee.premium.toLocaleString()} UZS</option>
                 </select>
                 <p className="text-[10px] leading-snug text-slate-500">
-                  {shifoTariffs.tariffs.filter((plan) => plan.id !== 'trial').map((plan) => `${plan.name} ${plan.priceUzs.toLocaleString()} so'm/oy`).join(' · ')}.
-                  Yillik to'lov 10 oy. Sinov 14 kun, tanlangan tarifda.
+                  {shifoTariffs.tariffs.filter((plan) => plan.id !== 'trial').map((plan) => t('remaining.superAdmin.pricePerMonth', { name: plan.name, price: plan.priceUzs.toLocaleString() })).join(' · ')}.
+                  {t('remaining.superAdmin.annualTrialHint')}
                 </p>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Oylik summa (maxsus bo'lishi mumkin)</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.monthlyAmountCustom')}</Label>
                 <Input 
                   type="number"
                   value={form.monthly_fee} 
@@ -2670,42 +2686,42 @@ export default function SuperAdmin() {
                 />
               </div>
             </div>
-            <p className="text-[10px] text-slate-500 -mt-2">BASIC 99 000 · PRO 189 000 · PREMIUM 349 000. Summani o'zgartirsangiz maxsus narx saqlanadi. Muddati va to'lov tarixi shu yerda ko'rinadi.</p>
+            <p className="text-[10px] text-slate-500 -mt-2">{t('remaining.superAdmin.customPriceHint')}</p>
             <label className="flex items-center gap-2 text-[11px] text-slate-300">
               <input
                 type="checkbox"
                 checked={form.is_internal === true || form.is_test === true}
                 onChange={(e) => setForm({ ...form, is_internal: e.target.checked, is_test: e.target.checked })}
               />
-              Ichki / test klinika. MRR hisobiga kirmaydi.
+              {t('remaining.superAdmin.internalClinic')}
             </label>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Kirish holati</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.accessState')}</Label>
                 <select 
                   value={form.status} 
                   onChange={e => setForm({...form, status: e.target.value})} 
                   className={SELECT}
                 >
-                  <option value="Active" className="bg-slate-900 text-white">Faol (kirish ochiq)</option>
-                  <option value="Inactive" className="bg-slate-900 text-white">Nofaol (kirish yopiq)</option>
+                  <option value="Active" className="bg-slate-900 text-white">{t('remaining.superAdmin.activeAccessOpen')}</option>
+                  <option value="Inactive" className="bg-slate-900 text-white">{t('remaining.superAdmin.inactiveAccessClosed')}</option>
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Obuna tugash sanasi</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.subscriptionEnds')}</Label>
                 <ClinicDateField value={form.expires_at || ''} onChange={e => setForm({...form, expires_at: e.target.value})} className={FIELD} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Sinov tugashi</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.trialEnds')}</Label>
                 <ClinicDateField value={form.trial_ends_at || ''} onChange={e => setForm({...form, trial_ends_at: e.target.value})} className={FIELD} />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">To'lov usuli</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.paymentMethod')}</Label>
                 <select value={form.payment_provider || 'manual'} onChange={e => setForm({...form, payment_provider: e.target.value})} className={SELECT}>
-                  <option value="manual" className="bg-slate-900">Qo'lda</option>
+                  <option value="manual" className="bg-slate-900">{t('remaining.superAdmin.methodManual')}</option>
                   <option value="payme" className="bg-slate-900">Payme</option>
                   <option value="click" className="bg-slate-900">Click</option>
                   <option value="mock" className="bg-slate-900">Mock</option>
@@ -2728,23 +2744,23 @@ export default function SuperAdmin() {
                 <Input value={form.click_merchant_id || ''} onChange={e => setForm({...form, click_merchant_id: e.target.value})} placeholder="merchant id" className={FIELD} />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Webhook holati</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.webhookStatus')}</Label>
                 <select value={form.webhook_status || ''} onChange={e => setForm({...form, webhook_status: e.target.value})} className={SELECT}>
-                  <option value="" className="bg-slate-900">Avto</option>
-                  <option value="not_configured" className="bg-slate-900">Sozlanmagan</option>
-                  <option value="waiting" className="bg-slate-900">Kutilmoqda</option>
-                  <option value="received" className="bg-slate-900">Qabul qilindi</option>
-                  <option value="failed" className="bg-slate-900">Xato</option>
+                  <option value="" className="bg-slate-900">{t('remaining.superAdmin.auto')}</option>
+                  <option value="not_configured" className="bg-slate-900">{t('remaining.superAdmin.webhookNotConfigured')}</option>
+                  <option value="waiting" className="bg-slate-900">{t('common.pending')}</option>
+                  <option value="received" className="bg-slate-900">{t('remaining.superAdmin.webhookReceived')}</option>
+                  <option value="failed" className="bg-slate-900">{t('remaining.superAdmin.webhookFailed')}</option>
                 </select>
               </div>
             </div>
 
             <div className="pt-3 flex gap-2 border-t border-white/10">
               <Button type="button" variant="ghost" onClick={() => setModalOpen(false)} className="flex-1 h-10 rounded-xl text-slate-400 text-xs">
-                Bekor qilish
+                {t('common.cancel')}
               </Button>
               <Button type="submit" className="flex-[2] h-10 bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs rounded-xl">
-                {editingClinic ? 'O\'zgarishlarni saqlash' : 'Klinikani yaratish'}
+                {editingClinic ? t('remaining.superAdmin.saveChanges') : t('remaining.superAdmin.createClinicBtn')}
               </Button>
             </div>
 
@@ -2758,14 +2774,14 @@ export default function SuperAdmin() {
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-cyan-400" />
-              {editingUser ? 'Foydalanuvchini Tahrirlash' : 'Yangi Foydalanuvchi Qo\'shish'}
+              {editingUser ? t('remaining.superAdmin.editUser') : t('remaining.superAdmin.addUser')}
             </DialogTitle>
           </DialogHeader>
           
           <form onSubmit={handleUserSubmit} className="space-y-3.5 text-xs">
             
             <div className="space-y-1">
-              <Label className="text-[10px] font-bold text-slate-400 uppercase">Klinika *</Label>
+              <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.clinicRequired')}</Label>
               <select 
                 disabled={!!editingUser}
                 value={userForm.clinic_id} 
@@ -2781,7 +2797,7 @@ export default function SuperAdmin() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[10px] font-bold text-slate-400 uppercase">F.I.O / Ism Familiya *</Label>
+              <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.fullNameRequired')}</Label>
               <Input 
                 value={userForm.name} 
                 onChange={e => setUserForm({...userForm, name: e.target.value})} 
@@ -2803,14 +2819,14 @@ export default function SuperAdmin() {
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <Label className="text-[10px] font-bold text-slate-400 uppercase">
-                    {editingUser ? "Yangi parol (bo'sh = o'zgarmaydi)" : 'Parol *'}
+                    {editingUser ? t('remaining.superAdmin.newPasswordUnchanged') : t('remaining.superAdmin.passwordRequired')}
                   </Label>
                   <button 
                     type="button" 
                     onClick={() => setUserForm({...userForm, password: generateCompliantPassword()})}
                     className="text-[9px] text-cyan-400 hover:underline"
                   >
-                    Avto-generatsiya
+                    {t('remaining.superAdmin.autoGenerate')}
                   </button>
                 </div>
                 <PasswordInput
@@ -2825,20 +2841,20 @@ export default function SuperAdmin() {
             
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Tizimdagi Roli</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.systemRole')}</Label>
                 <select 
                   value={userForm.role} 
                   onChange={e => setUserForm({...userForm, role: e.target.value})} 
                   className="w-full h-10 bg-white/[0.04] border border-white/10 rounded-xl px-3 text-white text-xs focus:border-cyan-500"
                 >
-                  <option value="doctor" className="bg-slate-900 text-white">🩺 Shifokor (Doctor)</option>
-                  <option value="admin" className="bg-slate-900 text-white">👑 Administrator</option>
-                  <option value="receptionist" className="bg-slate-900 text-white">📋 Qabulxona (Reception)</option>
+                  <option value="doctor" className="bg-slate-900 text-white">{t('remaining.superAdmin.roleDoctor')}</option>
+                  <option value="admin" className="bg-slate-900 text-white">{t('remaining.superAdmin.roleAdmin')}</option>
+                  <option value="receptionist" className="bg-slate-900 text-white">{t('remaining.superAdmin.roleReception')}</option>
                 </select>
               </div>
 
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Komissiya foizi (%)</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.commissionPercent')}</Label>
                 <Input 
                   type="number"
                   value={userForm.commission_rate || 0} 
@@ -2856,13 +2872,13 @@ export default function SuperAdmin() {
                 onClick={() => setUserModalOpen(false)} 
                 className="flex-1 h-10 rounded-xl text-slate-400 text-xs"
               >
-                Bekor qilish
+                {t('common.cancel')}
               </Button>
               <Button 
                 type="submit" 
                 className="flex-[2] h-10 bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white font-bold text-xs rounded-xl"
               >
-                {editingUser ? 'Saqlash' : 'Qo\'shish'}
+                {editingUser ? t('common.save') : t('common.add')}
               </Button>
             </div>
           </form>
@@ -2875,30 +2891,30 @@ export default function SuperAdmin() {
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-semibold flex items-center gap-2">
               <CalendarCheck className="w-5 h-5 text-teal-300" />
-              To'lovni tasdiqlash
+              {t('remaining.superAdmin.confirmPayment')}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              {renewingClinic?.name} ({renewingClinic?.id}). Tasdiqlamaguncha muddat va daftar o'zgarmaydi.
+              {t('remaining.superAdmin.renewHint', { name: renewingClinic?.name, id: renewingClinic?.id })}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 text-xs">
             <div className="p-3 bg-amber-500/10 border border-amber-400/20 rounded-xl text-amber-100 leading-relaxed">
-              Bu amal to'lovni daftarga yozadi, oxirgi to'lov sanasini yangilaydi va obunani uzaytiradi.
+              {t('remaining.superAdmin.renewWarning')}
             </div>
             <div className="p-3 bg-white/[0.03] border border-white/5 rounded-xl space-y-1">
               <div className="flex justify-between text-slate-400">
-                <span>Hozirgi muddat</span>
-                <strong className="text-white">{renewingClinic?.expires_at || 'Muddatsiz'}</strong>
+                <span>{t('remaining.superAdmin.currentTerm')}</span>
+                <strong className="text-white">{renewingClinic?.expires_at || t('remaining.superAdmin.unlimited')}</strong>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>Yangi muddat</span>
+                <span>{t('remaining.superAdmin.newTerm')}</span>
                 <strong className="text-teal-200">{renewingClinic ? addCalendarMonths(renewingClinic.expires_at, Number(renewCustomMonths || renewMonths) || 1) : '—'}</strong>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-semibold text-slate-400 uppercase">Davr</Label>
+              <Label className="text-[10px] font-semibold text-slate-400 uppercase">{t('remaining.superAdmin.period')}</Label>
               <div className="grid grid-cols-4 gap-2">
                 {[1, 2, 3, 6, 12].map(m => (
                   <button
@@ -2911,7 +2927,7 @@ export default function SuperAdmin() {
                         : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
                     }`}
                   >
-                    +{m} oy
+                    {t('remaining.superAdmin.plusMonths', { months: m })}
                   </button>
                 ))}
               </div>
@@ -2919,7 +2935,7 @@ export default function SuperAdmin() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-semibold text-slate-400 uppercase">Tarif</Label>
+                <Label className="text-[10px] font-semibold text-slate-400 uppercase">{t('remaining.superAdmin.tariff')}</Label>
                 <select value={renewPlan} onChange={(e) => setRenewPlan(e.target.value)} className={SELECT}>
                   <option value="basic" className="bg-slate-900">Basic</option>
                   <option value="pro" className="bg-slate-900">Pro</option>
@@ -2927,23 +2943,23 @@ export default function SuperAdmin() {
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-semibold text-slate-400 uppercase">Boshqa oy</Label>
-                <Input type="number" min="1" value={renewCustomMonths} onChange={(e) => setRenewCustomMonths(e.target.value)} placeholder="Masalan 4" className={FIELD} />
+                <Label className="text-[10px] font-semibold text-slate-400 uppercase">{t('remaining.superAdmin.otherMonth')}</Label>
+                <Input type="number" min="1" value={renewCustomMonths} onChange={(e) => setRenewCustomMonths(e.target.value)} placeholder={t('remaining.superAdmin.exampleMonths')} className={FIELD} />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-semibold text-slate-400 uppercase">Usul</Label>
+                <Label className="text-[10px] font-semibold text-slate-400 uppercase">{t('remaining.superAdmin.method')}</Label>
                 <select value={payMethod} onChange={e => setPayMethod(e.target.value)} className={SELECT}>
-                  <option value="manual" className="bg-slate-900">Qo'lda</option>
+                  <option value="manual" className="bg-slate-900">{t('remaining.superAdmin.methodManual')}</option>
                   <option value="payme" className="bg-slate-900">Payme</option>
                   <option value="click" className="bg-slate-900">Click</option>
                   <option value="mock" className="bg-slate-900">Mock</option>
                 </select>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-semibold text-slate-400 uppercase">Summa (UZS)</Label>
+                <Label className="text-[10px] font-semibold text-slate-400 uppercase">{t('remaining.superAdmin.amountUzs')}</Label>
                 <Input
                   type="number"
                   value={payAmount}
@@ -2955,8 +2971,8 @@ export default function SuperAdmin() {
 
             <p className="text-[11px] text-slate-400">
               Webhook: {WEBHOOK_LABELS[webhookStatusFor(renewingClinic, payMethod)] || '—'}. 
-              {payMethod === 'payme' && !renewingClinic?.payme_merchant_id ? ' Payme merchant ID kiritilmagan.' : ''}
-              {payMethod === 'click' && !(renewingClinic?.click_service_id || renewingClinic?.click_merchant_id) ? ' Click identifikatori kiritilmagan.' : ''}
+              {payMethod === 'payme' && !renewingClinic?.payme_merchant_id ? t('remaining.superAdmin.paymeMissing') : ''}
+              {payMethod === 'click' && !(renewingClinic?.click_service_id || renewingClinic?.click_merchant_id) ? t('remaining.superAdmin.clickMissing') : ''}
             </p>
 
             <div className="flex gap-2 pt-2">
@@ -2966,14 +2982,14 @@ export default function SuperAdmin() {
                 disabled={paySaving}
                 className="flex-1 h-10 text-xs rounded-xl text-slate-400"
               >
-                Bekor qilish
+                {t('common.cancel')}
               </Button>
               <Button 
                 onClick={handleConfirmRenew} 
                 disabled={paySaving}
                 className="flex-[2] h-10 bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs rounded-xl"
               >
-                {paySaving ? 'Saqlanmoqda...' : `${formatMoney(payAmount)} UZS qabul qilish`}
+                {paySaving ? t('common.saving') : t('remaining.superAdmin.acceptAmount', { amount: formatMoney(payAmount) })}
               </Button>
             </div>
           </div>
@@ -3003,27 +3019,27 @@ export default function SuperAdmin() {
                 {/* Meta details */}
                 <div className="grid grid-cols-2 gap-2.5 p-3.5 bg-white/[0.03] border border-white/5 rounded-2xl">
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Klinika ID:</span>
+                    <span className="text-slate-400 text-[10px] block">{t('remaining.superAdmin.clinicIdColon')}</span>
                     <strong className="font-mono text-white text-xs">{selectedClinicForDetail.id}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Obuna</span>
-                    <strong className="text-white text-xs">{selectedClinicForDetail.expires_at || 'Muddatsiz'}</strong>
+                    <span className="text-slate-400 text-[10px] block">{t('remaining.superAdmin.subscription')}</span>
+                    <strong className="text-white text-xs">{selectedClinicForDetail.expires_at || t('remaining.superAdmin.unlimited')}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Oylik to'lov</span>
+                    <span className="text-slate-400 text-[10px] block">{t('superAdmin.monthlyFee')}</span>
                     <strong className="text-teal-200 text-xs">{formatMoney(displayMonthlyFee({ ...selectedClinicForDetail, plan: resolveClinicPlan(selectedClinicForDetail) }))} UZS</strong>
                     {feeBadge(selectedClinicForDetail) ? <span className="mt-1 inline-flex whitespace-nowrap rounded-md border border-slate-400/30 bg-slate-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100">{feeBadge(selectedClinicForDetail)}</span> : null}
-                    <span className="mt-1 block text-[10px] text-slate-400">Oxirgi to'lov: {latestPaidDate(selectedClinicForDetail, subPayments) || 'To\'lanmagan'}</span>
+                    <span className="mt-1 block text-[10px] text-slate-400">{t('remaining.superAdmin.lastPaymentColon')} {latestPaidDate(selectedClinicForDetail, subPayments) || t('remaining.superAdmin.unpaid')}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Egasi</span>
+                    <span className="text-slate-400 text-[10px] block">{t('remaining.superAdmin.owner')}</span>
                     <strong className="text-white text-xs">{selectedClinicForDetail.doctor_name || selectedClinicForDetail.owner_email || selectedClinicForDetail.email || '—'}</strong>
-                    <span className="block text-[10px] text-slate-500">{selectedClinicForDetail.owner_email || selectedClinicForDetail.email || ''} · {selectedClinicForDetail.owner_phone || selectedClinicForDetail.phone || ''} · {SOURCE_LABELS[selectedClinicForDetail.signup_source] || (selectedClinicForDetail.tariff ? 'Landing' : 'Qo\'lda')}</span>
+                    <span className="block text-[10px] text-slate-500">{selectedClinicForDetail.owner_email || selectedClinicForDetail.email || ''} · {selectedClinicForDetail.owner_phone || selectedClinicForDetail.phone || ''} · {SOURCE_LABELS[selectedClinicForDetail.signup_source] || (selectedClinicForDetail.tariff ? 'Landing' : t('remaining.superAdmin.methodManual'))}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Provayder</span>
-                    <strong className="text-white text-xs">{METHOD_LABELS[selectedClinicForDetail.payment_provider || selectedClinicForDetail.payment_method] || 'Qo\'lda'}</strong>
+                    <span className="text-slate-400 text-[10px] block">{t('remaining.superAdmin.provider')}</span>
+                    <strong className="text-white text-xs">{METHOD_LABELS[selectedClinicForDetail.payment_provider || selectedClinicForDetail.payment_method] || t('remaining.superAdmin.methodManual')}</strong>
                     <span className="block text-[10px] text-slate-500">Payme {selectedClinicForDetail.payme_merchant_id || '—'} · Click {selectedClinicForDetail.click_service_id || selectedClinicForDetail.click_merchant_id || '—'}</span>
                   </div>
                 </div>
@@ -3032,7 +3048,7 @@ export default function SuperAdmin() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-slate-300 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-cyan-400" /> Biriktirilgan Xodimlar ({getClinicUsers(selectedClinicForDetail.id).length})
+                      <Users className="w-3.5 h-3.5 text-cyan-400" /> {t('remaining.superAdmin.assignedStaff', { count: getClinicUsers(selectedClinicForDetail.id).length })}
                     </span>
                     <button 
                       onClick={() => {
@@ -3041,7 +3057,7 @@ export default function SuperAdmin() {
                       }}
                       className="text-[10px] font-bold text-cyan-400 hover:underline flex items-center gap-1"
                     >
-                      <Plus className="w-3 h-3" /> Xodim qo'shish
+                      <Plus className="w-3 h-3" /> {t('remaining.superAdmin.addStaff')}
                     </button>
                   </div>
 
@@ -3058,7 +3074,7 @@ export default function SuperAdmin() {
                       </div>
                     ))}
                     {getClinicUsers(selectedClinicForDetail.id).length === 0 && (
-                      <p className="text-center text-slate-500 py-4 text-xs">Ushbu klinikada xodimlar topilmadi</p>
+                      <p className="text-center text-slate-500 py-4 text-xs">{t('remaining.superAdmin.noStaffInClinic')}</p>
                     )}
                   </div>
                 </div>
@@ -3071,7 +3087,7 @@ export default function SuperAdmin() {
                     }}
                     className="flex-1 h-10 bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs rounded-xl"
                   >
-                    <KeyRound className="w-3.5 h-3.5 mr-1.5" /> Ushbu Klinikaga Kirish
+                    <KeyRound className="w-3.5 h-3.5 mr-1.5" /> {t('remaining.superAdmin.enterThisClinic')}
                   </Button>
                 </div>
               </div>
@@ -3086,28 +3102,28 @@ export default function SuperAdmin() {
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
               <ImageIcon className="w-5 h-5 text-purple-400" />
-              {editingAd ? 'Reklamani Tahrirlash' : 'Yangi Reklama Banneri Qo\'shish'}
+              {editingAd ? t('remaining.superAdmin.editAd') : t('remaining.superAdmin.addAdBanner')}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleAdSubmit} className="space-y-3.5 text-xs">
             
             <div className="space-y-1">
-              <Label className="text-[10px] font-bold text-slate-400 uppercase">Sarlavha *</Label>
+              <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.titleRequired')}</Label>
               <Input 
                 value={adForm.title} 
                 onChange={e => setAdForm({...adForm, title: e.target.value})} 
-                placeholder="Masalan: Yangi dental uskunalar yetkazib berish" 
+                placeholder={t('remaining.superAdmin.adTitlePlaceholder')} 
                 className="h-10 bg-white/[0.04] border-white/10 rounded-xl text-white text-xs" 
               />
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[10px] font-bold text-slate-400 uppercase">Qisqa Tavsif</Label>
+              <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.shortDescription')}</Label>
               <Input 
                 value={adForm.description} 
                 onChange={e => setAdForm({...adForm, description: e.target.value})} 
-                placeholder="Aksiya va chegirmalar haqida batafsil ma'lumot" 
+                placeholder={t('remaining.superAdmin.adDescPlaceholder')} 
                 className="h-10 bg-white/[0.04] border-white/10 rounded-xl text-white text-xs" 
               />
             </div>
@@ -3115,7 +3131,7 @@ export default function SuperAdmin() {
             {/* Image upload */}
             <div className="space-y-1">
               <Label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1">
-                <ImageIcon className="w-3.5 h-3.5" /> Banner Rasmi
+                <ImageIcon className="w-3.5 h-3.5" /> {t('remaining.superAdmin.bannerImage')}
               </Label>
               
               {!adForm.image_url ? (
@@ -3133,7 +3149,7 @@ export default function SuperAdmin() {
                   ) : (
                     <div className="text-center text-slate-400 text-xs">
                       <Upload className="w-5 h-5 mx-auto mb-1 text-purple-400" />
-                      <span>Rasm yuklash (JPEG, PNG, WebP)</span>
+                      <span>{t('remaining.superAdmin.uploadImageHint')}</span>
                     </div>
                   )}
                 </label>
@@ -3141,8 +3157,8 @@ export default function SuperAdmin() {
                 <div className="flex items-center gap-3 p-2 bg-white/[0.03] border border-white/10 rounded-xl">
                   <img src={adForm.image_url} alt="Preview" className="w-14 h-14 object-cover rounded-lg" />
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-white text-xs truncate">Rasm yuklandi</p>
-                    <p className="text-[10px] text-emerald-400">Faol banner</p>
+                    <p className="font-bold text-white text-xs truncate">{t('remaining.superAdmin.imageUploadedShort')}</p>
+                    <p className="text-[10px] text-emerald-400">{t('remaining.superAdmin.activeBanner')}</p>
                   </div>
                   <Button type="button" variant="ghost" size="icon" onClick={removeImage} className="text-rose-400 hover:text-rose-300">
                     <X className="w-4 h-4" />
@@ -3153,7 +3169,7 @@ export default function SuperAdmin() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Havola URL (Link)</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.linkUrl')}</Label>
                 <Input 
                   value={adForm.link_url} 
                   onChange={e => setAdForm({...adForm, link_url: e.target.value})} 
@@ -3162,11 +3178,11 @@ export default function SuperAdmin() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Tugma Matni (CTA)</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.ctaText')}</Label>
                 <Input 
                   value={adForm.cta_text} 
                   onChange={e => setAdForm({...adForm, cta_text: e.target.value})} 
-                  placeholder="Batafsil" 
+                  placeholder={t('remaining.superAdmin.detailsCta')} 
                   className="h-10 bg-white/[0.04] border-white/10 rounded-xl text-white text-xs" 
                 />
               </div>
@@ -3174,7 +3190,7 @@ export default function SuperAdmin() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Boshlanish Vaqti</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.startTime')}</Label>
                 <Input 
                   type="time"
                   value={adForm.start_time} 
@@ -3183,7 +3199,7 @@ export default function SuperAdmin() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-bold text-slate-400 uppercase">Tugash Vaqti</Label>
+                <Label className="text-[10px] font-bold text-slate-400 uppercase">{t('remaining.superAdmin.endTime')}</Label>
                 <Input 
                   type="time"
                   value={adForm.end_time} 
@@ -3195,10 +3211,10 @@ export default function SuperAdmin() {
 
             <div className="pt-3 flex gap-2 border-t border-white/10">
               <Button type="button" variant="ghost" onClick={() => setAdModalOpen(false)} className="flex-1 h-10 rounded-xl text-slate-400 text-xs">
-                Bekor qilish
+                {t('common.cancel')}
               </Button>
               <Button type="submit" className="flex-[2] h-10 bg-teal-500 hover:bg-teal-400 text-[#04221e] font-semibold text-xs rounded-xl">
-                {editingAd ? 'O\'zgarishlarni Saqlash' : 'Reklamani Qo\'shish'}
+                {editingAd ? t('remaining.superAdmin.saveAdChanges') : t('remaining.superAdmin.addAdBtn')}
               </Button>
             </div>
 
@@ -3209,23 +3225,23 @@ export default function SuperAdmin() {
       <Dialog open={!!stepUp} onOpenChange={(open) => { if (!open) closeStepUp(null); }}>
         <DialogContent className="max-w-[420px] rounded-3xl p-6 border border-white/10 bg-[#0d0f18] text-white">
           <DialogHeader className="mb-2">
-            <DialogTitle className="text-lg font-semibold">Amalni tasdiqlang</DialogTitle>
+            <DialogTitle className="text-lg font-semibold">{t('remaining.superAdmin.confirmAction')}</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
               {stepUp?.purpose === 'delete'
-                ? 'Klinikani o\'chirishdan oldin super-admin parolini kiriting.'
+                ? t('remaining.superAdmin.confirmDeleteClinic')
                 : stepUp?.purpose === 'backup'
-                  ? 'Zaxira faylida egasi pochtasi, telefon, xodim telefoni, oylik va komissiya bo\'lmaydi. Davom etish uchun super-admin parolini kiriting.'
-                  : 'Parol yoki login o\'zgartirishdan oldin super-admin parolini qayta kiriting.'}
+                  ? t('remaining.superAdmin.confirmBackup')
+                  : t('remaining.superAdmin.confirmCredentials')}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={submitStepUp} className="space-y-3">
-            <PasswordInput value={stepUpPassword} onChange={(e) => setStepUpPassword(e.target.value)} placeholder="Super-admin paroli" className={FIELD} />
+            <PasswordInput value={stepUpPassword} onChange={(e) => setStepUpPassword(e.target.value)} placeholder={t('remaining.superAdmin.superAdminPassword')} className={FIELD} />
             {totpEnabled && (
-              <Input inputMode="numeric" value={stepUpTotp} onChange={(e) => setStepUpTotp(e.target.value)} placeholder="Tasdiqlash kodi" className={FIELD} />
+              <Input inputMode="numeric" value={stepUpTotp} onChange={(e) => setStepUpTotp(e.target.value)} placeholder={t('remaining.superAdmin.confirmCode')} className={FIELD} />
             )}
             <div className="flex gap-2 pt-1">
-              <Button type="button" variant="ghost" onClick={() => closeStepUp(null)} className="flex-1 h-10 text-xs text-slate-400">Bekor qilish</Button>
-              <Button type="submit" disabled={stepUpBusy} className="flex-[2] h-10 bg-teal-500 hover:bg-teal-400 text-[#04221e] text-xs font-semibold">Tasdiqlash</Button>
+              <Button type="button" variant="ghost" onClick={() => closeStepUp(null)} className="flex-1 h-10 text-xs text-slate-400">{t('common.cancel')}</Button>
+              <Button type="submit" disabled={stepUpBusy} className="flex-[2] h-10 bg-teal-500 hover:bg-teal-400 text-[#04221e] text-xs font-semibold">{t('common.confirm')}</Button>
             </div>
           </form>
         </DialogContent>
@@ -3234,14 +3250,14 @@ export default function SuperAdmin() {
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <DialogContent className="max-w-[420px] rounded-3xl p-6 border border-white/10 bg-[#0d0f18] text-white">
           <DialogHeader className="mb-2">
-            <DialogTitle className="text-lg font-semibold">Klinikani olib tashlash</DialogTitle>
+            <DialogTitle className="text-lg font-semibold">{t('remaining.superAdmin.removeClinic')}</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              {deleteTarget?.name} bazadan o'chadi. Shu klinikaning xodimlari va ma'lumotlari ham o'chiriladi. Qayta tiklab bo'lmaydi. Super-admin paroli so'raladi.
+              {t('remaining.superAdmin.removeClinicHint', { name: deleteTarget?.name })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setDeleteTarget(null)} className="flex-1 h-10 text-xs text-slate-400">Bekor qilish</Button>
-            <Button onClick={confirmDeleteClinic} className="flex-[2] h-10 bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold">O'chirish</Button>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)} className="flex-1 h-10 text-xs text-slate-400">{t('common.cancel')}</Button>
+            <Button onClick={confirmDeleteClinic} className="flex-[2] h-10 bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold">{t('common.delete')}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -3249,28 +3265,28 @@ export default function SuperAdmin() {
       <Dialog open={!!issuedCreds} onOpenChange={(open) => { if (!open) setIssuedCreds(null); }}>
         <DialogContent className="max-w-[440px] rounded-3xl p-6 border border-white/10 bg-[#0d0f18] text-white">
           <DialogHeader className="mb-2">
-            <DialogTitle className="text-lg font-semibold">Kirish ma'lumotlari</DialogTitle>
+            <DialogTitle className="text-lg font-semibold">{t('remaining.superAdmin.credentialsTitle')}</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Parol shu oynada bir marta ko'rsatiladi. Jadvalda u yashirin turadi.
+              {t('remaining.superAdmin.credentialsHint')}
             </DialogDescription>
           </DialogHeader>
           {issuedCreds && (
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
-                <span className="text-slate-400">Klinika ID</span>
-                <button type="button" className="font-mono text-white" onClick={() => copyToClipboard(issuedCreds.clinicId, 'Klinika ID')}>{issuedCreds.clinicId}</button>
+                <span className="text-slate-400">{t('superAdmin.clinicId')}</span>
+                <button type="button" className="font-mono text-white" onClick={() => copyToClipboard(issuedCreds.clinicId, t('superAdmin.clinicId'))}>{issuedCreds.clinicId}</button>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
-                <span className="text-slate-400">Admin login</span>
-                <button type="button" className="font-mono text-white" onClick={() => copyToClipboard(issuedCreds.adminUsername, 'Login')}>{issuedCreds.adminUsername}</button>
+                <span className="text-slate-400">{t('remaining.superAdmin.adminLogin')}</span>
+                <button type="button" className="font-mono text-white" onClick={() => copyToClipboard(issuedCreds.adminUsername, t('remaining.superAdmin.loginLabel'))}>{issuedCreds.adminUsername}</button>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2">
-                <span className="text-slate-400">Admin parol</span>
-                <button type="button" className="font-mono text-teal-200" onClick={() => copyToClipboard(issuedCreds.adminPassword, 'Parol', { sensitive: true })}>{issuedCreds.adminPassword}</button>
+                <span className="text-slate-400">{t('remaining.superAdmin.adminPasswordShort')}</span>
+                <button type="button" className="font-mono text-teal-200" onClick={() => copyToClipboard(issuedCreds.adminPassword, t('common.password'), { sensitive: true })}>{issuedCreds.adminPassword}</button>
               </div>
             </div>
           )}
-          <Button onClick={() => setIssuedCreds(null)} className="w-full h-10 mt-3 bg-teal-500 hover:bg-teal-400 text-[#04221e] text-xs font-semibold">Yopish</Button>
+          <Button onClick={() => setIssuedCreds(null)} className="w-full h-10 mt-3 bg-teal-500 hover:bg-teal-400 text-[#04221e] text-xs font-semibold">{t('common.close')}</Button>
         </DialogContent>
       </Dialog>
 

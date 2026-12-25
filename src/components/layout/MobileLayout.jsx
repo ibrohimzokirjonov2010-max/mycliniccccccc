@@ -21,7 +21,7 @@ import AdBanner from './AdBanner';
  * Main bottom navigation (4 items)
  */
 const getMobileNavItems = (t) => [
-  { path: '/chairside', icon: CalendarClock, label: t('navigation.chairsideToday') || 'Navbat' },
+  { path: '/chairside', icon: CalendarClock, label: t('navigation.chairsideToday') },
   { path: '/patients', icon: Users, label: t('navigation.patients') },
   { path: '/appointments', icon: Calendar, label: t('navigation.appointments') },
   { path: '/payments', icon: DollarSign, label: t('navigation.payments') },
@@ -35,7 +35,7 @@ const getMoreNavItems = (t) => [
   // Clinical
   { path: '/treatment-plans', icon: ClipboardList, label: t('navigation.treatmentPlans'), category: 'clinical' },
   { path: '/implants', icon: ImplantIcon, label: t('navigation.implants'), category: 'clinical' },
-  { path: '/debts', icon: CreditCard, label: t('navigation.debts') || "Qarzlar", category: 'clinical' },
+  { path: '/debts', icon: CreditCard, label: t('navigation.debts'), category: 'clinical' },
   // Admin / secondary
   { path: '/', icon: LayoutDashboard, label: t('navigation.dashboard'), category: 'admin' },
   { path: '/services', icon: Stethoscope, label: t('navigation.services'), category: 'admin' },
@@ -155,7 +155,7 @@ export default function MobileLayout({ children }) {
                 onClick={handleInstall}
                 className="text-xs"
               >
-                📲 O'rnatish
+                📲 {t('remaining.layout.installApp')}
               </Button>
             )}
             <Sheet>
@@ -215,7 +215,7 @@ export default function MobileLayout({ children }) {
       <AdBanner />
 
       {/* Mobile Bottom Navigation */}
-      <nav className="mobile-liquid-dock-wrap md:hidden" aria-label="Asosiy menyu">
+      <nav className="mobile-liquid-dock-wrap md:hidden" aria-label={t('common.mainMenu')}>
         <div className="mobile-liquid-dock">
         <div className="mobile-liquid-dock-row">
           {MOBILE_NAV_ITEMS.map((item) => (
@@ -248,7 +248,7 @@ export default function MobileLayout({ children }) {
                 
                 {/* Klinik */}
                 <div>
-                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">Klinik</h4>
+                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">{t('remaining.layout.clinical')}</h4>
                   <div className="grid grid-cols-4 gap-2">
                     {MORE_NAV_ITEMS.filter(i => i.category === 'clinical').map((item) => (
                       <button
@@ -262,7 +262,7 @@ export default function MobileLayout({ children }) {
                       >
                         <span className="relative">
                           <item.icon className="h-5 w-5" />
-                          {item.locked ? <Lock className="absolute -right-2 -top-1 h-3 w-3 text-slate-400" aria-label="Yopiq" /> : null}
+                          {item.locked ? <Lock className="absolute -right-2 -top-1 h-3 w-3 text-slate-400" aria-label={t('common.locked')} /> : null}
                         </span>
                         <span className="text-[10px] font-medium text-center">{item.label}</span>
                       </button>
@@ -272,7 +272,7 @@ export default function MobileLayout({ children }) {
 
                 {/* Boshqaruv / Admin */}
                 <div>
-                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">Boshqaruv</h4>
+                  <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">{t('navigation.manage')}</h4>
                   <div className="grid grid-cols-4 gap-2">
                     {MORE_NAV_ITEMS.filter(i => i.category === 'admin').map((item) => (
                       <button
@@ -286,7 +286,7 @@ export default function MobileLayout({ children }) {
                       >
                         <span className="relative">
                           <item.icon className="h-5 w-5" />
-                          {item.locked ? <Lock className="absolute -right-2 -top-1 h-3 w-3 text-slate-400" aria-label="Yopiq" /> : null}
+                          {item.locked ? <Lock className="absolute -right-2 -top-1 h-3 w-3 text-slate-400" aria-label={t('common.locked')} /> : null}
                         </span>
                         <span className="text-[10px] font-medium text-center">{item.label}</span>
                       </button>

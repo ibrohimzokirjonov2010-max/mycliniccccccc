@@ -1,5 +1,6 @@
 import { canonicalPhone } from './phoneNumber.js';
 import { formatUzPhoneInput, readLeadPhoneChange } from './phoneInput.js';
+import { translate } from './appTranslate.js';
 
 export { readLeadPhoneChange };
 
@@ -26,9 +27,9 @@ export function canonicalLeadPhone(value) {
 /** Empty is invalid for a new or edited lead phone. */
 export function leadPhoneError(value) {
   const raw = String(value ?? '').trim();
-  if (!raw) return 'Telefon raqamini kiriting';
-  if (/[a-z]/i.test(raw)) return 'Telefon faqat raqamlardan iborat bo‘lsin';
-  if (!canonicalLeadPhone(raw)) return 'Telefon +998 (9 ta raqam) yoki xalqaro + va 8–15 raqam bo‘lsin';
+  if (!raw) return translate('remaining.lib.phoneRequired');
+  if (/[a-z]/i.test(raw)) return translate('remaining.lib.phoneDigitsOnly');
+  if (!canonicalLeadPhone(raw)) return translate('remaining.lib.phoneFormat');
   return '';
 }
 

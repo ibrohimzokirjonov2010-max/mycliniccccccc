@@ -35,7 +35,7 @@ const NAV_GROUPS = [
 
 const getMenuItems = (t) => [
   { path: '/', label: t('navigation.dashboard'), icon: LayoutDashboard, group: 'main' },
-  { path: '/chairside', label: t('navigation.chairsideToday') || "Bugungi navbat", icon: CalendarClock, group: 'main' },
+  { path: '/chairside', label: t('navigation.chairsideToday'), icon: CalendarClock, group: 'main' },
   { path: '/appointments', label: t('navigation.appointments'), icon: CalendarDays, group: 'main' },
   { path: '/patients', label: t('navigation.patients'), icon: Users, group: 'care' },
   { path: '/treatment-plans', label: t('navigation.treatmentPlans'), icon: ClipboardList, group: 'care' },
@@ -43,17 +43,17 @@ const getMenuItems = (t) => [
   { path: '/recall', label: t('navigation.recalls'), icon: Bell, group: 'care' },
   { path: '/no-show', label: t('navigation.noShow'), icon: AlertTriangle, group: 'care' },
   { path: '/treatment-tracking', label: t('navigation.treatmentTracking'), icon: Activity, group: 'care' },
-  { path: '/cases', label: t('navigation.cases') || 'Mening Keyslarim', icon: Camera, group: 'care' },
-  { path: '/payments', label: t('navigation.payments') || "To'lovlar", icon: CreditCard, group: 'money' },
-  { path: '/debts', label: t('navigation.debts') || "Qarzlar", icon: Wallet, group: 'money' },
+  { path: '/cases', label: t('navigation.cases'), icon: Camera, group: 'care' },
+  { path: '/payments', label: t('navigation.payments'), icon: CreditCard, group: 'money' },
+  { path: '/debts', label: t('navigation.debts'), icon: Wallet, group: 'money' },
   { path: '/expenses', label: t('navigation.expenses'), icon: TrendingDown, group: 'money' },
   { path: '/payroll', label: t('navigation.payroll'), icon: Wallet, group: 'money' },
   { path: '/leads', label: t('navigation.leads'), icon: UserPlus, group: 'marketing' },
   { path: '/marketing', label: t('navigation.marketing'), icon: Target, group: 'marketing' },
-  { path: '/staff', label: t('navigation.staff') || 'Xodimlar', icon: Users, group: 'manage' },
+  { path: '/staff', label: t('navigation.staff'), icon: Users, group: 'manage' },
   { path: '/services', label: t('navigation.services'), icon: Stethoscope, group: 'manage' },
   { path: '/inventory', label: t('navigation.inventory'), icon: Package, group: 'manage' },
-  { path: '/technicians', label: t('navigation.technicians') || 'Laboratoriya', icon: Wrench, group: 'manage' },
+  { path: '/technicians', label: t('navigation.technicians'), icon: Wrench, group: 'manage' },
   { path: '/reports', label: t('navigation.reports'), icon: BarChart3, group: 'manage' },
   { path: '/settings', label: t('navigation.settings'), icon: Settings, group: 'settings' },
 ];
@@ -75,7 +75,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { user, isAdmin, isDoctor, logout } = useAuth();
-  const [currentClinic, setCurrentClinic] = useState({ name: 'Klinika', logo: null });
+  const [currentClinic, setCurrentClinic] = useState({ name: '', logo: null });
   const navRef = useRef(null);
   const [navCanScroll, setNavCanScroll] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => {
@@ -286,7 +286,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
             )}
           >
             <Settings className="h-4 w-4" />
-            <span>{t('navigation.settings') || 'Sozlamalar'}</span>
+            <span>{t('navigation.settings')}</span>
           </Link>
         </div>
       )}

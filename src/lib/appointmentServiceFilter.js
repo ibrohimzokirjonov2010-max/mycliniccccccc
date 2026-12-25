@@ -2,8 +2,8 @@
 
 export function autoCategorizeAppointmentService(name) {
   const n = name?.toLowerCase() || '';
-  if (n.includes('olish') || n.includes('sug\'urish') || n.includes('implant') || n.includes('xirurg') || n.includes('anesteziya')) return 'XIRURGIYA';
-  if (n.includes('karonka') || n.includes('protez') || n.includes('vinir') || n.includes('sirkoniy') || n.includes('ko\'prik')) return 'ORTOPEDIYA';
+  if (n.includes('olish') || n.includes('sug\'urish') || n.includes('implant') || n.includes('xirurg') || n.includes('anesteziya')) return 'XIRURGIYA'; // i18n-allow: stored catalog match
+  if (n.includes('karonka') || n.includes('protez') || n.includes('vinir') || n.includes('sirkoniy') || n.includes('ko\'prik')) return 'ORTOPEDIYA'; // i18n-allow: stored catalog match
   if (n.includes('breket') || n.includes('reteyner') || n.includes('plastinka') || n.includes('ortodont')) return 'ORTODONTIYA';
   return 'TERAPIYA( ENDO +PLOMBA)';
 }

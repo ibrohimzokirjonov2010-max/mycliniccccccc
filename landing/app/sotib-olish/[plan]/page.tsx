@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CheckoutForm } from "@/components/checkout-form";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { BuyBody } from "@/components/pay-pages";
 import { getTariff, TARIFFS } from "@/config/tariffs";
+import { landingT } from "@/lib/i18n";
 
 export function generateStaticParams() {
   return TARIFFS.map((plan) => ({ plan: plan.id }));
@@ -12,8 +13,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ plan: string }> }): Promise<Metadata> {
   const { plan } = await params;
   const tariff = getTariff(plan);
-  if (!tariff) return { title: "Tarif" };
-  return { title: `${tariff.name} tarifini sotib olish` };
+  if (!tariff) return { title: landingT("uz", "metaPlanFallback") };
+  return { title: landingT("uz", "metaBuyTitle", { plan: tariff.name }) };
 }
 
 export default async function BuyPage({ params }: { params: Promise<{ plan: string }> }) {
@@ -22,12 +23,7 @@ export default async function BuyPage({ params }: { params: Promise<{ plan: stri
   return (
     <>
       <Header />
-      <main className="bg-paper px-4 py-16">
-        <div className="mx-auto max-w-md rounded-3xl border border-line bg-surface p-6 shadow-card">
-          <h1 className="mb-4 font-display text-4xl">Sotib olish</h1>
-          <CheckoutForm planId={plan} />
-        </div>
-      </main>
+      <BuyBody planId={plan} />
       <Footer />
     </>
   );

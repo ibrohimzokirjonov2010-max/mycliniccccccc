@@ -9,12 +9,14 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import AppointmentModal from '@/components/appointments/AppointmentModal';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Mobile-optimized Appointments
  * Timeline view with professional native app design
  */
 export default function MobileAppointments() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,14 +54,14 @@ export default function MobileAppointments() {
    * Delete appointment
    */
   const handleDeleteAppointment = useCallback(async (id) => {
-    if (!window.confirm("Ushbu navbatni o'chirishga aminmisiz?")) return;
+    if (!window.confirm(t('remaining.appointments.confirmDeleteQueue'))) return;
     
     try {
       await base44.entities.Appointment.delete(id);
       await loadData();
     } catch (error) {
       console.error('Failed to delete appointment:', error);
-      alert("O'chirishda xatolik yuz berdi");
+      alert(t('common.errorDelete'));
     }
   }, [loadData]);
 
@@ -104,9 +106,11 @@ export default function MobileAppointments() {
   };
 
   // Week day names
-  const weekDays = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
-  const monthNames = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 
-                      'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+  const mondayFirstDays = t('common.days', { returnObjects: true });
+  const weekDays = Array.isArray(mondayFirstDays)
+    ? [mondayFirstDays[6], ...mondayFirstDays.slice(0, 6)]
+    : mondayFirstDays;
+  const monthNames = t('common.months', { returnObjects: true });
 
   // Check if date is today
   const isToday = (date) => {
@@ -162,7 +166,7 @@ export default function MobileAppointments() {
               className="flex-1 py-2 bg-white rounded-lg text-sm font-medium text-gray-700 shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-1.5"
             >
               <Edit2 className="w-3.5 h-3.5" />
-              Tahrirlash
+              {t('common.edit')}
             </button>
             <button 
               onClick={() => handleDeleteAppointment(app.id)}
@@ -203,7 +207,7 @@ export default function MobileAppointments() {
           <div className="p-4">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h1 className="text-xl font-bold text-gray-800">Kalendar</h1>
+                <h1 className="text-xl font-bold text-gray-800">{t('appointments.calendar')}</h1>
                 <p className="text-sm text-gray-500">
                   {selectedDate.getDate()} {monthNames[selectedDate.getMonth()]}
                 </p>
@@ -217,7 +221,7 @@ export default function MobileAppointments() {
                 className="bg-teal-500 hover:bg-teal-600 rounded-full px-4 h-10"
               >
                 <Plus className="w-4 h-4 mr-1" />
-                Yangi
+                {t('common.newBadge')}
               </Button>
             </div>
 
@@ -276,7 +280,7 @@ export default function MobileAppointments() {
                 onClick={() => setSelectedDate(new Date())}
                 className="w-full py-2 bg-teal-50 text-teal-600 rounded-xl text-sm font-medium mb-3"
               >
-                Bugunga qaytish
+                {t('remaining.appointments.backToToday')}
               </button>
             )}
 
@@ -284,19 +288,19 @@ export default function MobileAppointments() {
             <div className="flex gap-3">
               <div className="flex-1 bg-blue-50 rounded-xl p-3 text-center">
                 <p className="text-2xl font-bold text-blue-600">{filteredAppointments.length}</p>
-                <p className="text-xs text-blue-600/70">Jami</p>
+                <p className="text-xs text-blue-600/70">{t('common.total')}</p>
               </div>
               <div className="flex-1 bg-yellow-50 rounded-xl p-3 text-center">
                 <p className="text-2xl font-bold text-yellow-600">
                   {filteredAppointments.filter(a => a.status === 'Waiting').length}
                 </p>
-                <p className="text-xs text-yellow-600/70">Kutmoqda</p>
+                <p className="text-xs text-yellow-600/70">{t('remaining.appointments.waitingShort')}</p>
               </div>
               <div className="flex-1 bg-green-50 rounded-xl p-3 text-center">
                 <p className="text-2xl font-bold text-green-600">
                   {filteredAppointments.filter(a => a.status === 'Completed').length}
                 </p>
-                <p className="text-xs text-green-600/70">Bajarildi</p>
+                <p className="text-xs text-green-600/70">{t('appointments.completed')}</p>
               </div>
             </div>
           </div>
@@ -321,8 +325,8 @@ export default function MobileAppointments() {
               <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Calendar className="w-10 h-10 text-gray-400" />
               </div>
-              <p className="text-gray-500 font-medium">Navbatlar yo'q</p>
-              <p className="text-sm text-gray-400 mt-1">Bu kun uchun navbatlar yo'q</p>
+              <p className="text-gray-500 font-medium">{t('remaining.appointments.noQueues')}</p>
+              <p className="text-sm text-gray-400 mt-1">{t('remaining.appointments.noQueuesThisDay')}</p>
             </div>
           )}
         </div>

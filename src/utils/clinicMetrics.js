@@ -1,5 +1,6 @@
 /** Shared formatters and appointment matching for Staff and Reports. */
 import { formatCurrency } from '../lib/utils.js';
+import { translate } from '../lib/appTranslate.js';
 
 export function dateKey(value) {
   if (!value) return '';
@@ -183,48 +184,52 @@ export function addDays(date, days) {
 }
 
 /** Role access mirrors route guards: payments, debts, reports, staff, expenses and payroll are closed for a doctor unless an admin grants the page. */
-export const ROLE_ACCESS = {
+const ROLE_ACCESS_KEYS = {
   admin: [
-    ['Bemorlar', true],
-    ["To'lovlar", true],
-    ['Qarzlar', true],
-    ['Qabullar', true],
-    ['Hisobotlar', true],
-    ['Xarajatlar', true],
-    ['Ombor', true],
-    ['Xodimlar', true],
+    ['patients', true],
+    ['payments', true],
+    ['debts', true],
+    ['appointments', true],
+    ['reports', true],
+    ['expenses', true],
+    ['inventory', true],
+    ['staff', true],
   ],
   doctor: [
-    ['Bemorlar', true],
-    ["To'lovlar", false],
-    ['Qarzlar', false],
-    ['Qabullar', true],
-    ['Hisobotlar', false],
-    ['Xarajatlar', false],
-    ['Ombor', true],
-    ['Xodimlar', false],
+    ['patients', true],
+    ['payments', false],
+    ['debts', false],
+    ['appointments', true],
+    ['reports', false],
+    ['expenses', false],
+    ['inventory', true],
+    ['staff', false],
   ],
   receptionist: [
-    ['Bemorlar', true],
-    ["To'lovlar", true],
-    ['Qarzlar', true],
-    ['Qabullar', true],
-    ['Hisobotlar', false],
-    ['Xarajatlar', false],
-    ['Ombor', true],
-    ['Xodimlar', false],
+    ['patients', true],
+    ['payments', true],
+    ['debts', true],
+    ['appointments', true],
+    ['reports', false],
+    ['expenses', false],
+    ['inventory', true],
+    ['staff', false],
   ],
 };
 
+export const ROLE_ACCESS = ROLE_ACCESS_KEYS;
+
 export function roleAccess(role) {
-  return ROLE_ACCESS[role] || ROLE_ACCESS.doctor;
+  const rows = ROLE_ACCESS_KEYS[role] || ROLE_ACCESS_KEYS.doctor;
+  return rows.map(([key, allowed]) => [translate(`settings.access.${key}`), allowed]);
 }
 
 export function roleLabel(role, language = 'uz') {
   const map = {
-    uz: { doctor: 'Shifokor', admin: 'Administrator', receptionist: 'Qabulxona' },
-    ru: { doctor: 'Врач', admin: 'Администратор', receptionist: 'Регистратура' },
-    en: { doctor: 'Doctor', admin: 'Administrator', receptionist: 'Reception' },
+    doctor: 'common.doctor',
+    admin: 'staff.roles.admin',
+    receptionist: 'staff.roles.receptionist',
   };
-  return (map[language] || map.uz)[role] || (map[language] || map.uz).doctor;
+  const key = map[role] || map.doctor;
+  return translate(key, undefined, language);
 }

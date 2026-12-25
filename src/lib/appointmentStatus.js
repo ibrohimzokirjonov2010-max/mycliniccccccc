@@ -3,33 +3,34 @@
  * DB qiymatlari: Scheduled | Waiting | In Progress | Completed | Cancelled | No-Show.
  * Tezkor tugmalar: Keldi = Waiting, Qabulda = In Progress, Kelmadi = No-Show.
  */
+import { translate } from './appTranslate.js';
+
 export const APPOINTMENT_STATUSES = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'Cancelled', 'No-Show'];
 
-const LABELS = {
-  Scheduled: { uz: 'Rejalashtirilgan', ru: 'Запланировано', en: 'Scheduled' },
-  Waiting: { uz: 'Keldi', ru: 'Пришёл', en: 'Arrived' },
-  'In Progress': { uz: 'Qabulda', ru: 'На приёме', en: 'In chair' },
-  Completed: { uz: 'Tugallangan', ru: 'Завершено', en: 'Completed' },
-  Cancelled: { uz: 'Bekor qilingan', ru: 'Отменено', en: 'Cancelled' },
-  'No-Show': { uz: 'Kelmadi', ru: 'Не пришёл', en: 'No-show' },
+const LABEL_KEYS = {
+  Scheduled: 'appointments.statusLabels.Scheduled',
+  Waiting: 'appointments.statusLabels.Waiting',
+  'In Progress': 'appointments.statusLabels.InProgress',
+  Completed: 'appointments.statusLabels.Completed',
+  Cancelled: 'appointments.statusLabels.Cancelled',
+  'No-Show': 'appointments.statusLabels.No-Show',
 };
 
 /** Any legacy/localized value -> canonical DB status. */
 export function normalizeAppointmentStatus(raw) {
   const s = String(raw || '').trim().toLowerCase().replace(/[_\s-]+/g, '');
   if (!s) return 'Scheduled';
-  if (['completed', 'complete', 'done', 'tugallandi', 'tugallangan', 'bajarildi', 'завершено'].includes(s)) return 'Completed';
-  if (s.startsWith('cancel') || s.startsWith('bekor') || s === 'отменено') return 'Cancelled';
-  if (['noshow', 'kelmadi', 'kelmagan', 'неявился', 'непришёл', 'непришел'].includes(s)) return 'No-Show';
-  if (['inprogress', 'jarayonda', 'qabulda', 'наприёме'].includes(s)) return 'In Progress';
-  if (['waiting', 'arrived', 'keldi', 'kutmoqda', 'kutilmoqda', 'пришёл'].includes(s)) return 'Waiting';
+  if (['completed', 'complete', 'done', 'tugallandi', 'tugallangan', 'bajarildi', 'завершено'].includes(s)) return 'Completed'; // i18n-allow: stored status alias
+  if (s.startsWith('cancel') || s.startsWith('bekor') || s === 'отменено') return 'Cancelled'; // i18n-allow: stored status alias
+  if (['noshow', 'kelmadi', 'kelmagan', 'неявился', 'непришёл', 'непришел'].includes(s)) return 'No-Show'; // i18n-allow: stored status alias
+  if (['inprogress', 'jarayonda', 'qabulda', 'наприёме'].includes(s)) return 'In Progress'; // i18n-allow: stored status alias
+  if (['waiting', 'arrived', 'keldi', 'kutmoqda', 'kutilmoqda', 'пришёл'].includes(s)) return 'Waiting'; // i18n-allow: stored status alias
   return 'Scheduled'; // scheduled / planned / confirmed / tasdiqlangan
 }
 
 export function appointmentStatusLabel(raw, language = 'uz') {
   const key = normalizeAppointmentStatus(raw);
-  const l = LABELS[key];
-  return l[language] || l.uz;
+  return translate(LABEL_KEYS[key] || LABEL_KEYS.Scheduled, undefined, language);
 }
 
 /**
@@ -56,7 +57,7 @@ export const APPOINTMENT_STATUS_BADGE_CLASS = {
 };
 
 export const QUICK_STATUS_ACTIONS = [
-  { status: 'Waiting', label: 'Keldi' },
-  { status: 'In Progress', label: 'Qabulda' },
-  { status: 'No-Show', label: 'Kelmadi' },
+  { status: 'Waiting', get label() { return translate('appointments.statusLabels.Waiting'); } },
+  { status: 'In Progress', get label() { return translate('appointments.statusLabels.InProgress'); } },
+  { status: 'No-Show', get label() { return translate('appointments.statusLabels.No-Show'); } },
 ];

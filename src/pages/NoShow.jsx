@@ -20,7 +20,7 @@ import { toast } from 'sonner';
 
 export default function NoShow() {
   const { t } = useTranslation();
-  const money = (value) => formatCurrency(value, t('common.currency', "so'm"));
+  const money = (value) => formatCurrency(value, t('common.currency'));
   const { user, isDoctor } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +57,7 @@ export default function NoShow() {
       setAppointments(appointmentsWithPhones);
     } catch (err) {
       console.error("NoShow load error:", err);
-      toast.error("Kelmaganlar yuklanmadi");
+      toast.error(t('remaining.noShow.loadError'));
     } finally {
       setLoading(false);
     }
@@ -69,16 +69,16 @@ export default function NoShow() {
     if (phone) {
       window.location.href = `tel:${phone}`;
     } else {
-      alert(t('noShow.phoneNotFound', 'Telefon raqami topilmadi'));
+      alert(t('noShow.phoneNotFound'));
     }
   };
 
   const handleSMS = (phone, name) => {
     if (phone) {
-      const message = t('noShow.smsMessage', "Assalomu alaykum {name}, bugungi uchrashuvga kela olmaganingiz sababli siz bilan bog'lana olmadik. Qayta vaqt belgilash uchun javob yozishingizni so'raymiz.").replace('{name}', name);
+      const message = t('noShow.smsMessage', { name });
       window.location.href = `sms:${phone}?body=${encodeURIComponent(message)}`;
     } else {
-      alert(t('noShow.phoneNotFound', 'Telefon raqami topilmadi'));
+      alert(t('noShow.phoneNotFound'));
     }
   };
 
@@ -98,7 +98,7 @@ export default function NoShow() {
     if (av === bv) return 0;
     return sortDir === 'asc' ? (av < bv ? -1 : 1) : (av > bv ? -1 : 1);
   });
-  const showPhone = (phone) => (phone ? formatPhone(phone) : (t('noShow.noPhone') || "Telefon yo'q"));
+  const showPhone = (phone) => (phone ? formatPhone(phone) : t('noShow.noPhone'));
   const showDate = (value) => formatClinicDate(value);
   const monthlyNoShows = appointments.filter(a => a.date?.startsWith(thisMonth));
   const totalLostRevenue = appointments.reduce((s, a) => s + (a.price || 0), 0);
@@ -115,10 +115,10 @@ export default function NoShow() {
     return Math.round((today - d) / 86400000);
   };
   const PERIODS = [
-    { k: 'all', label: t('noShow.periods.all', 'Hammasi') },
-    { k: 'week', label: t('noShow.periods.week', 'Bu hafta') },
-    { k: 'month', label: t('noShow.periods.month', 'Bu oy') },
-    { k: 'overdue', label: t('noShow.periods.overdue', "Muddat o'tgan") },
+    { k: 'all', label: t('noShow.periods.all') },
+    { k: 'week', label: t('noShow.periods.week') },
+    { k: 'month', label: t('noShow.periods.month') },
+    { k: 'overdue', label: t('noShow.periods.overdue') },
   ];
   const mobileAppointments = sortRows(filteredAppointments.filter(a => {
     if (period === 'all') return true;
@@ -154,7 +154,7 @@ export default function NoShow() {
       <PageHeader
         icon={AlertTriangle}
         title={t('noShow.title')}
-        subtitle={t('noShow.subtitle') || "Kelmagan bemorlar va yo'qotilgan daromad tahlili"}
+        subtitle={t('noShow.subtitle')}
       />
 
       {/* Dynamic Stats Cards */}
@@ -166,12 +166,12 @@ export default function NoShow() {
         </div>
         <div className="px-3">
           <span className="w-9 h-9 rounded-xl bg-orange-50 text-orange-500 flex items-center justify-center mb-2"><CalendarDays className="w-5 h-5" /></span>
-          <p className="text-[11px] font-bold text-slate-400 uppercase leading-tight">{t('noShow.stats.thisMonth') || 'Shu oyda'}</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase leading-tight">{t('noShow.stats.thisMonth')}</p>
           <p className="text-[19px] font-black text-slate-900 mt-1 leading-none">{monthlyNoShows.length}</p>
         </div>
         <div className="px-3 min-w-0">
           <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-2"><TrendingDown className="w-5 h-5" /></span>
-          <p className="text-[11px] font-bold text-slate-400 uppercase leading-tight">{t('noShow.stats.lostRevenue') || "Yo'qotilgan"}</p>
+          <p className="text-[11px] font-bold text-slate-400 uppercase leading-tight">{t('noShow.stats.lostRevenue')}</p>
           <p className="text-[16px] font-black text-rose-600 mt-1 leading-none truncate">{fmtSom(totalLostRevenue)}</p>
         </div>
       </div>
@@ -194,7 +194,7 @@ export default function NoShow() {
             <Calendar className="w-4.5 h-4.5" />
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('noShow.stats.thisMonth') || 'Shu oyda'}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('noShow.stats.thisMonth')}</p>
             <p className="text-xl font-black text-slate-900 mt-0.5">{monthlyNoShows.length}</p>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function NoShow() {
             <TrendingDown className="w-4.5 h-4.5" />
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('noShow.stats.lostRevenue') || 'Yo\'qotilgan'}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('noShow.stats.lostRevenue')}</p>
             <p className="text-xl font-black text-rose-600 mt-0.5">
               {money(totalLostRevenue)}
             </p>
@@ -218,7 +218,7 @@ export default function NoShow() {
         <div className="relative group max-sm:flex-1 max-sm:min-w-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-red-500 transition-colors pointer-events-none" />
           <Input 
-            placeholder={t('noShow.searchPlaceholder') || 'Bemor ismini qidirish...'}
+            placeholder={t('noShow.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-10 max-sm:h-12 max-sm:text-[14px] max-sm:font-medium pl-10 pr-4 rounded-xl border-slate-200 bg-white placeholder:text-slate-400 text-sm font-semibold focus-visible:ring-1 focus-visible:ring-slate-350"
@@ -229,7 +229,7 @@ export default function NoShow() {
           onClick={() => setPeriod(PERIODS[(PERIODS.findIndex(x => x.k === period) + 1) % PERIODS.length].k)}
           className="sm:hidden h-12 px-4 shrink-0 rounded-xl border border-slate-200 bg-white inline-flex items-center gap-2 text-[14px] font-bold text-slate-700"
         >
-          <Filter className="w-4.5 h-4.5" /> Filtr
+          <Filter className="w-4.5 h-4.5" /> {t('common.filter')}
         </button>
       </div>
 
@@ -266,11 +266,11 @@ export default function NoShow() {
                 <table className="w-full text-left border-collapse table-fixed min-w-[850px]">
                   <thead>
                     <tr className="bg-slate-50/50 border-b border-slate-100">
-                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[30%] min-w-[200px]"><button type="button" className="min-h-11" onClick={() => toggleSort('name')}>{t('noShow.table.patient') || 'Bemor'}</button></th>
-                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[20%] min-w-[150px]"><button type="button" className="min-h-11" onClick={() => toggleSort('date')}>{t('noShow.table.time') || 'Tashrif vaqti'}</button></th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-[20%] min-w-[150px]">{t('noShow.table.service') || 'Xizmat'}</th>
-                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[15%] min-w-[110px]"><button type="button" className="min-h-11" onClick={() => toggleSort('price')}>{t('noShow.table.lost') || "Yo'qotilgan"}</button></th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-right w-[15%] min-w-[130px]">{t('noShow.table.actions') || 'Amallar'}</th>
+                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[30%] min-w-[200px]"><button type="button" className="min-h-11" onClick={() => toggleSort('name')}>{t('noShow.table.patient')}</button></th>
+                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[20%] min-w-[150px]"><button type="button" className="min-h-11" onClick={() => toggleSort('date')}>{t('noShow.table.time')}</button></th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-[20%] min-w-[150px]">{t('noShow.table.service')}</th>
+                      <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider w-[15%] min-w-[110px]"><button type="button" className="min-h-11" onClick={() => toggleSort('price')}>{t('noShow.table.lost')}</button></th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-right w-[15%] min-w-[130px]">{t('noShow.table.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -319,7 +319,7 @@ export default function NoShow() {
                               size="icon"
                               className="min-h-11 min-w-11 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-colors shrink-0"
                               onClick={() => handleCall(appt.phone)}
-                              title={t('recall.makeCall', "Qo'ng'iroq qilish")}
+                              title={t('recall.makeCall')}
                             >
                               <Phone className="w-3 h-3" />
                             </Button>
@@ -328,7 +328,7 @@ export default function NoShow() {
                               size="icon"
                               className="min-h-11 min-w-11 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors shrink-0"
                               onClick={() => handleSMS(appt.phone, appt.patient_name)}
-                              title={t('recall.sendSms', 'SMS yuborish')}
+                              title={t('recall.sendSms')}
                             >
                               <MessageSquare className="w-3 h-3" />
                             </Button>
@@ -338,7 +338,7 @@ export default function NoShow() {
                                 size="icon"
                                 className="min-h-11 min-w-11 rounded-lg bg-slate-50 text-slate-450 hover:bg-slate-900 hover:text-white transition-all shrink-0 animate-none p-0"
                                 onClick={() => navigate(`/patients/${appt.patient_id}`, { state: profileState() })}
-                                title={t('noShow.patientProfile') || "Bemor profili"}
+                                title={t('noShow.patientProfile')}
                               >
                                 <ChevronRight className="w-3.5 h-3.5" />
                               </Button>
@@ -348,7 +348,7 @@ export default function NoShow() {
                               size="icon"
                               className="min-h-11 min-w-11 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 shrink-0"
                               onClick={() => navigate('/appointments', { state: { nextAppointment: { patientId: appt.patient_id, patientName: appt.patient_name, doctorId: appt.doctor_id, doctorName: appt.doctor_name } } })}
-                              title="Keyingi qabul"
+                              title={t('remaining.noShow.nextVisit')}
                             >
                               <CalendarPlus className="w-4 h-4" />
                             </Button>
@@ -376,10 +376,10 @@ export default function NoShow() {
                         <p className="text-[13px] text-slate-500 mt-0.5 truncate">{showPhone(appt.phone)}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[12px] font-bold">{t('noShow.statusBadge', 'Kelmagan')}</span>
+                        <span className="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[12px] font-bold">{t('noShow.statusBadge')}</span>
                         <p className="mt-1 text-[13px] text-slate-700 flex items-center justify-end gap-1"><Calendar className="w-3.5 h-3.5" />{showDate(appt.date)}{appt.time ? `, ${appt.time}` : ''}</p>
                         {n != null && n >= 0 && (
-                          <p className="text-[12px] text-rose-500 flex items-center justify-end gap-1"><Clock className="w-3 h-3" />{n === 0 ? t('noShow.today', 'bugun') : t('noShow.daysAgo', '{count} kun oldin').replace('{count}', n)}</p>
+                          <p className="text-[12px] text-rose-500 flex items-center justify-end gap-1"><Clock className="w-3 h-3" />{n === 0 ? t('noShow.today') : t('noShow.daysAgo', { count: n })}</p>
                         )}
                       </div>
                     </div>
@@ -390,14 +390,14 @@ export default function NoShow() {
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <button type="button" onClick={() => handleCall(appt.phone)} className="h-12 rounded-xl border border-[#0F8F86]/40 text-[#0F8F86] text-[14px] font-bold inline-flex items-center justify-center gap-2">
-                        <Phone className="w-4.5 h-4.5" /> {t('noShow.callAction', "Qo'ng'iroq qilish")}
+                        <Phone className="w-4.5 h-4.5" /> {t('noShow.callAction')}
                       </button>
                       <button
                         type="button"
                         onClick={() => navigate('/appointments', { state: { openAddModal: true, prefillPatient: appt.patient_id, prefillPatientName: appt.patient_name } })}
                         className="h-12 rounded-xl bg-[#0F8F86] text-white text-[14px] font-bold inline-flex items-center justify-center gap-2"
                       >
-                        <CalendarPlus className="w-4.5 h-4.5" /> {t('noShow.rebook', 'Qayta yozish')}
+                        <CalendarPlus className="w-4.5 h-4.5" /> {t('noShow.rebook')}
                       </button>
                     </div>
                   </div>
@@ -408,15 +408,15 @@ export default function NoShow() {
                   <CalendarX2 className="w-8 h-8 text-[#0F8F86]" />
                   <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center"><Plus className="w-3.5 h-3.5" /></span>
                 </div>
-                <p className="mt-3 text-[15px] font-black text-slate-900">{mobileAppointments.length ? t('noShow.noMore', "Boshqa kelmagan uchrashuvlar yo'q") : t('noShow.emptyMobile', "Kelmagan uchrashuvlar yo'q")}</p>
-                <p className="mt-1 text-[13px] text-slate-500">{t('noShow.emptyMobileHint', "Hozircha kelmagan bemorlar ro'yxati bo'sh")}</p>
+                <p className="mt-3 text-[15px] font-black text-slate-900">{mobileAppointments.length ? t('noShow.noMore') : t('noShow.emptyMobile')}</p>
+                <p className="mt-1 text-[13px] text-slate-500">{t('noShow.emptyMobileHint')}</p>
               </div>
             </div>
             {pageCount > 1 && (
               <div className="flex items-center justify-between gap-2">
-                <button type="button" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Oldingi</button>
+                <button type="button" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>{t('remaining.noShow.previous')}</button>
                 <span className="text-xs font-semibold text-slate-500">{safePage + 1} / {pageCount}</span>
-                <button type="button" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold" disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>Keyingi</button>
+                <button type="button" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold" disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>{t('common.next')}</button>
               </div>
             )}
           </div>

@@ -6,6 +6,7 @@
 import { computePatientBalances, ledgerForPatient } from './paymentDebt.js';
 import { uniqueTreatmentPlans } from './treatmentPlanCount.js';
 import { formatClinicMoney } from './currencyLabel.js';
+import { translate } from './appTranslate.js';
 
 function uiLanguage() {
   try {
@@ -16,15 +17,11 @@ function uiLanguage() {
 }
 
 function debtPrefix(language) {
-  if (language === 'ru') return 'Долг';
-  if (language === 'en') return 'Debt';
-  return 'Qarz';
+  return translate('common.debt', undefined, language);
 }
 
 function moneySuffix(language) {
-  if (language === 'ru') return 'сум';
-  if (language === 'en') return 'UZS';
-  return "so'm";
+  return translate('common.currency', undefined, language);
 }
 
 export const PATIENT_LIST_PAGE = 500;

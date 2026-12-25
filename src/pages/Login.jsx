@@ -146,7 +146,7 @@ export default function Login() {
       || rememberNode?.getAttribute?.('aria-checked') === 'true';
 
     if (!clinicId || !username || !password) {
-      setError(t('login.fillAllFields', null, 'Iltimos, barcha maydonlarni to\'ldiring'));
+      setError(t('login.fillAllFields'));
       return;
     }
 
@@ -172,7 +172,7 @@ export default function Login() {
       }
     } catch (error) {
       console.error('Login error:', error);
-      setError(t('login.serverError', null, 'Server bilan aloqa uzildi'));
+      setError(t('login.serverError'));
     } finally {
       clearTimeout(watchdog);
       setLoading(false);

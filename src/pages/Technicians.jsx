@@ -36,12 +36,22 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { tashkentToday } from '@/lib/clinicTime';
 
 const statusConfig = {
-  Draft: { label: 'Qoralama', color: 'bg-slate-100 text-slate-600 border-slate-200', icon: Clock },
-  Sent: { label: 'Yuborildi', color: 'bg-blue-50 text-blue-600 border-blue-100', icon: Send },
-  'In Progress': { label: 'Texnikda', color: 'bg-amber-50 text-amber-600 border-amber-100', icon: Truck },
-  Received: { label: 'Klinikada', color: 'bg-indigo-50 text-indigo-600 border-indigo-100', icon: PackageCheck },
-  Completed: { label: 'O\'rnatildi', color: 'bg-emerald-50 text-emerald-600 border-emerald-100', icon: CheckCircle2 }
+  Draft: { labelKey: 'technicians.status.Draft', color: 'bg-slate-100 text-slate-600 border-slate-200', icon: Clock },
+  Sent: { labelKey: 'technicians.status.Sent', color: 'bg-blue-50 text-blue-600 border-blue-100', icon: Send },
+  'In Progress': { labelKey: 'technicians.status.In Progress', color: 'bg-amber-50 text-amber-600 border-amber-100', icon: Truck },
+  Received: { labelKey: 'technicians.status.Received', color: 'bg-indigo-50 text-indigo-600 border-indigo-100', icon: PackageCheck },
+  Completed: { labelKey: 'technicians.status.Completed', color: 'bg-emerald-50 text-emerald-600 border-emerald-100', icon: CheckCircle2 }
 };
+
+const CONSTRUCTION_TYPES = [
+  { value: "Karonka (Siyish)", labelKey: 'remaining.technicians.crown' }, // i18n-allow: seed catalog value
+  { value: "Ko'prik (Bridge)", labelKey: 'remaining.technicians.bridge' }, // i18n-allow: seed catalog value
+  { value: 'Vinir', labelKey: 'remaining.technicians.veneer' },
+  { value: 'Inlay/Onlay', labelKey: 'remaining.technicians.inlay' },
+  { value: "Protez (To'liq)", labelKey: 'remaining.technicians.fullDenture' }, // i18n-allow: seed catalog value
+  { value: 'Byugel protez', labelKey: 'remaining.technicians.partialDenture' }, // i18n-allow: seed catalog value
+  { value: 'Vaqtinchalik', labelKey: 'remaining.technicians.temporary' }, // i18n-allow: seed catalog value
+];
 
 export default function Technicians() {
   const { t } = useTranslation();
@@ -186,7 +196,7 @@ export default function Technicians() {
           },
           body: JSON.stringify({
             chatId: patient.telegram_chat_id,
-            message: `🦷 <b>Xabar!</b>\n\nHurmatli <b>${patient.full_name}</b>, sizning buyurtma qilgan tishingiz (№${job.tooth_number}) klinikaga yetib keldi. Shifokoringiz bilan bog'lanib, o'rnatish vaqtini belgilashingizni so'raymiz.\n\nSizni kutib qolamiz!`
+            message: t('remaining.technicians.arrivalMessage', { name: patient.full_name, tooth: job.tooth_number })
           })
         });
       }
@@ -236,23 +246,23 @@ export default function Technicians() {
   });
 
   const statusChips = [
-    { key: 'all', label: 'Barchasi', count: statusCounts.all },
-    { key: 'Sent', label: statusConfig.Sent.label, count: statusCounts.Sent },
-    { key: 'In Progress', label: statusConfig['In Progress'].label, count: statusCounts['In Progress'] },
-    { key: 'Received', label: statusConfig.Received.label, count: statusCounts.Received },
-    { key: 'Completed', label: statusConfig.Completed.label, count: statusCounts.Completed },
+    { key: 'all', label: t('common.all'), count: statusCounts.all },
+    { key: 'Sent', label: t(statusConfig.Sent.labelKey), count: statusCounts.Sent },
+    { key: 'In Progress', label: t(statusConfig['In Progress'].labelKey), count: statusCounts['In Progress'] },
+    { key: 'Received', label: t(statusConfig.Received.labelKey), count: statusCounts.Received },
+    { key: 'Completed', label: t(statusConfig.Completed.labelKey), count: statusCounts.Completed },
   ];
 
   return (
     <PageFrame className="bg-[#F4F6F9] md:bg-transparent px-3 md:px-0">
       <PageHeader
         className="pt-1 md:pt-0"
-        title="Laboratoriya"
-        subtitle="Lab buyurtmalari va texniklar"
+        title={t('technicians.title')}
+        subtitle={t('remaining.technicians.subtitle')}
         actions={activeTab === 'jobs' ? (
-          <HeaderAction onClick={() => setJobModalOpen(true)} ariaLabel="Yangi buyurtma" />
+          <HeaderAction onClick={() => setJobModalOpen(true)} ariaLabel={t('remaining.technicians.newOrder')} />
         ) : (
-          <HeaderAction onClick={() => setTechModalOpen(true)} ariaLabel="Yangi texnik" icon={UserPlus} />
+          <HeaderAction onClick={() => setTechModalOpen(true)} ariaLabel={t('remaining.technicians.newTech')} icon={UserPlus} />
         )}
       />
 
@@ -269,7 +279,7 @@ export default function Technicians() {
           )}
         >
           <Briefcase className="w-3.5 h-3.5" />
-          Ishlar
+          {t('technicians.jobs')}
         </button>
         <button
           type="button"
@@ -282,7 +292,7 @@ export default function Technicians() {
           )}
         >
           <User className="w-3.5 h-3.5" />
-          Texniklar
+          {t('technicians.techs')}
         </button>
       </div>
 
@@ -301,7 +311,7 @@ export default function Technicians() {
                     : 'bg-white text-slate-500 border-slate-200'
                 )}
               >
-                Faol
+                {t('common.active')}
                 <span className={cn(
                   'min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center',
                   statusFilter === 'active' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
@@ -334,16 +344,16 @@ export default function Technicians() {
           {/* Phone KPI tiles (design extra-13) */}
           <div className="grid grid-cols-2 gap-2 md:hidden" data-testid="lab-kpis">
             {[
-              ['Jami ishlar', statusCounts.all, 'bg-blue-50 border-blue-100 text-blue-700', Package],
-              ['Texnikda', statusCounts['In Progress'], 'bg-amber-50 border-amber-100 text-amber-700', Clock],
-              ['Yuborildi', statusCounts.Sent, 'bg-emerald-50 border-emerald-100 text-emerald-700', CheckCircle2],
-              ['Klinikada', statusCounts.Received, 'bg-violet-50 border-violet-100 text-violet-700', Home],
+              [t('remaining.technicians.totalJobs'), statusCounts.all, 'bg-blue-50 border-blue-100 text-blue-700', Package],
+              [t('technicians.status.In Progress'), statusCounts['In Progress'], 'bg-amber-50 border-amber-100 text-amber-700', Clock],
+              [t('technicians.status.Sent'), statusCounts.Sent, 'bg-emerald-50 border-emerald-100 text-emerald-700', CheckCircle2],
+              [t('technicians.status.Received'), statusCounts.Received, 'bg-violet-50 border-violet-100 text-violet-700', Home],
             ].map(([label, val, tone, Icon]) => (
               <div key={label} className={cn('rounded-2xl border p-3 flex items-center gap-3', tone)}>
                 <span className="w-11 h-11 rounded-xl bg-white/80 grid place-items-center shrink-0"><Icon className="w-5 h-5" /></span>
                 <div className="min-w-0">
                   <p className="text-[12px] font-bold uppercase truncate">{label}</p>
-                  <p className="text-[20px] font-extrabold text-slate-900 leading-tight">{val} <small className="text-[13px] font-semibold opacity-70">ta</small></p>
+                  <p className="text-[20px] font-extrabold text-slate-900 leading-tight">{val} <small className="text-[13px] font-semibold opacity-70">{t('common.countUnit')}</small></p>
                 </div>
               </div>
             ))}
@@ -354,7 +364,7 @@ export default function Technicians() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
-                placeholder="Bemor, tish, material, texnik..."
+                placeholder={t('remaining.technicians.searchPlaceholder')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="pl-10 h-11 rounded-xl border-slate-200 bg-white shadow-sm font-medium text-sm"
@@ -372,9 +382,9 @@ export default function Technicians() {
                 <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
                   <Wrench className="w-7 h-7" />
                 </div>
-                <p className="text-slate-800 font-bold text-base text-center">Hali lab buyurtmasi yo‘q</p>
+                <p className="text-slate-800 font-bold text-base text-center">{t('remaining.technicians.emptyTitle')}</p>
                 <p className="text-slate-500 text-sm text-center mt-1 max-w-xs">
-                  Chairside’dan yangi lab ishi oching — bemor, tish va material bilan.
+                  {t('remaining.technicians.emptyHint')}
                 </p>
                 <button
                   type="button"
@@ -382,7 +392,7 @@ export default function Technicians() {
                   className="mt-5 h-12 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition-all shadow-lg shadow-emerald-600/25"
                 >
                   <Plus className="w-4 h-4" />
-                  Yangi buyurtma
+                  {t('remaining.technicians.newOrder')}
                 </button>
               </div>
             ) : filteredJobs.map(job => {
@@ -401,10 +411,10 @@ export default function Technicians() {
                   <div className="flex items-start justify-between gap-2 mb-2.5">
                     <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-slate-900 text-[15px] md:text-base leading-tight truncate">
-                        {job.patient_name || 'Bemor'}
+                        {job.patient_name || t('remaining.technicians.patientFallback')}
                       </h3>
                       <p className="text-[12px] md:text-[13px] text-slate-600 font-medium mt-0.5 truncate">
-                        {[job.construction_type, job.work_type].filter(Boolean).join(' · ') || 'Ish turi belgilanmagan'}
+                        {[job.construction_type, job.work_type].filter(Boolean).join(' · ') || t('remaining.technicians.workTypeMissing')}
                         {job.shade ? ` · ${job.shade}` : ''}
                       </p>
                     </div>
@@ -413,7 +423,7 @@ export default function Technicians() {
                       cfg.color
                     )}>
                       <StatusIcon className="w-3 h-3" />
-                      {cfg.label}
+                      {t(cfg.labelKey)}
                     </div>
                   </div>
 
@@ -424,15 +434,15 @@ export default function Technicians() {
                     </span>
                     <span className="inline-flex items-center gap-1 truncate max-w-[140px]">
                       <Wrench className="w-3 h-3 text-slate-400" />
-                      {job.technician_name || 'Texnik yo‘q'}
+                      {job.technician_name || t('remaining.technicians.noTech')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-rose-400" />
-                      {job.deadline ? formatClinicDate(job.deadline) : 'Muddat yo‘q'}
+                      {job.deadline ? formatClinicDate(job.deadline) : t('remaining.technicians.noDeadline')}
                     </span>
                     {job.cost != null && job.cost !== '' && (
                       <span className="text-emerald-700 font-bold ml-auto">
-                        {Number(job.cost).toLocaleString()} so‘m
+                        {Number(job.cost).toLocaleString()} {t('common.currency')}
                       </span>
                     )}
                   </div>
@@ -513,7 +523,7 @@ export default function Technicians() {
                   </div>
                   {!expanded && job.status !== 'Completed' && (
                     <p className="md:hidden text-center text-[10px] text-slate-400 font-semibold mt-1">
-                      Amallar uchun bosing
+                      {t('remaining.technicians.tapForActions')}
                     </p>
                   )}
                 </motion.div>
@@ -534,14 +544,14 @@ export default function Technicians() {
                        <User className="w-5 h-5 text-slate-400" />
                      </div>
                      <span className={cn("px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest", tech.is_active ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-400")}>
-                        {tech.is_active ? 'Faol' : 'Nofaol'}
+                        {tech.is_active ? t('technicians.techForm.active') : t('technicians.techForm.inactive')}
                      </span>
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-900 text-base tracking-tight">{tech.name}</h3>
                     <p className="text-slate-400 text-xs font-semibold mt-1 flex items-center gap-1.5">
                        <Briefcase className="w-3 h-3" />
-                       {tech.specialization || 'Umumiy texnik'}
+                       {tech.specialization || t('technicians.techForm.general')}
                     </p>
                   </div>
                   <div className="pt-3 border-t border-slate-50 flex items-center justify-between">
@@ -557,7 +567,7 @@ export default function Technicians() {
                 className="p-4 sm:p-5 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-2 text-slate-300 hover:border-emerald-300 hover:text-emerald-400 transition-all cursor-pointer min-h-[110px]"
               >
                   <UserPlus className="w-8 h-8" />
-                  <span className="font-bold text-xs uppercase tracking-widest">Texnik qo‘shish</span>
+                  <span className="font-bold text-xs uppercase tracking-widest">{t('remaining.technicians.addTech')}</span>
               </div>
            </div>
         </TabsContent>
@@ -568,16 +578,12 @@ export default function Technicians() {
       {smsModal.open && smsModal.job && (() => {
         const job = smsModal.job;
         const patient = patients.find(p => p.id === job.patient_id);
-        const smsText = `🦷 Assalomu alaykum, ${job.patient_name}!
-
-Sizning buyurtma qilgan ish tayyor bo'ldi:
-• Ish turi: ${job.construction_type || job.work_type || '—'}
-• Tish raqami: ${job.tooth_number || '—'}
-• Rangi: ${job.shade || '—'}
-
-Iltimos, shifokoringiz bilan bog'lanib, o'rnatish uchun qulay vaqt belgilang.
-
-Sizni kutib qolamiz! 🏥`;
+        const smsText = t('technicians.smsModal.template', {
+          name: job.patient_name,
+          type: job.construction_type || job.work_type || '—',
+          teeth: job.tooth_number || '—',
+          shade: job.shade || '—',
+        });
 
         return (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
@@ -599,20 +605,20 @@ Sizni kutib qolamiz! 🏥`;
                   <div>
                     <p className="font-black text-slate-900">{job.patient_name}</p>
                     <p className="text-xs text-slate-400 font-bold">
-                      {patient?.phone || patient?.telegram_chat_id ? `Tel: ${patient?.phone || '—'}` : '⚠️ Telefon raqami topilmadi'}
+                      {patient?.phone || patient?.telegram_chat_id ? `Tel: ${patient?.phone || '—'}` : t('technicians.smsModal.noPhone')}
                     </p>
                   </div>
                 </div>
 
                 {/* SMS Preview */}
                 <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4">
-                  <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-2">Yuborilajak xabar:</p>
+                  <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-2">{t('technicians.smsModal.messagePreview')}</p>
                   <p className="text-sm text-slate-700 font-medium whitespace-pre-line leading-relaxed">{smsText}</p>
                 </div>
 
                 {!patient?.telegram_chat_id && (
                   <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl">
-                    <p className="text-xs text-amber-600 font-bold">⚠️ Ushbu bemor Telegram'ga ulanmagan. Xabar yuborilmaydi, lekin holat yangilanadi.</p>
+                    <p className="text-xs text-amber-600 font-bold">{t('technicians.smsModal.telegramHint')}</p>
                   </div>
                 )}
               </div>
@@ -656,9 +662,9 @@ Sizni kutib qolamiz! 🏥`;
                   className="flex-1 h-12 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm uppercase tracking-widest transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-emerald-100"
                 >
                   {smsSending ? (
-                    <><span className="animate-spin">⏳</span> Yuborilmoqda...</>
+                    <><span className="animate-spin">⏳</span> {t('technicians.smsModal.sending')}</>
                   ) : (
-                    <><MessageCircle className="w-4 h-4" /> Yuborish</>
+                    <><MessageCircle className="w-4 h-4" /> {t('technicians.smsModal.send')}</>
                   )}
                 </button>
               </div>
@@ -685,9 +691,9 @@ Sizni kutib qolamiz! 🏥`;
               </div>
               <div>
                 <DialogTitle className="text-base font-black text-white uppercase tracking-tight">
-                  Yangi buyurtma yaratish
+                  {t('remaining.technicians.createOrder')}
                 </DialogTitle>
-                <p className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">Laboratoriya uchrashuvi</p>
+                <p className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('remaining.technicians.labVisit')}</p>
               </div>
             </div>
             <button 
@@ -706,7 +712,7 @@ Sizni kutib qolamiz! 🏥`;
                 <div className={cn("w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-[10px] sm:text-xs shrink-0", jobStep === 1 ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500")}>
                   {jobStep > 1 ? "✓" : "1"}
                 </div>
-                <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-tight text-slate-700">Bemor</span>
+                <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-tight text-slate-700">{t('technicians.jobForm.step1')}</span>
               </div>
               <div className="w-3 sm:w-8 h-px bg-slate-200 shrink-0" />
               {/* Step 2 */}
@@ -714,13 +720,13 @@ Sizni kutib qolamiz! 🏥`;
                 <div className={cn("w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-[10px] sm:text-xs shrink-0", jobStep === 2 ? "bg-emerald-600 text-white" : jobStep > 2 ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500")}>
                   {jobStep > 2 ? "✓" : "2"}
                 </div>
-                <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-tight text-slate-700">Tishlar</span>
+                <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-tight text-slate-700">{t('technicians.jobForm.step2')}</span>
               </div>
               <div className="w-3 sm:w-8 h-px bg-slate-200 shrink-0" />
               {/* Step 3 */}
               <div className={cn("flex items-center gap-1 sm:gap-2 transition-all", jobStep === 3 ? "opacity-100" : "opacity-40")}>
                 <div className={cn("w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-[10px] sm:text-xs shrink-0", jobStep === 3 ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500")}>3</div>
-                <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-tight text-slate-700">Tafsilot</span>
+                <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-tight text-slate-700">{t('technicians.jobForm.step3')}</span>
               </div>
             </div>
           </div>
@@ -740,8 +746,8 @@ Sizni kutib qolamiz! 🏥`;
                      <UserPlus className="w-5 h-5" />
                   </div>
                   <div className="text-center space-y-0.5">
-                     <h2 className="text-[15px] sm:text-xl font-bold text-slate-900 tracking-tight">Bemor tanlang</h2>
-                     <p className="text-slate-400 text-[10px] sm:text-sm font-medium">Buyurtma qaysi bemor uchun?</p>
+                     <h2 className="text-[15px] sm:text-xl font-bold text-slate-900 tracking-tight">{t('technicians.jobForm.selectPatient')}</h2>
+                     <p className="text-slate-400 text-[10px] sm:text-sm font-medium">{t('technicians.jobForm.patientFor')}</p>
                   </div>
                   <div className="w-full max-w-sm px-2">
                     <PatientSelect 
@@ -756,7 +762,7 @@ Sizni kutib qolamiz! 🏥`;
                   </div>
                   {!jobForm.patient_id && patients.length > 0 && (
                     <div className="w-full max-w-sm px-2 md:hidden" data-testid="lab-recent-patients">
-                      <p className="text-[13px] font-bold uppercase tracking-wide text-slate-400 mb-2">Oxirgi bemorlar</p>
+                      <p className="text-[13px] font-bold uppercase tracking-wide text-slate-400 mb-2">{t('remaining.technicians.recentPatients')}</p>
                       <div className="space-y-2">
                         {[...patients].sort((a, b) => String(b.updated_date || b.created_date || '').localeCompare(String(a.updated_date || a.created_date || ''))).slice(0, 4).map((p, i) => (
                           <button key={p.id} type="button" onClick={() => { setJobForm({ ...jobForm, patient_id: p.id, patient_name: p.full_name || '' }); setTimeout(() => setJobStep(2), 200); }}
@@ -790,13 +796,13 @@ Sizni kutib qolamiz! 🏥`;
                     <div>
                       <h2 className="text-base sm:text-xl font-black text-slate-900 flex items-center gap-2">
                         <Tooth className="w-5 h-5 text-emerald-600" /> 
-                        Tishlarni belgilang
+                        {t('technicians.jobForm.markTeeth')}
                       </h2>
                       <p className="text-slate-400 text-[10px] sm:text-xs font-bold mt-0.5 ml-7">{jobForm.patient_name}</p>
                     </div>
                     {jobForm.tooth_number && (
                       <div className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl font-black text-sm">
-                        {jobForm.tooth_number.split(', ').length} ta ✓
+                        {jobForm.tooth_number.split(', ').length} {t('common.countUnit')} ✓
                       </div>
                     )}
                   </div>
@@ -840,7 +846,7 @@ Sizni kutib qolamiz! 🏥`;
                   className="px-4 sm:px-8 py-4 sm:py-6 space-y-4"
                 >
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base sm:text-xl font-black text-slate-900">📋 Texnik ko'rsatmalar</h2>
+                    <h2 className="text-base sm:text-xl font-black text-slate-900">📋 {t('technicians.jobForm.instructions')}</h2>
                     <div className="flex flex-wrap gap-1 max-w-[150px] justify-end">
                       {jobForm.tooth_number?.split(', ').slice(0, 4).map(n => (
                         <span key={n} className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center font-black text-[10px]">{n}</span>
@@ -851,21 +857,21 @@ Sizni kutib qolamiz! 🏥`;
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6">
                     <div className="space-y-1.5">
-                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Konstruksiya turi</Label>
+                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.constructionType')}</Label>
                       <Select onValueChange={(val) => setJobForm({...jobForm, construction_type: val})} value={jobForm.construction_type}>
                         <SelectTrigger className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm">
-                          <SelectValue placeholder="Karonka, Vinir..." />
+                          <SelectValue placeholder={t('remaining.technicians.constructionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent className="rounded-2xl border-none shadow-xl">
-                          {["Karonka (Siyish)", "Ko'prik (Bridge)", "Vinir", "Inlay/Onlay", "Protez (To'liq)", "Byugel protez", "Vaqtinchalik"].map(t => (
-                            <SelectItem key={t} value={t} className="rounded-xl font-bold">{t}</SelectItem>
+                          {CONSTRUCTION_TYPES.map(item => (
+                            <SelectItem key={item.value} value={item.value} className="rounded-xl font-bold">{t(item.labelKey)}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Material</Label>
+                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.material')}</Label>
                       <Select onValueChange={(val) => setJobForm({...jobForm, work_type: val})} value={jobForm.work_type}>
                         <SelectTrigger className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm text-emerald-600">
                           <SelectValue placeholder="Zirconia, E-Max..." />
@@ -879,7 +885,7 @@ Sizni kutib qolamiz! 🏥`;
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Rangi (Shade)</Label>
+                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.shade')}</Label>
                       <Select onValueChange={(val) => setJobForm({...jobForm, shade: val})} value={jobForm.shade}>
                         <SelectTrigger className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm">
                           <SelectValue placeholder="A1, A2, B1..." />
@@ -893,10 +899,10 @@ Sizni kutib qolamiz! 🏥`;
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Shifokor</Label>
+                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.doctor')}</Label>
                       <Select onValueChange={(val) => setJobForm({...jobForm, doctor_id: val})} value={jobForm.doctor_id}>
                         <SelectTrigger className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm">
-                          <SelectValue placeholder="Doktorni tanlang" />
+                          <SelectValue placeholder={t('remaining.technicians.selectDoctor')} />
                         </SelectTrigger>
                         <SelectContent className="rounded-2xl border-none shadow-xl">
                           {doctors.map(d => (
@@ -907,10 +913,10 @@ Sizni kutib qolamiz! 🏥`;
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Texnik</Label>
+                      <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.technician')}</Label>
                       <Select onValueChange={(val) => setJobForm({...jobForm, technician_id: val})} value={jobForm.technician_id}>
                         <SelectTrigger className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm text-emerald-600">
-                          <SelectValue placeholder="Texnikni tanlang" />
+                          <SelectValue placeholder={t('remaining.technicians.selectTech')} />
                         </SelectTrigger>
                         <SelectContent className="rounded-2xl border-none shadow-xl">
                           {technicians.map(t => <SelectItem key={t.id} value={t.id} className="rounded-xl font-bold">{t.name}</SelectItem>)}
@@ -920,28 +926,28 @@ Sizni kutib qolamiz! 🏥`;
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Narxi</Label>
+                        <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.cost')}</Label>
                         <Input inputMode="numeric" placeholder="0" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm" value={jobForm.cost ? String(jobForm.cost).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : ''} onChange={e => setJobForm({...jobForm, cost: e.target.value.replace(/\D/g, '')})} />
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Muddat</Label>
+                        <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.deadline')}</Label>
                         <ClinicDateField className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-bold shadow-sm" value={jobForm.deadline} onChange={e => setJobForm({...jobForm, deadline: e.target.value})} />
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Izoh</Label>
-                    <Input placeholder="Qo'shimcha ko'rsatmalar..." className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-medium shadow-sm" value={jobForm.notes} onChange={e => setJobForm({...jobForm, notes: e.target.value})} />
+                    <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.jobForm.notes')}</Label>
+                    <Input placeholder={t('remaining.technicians.notesPlaceholder')} className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-white border-slate-100 font-medium shadow-sm" value={jobForm.notes} onChange={e => setJobForm({...jobForm, notes: e.target.value})} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Tishga tegishli rasmlar (Fotosurat / Rentgen)</Label>
+                    <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('remaining.technicians.toothPhotos')}</Label>
                     <div className="flex flex-wrap gap-2.5 items-center pt-1">
                       {/* Upload Button */}
                       <label className="w-16 h-16 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-500 cursor-pointer flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-emerald-600 transition-colors bg-slate-50/50">
                         <Camera className="w-5 h-5" />
-                        <span className="text-[8px] font-bold uppercase tracking-tight">Kamera / Rasm</span>
+                        <span className="text-[8px] font-bold uppercase tracking-tight">{t('remaining.technicians.cameraPhoto')}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -999,8 +1005,8 @@ Sizni kutib qolamiz! 🏥`;
           {/* Phone step-1 footer (design extra-14) */}
           {jobStep === 1 && (
             <div className="md:hidden border-t border-slate-100 bg-white px-4 py-3 grid grid-cols-2 gap-3 shrink-0">
-              <button type="button" onClick={() => setJobModalOpen(false)} className="h-12 rounded-xl border border-slate-200 bg-slate-50 font-bold text-[13px] uppercase tracking-wider text-slate-500">Bekor</button>
-              <button type="button" disabled={!jobForm.patient_id} onClick={() => setJobStep(2)} className="h-12 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white font-bold text-[13px] uppercase tracking-wider inline-flex items-center justify-center gap-2">Davom etish <ArrowRight className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setJobModalOpen(false)} className="h-12 rounded-xl border border-slate-200 bg-slate-50 font-bold text-[13px] uppercase tracking-wider text-slate-500">{t('remaining.cases.cancelShort')}</button>
+              <button type="button" disabled={!jobForm.patient_id} onClick={() => setJobStep(2)} className="h-12 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white font-bold text-[13px] uppercase tracking-wider inline-flex items-center justify-center gap-2">{t('remaining.technicians.continue')} <ArrowRight className="w-4 h-4" /></button>
             </div>
           )}
 
@@ -1011,7 +1017,7 @@ Sizni kutib qolamiz! 🏥`;
                 onClick={() => setJobStep(prev => prev - 1)}
                 className="h-12 px-5 sm:px-8 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-slate-500 text-sm border border-slate-200 hover:bg-slate-50 active:scale-95 transition-all"
               >
-                ← Orqaga
+                {t('technicians.jobForm.back')}
               </button>
 
               {jobStep === 2 ? (
@@ -1020,15 +1026,15 @@ Sizni kutib qolamiz! 🏥`;
                   disabled={!jobForm.tooth_number}
                   className="flex-1 h-12 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 text-white font-black text-sm uppercase tracking-widest active:scale-95 transition-all shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"
                 >
-                  Davom etish →
-                  {jobForm.tooth_number && <span className="px-2 py-0.5 bg-white/20 rounded-lg text-xs">{jobForm.tooth_number.split(', ').length} ta</span>}
+                  {t('technicians.jobForm.next')}
+                  {jobForm.tooth_number && <span className="px-2 py-0.5 bg-white/20 rounded-lg text-xs">{jobForm.tooth_number.split(', ').length} {t('common.countUnit')}</span>}
                 </button>
               ) : (
                 <button
                   onClick={handleCreateJob}
                   className="flex-1 h-12 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm uppercase tracking-widest active:scale-95 transition-all shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"
                 >
-                  ✅ Saqlash
+                  ✅ {t('technicians.jobForm.finish')}
                 </button>
               )}
             </div>
@@ -1050,9 +1056,9 @@ Sizni kutib qolamiz! 🏥`;
               </div>
               <div>
                 <DialogTitle className="text-base font-black text-white uppercase tracking-tight">
-                  Texnik qo'shish
+                  {t('remaining.technicians.addTech')}
                 </DialogTitle>
-                <p className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">Texnik ma'lumotlari</p>
+                <p className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('remaining.technicians.techDetails')}</p>
               </div>
             </div>
             <button 
@@ -1065,23 +1071,23 @@ Sizni kutib qolamiz! 🏥`;
 
           <div className="space-y-5 p-6 overflow-y-auto max-h-[60vh]">
             <div className="space-y-2">
-               <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">To'liq nomi</Label>
-               <Input placeholder="Azizbek Musayev" aria-invalid={techFieldErrors.name ? true : undefined} className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.name} onChange={e => { setTechFieldErrors((prev) => ({ ...prev, name: '' })); setTechForm({...techForm, name: e.target.value}); }} />
+               <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('remaining.technicians.fullName')}</Label>
+               <Input placeholder={t('remaining.technicians.namePlaceholder')} aria-invalid={techFieldErrors.name ? true : undefined} className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.name} onChange={e => { setTechFieldErrors((prev) => ({ ...prev, name: '' })); setTechForm({...techForm, name: e.target.value}); }} />
                {techFieldErrors.name ? <p className="text-xs font-bold text-rose-600 ml-1">{techFieldErrors.name}</p> : null}
             </div>
             <div className="space-y-2">
-               <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Telefon</Label>
+               <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('technicians.techForm.phone')}</Label>
                <Input placeholder="+998 90 123 45 67" inputMode="tel" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.phone} onChange={e => setTechForm({...techForm, phone: readPhoneMaskChange(techForm.phone, e)})} />
             </div>
             <div className="space-y-2">
-               <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">Ixtisosligi</Label>
-               <Input placeholder="Zirkon, Ortopediya" className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.specialization} onChange={e => setTechForm({...techForm, specialization: e.target.value})} />
+               <Label className="text-[10px] max-md:text-[13px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('remaining.technicians.specialization')}</Label>
+               <Input placeholder={t('remaining.technicians.specPlaceholder')} className="h-12 rounded-2xl bg-slate-50 border-none font-bold" value={techForm.specialization} onChange={e => setTechForm({...techForm, specialization: e.target.value})} />
             </div>
           </div>
 
           <div className="flex gap-2 p-6 border-t border-slate-100 bg-slate-50 rounded-b-[2.5rem] shrink-0">
-            <Button variant="ghost" onClick={() => setTechModalOpen(false)} className="flex-1 h-12 rounded-2xl font-bold uppercase text-[10px]">Bekor qilish</Button>
-            <Button onClick={handleCreateTech} className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white h-12 rounded-2xl font-bold uppercase text-[10px] shadow-md shadow-emerald-500/10 border-none transition-all active:scale-95">Saqlash</Button>
+            <Button variant="ghost" onClick={() => setTechModalOpen(false)} className="flex-1 h-12 rounded-2xl font-bold uppercase text-[10px]">{t('common.cancel')}</Button>
+            <Button onClick={handleCreateTech} className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white h-12 rounded-2xl font-bold uppercase text-[10px] shadow-md shadow-emerald-500/10 border-none transition-all active:scale-95">{t('common.save')}</Button>
           </div>
         </DialogContent>
       </Dialog>

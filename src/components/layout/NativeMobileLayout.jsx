@@ -86,21 +86,21 @@ const InlineLoader = memo(() => (
 
 const MENU_ITEMS_GEN = (t) => [
   // Clinical primary (stomatologist-first)
-  { path: '/chairside', label: t('navigation.chairsideToday') || "Bugungi navbat", icon: CalendarClock, color: 'text-teal-600', bg: 'bg-teal-50', section: 'clinical' },
+  { path: '/chairside', label: t('navigation.chairsideToday'), icon: CalendarClock, color: 'text-teal-600', bg: 'bg-teal-50', section: 'clinical' },
   { path: '/patients', label: t('navigation.patients'), icon: Users, color: 'text-blue-600', bg: 'bg-blue-50', section: 'clinical' },
   { path: '/appointments', label: t('navigation.appointments'), icon: Calendar, color: 'text-amber-600', bg: 'bg-amber-50', section: 'clinical' },
   { path: '/treatment-plans', label: t('navigation.treatmentPlans'), icon: ClipboardList, color: 'text-sky-600', bg: 'bg-sky-50', section: 'clinical' },
   { path: '/implants', label: t('navigation.implants'), icon: ImplantIcon, color: 'text-teal-600', bg: 'bg-teal-50', section: 'clinical' },
-  { path: '/payments', label: t('navigation.payments') || "To'lovlar", icon: Wallet, color: 'text-emerald-600', bg: 'bg-emerald-50', section: 'clinical' },
-  { path: '/debts', label: t('navigation.debts') || "Qarzlar", icon: Wallet, color: 'text-rose-700', bg: 'bg-rose-50', section: 'clinical' },
+  { path: '/payments', label: t('navigation.payments'), icon: Wallet, color: 'text-emerald-600', bg: 'bg-emerald-50', section: 'clinical' },
+  { path: '/debts', label: t('navigation.debts'), icon: Wallet, color: 'text-rose-700', bg: 'bg-rose-50', section: 'clinical' },
   // Admin / secondary
   { path: '/', label: t('navigation.dashboard'), icon: Home, color: 'text-slate-600', bg: 'bg-slate-50', section: 'admin' },
   { path: '/leads', label: t('navigation.leads'), icon: UserPlus, color: 'text-rose-600', bg: 'bg-rose-50', section: 'admin' },
-  { path: '/cases', label: t('navigation.cases') || "Mening Keyslarim", icon: Camera, color: 'text-emerald-500', bg: 'bg-emerald-50', section: 'admin' },
+  { path: '/cases', label: t('navigation.cases'), icon: Camera, color: 'text-emerald-500', bg: 'bg-emerald-50', section: 'admin' },
   { path: '/treatment-tracking', label: t('navigation.treatmentTracking'), icon: Activity, color: 'text-green-600', bg: 'bg-green-50', section: 'admin' },
   { path: '/expenses', label: t('navigation.expenses'), icon: TrendingDown, color: 'text-red-600', bg: 'bg-red-50', section: 'admin' },
   { path: '/payroll', label: t('navigation.payroll'), icon: Wallet, color: 'text-purple-600', bg: 'bg-purple-50', section: 'admin' },
-  { path: '/staff', label: t('navigation.staff') || 'Xodimlar', icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50', section: 'admin' },
+  { path: '/staff', label: t('navigation.staff'), icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50', section: 'admin' },
   { path: '/services', label: t('navigation.services'), icon: Stethoscope, color: 'text-indigo-600', bg: 'bg-indigo-50', section: 'admin' },
   { path: '/inventory', label: t('navigation.inventory'), icon: Package, color: 'text-orange-600', bg: 'bg-orange-50', section: 'admin' },
   { path: '/technicians', label: t('navigation.technicians'), icon: Wrench, color: 'text-indigo-700', bg: 'bg-indigo-50', section: 'admin' },
@@ -133,7 +133,7 @@ export default function NativeMobileLayout({ children }) {
   const { clinicName } = useClinic();
   const plan = useClinicPlan();
   const { t } = useTranslation();
-  const [currentClinic, setCurrentClinic] = useState({ name: 'Klinika', logo: null });
+  const [currentClinic, setCurrentClinic] = useState({ name: '', logo: null });
   const [showMenu, setShowMenu] = useState(false);
   useEffect(() => { if (showMenu) toast.dismiss('implant-incomplete-notification'); }, [showMenu]);
   const [showQuickActions, setShowQuickActions] = useState(false);

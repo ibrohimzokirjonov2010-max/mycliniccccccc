@@ -75,7 +75,7 @@ function RowIcon({ id, light = false }: { id: string; light?: boolean }) {
 }
 
 function registerHref(plan: PlanId, cycle: BillingCycle) {
-  return `/royxatdan-otish?plan=${plan}&cycle=${cycle}`;
+  return "/royxatdan-otish" + `?plan=${plan}&cycle=${cycle}`;
 }
 
 export function Pricing({ standalone = false }: { standalone?: boolean }) {

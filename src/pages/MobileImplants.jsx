@@ -44,9 +44,9 @@ import {
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LIFECYCLE_MAPPING = {
   'Rejalashtirilgan': 'planned',
-  "O'rnatildi": 'placed',
+  "O'rnatildi": 'placed', // i18n-allow: stored clinical status value
   'Healing jarayoni': 'healing',
-  "Abutment qo'yildi": 'abutment',
+  "Abutment qo'yildi": 'abutment', // i18n-allow: stored clinical status value
   'Crown tayyor': 'crown',
   'Tugallangan': 'completed',
   'Failure': 'failure',
@@ -54,7 +54,7 @@ const LIFECYCLE_MAPPING = {
 
 const LIFECYCLE_CONFIG = {
   planned:   { label: 'Rejalashtirilgan', bg: 'bg-blue-50',    text: 'text-blue-700',    dot: 'bg-blue-500',    border: 'border-blue-200' },
-  placed:    { label: "O'rnatildi",        bg: 'bg-teal-50',    text: 'text-teal-700',    dot: 'bg-teal-500',    border: 'border-teal-200' },
+  placed:    { labelKey: 'implants.status.placed',        bg: 'bg-teal-50',    text: 'text-teal-700',    dot: 'bg-teal-500',    border: 'border-teal-200' },
   healing:   { label: 'Healing',           bg: 'bg-amber-50',   text: 'text-amber-800',   dot: 'bg-amber-500',   border: 'border-amber-200' },
   abutment:  { label: 'Abutment',          bg: 'bg-purple-50',  text: 'text-purple-700',  dot: 'bg-purple-500',  border: 'border-purple-200' },
   crown:     { label: 'Crown tayyor',      bg: 'bg-indigo-50',  text: 'text-indigo-700',  dot: 'bg-indigo-500',  border: 'border-indigo-200' },

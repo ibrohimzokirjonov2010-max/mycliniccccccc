@@ -1,3 +1,5 @@
+import { translate } from './appTranslate.js';
+
 /** Client id reused when a patient insert is retried after a lost response. */
 export function createPatientSaveId() {
   const bytes = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -6,7 +8,7 @@ export function createPatientSaveId() {
   return `patient-${bytes}`;
 }
 
-export const NETWORK_FAILURE_MESSAGE = "Internet aloqasi uzildi, qayta urinib ko'ring";
+export const NETWORK_FAILURE_MESSAGE = translate('remaining.lib.networkFailure');
 
 /**
  * Browser fetch never received a response. PostgREST sometimes returns that
@@ -38,7 +40,7 @@ export function networkFailureError(cause) {
 export function patientSaveErrorMessage(error) {
   if (isNetworkFailure(error)) return NETWORK_FAILURE_MESSAGE;
   const message = String(error?.message || '').trim();
-  return message || 'Xatolik yuz berdi';
+  return message || translate('remaining.lib.genericError');
 }
 
 function escapeRegExp(value) {

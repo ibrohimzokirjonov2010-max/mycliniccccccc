@@ -6,39 +6,6 @@ import { landingSections } from "@/lib/sections";
 
 const ICONS = [UserRound, CalendarDays, Smile, FileImage, ChartColumn, Shield];
 
-const features = [
-  {
-    icon: UserRound,
-    title: "Bemor profili",
-    text: "Aloqa, tibbiy tarix, fayllar va tashriflar bir joyda.",
-  },
-  {
-    icon: CalendarDays,
-    title: "Qabul jadvali",
-    text: "Shifokor bo'yicha vaqtlar, no-show nazorati va eslatmalar.",
-  },
-  {
-    icon: Smile,
-    title: "Implant moduli",
-    text: "Qaysi tish, qaysi model, qancha dona — reja saqlanadi.",
-  },
-  {
-    icon: FileImage,
-    title: "Fayl arxivi",
-    text: "Tashxis, rentgen va protokol bemor kartasiga yopishadi.",
-  },
-  {
-    icon: ChartColumn,
-    title: "Hisobotlar",
-    text: "Tushum, bandlik va shifokor kesimi raqam bilan chiqadi.",
-  },
-  {
-    icon: Shield,
-    title: "Ruxsatlar",
-    text: "Admin va shifokor alohida kiradi, kassa alohida ko'rinadi.",
-  },
-];
-
 export function Features() {
   const { language } = useLandingI18n();
   const copy = landingSections(language);
@@ -54,7 +21,7 @@ export function Features() {
         </h2>
         <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {copy.features.map((feature, index) => {
-            const Icon = ICONS[index] || features[index]?.icon;
+            const Icon = ICONS[index] || UserRound;
             return (
             <li key={feature.title} className="rounded-2xl border border-line bg-surface p-5">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#1760ff]/15 text-[#8eb4ff]">

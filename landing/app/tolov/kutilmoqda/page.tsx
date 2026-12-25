@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
-import { PaymentWait } from "@/components/payment-status";
+import { WaitingBody } from "@/components/pay-pages";
+import { landingT } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "To'lov tekshirilmoqda",
+  title: landingT("uz", "metaPayWaitTitle"),
   robots: { index: false, follow: false },
 };
 
@@ -15,12 +16,7 @@ export default async function WaitingPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <Header />
-      <main className="bg-paper px-4 py-20">
-        <div className="mx-auto max-w-lg rounded-3xl border border-line bg-surface p-8 shadow-card">
-          <h1 className="font-display text-4xl">To&apos;lov tekshirilmoqda</h1>
-          {order ? <div className="mt-4"><PaymentWait orderId={order} /></div> : <p className="mt-4 text-mute">Buyurtma raqami yo&apos;q.</p>}
-        </div>
-      </main>
+      <WaitingBody order={order} />
       <Footer />
     </>
   );

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Home, ArrowLeft, Search, FileQuestion } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Professional PageNotFound Component
@@ -14,6 +15,7 @@ import { Button } from '@/components/ui/button';
  * @returns {JSX.Element} 404 error page
  */
 export default function PageNotFound() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const pageName = location.pathname.substring(1);
@@ -73,10 +75,10 @@ export default function PageNotFound() {
           className="text-center mb-8"
         >
           <h2 className="text-xl font-bold text-slate-900 mb-2">
-            Sahifa topilmadi
+            {t('remaining.lib.pageNotFound')}
           </h2>
           <p className="text-sm text-slate-500">
-            "{pageName}" mavjud emas
+            {t('remaining.lib.pageMissing', { page: pageName })}
           </p>
         </motion.div>
 
@@ -92,7 +94,7 @@ export default function PageNotFound() {
             className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 gap-2"
           >
             <Home className="w-4 h-4" />
-            Bosh sahifa
+            {t('navigation.dashboard')}
           </Button>
           
           <Button
@@ -101,7 +103,7 @@ export default function PageNotFound() {
             className="w-full h-12 rounded-xl border-slate-200 gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            Orqaga
+            {t('common.back')}
           </Button>
         </motion.div>
 
@@ -113,16 +115,20 @@ export default function PageNotFound() {
           className="mt-8 pt-6 border-t border-slate-200"
         >
           <p className="text-xs text-slate-400 text-center mb-4">
-            O'rniga quyidagilarni ko'ring:
+            {t('remaining.lib.seeInstead')}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            {['Bemorlar', 'Navbatlar', 'Xizmatlar'].map((page, idx) => (
+            {[
+              { label: t('navigation.patients'), path: '/patients' },
+              { label: t('appointments.actionQueue'), path: '/appointments' },
+              { label: t('navigation.services'), path: '/services' },
+            ].map((page) => (
               <button
-                key={page}
-                onClick={() => navigate(idx === 0 ? '/patients' : idx === 1 ? '/appointments' : '/services')}
+                key={page.path}
+                onClick={() => navigate(page.path)}
                 className="px-4 py-2 bg-white rounded-full text-sm text-slate-600 border border-slate-200 hover:border-emerald-300 hover:text-emerald-600 transition-colors"
               >
-                {page}
+                {page.label}
               </button>
             ))}
           </div>

@@ -1,30 +1,40 @@
 import { PLAN_FEATURES } from '../lib/planAccess.js';
+import { translate } from '../i18n/translate.js';
+
+const FEATURE_LABEL_KEYS = {
+  patients: 'navigation.patients',
+  appointments: 'navigation.appointments',
+  payments: 'navigation.payments',
+  recalls: 'navigation.recalls',
+  settings: 'navigation.settings',
+  services: 'navigation.services',
+  treatment_plans: 'navigation.treatmentPlans',
+  debts: 'navigation.debts',
+  leads: 'navigation.leads',
+  expenses: 'navigation.expenses',
+  payroll: 'navigation.payroll',
+  inventory: 'navigation.inventory',
+  reports: 'navigation.reports',
+  no_show: 'navigation.noShow',
+  treatment_tracking: 'navigation.treatmentTracking',
+  technicians: 'navigation.technicians',
+  staff: 'navigation.staff',
+  implants: 'navigation.implants',
+  marketing: 'navigation.marketing',
+  cases: 'navigation.cases',
+  doctor_accounts: 'remaining.signup.doctorAccounts',
+  branches: 'settings.tabs.branches',
+};
 
 /** Labels for features planAccess.js actually gates. Marketing claims stay out. */
-export const GATED_FEATURE_LABELS = {
-  patients: 'Bemorlar',
-  appointments: 'Uchrashuvlar',
-  payments: "To'lovlar",
-  recalls: 'Qayta chaqirish',
-  settings: 'Sozlamalar',
-  services: 'Xizmatlar',
-  treatment_plans: 'Davolash rejalari',
-  debts: 'Qarzlar',
-  leads: 'Lidlar',
-  expenses: 'Xarajatlar',
-  payroll: 'Ish haqi',
-  inventory: 'Ombor',
-  reports: 'Hisobotlar',
-  no_show: 'Kelmaganlar',
-  treatment_tracking: 'Davolash kuzatuvi',
-  technicians: 'Laboratoriya',
-  staff: 'Xodimlar',
-  implants: 'Implantlar',
-  marketing: 'Marketing',
-  cases: 'Davolash natijalari',
-  doctor_accounts: 'Shifokor hisobi',
-  branches: 'Filiallar',
-};
+export const GATED_FEATURE_LABELS = {};
+for (const feature of Object.keys(FEATURE_LABEL_KEYS)) {
+  Object.defineProperty(GATED_FEATURE_LABELS, feature, {
+    enumerable: true,
+    configurable: true,
+    get() { return translate(FEATURE_LABEL_KEYS[feature]); },
+  });
+}
 
 const LOWER = { pro: 'basic', premium: 'pro' };
 

@@ -38,11 +38,11 @@ import { HeaderAction, PageHeader, PageSkeleton } from '@/components/layout/Page
  * RECALL_RULES - Avtomatik recall qoidalar
  */
 const RECALL_RULES = [
-  { value: '1_month', label: '1 oy', days: 30, icon: '📅' },
-  { value: '3_months', label: '3 oy', days: 90, icon: '📅' },
-  { value: '6_months', label: '6 oy', days: 180, icon: '📅' },
-  { value: '1_year', label: '1 yil', days: 365, icon: '📅' },
-  { value: 'custom', label: 'Boshqa (Kalendar orqali)', days: 0, icon: '🗓️' },
+  { value: '1_month', days: 30, icon: '📅' },
+  { value: '3_months', days: 90, icon: '📅' },
+  { value: '6_months', days: 180, icon: '📅' },
+  { value: '1_year', days: 365, icon: '📅' },
+  { value: 'custom', days: 0, icon: '🗓️' },
 ];
 
 const getTodayDateStr = () => tashkentToday();
@@ -56,32 +56,12 @@ export default function RecallSystem() {
   const { user, isDoctor } = useAuth();
   
   const getRuleLabel = (value) => {
-    if (language === 'ru') {
-      switch (value) {
-        case '1_month': return '1 месяц';
-        case '3_months': return '3 месяца';
-        case '6_months': return '6 месяцев';
-        case '1_year': return '1 год';
-        case 'custom': return 'Другое (Выбрать дату)';
-        default: return value;
-      }
-    }
-    if (language === 'en') {
-      switch (value) {
-        case '1_month': return '1 month';
-        case '3_months': return '3 months';
-        case '6_months': return '6 months';
-        case '1_year': return '1 year';
-        case 'custom': return 'Custom (From calendar)';
-        default: return value;
-      }
-    }
     switch (value) {
-      case '1_month': return '1 oy';
-      case '3_months': return '3 oy';
-      case '6_months': return '6 oy';
-      case '1_year': return '1 yil';
-      case 'custom': return 'Boshqa (Kalendar orqali)';
+      case '1_month': return t('remaining.recall.rule1Month');
+      case '3_months': return t('remaining.recall.rule3Months');
+      case '6_months': return t('remaining.recall.rule6Months');
+      case '1_year': return t('remaining.recall.rule1Year');
+      case 'custom': return t('remaining.recall.ruleCustom');
       default: return value;
     }
   };
@@ -170,9 +150,9 @@ export default function RecallSystem() {
       default_channel: 'telegram',
       reminder_1_day: true,
       reminder_2_hours: true,
-      template_manual: 'Assalomu alaykum, {patient_name}! Sizga {clinic_name} klinikasida {reason} bo\'yicha eslatma yubormoqdamiz. Qabul vaqti: {recall_date} {recall_time}',
-      template_1_day: 'Eslatma: Ertaga {recall_time} da {clinic_name} klinikasida {reason} uchun qabulingiz bor.',
-      template_2_hours: 'Eslatma: Bugun {recall_time} da {clinic_name} klinikasida qabulingiz bor.'
+      template_manual: t('remaining.recall.templateManual'),
+      template_1_day: t('remaining.recall.template1Day'),
+      template_2_hours: t('remaining.recall.template2Hours')
     };
   });
 
@@ -208,11 +188,11 @@ export default function RecallSystem() {
       setNotificationHistory(history || []);
     } catch (error) {
       console.error('Failed to load recalls:', error);
-      toast.error('Ma\'lumotlarni yuklashda xatolik yuz berdi');
+      toast.error(t('remaining.recall.loadErrorFull'));
     } finally {
       setLoading(false);
     }
-  }, [isDoctor, user]);
+  }, [isDoctor, user, t]);
 
   /**
    * Status Normalizer - prevents Radix Select case mismatch
@@ -220,11 +200,17 @@ export default function RecallSystem() {
   const normalizeRecallStatus = (st) => {
     if (!st) return 'Pending';
     const lower = String(st).trim().toLowerCase();
+    // i18n-allow: stored status value
     if (lower === 'pending' || lower === 'kutilmoqda' || lower === 'в ожидании') return 'Pending';
+    // i18n-allow: stored status value
     if (lower === 'contacted' || lower === "bog'lanildi" || lower === 'boglanildi' || lower === 'связались') return 'Contacted';
+    // i18n-allow: stored status value
     if (lower === 'scheduled' || lower === 'rejalashtirilgan' || lower === 'запланировано') return 'Scheduled';
+    // i18n-allow: stored status value
     if (lower === 'completed' || lower === 'bajarildi' || lower === 'выполнено' || lower === 'yakunlangan') return 'Completed';
+    // i18n-allow: stored status value
     if (lower === 'missed' || lower === "o'tkazib yuborildi" || lower === 'пропущено') return 'Missed';
+    // i18n-allow: stored status value
     if (lower === 'sent' || lower === 'yuborilgan' || lower === 'отправлено') return 'Sent';
     return 'Pending';
   };
@@ -390,7 +376,7 @@ export default function RecallSystem() {
       const selected = recalls.filter(r => recallIds.includes(r.id));
       for (const recall of selected) {
         if (recall.telegram_chat_id) {
-          const msg = `Assalomu alaykum, ${recall.patient_name}! Eslatib o'tamiz: ${recall.recall_date} sanasida qabulingiz bor.`;
+          const msg = t('remaining.recall.bulkMessage', { name: recall.patient_name, date: recall.recall_date });
           await base44.integrations?.Telegram?.sendMessage?.({
             chat_id: recall.telegram_chat_id,
             text: msg
@@ -398,22 +384,22 @@ export default function RecallSystem() {
         }
         await base44.entities.Recall.update(recall.id, { status: 'Contacted' }).catch(() => {});
       }
-      toast.success(`${selected.length} ta eslatma yuborildi!`);
+      toast.success(t('remaining.recall.bulkSent', { count: selected.length }));
       setSelectedRecalls(new Set());
       await load();
     } catch (error) {
       console.error('Bulk send failed:', error);
-      toast.error('Yuborishda xatolik yuz berdi');
+      toast.error(t('remaining.recall.sendError'));
     } finally {
       setSending(false);
     }
-  }, [recalls, load]);
+  }, [recalls, load, t]);
 
   const sendNotification = useCallback(async (channel) => {
     if (!selectedRecall) return;
     setSending(true);
     try {
-      const message = `Assalomu alaykum, ${selectedRecall.patient_name}! Eslatib o'tamiz: ${selectedRecall.recall_date} ${selectedRecall.recall_time || ''} da qabulingiz bor (${selectedRecall.reason || 'Ko\'rik'}).`;
+      const message = t('remaining.recall.sendMessage', { name: selectedRecall.patient_name, date: selectedRecall.recall_date, time: selectedRecall.recall_time || '', reason: selectedRecall.reason || t('remaining.recall.checkupShort') });
       
       if (channel === 'telegram' && selectedRecall.telegram_chat_id) {
         await base44.integrations?.Telegram?.sendMessage?.({
@@ -434,39 +420,39 @@ export default function RecallSystem() {
 
       await base44.entities.Recall.update(selectedRecall.id, { status: 'Contacted' });
 
-      toast.success("Eslatma muvaffaqiyatli yuborildi!");
+      toast.success(t('remaining.recall.sentSuccess'));
       setSendModalOpen(false);
       setSelectedRecall(null);
       await load();
     } catch (error) {
       console.error('Failed to send notification:', error);
-      toast.error("Xabar yuborishda xatolik");
+      toast.error(t('remaining.recall.messageSendError'));
     } finally {
       setSending(false);
     }
-  }, [selectedRecall, load]);
+  }, [selectedRecall, load, t]);
 
   const updateStatus = useCallback(async (id, status) => {
     try {
       await base44.entities.Recall.update(id, { status });
-      toast.success("Holat yangilandi!");
+      toast.success(t('remaining.recall.statusUpdated'));
       await load();
     } catch (error) {
       console.error('Failed to update status:', error);
-      toast.error("Holatni o'zgartirishda xatolik");
+      toast.error(t('remaining.recall.statusUpdateError'));
     }
-  }, [load]);
+  }, [load, t]);
 
   const handleDeleteRecall = async () => {
     if (!deleteRecallId) return;
     try {
       await base44.entities.Recall.delete(deleteRecallId);
-      toast.success("Eslatma o'chirildi!");
+      toast.success(t('remaining.recall.deleted'));
       setDeleteRecallId(null);
       await load();
     } catch (err) {
       console.error(err);
-      toast.error("O'chirishda xatolik");
+      toast.error(t('remaining.recall.deleteError'));
     }
   };
 
@@ -530,18 +516,18 @@ export default function RecallSystem() {
   const exportCSV = useCallback(() => {
     try {
       if (!filteredRecalls || filteredRecalls.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('remaining.recall.exportEmpty'));
         return;
       }
       const headers = [
         "№",
-        "Bemor (F.I.Sh)",
-        "Telefon",
-        "Eslatma Sanasi",
-        "Vaqti",
-        "Muhimlik",
-        "Turi / Izoh",
-        "Holat"
+        t('recall.patientCol'),
+        t('common.phone'),
+        t('recall.reminderDateCol'),
+        t('remaining.recall.timeCol'),
+        t('remaining.recall.priorityShort'),
+        t('remaining.recall.typeNoteCol'),
+        t('recall.statusCol')
       ];
       const rows = filteredRecalls.map((r, idx) => {
         return [
@@ -561,129 +547,61 @@ export default function RecallSystem() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Eslatmalar_Recall_${tashkentToday()}.csv`);
+      link.setAttribute("download", `${t('remaining.recall.exportFilePrefix')}_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Eslatmalar Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('remaining.recall.exportSuccess'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('remaining.recall.exportError'));
     }
-  }, [filteredRecalls]);
+  }, [filteredRecalls, t]);
 
   const getStatusBadge = (status) => {
     const s = normalizeRecallStatus(status);
-    if (language === 'ru') {
-      switch (s) {
-        case 'Completed':
-          return { label: 'Выполнено', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-        case 'Contacted':
-          return { label: 'Связались', bg: 'bg-blue-50 text-blue-700 border-blue-200' };
-        case 'Scheduled':
-          return { label: 'Запланировано', bg: 'bg-purple-50 text-purple-700 border-purple-200' };
-        case 'Missed':
-          return { label: 'Пропущено', bg: 'bg-rose-50 text-rose-700 border-rose-200' };
-        case 'Pending':
-        default:
-          return { label: 'В ожидании', bg: 'bg-amber-50 text-amber-700 border-amber-200' };
-      }
-    }
-    if (language === 'en') {
-      switch (s) {
-        case 'Completed':
-          return { label: 'Completed', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-        case 'Contacted':
-          return { label: 'Contacted', bg: 'bg-blue-50 text-blue-700 border-blue-200' };
-        case 'Scheduled':
-          return { label: 'Scheduled', bg: 'bg-purple-50 text-purple-700 border-purple-200' };
-        case 'Missed':
-          return { label: 'Missed', bg: 'bg-rose-50 text-rose-700 border-rose-200' };
-        case 'Pending':
-        default:
-          return { label: 'Pending', bg: 'bg-amber-50 text-amber-700 border-amber-200' };
-      }
-    }
     switch (s) {
       case 'Completed':
-        return { label: 'Bajarildi', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        return { label: t('common.completed'), bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
       case 'Contacted':
-        return { label: "Bog'lanildi", bg: 'bg-blue-50 text-blue-700 border-blue-200' };
+        return { label: t('recall.contacted'), bg: 'bg-blue-50 text-blue-700 border-blue-200' };
       case 'Scheduled':
-        return { label: 'Rejalashtirilgan', bg: 'bg-purple-50 text-purple-700 border-purple-200' };
+        return { label: t('status.scheduled'), bg: 'bg-purple-50 text-purple-700 border-purple-200' };
       case 'Missed':
-        return { label: "O'tkazib yuborildi", bg: 'bg-rose-50 text-rose-700 border-rose-200' };
+        return { label: t('remaining.recall.statusMissed'), bg: 'bg-rose-50 text-rose-700 border-rose-200' };
       case 'Sent':
-        return { label: 'Yuborilgan', bg: 'bg-sky-50 text-sky-700 border-sky-200' };
+        return { label: t('remaining.recall.statusSentPast'), bg: 'bg-sky-50 text-sky-700 border-sky-200' };
       case 'Pending':
-        return { label: 'Kutilmoqda', bg: 'bg-amber-50 text-amber-700 border-amber-200' };
       default:
-        return { label: 'Kutilmoqda', bg: 'bg-amber-50 text-amber-700 border-amber-200' };
+        return { label: t('common.pending'), bg: 'bg-amber-50 text-amber-700 border-amber-200' };
     }
   };
 
   const getPriorityBadge = (priority) => {
     const p = String(priority || 'low').toLowerCase();
-    if (language === 'ru') {
-      switch (p) {
-        case 'overdue':
-          return { label: 'Просрочено', bg: 'bg-rose-100 text-rose-800 border-rose-300 font-black' };
-        case 'urgent':
-          return { label: '🔥 Срочно', bg: 'bg-red-50 text-red-700 border-red-200 font-black' };
-        case 'high':
-          return { label: 'Высокий', bg: 'bg-amber-50 text-amber-800 border-amber-300 font-bold' };
-        case 'medium':
-          return { label: 'Средний', bg: 'bg-blue-50 text-blue-700 border-blue-200 font-bold' };
-        case 'low':
-        default:
-          return { label: 'Низкий', bg: 'bg-slate-100 text-slate-600 border-slate-200 font-medium' };
-      }
-    }
-    if (language === 'en') {
-      switch (p) {
-        case 'overdue':
-          return { label: 'Overdue', bg: 'bg-rose-100 text-rose-800 border-rose-300 font-black' };
-        case 'urgent':
-          return { label: '🔥 Urgent', bg: 'bg-red-50 text-red-700 border-red-200 font-black' };
-        case 'high':
-          return { label: 'High', bg: 'bg-amber-50 text-amber-800 border-amber-300 font-bold' };
-        case 'medium':
-          return { label: 'Medium', bg: 'bg-blue-50 text-blue-700 border-blue-200 font-bold' };
-        case 'low':
-        default:
-          return { label: 'Low', bg: 'bg-slate-100 text-slate-600 border-slate-200 font-medium' };
-      }
-    }
     switch (p) {
       case 'overdue':
-        return { label: "Muddati o'tgan", bg: 'bg-rose-100 text-rose-800 border-rose-300 font-black' };
+        return { label: t('remaining.recall.priorityOverdue'), bg: 'bg-rose-100 text-rose-800 border-rose-300 font-black' };
       case 'urgent':
-        return { label: '🔥 Dolzarb', bg: 'bg-red-50 text-red-700 border-red-200 font-black' };
+        return { label: t('remaining.recall.priorityUrgent'), bg: 'bg-red-50 text-red-700 border-red-200 font-black' };
       case 'high':
-        return { label: 'Yuqori', bg: 'bg-amber-50 text-amber-800 border-amber-300 font-bold' };
+        return { label: t('status.high'), bg: 'bg-amber-50 text-amber-800 border-amber-300 font-bold' };
       case 'medium':
-        return { label: "O'rta", bg: 'bg-blue-50 text-blue-700 border-blue-200 font-bold' };
+        return { label: t('status.medium'), bg: 'bg-blue-50 text-blue-700 border-blue-200 font-bold' };
       case 'low':
       default:
-        return { label: 'Past', bg: 'bg-slate-100 text-slate-600 border-slate-200 font-medium' };
+        return { label: t('status.low'), bg: 'bg-slate-100 text-slate-600 border-slate-200 font-medium' };
     }
   };
 
   const cleanRecallReason = (recall) => {
     let rText = (recall.reason || recall.treatment_type || '').trim();
     if (!rText || rText.toLowerCase().includes('fdsfds') || rText.toLowerCase().includes('sdfsdf') || rText === 'gdfgdf') {
-      rText = "Profilaktik ko'rik";
+      rText = t('remaining.recall.preventiveCheckup');
     }
-    if (language === 'ru') {
-      return rText
-        .replace(/Profilaktik ko'rik/gi, 'Профилактический осмотр')
-        .replace(/qayta ko'rik/gi, 'повторный осмотр')
-        .replace(/Tish tozalash/gi, 'Чистка зубов')
-        .replace(/Plomba/gi, 'Пломба')
-        .replace(/Implant nazorati/gi, 'Контроль импланта');
-    }
-    return rText;
+    // i18n-allow: stored catalog value
+    return rText.replace(/Profilaktik ko'rik/gi, t('remaining.recall.preventiveCheckup')).replace(/qayta ko'rik/gi, t('remaining.recall.followupCheckup')).replace(/Tish tozalash/gi, t('remaining.recall.teethCleaning')).replace(/Plomba/gi, t('remaining.recall.filling')).replace(/Implant nazorati/gi, t('remaining.recall.implantControl'));
   };
 
   const cleanRecallNotes = (notes) => {
@@ -703,8 +621,8 @@ export default function RecallSystem() {
           <div className="flex min-w-0 items-center gap-2">
             <PageHeader
               className="min-w-0 flex-1"
-              title={t('recall.title') || 'Eslatmalar va qayta chaqiruv'}
-              subtitle={t('recall.subtitle') || "Bemorlarni profilaktik ko'riklar va eslatmalari"}
+              title={t('remaining.recall.pageTitle')}
+              subtitle={t('remaining.recall.pageSubtitle')}
             />
             <span className="shrink-0 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
               {loading ? <span className="inline-block h-3 w-5 rounded bg-emerald-100 animate-pulse" /> : recalls.length}
@@ -718,15 +636,15 @@ export default function RecallSystem() {
             size="sm"
             onClick={() => setSettingsOpen(true)}
             className="h-9 cursor-pointer gap-1.5 rounded-xl border-slate-200 bg-white text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-[#1499AD]"
-            title={language === 'ru' ? 'Настройка правил авто-напоминаний (1, 3, 6 месяцев, Telegram/SMS)' : 'Avtomatik eslatma va qayta chaqirish qoidalari sozlamalari'}
-            aria-label={language === 'ru' ? 'Авто-правила и настройки' : language === 'en' ? 'Auto rules and settings' : 'Avtomatik eslatma sozlamalari'}
+            title={t('remaining.recall.settingsTitleHint')}
+            aria-label={t('remaining.recall.settingsAria')}
           >
             <Settings className="h-3.5 w-3.5 text-[#1499AD]" />
-            <span className="max-xl:sr-only">{language === 'ru' ? 'Авто-правила & Настройки' : language === 'en' ? 'Auto Rules & Settings' : "Avtomatik eslatma sozlamalari"}</span>
+            <span className="max-xl:sr-only">{t('remaining.recall.settingsButton')}</span>
           </Button>
           <HeaderAction
             onClick={handleOpenNewModal}
-            ariaLabel={t('recall.newRecall') || 'Yangi qayta chaqirish'}
+            ariaLabel={t('recall.newRecall')}
           />
         </div>
       </div>
@@ -735,12 +653,12 @@ export default function RecallSystem() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { 
-            label: language === 'ru' ? "ВСЕГО НАПОМИНАНИЙ" : language === 'en' ? "TOTAL REMINDERS" : "JAMI ESLATMALAR", 
+            label: t('recall.totalReminders'), 
             value: statusCounts.all, 
             icon: Bell, 
             color: "text-blue-600", 
             bg: "bg-blue-50 border-blue-100", 
-            countText: language === 'ru' ? "Все запланированные напоминания" : language === 'en' ? "All scheduled reminders" : "Barcha rejalashtirilgan eslatmalar" 
+            countText: t('recall.allPlannedReminders') 
           },
           { 
             label: t('recall.pending'), 
@@ -748,23 +666,23 @@ export default function RecallSystem() {
             icon: Clock, 
             color: "text-amber-600", 
             bg: "bg-amber-50 border-amber-100", 
-            countText: language === 'ru' ? "Еще не отправленные напоминания" : language === 'en' ? "Reminders not sent yet" : "Hali yuborilmagan eslatmalar" 
+            countText: t('recall.notSentYet') 
           },
           { 
-            label: language === 'ru' ? "ПРЕДСТОЯЩИЕ (7 ДНЕЙ)" : language === 'en' ? "UPCOMING (7 DAYS)" : "YAQINLASHAYOTGAN (7 KUN)", 
+            label: t('recall.upcoming7Days'), 
             value: statusCounts.upcoming, 
             icon: CheckCircle2, 
             color: "text-purple-600", 
             bg: "bg-purple-50 border-purple-100", 
-            countText: language === 'ru' ? "Вызовы на этой неделе" : language === 'en' ? "Scheduled for this week" : "Shu haftada chaqiriladiganlar" 
+            countText: t('recall.upcomingWeek') 
           },
           { 
-            label: language === 'ru' ? "ОТПРАВЛЕННЫЕ СООБЩЕНИЯ" : language === 'en' ? "SENT MESSAGES" : "YUBORILGAN XABARLAR", 
+            label: t('recall.sentMessages'), 
             value: statusCounts.history, 
             icon: Send, 
             color: "text-emerald-600", 
             bg: "bg-emerald-50 border-emerald-100", 
-            countText: language === 'ru' ? "Отправлено через Telegram и SMS" : language === 'en' ? "Sent via Telegram and SMS" : "Telegram va SMS orqali yuborilgan" 
+            countText: t('recall.sentViaTelegramSms') 
           },
         ].map((s, i) => (
           <motion.div 
@@ -779,7 +697,7 @@ export default function RecallSystem() {
                 {s.label}
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-                {s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span>
+                {s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : t('common.countUnit')}</span>
               </div>
               <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
             </div>
@@ -803,7 +721,7 @@ export default function RecallSystem() {
             <div className="flex items-center gap-2">
               <CheckSquare className="w-4 h-4 text-emerald-400 animate-pulse" />
               <span className="font-black text-xs">
-                {selectedRecalls.size} {language === 'ru' ? 'напоминаний выбрано' : language === 'en' ? 'reminders selected' : 'ta eslatma tanlandi'}
+                {t('remaining.recall.selectedCount', { count: selectedRecalls.size })}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -814,7 +732,7 @@ export default function RecallSystem() {
                 className="bg-emerald-500 hover:bg-emerald-600 gap-1.5 h-8 px-3.5 text-xs font-bold border-none"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{language === 'ru' ? 'Отправить всем' : language === 'en' ? 'Send to all' : 'Barchasiga yuborish'}</span>
+                <span>{t('remaining.recall.sendAll')}</span>
               </Button>
               <Button
                 variant="ghost"
@@ -822,7 +740,7 @@ export default function RecallSystem() {
                 onClick={() => setSelectedRecalls(new Set())}
                 className="text-white/70 hover:text-white hover:bg-white/10 h-8 px-2.5 text-xs font-bold"
               >
-                {language === 'ru' ? 'Отмена' : language === 'en' ? 'Cancel' : 'Bekor qilish'}
+                {t('common.cancel')}
               </Button>
             </div>
           </motion.div>
@@ -838,7 +756,7 @@ export default function RecallSystem() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={t('recall.searchPlaceholder') || (language === 'ru' ? "Поиск по имени пациента, номеру телефона или типу процедуры..." : "Bemor ismi, telefon raqami yoki muolaja turi bo'yicha qidiruv...")}
+              placeholder={t('recall.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -856,12 +774,12 @@ export default function RecallSystem() {
           {/* Filter Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
-              { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: statusCounts.all },
-              { id: 'upcoming', label: language === 'ru' ? "Предстоящие" : language === 'en' ? "Upcoming" : "Yaqinlashayotgan", count: statusCounts.upcoming },
-              { id: 'pending', label: language === 'ru' ? "В ожидании" : language === 'en' ? "Pending" : "Kutilmoqda", count: statusCounts.pending },
-              { id: 'contacted', label: language === 'ru' ? "Связались" : language === 'en' ? "Contacted" : "Bog'lanildi", count: statusCounts.contacted },
-              { id: 'completed', label: language === 'ru' ? "Выполнено" : language === 'en' ? "Completed" : "Bajarildi", count: statusCounts.completed },
-              { id: 'history', label: language === 'ru' ? "История сообщений" : language === 'en' ? "History" : "Xabarlar Tarixi", count: statusCounts.history },
+              { id: 'all', label: t('recall.all'), count: statusCounts.all },
+              { id: 'upcoming', label: t('recall.upcoming'), count: statusCounts.upcoming },
+              { id: 'pending', label: t('common.pending'), count: statusCounts.pending },
+              { id: 'contacted', label: t('recall.contacted'), count: statusCounts.contacted },
+              { id: 'completed', label: t('recall.completed'), count: statusCounts.completed },
+              { id: 'history', label: t('recall.msgHistory'), count: statusCounts.history },
             ].map(tab => {
               const isActive = activeTab === tab.id;
               const hasCount = tab.count > 0;
@@ -907,11 +825,11 @@ export default function RecallSystem() {
               <thead>
                 <tr className="bg-slate-100/90 border-b border-slate-200 text-slate-600 text-[10.5px] font-black uppercase tracking-wider sticky top-0">
                   <th className="w-12 px-2.5 py-2.5 text-center border-r border-slate-200 font-mono">№</th>
-                  <th className="px-3.5 py-2.5 border-r border-slate-200">Bemor (F.I.Sh)</th>
-                  <th className="w-32 px-3 py-2.5 text-center border-r border-slate-200">Kanal</th>
-                  <th className="px-3.5 py-2.5 border-r border-slate-200">Yuborilgan Xabar</th>
-                  <th className="w-44 px-3.5 py-2.5 border-r border-slate-200">Yuborilgan Vaqt</th>
-                  <th className="w-32 px-3 py-2.5 text-center">Holat</th>
+                  <th className="px-3.5 py-2.5 border-r border-slate-200">{t('recall.patientCol')}</th>
+                  <th className="w-32 px-3 py-2.5 text-center border-r border-slate-200">{t('remaining.recall.channelCol')}</th>
+                  <th className="px-3.5 py-2.5 border-r border-slate-200">{t('remaining.recall.sentMessageCol')}</th>
+                  <th className="w-44 px-3.5 py-2.5 border-r border-slate-200">{t('remaining.recall.sentAtCol')}</th>
+                  <th className="w-32 px-3 py-2.5 text-center">{t('recall.statusCol')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 text-xs">
@@ -922,7 +840,7 @@ export default function RecallSystem() {
                         {idx + 1}
                       </td>
                       <td className="px-3.5 py-2.5 font-bold text-slate-900 border-r border-slate-200/70">
-                        {item.patient_name || 'Bemor'}
+                        {item.patient_name || t('remaining.recall.patientFallback')}
                       </td>
                       <td className="px-3 py-2.5 text-center border-r border-slate-200/70">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700">
@@ -942,11 +860,11 @@ export default function RecallSystem() {
                       <td className="px-3 py-2.5 text-center">
                         {item.status === 'sent' ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700 font-bold text-[11px] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Yuborildi
+                            <CheckCircle2 className="w-3.5 h-3.5" /> {t('remaining.recall.statusSent')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-red-700 font-bold text-[11px] bg-red-50 px-2 py-0.5 rounded-md border border-red-200">
-                            <XCircle className="w-3.5 h-3.5" /> Xatolik
+                            <XCircle className="w-3.5 h-3.5" /> {t('common.error')}
                           </span>
                         )}
                       </td>
@@ -955,7 +873,7 @@ export default function RecallSystem() {
                 ) : (
                   <tr>
                     <td colSpan={6} className="py-16 text-center text-slate-400">
-                      Hali xabarlar yuborilmagan
+                      {t('remaining.recall.noMessagesYet')}
                     </td>
                   </tr>
                 )}
@@ -1010,7 +928,7 @@ export default function RecallSystem() {
                     className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[200px]"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{t('recall.patientCol') || (language === 'ru' ? 'Пациент (Ф.И.О)' : 'Bemor (F.I.Sh)')}</span>
+                      <span>{t('recall.patientCol')}</span>
                       {sortField === 'patient' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -1025,7 +943,7 @@ export default function RecallSystem() {
                     className="w-36 px-3 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{t('recall.reminderDateCol') || (language === 'ru' ? 'Дата напоминания' : 'Eslatma Sanasi')}</span>
+                      <span>{t('recall.reminderDateCol')}</span>
                       {sortField === 'date' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -1040,7 +958,7 @@ export default function RecallSystem() {
                     className="w-32 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-center gap-1.5">
-                      <span>{t('recall.priorityCol') || (language === 'ru' ? 'Приоритет' : 'Muhimlik darajasi')}</span>
+                      <span>{t('recall.priorityCol')}</span>
                       {sortField === 'priority' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                       ) : (
@@ -1051,7 +969,7 @@ export default function RecallSystem() {
 
                   {/* TURI / IZOH */}
                   <th className="px-3.5 py-2.5 border-r border-slate-200 select-none min-w-[180px]">
-                    {t('recall.treatmentReasonCol') || (language === 'ru' ? 'Тип лечения / Примечание' : 'Davolash Turi / Izoh')}
+                    {t('recall.treatmentReasonCol')}
                   </th>
 
                   {/* STATUS */}
@@ -1060,7 +978,7 @@ export default function RecallSystem() {
                     className="w-40 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-center gap-1.5 text-slate-700">
-                      <span>{t('recall.statusCol') || (language === 'ru' ? 'Статус' : 'Holat')}</span>
+                      <span>{t('recall.statusCol')}</span>
                       {sortField === 'status' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                       ) : (
@@ -1071,7 +989,7 @@ export default function RecallSystem() {
 
                   {/* Actions */}
                   <th className="w-32 px-2 py-2.5 text-center text-slate-500 whitespace-nowrap select-none">
-                    {t('common.actions') || "Amallar"}
+                    {t('common.actions')}
                   </th>
 
                 </tr>
@@ -1122,10 +1040,10 @@ export default function RecallSystem() {
                                 }}
                                 className="font-extrabold text-slate-900 hover:text-blue-600 transition-colors truncate block hover:underline"
                               >
-                                {recall.patient_name || 'Noma\'lum bemor'}
+                                {recall.patient_name || t('chairside.unknownPatient')}
                               </span>
                               <span className="text-[10px] font-mono text-slate-400 block truncate">
-                                {recall.patient_phone ? formatPhone(recall.patient_phone) : 'Telefon yo\'q'}
+                                {recall.patient_phone ? formatPhone(recall.patient_phone) : t('noShow.noPhone')}
                               </span>
                             </div>
                           </div>
@@ -1181,11 +1099,11 @@ export default function RecallSystem() {
                                   <SelectValue>{statusInfo.label}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent className="rounded-xl font-bold text-xs">
-                                  <SelectItem value="Pending">{language === 'ru' ? 'В ожидании' : 'Kutilmoqda'}</SelectItem>
-                                  <SelectItem value="Contacted">{language === 'ru' ? 'Связались' : "Bog'lanildi"}</SelectItem>
-                                  <SelectItem value="Scheduled">{language === 'ru' ? 'Запланировано' : 'Rejalashtirilgan'}</SelectItem>
-                                  <SelectItem value="Completed">{language === 'ru' ? 'Выполнено' : 'Bajarildi'}</SelectItem>
-                                  <SelectItem value="Missed">{language === 'ru' ? 'Пропущено' : "O'tkazib yuborildi"}</SelectItem>
+                                  <SelectItem value="Pending">{t('common.pending')}</SelectItem>
+                                  <SelectItem value="Contacted">{t('recall.contacted')}</SelectItem>
+                                  <SelectItem value="Scheduled">{t('status.scheduled')}</SelectItem>
+                                  <SelectItem value="Completed">{t('common.completed')}</SelectItem>
+                                  <SelectItem value="Missed">{t('remaining.recall.statusMissed')}</SelectItem>
                                 </SelectContent>
                               </Select>
                             );
@@ -1199,7 +1117,7 @@ export default function RecallSystem() {
                               <button 
                                 onClick={() => { window.location.href = `tel:${recall.patient_phone}`; }}
                                 className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all cursor-pointer"
-                                title="Qo'ng'iroq qilish"
+                                title={t('recall.makeCall')}
                               >
                                 <Phone className="w-3.5 h-3.5" />
                               </button>
@@ -1208,7 +1126,7 @@ export default function RecallSystem() {
                             <button 
                               onClick={() => { setSelectedRecall(recall); setSendModalOpen(true); }}
                               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50 transition-all cursor-pointer"
-                              title="Xabar yuborish (Telegram / SMS)"
+                              title={t('remaining.recall.sendMessageTitle')}
                             >
                               <Send className="w-3.5 h-3.5" />
                             </button>
@@ -1216,7 +1134,7 @@ export default function RecallSystem() {
                             <button 
                               onClick={() => setDeleteRecallId(recall.id)}
                               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                              title="O'chirish"
+                              title={t('common.delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1234,14 +1152,14 @@ export default function RecallSystem() {
                           <Bell className="w-6 h-6" />
                         </div>
                         <p className="text-sm font-bold text-slate-500">
-                          {search ? `"${search}" bo'yicha eslatma topilmadi` : "Eslatmalar mavjud emas"}
+                          {search ? t('remaining.recall.searchEmpty', { query: search }) : t('remaining.recall.noneExist')}
                         </p>
                         {(search || activeTab !== 'all') && (
                           <button
                             onClick={() => { setSearch(''); setActiveTab('all'); }}
                             className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                           >
-                            Filtrlarni tozalash
+                            {t('remaining.recall.clearFilters')}
                           </button>
                         )}
                       </div>
@@ -1261,18 +1179,18 @@ export default function RecallSystem() {
         <DialogContent className="sm:max-w-md rounded-2xl p-5">
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900">
-              {t('recall.modal.newTitle') || 'Yangi Recall (Eslatma) Yaratish'}
+              {t('remaining.recall.newRecallTitle')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3.5 pt-2">
             {(fieldErrors.patient_id || fieldErrors.recall_date) ? (
               <p className="text-xs font-bold text-rose-600">
-                {fieldErrors.patient_id ? "Bemor: To'ldirish shart. " : ''}
-                {fieldErrors.recall_date ? "Sana: To'ldirish shart." : ''}
+                {fieldErrors.patient_id ? `${t('remaining.recall.patientRequired')} ` : ''}
+                {fieldErrors.recall_date ? t('remaining.recall.dateRequired') : ''}
               </p>
             ) : null}
             <div>
-              <Label className="text-xs font-bold text-slate-700">{t('recall.modal.patient') || 'Bemor *'}</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('recall.modal.patient')}</Label>
               <Select 
                 value={form.patient_id} 
                 onValueChange={v => {
@@ -1287,7 +1205,7 @@ export default function RecallSystem() {
                 }}
               >
                 <SelectTrigger className="min-h-11 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs">
-                  <SelectValue placeholder={t('common.select') || 'Bemorni tanlang'} />
+                  <SelectValue placeholder={t('remaining.recall.selectPatient')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl max-h-60">
                   {patientOptions.map(p => (
@@ -1300,7 +1218,7 @@ export default function RecallSystem() {
             {/* Boshlang'ich sana va Vaqt */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-bold text-slate-700">Boshlang'ich sana *</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.startDate')}</Label>
                 <ClinicDateField
                   value={form.start_date || getTodayDateStr()} 
                   onChange={e => {
@@ -1318,7 +1236,7 @@ export default function RecallSystem() {
                 />
               </div>
               <div>
-                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.time') || 'Vaqt'}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.time')}</Label>
                 <Input 
                   type="time" 
                   value={form.recall_time} 
@@ -1331,7 +1249,7 @@ export default function RecallSystem() {
             {/* Avtomatik davr & Eslatma sanasi */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.rule') || 'Avtomatik davr'}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.rule')}</Label>
                 <Select 
                   value={form.recall_rule} 
                   onValueChange={v => {
@@ -1353,7 +1271,7 @@ export default function RecallSystem() {
                   <SelectContent className="rounded-xl border-slate-150 shadow-xl">
                     {RECALL_RULES.map(rule => (
                       <SelectItem key={rule.value} value={rule.value} className="font-bold text-xs py-2">
-                        {rule.icon} {getRuleLabel(rule.value, rule.label)}
+                        {rule.icon} {getRuleLabel(rule.value)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1361,7 +1279,7 @@ export default function RecallSystem() {
               </div>
 
               <div>
-                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.date') || 'Eslatma sanasi *'}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.date')}</Label>
                 <ClinicDateField
                   value={form.recall_date} 
                   onChange={e => {
@@ -1378,31 +1296,31 @@ export default function RecallSystem() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <Label className="text-xs font-bold text-slate-700">{t('recall.modal.reason') || 'Davolash turi / Sabab'}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('remaining.recall.reasonLabel')}</Label>
                 <span className="text-[10px] text-slate-400">
-                  {language === 'ru' ? '(По умолчанию: Профосмотр)' : '(Bo\'sh bo\'lsa: Profilaktik ko\'rik)'}
+                  {t('remaining.recall.reasonDefaultHint')}
                 </span>
               </div>
               <Input 
                 value={form.treatment_type} 
-                onChange={e => setForm({ ...form, treatment_type: e.target.value, reason: `${e.target.value} - qayta ko'rik` })} 
-                placeholder={language === 'ru' ? 'Например: Профосмотр, Чистка зубов, Пломба' : "Masalan: Profilaktik ko'rik, Tish tozalash, Plomba nazorati"}
+                onChange={e => setForm({ ...form, treatment_type: e.target.value, reason: `${e.target.value} - ${t('remaining.recall.followupCheckup')}` })} 
+                placeholder={t('remaining.recall.reasonPlaceholder')}
                 className="h-10 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs"
               />
               
               {/* Quick Choice Chips */}
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {[
-                  { label: language === 'ru' ? "Профосмотр" : "Profilaktik ko'rik", val: language === 'ru' ? "Профилактический осмотр" : "Profilaktik ko'rik" },
-                  { label: language === 'ru' ? "Чистка зубов" : "Tish tozalash", val: language === 'ru' ? "Чистка зубов (Air-Flow)" : "Tish tozalash (Air-Flow)" },
-                  { label: language === 'ru' ? "Пломба" : "Plomba nazorati", val: language === 'ru' ? "Контроль пломбы" : "Plomba nazorati" },
-                  { label: language === 'ru' ? "Брекеты" : "Breket tekshiruvi", val: language === 'ru' ? "Осмотр брекетов" : "Breket tekshiruvi" },
-                  { label: language === 'ru' ? "Имплант" : "Implant nazorati", val: language === 'ru' ? "Контроль импланта" : "Implant nazorati" },
+                  { label: t('remaining.recall.chipCheckup'), val: t('remaining.recall.preventiveCheckup') },
+                  { label: t('remaining.recall.teethCleaning'), val: t('remaining.recall.chipCleaningVal') },
+                  { label: t('remaining.recall.chipFilling'), val: t('remaining.recall.chipFillingVal') },
+                  { label: t('remaining.recall.chipBraces'), val: t('remaining.recall.chipBracesVal') },
+                  { label: t('remaining.recall.chipImplant'), val: t('remaining.recall.implantControl') },
                 ].map((chip, cIdx) => (
                   <button
                     key={cIdx}
                     type="button"
-                    onClick={() => setForm({ ...form, treatment_type: chip.val, reason: `${chip.val} - qayta ko'rik` })}
+                    onClick={() => setForm({ ...form, treatment_type: chip.val, reason: `${chip.val} - ${t('remaining.recall.followupCheckup')}` })}
                     className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-[#1499AD]/15 hover:text-[#1499AD] text-slate-600 transition-all border border-slate-200/80 cursor-pointer"
                   >
                     + {chip.label}
@@ -1412,19 +1330,19 @@ export default function RecallSystem() {
             </div>
             
             <div>
-              <Label className="text-xs font-bold text-slate-700">{t('recall.modal.notes') || 'Qo\'shimcha izohlar'}</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('remaining.recall.extraNotes')}</Label>
               <Textarea 
                 value={form.notes} 
                 onChange={e => setForm({ ...form, notes: e.target.value })} 
                 rows={2} 
-                placeholder={language === 'ru' ? 'Дополнительные примечания для врача или пациента...' : "Shifokor yoki bemor uchun qo'shimcha eslatma..."}
+                placeholder={t('remaining.recall.notesPlaceholderLong')}
                 className="rounded-xl bg-slate-50 border-slate-200 text-xs mt-1"
               />
             </div>
             
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <Button variant="outline" onClick={() => setModalOpen(false)} className="rounded-xl h-10 px-4 text-xs font-bold cursor-pointer">
-                {t('common.cancel') || 'Bekor qilish'}
+                {t('common.cancel')}
               </Button>
               <Button 
                 onClick={handleSave} 
@@ -1432,8 +1350,8 @@ export default function RecallSystem() {
                 className="bg-[#00D084] hover:bg-[#00B875] text-white rounded-xl h-10 px-5 text-xs font-black shadow-md border-none cursor-pointer"
               >
                 {saving ? (
-                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saqlanmoqda...</>
-                ) : (t('common.save') || 'Saqlash')}
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {t('common.saving')}</>
+                ) : t('common.save')}
               </Button>
             </div>
           </div>
@@ -1444,13 +1362,13 @@ export default function RecallSystem() {
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl p-5">
           <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900">{language === 'ru' ? 'Настройки авто-напоминаний' : 'Avtomatik eslatma sozlamalari'}</DialogTitle>
+            <DialogTitle className="text-lg font-black text-slate-900">{t('remaining.recall.settingsAria')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
               <div>
-                <p className="font-bold text-xs text-slate-900">{language === 'ru' ? 'Автоматические напоминания' : 'Avtomatik eslatmalar'}</p>
-                <p className="text-[11px] text-slate-500">{language === 'ru' ? 'Автоматически отправлять сообщение при наступлении даты Recall' : 'Recall sanasi kelganda avtomatik xabar yuborish'}</p>
+                <p className="font-bold text-xs text-slate-900">{t('remaining.recall.autoReminders')}</p>
+                <p className="text-[11px] text-slate-500">{t('remaining.recall.autoRemindersHint')}</p>
               </div>
               <Switch 
                 checked={settings.auto_reminder}
@@ -1460,42 +1378,42 @@ export default function RecallSystem() {
             
             {/* Eslatma vaqtlari */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-slate-700">{language === 'ru' ? 'Время напоминания (интервалы)' : 'Eslatma vaqtlari (oraliqlar)'}</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('remaining.recall.reminderIntervals')}</Label>
               <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center gap-2">
                   <Checkbox 
                     checked={settings.reminder_3_days}
                     onCheckedChange={v => setSettings({ ...settings, reminder_3_days: v })}
                   />
-                  <span className="text-xs font-semibold text-slate-700">{language === 'ru' ? 'За 3 дня до' : '3 kun oldin'}</span>
+                  <span className="text-xs font-semibold text-slate-700">{t('remaining.recall.daysBefore3')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Checkbox 
                     checked={settings.reminder_1_day}
                     onCheckedChange={v => setSettings({ ...settings, reminder_1_day: v })}
                   />
-                  <span className="text-xs font-semibold text-slate-700">{language === 'ru' ? 'За 1 день до' : '1 kun oldin'}</span>
+                  <span className="text-xs font-semibold text-slate-700">{t('remaining.recall.daysBefore1')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Checkbox 
                     checked={settings.reminder_2_hours}
                     onCheckedChange={v => setSettings({ ...settings, reminder_2_hours: v })}
                   />
-                  <span className="text-xs font-semibold text-slate-700">{language === 'ru' ? 'За 2 часа до' : '2 soat oldin'}</span>
+                  <span className="text-xs font-semibold text-slate-700">{t('remaining.recall.hoursBefore2')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Checkbox 
                     checked={settings.reminder_morning}
                     onCheckedChange={v => setSettings({ ...settings, reminder_morning: v })}
                   />
-                  <span className="text-xs font-semibold text-slate-700">{language === 'ru' ? 'Утром в день приёма' : 'Qabul kuni ertalab (08:00)'}</span>
+                  <span className="text-xs font-semibold text-slate-700">{t('remaining.recall.morningOfVisit')}</span>
                 </div>
               </div>
             </div>
 
             {/* Asosiy xabar kanali va Fallback */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-slate-700">{language === 'ru' ? 'Основной канал сообщений' : 'Asosiy xabar kanali'}</Label>
+              <Label className="text-xs font-bold text-slate-700">{t('remaining.recall.mainChannel')}</Label>
               <Select 
                 value={settings.default_channel || 'telegram_with_fallback'}
                 onValueChange={v => setSettings({ ...settings, default_channel: v })}
@@ -1505,16 +1423,16 @@ export default function RecallSystem() {
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
                   <SelectItem value="telegram_with_fallback" className="text-xs font-bold">
-                    {language === 'ru' ? 'Telegram (с авто-переходом на SMS при отсутствии)' : 'Telegram (Telegram bo\'lmasa SMS zaxira)'}
+                    {t('remaining.recall.channelTelegramFallback')}
                   </SelectItem>
                   <SelectItem value="sms" className="text-xs font-bold">
-                    {language === 'ru' ? 'SMS уведомления' : 'SMS xabarnoma'}
+                    {t('remaining.recall.channelSms')}
                   </SelectItem>
                   <SelectItem value="telegram" className="text-xs font-bold">
-                    {language === 'ru' ? 'Только Telegram' : 'Faqat Telegram'}
+                    {t('remaining.recall.channelTelegramOnly')}
                   </SelectItem>
                   <SelectItem value="both" className="text-xs font-bold">
-                    {language === 'ru' ? 'Telegram + SMS (Оба канала)' : 'Telegram + SMS (Ikkalasi ham)'}
+                    {t('remaining.recall.channelBoth')}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -1523,8 +1441,8 @@ export default function RecallSystem() {
             {/* Smart Fallback Switch */}
             <div className="flex items-center justify-between p-3 bg-blue-50/60 rounded-xl border border-blue-200/80">
               <div>
-                <p className="font-bold text-xs text-blue-900">{language === 'ru' ? 'Резервный канал SMS (Fallback)' : 'SMS zaxira kanali (Fallback)'}</p>
-                <p className="text-[11px] text-blue-700/80">{language === 'ru' ? 'Если у пациента нет Telegram бота, отправлять через SMS' : 'Bemor Telegram botdan foydalanmasa, eslatma SMS orqali yetkaziladi'}</p>
+                <p className="font-bold text-xs text-blue-900">{t('remaining.recall.smsFallbackTitle')}</p>
+                <p className="text-[11px] text-blue-700/80">{t('remaining.recall.smsFallbackHint')}</p>
               </div>
               <Switch 
                 checked={settings.fallback_sms !== false}
@@ -1534,16 +1452,16 @@ export default function RecallSystem() {
             
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <Button variant="outline" onClick={() => setSettingsOpen(false)} className="rounded-xl h-10 px-4 text-xs font-bold cursor-pointer">
-                {language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                {t('common.cancel')}
               </Button>
               <Button 
                 onClick={() => {
                   setSettingsOpen(false);
-                  toast.success(language === 'ru' ? 'Настройки сохранены!' : 'Sozlamalar muvaffaqiyatli saqlandi!');
+                  toast.success(t('remaining.recall.settingsSaved'));
                 }} 
                 className="rounded-xl h-10 px-5 text-xs font-black bg-[#00D084] hover:bg-[#00B875] text-white shadow-md border-none cursor-pointer"
               >
-                {language === 'ru' ? 'Сохранить' : 'Saqlash'}
+                {t('common.save')}
               </Button>
             </div>
           </div>
@@ -1554,20 +1472,20 @@ export default function RecallSystem() {
       <Dialog open={sendModalOpen} onOpenChange={setSendModalOpen}>
         <DialogContent className="sm:max-w-sm rounded-2xl p-5">
           <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900">Eslatma yuborish</DialogTitle>
+            <DialogTitle className="text-lg font-black text-slate-900">{t('remaining.recall.sendReminder')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             {selectedRecall && (
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
                 <p className="font-bold text-xs text-slate-900">{selectedRecall.patient_name}</p>
                 <p className="text-[11px] text-slate-500 font-mono mt-0.5">
-                  {selectedRecall.recall_date} {selectedRecall.recall_time} ({selectedRecall.reason || 'Ko\'rik'})
+                  {selectedRecall.recall_date} {selectedRecall.recall_time} ({selectedRecall.reason || t('remaining.recall.checkupShort')})
                 </p>
               </div>
             )}
             
             <p className="text-xs font-semibold text-slate-600">
-              Xabar yuborish kanalini tanlang:
+              {t('remaining.recall.chooseChannel')}
             </p>
             
             <div className="grid grid-cols-2 gap-3">
@@ -1594,7 +1512,7 @@ export default function RecallSystem() {
             {sending && (
               <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
                 <Loader2 className="w-4 h-4 animate-spin text-[#1499AD]" />
-                Yuborilmoqda...
+                {t('technicians.smsModal.sending')}
               </div>
             )}
           </div>
@@ -1609,18 +1527,18 @@ export default function RecallSystem() {
               <Trash2 className="w-7 h-7" />
             </div>
             <AlertDialogTitle className="text-xl font-bold text-slate-900 text-center uppercase tracking-tight">
-              O'chirishni tasdiqlaysizmi?
+              {t('common.confirmDelete')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-500 text-center font-medium pt-1.5 text-sm">
-              Ushbu eslatma o'chiriladi. Bu amalni ortga qaytarib bo'lmaydi.
+              {t('remaining.recall.deleteConfirmBody')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6 flex gap-3">
             <AlertDialogCancel className="h-10 rounded-xl border-slate-200 font-bold uppercase text-[10px] tracking-wider flex-1 m-0">
-              Bekor qilish
+              {t('common.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteRecall} className="h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold uppercase text-[10px] tracking-wider flex-1 m-0 shadow-md">
-              O'chirish
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

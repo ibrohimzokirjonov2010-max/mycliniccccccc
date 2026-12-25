@@ -177,7 +177,7 @@ export default function Marketing() {
   const handleSync = async () => {
     setSyncing(true);
     await loadRealLeads();
-    toast.success("Ma'lumotlar muvaffaqiyatli yangilandi!");
+    toast.success(t('remaining.marketing.dataUpdated'));
     setTimeout(() => setSyncing(false), 600);
   };
 
@@ -192,7 +192,7 @@ export default function Marketing() {
         const text = event.target.result;
         const rows = text.split('\n').map(row => row.trim()).filter(row => row);
         if (rows.length < 2) {
-          toast.warning("Fayl bo'sh");
+          toast.warning(t('remaining.marketing.fileEmpty'));
           return;
         }
         
@@ -240,11 +240,11 @@ export default function Marketing() {
           }
         }
         
-        toast.success(`🎉 ${successCount} ta lid muvaffaqiyatli yuklandi!`);
+        toast.success(t('remaining.marketing.importSuccess', { count: successCount }));
         await loadRealLeads();
       } catch (err) {
          console.error('Import error:', err);
-         toast.error("Import qilishda xatolik yuz berdi");
+         toast.error(t('remaining.marketing.importError'));
       } finally {
          setIsImporting(false);
          if (fileInputRef.current) fileInputRef.current.value = '';
@@ -283,9 +283,9 @@ export default function Marketing() {
     let generatedAudience = [];
     if (totalAge === 0) {
       generatedAudience = [
-        { name: t('marketing.targeting.ageGroups.group3') || '35-50 yosh', value: 45, color: '#1499AD' },
-        { name: t('marketing.targeting.ageGroups.group2') || '25-34 yosh', value: 30, color: '#6366F1' },
-        { name: t('marketing.targeting.ageGroups.group4') || '50+ yosh', value: 25, color: '#F59E0B' },
+        { name: t('marketing.targeting.ageGroups.group3'), value: 45, color: '#1499AD' },
+        { name: t('marketing.targeting.ageGroups.group2'), value: 30, color: '#6366F1' },
+        { name: t('marketing.targeting.ageGroups.group4'), value: 25, color: '#F59E0B' },
       ];
     } else {
       const colors = { '18-24 yosh': '#38BDF8', '25-34 yosh': '#6366F1', '35-50 yosh': '#1499AD', '50+ yosh': '#F59E0B' };
@@ -310,9 +310,9 @@ export default function Marketing() {
     let generatedLocations = [];
     if (totalLoc === 0) {
       generatedLocations = [
-        { city: t('marketing.targeting.locations.tashkentCity') || 'Toshkent shahri', leads: 142, percent: 65, color: 'bg-indigo-500' },
-        { city: t('marketing.targeting.locations.tashkentRegion') || 'Toshkent viloyati', leads: 48, percent: 22, color: 'bg-cyan-500' },
-        { city: t('marketing.targeting.locations.otherRegions') || 'Boshqa hududlar', leads: 28, percent: 13, color: 'bg-slate-300' }
+        { city: t('marketing.targeting.locations.tashkentCity'), leads: 142, percent: 65, color: 'bg-indigo-500' },
+        { city: t('marketing.targeting.locations.tashkentRegion'), leads: 48, percent: 22, color: 'bg-cyan-500' },
+        { city: t('marketing.targeting.locations.otherRegions'), leads: 28, percent: 13, color: 'bg-slate-300' }
       ];
     } else {
       const locColors = ['bg-indigo-500', 'bg-cyan-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500'];
@@ -386,6 +386,7 @@ export default function Marketing() {
   // ─── Dynamic Conversion Funnel Steps ───
   const funnelSteps = useMemo(() => {
     const totalLeads = statLeads.length;
+    // i18n-allow: stored status alias
     const convertedLeads = statLeads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
     
     const views = totalLeads * 38;
@@ -396,16 +397,17 @@ export default function Marketing() {
     const convRate = totalLeads > 0 ? ((convertedLeads / totalLeads) * 100).toFixed(1) : '0.0';
 
     return [
-      { label: 'Ko\'rishlar', value: views.toLocaleString(), desc: 'Reklama namoyishi', percent: '100%', color: 'from-slate-200 to-slate-300' },
-      { label: 'Kliklar', value: clicks.toLocaleString(), desc: 'Havolaga o\'tish', percent: `${clickRate}%`, color: 'from-indigo-100 to-indigo-200' },
-      { label: 'Lidlar (Arizalar)', value: totalLeads.toLocaleString(), desc: 'Ro\'yxatdan o\'tganlar', percent: `${leadRate}%`, color: 'from-cyan-100 to-cyan-200' },
-      { label: 'Bemorlar', value: convertedLeads.toLocaleString(), desc: 'Bemorga aylanganlar', percent: `${convRate}%`, color: 'from-emerald-100 to-emerald-200 font-bold' },
+      { label: t('marketing.funnel.views'), value: views.toLocaleString(), desc: t('marketing.funnel.viewsDesc'), percent: '100%', color: 'from-slate-200 to-slate-300' },
+      { label: t('marketing.funnel.clicks'), value: clicks.toLocaleString(), desc: t('marketing.funnel.clicksDesc'), percent: `${clickRate}%`, color: 'from-indigo-100 to-indigo-200' },
+      { label: t('marketing.funnel.leads'), value: totalLeads.toLocaleString(), desc: t('marketing.funnel.leadsDesc'), percent: `${leadRate}%`, color: 'from-cyan-100 to-cyan-200' },
+      { label: t('marketing.funnel.patients'), value: convertedLeads.toLocaleString(), desc: t('marketing.funnel.patientsDesc'), percent: `${convRate}%`, color: 'from-emerald-100 to-emerald-200 font-bold' },
     ];
-  }, [statLeads]);
+  }, [statLeads, t]);
 
   // ─── Dynamic Top Analytics Cards Stats ───
   const stats = useMemo(() => {
     const total = statLeads.length;
+    // i18n-allow: stored status alias
     const converted = statLeads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi' || l.status?.toLowerCase() === 'bemor').length;
     const conversionRate = total > 0 ? ((converted / total) * 100).toFixed(1) : '0.0';
     
@@ -429,28 +431,31 @@ export default function Marketing() {
       await assertServerFeature('marketing');
       setSyncing(true);
       const testLead = {
+        // i18n-allow: seed catalog value
         name: "Gulzoda Salimova (Instagram Demo)",
         phone: "+998 99 555 44 33",
         source: "Instagram Ads (Vinirlar)",
         status: "new",
         clinic_id: clinicId,
+        // i18n-allow: seed catalog value
         notes: "Ushbu lid Instagram maxsus test reklamasi orqali tushdi.",
         form_data: {
-          "Qanaqa xizmat turi kerak?": "Vinir (Braket emas)",
-          "Qachon kelmoqchisiz?": "Shu hafta oxirida",
-          "Oldin bizda davolanganmisiz?": "Yo'q, birinchi marta",
-          "Qanday muammo bezovta qilyapti?": "Oldingi tishlarim qiyshaygan, estetik uzgarish xohlayman"
+          // i18n-allow: seed catalog value
+          "Qanaqa xizmat turi kerak?": "Vinir (Braket emas)", // i18n-allow: seed catalog value
+          "Qachon kelmoqchisiz?": "Shu hafta oxirida", // i18n-allow: seed catalog value
+          "Oldin bizda davolanganmisiz?": "Yo'q, birinchi marta", // i18n-allow: seed catalog value
+          "Qanday muammo bezovta qilyapti?": "Oldingi tishlarim qiyshaygan, estetik uzgarish xohlayman" // i18n-allow: seed catalog value
         },
         created_date: new Date().toISOString()
       };
       
       await db.leads.create(testLead);
-      toast.success("Test lid muvaffaqiyatli yaratildi!");
+      toast.success(t('remaining.marketing.testLeadCreated'));
       await loadRealLeads();
       setActiveTab('leads');
     } catch (error) {
       console.error("Test lid yaratishda xato:", error);
-      toast.error("Xatolik: " + error.message);
+      toast.error(t('remaining.marketing.errorWithMessage', { message: error.message }));
     } finally {
       setSyncing(false);
     }
@@ -463,25 +468,25 @@ export default function Marketing() {
     try {
       const { error } = await supabase.from('leads').update({ status: newStatus }).eq('id', leadId);
       if (error) throw error;
-      toast.success("Lid holati yangilandi!");
+      toast.success(t('remaining.marketing.leadStatusUpdated'));
     } catch (err) {
       setLeads(oldLeads);
       console.error(err);
-      toast.error("Statusni saqlashda xatolik");
+      toast.error(t('implants.desktop.statusSaveError'));
     }
   };
 
   const handleDeleteLead = async (leadId) => {
-    if (!window.confirm("Ushbu lidni o'chirishni tasdiqlaysizmi?")) return;
+    if (!window.confirm(t('remaining.marketing.confirmDeleteLead'))) return;
     try {
       await assertServerFeature('marketing');
       const { error } = await supabase.from('leads').delete().eq('id', leadId);
       if (error) throw error;
-      toast.success("Lid o'chirildi!");
+      toast.success(t('remaining.marketing.leadDeleted'));
       loadRealLeads();
     } catch (err) {
       console.error(err);
-      toast.error("O'chirishda xatolik");
+      toast.error(t('patientProfile.mobile.deleteError'));
     }
   };
 
@@ -491,10 +496,10 @@ export default function Marketing() {
       // Status filter
       if (statusFilter !== 'all') {
         const s = (l.status || 'new').toLowerCase();
-        if (statusFilter === 'new' && s !== 'new' && s !== 'yangi') return false;
-        if (statusFilter === 'contacted' && s !== 'contacted' && s !== 'bog\'lanildi') return false;
-        if (statusFilter === 'converted' && s !== 'converted' && s !== 'bemorga aylandi' && s !== 'bemor') return false;
-        if (statusFilter === 'lost' && s !== 'lost' && s !== 'yo\'qotildi') return false;
+        if (statusFilter === 'new' && s !== 'new' && s !== 'yangi') return false; // i18n-allow: stored status alias
+        if (statusFilter === 'contacted' && s !== 'contacted' && s !== 'bog\'lanildi') return false; // i18n-allow: stored status alias
+        if (statusFilter === 'converted' && s !== 'converted' && s !== 'bemorga aylandi' && s !== 'bemor') return false; // i18n-allow: stored status alias
+        if (statusFilter === 'lost' && s !== 'lost' && s !== 'yo\'qotildi') return false; // i18n-allow: stored status alias
       }
 
       // Search
@@ -544,7 +549,7 @@ export default function Marketing() {
   const exportCSV = useCallback(() => {
     try {
       if (!sortedLeads || sortedLeads.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('implants.desktop.exportEmpty'));
         return;
       }
       const headers = [
@@ -579,10 +584,10 @@ export default function Marketing() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Marketing ma'lumotlari Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('remaining.marketing.exportSuccess'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('implants.desktop.exportError'));
     }
   }, [sortedLeads]);
 
@@ -592,13 +597,13 @@ export default function Marketing() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{language === 'ru' ? 'Маркетинговый Центр' : language === 'en' ? 'Marketing Center' : (t('marketing.title') || "Marketing & Reklama Markazi")}</h1>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('marketing.title')}</h1>
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
               {t('marketing.leadsBadge').replace('{count}', String(leads.length))}
             </span>
           </div>
           <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
-            {language === 'ru' ? 'Поток лидов, анализ рекламных кампаний, CPL/ROI и мониторинг конверсии' : 'Lidlar oqimi, reklama tahlili, bir lid narxi va bemorga aylanganlar ulushi'}
+            {t('remaining.marketing.pageSubtitle')}
           </p>
         </div>
 
@@ -611,7 +616,7 @@ export default function Marketing() {
             className="h-9.5 px-3.5 rounded-xl border-slate-200 text-slate-700 bg-white hover:bg-slate-50 font-bold text-xs shadow-xs"
           >
             <Upload className="w-3.5 h-3.5 mr-1.5 text-indigo-600" /> 
-            {isImporting ? (language === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...') : (language === 'ru' ? 'Импорт CSV' : 'Fayldan yuklash')}
+            {isImporting ? t('common.loading') : t('marketing.leads.csvImport')}
           </Button>
 
           <Button
@@ -620,7 +625,7 @@ export default function Marketing() {
             className="h-9.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 text-xs font-bold"
           >
             <RefreshCw className={syncing ? "w-3.5 h-3.5 animate-spin" : "w-3.5 h-3.5"} />
-            <span>{syncing ? (language === 'ru' ? 'Обновление...' : 'Yangilanmoqda...') : (language === 'ru' ? 'Обновить' : 'Yangilash')}</span>
+            <span>{syncing ? t('marketing.syncing') : t('marketing.sync')}</span>
           </Button>
         </div>
       </div>
@@ -629,47 +634,47 @@ export default function Marketing() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           { 
-            label: language === 'ru' ? "ВСЕГО ЛИДОВ" : language === 'en' ? "TOTAL LEADS" : "JAMI LIDLAR", 
+            label: t('marketing.stats.totalLeads'), 
             value: stats.totalLeads, 
             icon: Target, 
             color: "text-indigo-600", 
             bg: "bg-indigo-50 border-indigo-100", 
-            countText: language === 'ru' ? "Все поступившие заявки" : "Barcha tushgan arizalar" 
+            countText: t('remaining.marketing.allIncomingApps') 
           },
           { 
-            label: language === 'ru' ? "СРЕДНИЙ CPL" : language === 'en' ? "AVERAGE CPL" : "BIR LID NARXI", 
+            label: t('remaining.marketing.cplPerLead'), 
             value: stats.avgCpl, 
             icon: DollarSign, 
             color: "text-blue-600", 
             bg: "bg-blue-50 border-blue-100", 
             isCurrency: true, 
-            countText: language === 'ru' ? "Стоимость одного лида" : "Har bir lid tannarxi" 
+            countText: t('remaining.marketing.costPerLead') 
           },
           { 
-            label: language === 'ru' ? "КОНВЕРСИЯ" : language === 'en' ? "CONVERSION" : "BEMORGA AYLANGANLAR", 
+            label: t('remaining.marketing.convertedPatientsUpper'), 
             value: stats.conversionRate, 
             icon: TrendingUp, 
             color: "text-emerald-600", 
             bg: "bg-emerald-50 border-emerald-100", 
             isPercent: true, 
-            countText: language === 'ru' ? `${stats.convertedLeads} конвертировано в пациентов` : `${stats.convertedLeads} ta bemorga aylandi` 
+            countText: t('remaining.marketing.convertedCount', { count: stats.convertedLeads }) 
           },
           { 
-            label: language === 'ru' ? "ROI (ОКУПАЕМОСТЬ)" : language === 'en' ? "ROI (RETURN)" : "REKLAMA QAYTIMI", 
+            label: t('marketing.stats.roi'), 
             value: `${stats.roi}x`, 
             icon: PieChartIcon, 
             color: "text-amber-600", 
             bg: "bg-amber-50 border-amber-100", 
-            countText: language === 'ru' ? "Эффективность инвестиций" : "Investitsiya samaradorligi" 
+            countText: t('remaining.marketing.investmentEfficiency') 
           },
           { 
-            label: language === 'ru' ? "ОБЩИЙ РАСХОД" : language === 'en' ? "TOTAL EXPENSE" : "JAMI XARAJAT", 
+            label: t('remaining.marketing.totalSpendUpper'), 
             value: stats.totalSpend, 
             icon: BarChart3, 
             color: "text-purple-600", 
             bg: "bg-purple-50 border-purple-100", 
             isCurrency: true, 
-            countText: language === 'ru' ? "Рекламный бюджет" : "Reklama byudjeti" 
+            countText: t('remaining.marketing.adBudget') 
           },
         ].map((s, i) => (
           <motion.div 
@@ -711,7 +716,7 @@ export default function Marketing() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={language === 'ru' ? "Поиск по имени лида, номеру телефона, источнику или анкете..." : "Lid ismi, telefon raqami, manba yoki izoh bo'yicha qidiruv..."}
+              placeholder={t('remaining.marketing.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -729,11 +734,11 @@ export default function Marketing() {
           {/* Navigation Filter Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
-              { id: 'leads', label: language === 'ru' ? "Все Лиды" : language === 'en' ? "All Leads" : "Barcha Lidlar", count: leads.length, icon: Users },
-              { id: 'campaigns', label: language === 'ru' ? "Кампании" : language === 'en' ? "Campaigns" : "Kampaniyalar", count: campaignPerformance.length, icon: BarChart3 },
-              { id: 'analytics', label: language === 'ru' ? "Динамика и воронка" : language === 'en' ? "Dynamics & Funnel" : "Bosqichlar", icon: TrendingUp },
+              { id: 'leads', label: t('remaining.marketing.allLeads'), count: leads.length, icon: Users },
+              { id: 'campaigns', label: t('remaining.marketing.campaigns'), count: campaignPerformance.length, icon: BarChart3 },
+              { id: 'analytics', label: t('remaining.marketing.stages'), icon: TrendingUp },
               { id: 'targeting', label: t('marketing.tabs.targeting'), icon: Target },
-              { id: 'automation', label: "Avtomatlashtirish", icon: Workflow },
+              { id: 'automation', label: t('remaining.marketing.automation'), icon: Workflow },
             ].map(tab => {
               const isActive = activeTab === tab.id;
               return (
@@ -767,14 +772,14 @@ export default function Marketing() {
             {activeTab === 'leads' && (
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="h-9 px-3 rounded-xl border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 w-32">
-                  <SelectValue placeholder={language === 'ru' ? "Все статусы" : "Barcha Holatlar"} />
+                  <SelectValue placeholder={t('remaining.marketing.allStatuses')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl text-xs font-bold">
-                  <SelectItem value="all">{language === 'ru' ? "Все статусы" : "Barcha Holatlar"}</SelectItem>
-                  <SelectItem value="new">{language === 'ru' ? "Новый" : "Yangi"}</SelectItem>
-                  <SelectItem value="contacted">{language === 'ru' ? "Связались" : "Bog'lanildi"}</SelectItem>
-                  <SelectItem value="converted">{language === 'ru' ? "Пациент" : "Bemor"}</SelectItem>
-                  <SelectItem value="lost">{language === 'ru' ? "Утрачен" : "Yo'qotildi"}</SelectItem>
+                  <SelectItem value="all">{t('remaining.marketing.allStatuses')}</SelectItem>
+                  <SelectItem value="new">{t('marketing.status.new')}</SelectItem>
+                  <SelectItem value="contacted">{t('marketing.status.contacted')}</SelectItem>
+                  <SelectItem value="converted">{t('marketing.status.converted')}</SelectItem>
+                  <SelectItem value="lost">{t('marketing.status.lost')}</SelectItem>
                 </SelectContent>
               </Select>
             )}
@@ -817,7 +822,7 @@ export default function Marketing() {
                     className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[200px]"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{language === 'ru' ? 'Лид (Ф.И.О)' : 'Lid (F.I.Sh)'}</span>
+                      <span>{t('remaining.marketing.leadFullName')}</span>
                       {sortField === 'name' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -832,7 +837,7 @@ export default function Marketing() {
                     className="w-48 px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{language === 'ru' ? 'Источник (Кампания)' : 'Manba (Kampaniya)'}</span>
+                      <span>{t('remaining.marketing.sourceCampaign')}</span>
                       {sortField === 'source' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -843,7 +848,7 @@ export default function Marketing() {
 
                   {/* ANKETA / SAVOLLAR */}
                   <th className="px-3.5 py-2.5 border-r border-slate-200 select-none min-w-[220px]">
-                    {language === 'ru' ? 'Анкета / Вопросы' : 'Anketa / Savollar'}
+                    {t('remaining.marketing.formQuestions')}
                   </th>
 
                   {/* TUSHGAN SANA */}
@@ -852,7 +857,7 @@ export default function Marketing() {
                     className="w-36 px-3 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{language === 'ru' ? 'Дата поступления' : 'Tushgan Sana'}</span>
+                      <span>{t('remaining.marketing.receivedDate')}</span>
                       {sortField === 'date' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -867,7 +872,7 @@ export default function Marketing() {
                     className="w-36 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                   >
                     <div className="flex items-center justify-center gap-1.5 text-slate-700">
-                      <span>{language === 'ru' ? 'Статус' : 'Holat'}</span>
+                      <span>{t('leads.statusLabel')}</span>
                       {sortField === 'status' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                       ) : (
@@ -878,7 +883,7 @@ export default function Marketing() {
 
                   {/* AMALLAR */}
                   <th className="w-36 px-2 py-2.5 text-center text-slate-500 whitespace-nowrap select-none">
-                    {language === 'ru' ? 'Действия' : 'Amallar'}
+                    {t('leads.actions')}
                   </th>
 
                 </tr>
@@ -902,9 +907,9 @@ export default function Marketing() {
 
                     const statusVal = (l.status || 'new').toLowerCase();
                     const statusClass = 
-                      statusVal === 'new' || statusVal === 'yangi' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                      statusVal === 'contacted' || statusVal === 'bog\'lanildi' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                      statusVal === 'converted' || statusVal === 'bemor' || statusVal === 'bemorga aylandi' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                      statusVal === 'new' || statusVal === 'yangi' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : // i18n-allow: stored status alias
+                      statusVal === 'contacted' || statusVal === 'bog\'lanildi' ? 'bg-blue-50 text-blue-700 border-blue-200' : // i18n-allow: stored status alias
+                      statusVal === 'converted' || statusVal === 'bemor' || statusVal === 'bemorga aylandi' ? 'bg-purple-50 text-purple-700 border-purple-200' : // i18n-allow: stored status alias
                       'bg-slate-100 text-slate-600 border-slate-200';
 
                     const formAnswers = l.form_data && Object.keys(l.form_data).length > 0 ? Object.entries(l.form_data) : [];
@@ -934,10 +939,10 @@ export default function Marketing() {
                             />
                             <div className="min-w-0">
                               <span className="font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors truncate block">
-                                {l.name || l.full_name || (language === 'ru' ? 'Неизвестный лид' : 'Noma\'lum Lid')}
+                                {l.name || l.full_name || t('remaining.marketing.unknownLead')}
                               </span>
                               <span className="text-[10px] font-mono text-slate-400 block truncate">
-                                {l.phone ? formatPhone(l.phone) : (language === 'ru' ? 'Нет телефона' : 'Telefon yo\'q')}
+                                {l.phone ? formatPhone(l.phone) : t('patientProfile.mobile.noPhone')}
                               </span>
                             </div>
                           </div>
@@ -966,7 +971,7 @@ export default function Marketing() {
                                 </div>
                               ))}
                               {formAnswers.length > 2 && (
-                                <span className="text-[9px] font-bold text-indigo-600">+{formAnswers.length - 2} {language === 'ru' ? 'дополнительных ответа' : "ta qo'shimcha javob"}</span>
+                                <span className="text-[9px] font-bold text-indigo-600">{t('remaining.marketing.extraAnswers', { count: formAnswers.length - 2 })}</span>
                               )}
                             </div>
                           ) : (
@@ -989,10 +994,10 @@ export default function Marketing() {
                               statusClass
                             )}
                           >
-                            <option value="new">{language === 'ru' ? "Новый" : "Yangi"}</option>
-                            <option value="contacted">{language === 'ru' ? "Связались" : "Bog'lanildi"}</option>
-                            <option value="converted">{language === 'ru' ? "Пациент" : "Bemor"}</option>
-                            <option value="lost">{language === 'ru' ? "Утрачен" : "Yo'qotildi"}</option>
+                            <option value="new">{t('marketing.status.new')}</option>
+                            <option value="contacted">{t('marketing.status.contacted')}</option>
+                            <option value="converted">{t('marketing.status.converted')}</option>
+                            <option value="lost">{t('marketing.status.lost')}</option>
                           </select>
                         </td>
 
@@ -1003,7 +1008,7 @@ export default function Marketing() {
                               <button 
                                 onClick={() => { window.open(`tel:${l.phone}`, '_self'); }}
                                 className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all cursor-pointer"
-                                title={language === 'ru' ? 'Позвонить' : "Qo'ng'iroq qilish"}
+                                title={t('leads.callBtn')}
                               >
                                 <Phone className="w-3.5 h-3.5" />
                               </button>
@@ -1013,7 +1018,7 @@ export default function Marketing() {
                               <button 
                                 onClick={() => { window.open(`https://t.me/+${(l.phone || '').replace(/\D/g, '')}`, '_blank'); }}
                                 className="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50 transition-all cursor-pointer"
-                                title={language === 'ru' ? 'Написать в Telegram' : "Telegram orqali yozish"}
+                                title={t('remaining.marketing.writeTelegram')}
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
                               </button>
@@ -1022,7 +1027,7 @@ export default function Marketing() {
                             <button 
                               onClick={() => setSelectedLead(l)}
                               className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all cursor-pointer"
-                              title={language === 'ru' ? 'Детали и просмотр' : "Tezkor ko'rish"}
+                              title={t('remaining.marketing.quickView')}
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -1031,7 +1036,7 @@ export default function Marketing() {
                             <button 
                               onClick={() => handleDeleteLead(l.id)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                              title={language === 'ru' ? 'Удалить' : "O'chirish"}
+                              title={t('common.delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1050,14 +1055,14 @@ export default function Marketing() {
                           <Target className="w-6 h-6" />
                         </div>
                         <p className="text-sm font-bold text-slate-500">
-                          {search ? `"${search}" bo'yicha lid topilmadi` : "Ayni damda lidlar mavjud emas"}
+                          {search ? t('remaining.marketing.noLeadForQuery', { query: search }) : t('remaining.marketing.noLeadsNow')}
                         </p>
                         {(search || statusFilter !== 'all') && (
                           <button
                             onClick={() => { setSearch(''); setStatusFilter('all'); }}
                             className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                           >
-                            Filtrlarni tozalash
+                            {t('implants.desktop.clearFilters')}
                           </button>
                         )}
                       </div>
@@ -1082,13 +1087,13 @@ export default function Marketing() {
               <thead>
                 <tr className="bg-slate-100/90 border-b border-slate-200 text-slate-600 text-[10.5px] font-black uppercase tracking-wider">
                   <th className="w-12 px-2.5 py-2.5 text-center border-r border-slate-200 select-none font-mono">№</th>
-                  <th className="px-3.5 py-2.5 border-r border-slate-200 min-w-[220px]">{language === 'ru' ? 'Название кампании' : 'Kampaniya Nomi'}</th>
-                  <th className="w-36 px-3 py-2.5 border-r border-slate-200 text-center">{language === 'ru' ? 'Платформа' : 'Platforma'}</th>
-                  <th className="w-44 px-3.5 py-2.5 border-r border-slate-200 text-right font-mono">{language === 'ru' ? 'Общий расход' : 'Jami Xarajat'}</th>
-                  <th className="w-32 px-3 py-2.5 border-r border-slate-200 text-center font-mono">{language === 'ru' ? 'Количество лидов' : 'Lidlar Soni'}</th>
-                  <th className="w-40 px-3.5 py-2.5 border-r border-slate-200 text-right font-mono">{language === 'ru' ? 'Средний CPL' : 'O\'rtacha CPL'}</th>
-                  <th className="w-28 px-3 py-2.5 border-r border-slate-200 text-center">{language === 'ru' ? 'Статус' : 'Holat'}</th>
-                  <th className="w-32 px-3 py-2.5 text-center">{language === 'ru' ? 'Эффективность' : 'Samaradorlik'}</th>
+                  <th className="px-3.5 py-2.5 border-r border-slate-200 min-w-[220px]">{t('remaining.marketing.campaignName')}</th>
+                  <th className="w-36 px-3 py-2.5 border-r border-slate-200 text-center">{t('remaining.marketing.platform')}</th>
+                  <th className="w-44 px-3.5 py-2.5 border-r border-slate-200 text-right font-mono">{t('remaining.marketing.totalSpend')}</th>
+                  <th className="w-32 px-3 py-2.5 border-r border-slate-200 text-center font-mono">{t('remaining.marketing.leadsCount')}</th>
+                  <th className="w-40 px-3.5 py-2.5 border-r border-slate-200 text-right font-mono">{t('remaining.marketing.averageCpl')}</th>
+                  <th className="w-28 px-3 py-2.5 border-r border-slate-200 text-center">{t('leads.statusLabel')}</th>
+                  <th className="w-32 px-3 py-2.5 text-center">{t('remaining.marketing.efficiency')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 text-xs">
@@ -1115,14 +1120,14 @@ export default function Marketing() {
                       {formatCurrency(Number(c.spend))}
                     </td>
                     <td className="text-center border-r border-slate-200/70 py-2.5 px-3 font-mono font-black text-indigo-600">
-                      {c.leads} ta
+                      {c.leads} {t('common.countUnit')}
                     </td>
                     <td className="text-right border-r border-slate-200/70 py-2.5 px-3.5 font-mono font-bold text-blue-600">
                       {formatCurrency(Number(c.cpl))}
                     </td>
                     <td className="text-center border-r border-slate-200/70 py-2.5 px-3">
                       <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {language === 'ru' ? 'Активна' : 'Faol'}
+                        {t('common.active')}
                       </span>
                     </td>
                     <td className="text-center py-2.5 px-3 font-black text-emerald-600 text-xs">
@@ -1135,8 +1140,8 @@ export default function Marketing() {
           </div>
 
           <div className="bg-slate-100/90 border-t border-slate-200/90 px-4 py-2.5 flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-600">{language === 'ru' ? 'Всего активных кампаний: ' : 'Jami faol kampaniyalar: '}<strong className="text-slate-900 font-mono">{campaignPerformance.length}</strong> {language === 'ru' ? '' : 'ta'}</span>
-            <span className="font-mono font-black text-indigo-700">{language === 'ru' ? 'Σ ОБЩИЙ БЮДЖЕТ:' : 'Σ Umumiy Byudjet:'} {formatCurrency(stats.totalSpend)}</span>
+            <span className="font-bold text-slate-600">{t('remaining.marketing.activeCampaignsCount', { count: campaignPerformance.length })}</span>
+            <span className="font-mono font-black text-indigo-700">{t('remaining.marketing.totalBudget')} {formatCurrency(stats.totalSpend)}</span>
           </div>
         </motion.div>
       )}
@@ -1148,12 +1153,12 @@ export default function Marketing() {
           <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">{language === 'ru' ? 'Динамика Роста' : 'O\'sish Dinamikasi'}</h3>
-                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">{language === 'ru' ? 'Поток лидов и мониторинг расходов' : 'Lidlar oqimi va reklama xarajatlari'}</p>
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">{t('marketing.dashboard.chartTitle')}</h3>
+                <p className="text-[10px] font-semibold text-slate-400 mt-0.5">{t('remaining.marketing.chartSubtitleSpend')}</p>
               </div>
               <div className="flex gap-3">
-                <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-indigo-500" /><span className="text-[10px] font-bold text-slate-600">{language === 'ru' ? 'Расход' : 'Xarajat'}</span></div>
-                <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-[#1499AD]" /><span className="text-[10px] font-bold text-slate-600">{language === 'ru' ? 'Лиды' : 'Lidlar'}</span></div>
+                <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-indigo-500" /><span className="text-[10px] font-bold text-slate-600">{t('marketing.dashboard.spendLegend')}</span></div>
+                <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-[#1499AD]" /><span className="text-[10px] font-bold text-slate-600">{t('marketing.dashboard.leadsLegend')}</span></div>
               </div>
             </div>
             <div className="h-[240px] w-full">
@@ -1182,7 +1187,7 @@ export default function Marketing() {
 
           {/* Conversion Funnel */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-4">{language === 'ru' ? 'Воронка Конверсии' : 'Bosqichlar'}</h3>
+            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-4">{t('remaining.marketing.stages')}</h3>
             <div className="space-y-2.5">
               {funnelSteps.map((step, idx) => (
                 <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -1208,7 +1213,7 @@ export default function Marketing() {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
             <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-4 flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#1499AD]" /> Bemorlar guruhlari
+              <Users className="w-4 h-4 text-[#1499AD]" /> {t('marketing.targeting.audienceSegment')}
             </h3>
             <div className="h-[200px] w-full flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
@@ -1235,15 +1240,15 @@ export default function Marketing() {
 
           <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
             <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-1 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-indigo-500" /> Top Lokatsiyalar
+              <MapPin className="w-4 h-4 text-indigo-500" /> {t('marketing.targeting.topLocations')}
             </h3>
-            <p className="text-[10px] font-semibold text-slate-400 mb-4">Arizalar qaysi hududlardan tushmoqda?</p>
+            <p className="text-[10px] font-semibold text-slate-400 mb-4">{t('remaining.marketing.locationsFrom')}</p>
             <div className="space-y-3.5">
               {locationData.map((loc, i) => (
                 <div key={i} className="space-y-1">
                   <div className="flex justify-between items-center text-xs font-black">
                     <span className="text-slate-900">{loc.city}</span>
-                    <span className="text-slate-500 font-mono">{loc.leads} lid ({loc.percent}%)</span>
+                    <span className="text-slate-500 font-mono">{t('remaining.marketing.leadsWithPercent', { count: loc.leads, percent: loc.percent })}</span>
                   </div>
                   <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                     <div className={`h-full rounded-full ${loc.color}`} style={{ width: `${loc.percent}%` }} />
@@ -1255,8 +1260,8 @@ export default function Marketing() {
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-white/10 rounded-xl shrink-0"><Zap className="w-5 h-5 text-amber-400" /></div>
                 <div>
-                  <p className="text-xs font-black uppercase">AI Marketing Tavsiyasi</p>
-                  <p className="text-[11px] text-white/60 leading-relaxed mt-0.5">35-50 yosh oralig'idagi mijozlar eng faol. Implantat va Vinir xizmatlari uchun byudjetni oshirish tavsiya etiladi.</p>
+                  <p className="text-xs font-black uppercase">{t('remaining.marketing.aiAdviceTitle')}</p>
+                  <p className="text-[11px] text-white/60 leading-relaxed mt-0.5">{t('remaining.marketing.aiAdviceText')}</p>
                 </div>
               </div>
             </div>
@@ -1274,8 +1279,8 @@ export default function Marketing() {
                   <Server className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Integratsiya Sozlamalari</h3>
-                  <p className="text-[10px] font-semibold text-slate-400">Make.com / Webhook Parametrlari</p>
+                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">{t('remaining.marketing.integrationSettings')}</h3>
+                  <p className="text-[10px] font-semibold text-slate-400">{t('marketing.integration.subtitle')}</p>
                 </div>
               </div>
               <LeadWebhookCard />
@@ -1284,15 +1289,15 @@ export default function Marketing() {
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex gap-3 items-center">
               <CheckCircle className="w-6 h-6 text-emerald-600 shrink-0" />
               <div>
-                <p className="text-xs font-black text-emerald-900 uppercase">Tizim Faol & Tayyor</p>
-                <p className="text-[10.5px] text-emerald-700">Facebook & Instagram Lead Ads arizalari avtomatik real-vaqtda qabul qilinadi.</p>
+                <p className="text-xs font-black text-emerald-900 uppercase">{t('remaining.marketing.systemActiveReady')}</p>
+                <p className="text-[10.5px] text-emerald-700">{t('remaining.marketing.leadAdsRealtime')}</p>
               </div>
             </div>
           </div>
 
           <div className="bg-slate-900 p-6 rounded-2xl text-white shadow-xl">
             <h3 className="text-sm font-black uppercase mb-4 flex items-center gap-2">
-              <Workflow className="w-4 h-4 text-indigo-400" /> Make.com Ulanish Namunasi
+              <Workflow className="w-4 h-4 text-indigo-400" /> {t('remaining.marketing.makeSample')}
             </h3>
             <pre className="text-xs font-mono text-emerald-400 bg-white/5 p-4 rounded-xl border border-white/10 overflow-x-auto leading-relaxed">{`{
   "name": "{{full_name}}",

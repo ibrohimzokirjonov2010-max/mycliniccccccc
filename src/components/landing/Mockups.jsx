@@ -3,154 +3,54 @@ import { Check, CalendarDays, Wallet, Send, Bell, ShieldCheck, Search } from 'lu
 import ToothArch from './ToothArch';
 import { useTranslation } from '@/i18n/LanguageContext';
 
-function mockCopy(language) {
-  if (language === 'ru') {
-    return {
-      chartTitle: 'Карта пациента · Зубная карта (FDI)',
-      samplePatient: 'Пример пациента',
-      adultTeeth: 'Зубы взрослых',
-      caries: 'Кариес',
-      filling: 'Пломба',
-      implant: 'Имплант',
-      crown: 'Коронка',
-      apptTitle: 'Записи · Сетка',
-      today: 'Сегодня',
-      grid: 'Сетка',
-      doctor: 'Врач',
-      consult: 'Консультация',
-      treatment: 'Лечение',
-      cleaning: 'Чистка',
-      payTitle: 'Оплаты и долги',
-      cash: 'Наличные',
-      card: 'Карта',
-      transfer: 'Перевод',
-      debt: 'Долг',
-      paid: 'Оплачено',
-      balanceLeft: 'Есть остаток',
-      paidShort: 'Оплачено',
-      total: 'Итого',
-      tgTitle: 'Telegram · Автонапоминание',
-      morning: '07:00 · Утреннее напоминание',
-      morningText: 'Сегодня у вас приём. Ждём вас в клинике!',
-      hoursBefore: 'За 2 часа',
-      confirmAsk: 'До приёма осталось 2 часа. Вы придёте?',
-      confirm: 'Подтверждаю',
-      cannot: 'Не смогу прийти',
-      planTitle: 'План лечения',
-      samplePlan: 'Пример плана',
-      stages: '2 / 4 этапа',
-      exam: 'Осмотр и чистка',
-      cariesTreat: 'Лечение кариеса (16)',
-      implantPlace: 'Установка импланта (36)',
-      crownPlace: 'Коронка (36)',
-      implantTitle: 'Имплант · Клинический паспорт',
-      passport: 'Клинический паспорт',
-      system: 'Система',
-      lot: 'Лот',
-      toothLower: 'Зуб: 36 · Нижняя челюсть',
-      patients: 'Пациенты',
-      search: 'Поиск по имени или телефону',
-      sampleN: 'Пример пациента',
-      active: 'Активен',
-    };
-  }
-  if (language === 'en') {
-    return {
-      chartTitle: 'Patient card · Tooth chart (FDI)',
-      samplePatient: 'Sample patient',
-      adultTeeth: 'Adult teeth',
-      caries: 'Caries',
-      filling: 'Filling',
-      implant: 'Implant',
-      crown: 'Crown',
-      apptTitle: 'Appointments · Grid',
-      today: 'Today',
-      grid: 'Grid',
-      doctor: 'Doctor',
-      consult: 'Consultation',
-      treatment: 'Treatment',
-      cleaning: 'Cleaning',
-      payTitle: 'Payments and debts',
-      cash: 'Cash',
-      card: 'Card',
-      transfer: 'Transfer',
-      debt: 'Debt',
-      paid: 'Paid',
-      balanceLeft: 'Balance due',
-      paidShort: 'Paid',
-      total: 'Total',
-      tgTitle: 'Telegram · Automatic reminder',
-      morning: '07:00 · Morning reminder',
-      morningText: 'You have a visit today. We look forward to seeing you!',
-      hoursBefore: '2 hours before',
-      confirmAsk: 'Your visit is in 2 hours. Will you come?',
-      confirm: 'I confirm',
-      cannot: 'I cannot come',
-      planTitle: 'Treatment plan',
-      samplePlan: 'Sample plan',
-      stages: '2 / 4 stages',
-      exam: 'Exam and cleaning',
-      cariesTreat: 'Caries treatment (16)',
-      implantPlace: 'Implant placement (36)',
-      crownPlace: 'Crown (36)',
-      implantTitle: 'Implant · Clinical passport',
-      passport: 'Clinical passport',
-      system: 'System',
-      lot: 'Lot',
-      toothLower: 'Tooth: 36 · Lower jaw',
-      patients: 'Patients',
-      search: 'Search by name or phone',
-      sampleN: 'Sample patient',
-      active: 'Active',
-    };
-  }
+function mockCopy(t) {
   return {
-    chartTitle: 'Bemor kartasi · Tish xaritasi (FDI)',
-    samplePatient: 'Namuna bemor',
-    adultTeeth: 'Kattalar tishlari',
-    caries: 'Karies',
-    filling: 'Plomba',
-    implant: 'Implant',
-    crown: 'Koronka',
-    apptTitle: 'Uchrashuvlar · Setka',
-    today: 'Bugun',
-    grid: 'Setka',
-    doctor: 'Shifokor',
-    consult: 'Konsultatsiya',
-    treatment: 'Davolash',
-    cleaning: 'Tozalash',
-    payTitle: "To'lovlar va qarzlar",
-    cash: 'Naqd',
-    card: 'Karta',
-    transfer: "O'tkazma",
-    debt: 'Qarz',
-    paid: "To'landi",
-    balanceLeft: 'Qoldiq bor',
-    paidShort: "To'langan",
-    total: 'Jami',
-    tgTitle: 'Telegram · Avtomatik eslatma',
-    morning: '07:00 · Ertalabki eslatma',
-    morningText: 'Bugun sizda qabul bor. Klinikamizda kutib qolamiz!',
-    hoursBefore: '2 soat oldin',
-    confirmAsk: 'Qabulingizga 2 soat qoldi. Kelasizmi?',
-    confirm: 'Tasdiqlayman',
-    cannot: 'Kela olmayman',
-    planTitle: 'Davolash rejasi',
-    samplePlan: 'Namuna reja',
-    stages: '2 / 4 bosqich',
-    exam: 'Tekshiruv va tozalash',
-    cariesTreat: 'Karies davolash (16)',
-    implantPlace: "Implant o'rnatish (36)",
-    crownPlace: 'Koronka (36)',
-    implantTitle: 'Implant · Klinik pasport',
-    passport: 'Klinik pasport',
-    system: 'Tizim',
-    lot: 'Lot',
-    toothLower: 'Tish: 36 · Pastki jag',
-    patients: 'Bemorlar',
-    search: "Ism yoki telefon bo'yicha qidirish",
-    sampleN: 'Namuna bemor',
-    active: 'Faol',
+    chartTitle: t('remaining.ui.mockChartTitle'),
+    samplePatient: t('remaining.ui.mockSamplePatient'),
+    adultTeeth: t('remaining.ui.mockAdultTeeth'),
+    caries: t('remaining.ui.mockCaries'),
+    filling: t('remaining.ui.mockFilling'),
+    implant: t('remaining.ui.mockImplant'),
+    crown: t('remaining.ui.mockCrown'),
+    apptTitle: t('remaining.ui.mockApptTitle'),
+    today: t('common.today'),
+    grid: t('remaining.ui.mockGrid'),
+    doctor: t('common.doctor'),
+    consult: t('remaining.ui.mockConsult'),
+    treatment: t('remaining.ui.mockTreatment'),
+    cleaning: t('remaining.ui.mockCleaning'),
+    payTitle: t('remaining.ui.mockPayTitle'),
+    cash: t('remaining.ui.mockCash'),
+    card: t('remaining.ui.mockCard'),
+    transfer: t('remaining.ui.mockTransfer'),
+    debt: t('common.debt'),
+    paid: t('remaining.ui.mockPaid'),
+    balanceLeft: t('remaining.ui.mockBalanceLeft'),
+    paidShort: t('common.paid'),
+    total: t('common.total'),
+    tgTitle: t('remaining.ui.mockTgTitle'),
+    morning: t('remaining.ui.mockMorning'),
+    morningText: t('remaining.ui.mockMorningText'),
+    hoursBefore: t('remaining.ui.mockHoursBefore'),
+    confirmAsk: t('remaining.ui.mockConfirmAsk'),
+    confirm: t('remaining.ui.mockConfirm'),
+    cannot: t('remaining.ui.mockCannot'),
+    planTitle: t('remaining.ui.mockPlanTitle'),
+    samplePlan: t('remaining.ui.mockSamplePlan'),
+    stages: t('remaining.ui.mockStages'),
+    exam: t('remaining.ui.mockExam'),
+    cariesTreat: t('remaining.ui.mockCariesTreat'),
+    implantPlace: t('remaining.ui.mockImplantPlace'),
+    crownPlace: t('remaining.ui.mockCrownPlace'),
+    implantTitle: t('remaining.ui.mockImplantTitle'),
+    passport: t('remaining.ui.mockPassport'),
+    system: t('remaining.ui.mockSystem'),
+    lot: t('remaining.ui.mockLot'),
+    toothLower: t('remaining.ui.mockToothLower'),
+    patients: t('navigation.patients'),
+    search: t('remaining.ui.mockSearch'),
+    sampleN: t('remaining.ui.mockSamplePatient'),
+    active: t('common.active'),
   };
 }
 
@@ -174,8 +74,8 @@ export function MockWindow({ title, children, className = '' }) {
 }
 
 export const PatientChartMock = memo(function PatientChartMock({ compact = false }) {
-  const { language } = useTranslation();
-  const copy = mockCopy(language);
+  const { t } = useTranslation();
+  const copy = mockCopy(t);
   const legend = [
     ['bg-rose-400', copy.caries],
     ['bg-sky-500', copy.filling],
@@ -216,8 +116,8 @@ export const PatientChartMock = memo(function PatientChartMock({ compact = false
 
 const GRID_ROWS = ['09:00', '10:00', '11:00', '12:00', '13:00'];
 export const AppointmentsMock = memo(function AppointmentsMock() {
-  const { language } = useTranslation();
-  const copy = mockCopy(language);
+  const { t } = useTranslation();
+  const copy = mockCopy(t);
   const gridCols = [
     { name: `${copy.doctor} 1`, cls: 'bg-teal-50 border-teal-400 text-teal-800', slots: { 0: [copy.consult, 1], 2: [copy.treatment, 2] } },
     { name: `${copy.doctor} 2`, cls: 'bg-sky-50 border-sky-400 text-sky-800', slots: { 1: [copy.implant, 2], 4: [copy.cleaning, 1] } },
@@ -268,8 +168,8 @@ export const AppointmentsMock = memo(function AppointmentsMock() {
 });
 
 export const PaymentsMock = memo(function PaymentsMock() {
-  const { language } = useTranslation();
-  const copy = mockCopy(language);
+  const { t } = useTranslation();
+  const copy = mockCopy(t);
   const rows = [
     [copy.cash, 'bg-emerald-50 text-emerald-700', copy.paid],
     [copy.card, 'bg-sky-50 text-sky-700', copy.paid],
@@ -303,8 +203,8 @@ export const PaymentsMock = memo(function PaymentsMock() {
 });
 
 export const TelegramMock = memo(function TelegramMock() {
-  const { language } = useTranslation();
-  const copy = mockCopy(language);
+  const { t } = useTranslation();
+  const copy = mockCopy(t);
   return (
     <MockWindow title={copy.tgTitle}>
       <div className="space-y-2.5 bg-[#eaf3f6] p-4">
@@ -326,8 +226,8 @@ export const TelegramMock = memo(function TelegramMock() {
 });
 
 export const PlanMock = memo(function PlanMock() {
-  const { language } = useTranslation();
-  const copy = mockCopy(language);
+  const { t } = useTranslation();
+  const copy = mockCopy(t);
   const steps = [
     [copy.exam, 'done'],
     [copy.cariesTreat, 'done'],
@@ -345,12 +245,12 @@ export const PlanMock = memo(function PlanMock() {
           <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-teal-500 to-sky-500" />
         </div>
         <ol className="space-y-1.5">
-          {steps.map(([t, s]) => (
-            <li key={t} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold ${s === 'now' ? 'border-teal-300 bg-teal-50/60 text-teal-800' : 'border-slate-100 text-slate-600'}`}>
+          {steps.map(([label, s]) => (
+            <li key={label} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold ${s === 'now' ? 'border-teal-300 bg-teal-50/60 text-teal-800' : 'border-slate-100 text-slate-600'}`}>
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] ${s === 'done' ? 'bg-teal-600 text-white' : s === 'now' ? 'border-2 border-teal-500 bg-white' : 'border border-slate-300'}`}>
                 {s === 'done' ? <Check className="h-3 w-3" /> : null}
               </span>
-              <span className="truncate">{t}</span>
+              <span className="truncate">{label}</span>
             </li>
           ))}
         </ol>
@@ -360,8 +260,8 @@ export const PlanMock = memo(function PlanMock() {
 });
 
 export const ImplantMock = memo(function ImplantMock() {
-  const { language } = useTranslation();
-  const copy = mockCopy(language);
+  const { t } = useTranslation();
+  const copy = mockCopy(t);
   const specs = [[copy.system, '••••••'], [copy.lot, '••••••'], ['Torque', '•• Ncm'], ['ISQ', '••']];
   return (
     <MockWindow title={copy.implantTitle}>
@@ -387,8 +287,8 @@ export const ImplantMock = memo(function ImplantMock() {
 });
 
 export const PatientsListMock = memo(function PatientsListMock() {
-  const { language } = useTranslation();
-  const copy = mockCopy(language);
+  const { t } = useTranslation();
+  const copy = mockCopy(t);
   return (
     <MockWindow title={copy.patients}>
       <div className="p-4">

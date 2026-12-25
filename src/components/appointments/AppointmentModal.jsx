@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { translate } from '@/i18n/translate';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -52,7 +53,7 @@ const isSlotPastForDate = isAppointmentTimePast;
 /** YYYY-MM-DD for the DB `date` column (accepts dd.mm.yyyy / ISO strings). */
 const toDbDate = (value) => normalizeToDateOnly(String(value || ''));
 
-const pastTimeMessage = (translate) => translate?.('appointments.timePassed') || PAST_TIME_WARNING || "Bu vaqt o'tib ketgan, boshqa vaqtni tanlang";
+const pastTimeMessage = (tFn) => tFn?.('appointments.timePassed') || translate('appointments.timePassed') || PAST_TIME_WARNING;
 
 /** Build the exact payload sent to the Appointment table (clean types, no empty junk). */
 const buildAppointmentPayload = (form) => buildAppointmentWritePayload({
@@ -73,8 +74,8 @@ export const createAppointmentSafely = async (form) => {
     console.warn('Appointment.create failed, retrying with core columns only:', firstError);
     const { tooth_number, service_id, price, duration, plan_id, schedule_override, ...core } = payload;
     const extra = [
-      tooth_number ? `Tish: ${tooth_number}` : '',
-      service_id ? `Xizmat ID: ${service_id}` : '',
+      tooth_number ? `${translate('remaining.appointments.toothNotePrefix')}: ${tooth_number}` : '',
+      service_id ? `${translate('remaining.appointments.serviceIdNotePrefix')}: ${service_id}` : '',
       plan_id ? `[[plan_id:${plan_id}]]` : '',
       schedule_override ? SCHEDULE_OVERRIDE_MARK : '',
     ].filter(Boolean).join(' | ');
@@ -111,12 +112,12 @@ export const scheduleAppointmentNotifications = async (appointmentRecord, form) 
     const reminderDate = new Date(fullApptDate.getTime() - 2 * 60 * 60 * 1000);
 
     const hour = new Date().getHours();
-    let greeting = 'Xayrli kun';
-    if (hour < 11) greeting = '☀️ Xayrli tong';
-    else if (hour > 18) greeting = '🌙 Xayrli kech';
+    let greeting = translate('remaining.appointments.greetingDay');
+    if (hour < 11) greeting = translate('remaining.appointments.greetingMorning');
+    else if (hour > 18) greeting = translate('remaining.appointments.greetingEvening');
 
-    const morningMsg = `${greeting}, ${form.patient_name}! \n\n🦷 Ertangi qabulingizni oldindan rejalashtirib qo'ydik. Soat ${apptTime}da sizni kutib qolamiz. 👌`;
-    const reminderMsg = `🔔 Eslatma: \nQabulingizga 2 soat vaqt qoldi. Soat ${apptTime}da uchrashuvimiz bor. ✅`;
+    const morningMsg = translate('remaining.appointments.morningReminder', { greeting, name: form.patient_name, time: apptTime });
+    const reminderMsg = translate('remaining.appointments.twoHourReminder', { time: apptTime });
 
     const base = {
       patient_id: form.patient_id,
@@ -128,7 +129,7 @@ export const scheduleAppointmentNotifications = async (appointmentRecord, form) 
     await notificationEntity.create({ ...base, message: morningMsg, scheduled_at: morningDate.toISOString(), type: 'appointment_morning' });
     await notificationEntity.create({ ...base, message: reminderMsg, scheduled_at: reminderDate.toISOString(), type: 'appointment_2hr' });
   } catch (notifErr) {
-    console.error('Xabarlarni rejalashtirishda xatolik:', notifErr);
+    console.error(translate('remaining.appointments.scheduleMessagesError'), notifErr);
   }
 };
 
@@ -528,7 +529,7 @@ export default function AppointmentModal({
     // Individual Validation checks
     if (!form.patient_id) {
       setShowValidation(true);
-      const errMsg = "Iltimos, bemorni tanlang";
+      const errMsg = t('remaining.appointments.pleaseSelectPatient');
       setError(errMsg);
       toast.error(errMsg);
       return;
@@ -536,7 +537,7 @@ export default function AppointmentModal({
 
     if (!form.doctor_id) {
       setShowValidation(true);
-      const errMsg = "Iltimos, shifokorni tanlang";
+      const errMsg = t('remaining.appointments.pleaseSelectDoctor');
       setError(errMsg);
       toast.error(errMsg);
       return;
@@ -544,7 +545,7 @@ export default function AppointmentModal({
 
     if (!form.date) {
       setShowValidation(true);
-      const errMsg = "Iltimos, uchrashuv sanasini kiriting";
+      const errMsg = t('remaining.appointments.pleaseEnterDate');
       setError(errMsg);
       toast.error(errMsg);
       return;
@@ -552,7 +553,7 @@ export default function AppointmentModal({
 
     if (!form.time) {
       setShowValidation(true);
-      const errMsg = "Iltimos, uchrashuv vaqtini kiriting";
+      const errMsg = t('remaining.appointments.pleaseEnterTime');
       setError(errMsg);
       toast.error(errMsg);
       return;
@@ -561,7 +562,7 @@ export default function AppointmentModal({
     const normalizedTime = snapAppointmentTimeToTenMinutes(form.time) || normalizeAppointmentTime(form.time);
     if (!normalizedTime) {
       setShowValidation(true);
-      const errMsg = "Iltimos, uchrashuv vaqtini kiriting";
+      const errMsg = t('remaining.appointments.pleaseEnterTime');
       setError(errMsg);
       toast.error(errMsg);
       return;
@@ -768,7 +769,7 @@ export default function AppointmentModal({
         hint = { time: prevTime, isPast: true, message: pastTimeMessage(t) };
       } else if (isBusy) {
         nextTime = '';
-        hint = { time: prevTime, isPast: false, message: "Tanlangan vaqt band — boshqa vaqtni tanlang" };
+        hint = { time: prevTime, isPast: false, message: t('remaining.appointments.selectedTimeBusy') };
       }
     }
     setForm(prev => ({ ...prev, date: nextDate, time: nextTime }));
@@ -884,7 +885,7 @@ export default function AppointmentModal({
                 <DialogTitle className="text-base font-black text-white uppercase tracking-tight">
                   {appointment ? t('appointments.editAppointment') : t('appointments.addNew')}
                 </DialogTitle>
-                <DialogDescription className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('appointments.infoTitle') || "Uchrashuv ma'lumotlari"}</DialogDescription>
+                <DialogDescription className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('appointments.infoTitle')}</DialogDescription>
               </div>
             </div>
             <button 
@@ -996,7 +997,7 @@ export default function AppointmentModal({
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                     {t('appointments.time')} *
                   </Label>
-                  <span className="text-[10px] font-bold text-slate-400">{t('appointments.manualTimeHint') || "Qo'lda 10 daqiqalik vaqt tanlash mumkin"}</span>
+                  <span className="text-[10px] font-bold text-slate-400">{t('appointments.manualTimeHint')}</span>
                 </div>
                 <input
                   type="text"
@@ -1039,11 +1040,11 @@ export default function AppointmentModal({
               const manager = isClinicManager(user);
               return (
                 <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold" data-testid="schedule-warning">
-                  {hoursWarning || `${selDoc.name} bu kuni dam oladi.`}
+                  {hoursWarning || t('remaining.appointments.doctorOffThisDay', { name: selDoc.name })}
                   {' '}
                   {manager
-                    ? 'Administrator tasdiqlasa, bu vaqtga yozish mumkin.'
-                    : 'Bu vaqt ish jadvalidan tashqarida — yozib bo‘lmaydi.'}
+                    ? t('remaining.appointments.adminCanOverride')
+                    : t('remaining.appointments.outsideScheduleBlocked')}
                 </div>
               );
             })()}
@@ -1053,19 +1054,19 @@ export default function AppointmentModal({
               <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm" data-testid="appointment-slots">
                 <div className="mb-2 min-w-0 space-y-1.5">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    {t('appointments.timeGrid') || 'Bo\'sh vaqtlar'}
+                    {t('appointments.timeGrid')}
                   </Label>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-[#1499AD]" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendSelected') || 'Tanlangan'}</span></div>
-                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-rose-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendBusy') || 'Band'}</span></div>
-                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendPast') || "O'tgan"}</span></div>
-                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-white border border-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendAvailable') || "Bo'sh"}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-[#1499AD]" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendSelected')}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-rose-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendBusy')}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendPast')}</span></div>
+                    <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-white border border-slate-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendAvailable')}</span></div>
                   </div>
                 </div>
 
                 {busyInfo && !busyInfo.isPast && (
                   <div className="mb-2 px-2.5 py-1.5 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl text-[10px] font-black tracking-wide flex items-center gap-1.5">
-                    <span>⚠️ {busyInfo.message || (t('appointments.timeBusy', { time: busyInfo.time, patient: busyInfo.patient_name }) || `${busyInfo.time} da band: ${busyInfo.patient_name}`)}</span>
+                    <span>⚠️ {busyInfo.message || t('appointments.timeBusy', { time: busyInfo.time, patient: busyInfo.patient_name })}</span>
                   </div>
                 )}
 
@@ -1094,7 +1095,7 @@ export default function AppointmentModal({
                     });
 
                       const busyPatName = busyAppt 
-                        ? (busyAppt.patient_name || patients.find(p => String(p.id) === String(busyAppt.patient_id))?.full_name || 'Bemor') 
+                        ? (busyAppt.patient_name || patients.find(p => String(p.id) === String(busyAppt.patient_id))?.full_name || t('appointments.patientFallback')) 
                         : '';
 
                       return (
@@ -1117,10 +1118,10 @@ export default function AppointmentModal({
                             }
                             if (offSchedule) setScheduleOverride(false);
                             if (busyAppt) {
-                              const busyPatName = busyAppt.patient_name || patients.find(p => String(p.id) === String(busyAppt.patient_id))?.full_name || 'Bemor';
+                              const busyPatName = busyAppt.patient_name || patients.find(p => String(p.id) === String(busyAppt.patient_id))?.full_name || t('appointments.patientFallback');
                               
                               toast.warning(`${slotTime} - ${t('appointments.busy') || 'qabul band!'}`, {
-                                description: `${t('appointments.patient') || 'Bemor'}: ${busyPatName} (${busyAppt.service_name || t('appointments.defaultService') || 'Maslahat'})`,
+                                description: `${t('appointments.patient')}: ${busyPatName} (${busyAppt.service_name || t('appointments.defaultService')})`,
                                 duration: 5000,
                               });
 
@@ -1153,12 +1154,12 @@ export default function AppointmentModal({
                 </div>
                 {timeSlots.filter((slotTime) => !isSlotPastForDate(slotTime, form.date)).length === 0 && (
                   <p className="mt-2 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-2">
-                    {language === 'ru' ? 'На сегодня свободных слотов не осталось — выберите другую дату' : language === 'en' ? 'No future slots left today — pick another date' : "Bugun bo'sh vaqt qolmadi — boshqa sanani tanlang"}
+                    {t('remaining.appointments.noSlotsToday')}
                   </p>
                 )}
                 {form.time && !timeSlots.includes(form.time) && (
                   <p className="mt-2 text-[11px] font-bold text-[#0f766e] bg-[#1499AD]/10 border border-[#1499AD]/20 rounded-xl px-2.5 py-2">
-                    Tanlangan vaqt: {form.time}
+                    {t('remaining.appointments.selectedTimeLabel', { time: form.time })}
                   </p>
                 )}
               </div>
@@ -1198,7 +1199,7 @@ export default function AppointmentModal({
               )}
               <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-2 space-y-1 min-w-0">
                 {serviceView.groups.length === 0 ? (
-                  <p className="px-2 py-2 text-[11px] font-bold text-slate-400">Xizmat topilmadi</p>
+                  <p className="px-2 py-2 text-[11px] font-bold text-slate-400">{t('implants.wizard.noServiceMatch')}</p>
                 ) : serviceView.groups.map(([cat, items]) => (
                   <div key={cat}>
                     <div className="px-2 py-1 text-[9px] font-black text-slate-400 uppercase tracking-widest">{cat}</div>
@@ -1300,7 +1301,7 @@ export default function AppointmentModal({
               <div className="p-4 bg-slate-50/50 border border-slate-100 rounded-3xl animate-in fade-in slide-in-from-top-2 duration-200 space-y-3">
                 <div>
                   <div className="text-[8px] font-black uppercase tracking-[0.15em] text-slate-400 mb-1.5 text-center">
-                    Tepada o'ng / chap (18-28)
+                    {t('remaining.appointments.upperRightLeft')}
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
                     {[18, 17, 16, 15, 14, 13, 12, 11].map(num => renderToothButton(num))}
@@ -1310,7 +1311,7 @@ export default function AppointmentModal({
                 <div className="h-px bg-slate-200/50 my-1" />
                 <div>
                   <div className="text-[8px] font-black uppercase tracking-[0.15em] text-slate-400 mb-1.5 text-center">
-                    Pastda chap / o‘ng (38-48)
+                    {t('remaining.appointments.lowerLeftRight')}
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
                     {[38, 37, 36, 35, 34, 33, 32, 31].map(num => renderToothButton(num))}
@@ -1408,13 +1409,13 @@ export default function AppointmentModal({
       <AlertDialog open={!!schedulePrompt} onOpenChange={(next) => { if (!next) setSchedulePrompt(''); }}>
         <AlertDialogContent className="max-w-md rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Ish jadvalidan tashqari</AlertDialogTitle>
+            <AlertDialogTitle>{t('remaining.appointments.outsideScheduleTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {schedulePrompt} Administrator sifatida baribir yozishni tasdiqlaysizmi?
+              {schedulePrompt} {t('remaining.appointments.confirmOverrideAsAdmin')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Bekor</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setSchedulePrompt('');
@@ -1422,7 +1423,7 @@ export default function AppointmentModal({
                 handleSave(true);
               }}
             >
-              Baribir yozish
+              {t('remaining.appointments.bookAnyway')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

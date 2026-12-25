@@ -83,10 +83,10 @@ export default function MobileLeadsV4() {
         setLeads((current) => [newLead, ...current]);
         
         // Chiroyli bildirishnoma chiqarish
-        toast.success("🎉 Yangi Lead kelib tushdi!", {
-          description: `${newLead.name || 'Yangi mijoz'} — Manba: ${newLead.source || 'Facebook/Instagram'}`,
+        toast.success(t('remaining.leads.newLeadArrived'), {
+          description: t('remaining.leads.newLeadArrivedDesc', { name: newLead.name || t('remaining.leads.newClient'), source: newLead.source || 'Facebook/Instagram' }),
           action: {
-            label: "Ko'rish",
+            label: t('common.view'),
             onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' })
           },
           duration: 8000,

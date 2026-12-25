@@ -21,13 +21,13 @@ test('only Click can be chosen; other providers are disabled', () => {
   assert.match(screen, /PaySoon name="Uzum"/);
   assert.match(screen, /PaySoon name="Paynet"/);
   assert.match(screen, /className="ev3-pay soon" disabled/);
-  assert.match(screen, /Tez kunda/);
-  assert.match(screen, /Bugun pul yechilmaydi/);
-  assert.match(screen, /Karta bog'lanadi\. Sinov tugaguncha qo'llab-quvvatlash orqali bekor qilish mumkin\./);
+  assert.match(screen, /remaining\.signup\.comingSoon/);
+  assert.match(screen, /remaining\.signup\.noChargeToday/);
+  assert.match(screen, /remaining\.signup\.cancelBind/);
   assert.equal(screen.includes("Jami to'lov"), false);
   assert.equal(screen.includes('Yillik to\'lov'), false);
   assert.equal(screen.includes('CVV'), false);
-  assert.match(screen, /Xavfsiz to'lov/);
+  assert.match(screen, /remaining\.signup\.securePay/);
   assert.match(ui, /https:\/\/t\.me\/dentist_shaxin/);
   assert.equal(screen.includes('[ALOQA'), false);
   assert.equal(screen.includes('[ISH VAQTI'), false);

@@ -2,38 +2,46 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GoogleMark, Stage } from './ui';
 import { sessionErrorPresentation, signupSessionFailure } from './sessionErrors';
+import { useTranslation } from '@/i18n/LanguageContext';
 import {
   CardErrorScreen, CardScreen, CreatedScreen, DoctorScreen, LoginScreen, OrderScreen, OwnerScreen,
   PendingScreen, ResetIdentityScreen, ResetOwnerScreen, ResetStaffScreen, RoleScreen, SmsScreen,
   SplashScreen, SupportScreen, TariffScreen, TrialScreen,
 } from './screens';
 
-const SCREENS = [
-  ['splash', '01 Splash'],
-  ['login', '02 Kirish'],
-  ['role', '03 Rol'],
-  ['owner', '04 Egasi'],
-  ['doctor', '05 Shifokor'],
-  ['tariff', '06 Tarif'],
-  ['order', '07 Buyurtma'],
-  ['card', '08 Karta'],
-  ['sms', '08b SMS'],
-  ['trial', '09 Sinov'],
-  ['cardError', '10 Xato'],
-  ['created', '11 Yaratildi'],
-  ['pending', '12 So‘rov'],
-  ['reset', '13 Tiklash'],
-  ['resetStaff', '14 Xodim'],
-  ['resetOwner', '15 Yangi parol'],
-  ['support', '16 Yordam'],
+const SCREEN_IDS = [
+  'splash', 'login', 'role', 'owner', 'doctor', 'tariff', 'order', 'card',
+  'sms', 'trial', 'cardError', 'created', 'pending', 'reset', 'resetStaff',
+  'resetOwner', 'support',
 ];
+
+const SCREEN_LABEL_KEYS = {
+  splash: 'remaining.signup.previewSplash',
+  login: 'remaining.signup.previewLogin',
+  role: 'remaining.signup.previewRole',
+  owner: 'remaining.signup.previewOwner',
+  doctor: 'remaining.signup.previewDoctor',
+  tariff: 'remaining.signup.previewPlan',
+  order: 'remaining.signup.previewOrder',
+  card: 'remaining.signup.previewCard',
+  sms: 'remaining.signup.previewSms',
+  trial: 'remaining.signup.previewTrial',
+  cardError: 'remaining.signup.previewError',
+  created: 'remaining.signup.previewCreated',
+  pending: 'remaining.signup.previewPending',
+  reset: 'remaining.signup.previewReset',
+  resetStaff: 'remaining.signup.previewStaff',
+  resetOwner: 'remaining.signup.previewNewPassword',
+  support: 'remaining.signup.previewHelp',
+};
 
 const noop = () => {};
 
 export default function SignupV3Preview() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const initial = params.get('screen') || 'login';
-  const [screen, setScreen] = useState(SCREENS.some(([id]) => id === initial) ? initial : 'login');
+  const [screen, setScreen] = useState(SCREEN_IDS.includes(initial) ? initial : 'login');
   const [role, setRole] = useState('');
   const choose = (id) => {
     setScreen(id);
@@ -68,7 +76,7 @@ export default function SignupV3Preview() {
       google={(
         <div className={`ev3-google${!role ? ' dis need-role' : ''}`}>
           <button type="button" className="ev3-google-face" onClick={(event) => event.preventDefault()}>
-            <GoogleMark /> Google bilan davom etish
+            <GoogleMark /> {t('signup.google')}
           </button>
         </div>
       )}
@@ -91,10 +99,10 @@ export default function SignupV3Preview() {
 
   return (
     <div className="ev3-gallery">
-      <nav className="ev3-gallery-nav" aria-label="Ekranlar">
-        {SCREENS.map(([id, label]) => (
+      <nav className="ev3-gallery-nav" aria-label={t('remaining.signup.previewScreens')}>
+        {SCREEN_IDS.map((id) => (
           <button key={id} type="button" onClick={() => choose(id)} style={{ height: 32, flex: 'none', whiteSpace: 'nowrap', borderRadius: 999, border: screen === id ? '0' : '1px solid #e3e8ef', background: screen === id ? '#0e7a8b' : '#fff', color: screen === id ? '#fff' : '#0c1222', fontWeight: 700, padding: '0 12px', cursor: 'pointer' }}>
-            {label}
+            {t(SCREEN_LABEL_KEYS[id])}
           </button>
         ))}
       </nav>

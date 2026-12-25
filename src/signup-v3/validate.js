@@ -1,18 +1,35 @@
 import { phoneHasLetters } from '../lib/phoneNumber.js';
 import { signupPasswordRejected, signupPhoneRejected, signupUsernameProblem } from '../lib/signupAccount.js';
 import { UZ_CITIES } from '../lib/uzCities.js';
+import { translate } from '../i18n/translate.js';
 
 export const CITIES = UZ_CITIES;
 export const SPECIALTIES = [
-  'terapevt',
-  'ortoped',
-  'ortodont',
-  'jarroh',
-  'implantolog',
-  'bolalar stomatologi',
-  'gigienist',
-  'boshqa',
+  'terapevt', // i18n-allow: stored specialty value
+  'ortoped', // i18n-allow: stored specialty value
+  'ortodont', // i18n-allow: stored specialty value
+  'jarroh', // i18n-allow: stored specialty value
+  'implantolog', // i18n-allow: stored specialty value
+  'bolalar stomatologi', // i18n-allow: stored specialty value
+  'gigienist', // i18n-allow: stored specialty value
+  'boshqa', // i18n-allow: stored specialty value
 ];
+
+export const SPECIALTY_LABEL_KEYS = {
+  terapevt: 'remaining.signup.specTherapist',
+  ortoped: 'remaining.signup.specOrtho',
+  ortodont: 'remaining.signup.specOrthodont',
+  jarroh: 'remaining.signup.specSurgeon',
+  implantolog: 'remaining.signup.specImplant',
+  'bolalar stomatologi': 'remaining.signup.specPediatric', // i18n-allow: stored specialty value
+  gigienist: 'remaining.signup.specHygienist',
+  boshqa: 'remaining.signup.specOther',
+};
+
+export function specialtyLabel(value) {
+  const key = SPECIALTY_LABEL_KEYS[value];
+  return key ? translate(key) : value;
+}
 
 export function phoneDigits(value) {
   let digits = String(value || '').replace(/\D/g, '');
@@ -27,37 +44,37 @@ export function formatPhone(value) {
 }
 
 export function phoneError(value) {
-  if (phoneHasLetters(value)) return 'Telefon +998 va 9 ta raqam bo‘lishi kerak';
+  if (phoneHasLetters(value)) return translate('remaining.signup.phoneNine');
   const digits = phoneDigits(value);
   const international = digits.length === 9 ? `+998${digits}` : `+${digits}`;
-  return signupPhoneRejected(international) ? 'Telefon +998 va 9 ta raqam bo‘lishi kerak' : '';
+  return signupPhoneRejected(international) ? translate('remaining.signup.phoneNine') : '';
 }
 
-export function nameError(value, label = 'Ism familiya') {
+export function nameError(value, label = translate('signup.fullName')) {
   const text = String(value || '').trim();
-  if (text.length < 2 || text.length > 60) return `${label} 2–60 belgi`;
+  if (text.length < 2 || text.length > 60) return translate('remaining.signup.nameLength', { label });
   return '';
 }
 
 export function clinicNameError(value) {
   const text = String(value || '').trim();
-  if (text.length < 2 || text.length > 80) return 'Klinika nomi 2–80 belgi';
+  if (text.length < 2 || text.length > 80) return translate('remaining.signup.clinicNameLength');
   return '';
 }
 
 export function usernameError(value) {
   const problem = signupUsernameProblem(value);
-  if (problem === 'reserved') return "Bu foydalanuvchi nomini ishlatib bo'lmaydi (admin, root kabi nomlar band). Boshqasini tanlang.";
-  if (problem === 'format') return 'Login 3–30 belgi: a–z, 0–9, . va _';
+  if (problem === 'reserved') return translate('remaining.signup.usernameReserved');
+  if (problem === 'format') return translate('remaining.signup.loginFormat');
   return '';
 }
 
 export function passwordError(value) {
   if (!signupPasswordRejected(value)) return '';
   const text = String(value ?? '');
-  if (text.length < 8) return 'Kamida 8 ta belgi';
-  if (text.length > 72) return 'Parol 72 belgidan oshmasin';
-  return 'Kamida 1 ta raqam';
+  if (text.length < 8) return translate('remaining.signup.min8');
+  if (text.length > 72) return translate('remaining.signup.passwordMax');
+  return translate('remaining.signup.minDigit');
 }
 
 export function passwordRules(value) {
@@ -87,26 +104,26 @@ export function luhnOk(digits) {
 
 export function cardNumberError(value) {
   const digits = String(value || '').replace(/\D/g, '');
-  if (!/^\d{16}$/.test(digits)) return 'Karta raqami 16 ta raqam';
-  if (!luhnOk(digits)) return 'Karta raqami noto‘g‘ri';
-  if (!/^(8600|9860)/.test(digits)) return 'Uzcard yoki Humo kartasi';
+  if (!/^\d{16}$/.test(digits)) return translate('remaining.signup.card16');
+  if (!luhnOk(digits)) return translate('remaining.signup.cardInvalid');
+  if (!/^(8600|9860)/.test(digits)) return translate('remaining.signup.uzcardOrHumo');
   return '';
 }
 
 export function expiryError(value, now = new Date()) {
   const match = /^(\d{2})\/(\d{2})$/.exec(String(value || ''));
-  if (!match) return 'Muddat OO/YY';
+  if (!match) return translate('remaining.signup.expiryFormat');
   const month = Number(match[1]);
   const year = 2000 + Number(match[2]);
-  if (month < 1 || month > 12) return 'Muddat OO/YY';
+  if (month < 1 || month > 12) return translate('remaining.signup.expiryFormat');
   const tashkent = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit' }).format(now);
   const [y, m] = tashkent.split('-').map(Number);
-  if (year < y || (year === y && month < m)) return 'Karta muddati o‘tgan';
+  if (year < y || (year === y && month < m)) return translate('remaining.signup.cardExpired');
   return '';
 }
 
 export function smsError(value) {
-  return /^\d{6}$/.test(String(value || '')) ? '' : '6 xonali kod';
+  return /^\d{6}$/.test(String(value || '')) ? '' : translate('remaining.signup.smsSix');
 }
 
 export function ownerErrors(form, options = {}) {
@@ -119,24 +136,24 @@ export function ownerErrors(form, options = {}) {
   if (clinic) errors.clinicName = clinic;
   if (person) errors.name = person;
   if (phone) errors.phone = phone;
-  if (form.city && !CITIES.includes(form.city)) errors.city = 'Shaharni ro‘yxatdan tanlang';
+  if (form.city && !CITIES.includes(form.city)) errors.city = translate('remaining.signup.pickCity');
   if (!options.google && username) errors.username = username;
   if (!options.google && password) errors.password = password;
-  if (!form.consent) errors.consent = 'Davom etish uchun rozilik kerak';
+  if (!form.consent) errors.consent = translate('remaining.signup.consentNeeded');
   return errors;
 }
 
 export function doctorErrors(form) {
   const errors = {};
-  if (!String(form.clinicId || '').trim()) errors.clinicId = 'Bunday Klinika ID topilmadi';
+  if (!String(form.clinicId || '').trim()) errors.clinicId = translate('signup.clinicMissing');
   const person = nameError(form.name);
   const phone = phoneError(form.phone);
   const username = usernameError(form.username);
   const password = passwordError(form.password);
   if (person) errors.name = person;
   if (phone) errors.phone = phone;
-  if (!form.specialty || !SPECIALTIES.includes(form.specialty)) errors.specialty = 'Mutaxassislikni tanlang';
-  if (form.specialty === 'boshqa' && String(form.specialtyOther || '').trim().length < 2) errors.specialtyOther = 'Mutaxassislikni yozing';
+  if (!form.specialty || !SPECIALTIES.includes(form.specialty)) errors.specialty = translate('remaining.signup.pickSpecialty');
+  if (form.specialty === 'boshqa' && String(form.specialtyOther || '').trim().length < 2) errors.specialtyOther = translate('remaining.signup.writeSpecialty');
   if (username) errors.username = username;
   if (password) errors.password = password;
   return errors;
@@ -144,14 +161,29 @@ export function doctorErrors(form) {
 
 export function loginErrors(form) {
   const errors = {};
-  if (!String(form.clinicId || '').trim()) errors.clinicId = 'Klinika ID, login yoki parol noto‘g‘ri';
-  if (!String(form.username || '').trim()) errors.username = 'Klinika ID, login yoki parol noto‘g‘ri';
-  if (!String(form.password || '')) errors.password = 'Klinika ID, login yoki parol noto‘g‘ri';
+  const fail = translate('remaining.signup.loginFail');
+  if (!String(form.clinicId || '').trim()) errors.clinicId = fail;
+  if (!String(form.username || '').trim()) errors.username = fail;
+  if (!String(form.password || '')) errors.password = fail;
   return errors;
 }
 
-export const LOGIN_FAIL = 'Klinika ID, login yoki parol noto‘g‘ri';
-export const RESET_FAIL = 'Ma’lumotlar topilmadi';
+export function loginFailMessage() {
+  return translate('remaining.signup.loginFail');
+}
+
+export function resetFailMessage() {
+  return translate('remaining.signup.resetFail');
+}
+
+export const LOGIN_FAIL = {
+  toString() { return loginFailMessage(); },
+  valueOf() { return loginFailMessage(); },
+};
+export const RESET_FAIL = {
+  toString() { return resetFailMessage(); },
+  valueOf() { return resetFailMessage(); },
+};
 
 export function money(amount) {
   return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -168,30 +200,52 @@ export function trialUntil(now = new Date()) {
   return `${dd}.${mo}.${end.getUTCFullYear()}`;
 }
 
+function planFeatures(keys) {
+  return keys.map((key) => translate(key));
+}
+
 export const PLANS = [
   {
     id: 'basic',
     name: 'Basic',
-    blurb: 'Kichik kabinet uchun',
+    get blurb() { return translate('remaining.signup.planBasicBlurb'); },
     price: 99000,
-    features: ['Qabul kalendari va navbat', 'Bemorlar bazasi va tish kartasi', 'Davolash rejalari'],
+    get features() {
+      return planFeatures([
+        'remaining.signup.planBasicF1',
+        'remaining.signup.planBasicF2',
+        'remaining.signup.planBasicF3',
+      ]);
+    },
   },
   {
     id: 'pro',
     name: 'Pro',
-    blurb: '2–5 kreslolik klinika',
+    get blurb() { return translate('remaining.signup.planProBlurb'); },
     price: 189000,
     popular: true,
-    intro: "Basic'dagi hamma narsa, hamda:",
-    features: ['Xodimlar va shifokor foizlari', 'Ombor va hisobotlar', 'Implantlar bo‘limi'],
+    get intro() { return translate('remaining.signup.planProIntro'); },
+    get features() {
+      return planFeatures([
+        'remaining.signup.planProF1',
+        'remaining.signup.planProF2',
+        'remaining.signup.planProF3',
+      ]);
+    },
   },
   {
     id: 'premium',
     name: 'Premium',
-    blurb: 'Katta klinikalar uchun',
+    get blurb() { return translate('remaining.signup.planPremiumBlurb'); },
     price: 349000,
-    intro: "Pro'dagi hamma narsa, hamda:",
-    features: ['Filiallar (bir nechta filial)', 'Xodimlarni joyida o‘qitish', 'Klinikaga moslashtirish'],
+    get intro() { return translate('remaining.signup.planPremiumIntro'); },
+    get features() {
+      return planFeatures([
+        'remaining.signup.planPremiumF1',
+        'remaining.signup.planPremiumF2',
+        'remaining.signup.planPremiumF3',
+      ]);
+    },
   },
 ];
 

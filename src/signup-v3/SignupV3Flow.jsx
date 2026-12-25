@@ -11,6 +11,7 @@ import { LOGIN_TIMEOUT_MS, withTimeout } from '@/lib/authGuard';
 import { applyRememberPreference } from '@/lib/sessionPersist';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { useAuth } from '@/lib/AuthContext';
+import { useTranslation } from '@/i18n/LanguageContext';
 import SignupMetaPixel from '@/components/register/SignupMetaPixel';
 import { isV3SignupScreen, moveGoogleOwnerReturnToRegister, reportV3Registration } from '@/lib/metaPixel';
 import { slugifyClinicName } from '@/lib/clinicSlug';
@@ -36,7 +37,7 @@ import {
   SplashScreen, SupportScreen, TariffScreen, TrialScreen,
 } from './screens';
 import {
-  LOGIN_FAIL, RESET_FAIL, cardNumberError, doctorErrors, expiryError, formatPhone, loginErrors,
+  loginFailMessage, resetFailMessage, cardNumberError, doctorErrors, expiryError, formatPhone, loginErrors,
   ownerErrors, planById, smsError, trialUntil,
 } from './validate';
 
@@ -57,6 +58,7 @@ function formatExpiry(value) {
 
 export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { setAuthData } = useAuth();
   const remembered = useMemo(readRemember, []);
   const [screen, setScreen] = useState(initial);
@@ -136,7 +138,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         });
         if (cancelled || !result) return;
         if (!result.ok) {
-          setError(result.error || 'Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+          setError(result.error || t('remaining.signup.sessionHandoff'));
           setScreen('login');
           return;
         }
@@ -144,7 +146,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         navigate(result.path);
       } catch {
         if (!cancelled) {
-          setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+          setError(t('remaining.signup.sessionHandoff'));
           setScreen('login');
         }
       } finally {
@@ -197,7 +199,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
     applyRememberPreference(localStorage, remember);
     const accepted = await withTimeout(acceptServerLogin(payload), LOGIN_TIMEOUT_MS, 'login_timeout');
     if (!accepted.success) {
-      setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
+      setError(t('remaining.signup.sessionRetry'));
       setScreen('login');
       return false;
     }
@@ -211,7 +213,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
     if (loginBusy) return;
     const problems = loginErrors(login);
     if (Object.keys(problems).length) {
-      setError(LOGIN_FAIL);
+      setError(loginFailMessage());
       return;
     }
     applyRememberPreference(localStorage, login.remember);
@@ -235,12 +237,12 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         return;
       }
       if (res.status === 0) {
-        setError('Server bilan aloqa uzildi. Qayta urinib ko‘ring.');
+        setError(t('remaining.signup.serverDown'));
         return;
       }
-      setError(res.status === 402 ? 'Obuna muddati tugagan' : LOGIN_FAIL);
+      setError(res.status === 402 ? t('remaining.signup.subscriptionExpired') : loginFailMessage());
     } catch {
-      setError('Server bilan aloqa uzildi. Qayta urinib ko‘ring.');
+      setError(t('remaining.signup.serverDown'));
     } finally {
       setLoginBusy(false);
     }
@@ -408,7 +410,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
   const submitSms = async () => {
     const code = digits.join('');
     if (smsError(code)) {
-      setError('Kod noto‘g‘ri');
+      setError(t('remaining.signup.badCode'));
       return;
     }
     setBusy(true);
@@ -478,7 +480,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       },
     });
     if (res.status === 200 && res.data?.ok) setScreen('pending');
-    else setErrors({ username: res.data?.error === 'username_taken' ? 'Bu login band' : 'So‘rov yuborilmadi' });
+    else setErrors({ username: res.data?.error === 'username_taken' ? t('staff.usernameTaken') : t('remaining.signup.requestFailed') });
   };
 
   const goDash = async () => {
@@ -592,12 +594,12 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
                 setGoogleLogin(created.data);
                 setClinicId(googleClinicId);
                 const ok = await finishLogin(created.data);
-                if (!ok) setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
+                if (!ok) setError(t('remaining.signup.sessionRetry'));
                 return;
               }
               const failure = signupSessionFailure(created);
-              const shown = sessionErrorPresentation(failure || { message: 'Klinika yaratilmadi. Qayta urinib ko‘ring.', field: '' });
-              setError(shown.banner || shown.errors[Object.keys(shown.errors)[0]] || 'Klinika yaratilmadi. Qayta urinib ko‘ring.');
+              const shown = sessionErrorPresentation(failure || { message: t('remaining.signup.clinicCreateFailed'), field: '' });
+              setError(shown.banner || shown.errors[Object.keys(shown.errors)[0]] || t('remaining.signup.clinicCreateFailed'));
               setErrors(shown.errors);
               return;
             }
@@ -606,7 +608,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
             const created = await crmAuthApi('register', { body: { signup_token: sessionToken } });
             const id = created.data?.clinic_id;
             if (created.status !== 200 || !id) {
-              setError('Klinika yaratilmadi. Qayta urinib ko‘ring.');
+              setError(t('remaining.signup.clinicCreateFailed'));
               return;
             }
             reportV3Registration({ status: created.status, clinicId: id, role: 'owner', plan });
@@ -616,10 +618,10 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
             });
             if (loginRes.status === 200 && loginRes.data?.ok) {
               const ok = await finishLogin(loginRes.data);
-              if (!ok) setError('Sessiya ochilmadi. Qayta urinib ko‘ring.');
+              if (!ok) setError(t('remaining.signup.sessionRetry'));
               return;
             }
-            setError('Klinika ochildi. Kirish oynasidan kiring.');
+            setError(t('remaining.signup.clinicOpenedLogin'));
             setScreen('created');
           } finally {
             setBusy(false);
@@ -732,8 +734,8 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       <CreatedScreen
         clinicId={clinicId || slugifyClinicName(owner.clinicName)}
         onCopy={() => navigator.clipboard?.writeText(clinicId)}
-        onShare={() => navigator.share?.({ text: `EvroDent CRM'da klinikamizga qo'shiling. Klinika ID: ${clinicId}` }).catch(() => {})}
-        onInvite={() => navigator.share?.({ text: `EvroDent CRM'da klinikamizga qo'shiling. Klinika ID: ${clinicId}` }).catch(() => {})}
+        onShare={() => navigator.share?.({ text: t('remaining.signup.shareInvite', { id: clinicId }) }).catch(() => {})}
+        onInvite={() => navigator.share?.({ text: t('remaining.signup.shareInvite', { id: clinicId }) }).catch(() => {})}
         onDash={goDash}
       />
     );
@@ -742,7 +744,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
       <PendingScreen
         clinicId={doctor.clinicId}
         clinicName={doctor.clinicName}
-        onCheck={() => setError('Hali tasdiqlanmagan')}
+        onCheck={() => setError(t('remaining.signup.notConfirmed'))}
         onChange={() => setScreen('doctor')}
         onLogin={() => setScreen('login')}
       />
@@ -759,7 +761,7 @@ export default function SignupV3Flow({ initial = 'splash', mock = false }) {
         error={error}
         onNext={() => {
           if (!reset.clinicId.trim() || !reset.username.trim()) {
-            setError(RESET_FAIL);
+            setError(resetFailMessage());
             return;
           }
           setError('');

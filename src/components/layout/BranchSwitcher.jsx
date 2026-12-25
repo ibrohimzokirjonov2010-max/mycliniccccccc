@@ -20,12 +20,12 @@ export default function BranchSwitcher({ compact = false }) {
 
   const pick = (id) => {
     switchTo(id);
-    toast.success(t('settings.branches.switched', 'Filial almashtirildi'));
+    toast.success(t('settings.branches.switched'));
   };
 
   const currentName = active?.is_all
-    ? t('settings.branches.all', 'Barcha filiallar')
-    : ((active?.name === 'Asosiy filial' ? t('settings.branches.primaryBranch') : active?.name) || t('settings.branches.current', 'Joriy filial'));
+    ? t('settings.branches.all')
+    : ((active?.name === 'Asosiy filial' ? t('settings.branches.primaryBranch') : active?.name) || t('settings.branches.current'));
 
   return (
     <>
@@ -33,7 +33,7 @@ export default function BranchSwitcher({ compact = false }) {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            aria-label={t('settings.branches.current', 'Joriy filial')}
+            aria-label={t('settings.branches.current')}
             data-testid="branch-switcher"
             className={compact
               ? 'inline-flex w-full min-w-0 max-w-full items-center gap-1.5 rounded-lg text-left'
@@ -52,7 +52,7 @@ export default function BranchSwitcher({ compact = false }) {
         <DropdownMenuContent align="start" className="w-64">
           <DropdownMenuItem onSelect={() => pick('all')} data-testid="branch-option-all">
             <Check className={active?.is_all ? 'text-[#1499AD]' : 'opacity-0'} />
-            <span className="truncate">{t('settings.branches.all', 'Barcha filiallar')}</span>
+            <span className="truncate">{t('settings.branches.all')}</span>
           </DropdownMenuItem>
           {branches.map((branch) => {
             const selected = !active?.is_all && String(branch.id) === String(active?.id);
@@ -67,7 +67,7 @@ export default function BranchSwitcher({ compact = false }) {
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setCreateOpen(true)} data-testid="branch-add">
-                <span>{t('settings.branches.addMenu', "+ Filial qo'shish")}</span>
+                <span>{t('settings.branches.addMenu')}</span>
               </DropdownMenuItem>
             </>
           )}

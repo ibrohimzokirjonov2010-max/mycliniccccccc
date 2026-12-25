@@ -4,8 +4,10 @@
  * Fail-open: this module never throws.
  */
 
+import { landingT } from "./i18n";
+
 const TELEGRAM_TIMEOUT_MS = 3000;
-const HEADER = "Yangi klinika ro'yxatdan o'tdi";
+const HEADER = landingT("uz", "salesHeader");
 
 export type SalesAlertInput = {
   clinicName?: string;
@@ -71,15 +73,15 @@ export function formatSalesAlertMessage(input: SalesAlertInput = {}, now = new D
 
   const lines = [
     `<b>${HEADER}</b>`,
-    `Klinika: ${escapeHtml(clinicName)}`,
+    `${landingT("uz", "salesClinic")}: ${escapeHtml(clinicName)}`,
   ];
-  if (ownerName) lines.push(`Egasi: ${escapeHtml(ownerName)}`);
-  if (phone) lines.push(`Telefon: ${escapeHtml(phone)}`);
-  if (city) lines.push(`Shahar: ${escapeHtml(city)}`);
-  lines.push(`Manba: ${escapeHtml(source)}`);
-  lines.push(`Sinov: ${escapeHtml(trialEnd || "—")} · 14 kunlik Pro sinov`);
-  lines.push(`Vaqt: ${escapeHtml(formatTashkentTimestamp(registeredAt))}`);
-  lines.push(`ID: ${escapeHtml(clinicId)}`);
+  if (ownerName) lines.push(`${landingT("uz", "salesOwner")}: ${escapeHtml(ownerName)}`);
+  if (phone) lines.push(`${landingT("uz", "salesPhone")}: ${escapeHtml(phone)}`);
+  if (city) lines.push(`${landingT("uz", "salesCity")}: ${escapeHtml(city)}`);
+  lines.push(`${landingT("uz", "salesSource")}: ${escapeHtml(source)}`);
+  lines.push(`${landingT("uz", "salesTrial")}: ${escapeHtml(trialEnd || "—")} · ${landingT("uz", "salesTrialValue")}`);
+  lines.push(`${landingT("uz", "salesTime")}: ${escapeHtml(formatTashkentTimestamp(registeredAt))}`);
+  lines.push(`${landingT("uz", "salesId")}: ${escapeHtml(clinicId)}`);
   return lines.join("\n");
 }
 

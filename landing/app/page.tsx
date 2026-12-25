@@ -1,5 +1,6 @@
 import { LandingPage } from "@/components/landing-page";
 import { TARIFFS } from "@/config/tariffs";
+import { landingT } from "@/lib/i18n";
 
 export default function HomePage() {
   const jsonLd = {
@@ -9,7 +10,7 @@ export default function HomePage() {
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     inLanguage: "uz",
-    description: "Stomatologiya klinikasi uchun bemor, implant, navbat va to'lov tizimi.",
+    description: landingT("uz", "metaHomeDescription"),
     offers: TARIFFS.map((plan) => ({
       "@type": "Offer",
       name: plan.name,

@@ -88,10 +88,10 @@ const SERVICE_CONFIG = {
   'Yopiq sinus-lifting':           { label: 'Yopiq sinus',          icon: SinusLiftIcon,      badge: 'bg-sky-50 text-sky-700 border-sky-200' },
   'Suyak ekish':                   { label: 'Suyak ekish',          icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   'Sun\'iy suyak ekish (Bone graft)': { label: 'Suyak ekish',       icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  'Membrana qo\'yish':             { label: 'Membrana',             icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  'Membrana qo\'yish':             { label: 'Membrana',             icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }, // i18n-allow: stored catalog value
   'PRF / A-PRF (Plazmolifting)':   { label: 'PRF / Plazma',         icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  'NKR qo\'yish (GBR)':            { label: 'NKR / GBR',            icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  'SST ko\'chirish (Soft Tissue Graft)': { label: 'SST Transplant', icon: BoneGraftIcon,     badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  'NKR qo\'yish (GBR)':            { label: 'NKR / GBR',            icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }, // i18n-allow: stored catalog value
+  'SST ko\'chirish (Soft Tissue Graft)': { label: 'SST Transplant', icon: BoneGraftIcon,     badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }, // i18n-allow: stored catalog value
   'Gingivoplastika':               { label: 'Gingivoplastika',      icon: BoneGraftIcon,      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   'Jarrohlik shabloni (Surgical Guide)': { label: 'Jarrohlik shabloni', icon: DentalSurgicalIcon, badge: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
   'Piezosurgery (Ultrasonik jarrohlik)': { label: 'Piezosurgery',   icon: DentalSurgicalIcon, badge: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
@@ -146,9 +146,9 @@ export const getToothSizeLabel = (implant, toothId) => {
 
 const LIFECYCLE_MAPPING = {
   'Rejalashtirilgan': 'planned',
-  "O'rnatildi": 'placed',
+  "O'rnatildi": 'placed', // i18n-allow: stored clinical status value
   'Healing jarayoni': 'healing',
-  "Abutment qo'yildi": 'abutment',
+  "Abutment qo'yildi": 'abutment', // i18n-allow: stored clinical status value
   'Crown tayyor': 'crown',
   'Tugallangan': 'completed',
   'Failure': 'failure',

@@ -4,49 +4,6 @@ import { useState } from "react";
 import { useLandingI18n } from "@/components/i18n-provider";
 import { landingSections } from "@/lib/sections";
 
-const tabs = [
-  {
-    id: "bemorlar",
-    title: "Bemorlar bazasi",
-    text: "Qidiruv, tibbiy karta, allergiya va tashrif tarixi bir ro'yxatda.",
-    rows: [
-      ["Aliyeva Sardor", "Aktiv", "12.05"],
-      ["Karimova Dilnoza", "Aktiv", "08.05"],
-      ["Tursunov Jasur", "Navbatda", "03.05"],
-    ],
-  },
-  {
-    id: "qabul",
-    title: "Qabul va navbat",
-    text: "Shifokor jadvali, bekor bo'lgan vaqt va eslatma shu yerda turadi.",
-    rows: [
-      ["09:30 Sardor", "Implant", "Tugadi"],
-      ["10:15 Gulnora", "Og'riq", "Davomida"],
-      ["11:00 Jasur", "Kanal", "Kutilmoqda"],
-    ],
-  },
-  {
-    id: "implant",
-    title: "Implant moduli",
-    text: "Model, o'lcham va tish raqami davolash rejasiga yoziladi.",
-    rows: [
-      ["Straumann BLT", "4.1mm", "16"],
-      ["Nobel Biocare", "4.3mm", "26"],
-      ["BioHorizons", "4.0mm", "36"],
-    ],
-  },
-  {
-    id: "hisobot",
-    title: "Hisobotlar",
-    text: "Oylik tushum, bandlik va shifokor kesimi rahbar ekranida.",
-    rows: [
-      ["Tushum", "48.2 mln", "oy"],
-      ["Qabullar", "312", "oy"],
-      ["Qarzdorlik", "6.4 mln", "ochiq"],
-    ],
-  },
-];
-
 export function Modules() {
   const { language } = useLandingI18n();
   const copy = landingSections(language);

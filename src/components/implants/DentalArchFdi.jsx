@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * 32 Teeth Standard FDI Dental Arch (Occlusal View)
@@ -8,44 +9,39 @@ import { cn } from '@/lib/utils';
  * Center: (160, 160), rx = 104, ry = 108, viewBox: 0 0 320 320.
  */
 
-const TOOTH_NAMES = {
-  // Upper Jaw (Maxilla)
-  '11': "Yuqori o'ng 1-markaziy kesuvchi (#11)",
-  '12': "Yuqori o'ng 2-yon kesuvchi (#12)",
-  '13': "Yuqori o'ng qoziq tish (#13)",
-  '14': "Yuqori o'ng 1-premolyar (#14)",
-  '15': "Yuqori o'ng 2-premolyar (#15)",
-  '16': "Yuqori o'ng 1-molyar (#16)",
-  '17': "Yuqori o'ng 2-molyar (#17)",
-  '18': "Yuqori o'ng 3-molyar (#18)",
-
-  '21': "Yuqori chap 1-markaziy kesuvchi (#21)",
-  '22': "Yuqori chap 2-yon kesuvchi (#22)",
-  '23': "Yuqori chap qoziq tish (#23)",
-  '24': "Yuqori chap 1-premolyar (#24)",
-  '25': "Yuqori chap 2-premolyar (#25)",
-  '26': "Yuqori chap 1-molyar (#26)",
-  '27': "Yuqori chap 2-molyar (#27)",
-  '28': "Yuqori chap 3-molyar (#28)",
-
-  // Lower Jaw (Mandibula)
-  '31': "Pastki chap 1-markaziy kesuvchi (#31)",
-  '32': "Pastki chap 2-yon kesuvchi (#32)",
-  '33': "Pastki chap qoziq tish (#33)",
-  '34': "Pastki chap 1-premolyar (#34)",
-  '35': "Pastki chap 2-premolyar (#35)",
-  '36': "Pastki chap 1-molyar (#36)",
-  '37': "Pastki chap 2-molyar (#37)",
-  '38': "Pastki chap 3-molyar (#38)",
-
-  '41': "Pastki o'ng 1-markaziy kesuvchi (#41)",
-  '42': "Pastki o'ng 2-yon kesuvchi (#42)",
-  '43': "Pastki o'ng qoziq tish (#43)",
-  '44': "Pastki o'ng 1-premolyar (#44)",
-  '45': "Pastki o'ng 2-premolyar (#45)",
-  '46': "Pastki o'ng 1-molyar (#46)",
-  '47': "Pastki o'ng 2-molyar (#47)",
-  '48': "Pastki o'ng 3-molyar (#48)",
+const TOOTH_NAME_KEYS = {
+  '11': 'remaining.implants.fdi.t11',
+  '12': 'remaining.implants.fdi.t12',
+  '13': 'remaining.implants.fdi.t13',
+  '14': 'remaining.implants.fdi.t14',
+  '15': 'remaining.implants.fdi.t15',
+  '16': 'remaining.implants.fdi.t16',
+  '17': 'remaining.implants.fdi.t17',
+  '18': 'remaining.implants.fdi.t18',
+  '21': 'remaining.implants.fdi.t21',
+  '22': 'remaining.implants.fdi.t22',
+  '23': 'remaining.implants.fdi.t23',
+  '24': 'remaining.implants.fdi.t24',
+  '25': 'remaining.implants.fdi.t25',
+  '26': 'remaining.implants.fdi.t26',
+  '27': 'remaining.implants.fdi.t27',
+  '28': 'remaining.implants.fdi.t28',
+  '31': 'remaining.implants.fdi.t31',
+  '32': 'remaining.implants.fdi.t32',
+  '33': 'remaining.implants.fdi.t33',
+  '34': 'remaining.implants.fdi.t34',
+  '35': 'remaining.implants.fdi.t35',
+  '36': 'remaining.implants.fdi.t36',
+  '37': 'remaining.implants.fdi.t37',
+  '38': 'remaining.implants.fdi.t38',
+  '41': 'remaining.implants.fdi.t41',
+  '42': 'remaining.implants.fdi.t42',
+  '43': 'remaining.implants.fdi.t43',
+  '44': 'remaining.implants.fdi.t44',
+  '45': 'remaining.implants.fdi.t45',
+  '46': 'remaining.implants.fdi.t46',
+  '47': 'remaining.implants.fdi.t47',
+  '48': 'remaining.implants.fdi.t48',
 };
 
 const CX = 160;
@@ -54,7 +50,7 @@ const RX = 104;
 const RY = 108;
 const STEP = 360 / 32; // 11.25° per tooth
 
-function buildTeethData() {
+function buildTeethData(translateName) {
   const list = [];
 
   // Quadrant 1 (Upper Right): 11 -> 18
@@ -101,12 +97,10 @@ function buildTeethData() {
       x,
       y,
       rot,
-      name: TOOTH_NAMES[t.fdi] || `Tish #${t.fdi}`,
+      name: TOOTH_NAME_KEYS[t.fdi] ? translateName(TOOTH_NAME_KEYS[t.fdi]) : translateName('remaining.implants.fdi.toothN', { n: t.fdi }),
     };
   });
 }
-
-const TEETH_DATA = buildTeethData();
 
 /**
  * Anatomically authentic occlusal tooth crown representations
@@ -246,15 +240,17 @@ export function DentalArchFdi({
   onSelectTooth,
   className,
 }) {
+  const { t } = useTranslation();
   const [hoveredTooth, setHoveredTooth] = useState(null);
+  const teethData = useMemo(() => buildTeethData(t), [t]);
 
   const activeSet = useMemo(() => new Set(activeFdis.map(String)), [activeFdis]);
   const primaryFdi = activeFdis.length > 0 ? String(activeFdis[0]) : '15';
 
   // Find currently active tooth coordinates for floating pointer badge
   const activeTooth = useMemo(() => {
-    return TEETH_DATA.find((t) => t.fdi === primaryFdi) || TEETH_DATA.find((t) => t.fdi === '15');
-  }, [primaryFdi]);
+    return teethData.find((tooth) => tooth.fdi === primaryFdi) || teethData.find((tooth) => tooth.fdi === '15');
+  }, [primaryFdi, teethData]);
 
   // Floating badge position calculation
   const badgePos = useMemo(() => {
@@ -298,25 +294,25 @@ export function DentalArchFdi({
           />
 
           {/* 32 Teeth neatly contiguous along the arch */}
-          {TEETH_DATA.map((t) => {
+          {teethData.map((tooth) => {
             // Highlight the active tooth (#15), and in reference screenshot, #14 is paired highlighted
-            const isDirectSelected = activeSet.has(t.fdi);
-            const isPairedHighlight = primaryFdi === '15' && (t.fdi === '15' || t.fdi === '14');
+            const isDirectSelected = activeSet.has(tooth.fdi);
+            const isPairedHighlight = primaryFdi === '15' && (tooth.fdi === '15' || tooth.fdi === '14');
             const isSelected = isDirectSelected || isPairedHighlight;
-            const isHovered = hoveredTooth?.fdi === t.fdi;
+            const isHovered = hoveredTooth?.fdi === tooth.fdi;
             const scale = isHovered ? 1.15 : 1;
 
             return (
               <g
-                key={t.fdi}
-                transform={`translate(${t.x}, ${t.y}) rotate(${t.rot}) scale(${scale})`}
-                onClick={() => onSelectTooth?.(t.fdi)}
-                onMouseEnter={() => setHoveredTooth(t)}
+                key={tooth.fdi}
+                transform={`translate(${tooth.x}, ${tooth.y}) rotate(${tooth.rot}) scale(${scale})`}
+                onClick={() => onSelectTooth?.(tooth.fdi)}
+                onMouseEnter={() => setHoveredTooth(tooth)}
                 onMouseLeave={() => setHoveredTooth(null)}
                 className="cursor-pointer transition-transform duration-100"
               >
                 <ToothCrown
-                  type={t.type}
+                  type={tooth.type}
                   isSelected={isSelected}
                   isHovered={isHovered}
                 />
@@ -379,11 +375,11 @@ export function DentalArchFdi({
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 text-[11px] font-bold text-slate-500 border-t border-slate-100 w-full min-w-0 mt-1 px-1">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#14b8a6] ring-2 ring-teal-100" />
-          <span className="text-slate-700 font-semibold">Implant joylashgan (#{primaryFdi})</span>
+          <span className="text-slate-700 font-semibold">{t('remaining.implants.fdi.implantAt', { n: primaryFdi })}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full border border-slate-400 bg-white" />
-          <span className="text-slate-500">Tabiiy tish / Yo&apos;q</span>
+          <span className="text-slate-500">{t('remaining.implants.fdi.naturalOrMissing')}</span>
         </div>
       </div>
     </div>

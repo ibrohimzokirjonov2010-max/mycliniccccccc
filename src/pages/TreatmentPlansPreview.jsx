@@ -25,15 +25,15 @@ function seedPreviewStore() {
       clinic_id: CLINIC_ID,
       patient_id: 'p-karimov',
       patient_name: 'Abdullayevich Karimov Abdurahmonovich',
-      name: 'IMPLANT · 46',
+      name: 'IMPLANT · 46', // i18n-allow: seed catalog value
       status: 'Planned',
       total_price: 2400000,
       created_date: '2026-12-21T10:00:00.000Z',
       services: [
         { tooth_id: 'lr6', tooth_number: '46', items: [{ service_name: 'Implant', status: 'planned', price: 2400000 }] },
-        { tooth_id: 'ur6', tooth_number: '16', items: [{ service_name: 'Koronka', status: 'planned', price: 0 }] },
-        { tooth_id: 'ul6', tooth_number: '26', items: [{ service_name: 'Plomba', status: 'planned', price: 0 }] },
-        { tooth_id: 'll6', tooth_number: '36', items: [{ service_name: 'Kanal', status: 'planned', price: 0 }] },
+        { tooth_id: 'ur6', tooth_number: '16', items: [{ service_name: 'Koronka', status: 'planned', price: 0 }] }, // i18n-allow: seed catalog value
+        { tooth_id: 'ul6', tooth_number: '26', items: [{ service_name: 'Plomba', status: 'planned', price: 0 }] }, // i18n-allow: seed catalog value
+        { tooth_id: 'll6', tooth_number: '36', items: [{ service_name: 'Kanal', status: 'planned', price: 0 }] }, // i18n-allow: seed catalog value
       ],
     },
     {
@@ -41,13 +41,13 @@ function seedPreviewStore() {
       clinic_id: CLINIC_ID,
       patient_id: 'p-abdullayev',
       patient_name: 'Abdullayev Jasur',
-      name: 'Plomba · 16, 26',
+      name: 'Plomba · 16, 26', // i18n-allow: seed catalog value
       status: 'In Progress',
       total_price: 1800000,
       created_date: '2026-12-20T10:00:00.000Z',
       services: [
-        { tooth_id: 'ur6', tooth_number: '16', items: [{ service_name: 'Plomba', status: 'completed', price: 400000 }] },
-        { tooth_id: 'ul6', tooth_number: '26', items: [{ service_name: 'Karies', status: 'planned', price: 200000 }] },
+        { tooth_id: 'ur6', tooth_number: '16', items: [{ service_name: 'Plomba', status: 'completed', price: 400000 }] }, // i18n-allow: seed catalog value
+        { tooth_id: 'ul6', tooth_number: '26', items: [{ service_name: 'Karies', status: 'planned', price: 200000 }] }, // i18n-allow: seed catalog value
       ],
     },
     {
@@ -55,12 +55,12 @@ function seedPreviewStore() {
       clinic_id: CLINIC_ID,
       patient_id: 'p-odilov',
       patient_name: 'Odilov Murod',
-      name: 'Kanal davolash · 36',
+      name: 'Kanal davolash · 36', // i18n-allow: seed catalog value
       status: 'Completed',
       total_price: 950000,
       created_date: '2026-12-18T10:00:00.000Z',
       services: [
-        { tooth_id: 'll6', tooth_number: '36', items: [{ service_name: 'Kanal', status: 'completed', price: 950000 }] },
+        { tooth_id: 'll6', tooth_number: '36', items: [{ service_name: 'Kanal', status: 'completed', price: 950000 }] }, // i18n-allow: seed catalog value
       ],
     },
     {
@@ -68,12 +68,12 @@ function seedPreviewStore() {
       clinic_id: CLINIC_ID,
       patient_id: 'p-saidova',
       patient_name: 'Saidova Madina',
-      name: 'Gigiena',
+      name: 'Gigiena', // i18n-allow: seed catalog value
       status: 'Planned',
       total_price: 180000,
       created_date: '2026-12-17T10:00:00.000Z',
       services: [
-        { tooth_id: 'general', items: [{ service_name: 'Tozalash', status: 'planned', price: 180000 }] },
+        { tooth_id: 'general', items: [{ service_name: 'Tozalash', status: 'planned', price: 180000 }] }, // i18n-allow: seed catalog value
       ],
     },
   ];

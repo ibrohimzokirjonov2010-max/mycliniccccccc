@@ -1,6 +1,7 @@
 import { useState, useCallback, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * =====================================================
@@ -11,14 +12,14 @@ import { cn } from '@/lib/utils';
 
 // ── Tooth Status Config ──────────────────────────────────────────────────────
 export const TOOTH_STATUS = {
-  healthy:    { label: 'Sog\'lom',      color: '#22c55e', bg: '#dcfce7', border: '#16a34a', gum: '#f9a8d4', root: '#fbbf24' },
-  cavity:     { label: 'Kariyes',       color: '#ef4444', bg: '#fee2e2', border: '#dc2626', gum: '#fca5a5', root: '#fbbf24' },
-  treated:    { label: 'Davolangan',    color: '#3b82f6', bg: '#dbeafe', border: '#2563eb', gum: '#93c5fd', root: '#fbbf24' },
-  crown:      { label: 'Toj',           color: '#a855f7', bg: '#f3e8ff', border: '#7c3aed', gum: '#c4b5fd', root: '#fbbf24' },
-  extracted:  { label: 'Sug\'urilgan',  color: '#94a3b8', bg: '#f1f5f9', border: '#64748b', gum: '#cbd5e1', root: '#94a3b8' },
-  implant:    { label: 'Implant',       color: '#f59e0b', bg: '#fef3c7', border: '#d97706', gum: '#fde68a', root: '#60a5fa' },
-  bridge:     { label: 'Ko\'prik',      color: '#06b6d4', bg: '#cffafe', border: '#0891b2', gum: '#67e8f9', root: '#fbbf24' },
-  missing:    { label: 'Yo\'q',         color: '#e2e8f0', bg: '#f8fafc', border: '#cbd5e1', gum: '#e2e8f0', root: '#e2e8f0' },
+  healthy:    { labelKey: 'remaining.ui.toothHealthy',   color: '#22c55e', bg: '#dcfce7', border: '#16a34a', gum: '#f9a8d4', root: '#fbbf24' },
+  cavity:     { labelKey: 'remaining.ui.toothCavity',    color: '#ef4444', bg: '#fee2e2', border: '#dc2626', gum: '#fca5a5', root: '#fbbf24' },
+  treated:    { labelKey: 'remaining.ui.toothTreated',   color: '#3b82f6', bg: '#dbeafe', border: '#2563eb', gum: '#93c5fd', root: '#fbbf24' },
+  crown:      { labelKey: 'remaining.ui.toothCrown',     color: '#a855f7', bg: '#f3e8ff', border: '#7c3aed', gum: '#c4b5fd', root: '#fbbf24' },
+  extracted:  { labelKey: 'remaining.ui.toothExtracted', color: '#94a3b8', bg: '#f1f5f9', border: '#64748b', gum: '#cbd5e1', root: '#94a3b8' },
+  implant:    { labelKey: 'remaining.ui.mockImplant',    color: '#f59e0b', bg: '#fef3c7', border: '#d97706', gum: '#fde68a', root: '#60a5fa' },
+  bridge:     { labelKey: 'remaining.ui.toothBridge',    color: '#06b6d4', bg: '#cffafe', border: '#0891b2', gum: '#67e8f9', root: '#fbbf24' },
+  missing:    { labelKey: 'remaining.ui.toothMissing',   color: '#e2e8f0', bg: '#f8fafc', border: '#cbd5e1', gum: '#e2e8f0', root: '#e2e8f0' },
 };
 
 // ── FDI Dental Numbering ─────────────────────────────────────────────────────
@@ -48,6 +49,7 @@ const getToothType = (num) => {
 
 // ── SVG Tooth Shapes ─────────────────────────────────────────────────────────
 const ToothSVG = memo(({ toothNum, status, isUpper, size = 44, selected, onClick }) => {
+  const { t } = useTranslation();
   const type = getToothType(toothNum);
   const st = TOOTH_STATUS[status] || TOOTH_STATUS.healthy;
   const isExtracted = status === 'extracted' || status === 'missing';
@@ -234,7 +236,7 @@ const ToothSVG = memo(({ toothNum, status, isUpper, size = 44, selected, onClick
         selected && 'drop-shadow-lg'
       )}
       style={{ width: svgW, height: svgH + 4 }}
-      title={`Tish #${toothNum} — ${st.label}`}
+      title={`${t('remaining.ui.toothStatusN', { n: toothNum })} — ${t(st.labelKey)}`}
     >
       <svg width={svgW} height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} overflow="visible">
         {/* Roots */}
@@ -314,6 +316,7 @@ const ToothCell = memo(({ toothNum, status, isUpper, selected, onSelect }) => {
 
 // ── Status Picker ─────────────────────────────────────────────────────────────
 const StatusPicker = memo(({ toothNum, currentStatus, onStatusChange, onClose }) => {
+  const { t } = useTranslation();
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9, y: -8 }}
@@ -323,7 +326,7 @@ const StatusPicker = memo(({ toothNum, currentStatus, onStatusChange, onClose })
       style={{ boxShadow: '0 20px 60px -10px rgba(0,0,0,0.18)' }}
     >
       <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 px-1">
-        Tish #{toothNum} holati
+        {t('remaining.ui.toothStatusN', { n: toothNum })}
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         {Object.entries(TOOTH_STATUS).map(([key, val]) => (
@@ -339,7 +342,7 @@ const StatusPicker = memo(({ toothNum, currentStatus, onStatusChange, onClose })
             style={currentStatus === key ? { backgroundColor: val.color, borderColor: val.border } : {}}
           >
             <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: val.color }} />
-            {val.label}
+            {t(val.labelKey)}
           </button>
         ))}
       </div>
@@ -348,16 +351,19 @@ const StatusPicker = memo(({ toothNum, currentStatus, onStatusChange, onClose })
 });
 
 // ── Legend ────────────────────────────────────────────────────────────────────
-const Legend = memo(() => (
+const Legend = memo(() => {
+  const { t } = useTranslation();
+  return (
   <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
     {Object.entries(TOOTH_STATUS).map(([key, val]) => (
       <div key={key} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-100 shadow-sm">
         <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: val.color }} />
-        <span className="text-[10px] font-bold text-slate-600 whitespace-nowrap">{val.label}</span>
+        <span className="text-[10px] font-bold text-slate-600 whitespace-nowrap">{t(val.labelKey)}</span>
       </div>
     ))}
   </div>
-));
+  );
+});
 
 // ── Jaw Separator ─────────────────────────────────────────────────────────────
 const JawSeparator = memo(({ label }) => (
@@ -384,6 +390,7 @@ const QuadrantLabel = memo(({ label }) => (
  * @param {string}   props.className
  */
 export default function DentalChart({ teethData = {}, onStatusChange, readOnly = false, className }) {
+  const { t } = useTranslation();
   const [selectedTooth, setSelectedTooth] = useState(null);
 
   const getStatus = useCallback((num) => {
@@ -441,13 +448,13 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-sm font-black text-slate-800 tracking-tight">Tish Kartasi</h3>
-            <p className="text-[10px] text-slate-400 font-bold mt-0.5 uppercase tracking-widest">FDI Tizimi</p>
+            <h3 className="text-sm font-black text-slate-800 tracking-tight">{t('remaining.ui.toothCard')}</h3>
+            <p className="text-[10px] text-slate-400 font-bold mt-0.5 uppercase tracking-widest">{t('remaining.ui.fdiSystem')}</p>
           </div>
           <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-slate-400">
-            <span className="px-2 py-1 bg-slate-100 rounded-lg">Yuqori: O‘ng | Chap</span>
+            <span className="px-2 py-1 bg-slate-100 rounded-lg">{t('remaining.ui.upperRightLeft')}</span>
             <div className="w-px h-4 bg-slate-200" />
-            <span className="px-2 py-1 bg-slate-100 rounded-lg">Pastki: Chap | O‘ng</span>
+            <span className="px-2 py-1 bg-slate-100 rounded-lg">{t('remaining.ui.lowerLeftRight')}</span>
           </div>
         </div>
 
@@ -455,7 +462,7 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
         <div className="relative">
           {/* ═══ UPPER JAW ═══ */}
           <div className="relative">
-            <QuadrantLabel label="Yuqori jag'" />
+            <QuadrantLabel label={t('toothChart.upperJaw')} />
 
             {/* Upper teeth row — top view */}
             <div className="flex justify-center gap-1">
@@ -480,7 +487,7 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
               <div className="absolute inset-x-0 top-1/2 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
               <div className="relative flex items-center gap-3 bg-white px-4 py-1.5 rounded-full border border-slate-100 shadow-sm z-10">
                 <div className="w-1.5 h-1.5 rounded-full bg-rose-300 animate-pulse" />
-                <span className="text-[9px] font-black uppercase tracking-[0.25em] text-slate-300">Okkluziya</span>
+                <span className="text-[9px] font-black uppercase tracking-[0.25em] text-slate-300">{t('remaining.ui.occlusion')}</span>
                 <div className="w-1.5 h-1.5 rounded-full bg-rose-300 animate-pulse" />
               </div>
             </div>
@@ -502,7 +509,7 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
                 {renderRow(LOWER_RIGHT, false)}
               </div>
             </div>
-            <QuadrantLabel label="Pastki jag'" />
+            <QuadrantLabel label={t('toothChart.lowerJaw')} />
           </div>
         </div>
 
@@ -523,6 +530,7 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
 
 // ── Compact Mini Chart (for patient cards) ────────────────────────────────────
 export function MiniDentalChart({ teethData = {}, className }) {
+  const { t } = useTranslation();
   const getStatus = (num) => teethData[num] || 'healthy';
   const allTeeth = [...UPPER_RIGHT, ...UPPER_LEFT, ...LOWER_LEFT.slice().reverse(), ...LOWER_RIGHT];
 
@@ -536,7 +544,7 @@ export function MiniDentalChart({ teethData = {}, className }) {
             key={num}
             className="w-3 h-3 rounded-sm border"
             style={{ backgroundColor: st.bg, borderColor: st.border }}
-            title={`#${num}: ${st.label}`}
+            title={`#${num}: ${t(st.labelKey)}`}
           />
         );
       })}
@@ -546,6 +554,7 @@ export function MiniDentalChart({ teethData = {}, className }) {
 
 // ── Teeth Statistics Summary ──────────────────────────────────────────────────
 export function TeethStats({ teethData = {} }) {
+  const { t } = useTranslation();
   const counts = {};
   Object.keys(TOOTH_STATUS).forEach(k => counts[k] = 0);
 
@@ -562,9 +571,9 @@ export function TeethStats({ teethData = {} }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-black text-slate-700 uppercase tracking-widest">Tish holati</span>
+        <span className="text-xs font-black text-slate-700 uppercase tracking-widest">{t('remaining.ui.toothCondition')}</span>
         <span className="text-sm font-black" style={{ color: healthPercent > 80 ? '#22c55e' : healthPercent > 60 ? '#f59e0b' : '#ef4444' }}>
-          {healthPercent}% Sog'lom
+          {t('remaining.ui.healthyPercent', { percent: healthPercent })}
         </span>
       </div>
       {/* Progress bar */}
@@ -588,7 +597,7 @@ export function TeethStats({ teethData = {} }) {
               style={{ backgroundColor: val.bg, borderColor: val.border, color: val.color }}
             >
               <span>{counts[key]}</span>
-              <span>{val.label}</span>
+              <span>{t(val.labelKey)}</span>
             </div>
           ))
         }

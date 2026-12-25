@@ -24,7 +24,7 @@ test('website integration stays square, wraps badges, and scrolls tabs on a phon
   const panel = read('../components/settings/WebsiteIntegrationSettings.jsx');
   assert.match(panel, /h-9 w-9 shrink-0/);
   assert.match(panel, /whitespace-nowrap/);
-  assert.match(panel, /ULANISHGA TAYYOR/);
+  assert.match(panel, /settings\.integration\.readyToConnect/);
   assert.match(panel, /overflow-x-auto/);
   assert.match(panel, /flex-nowrap/);
   assert.match(panel, /shrink-0/);

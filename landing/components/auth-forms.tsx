@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLandingI18n } from "@/components/i18n-provider";
 
 type Mode = "login" | "register";
 
@@ -31,12 +32,6 @@ type AuthResult = {
   paymentUrl?: string;
   pending?: boolean;
 };
-
-function formatDay(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("uz-UZ", { day: "numeric", month: "long", year: "numeric" });
-}
 
 export function AuthPanel({
   mode,
@@ -84,7 +79,8 @@ function goCrm(url: string) {
 }
 
 export function ResumeWait({ token }: { token: string }) {
-  const [note, setNote] = useState("To'lov tasdiqlangach CRM ochiladi.");
+  const { t, te } = useLandingI18n();
+  const [note, setNote] = useState(t("resumeWait"));
   useEffect(() => {
     let stopped = false;
     let timer = 0;
@@ -101,9 +97,9 @@ export function ResumeWait({ token }: { token: string }) {
           goCrm(data.handoffUrl);
           return;
         }
-        setNote(data.error || "To'lov tasdiqlangach CRM ochiladi.");
+        setNote(data.error ? te(data.error, "resumeWait") : t("resumeWait"));
       } catch {
-        if (!stopped) setNote("Tarmoq xatosi. Qayta tekshirilmoqda.");
+        if (!stopped) setNote(t("networkRetrying"));
       }
       timer = window.setTimeout(tick, 4000);
     };
@@ -112,11 +108,11 @@ export function ResumeWait({ token }: { token: string }) {
       stopped = true;
       window.clearTimeout(timer);
     };
-  }, [token]);
+  }, [token, t, te]);
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">To&apos;lov</p>
-      <h2 className="mt-2 text-3xl font-semibold tracking-tight">CRM ochilishini kutyapmiz</h2>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">{t("payEyebrow")}</p>
+      <h2 className="mt-2 text-3xl font-semibold tracking-tight">{t("waitingCrm")}</h2>
       <p className="mt-3 text-sm text-mute">{note}</p>
     </div>
   );
@@ -131,6 +127,7 @@ export function RegisterForm({
   plan?: PlanId;
   cycle?: BillingCycle;
 }) {
+  const { t, te } = useLandingI18n();
   const [planId] = useState<PlanId>(plan);
   const [cycleId] = useState<BillingCycle>(cycle);
   const [pending, setPending] = useState(false);
@@ -172,7 +169,7 @@ export function RegisterForm({
     const password = String(form.get("password") || "");
     const confirm = String(form.get("confirm") || "");
     if (password !== confirm) {
-      setError("Parollar mos kelmadi.");
+      setError(t("passwordsMismatch"));
       return;
     }
     setPending(true);
@@ -192,7 +189,7 @@ export function RegisterForm({
       });
       const data = (await response.json()) as AuthResult & { error?: string };
       if (!response.ok) {
-        setError(data.error || "Ro'yxatdan o'tish amalga oshmadi.");
+        setError(te(data.error, "registerFailed"));
         return;
       }
       if (data.handoffUrl) {
@@ -201,7 +198,7 @@ export function RegisterForm({
       }
       setResult(data);
     } catch {
-      setError("Tarmoq xatosi. Qayta urinib ko'ring.");
+      setError(t("networkError"));
     } finally {
       setPending(false);
     }
@@ -219,7 +216,7 @@ export function RegisterForm({
       });
       const data = (await response.json()) as AuthResult & { error?: string };
       if (!response.ok) {
-        setError(data.error || "Davom etib bo'lmadi.");
+        setError(te(data.error, "continueFailed"));
         return;
       }
       if (data.handoffUrl) {
@@ -232,7 +229,7 @@ export function RegisterForm({
       }
       setPayment(data);
     } catch {
-      setError("Tarmoq xatosi. Qayta urinib ko'ring.");
+      setError(t("networkError"));
     } finally {
       setPending(false);
     }
@@ -242,29 +239,29 @@ export function RegisterForm({
     const amount = formatUzs(payment.amountUzs || 0);
     return (
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">To&apos;lov kutilmoqda</p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight">Tarif sotib olish</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">{t("payPending")}</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight">{t("buyPlan")}</h2>
         <p className="mt-3 text-sm leading-relaxed text-mute">
-          Payme va Click merchant kalitlari ulanmagan. Buyurtma saqlandi. To&apos;lovni Telegram orqali yuboring — super-admin tasdiqlagach shu klinika CRM i o&apos;zi ochiladi.
+          {t("merchantOffline")}
         </p>
         <dl className="mt-5 space-y-3 rounded-2xl border border-line bg-[#0c121c] p-4 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-mute">Tarif</dt>
-            <dd className="font-semibold">{getTariff(payment.plan || "")?.name} · {payment.cycle === "year" ? "yillik" : "oylik"}</dd>
+            <dt className="text-mute">{t("planLabel")}</dt>
+            <dd className="font-semibold">{getTariff(payment.plan || "")?.name} · {payment.cycle === "year" ? t("yearlyShort") : t("monthlyShort")}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-mute">Summa</dt>
-            <dd className="font-semibold">{amount} so&apos;m</dd>
+            <dt className="text-mute">{t("amountLabel")}</dt>
+            <dd className="font-semibold">{t("amountSom", { amount })}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-mute">Buyurtma</dt>
+            <dt className="text-mute">{t("orderLabel")}</dt>
             <dd className="font-semibold">{payment.orderId?.slice(0, 8)}</dd>
           </div>
         </dl>
         <Button asChild className="mt-5 w-full" size="lg">
-          <a href={payment.supportUrl || "https://t.me/dentist_shaxin"} target="_blank" rel="noreferrer">Telegramda to&apos;lash</a>
+          <a href={payment.supportUrl || "https://t.me/dentist_shaxin"} target="_blank" rel="noreferrer">{t("payTelegram")}</a>
         </Button>
-        <p className="mt-3 text-center text-xs text-mute">Tasdiq kutilmoqda. Sahifani yopmang.</p>
+        <p className="mt-3 text-center text-xs text-mute">{t("waitConfirmKeep")}</p>
         {error ? <p className="mt-3 text-sm font-semibold text-rose-300" role="alert">{error}</p> : null}
       </div>
     );
@@ -275,14 +272,14 @@ export function RegisterForm({
     const live = Boolean(result.paymeLive || result.clickLive);
     return (
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">Hisob ochildi</p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight">Sinov yoki to&apos;lov</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">{t("accountOpened")}</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight">{t("trialOrPay")}</h2>
         <p className="mt-3 text-sm leading-relaxed text-mute">
-          {result.clinicName} CRM da {getTariff(result.plan || "")?.name} tarif bilan yaratildi. 14 kun bepul boshlang yoki tarifni hozir sotib oling.
+          {t("accountCreated", { clinic: result.clinicName, plan: getTariff(result.plan || "")?.name || "" })}
         </p>
         <dl className="mt-5 space-y-3 rounded-2xl border border-line bg-[#0c121c] p-4 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-mute">Klinika ID</dt>
+            <dt className="text-mute">{t("clinicId")}</dt>
             <dd className="font-semibold tracking-wide">{result.clinicId}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
@@ -290,23 +287,23 @@ export function RegisterForm({
             <dd className="font-semibold">{result.username}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-mute">To&apos;lov</dt>
-            <dd className="font-semibold">{amount} so&apos;m</dd>
+            <dt className="text-mute">{t("payEyebrow")}</dt>
+            <dd className="font-semibold">{t("amountSom", { amount })}</dd>
           </div>
         </dl>
         <div className="mt-5 grid gap-2">
           <Button type="button" className="w-full" size="lg" disabled={pending} onClick={() => continueWith("trial")}>
-            {pending ? "Ochilmoqda..." : "14 kunlik sinovni boshlash"}
+            {pending ? t("opening") : t("startTrial")}
           </Button>
           {live && result.paymeLive ? (
-            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => continueWith("pay", "payme")}>Payme orqali sotib olish</Button>
+            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => continueWith("pay", "payme")}>{t("buyPayme")}</Button>
           ) : null}
           {live && result.clickLive ? (
-            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => continueWith("pay", "click")}>Click orqali sotib olish</Button>
+            <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => continueWith("pay", "click")}>{t("buyClick")}</Button>
           ) : null}
           {!live ? (
             <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={() => continueWith("pay")}>
-              Tarif sotib olish
+              {t("buyPlan")}
             </Button>
           ) : null}
         </div>
@@ -318,37 +315,37 @@ export function RegisterForm({
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">Ro&apos;yxatdan o&apos;tish</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Klinika hisobini ochish</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">{t("registerEyebrow")}</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">{t("openClinicAccount")}</h2>
       </div>
-      <Field id="reg-name" label="Ism">
+      <Field id="reg-name" label={t("nameLabel")}>
         <Input id="reg-name" name="name" autoComplete="name" required placeholder="Dilnoza Rahimova" />
       </Field>
-      <Field id="reg-phone" label="Telefon">
+      <Field id="reg-phone" label={t("phoneLabel")}>
         <Input id="reg-phone" name="phone" inputMode="tel" autoComplete="tel" required placeholder="+998 90 123 45 67" />
       </Field>
-      <Field id="reg-clinic" label="Klinika nomi">
+      <Field id="reg-clinic" label={t("clinicNameLabel")}>
         <Input id="reg-clinic" name="clinic" autoComplete="organization" required placeholder="Smile Dental" />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="reg-password" label="Parol">
-          <Input id="reg-password" name="password" type="password" autoComplete="new-password" required minLength={8} placeholder="Kamida 8 ta belgi va 1 ta raqam" />
+        <Field id="reg-password" label={t("passwordLabel")}>
+          <Input id="reg-password" name="password" type="password" autoComplete="new-password" required minLength={8} placeholder={t("passwordHint")} />
         </Field>
-        <Field id="reg-confirm" label="Parolni tasdiqlang">
-          <Input id="reg-confirm" name="confirm" type="password" autoComplete="new-password" required minLength={8} placeholder="Qayta kiriting" />
+        <Field id="reg-confirm" label={t("confirmPassword")}>
+          <Input id="reg-confirm" name="confirm" type="password" autoComplete="new-password" required minLength={8} placeholder={t("reenter")} />
         </Field>
       </div>
       <p className="rounded-xl border border-line bg-[#0c121c] px-3 py-2 text-sm font-semibold text-white">
-        14 kunlik bepul Pro sinov
+        {t("trialProBanner")}
       </p>
       {error ? <p className="text-sm font-semibold text-rose-300" role="alert">{error}</p> : null}
       <Button type="submit" className="w-full" size="lg" disabled={pending}>
-        {pending ? "Ochilmoqda..." : "Hisobni ochish"}
+        {pending ? t("opening") : t("openAccount")}
       </Button>
       <p className="text-center text-sm text-mute">
-        Hisobingiz bormi?{" "}
+        {t("haveAccount")}{" "}
         <button type="button" className="font-semibold text-[#9db7ff]" onClick={() => switchMode("login", onMode)}>
-          Kirish
+          {t("login")}
         </button>
       </p>
     </form>
@@ -356,6 +353,7 @@ export function RegisterForm({
 }
 
 export function LoginForm({ onMode }: { onMode?: (mode: Mode) => void }) {
+  const { t, te } = useLandingI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<AuthResult | null>(null);
@@ -376,12 +374,12 @@ export function LoginForm({ onMode }: { onMode?: (mode: Mode) => void }) {
       });
       const data = (await response.json()) as AuthResult & { error?: string };
       if (!response.ok) {
-        setError(data.error || "Kirish amalga oshmadi.");
+        setError(te(data.error, "loginFailed"));
         return;
       }
       setResult(data);
     } catch {
-      setError("Tarmoq xatosi. Qayta urinib ko'ring.");
+      setError(t("networkError"));
     } finally {
       setPending(false);
     }
@@ -390,13 +388,13 @@ export function LoginForm({ onMode }: { onMode?: (mode: Mode) => void }) {
   if (result) {
     return (
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">Hisob topildi</p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight">CRM ga kirish tayyor</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">{t("accountFound")}</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight">{t("crmReady")}</h2>
         <p className="mt-3 text-sm text-mute">
           {result.clinicName} · login <span className="font-semibold text-ink">{result.username}</span>
         </p>
         <Button asChild className="mt-5 w-full" size="lg">
-          <a href={result.handoffUrl}>CRM ga kirish</a>
+          <a href={result.handoffUrl}>{t("enterCrm")}</a>
         </Button>
       </div>
     );
@@ -405,23 +403,23 @@ export function LoginForm({ onMode }: { onMode?: (mode: Mode) => void }) {
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">Hisob</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Kirish</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db7ff]">{t("accountEyebrow")}</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">{t("login")}</h2>
       </div>
-      <Field id="login-id" label="Telefon, email yoki login">
+      <Field id="login-id" label={t("loginIdLabel")}>
         <Input id="login-id" name="identifier" autoComplete="username" required placeholder="dilnoza@smile.uz" />
       </Field>
-      <Field id="login-password" label="Parol">
-        <Input id="login-password" name="password" type="password" autoComplete="current-password" required placeholder="Parol" />
+      <Field id="login-password" label={t("passwordLabel")}>
+        <Input id="login-password" name="password" type="password" autoComplete="current-password" required placeholder={t("passwordLabel")} />
       </Field>
       {error ? <p className="text-sm font-semibold text-rose-300" role="alert">{error}</p> : null}
       <Button type="submit" className="w-full" size="lg" disabled={pending}>
-        {pending ? "Tekshirilmoqda..." : "Kirish"}
+        {pending ? t("checking") : t("login")}
       </Button>
       <p className="text-center text-sm text-mute">
-        Hisob yo&apos;qmi?{" "}
+        {t("noAccount")}{" "}
         <button type="button" className="font-semibold text-[#9db7ff]" onClick={() => switchMode("register", onMode)}>
-          Ro&apos;yxatdan o&apos;tish
+          {t("register")}
         </button>
       </p>
     </form>
@@ -481,11 +479,12 @@ function AuthDialogFrame({
   mode: Mode;
   children: ReactNode;
 }) {
+  const { t } = useLandingI18n();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader className="sr-only">
-          <DialogTitle>{mode === "login" ? "Kirish" : "Ro'yxatdan o'tish"}</DialogTitle>
+          <DialogTitle>{mode === "login" ? t("login") : t("register")}</DialogTitle>
         </DialogHeader>
         {children}
       </DialogContent>

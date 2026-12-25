@@ -8,11 +8,13 @@
  * server and is not part of the service-worker request.
  */
 
+import { translate } from './appTranslate.js';
+
 export const GOOGLE_NONCE_KEY = 'shifo_google_nonce';
 export const GOOGLE_STATE_KEY = 'shifo_google_state';
 
-export const GOOGLE_FAIL = 'Google orqali kirib bo‘lmadi. Qayta urinib ko‘ring.';
-export const STAFF_GOOGLE_NOTE = 'Shifokor yoki xodim Google orqali yangi klinika ochmaydi. Mavjud klinikaga qo‘shilish formasidan davom eting.';
+export const GOOGLE_FAIL = translate('remaining.lib.googleFail');
+export const STAFF_GOOGLE_NOTE = translate('remaining.lib.staffGoogleNote');
 
 const INTENTS = new Set(['login', 'signup-owner', 'signup-staff']);
 

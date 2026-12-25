@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLandingI18n } from "@/components/i18n-provider";
 
 export function DemoDialog({ label, size = "lg" }: { label: string; size?: "lg" | "xl" }) {
+  const { t, te } = useLandingI18n();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -30,12 +32,12 @@ export function DemoDialog({ label, size = "lg" }: { label: string; size?: "lg" 
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setError(data.error || "So'rov saqlanmadi.");
+        setError(te(data.error, "demoSaveFailed"));
         return;
       }
       setDone(true);
     } catch {
-      setError("Tarmoq xatosi. Qayta urinib ko'ring.");
+      setError(t("networkError"));
     } finally {
       setPending(false);
     }
@@ -48,18 +50,18 @@ export function DemoDialog({ label, size = "lg" }: { label: string; size?: "lg" 
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Bepul demo</DialogTitle>
+          <DialogTitle>{t("demoTitle")}</DialogTitle>
         </DialogHeader>
         {done ? (
-          <p className="text-base leading-relaxed">So&apos;rovingiz qabul qilindi. Tez orada klinikangiz bilan bog&apos;lanamiz.</p>
+          <p className="text-base leading-relaxed">{t("demoAccepted")}</p>
         ) : (
           <form onSubmit={onSubmit} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="demo-name">Ism</Label>
-              <Input id="demo-name" name="name" required placeholder="Ismingiz" />
+              <Label htmlFor="demo-name">{t("nameLabel")}</Label>
+              <Input id="demo-name" name="name" required placeholder={t("yourName")} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="demo-phone">Telefon</Label>
+              <Label htmlFor="demo-phone">{t("phoneLabel")}</Label>
               <Input id="demo-phone" name="phone" required inputMode="tel" placeholder="+998 90 123 45 67" />
             </div>
             <div className="space-y-1.5">
@@ -67,11 +69,11 @@ export function DemoDialog({ label, size = "lg" }: { label: string; size?: "lg" 
               <Input id="demo-email" name="email" type="email" placeholder="klinika@example.uz" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="demo-clinic">Klinika</Label>
-              <Input id="demo-clinic" name="clinic" required placeholder="Klinika nomi" />
+              <Label htmlFor="demo-clinic">{t("clinicLabel")}</Label>
+              <Input id="demo-clinic" name="clinic" required placeholder={t("clinicNameLabel")} />
             </div>
             {error ? <p className="text-sm font-semibold text-red-700" role="alert">{error}</p> : null}
-            <Button type="submit" className="w-full" disabled={pending}>{pending ? "Yuborilmoqda..." : "So'rov yuborish"}</Button>
+            <Button type="submit" className="w-full" disabled={pending}>{pending ? t("sending") : t("sendRequest")}</Button>
           </form>
         )}
       </DialogContent>

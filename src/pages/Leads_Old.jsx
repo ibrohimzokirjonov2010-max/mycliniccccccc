@@ -9,12 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import StatusBadge from '../components/ui/StatusBadge';
 import EmptyState from '../components/ui/EmptyState';
+import { useTranslation } from '@/i18n/LanguageContext';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
 } from '@/components/ui/alert-dialog';
 
 export default function Leads() {
+  const { t } = useTranslation();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -62,39 +64,61 @@ export default function Leads() {
     load();
   };
 
+  const sourceLabel = (source) => {
+    const map = {
+      Telegram: 'Telegram',
+      Instagram: 'Instagram',
+      Website: t('remaining.leads.sourceWebsite'),
+      Call: t('common.call'),
+      Other: t('common.other'),
+    };
+    return map[source] || source;
+  };
+
+  const statusLabel = (status) => {
+    const map = {
+      New: t('leads.status.new'),
+      Contacted: t('leads.status.contacted'),
+      Interested: t('remaining.leads.statusInterested'),
+      Converted: t('leads.status.converted'),
+      Lost: t('leads.status.lost'),
+    };
+    return map[status] || status;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Leadlar</h1>
-          <p className="text-sm text-muted-foreground mt-1">Potentsial bemorlar</p>
+          <h1 className="text-2xl font-bold">{t('leads.title')}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t('remaining.leads.potentialPatients')}</p>
         </div>
         <Button onClick={() => { setEditLead(null); setModalOpen(true); }} className="bg-primary hover:bg-primary/90">
-          <Plus className="w-4 h-4 mr-2" /> Yangi lead
+          <Plus className="w-4 h-4 mr-2" /> {t('leads.newLead')}
         </Button>
       </div>
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Qidirish..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
+        <Input placeholder={t('common.search')} value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
       </div>
 
       <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 space-y-4">{[1,2,3].map(i => <div key={i} className="h-14 bg-muted rounded-lg animate-pulse" />)}</div>
         ) : filtered.length === 0 ? (
-          <EmptyState title="Lead topilmadi" />
+          <EmptyState title={t('remaining.leads.leadNotFound')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border bg-muted/50">
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Ism</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Telefon</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3 hidden md:table-cell">Tashrif sanasi</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Manba</th>
-                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">Status</th>
-                  <th className="text-right text-xs font-medium text-muted-foreground uppercase px-5 py-3">Amallar</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('leads.form.name')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('leads.form.phone')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3 hidden md:table-cell">{t('leads.visitDate')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('leads.source')}</th>
+                  <th className="text-left text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('leads.statusLabel')}</th>
+                  <th className="text-right text-xs font-medium text-muted-foreground uppercase px-5 py-3">{t('leads.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,11 +127,11 @@ export default function Leads() {
                     <td className="px-5 py-3.5 text-sm font-medium">{l.name}</td>
                     <td className="px-5 py-3.5 text-sm text-muted-foreground">{l.phone}</td>
                     <td className="px-5 py-3.5 text-sm text-muted-foreground hidden md:table-cell">{l.visit_date || '—'}</td>
-                    <td className="px-5 py-3.5"><StatusBadge status={l.source} type="source" /></td>
-                    <td className="px-5 py-3.5"><StatusBadge status={l.status} /></td>
+                    <td className="px-5 py-3.5"><StatusBadge status={sourceLabel(l.source)} type="source" /></td>
+                    <td className="px-5 py-3.5"><StatusBadge status={statusLabel(l.status)} /></td>
                     <td className="px-5 py-3.5 text-right">
-                      <Button variant="ghost" size="sm" onClick={() => { setEditLead(l); setModalOpen(true); }}>Tahrirlash</Button>
-                      <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteId(l.id)}>O'chirish</Button>
+                      <Button variant="ghost" size="sm" onClick={() => { setEditLead(l); setModalOpen(true); }}>{t('common.edit')}</Button>
+                      <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteId(l.id)}>{t('common.delete')}</Button>
                     </td>
                   </tr>
                 ))}
@@ -119,33 +143,33 @@ export default function Leads() {
 
       <Dialog open={modalOpen} onOpenChange={() => { setModalOpen(false); setEditLead(null); }}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>{editLead ? "Lead tahrirlash" : "Yangi lead"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editLead ? t('leads.editLead') : t('leads.newLead')}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div><Label>Ism *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
-            <div><Label>Telefon *</Label><Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
-            <div><Label>Tashrif sanasi</Label><Input type="date" value={form.visit_date} onChange={e => setForm({ ...form, visit_date: e.target.value })} /></div>
+            <div><Label>{t('leads.form.name')} *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+            <div><Label>{t('leads.form.phone')} *</Label><Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><Label>{t('leads.visitDate')}</Label><Input type="date" value={form.visit_date} onChange={e => setForm({ ...form, visit_date: e.target.value })} /></div>
             <div>
-              <Label>Manba</Label>
+              <Label>{t('leads.source')}</Label>
               <Select value={form.source} onValueChange={v => setForm({ ...form, source: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {['Telegram', 'Instagram', 'Website', 'Call', 'Other'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {['Telegram', 'Instagram', 'Website', 'Call', 'Other'].map(s => <SelectItem key={s} value={s}>{sourceLabel(s)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Status</Label>
+              <Label>{t('leads.statusLabel')}</Label>
               <Select value={form.status} onValueChange={v => setForm({ ...form, status: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {['New', 'Contacted', 'Interested', 'Converted', 'Lost'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {['New', 'Contacted', 'Interested', 'Converted', 'Lost'].map(s => <SelectItem key={s} value={s}>{statusLabel(s)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>Izohlar</Label><Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} /></div>
+            <div><Label>{t('appointments.notes')}</Label><Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} /></div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => { setModalOpen(false); setEditLead(null); }}>Bekor</Button>
-              <Button onClick={handleSave} disabled={saving || !form.name || !form.phone} className="bg-primary hover:bg-primary/90">{saving ? 'Saqlanmoqda...' : 'Saqlash'}</Button>
+              <Button variant="outline" onClick={() => { setModalOpen(false); setEditLead(null); }}>{t('common.cancel')}</Button>
+              <Button onClick={handleSave} disabled={saving || !form.name || !form.phone} className="bg-primary hover:bg-primary/90">{saving ? t('common.saving') : t('common.save')}</Button>
             </div>
           </div>
         </DialogContent>
@@ -153,10 +177,10 @@ export default function Leads() {
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Leadni o'chirish</AlertDialogTitle><AlertDialogDescription>Haqiqatan ham o'chirmoqchimisiz?</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>{t('leads.deleteConfirmTitle')}</AlertDialogTitle><AlertDialogDescription>{t('common.deleteConfirm')}</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Bekor</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">O'chirish</AlertDialogAction>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">{t('common.delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

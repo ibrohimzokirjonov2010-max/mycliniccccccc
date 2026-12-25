@@ -1,41 +1,28 @@
 import { normalizeAppointmentStatus } from './appointmentStatus.js';
 import { doctorMaySeeNav } from './roleNav.js';
 import { isPageBlocked } from './pageAccess.js';
+import { translate } from './appTranslate.js';
 
 /** Existing appointment statuses used by the day-card flow. No new DB values. */
 export const DAY_STAGE_STATUSES = ['Scheduled', 'Waiting', 'In Progress', 'Completed', 'No-Show'];
 
-const BADGE = {
-  uz: {
-    Scheduled: 'Kutilmoqda',
-    Waiting: 'Keldi',
-    'In Progress': 'Qabulda',
-    Completed: 'Tugadi',
-    'No-Show': 'Kelmadi',
-    Cancelled: 'Bekor',
-  },
-  ru: {
-    Scheduled: 'Ожидание',
-    Waiting: 'Пришёл',
-    'In Progress': 'На приёме',
-    Completed: 'Готово',
-    'No-Show': 'Не пришёл',
-    Cancelled: 'Отменено',
-  },
-  en: {
-    Scheduled: 'Waiting',
-    Waiting: 'Arrived',
-    'In Progress': 'In chair',
-    Completed: 'Done',
-    'No-Show': 'No-show',
-    Cancelled: 'Cancelled',
-  },
+const BADGE_KEYS = {
+  Scheduled: 'common.pending',
+  Waiting: 'appointments.statusLabels.Waiting',
+  'In Progress': 'appointments.inProgress',
+  Completed: 'appointments.stageDone',
+  'No-Show': 'appointments.statusLabels.No-Show',
+  Cancelled: 'dashboard.statusCancelled',
 };
 
-const ACTIONS = {
-  uz: { pay: "To'lov", treat: 'Davolash', rebook: 'Qayta yozish', start: 'Qabulga olish', done: 'Tugatish', arrived: 'Keldi', no_show: 'Kelmadi' },
-  ru: { pay: 'Оплата', treat: 'Лечение', rebook: 'Перезаписать', start: 'Принять', done: 'Завершить', arrived: 'Пришёл', no_show: 'Не пришёл' },
-  en: { pay: 'Payment', treat: 'Treatment', rebook: 'Rebook', start: 'Seat patient', done: 'Finish', arrived: 'Arrived', no_show: 'No-show' },
+const ACTION_KEYS = {
+  pay: 'debts.pay',
+  treat: 'appointments.actionTreat',
+  rebook: 'appointments.actionRebook',
+  start: 'appointments.actionStart',
+  done: 'appointments.actionFinish',
+  arrived: 'appointments.statusLabels.Waiting',
+  no_show: 'appointments.statusLabels.No-Show',
 };
 
 function langOf(language) {
@@ -44,8 +31,7 @@ function langOf(language) {
 
 export function stageBadgeLabel(status, language = 'uz') {
   const key = normalizeAppointmentStatus(status);
-  const labels = BADGE[langOf(language)];
-  return labels[key] || labels.Scheduled;
+  return translate(BADGE_KEYS[key] || BADGE_KEYS.Scheduled, undefined, langOf(language));
 }
 
 /**
@@ -55,22 +41,23 @@ export function stageBadgeLabel(status, language = 'uz') {
  */
 export function nextStageActions(status, { canPay = false, hasPatient = true, hasVisit = true, language = 'uz' } = {}) {
   const stage = normalizeAppointmentStatus(status);
-  const labels = ACTIONS[langOf(language)];
-  const pay = canPay && hasPatient ? [{ id: 'pay', label: labels.pay, kind: 'pay' }] : [];
-  const treat = hasPatient && hasVisit ? [{ id: 'treat', label: labels.treat, kind: 'visit' }] : [];
-  const rebook = hasPatient ? [{ id: 'rebook', label: labels.rebook, kind: 'rebook' }] : [];
+  const lang = langOf(language);
+  const labelOf = (id) => translate(ACTION_KEYS[id], undefined, lang);
+  const pay = canPay && hasPatient ? [{ id: 'pay', label: labelOf('pay'), kind: 'pay' }] : [];
+  const treat = hasPatient && hasVisit ? [{ id: 'treat', label: labelOf('treat'), kind: 'visit' }] : [];
+  const rebook = hasPatient ? [{ id: 'rebook', label: labelOf('rebook'), kind: 'rebook' }] : [];
 
   if (stage === 'Waiting') {
     return [
-      { id: 'start', label: labels.start, status: 'In Progress' },
-      { id: 'no_show', label: labels.no_show, status: 'No-Show' },
+      { id: 'start', label: labelOf('start'), status: 'In Progress' },
+      { id: 'no_show', label: labelOf('no_show'), status: 'No-Show' },
     ];
   }
   if (stage === 'In Progress') {
     return [
       ...treat,
       ...pay,
-      { id: 'done', label: labels.done, status: 'Completed' },
+      { id: 'done', label: labelOf('done'), status: 'Completed' },
     ];
   }
   if (stage === 'Completed') {
@@ -81,18 +68,17 @@ export function nextStageActions(status, { canPay = false, hasPatient = true, ha
   }
   if (stage === 'Cancelled') return [];
   return [
-    { id: 'arrived', label: labels.arrived, status: 'Waiting' },
-    { id: 'no_show', label: labels.no_show, status: 'No-Show' },
+    { id: 'arrived', label: labelOf('arrived'), status: 'Waiting' },
+    { id: 'no_show', label: labelOf('no_show'), status: 'No-Show' },
   ];
 }
 
 /** Other existing statuses, so a mistaken tap can be corrected. */
 export function statusCorrections(status, language = 'uz') {
   const current = normalizeAppointmentStatus(status);
-  const labels = BADGE[langOf(language)];
   return DAY_STAGE_STATUSES
     .filter((value) => value !== current)
-    .map((value) => ({ status: value, label: labels[value] }));
+    .map((value) => ({ status: value, label: stageBadgeLabel(value, language) }));
 }
 
 export function applyStatusOptimistic(appointments, id, status) {

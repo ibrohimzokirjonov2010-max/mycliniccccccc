@@ -79,17 +79,17 @@ export default function MobilePublicPage() {
 
   const handleSave = async () => {
     if (!slug) {
-      toast.error('Iltimos, avval slug kiriting');
+      toast.error(t('settings.publicPage.errorSlug'));
       return;
     }
     
     if (!legacyHoursText) {
       if (!workingDays.length) {
-        toast.error(t('settings.publicPage.needOneDay', 'Kamida bitta ish kunini tanlang'));
+        toast.error(t('settings.publicPage.needOneDay'));
         return;
       }
       if (!isValidPublicHours({ days: workingDays, open: openTime, close: closeTime })) {
-        toast.error(t('settings.publicPage.closeAfterOpen', 'Yopilish vaqti ochilish vaqtidan keyin bo\'lishi kerak'));
+        toast.error(t('settings.publicPage.closeAfterOpen'));
         return;
       }
     }
@@ -116,33 +116,33 @@ export default function MobilePublicPage() {
         whatsapp_link: socialLinks.whatsapp
       });
       if (!legacyHoursText) setLegacyHoursText('');
-      toast.success('Professional sahifa sozlamalari saqlandi');
+      toast.success(t('settings.publicPage.successSave'));
     } catch (err) {
-      toast.error('Saqlashda xatolik yuz berdi');
+      toast.error(t('settings.publicPage.errorSave'));
     } finally {
       setSaving(false);
     }
   };
 
   const copyLink = () => {
-    if (!slug) return toast.error('Avval slug kiriting');
+    if (!slug) return toast.error(t('remaining.public.needSlugFirst'));
     const link = `${publicPageUrl(slug)}`;
     navigator.clipboard.writeText(link);
-    toast.success('Havola nusxalandi');
+    toast.success(t('settings.publicPage.linkCopied'));
   };
 
   const openPage = () => {
-    if (!slug) return toast.error('Avval slug kiriting');
+    if (!slug) return toast.error(t('remaining.public.needSlugFirst'));
     window.open(`${publicPageUrl(slug)}`, '_blank');
   };
 
   const shareViaTelegram = () => {
-    const text = `Sizni ${clinic?.name || 'klinika'}mizga taklif qilamiz! Manzil: ${address}. Online yozilish uchun havola: ${publicPageUrl(slug)}`;
+    const text = t('remaining.public.shareInvite', { clinic: clinic?.name || t('remaining.public.clinicFallback'), address, url: publicPageUrl(slug) });
     window.open(`https://t.me/share/url?url=${publicPageUrl(slug)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const shareViaWhatsApp = () => {
-    const text = `Sizni ${clinic?.name || 'klinika'}mizga taklif qilamiz! Online yozilish uchun havola: ${publicPageUrl(slug)}`;
+    const text = t('remaining.public.shareInviteShort', { clinic: clinic?.name || t('remaining.public.clinicFallback'), url: publicPageUrl(slug) });
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -150,8 +150,8 @@ export default function MobilePublicPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: clinic?.name || 'Klinikamiz',
-          text: 'Online yozilish va ma\'lumotlar uchun havola',
+          title: clinic?.name || t('remaining.public.ourClinic'),
+          text: t('remaining.public.shareLinkHint'),
           url: `${publicPageUrl(slug)}`,
         });
       } catch (err) {
@@ -169,7 +169,7 @@ export default function MobilePublicPage() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
          <div className="flex flex-col items-center gap-4">
             <div className="w-12 h-12 border-4 border-slate-200 border-t-[#1499AD] rounded-full animate-spin" />
-            <p className="text-xs font-black text-slate-300 uppercase tracking-widest">Yuklanmoqda...</p>
+            <p className="text-xs font-black text-slate-300 uppercase tracking-widest">{t('common.loading')}</p>
          </div>
       </div>
     );
@@ -187,11 +187,11 @@ export default function MobilePublicPage() {
             <ArrowLeft className="w-6 h-6 text-slate-700" />
           </button>
           <div>
-            <h1 className="text-xl font-[900] text-slate-900 leading-tight">Professional sahifa</h1>
+            <h1 className="text-xl font-[900] text-slate-900 leading-tight">{t('remaining.public.professionalPage')}</h1>
             <div className="flex items-center gap-1.5 mt-0.5">
               <div className={`w-2 h-2 rounded-full ${isPublished ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                {isPublished ? 'Havola ochiq' : 'Havola yopiq'}
+                {isPublished ? t('remaining.public.linkOpen') : t('remaining.public.linkClosed')}
               </p>
             </div>
           </div>
@@ -208,12 +208,12 @@ export default function MobilePublicPage() {
             isPublished ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'
           }`}>
              {isPublished ? <CheckCircle2 className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
-             {isPublished ? 'Sahifa faol' : 'Havola yopiq'}
+             {isPublished ? t('remaining.public.pageActive') : t('remaining.public.linkClosed')}
           </div>
           {!slug && (
             <div className="px-4 py-1.5 rounded-full bg-amber-50 text-amber-600 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5">
                <Link2 className="w-3 h-3" />
-               Slug kiriting va saqlang
+               {t('remaining.public.needSlugSave')}
             </div>
           )}
         </div>
@@ -224,14 +224,14 @@ export default function MobilePublicPage() {
             onClick={copyLink}
             className="w-full h-16 bg-[#86C4E1] hover:bg-[#75B5D2] text-white rounded-2xl border-none font-bold text-base shadow-sm active:scale-[0.98] transition-all"
           >
-            Havolani nusxalash
+            {t('remaining.public.copyLink')}
           </Button>
 
           <Button 
             onClick={openPage}
             className="w-full h-16 bg-[#A79CFF] hover:bg-[#9689FF] text-white rounded-2xl border-none font-bold text-base shadow-sm active:scale-[0.98] transition-all"
           >
-            Sahifaga o'tish
+            {t('remaining.public.openPage')}
           </Button>
 
           <Button 
@@ -252,7 +252,7 @@ export default function MobilePublicPage() {
             onClick={handleNativeShare}
             className="w-full h-16 bg-[#9FA7AF] hover:bg-[#8F979F] text-white rounded-2xl border-none font-bold text-base shadow-sm active:scale-[0.98] transition-all"
           >
-            Ulashish
+            {t('remaining.public.share')}
           </Button>
         </div>
 
@@ -263,9 +263,9 @@ export default function MobilePublicPage() {
           className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/40 border border-slate-100"
         >
           <div className="space-y-1 mb-6">
-            <h3 className="font-black text-slate-900 text-lg tracking-tight">QR kod</h3>
+            <h3 className="font-black text-slate-900 text-lg tracking-tight">{t('remaining.public.qrCode')}</h3>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
-              Print va raqamli ulashish uchun tayyor
+              {t('remaining.public.qrReady')}
             </p>
           </div>
 
@@ -276,14 +276,14 @@ export default function MobilePublicPage() {
               disabled={!isPublished}
               onClick={() => window.open(qrImageUrl, '_blank')}
             >
-              QR yuklab olish
+              {t('remaining.public.downloadQr')}
             </Button>
 
             <div className="aspect-square bg-slate-50 rounded-[2rem] border-2 border-dashed border-slate-100 flex items-center justify-center relative overflow-hidden">
               {!isPublished ? (
                 <div className="flex flex-col items-center gap-3 p-10 text-center bg-slate-400/10 w-full h-full justify-center">
                    <p className="text-sm font-black text-slate-500 uppercase tracking-widest">
-                      Havola yopiq — avval yoqing
+                      {t('remaining.public.linkClosedEnable')}
                    </p>
                 </div>
               ) : (
@@ -308,7 +308,7 @@ export default function MobilePublicPage() {
             <div className="w-10 h-10 bg-[#1499AD]/10 rounded-xl flex items-center justify-center text-[#1499AD]">
               <Info className="w-5 h-5" />
             </div>
-            <h3 className="font-black text-slate-900 text-lg">Sahifa ma'lumotlari</h3>
+            <h3 className="font-black text-slate-900 text-lg">{t('remaining.public.pageDetails')}</h3>
           </div>
 
           <div className="flex items-center justify-between mb-8 p-4 bg-slate-50 rounded-2xl">
@@ -316,7 +316,7 @@ export default function MobilePublicPage() {
               <span className={`text-[10px] font-black uppercase tracking-widest ${
                 isPublished ? 'text-emerald-600' : 'text-slate-400'
               }`}>
-                Sahifa holati: {isPublished ? 'OCHIQ' : 'YOPIQ'}
+                {t('remaining.public.pageStatus', { status: isPublished ? t('remaining.public.statusOpen') : t('remaining.public.statusClosed') })}
               </span>
             </div>
             <div 
@@ -335,14 +335,14 @@ export default function MobilePublicPage() {
             {/* Slug Input */}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4 flex items-center gap-2">
-                <Globe className="w-3 h-3" /> Havola manzili (slug)
+                <Globe className="w-3 h-3" /> {t('settings.publicPage.linkAddress')}
               </label>
               <div className="relative group">
                 <div className="absolute left-6 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{publicPagePrefix()}</div>
                 <Input 
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                  placeholder="klinika-nomi"
+                  placeholder={t('remaining.public.slugPlaceholder')}
                   className="h-14 pl-[5.5rem] rounded-2xl border-none bg-slate-50 font-black text-slate-900 shadow-inner focus:bg-white focus:ring-2 focus:ring-[#1499AD]/10 transition-all"
                 />
               </div>
@@ -351,12 +351,12 @@ export default function MobilePublicPage() {
             {/* Description */}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4 flex items-center gap-2">
-                <FileText className="w-3 h-3" /> Klinika haqida tavsif
+                <FileText className="w-3 h-3" /> {t('settings.publicPage.description')}
               </label>
               <Textarea 
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Klinikangiz haqida bemorlarga qisqacha ma'lumot kiriting..."
+                placeholder={t('remaining.public.descPlaceholder')}
                 className="min-h-[100px] rounded-2xl border-none bg-slate-50 font-medium text-slate-900 shadow-inner focus:bg-white focus:ring-2 focus:ring-[#1499AD]/10 transition-all p-4"
               />
             </div>
@@ -364,12 +364,12 @@ export default function MobilePublicPage() {
             {/* Address */}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4 flex items-center gap-2">
-                <MapPin className="w-3 h-3" /> Manzil
+                <MapPin className="w-3 h-3" /> {t('common.address')}
               </label>
               <Input 
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Toshkent sh., Yunusobod tumani..."
+                placeholder={t('remaining.public.addressPlaceholder')}
                 className="h-14 rounded-2xl border-none bg-slate-50 font-black text-slate-900 shadow-inner focus:bg-white focus:ring-2 focus:ring-[#1499AD]/10 transition-all px-6"
               />
             </div>
@@ -377,7 +377,7 @@ export default function MobilePublicPage() {
             {/* Working Hours */}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4 flex items-center gap-2">
-                <Clock className="w-3 h-3" /> {t('settings.publicPage.workingHours', 'Ish vaqti')}
+                <Clock className="w-3 h-3" /> {t('settings.publicPage.workingHours')}
               </label>
               <div className="rounded-2xl bg-slate-50 p-4">
                 <WorkingHoursSelector
@@ -424,7 +424,7 @@ export default function MobilePublicPage() {
             </div>
 
             <p className="text-[10px] font-medium text-slate-400 text-center px-4 uppercase tracking-wider pt-2">
-              Barcha o'zgarishlarni saqlashni unutmang. Bu ma'lumotlar bemorlar sahifasida ko'rinadi.
+              {t('remaining.public.saveReminder')}
             </p>
             
             <Button 
@@ -432,7 +432,7 @@ export default function MobilePublicPage() {
                disabled={saving}
                className="w-full h-16 rounded-2xl bg-slate-900 text-white font-bold uppercase text-xs tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all"
             >
-              {saving ? 'Saqlanmoqda...' : 'SOZLAMALARNI SAQLASH'}
+              {saving ? t('common.saving') : t('remaining.public.saveSettings')}
             </Button>
           </div>
         </motion.div>

@@ -2,6 +2,7 @@
  * Telegram Notification Service
  * Sends lead notifications to clinic-configured Telegram channels.
  */
+import { translate, currentLanguage } from '../lib/appTranslate.js';
 
 export const fetchTelegramBotUsername = async (botToken) => {
   const token = String(botToken || '').trim();
@@ -43,7 +44,8 @@ export const sendTelegramMessage = async (botToken, chatId, message) => {
 
 export const formatLeadMessage = (clinicName, lead) => {
   const now = new Date();
-  const dateStr = now.toLocaleString('uz-UZ', { 
+  const locale = currentLanguage() === 'ru' ? 'ru-RU' : currentLanguage() === 'en' ? 'en-GB' : 'uz-UZ';
+  const dateStr = now.toLocaleString(locale, { 
     day: '2-digit', 
     month: '2-digit', 
     year: 'numeric',
@@ -63,19 +65,19 @@ export const formatLeadMessage = (clinicName, lead) => {
       userDetails += `${i + 1}. ${q.question}: ${q.answer}\n`;
     });
   } else {
-    userDetails += `1. Ismi: ${lead.name || 'Nomalum'}\n`;
-    userDetails += `2. Telefon: ${lead.phone || 'Korsatilmagan'}\n`;
+    userDetails += `${translate('remaining.telegram.leadNameLine', { n: 1, name: lead.name || translate('remaining.telegram.leadUnknownName') })}\n`;
+    userDetails += `${translate('remaining.telegram.leadPhoneLine', { n: 2, phone: lead.phone || translate('remaining.telegram.leadPhoneMissing') })}\n`;
   }
 
   return `
 #telegram
 
-🧾 <b>Nomi:</b> ${clinicName}
-🥳 <b>Foydalanuvchi ma'lumotlari:</b>
+${translate('remaining.telegram.leadName', { clinic: clinicName })}
+${translate('remaining.telegram.leadUserInfo')}
 ${userDetails}
-ℹ️ <b>Manba:</b> ${lead.source || 'Instagram'}
-📅 <b>Sana:</b> ${dateStr}
+${translate('remaining.telegram.leadSource', { source: lead.source || 'Instagram' })}
+${translate('remaining.telegram.leadDate', { date: dateStr })}
 
-✅ <b>Telegram uchun tayyor</b>
+${translate('remaining.telegram.leadReady')}
   `.trim();
 };

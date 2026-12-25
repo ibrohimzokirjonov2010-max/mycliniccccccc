@@ -142,9 +142,9 @@ export default function MobileMarketing() {
     const totalAge = Object.values(ageBuckets).reduce((a, b) => a + b, 0);
     if (totalAge === 0) {
       return [
-        { name: '35-50 yosh', value: 45, color: '#1499AD' },
-        { name: '25-34 yosh', value: 30, color: '#6366F1' },
-        { name: '50+ yosh', value: 25, color: '#F59E0B' },
+        { name: t('marketing.targeting.ageGroups.group3'), value: 45, color: '#1499AD' },
+        { name: t('marketing.targeting.ageGroups.group2'), value: 30, color: '#6366F1' },
+        { name: t('marketing.targeting.ageGroups.group4'), value: 25, color: '#F59E0B' },
       ];
     }
 
@@ -152,15 +152,16 @@ export default function MobileMarketing() {
     return Object.entries(ageBuckets)
       .filter(([_, count]) => count > 0)
       .map(([name, count]) => ({
-         name,
+         name: name === '18-24 yosh' ? t('marketing.targeting.ageGroups.group1') : name === '25-34 yosh' ? t('marketing.targeting.ageGroups.group2') : name === '35-50 yosh' ? t('marketing.targeting.ageGroups.group3') : name === '50+ yosh' ? t('marketing.targeting.ageGroups.group4') : name,
          value: Math.round((count / totalAge) * 100),
          color: colors[name] || '#94A3B8'
       }));
-  }, [leads]);
+  }, [leads, t]);
 
   // ─── Dynamic Stats Calculator ───
   const calculatedStats = useMemo(() => {
     const total = leads.length;
+    // i18n-allow: stored status alias
     const converted = leads.filter(l => l.status?.toLowerCase() === 'converted' || l.status?.toLowerCase() === 'bemorga aylandi').length;
     
     let totalSpend = 0;
@@ -188,7 +189,7 @@ export default function MobileMarketing() {
       {/* Executive Mobile Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900 tracking-tight uppercase">Marketing</h1>
+          <h1 className="text-xl font-black text-slate-900 tracking-tight uppercase">{t('navigation.marketing')}</h1>
           <div className="flex items-center gap-1.5 mt-0.5">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('marketing.realtime')}</p>
@@ -239,7 +240,7 @@ export default function MobileMarketing() {
                      <span className="text-[9px] font-black text-slate-500 uppercase">{leads.filter(l => {
                          const s = (l.source || '').toLowerCase();
                          return s.includes('instagram') || s.includes('facebook') || s.includes('ads') || s.includes('telegram') || s.includes('import') || s.includes('csv') || l.ad_name || (l.form_data && Object.keys(l.form_data).length > 0);
-                     }).length} ta</span>
+                     }).length} {t('common.countUnit')}</span>
                   </div>
                </div>
 
@@ -294,7 +295,7 @@ export default function MobileMarketing() {
                            </div>
                            <div className="min-w-0 flex-1">
                               <h4 className="font-black text-slate-900 text-xs uppercase truncate pr-4">{l.name || l.full_name}</h4>
-                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{l.phone || "Noma'lum"}</p>
+                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{l.phone || t('common.unknown')}</p>
                            </div>
                            <ChevronRight className="w-4 h-4 text-slate-200" />
                         </div>
@@ -303,7 +304,7 @@ export default function MobileMarketing() {
                            <div className="flex items-center gap-2">
                               <span className="text-[8px] font-black text-indigo-600 uppercase tracking-widest px-2 py-1 bg-indigo-50 rounded-lg">{l.source || t('marketing.sourceFallback')}</span>
                               <span className="text-[8px] font-bold text-slate-300 uppercase">
-                                 {l.created_date || l.created_at ? formatClinicDate(l.created_date || l.created_at) : 'Yaqinda'}
+                                 {l.created_date || l.created_at ? formatClinicDate(l.created_date || l.created_at) : t('remaining.marketing.recently')}
                               </span>
                            </div>
                            <div className="flex gap-2">
@@ -349,7 +350,7 @@ export default function MobileMarketing() {
 
                      <div className="grid grid-cols-2 gap-3">
                         <div>
-                           <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Jami Lidlar</p>
+                           <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t('leads.totalLeads')}</p>
                            <div className="flex items-center gap-1.5">
                               <h2 className="text-3xl font-black">{leads.length}</h2>
                               <div className="flex items-center text-emerald-400">
@@ -413,11 +414,11 @@ export default function MobileMarketing() {
                            </div>
                            <div className="truncate pr-2">
                               <p className="font-black text-slate-900 text-xs uppercase truncate max-w-[150px]">{l.name}</p>
-                              <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">{l.phone || "Noma'lum"}</p>
+                              <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">{l.phone || t('common.unknown')}</p>
                            </div>
                         </div>
                         <div className="text-right shrink-0">
-                           <span className="text-[8px] font-black text-emerald-500 uppercase px-2 py-0.5 bg-emerald-50 rounded-md">Yangi</span>
+                           <span className="text-[8px] font-black text-emerald-500 uppercase px-2 py-0.5 bg-emerald-50 rounded-md">{t('marketing.status.new')}</span>
                         </div>
                      </motion.div>
                   ))}
@@ -468,8 +469,8 @@ export default function MobileMarketing() {
                         <Zap className="w-4.5 h-4.5 text-amber-400" />
                      </div>
                      <p className="text-[10px] font-bold text-white/70 leading-relaxed">
-                        <span className="text-white font-black block text-xs uppercase mb-0.5">AI Maslahat</span>
-                        Implantat xizmati uchun 35+ yosh auditoriyasiga urg'u bering. Konversiya bu segmentda 2x yuqori.
+                        <span className="text-white font-black block text-xs uppercase mb-0.5">{t('remaining.marketing.aiTipTitle')}</span>
+                        {t('remaining.marketing.aiTipText')}
                      </p>
                   </div>
                </Card>
@@ -490,8 +491,8 @@ export default function MobileMarketing() {
                         <Server className="w-5 h-5" />
                      </div>
                      <div>
-                        <h4 className="font-black text-slate-900 text-sm uppercase tracking-tight">API Sozlamalari</h4>
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Integratsiya uchun</p>
+                        <h4 className="font-black text-slate-900 text-sm uppercase tracking-tight">{t('remaining.marketing.apiSettings')}</h4>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{t('remaining.marketing.forIntegration')}</p>
                      </div>
                   </div>
 

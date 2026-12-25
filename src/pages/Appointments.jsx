@@ -283,7 +283,7 @@ export default function Appointments() {
 
   const handlePay = (appointment) => {
     if (!appointment?.patient_id) {
-      toast.error("Bemorni topib bo'lmadi");
+      toast.error(t('appointments.patientNotFound'));
       return;
     }
     const patient = (patients || []).find((p) => String(p.id) === String(appointment.patient_id))
@@ -304,16 +304,16 @@ export default function Appointments() {
       try {
         await syncLinkedPlanForAppointmentStatus(appointment, status);
         if (status === 'No-Show') {
-          toast.success(`${appointment.patient_name || 'Bemor'}: Kelmadi — reja otkaz`);
+          toast.success(t('appointments.noShowPlan', { name: appointment.patient_name || t('appointments.patientFallback') }));
         } else if (status === 'Waiting') {
-          toast.success(`${appointment.patient_name || 'Bemor'}: Keldi — reja aktiv`);
+          toast.success(t('appointments.arrivedPlan', { name: appointment.patient_name || t('appointments.patientFallback') }));
         } else {
-          toast.success(`${appointment.patient_name || 'Bemor'}: ${appointmentStatusLabel(status, language)}`);
+          toast.success(`${appointment.patient_name || t('appointments.patientFallback')}: ${appointmentStatusLabel(status, language)}`);
         }
       } catch (planErr) {
         console.error(planErr);
-        toast.success(`${appointment.patient_name || 'Bemor'}: ${appointmentStatusLabel(status, language)}`);
-        toast.warning("Uchrashuv holati saqlandi, lekin rejani yangilab bo'lmadi");
+        toast.success(`${appointment.patient_name || t('appointments.patientFallback')}: ${appointmentStatusLabel(status, language)}`);
+        toast.warning(t('appointments.statusSavedPlanFailed'));
       }
       queryClient.invalidateQueries({ queryKey: ['treatment-plans'] });
       queryClient.invalidateQueries({ queryKey: ['patients'] });
@@ -322,7 +322,7 @@ export default function Appointments() {
       queryClient.setQueriesData({ queryKey: QUERY_KEYS.appointments }, (old) => (
         Array.isArray(old) ? old.map((x) => (String(x.id) === String(appointment.id) ? { ...x, status: prev } : x)) : old
       ));
-      toast.error("Holatni saqlab bo'lmadi");
+      toast.error(t('appointments.statusSaveFailed'));
     } finally {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.appointments });
     }
@@ -391,7 +391,7 @@ export default function Appointments() {
       const photo = patientObj?.photo_url || patientObj?.photo || patientObj?.avatar_url || patientObj?.avatar || patientObj?.image_url || patientObj?.image || a.patient_photo || a.photo || a.photo_url || a.avatar_url || '';
       return {
         ...a,
-        patient_name: a.patient_name || patientObj?.full_name || patientObj?.name || 'Noma\'lum',
+        patient_name: a.patient_name || patientObj?.full_name || patientObj?.name || t('common.unknown'),
         patient_photo: photo,
         patient_phone: a.patient_phone || patientObj?.phone || '',
         patient_allergy: String(patientObj?.important_info || a.patient_allergy || '').trim()
@@ -436,7 +436,7 @@ export default function Appointments() {
                 {t('appointments.title')}
             </h1>
             <p className="truncate text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 lg:mt-0.5">
-                {t('appointments.queueCount', { count: listedAppointments.length }) || `${listedAppointments.length} ta uchrashuv`}
+                {t('appointments.queueCount', { count: listedAppointments.length })}
             </p>
           </div>
         </motion.div>
@@ -461,19 +461,19 @@ export default function Appointments() {
                   onClick={() => setViewDate(addDaysKey(todayKey, -1))}
                   className={cn("px-4 py-1.5 lg:px-3.5 lg:py-1.5 rounded-xl lg:rounded-lg text-[10px] lg:text-[11px] font-black uppercase tracking-tight transition-all", viewDate === addDaysKey(todayKey, -1) ? "bg-white shadow-sm text-[#1499AD]" : "text-slate-400")}
                  >
-                   {t('appointments.yesterday') || 'Kecha'}
+                   {t('appointments.yesterday')}
                  </button>
                  <button 
                   onClick={() => setViewDate(todayKey)}
                   className={cn("px-4 py-1.5 lg:px-3.5 lg:py-1.5 rounded-xl lg:rounded-lg text-[10px] lg:text-[11px] font-black uppercase tracking-tight transition-all", viewDate === todayKey ? "bg-white shadow-sm text-[#1499AD]" : "text-slate-400")}
                  >
-                   {t('appointments.today') || 'Bugun'}
+                   {t('appointments.today')}
                  </button>
                  <button 
                   onClick={() => setViewDate(addDaysKey(todayKey, 1))}
                   className={cn("px-4 py-1.5 lg:px-3.5 lg:py-1.5 rounded-xl lg:rounded-lg text-[10px] lg:text-[11px] font-black uppercase tracking-tight transition-all", viewDate === addDaysKey(todayKey, 1) ? "bg-white shadow-sm text-[#1499AD]" : "text-slate-400")}
                  >
-                   {t('appointments.tomorrow') || 'Ertaga'}
+                   {t('appointments.tomorrow')}
                  </button>
                </div>
 
@@ -532,7 +532,7 @@ export default function Appointments() {
           )}>
             <Search className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-slate-300" />
             <input 
-              placeholder={t('appointments.searchPlaceholder') || "Bemor, xizmat yoki shifokor..."} 
+              placeholder={t('appointments.searchPlaceholder')} 
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="bg-transparent border-none text-xs font-bold outline-none w-full placeholder:text-slate-300"
@@ -543,13 +543,13 @@ export default function Appointments() {
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
             <TabsList className="bg-slate-50 p-1 lg:p-1 rounded-2xl lg:rounded-xl h-11 lg:h-9 border border-slate-100 gap-1 lg:gap-0.5">
               <TabsTrigger value="grid" className="rounded-xl h-9 lg:h-7 px-6 lg:px-4 text-[10px] lg:text-[11px] font-black uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#1499AD] data-[state=active]:shadow-sm lg:data-[state=active]:bg-[#1499AD]/10">
-                {t('appointments.viewGrid') || 'Jadval'}
+                {t('appointments.viewGrid')}
               </TabsTrigger>
               <TabsTrigger value="calendar" className="rounded-xl h-9 lg:h-7 px-6 lg:px-4 text-[10px] lg:text-[11px] font-black uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#1499AD] data-[state=active]:shadow-sm lg:data-[state=active]:bg-[#1499AD]/10">
-                {t('appointments.viewWeekly') || 'Haftalik'}
+                {t('appointments.viewWeekly')}
               </TabsTrigger>
               <TabsTrigger value="list" className="rounded-xl h-9 lg:h-7 px-6 lg:px-4 text-[10px] lg:text-[11px] font-black uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#1499AD] data-[state=active]:shadow-sm lg:data-[state=active]:bg-[#1499AD]/10">
-                {t('appointments.viewList') || 'Ro\'yxat'}
+                {t('appointments.viewList')}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -575,7 +575,7 @@ export default function Appointments() {
                     : "bg-white border-slate-200 text-slate-500 hover:border-slate-300 shadow-sm"
                 )}
               >
-                {t('appointments.allDoctors') || 'Barchasi'}
+                {t('appointments.allDoctors')}
               </button>
 
               {doctors.map((doc) => {
@@ -617,13 +617,13 @@ export default function Appointments() {
                 {debouncedSearch.trim() && otherDayMatchesCount > 0 && (
                   <div className="bg-[#1499AD]/10 px-6 py-2.5 lg:py-1.5 border-b border-[#1499AD]/20 flex items-center justify-between animate-in slide-in-from-top duration-300">
                     <p className="text-[10px] font-black text-[#1499AD] uppercase tracking-widest">
-                      Boshqa kunlarda ham {otherDayMatchesCount} ta natija topildi
+                      {t('remaining.appointments.otherDayMatches', { count: otherDayMatchesCount })}
                     </p>
                     <button 
                       onClick={() => setActiveTab('list')}
                       className="px-4 py-1.5 bg-white rounded-lg text-[9px] font-black text-[#1499AD] uppercase tracking-widest shadow-sm hover:shadow-md transition-all active:scale-95"
                     >
-                      Ro'yxatda ko'rish
+                      {t('remaining.appointments.viewInList')}
                     </button>
                   </div>
                 )}
@@ -671,7 +671,7 @@ export default function Appointments() {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 {(() => {
                   const isToday = viewDate === todayKey;
-                  const periodLabel = listPeriod === 'all' ? 'Barcha navbatlar' : listPeriod === 'upcoming' ? 'Kelgusi navbatlar' : (isToday ? 'Bugungi navbat' : 'Tanlangan kun');
+                  const periodLabel = listPeriod === 'all' ? t('remaining.appointments.allQueues') : listPeriod === 'upcoming' ? t('remaining.appointments.upcomingQueues') : (isToday ? t('navigation.chairsideToday') : t('remaining.appointments.selectedDay'));
                   const showDate = listPeriod === 'all' || listPeriod === 'upcoming';
 
                   const dayAppts = [...listedAppointments].sort((a, b) => {
@@ -687,7 +687,7 @@ export default function Appointments() {
                     if (!group || group.key !== key) {
                       group = {
                         key,
-                        label: key === 'none' ? 'Sana yo‘q' : formatClinicDateWithWeekday(key, 'uz'),
+                        label: key === 'none' ? t('remaining.appointments.noDate') : formatClinicDateWithWeekday(key, language),
                         items: [],
                       };
                       groups.push(group);
@@ -702,9 +702,9 @@ export default function Appointments() {
                       <div className="p-3.5 sm:p-5">
                         <div className="flex flex-wrap items-center gap-1.5 mb-3">
                           {[
-                            { id: 'day', label: 'Bugun' },
-                            { id: 'upcoming', label: 'Kelgusi' },
-                            { id: 'all', label: 'Barchasi' },
+                            { id: 'day', label: t('appointments.today') },
+                            { id: 'upcoming', label: t('remaining.appointments.upcoming') },
+                            { id: 'all', label: t('common.all') },
                           ].map((item) => (
                             <button
                               key={item.id}
@@ -715,31 +715,31 @@ export default function Appointments() {
                               {item.label}
                             </button>
                           ))}
-                          <span className="text-[10px] font-bold text-slate-400 ml-1">{periodLabel}: {dayAppts.length} ta</span>
+                          <span className="text-[10px] font-bold text-slate-400 ml-1">{periodLabel}: {dayAppts.length} {t('common.countUnit')}</span>
                           {hideCancelled && (
                             <button
                               type="button"
                               onClick={() => setHideCancelled(false)}
                               className="ml-1 px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] font-bold text-slate-500 hover:border-[#1499AD] hover:text-[#1499AD] transition-colors"
                             >
-                              Bekor qilinganlarsiz · ko'rsatish
+                              {t('remaining.appointments.showCancelled')}
                             </button>
                           )}
                         </div>
                         {dayAppts.length === 0 ? (
                           <div className="py-20 text-center">
                             <div className="w-16 h-16 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-slate-100 text-slate-200"><CalendarDays className="w-8 h-8" /></div>
-                            <p className="text-slate-400 font-bold text-sm tracking-tight">{listPeriod === 'all' ? 'Navbat yo\'q' : listPeriod === 'upcoming' ? 'Kelgusi navbat yo\'q' : (isToday ? 'Bugun navbat yo\'q' : 'Ushbu kunda navbat yo\'q')}</p>
-                            <Button onClick={() => openNewAppt(viewDate, '', selectedDoctorId)} className="mt-4 bg-[#1499AD] text-white rounded-xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-[#1499AD]/20">+ Yangi Qabul</Button>
+                            <p className="text-slate-400 font-bold text-sm tracking-tight">{listPeriod === 'all' ? t('remaining.appointments.noQueue') : listPeriod === 'upcoming' ? t('remaining.appointments.noUpcomingQueue') : (isToday ? t('remaining.appointments.noQueueToday') : t('remaining.appointments.noQueueThisDay'))}</p>
+                            <Button onClick={() => openNewAppt(viewDate, '', selectedDoctorId)} className="mt-4 bg-[#1499AD] text-white rounded-xl uppercase text-[10px] font-black tracking-widest px-8 shadow-lg shadow-[#1499AD]/20">{t('remaining.appointments.newVisitPlus')}</Button>
                           </div>
                         ) : (
                           <div>
                             {/* Compact Stats Sub-bar */}
                             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                              <span>Jami: <strong className="text-slate-900">{dayAppts.length}</strong> ta qabul</span>
+                              <span>{t('remaining.appointments.totalVisits', { count: dayAppts.length })}</span>
                               {selectedDoctorId && (
                                 <span className="text-[#1499AD]">
-                                  👨‍⚕️ {doctors.find(d => String(d.id) === String(selectedDoctorId))?.name || 'Shifokor'}
+                                  👨‍⚕️ {doctors.find(d => String(d.id) === String(selectedDoctorId))?.name || t('appointments.doctor')}
                                 </span>
                               )}
                             </div>
@@ -786,13 +786,13 @@ export default function Appointments() {
                                     <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                                       <div className="flex items-center gap-2 min-w-0">
                                         <p className="text-xs font-black text-slate-900 truncate group-hover:text-[#1499AD] transition-colors uppercase tracking-tight">
-                                          {a.patient_name || 'Bemor'}
+                                          {a.patient_name || t('appointments.patientFallback')}
                                         </p>
                                       </div>
 
                                       <div className="flex items-center gap-1.5 flex-wrap">
                                         <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[8.5px] font-bold uppercase tracking-tight truncate max-w-[170px] border border-slate-200/50">
-                                          {a.tooth_number ? `${a.tooth_number}-tish: ` : ''}{a.service_name || t('appointments.defaultService') || 'Maslahat'}
+                                          {a.tooth_number ? `${t('remaining.appointments.toothSuffix', { teeth: a.tooth_number })}: ` : ''}{a.service_name || t('appointments.defaultService')}
                                         </span>
                                         {(!selectedDoctorId || debouncedSearch.trim()) && doctorObj?.name && (
                                           <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[8.5px] font-black uppercase tracking-tight border border-sky-200/50 truncate max-w-[110px]">
@@ -855,7 +855,7 @@ export default function Appointments() {
               queryClient.invalidateQueries({ queryKey: QUERY_KEYS.payments });
               queryClient.invalidateQueries({ queryKey: ['patients'] });
               queryClient.invalidateQueries({ queryKey: ['treatment-plans'] });
-              toast.success("To'lov qo'shildi");
+              toast.success(t('appointments.paymentAdded'));
             }}
           />
         </Suspense>

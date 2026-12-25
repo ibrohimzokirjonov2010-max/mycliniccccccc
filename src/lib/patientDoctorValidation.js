@@ -1,5 +1,5 @@
 /** Shown under the shifokor field when a new patient is saved with no doctor. */
-export const PATIENT_DOCTOR_REQUIRED_UZ = "Shifokorni tanlash majburiy";
+export const PATIENT_DOCTOR_REQUIRED_UZ = "Shifokorni tanlash majburiy"; // i18n-allow: uz fallback copy
 
 /**
  * @param {unknown} doctorId

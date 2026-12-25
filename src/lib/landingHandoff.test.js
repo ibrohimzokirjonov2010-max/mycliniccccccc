@@ -110,7 +110,7 @@ test('invalid or expired handoff returns a clean error and does not throw', asyn
     acceptServerLogin: async () => ({ success: true }),
   });
   assert.equal(failed.ok, false);
-  assert.equal(failed.error, HANDOFF_FAILED);
+  assert.equal(String(failed.error), String(HANDOFF_FAILED));
 
   const disabled = await redeemLandingHandoff({
     token: 'tok',
@@ -119,7 +119,7 @@ test('invalid or expired handoff returns a clean error and does not throw', asyn
     crmAuthApi: async () => ({ status: 200, data: {} }),
   });
   assert.equal(disabled.ok, false);
-  assert.equal(disabled.error, HANDOFF_DISABLED);
+  assert.equal(String(disabled.error), String(HANDOFF_DISABLED));
 });
 
 test('production /login SignupV3Flow and legacy Login both consume #handoff=', () => {
