@@ -44,6 +44,13 @@ test('settings doctors table reveals staff passwords only for owner or admin', (
   assert.match(table, /resetPassword/);
   assert.match(table, /canShowStaffTablePasswords/);
   assert.match(table, /if \(!access\?\.allowed\) return null/);
+  assert.match(table, /canReveal/);
+  assert.match(table, /staff-table-password-masked/);
+  assert.match(desktop, /canSeeStaffCredentialSections/);
+  assert.match(mobile, /canSeeStaffCredentialSections/);
+  const auth = read('./AuthContext.jsx');
+  assert.match(auth, /setIsAdmin\(safeUser\.role === 'admin'\)/);
+  assert.doesNotMatch(auth, /setIsAdmin\(safeUser\.role === 'admin' \|\| safeUser\.role === 'owner'\)/);
   assert.doesNotMatch(desktop, /doctor\.password/);
   assert.doesNotMatch(mobile, /u\.password/);
   assert.doesNotMatch(table, /doctor\.password/);

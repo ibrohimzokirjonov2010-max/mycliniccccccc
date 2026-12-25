@@ -24,7 +24,7 @@ function vaultReady(row, clinicId) {
   return !!(row?.user_id && clinicIdsMatch(row.clinic_id, clinicId) && vaultKeyFromEnv());
 }
 
-function publicMember(user, recoverable) {
+function publicMember(user, recoverable, canReveal) {
   return {
     user_id: String(user.id),
     name: String(user.full_name || user.name || user.username || ''),
@@ -34,6 +34,7 @@ function publicMember(user, recoverable) {
     login_url: CLINIC_LOGIN_URL,
     hasRecoverablePassword: !!recoverable,
     recoverable: !!recoverable,
+    canReveal: !!canReveal,
   };
 }
 
@@ -85,7 +86,11 @@ export async function staffCredentials(sb, actor) {
   });
   const staff = (users || [])
     .filter((user) => clinicIdsMatch(user.clinic_id, clinicId))
-    .map((user) => publicMember(user, recoverableIds.has(String(user.id))));
+    .map((user) => publicMember(
+      user,
+      recoverableIds.has(String(user.id)),
+      canRevealTargetCredentials(actor, user),
+    ));
   return [200, {
     ok: true,
     login_url: CLINIC_LOGIN_URL,
@@ -99,7 +104,7 @@ export async function credentialStepUp(sb, actor, body) {
   const password = String(body?.password || '');
   if (!password) return [400, { ok: false, error: 'missing_fields' }];
   const user = await loadUser(sb, actor.userId);
-  if (!user || !clinicIdsMatch(user.clinic_id, actor.clinicId)) return [403, { ok: false, error: 'forbidden' }];
+  if (!user || !clinicIdsMatch(user.clinic_id, actor.clinicId)) return [404, { ok: false, error: 'not_found' }];
   const hash = await storedHash(sb, user);
   if (!(await checkPassword(password, hash))) return [401, { ok: false, error: 'bad_password' }];
   const minted = mintCredentialStepUp(actor);
@@ -111,8 +116,14 @@ export async function revealCredential(sb, actor, body) {
   if (!actor) return [401, { ok: false, error: 'unauthorized' }];
   const targetId = str(body?.user_id || actor.userId, 80);
   const user = await loadUser(sb, targetId);
-  if (!user || !canRevealTargetCredentials(actor, user)) return [403, { ok: false, error: 'forbidden' }];
+  if (!user || !clinicIdsMatch(user.clinic_id, actor.clinicId)) {
+    return [404, { ok: false, error: 'not_found' }];
+  }
+  if (!canRevealTargetCredentials(actor, user)) return [403, { ok: false, error: 'forbidden' }];
   const own = String(actor.userId) === String(user.id);
+  if (!own && !canRevealClinicStaffCredentials(actor)) {
+    return [403, { ok: false, error: 'forbidden' }];
+  }
   if (!own && !verifyCredentialStepUp(body?.step_up_token, actor)) {
     return [401, { ok: false, error: 'step_up_required' }];
   }

@@ -83,12 +83,21 @@ export function StaffTableCredentialAccess({ enabled, children }) {
     return map;
   }, [payload]);
 
+  const revealableById = useMemo(() => {
+    const map = new Map();
+    for (const member of payload?.staff || []) {
+      map.set(String(member.user_id), member.canReveal !== false);
+    }
+    return map;
+  }, [payload]);
+
   const value = {
     allowed,
     ready,
     loginUrl: payload?.login_url || clinicStaffLoginUrl(),
     clinicId: payload?.clinic_id || fallbackClinicId(),
     recoverableById,
+    revealableById,
     stepUpToken: stepUpToken && stepUpExpires > Date.now() ? stepUpToken : '',
     needStepUp,
     setNeedStepUp,
@@ -223,9 +232,20 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
   if (!access?.allowed) return null;
 
   const recoverable = access.recoverableById.get(String(userId)) === true;
+  const canReveal = access.revealableById.get(String(userId)) !== false;
   if (!access.ready) {
     return (
       <span className={`font-mono text-[11px] tracking-widest text-slate-400 ${compact ? 'mt-1.5 block' : ''}`}>
+        ••••••••
+      </span>
+    );
+  }
+  if (!canReveal) {
+    return (
+      <span
+        className={`font-mono text-[11px] tracking-widest text-slate-400 ${compact ? 'mt-1.5 block' : ''}`}
+        data-testid="staff-table-password-masked"
+      >
         ••••••••
       </span>
     );

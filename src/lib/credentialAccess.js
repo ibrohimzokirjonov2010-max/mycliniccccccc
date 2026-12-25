@@ -16,13 +16,24 @@ export function canShowStaffTablePasswords(user) {
   return role === 'admin' || role === 'owner';
 }
 
+/**
+ * AuthContext.isAdmin stays `role === 'admin'`. Owner accounts still need the
+ * Settings staff/credential sections (Mavjud shifokorlar, Xodimlar boshqaruvi).
+ * Use this flag only for those sections. Do not treat it as a general admin grant.
+ */
+export function canSeeStaffCredentialSections(user) {
+  const role = String(user?.role || '').toLowerCase();
+  return role === 'admin' || role === 'owner';
+}
+
 /** The signed-in user may read their own credentials. */
 export function canRevealOwnCredentials(actor) {
   return !!(actor && actor.userId && actor.clinicId && !actor.platform);
 }
 
 /**
- * Clinic owner/admin of the SAME clinic may read every staff login in that clinic.
+ * Clinic owner/admin of the SAME clinic may list staff login metadata in that clinic.
+ * Password reveal is narrower: see canRevealTargetCredentials.
  * Doctors, receptionists, and staff-page grants cannot. Platform superadmin is excluded
  * so this path stays clinic-scoped.
  */
@@ -32,15 +43,24 @@ export function canRevealClinicStaffCredentials(actor) {
   return actor.admin === true || isClinicOwnerRole(actor.role);
 }
 
+function roleOf(value) {
+  return String(value || '').toLowerCase();
+}
+
+/**
+ * Reveal matches password-change privilege, plus self-reveal.
+ * Owner may reveal anyone in the same clinic. Admin may reveal only
+ * non-owner, non-admin users of the same clinic. Everyone may reveal self.
+ */
 export function canRevealTargetCredentials(actor, target) {
   if (!actor || !target) return false;
   if (!clinicIdsMatch(actor.clinicId, target.clinic_id)) return false;
   if (String(actor.userId) === String(target.id)) return canRevealOwnCredentials(actor);
-  return canRevealClinicStaffCredentials(actor);
-}
-
-function roleOf(value) {
-  return String(value || '').toLowerCase();
+  if (!canRevealClinicStaffCredentials(actor)) return false;
+  if (roleOf(actor.role) === 'owner') return true;
+  if (roleOf(actor.role) !== 'admin' && actor.admin !== true) return false;
+  const targetRole = roleOf(target.role);
+  return targetRole !== 'owner' && targetRole !== 'admin';
 }
 
 function isPrivilegedRole(role) {

@@ -40,6 +40,7 @@ import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { canSeeStaffCredentialSections } from '@/lib/credentialAccess';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 
 const defaultSchedule = {
@@ -56,6 +57,9 @@ export default function MobileSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
+  // Owner is not isAdmin (AuthContext keeps isAdmin as role === 'admin').
+  // Staff/credential sections still treat owner as at least admin.
+  const canSeeStaffSection = isAdmin || canSeeStaffCredentialSections(authUser);
   const { refresh: refreshClinic } = useClinic();
   
   const [currentUser, setCurrentUser] = useState(authUser || null);
@@ -139,6 +143,8 @@ export default function MobileSettings() {
             working_hours: currentClinic.working_hours || defaultSchedule
           });
         }
+      }
+      if (canSeeStaffSection) {
         const allUsers = await base44.auth.getUsers(clinicId);
         setUsers(allUsers || []);
       }
@@ -149,7 +155,7 @@ export default function MobileSettings() {
     }
   };
 
-  useEffect(() => { load(); }, [authUser?.id, isAdmin]);
+  useEffect(() => { load(); }, [authUser?.id, isAdmin, canSeeStaffSection]);
 
   // Profil rasmini yuklash (Mobile)
   const handleAvatarUpload = async (e) => {
@@ -791,11 +797,11 @@ export default function MobileSettings() {
 
         {canRevealClinicKey(currentUser?.role || authUser?.role) && <TariffCard />}
 
-        {/* ADMIN EXCLUSIVE SECTIONS */}
-        {isAdmin && (
+        {/* Staff credential section: admin, or owner treated as admin for this section only */}
+        {canSeeStaffSection && (
           <>
             {/* Staff Management (Admin Only) */}
-            <StaffTableCredentialAccess enabled={isAdmin || currentUser?.role === 'owner' || authUser?.role === 'owner'}>
+            <StaffTableCredentialAccess enabled={canSeeStaffSection}>
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}

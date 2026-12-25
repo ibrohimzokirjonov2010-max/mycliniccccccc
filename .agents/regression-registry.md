@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Xodim paroli — admin owner/admin parolini ochardi, owner staff bo'limini ko'rmasdi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/credentialAccess.js`](src/lib/credentialAccess.js)
+  - [`api/_lib/credentials.js`](api/_lib/credentials.js)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/StaffTableCredentialAccess.jsx`](src/components/settings/StaffTableCredentialAccess.jsx)
+  - [`src/components/settings/StaffCredentialsPanel.jsx`](src/components/settings/StaffCredentialsPanel.jsx)
+- **Muammo Tavsifi:** `canRevealTargetCredentials` har qanday adminга klinika owneri va boshqa admin parolini ochishga ruxsat berardi. `AuthContext.isAdmin` faqat `role === 'admin'` bo'lgani uchun `owner` hisobi Sozlamalarda `Mavjud shifokorlar` / `Xodimlar boshqaruvi` ni ko'rmasdi.
+- **Sababi:** Reveal qoidasi parol o'zgartirish qoidasidan keng edi. Staff bo'limlari `isAdmin` ga bog'langan edi.
+- **Qanday tuzatildi:** Owner o'z klinikasidagi har kimni ochadi. Admin faqat owner va admin bo'lmagan xodimni ochadi. Har kim o'zini ochadi. Boshqa klinika 404. `staff-credentials` `canReveal` belgisini qaytaradi; UI ochilmaydigan qatorda faqat niqob ko'rsatadi. Staff/credential bo'limlarida owner admin kabi ko'rinadi. `AuthContext.isAdmin` o'zgarmagan.
+- **Qaytalamaslik choralari:** `node --test src/lib/credentialAccess.test.js src/lib/credentialsUi.test.js` o'tsin. Adminга owner yoki boshqa admin parolini ochmang. `isAdmin` ni owner uchun kengaytirmang. Staff bo'limlaridan tashqari gatingni kengaytirmang. Yangi `api/` funksiya qo'shmang.
+
 ### Sozlamalar — Mavjud shifokorlar jadvalida PAROL ochilmaydi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

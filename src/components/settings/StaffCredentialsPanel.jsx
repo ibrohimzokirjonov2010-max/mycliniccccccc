@@ -24,6 +24,7 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
   const copyLabel = t('settings.credentials.copy', 'Nusxa');
   const failedText = t('settings.credentials.copyFailed', "Nusxalab bo'lmadi");
   const recoverable = !!(member.hasRecoverablePassword || member.recoverable);
+  const canReveal = member.canReveal !== false;
 
   useEffect(() => () => {
     setPassword('');
@@ -31,7 +32,7 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
   }, []);
 
   const revealPassword = async () => {
-    if (!recoverable) return '';
+    if (!canReveal || !recoverable) return '';
     if (!stepUpToken) {
       onNeedStepUp?.();
       return '';
@@ -99,6 +100,7 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
           <div className="truncate text-[13px] font-bold text-slate-900">{member.name || member.username}</div>
           <div className="font-mono text-[11px] text-slate-500">@{member.username || '—'}</div>
         </div>
+        {canReveal ? (
         <button
           type="button"
           onClick={copyAll}
@@ -107,13 +109,16 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
           <Copy className="h-3.5 w-3.5" />
           {copyLabel}
         </button>
+        ) : null}
       </div>
       <div className="grid gap-1.5 text-[12px]">
         <div className="flex justify-between gap-2"><span className="text-slate-400">{t('settings.credentials.clinicId', 'Klinika ID')}</span><span className="font-mono font-bold">{clinicId}</span></div>
         <div className="flex justify-between gap-2"><span className="text-slate-400">{t('settings.credentials.login', 'Login')}</span><span className="font-mono font-bold">{member.username}</span></div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-slate-400">{t('settings.credentials.password', 'Parol')}</span>
-          {recoverable ? (
+          {!canReveal ? (
+            <span className="font-mono font-bold tracking-widest text-slate-400">••••••••</span>
+          ) : recoverable ? (
             <span className="inline-flex items-center gap-1 font-mono font-bold">
               {revealed && password ? password : '••••••••'}
               <button type="button" onClick={togglePassword} aria-label={revealed ? t('settings.credentials.hidePassword', 'Parolni yashirish') : t('settings.credentials.showPassword', "Parolni ko'rsatish")} className="text-slate-500">
@@ -125,7 +130,7 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
           )}
         </div>
       </div>
-      {!recoverable && (
+      {canReveal && !recoverable && (
         <div className="flex flex-col gap-2 pt-1">
           <PasswordInput
             value={nextPassword}

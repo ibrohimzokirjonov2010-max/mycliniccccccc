@@ -288,6 +288,7 @@ export default function Staff() {
         next[row.user_id] = {
           user_id: row.user_id,
           hasRecoverablePassword: !!(row.hasRecoverablePassword || row.recoverable),
+          canReveal: row.canReveal !== false,
         };
       });
       setStaffSecrets(next);
@@ -1742,7 +1743,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                   <div className="mb-0.5 flex items-center justify-between gap-2">
                     <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Parol', 'Пароль', 'Password')}</span>
                     <div className="flex items-center gap-1">
-                      {secret?.hasRecoverablePassword ? (
+                      {secret?.canReveal !== false && secret?.hasRecoverablePassword ? (
                         <button
                           type="button"
                           onClick={async () => {
@@ -1759,7 +1760,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                           {passwordVisible ? tx(language, 'Yashirish', 'Скрыть', 'Hide') : tx(language, "Ko'rsatish", 'Показать', 'Show')}
                         </button>
                       ) : null}
-                      {secret?.hasRecoverablePassword ? (
+                      {secret?.canReveal !== false && secret?.hasRecoverablePassword ? (
                         <button
                           type="button"
                           onClick={async () => {
@@ -1773,7 +1774,9 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                       ) : null}
                     </div>
                   </div>
-                  {secret?.hasRecoverablePassword ? (
+                  {secret?.canReveal === false ? (
+                    <div className="font-mono font-bold tracking-widest text-slate-400">••••••••</div>
+                  ) : secret?.hasRecoverablePassword ? (
                     <>
                       {!stepUpToken && (
                         <div className="mb-2 space-y-2">

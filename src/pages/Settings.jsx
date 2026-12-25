@@ -41,6 +41,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { canSeeStaffCredentialSections } from '@/lib/credentialAccess';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 import {
   browserNotificationPermission,
@@ -69,6 +70,9 @@ export default function Settings() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
+  // Owner is not isAdmin (AuthContext keeps isAdmin as role === 'admin').
+  // Staff/credential sections still treat owner as at least admin.
+  const canSeeStaffSection = isAdmin || canSeeStaffCredentialSections(authUser);
   const [settingsTab, setSettingsTab] = useState(() => firstSettingsTab(false));
   const [logoutOpen, setLogoutOpen] = useState(false);
   useEffect(() => {
@@ -119,7 +123,7 @@ export default function Settings() {
       const [currentClinic, foundUser, allUsers] = await Promise.all([
         base44.clinic.getCurrentClinic(),
         userId ? base44.auth.getUserById(userId).catch(() => null) : Promise.resolve(null),
-        isAdmin ? base44.auth.getUsers(clinicId).catch(() => []) : Promise.resolve([]),
+        canSeeStaffSection ? base44.auth.getUsers(clinicId).catch(() => []) : Promise.resolve([]),
       ]);
       storedClinicNameRef.current = clinicNameInputValue(currentClinic?.name);
       clinicNameTouchedRef.current = false;
@@ -143,7 +147,7 @@ export default function Settings() {
           role: isAdmin ? 'admin' : 'doctor'
         });
       }
-      if (isAdmin) setUsers(allUsers || []);
+      if (canSeeStaffSection) setUsers(allUsers || []);
     } catch (error) {
       console.error('Settings load error:', error);
     } finally {
@@ -176,7 +180,7 @@ export default function Settings() {
     }
   };
 
-  useEffect(() => { load(); }, [authUser?.id, isAdmin]);
+  useEffect(() => { load(); }, [authUser?.id, isAdmin, canSeeStaffSection]);
 
   // Profil rasmini yuklash / o'zgartirish
   const handleAvatarUpload = async (e) => {
@@ -447,8 +451,7 @@ export default function Settings() {
             {t('settings.tabs.myProfile') || SETTINGS_TAB_LABELS.profile}
           </TabsTrigger>
 
-          {isAdmin && (
-            <>
+          {canSeeStaffSection && (
               <TabsTrigger 
                 value="staff" 
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
@@ -456,7 +459,10 @@ export default function Settings() {
                 <Users className="w-3.5 h-3.5 text-purple-600" /> 
                 {t('settings.tabs.staff') || SETTINGS_TAB_LABELS.staff}
               </TabsTrigger>
+          )}
 
+          {isAdmin && (
+            <>
               <TabsTrigger 
                 value="public-page" 
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
@@ -793,8 +799,11 @@ export default function Settings() {
 
               </div>
             </TabsContent>
+          </>
+        )}
 
             {/* TAB 4: STAFF SETTINGS (XODIMLAR) */}
+            {canSeeStaffSection && (
             <TabsContent value="staff" className="space-y-6">
               <StaffRolesPanel users={users} currentUserId={authUser?.id} onChanged={load} />
 
@@ -881,7 +890,7 @@ export default function Settings() {
               </div>
 
               {/* Part 2: Existing Doctors Table */}
-              <StaffTableCredentialAccess enabled={isAdmin || currentUser?.role === 'owner' || authUser?.role === 'owner'}>
+              <StaffTableCredentialAccess enabled={canSeeStaffSection}>
               <div className="border border-slate-300 rounded-2xl bg-white shadow-sm overflow-hidden">
                 <div className="bg-slate-100 border-b border-slate-300 px-4 py-3">
                   <div className="flex items-center gap-2.5">
@@ -1101,8 +1110,7 @@ export default function Settings() {
               </StaffTableCredentialAccess>
 
             </TabsContent>
-          </>
-        )}
+            )}
 
         {/* TAB 5: MY PROFILE SETTINGS */}
         <TabsContent value="profile" className="max-w-4xl space-y-6">
