@@ -433,7 +433,10 @@ export default function Implants() {
       const current = implants.find((item) => item.id === id);
       if (current) {
         await autoSyncImplantPlan({ ...current, lifecycle_status: statusLabel })
-          .catch((planErr) => console.error('Implant plan status sync failed:', planErr));
+          .catch((planErr) => {
+            console.error('Implant plan status sync failed:', planErr);
+            toast.warning(t('remaining.implants.form.planSyncFailed'));
+          });
       }
       load();
     } catch (e) {
@@ -448,7 +451,10 @@ export default function Implants() {
     try {
       const doomed = implants.find((item) => String(item.id) === String(id));
       await base44.entities.Implant.delete(id);
-      if (doomed) await removeImplantPlan(doomed).catch((planErr) => console.error('Implant plan cleanup failed:', planErr));
+      if (doomed) await removeImplantPlan(doomed).catch((planErr) => {
+        console.error('Implant plan cleanup failed:', planErr);
+        toast.warning(t('remaining.implants.form.planSyncFailed'));
+      });
       toast.success(t('implants.desktop.deleted'));
       load();
     } catch (err) {

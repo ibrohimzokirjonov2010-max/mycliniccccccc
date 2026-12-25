@@ -1082,7 +1082,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       const totalRefunds = (allPays || []).filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
       const totalDiscounts = (allPays || []).filter(p => p.type?.toLowerCase() === 'discount').reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
       const finalDebt = Math.max(0, (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts));
-      await base44.entities.Patient.update(patientId, { total_debt: finalDebt, total_paid: totalIncomes });
+      await base44.entities.Patient.update(patientId, { total_debt: finalDebt, total_paid: totalIncomes }, { silent: true });
 
       setDiscount(newDiscount);
       setSavedPlanData(prev => prev ? { ...prev, total_price: newFinalTotal, discount_percent: newDiscount } : prev);

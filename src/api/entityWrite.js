@@ -94,6 +94,32 @@ export function callerWriteErrorText(error, fallback) {
   return fallback;
 }
 
+/**
+ * Toast text for a caller-handled write. Network, pre-read abort, and linked-record
+ * failures keep their mapped copy. Raw server text stays in the console.
+ */
+export function userFacingWriteError(error, fallback) {
+  if (isNetworkFailure(error)) return NETWORK_FAILURE_MESSAGE;
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  if (code === 'preread_failed' || /mavjud yozuv/.test(message)) {
+    return entityWriteMessage('update', error);
+  }
+  if (
+    code === '23503'
+    || /Bog['‘]langan/.test(message)
+    || message.includes(translate('remaining.api.deleteLinkedBlocked'))
+    || message.includes(translate('remaining.api.saveLinkedBlocked'))
+  ) {
+    return translate('remaining.api.saveLinkedBlocked');
+  }
+  if (code === '42501' || /permission denied/i.test(message)) return translate('remaining.api.saveNoPermission');
+  if (code === '23505') return translate('remaining.api.saveDuplicate');
+  const column = error?.column || missingColumnFromError(error);
+  if (column) return translate('remaining.api.missingColumn', { column });
+  return fallback || translate('common.saveFailedRetry');
+}
+
 /** Blank required inputs. The value is the Uzbek inline message. */
 export function requiredFieldErrors(fields) {
   const errors = {};

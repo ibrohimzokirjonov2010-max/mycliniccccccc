@@ -776,15 +776,21 @@ export default function MobilePaymentsV2() {
           }
         } catch (planErr) {
           console.error("Failed to automatically distribute payment to plans:", planErr);
+          toast.warning(t('payments.planUpdateFailed'));
         }
       }
 
       // Update patient stats in DB
       if (formData.patient_id && formData.patient_id !== 'patient-y2ii8ynf2') {
-        await base44.entities.Patient.update(formData.patient_id, {
-          total_paid: newPaid,
-          total_debt: newDebt
-        }, { silent: true });
+        try {
+          await base44.entities.Patient.update(formData.patient_id, {
+            total_paid: newPaid,
+            total_debt: newDebt
+          }, { silent: true });
+        } catch (balanceErr) {
+          console.error('Patient balance update error:', balanceErr);
+          toast.warning(t('payments.balanceUpdateFailed'));
+        }
 
         // Update local patients state
         setPatients(prev => prev.map(pt =>

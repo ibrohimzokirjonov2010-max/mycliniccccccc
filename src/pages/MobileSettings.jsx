@@ -7,7 +7,7 @@ import { Globe, LogOut,
   Trash2, KeyRound, Camera, ImagePlus, ChevronRight
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { callerWriteErrorText } from '@/api/entityWrite';
+import { callerWriteErrorText, userFacingWriteError } from '@/api/entityWrite';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -357,7 +357,7 @@ export default function MobileSettings() {
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
-      toast.error(t('settings.genericError', { message: err.message || '' }));
+      toast.error(userFacingWriteError(err, t('common.saveFailedRetry')));
     } finally {
       setSavingMyProfile(false);
     }

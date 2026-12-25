@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
-import { assertWriteSucceeded, callerWriteErrorText } from '@/api/entityWrite';
-import { isNetworkFailure, NETWORK_FAILURE_MESSAGE } from '@/lib/patientSave';
+import { assertWriteSucceeded, userFacingWriteError } from '@/api/entityWrite';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { PAGE_ACCESS, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
@@ -30,7 +29,8 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
       toast.success(t('settings.roles.saved'));
       onChanged?.();
     } catch (error) {
-      toast.error(isNetworkFailure(error) ? NETWORK_FAILURE_MESSAGE : callerWriteErrorText(error, error?.message || t('common.errorSave')));
+      console.error('Staff roles save error:', error);
+      toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
     } finally {
       setBusyId('');
     }

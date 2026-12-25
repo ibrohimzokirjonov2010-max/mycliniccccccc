@@ -768,10 +768,16 @@ export default function ToothChartCard({
         await syncPatientBalance(patient.id, {
           payments: [...(payments || []), debt].filter(Boolean),
           plans: [...(plans || []), plan].filter(Boolean),
+          silent: true,
         });
       }
       if (opts.removeRecordId) {
-        try { await base44.entities.ToothRecord.delete(opts.removeRecordId); } catch (err) { console.error(err); }
+        try {
+          await base44.entities.ToothRecord.delete(opts.removeRecordId);
+        } catch (err) {
+          console.error(err);
+          toast.warning(t('toothChart.recordRemoveFailed'));
+        }
       }
       toast.success(opts.completed ? t('toothChart.planCompletedToast', { name: plan?.name || planName }) : t('toothChart.planCreated', { name: plan?.name || planName }));
       setNoteOpen(false);

@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Silent yozuv — ikkinchi saqlash xatosi ko'rinmay qolishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/MobilePaymentsV2.jsx`](src/pages/MobilePaymentsV2.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/QuickPatientModal.jsx`](src/components/patients/QuickPatientModal.jsx)
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+- **Muammo Tavsifi:** `{ silent: true }` dan keyin bemor balansi, davolash rejasi yoki implant yozuvi yiqilsa, foydalanuvchi faqat muvaffaqiyat toastini ko'rardi.
+- **Sababi:** Ikkinchi yozuv `.catch(() => {})` yoki faqat `console.error` bilan yutilardi. Entity qatlami jim edi.
+- **Qanday tuzatildi:** Asosiy yozuv saqlangach, ikkinchi yozuv xatosi tarjima qilingan ogohlantirish toastini chiqaradi. Xato matni faqat konsolda qoladi.
+- **Qaytalamaslik choralari:** `silent: true` yozuvining xatosini toast siz yutmang. `node --test src/api/entityWrite.test.js` o'tsin.
+
 ### Staff huquqlari — tarmoq xatosida ham «Права сохранены»
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

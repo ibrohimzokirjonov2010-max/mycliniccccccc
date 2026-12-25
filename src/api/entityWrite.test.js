@@ -5,6 +5,7 @@ import {
   assertWriteSucceeded,
   callerWriteErrorText,
   entityWriteMessage,
+  userFacingWriteError,
   notifyEntityWrite,
   rejectPostgrestError,
   requiredFieldErrors,
@@ -161,10 +162,63 @@ test('silent callers await the write and toast success only after it resolves', 
   assert.match(roles, /assertWriteSucceeded\(saved\)/);
   assert.match(roles, /toast\.success\(t\('settings\.roles\.saved'\)\)/);
   assert.ok(roles.indexOf('await base44.auth.updateUser') < roles.indexOf("toast.success(t('settings.roles.saved'))"));
-  assert.match(roles, /catch \(error\) \{\s*toast\.error/);
+  assert.match(roles, /catch \(error\) \{[\s\S]*toast\.error/);
   assert.match(client, /throw error;/);
   assert.doesNotMatch(client, /if \(options\?\.silent\) throw error;\s*return sanitizeUser\(writeData\)/);
   assert.doesNotMatch(recall, /Recall\.update\([^)]+silent: true \}\)\)\.catch\(\(\) => \{\}\)/);
+});
+
+test('caller write errors hide raw server text and keep mapped messages', () => {
+  const raw = Object.assign(new Error('mock write failure'), { code: 'save_failed' });
+  assert.equal(userFacingWriteError(raw, translate('common.saveFailedRetry')), translate('common.saveFailedRetry'));
+  assert.doesNotMatch(userFacingWriteError(raw, translate('common.saveFailedRetry')), /mock write failure/);
+  assert.equal(userFacingWriteError(new TypeError('Failed to fetch'), translate('common.saveFailedRetry')), NETWORK_FAILURE_MESSAGE);
+  const unread = Object.assign(new Error("mavjud yozuv o'qilmadi"), { code: 'preread_failed' });
+  assert.equal(userFacingWriteError(unread, translate('common.saveFailedRetry')), "Saqlanmadi: mavjud yozuv o'qilmadi");
+  const linked = Object.assign(new Error('insert or update violates foreign key'), { code: '23503' });
+  assert.equal(userFacingWriteError(linked, translate('common.saveFailedRetry')), translate('remaining.api.saveLinkedBlocked'));
+});
+
+test('partial payment and implant follow-up failures show a warning toast', () => {
+  const payments = read('../pages/Payments.jsx');
+  const mobilePayments = read('../pages/MobilePaymentsV2.jsx');
+  const wizard = read('../components/patients/NewPatientFlow.jsx');
+  const quick = read('../components/patients/QuickPatientModal.jsx');
+  assert.match(payments, /payments\.balanceUpdateFailed/);
+  assert.match(payments, /toast\.warning\(t\('payments\.balanceUpdateFailed'\)\)/);
+  assert.match(payments, /payments\.planUpdateFailed/);
+  assert.match(payments, /toast\.warning\(t\('payments\.planUpdateFailed'\)\)/);
+  assert.doesNotMatch(payments, /silent: true \}\)\.catch\(\(\) => \{\}\)/);
+  assert.match(mobilePayments, /toast\.warning\(t\('payments\.planUpdateFailed'\)\)/);
+  assert.match(mobilePayments, /toast\.warning\(t\('payments\.balanceUpdateFailed'\)\)/);
+  assert.match(wizard, /patients\.wizard\.implantRecordFailed/);
+  assert.match(wizard, /toast\.warning\(t\('patients\.wizard\.implantRecordFailed'\)\)/);
+  assert.match(quick, /Implant\.create\([\s\S]*\{ silent: true \}/);
+  assert.match(quick, /toast\.warning\(t\('patients\.quick\.implantRecordFailed'\)\)/);
+  assert.equal(translate('payments.balanceUpdateFailed'), "To'lov saqlandi, lekin bemor balansi yangilanmadi");
+  assert.equal(translate('payments.planUpdateFailed'), "To'lov saqlandi, lekin davolash rejasi yangilanmadi");
+  assert.equal(translate('patients.wizard.implantRecordFailed'), "Bemor saqlandi, lekin implant yozuvi yaratilmadi");
+});
+
+test('staff, profile, and category saves show one translated toast', () => {
+  const roles = read('../components/settings/StaffRolesPanel.jsx');
+  const staff = read('../pages/Staff.jsx');
+  const settings = read('../pages/Settings.jsx');
+  const mobile = read('../pages/MobileSettings.jsx');
+  const cases = read('../pages/Cases.jsx');
+  const mobileCases = read('../pages/MobileCases.jsx');
+  const planModal = read('../components/treatments/TreatmentPlanModal.jsx');
+  const payroll = read('../pages/Payroll.jsx');
+  assert.match(roles, /userFacingWriteError\(error, t\('common\.saveFailedRetry'\)\)/);
+  assert.doesNotMatch(roles, /error\?\.message/);
+  assert.match(staff, /userFacingWriteError\(error, t\('common\.saveFailedRetry'\)\)/);
+  assert.match(settings, /userFacingWriteError\(err, t\('common\.saveFailedRetry'\)\)/);
+  assert.match(mobile, /userFacingWriteError\(err, t\('common\.saveFailedRetry'\)\)/);
+  assert.match(cases, /CaseCategory\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
+  assert.match(mobileCases, /CaseCategory\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
+  assert.match(planModal, /total_paid: totalIncomes \}, \{ silent: true \}/);
+  assert.match(payroll, /Expense\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
+  assert.match(payroll, /toast\.error\(t\('payroll\.expenseFailed'\)\);\s*return;/);
 });
 
 test('schedule screens silence the entity toast and keep translated caller text', () => {

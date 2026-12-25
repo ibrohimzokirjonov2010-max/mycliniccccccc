@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
-import { callerWriteErrorText } from '@/api/entityWrite';
+import { callerWriteErrorText, userFacingWriteError } from '@/api/entityWrite';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
@@ -701,7 +701,7 @@ export default function Staff() {
       loadData();
     } catch (error) {
       console.error('Update staff error:', error);
-      toast.error(error.message || t('common.error'));
+      toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
     }
   };
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { callerWriteErrorText } from '@/api/entityWrite';
+import { callerWriteErrorText, userFacingWriteError } from '@/api/entityWrite';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -384,7 +384,7 @@ export default function Settings() {
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
-      toast.error(t('settings.genericError', { message: err.message || '' }));
+      toast.error(userFacingWriteError(err, t('common.saveFailedRetry')));
     } finally {
       setSavingMyProfile(false);
     }

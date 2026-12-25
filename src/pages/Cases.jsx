@@ -121,7 +121,7 @@ export default function Cases() {
     try {
       const saved = await base44.entities.CaseCategory.create({
         name: trimmed
-      });
+      }, { silent: true });
 
       if (saved) {
         setCustomTags([...customTags, trimmed]);
@@ -130,7 +130,8 @@ export default function Cases() {
         toast.success(t('remaining.cases.categorySaved', { name: trimmed }));
       }
     } catch (e) {
-      console.warn(t('remaining.cases.categoryTempSave'), e.message);
+      console.warn(t('remaining.cases.categoryTempSave'), e);
+      toast.warning(t('remaining.cases.categoryTempSave'));
       setCustomTags([...customTags, trimmed]);
       setActiveTag(trimmed);
       setIsTagModalOpen(false);

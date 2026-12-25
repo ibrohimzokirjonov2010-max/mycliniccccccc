@@ -632,7 +632,10 @@ export default function ImplantDetail() {
       });
       // Reja qatorlari holati implant bosqichiga mos yangilanadi (qarz summasi o'zgarmaydi).
       await autoSyncImplantPlan({ ...implant, ...payload, id: realImplantId })
-        .catch((planErr) => console.error('Implant plan status sync failed:', planErr));
+        .catch((planErr) => {
+          console.error('Implant plan status sync failed:', planErr);
+          toast.warning(t('remaining.implants.form.planSyncFailed'));
+        });
       load();
     } catch (err) {
       console.error(err);
@@ -693,7 +696,10 @@ export default function ImplantDetail() {
         timeline
       }, { silent: true });
       syncImplantPlan({ ...implant, id: realImplantId, services_list: updatedServices }, { createPlan: false })
-        .catch((planErr) => console.error('Implant plan sync failed:', planErr));
+        .catch((planErr) => {
+          console.error('Implant plan sync failed:', planErr);
+          toast.warning(t('remaining.implants.form.planSyncFailed'));
+        });
       setServiceModalOpen(false);
       toast.success(t('implants.detail.serviceAdded'), {
         duration: 2500,
@@ -720,7 +726,10 @@ export default function ImplantDetail() {
         services_list: updatedServices
       }, { silent: true });
       syncImplantPlan({ ...implant, id: realImplantId, services_list: updatedServices }, { createPlan: false })
-        .catch((planErr) => console.error('Implant plan sync failed:', planErr));
+        .catch((planErr) => {
+          console.error('Implant plan sync failed:', planErr);
+          toast.warning(t('remaining.implants.form.planSyncFailed'));
+        });
       toast.success(t('implants.detail.serviceDeleted'), {
         duration: 2500,
       });

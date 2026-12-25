@@ -572,9 +572,14 @@ export default function MobilePatientProfile() {
       const slices = (payForm.type || 'Income').toLowerCase() === 'income'
         ? allocateInvoicePayment(plans, amount, payPlanId)
         : [];
-      await Promise.all([
-        base44.entities.Patient.update(id, statsPatch, { silent: true }),
-        ...slices.map((slice) => {
+      try {
+        await base44.entities.Patient.update(id, statsPatch, { silent: true });
+      } catch (balanceErr) {
+        console.error('Patient balance update error:', balanceErr);
+        toast.warning(t('payments.balanceUpdateFailed'));
+      }
+      try {
+        await Promise.all(slices.map((slice) => {
           const patch = { paid_amount: slice.paid_amount };
           const plan = plans.find(p => p.id === slice.id);
           if (plan && payPlanId && plan.id === payPlanId && paySvcIdx.length) {
@@ -583,8 +588,11 @@ export default function MobilePatientProfile() {
             patch.services = svcs;
           }
           return base44.entities.TreatmentPlan.update(slice.id, patch, { silent: true });
-        }),
-      ]);
+        }));
+      } catch (planErr) {
+        console.error('Plan update error:', planErr);
+        toast.warning(t('payments.planUpdateFailed'));
+      }
       setPayments(nextPayments);
       setPlans((prev) => (prev || []).map((plan) => {
         const slice = slices.find((row) => row.id === plan.id);

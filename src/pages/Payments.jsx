@@ -47,6 +47,7 @@ import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelected
 import { namesFromPayment, noteForDisplay } from '@/lib/noteDisplay';
 import { formatPatientPayMethod, isSelectablePatientPayMethod } from '@/lib/patientPayMethods';
 import { toast } from 'sonner';
+import { userFacingWriteError } from '@/api/entityWrite';
 import '@/components/payments/paymentAddModal.css';
 
 const PAYMENT_ADD_MARKER = 'payment-add-teal-v5-single-center';
@@ -1028,7 +1029,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         base44.entities.Patient.update(savedPatientId, {
           total_paid: ledgerNow.paid,
           total_debt: qoldiq,
-        }, { silent: true }).catch(() => {});
+        }, { silent: true }).catch((balanceErr) => {
+          console.error('Patient balance update error:', balanceErr);
+          toast.warning(t('payments.balanceUpdateFailed'));
+        });
       }
       setReceipt({
         payment: newPayment,
@@ -1115,19 +1119,22 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
               }));
             } catch (planErr) {
               console.error('Plan update error:', planErr);
+              toast.warning(t('payments.planUpdateFailed'));
             }
           }
 
           invalidatePayments();
         } catch (bgErr) {
           console.error('Background update error:', bgErr);
+          toast.warning(t('payments.planUpdateFailed'));
         }
       });
 
     } catch (error) {
       console.error('Payment Save error:', error);
-      setFormError(error.message || t('common.errorSave'));
-      toast.error(error.message || t('common.errorSave'));
+      const saveError = userFacingWriteError(error, t('common.saveFailedRetry'));
+      setFormError(saveError);
+      toast.error(saveError);
       setSaving(false);
     }
   };

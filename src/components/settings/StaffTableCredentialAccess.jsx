@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Copy, Eye, EyeOff } from 'lucide-react';
 import { crmAuthApi } from '@/api/supabaseClient';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { copyTextSafe } from '@/lib/copyText';
@@ -309,7 +310,8 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
       setResetOpen(false);
       access.reload();
     } catch (error) {
-      toast.error(error?.message || t('settings.credentials.passwordUpdateFailed'));
+      console.error('Password update error:', error);
+      toast.error(userFacingWriteError(error, t('settings.credentials.passwordUpdateFailed')));
     } finally {
       setSaving(false);
     }

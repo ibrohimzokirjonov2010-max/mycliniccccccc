@@ -9,6 +9,7 @@ import {
   CalendarDays, Wallet, PieChart, ClipboardList
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { FINANCE_LIST_LIMIT, commissionRateOf, commissionRateLabel, commissionShare, paymentCommissionLabel } from '@/lib/clinicFinance';
 import { compressImage } from '@/utils/imageUpload';
 import PullToRefresh from '@/components/ui/PullToRefresh';
@@ -323,7 +324,7 @@ export default function MobilePayroll() {
       setTimeout(() => loadData(), 1500);
     } catch (error) {
       console.error('Failed to add doctor:', error);
-      toast.error(t('payroll.addError', { message: error?.message || t('common.unknown') }));
+      toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
     } finally {
       setAddingDoctor(false);
     }

@@ -14,7 +14,8 @@ import { readPhoneMaskChange, capitalizeName, capitalizeAsYouType, formatMoneyAm
 import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { Switch } from '@/components/ui/switch';
-import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
+import { createPatientSaveId } from '@/lib/patientSave';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { tashkentToday } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 
@@ -231,8 +232,11 @@ export default function QuickPatientModal() {
               incomplete_data: true, needs_fill: true, created_at: today,
               // i18n-allow: stored clinical status
               notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
-            });
-          } catch (e) { console.error('Quick patient implant create failed:', e); }
+            }, { silent: true });
+          } catch (e) {
+            console.error('Quick patient implant create failed:', e);
+            toast.warning(t('patients.quick.implantRecordFailed'));
+          }
         }
       }
 
@@ -242,7 +246,7 @@ export default function QuickPatientModal() {
       navigate(`/patients/${patient.id}`);
     } catch (error) {
       console.error('[Tezkor] create failed:', error);
-      if (!error?.notified) toast.error(patientSaveErrorMessage(error));
+      if (!error?.notified) toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
     } finally {
       setSaving(false);
     }

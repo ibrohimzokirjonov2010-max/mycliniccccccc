@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { compressImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -396,10 +397,10 @@ export default function Payroll() {
     } catch (error) {
       console.error('Failed to add doctor:', error);
       const msg = error?.message || '';
-      if (msg.includes('23505')) {
+      if (msg.includes('23505') || error?.code === '23505') {
         toast.error(t('payroll.usernameTaken'));
       } else {
-        toast.error(t('payroll.addError', { message: msg || t('common.unknown') }));
+        toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
       }
     } finally {
       setAddingDoctor(false);
@@ -1786,11 +1787,12 @@ export default function Payroll() {
                           notes: marker,
                           date: tashkentToday(),
                           method: payForm.method || 'cash',
-                        });
+                        }, { silent: true });
                       }
                     } catch (error) {
                       console.error(error);
                       toast.error(t('payroll.expenseFailed'));
+                      return;
                     }
                     handlePrintPayoutSlip(payModalDoctor);
                     toast.success(t('payroll.payConfirmed', { name }));

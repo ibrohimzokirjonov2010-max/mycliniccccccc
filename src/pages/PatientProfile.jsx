@@ -2638,7 +2638,10 @@ export default function PatientProfile() {
         base44.entities.Patient.update(id, {
           total_paid: ledgerNow.paid,
           total_debt: ledgerNow.debt,
-        }).catch(() => {});
+        }, { silent: true }).catch((balanceErr) => {
+          console.error('Patient balance update error:', balanceErr);
+          toast.warning(t('payments.balanceUpdateFailed'));
+        });
       }
       setReceiptPayment({ ...savedRow, qoldiq: ledgerNow.debt, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
       notifyFinanceChanged();
@@ -2659,7 +2662,10 @@ export default function PatientProfile() {
           return base44.entities.TreatmentPlan.update(slice.id, {
             paid_amount: slice.paid_amount,
             ...(updatedServices ? { services: updatedServices } : {}),
-          }).catch(() => {});
+          }, { silent: true }).catch((planErr) => {
+            console.error('Plan update error:', planErr);
+            toast.warning(t('payments.planUpdateFailed'));
+          });
         })).then(() => {
           setPlans((prev) => (prev || []).map((plan) => {
             const slice = slices.find((row) => row.id === plan.id);

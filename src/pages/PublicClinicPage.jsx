@@ -9,6 +9,7 @@ import {
   ShieldCheck, AlertCircle, Sparkles, ExternalLink
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { displayBrandName } from '@/lib/brand';
 import { supabase, crmAuthApi } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -334,7 +335,7 @@ export default function PublicClinicPage() {
       toast.success(t('remaining.public.bookingAccepted'));
     } catch (err) {
       console.error('❌ Booking failed:', err);
-      toast.error(t('remaining.public.errorPrefix', { message: err.message || t('remaining.public.saveFailed') }));
+      toast.error(userFacingWriteError(err, t('remaining.public.saveFailed')));
       setSubmitting(false);
     }
   };
