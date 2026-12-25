@@ -3,6 +3,7 @@ import uz from './translations/uz.json';
 import ru from './translations/ru.json';
 import en from './translations/en.json';
 import { lookupTranslation } from './lookup';
+import { applyPwaLocale } from '@/lib/pwaLocale';
 
 const translations = { uz, ru, en };
 
@@ -32,10 +33,11 @@ export const LanguageProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    applyPwaLocale(language);
   }, [language]);
 
   const availableLanguages = useMemo(() => [
-    { code: 'uz', name: "O'zbek",  nativeName: "O'zbek",  flag: '🇺🇿' },
+    { code: 'uz', name: "O'zbek",  nativeName: "O'zbek",  flag: '🇺🇿' }, // i18n-allow: language autonym
     { code: 'ru', name: 'Russian', nativeName: 'Русский', flag: '🇷🇺' },
     { code: 'en', name: 'English', nativeName: 'English', flag: '🇬🇧' },
   ], []);

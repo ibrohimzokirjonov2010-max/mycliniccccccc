@@ -14,22 +14,22 @@ import { LANDING_PLANS, LANDING_CONTACT, TRIAL_DAYS, formatSoom } from '@/config
  */
 const DOCS = {
   offer: {
-    title: 'Ommaviy oferta (xizmat ko\'rsatish shartlari)',
+    title: 'Ommaviy oferta (xizmat ko\'rsatish shartlari)', // i18n-allow: official legal body
     sections: () => [
-      ['Xizmat', `My Clinic — stomatologik klinikalar uchun bulutli CRM. Tariflar: ${LANDING_PLANS.map((p) => `${p.name} — ${formatSoom(p.priceUzs)} so'm/oy`).join(', ')}.`],
-      ['Bepul sinov', `Ro'yxatdan o'tgach ${TRIAL_DAYS} kunlik bepul sinov ochiladi. Sinov davrida pul yechilmaydi.`],
-      ['Avtomatik yechish', `Karta biriktirilgan bo'lsa, sinov tugagan kuni tanlangan tarifning oylik narxi Click orqali shu kartadan avtomatik yechiladi va obuna 1 oyga uzaytiriladi. Keyingi oylar uchun to'lov shartlari to'lov paytida alohida ma'lum qilinadi.`],
-      ['Muvaffaqiyatsiz to\'lov', `Pul yechilmasa, hisob "qarzdor" holatiga o'tadi va muddat tugagach kirish yopiladi. Qayta urinishlar qisqa muddat ichida amalga oshirilishi mumkin.`],
-      ['Bekor qilish', `Avtomatik yechishni sinov tugashidan oldin qo'llab-quvvatlash xizmatiga (${LANDING_CONTACT.telegramUrl}) yozib bekor qilish mumkin.`],
+      ['Xizmat', `My Clinic — stomatologik klinikalar uchun bulutli CRM. Tariflar: ${LANDING_PLANS.map((p) => `${p.name} — ${formatSoom(p.priceUzs)} so'm/oy`).join(', ')}.`], // i18n-allow: official legal body
+      ['Bepul sinov', `Ro'yxatdan o'tgach ${TRIAL_DAYS} kunlik bepul sinov ochiladi. Sinov davrida pul yechilmaydi.`], // i18n-allow: official legal body
+      ['Avtomatik yechish', `Karta biriktirilgan bo'lsa, sinov tugagan kuni tanlangan tarifning oylik narxi Click orqali shu kartadan avtomatik yechiladi va obuna 1 oyga uzaytiriladi. Keyingi oylar uchun to'lov shartlari to'lov paytida alohida ma'lum qilinadi.`], // i18n-allow: official legal body
+      ['Muvaffaqiyatsiz to\'lov', `Pul yechilmasa, hisob "qarzdor" holatiga o'tadi va muddat tugagach kirish yopiladi. Qayta urinishlar qisqa muddat ichida amalga oshirilishi mumkin.`], // i18n-allow: official legal body
+      ['Bekor qilish', `Avtomatik yechishni sinov tugashidan oldin qo'llab-quvvatlash xizmatiga (${LANDING_CONTACT.telegramUrl}) yozib bekor qilish mumkin.`], // i18n-allow: official legal body
     ],
   },
   privacy: {
-    title: 'Maxfiylik siyosati',
+    title: 'Maxfiylik siyosati', // i18n-allow: official legal body
     sections: () => [
-      ['Karta ma\'lumotlari', 'Karta raqami va amal qilish muddati faqat to\'lov provayderi Click ga uzatiladi. My Clinic karta raqamini va CVV ni saqlamaydi va jurnalga yozmaydi.'],
-      ['Nimalar saqlanadi', 'Click bergan karta tokeni (faqat server tomonda, yopiq jadvalda), maskalangan karta raqami (oxirgi 4 raqam), amal qilish muddati, rozilik vaqti va rozilik matni versiyasi.'],
-      ['Foydalanish maqsadi', 'Saqlangan token faqat tanlangan tarif uchun obuna to\'lovini yechishda ishlatiladi.'],
-      ['Aloqa', `Savollar uchun: ${LANDING_CONTACT.telegramUrl}`],
+      ['Karta ma\'lumotlari', 'Karta raqami va amal qilish muddati faqat to\'lov provayderi Click ga uzatiladi. My Clinic karta raqamini va CVV ni saqlamaydi va jurnalga yozmaydi.'], // i18n-allow: official legal body
+      ['Nimalar saqlanadi', 'Click bergan karta tokeni (faqat server tomonda, yopiq jadvalda), maskalangan karta raqami (oxirgi 4 raqam), amal qilish muddati, rozilik vaqti va rozilik matni versiyasi.'], // i18n-allow: official legal body
+      ['Foydalanish maqsadi', 'Saqlangan token faqat tanlangan tarif uchun obuna to\'lovini yechishda ishlatiladi.'], // i18n-allow: official legal body
+      ['Aloqa', `Savollar uchun: ${LANDING_CONTACT.telegramUrl}`], // i18n-allow: official legal body
     ],
   },
 };

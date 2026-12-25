@@ -29,12 +29,6 @@ import { matchStaff, isIncomePayment } from '@/utils/clinicMetrics';
 import { FINANCE_LIST_LIMIT, commissionRateOf, commissionRateLabel, commissionShare, doctorPatientIds, earnsCommission, paymentMonthKey, reconcileClinicIncome } from '@/lib/clinicFinance';
 import { tashkentToday } from '@/lib/clinicTime';
 
-// Standard Uzbek Months
-const UZ_MONTHS = [
-  'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
-  'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-];
-
 function parseDateBoundary(str, boundary = 'start') {
   if (!str) {
     return boundary === 'start' ? new Date(2000, 0, 1, 0, 0, 0, 0) : new Date(2099, 11, 31, 23, 59, 59, 999);
@@ -219,7 +213,7 @@ export default function Payroll() {
     username: '',
     password: '',
     phone: '',
-    specialization: 'Stomatolog',
+    specialization: 'Stomatolog', // i18n-allow: stored default specialty
     salary_type: 'percentage',
     base_salary: '',
     commission_rate: '30',
@@ -243,13 +237,13 @@ export default function Payroll() {
     if (!file) return;
 
     try {
-      toast.loading("Rasm tayyorlanmoqda...", { id: "avatar-upload" });
+      toast.loading(t('payroll.photoPreparing'), { id: "avatar-upload" });
       const compressed = await compressImage(file, { maxWidth: 400, maxHeight: 400, quality: 0.8 });
       setNewDoctorForm(prev => ({ ...prev, avatar_url: compressed }));
-      toast.success("Rasm tanlandi!", { id: "avatar-upload" });
+      toast.success(t('payroll.photoSelected'), { id: "avatar-upload" });
     } catch (err) {
       console.error("Avatar upload error:", err);
-      toast.error("Rasm yuklashda xatolik yuz berdi", { id: "avatar-upload" });
+      toast.error(t('payroll.photoError'), { id: "avatar-upload" });
     }
   };
 
@@ -261,15 +255,15 @@ export default function Payroll() {
     if (!file) return;
 
     try {
-      toast.loading("Shifokor rasmi yangilanmoqda...", { id: "doctor-avatar-update" });
+      toast.loading(t('payroll.photoUpdating'), { id: "doctor-avatar-update" });
       const compressed = await compressImage(file, { maxWidth: 400, maxHeight: 400, quality: 0.8 });
       
       await base44.entities.User.update(doctorId, { avatar_url: compressed });
       setDoctors(prev => prev.map(d => String(d.id) === String(doctorId) ? { ...d, avatar_url: compressed } : d));
-      toast.success("Shifokor rasmi saqlandi!", { id: "doctor-avatar-update" });
+      toast.success(t('payroll.photoSaved'), { id: "doctor-avatar-update" });
     } catch (err) {
       console.error("Failed to update doctor avatar:", err);
-      toast.error("Rasm saqlashda xatolik yuz berdi", { id: "doctor-avatar-update" });
+      toast.error(t('payroll.photoSaveError'), { id: "doctor-avatar-update" });
     }
   };
 
@@ -320,7 +314,7 @@ export default function Payroll() {
    */
   const handleAddDoctor = useCallback(async () => {
     if (!newDoctorForm.full_name?.trim()) {
-      toast.error('Ism va Familiya majburiy!');
+      toast.error(t('payroll.nameRequired'));
       return;
     }
     
@@ -349,7 +343,7 @@ export default function Payroll() {
         role: 'doctor',
         clinic_id: clinicId,
         phone: newDoctorForm.phone || '',
-        specialty: newDoctorForm.specialization || 'Stomatolog',
+        specialty: newDoctorForm.specialization || 'Stomatolog', // i18n-allow: stored default specialty
         salary_type: newDoctorForm.salary_type || 'percentage',
         base_salary: baseSalaryVal,
         commission_rate: commissionRateVal,
@@ -363,7 +357,7 @@ export default function Payroll() {
         role: 'doctor',
         clinic_id: clinicId,
         phone: newDoctorForm.phone || '',
-        specialty: newDoctorForm.specialization || 'Stomatolog',
+        specialty: newDoctorForm.specialization || 'Stomatolog', // i18n-allow: stored default specialty
         salary_type: newDoctorForm.salary_type || 'percentage',
         base_salary: baseSalaryVal,
         commission_rate: commissionRateVal,
@@ -381,7 +375,7 @@ export default function Payroll() {
         username: '',
         password: '',
         phone: '',
-        specialization: 'Stomatolog',
+        specialization: 'Stomatolog', // i18n-allow: stored default specialty
         salary_type: 'percentage',
         base_salary: '',
         commission_rate: '30',
@@ -396,37 +390,37 @@ export default function Payroll() {
         password: generatedPassword
       });
 
-      toast.success(`${savedName} muvaffaqiyatli qo'shildi!`);
+      toast.success(t('payroll.added', { name: savedName }));
       setTimeout(() => loadData([optimisticDoctor]), 2000);
       
     } catch (error) {
       console.error('Failed to add doctor:', error);
       const msg = error?.message || '';
       if (msg.includes('23505')) {
-        toast.error('Bu username allaqachon mavjud. Qaytadan urinib ko\'ring.');
+        toast.error(t('payroll.usernameTaken'));
       } else {
-        toast.error('Shifokor qo\'shishda xatolik: ' + (msg || 'Noma\'lum xatolik'));
+        toast.error(t('payroll.addError', { message: msg || t('common.unknown') }));
       }
     } finally {
       setAddingDoctor(false);
     }
-  }, [newDoctorForm, loadData]);
+  }, [newDoctorForm, loadData, t]);
 
   /**
    * Delete a doctor
    */
   const handleDeleteDoctor = useCallback(async (id, name) => {
-    if (window.confirm(`Haqiqatan ham "${name}" ni o'chirib tashlamoqchimisiz? Ushbu amalni ortga qaytarib bo'lmaydi.`)) {
+    if (window.confirm(t('payroll.deleteConfirm', { name }))) {
       try {
         await base44.entities.User.delete(id);
-        toast.success(`${name} o'chirildi!`);
+        toast.success(t('payroll.deleted', { name }));
         setDoctors(prev => prev.filter(d => d.id !== id));
       } catch (error) {
         console.error('Failed to delete doctor:', error);
-        toast.error(error?.message || 'O\'chirishda xatolik yuz berdi!');
+        toast.error(error?.message || t('common.errorDelete'));
       }
     }
-  }, []);
+  }, [t]);
 
   /**
    * Get month range for filtering
@@ -576,7 +570,7 @@ export default function Payroll() {
     const earnings = sortedActivePayments.reduce((acc, pay) => {
       const commissionRate = commissionRateOf(pay, doctorObj);
       const commission = (Number(pay.amount) || 0) * (commissionRate / 100);
-      const category = pay.service_name || pay.category || 'Davolash';
+      const category = pay.service_name || pay.category || t('payroll.defaultService');
       
       if (!acc[category]) {
         acc[category] = {
@@ -718,11 +712,9 @@ export default function Payroll() {
    * Month options generator with explicit localized month names and numerical code
    */
   const monthOptions = useMemo(() => {
-    const options = [{ value: 'all', label: language === 'ru' ? 'Все' : language === 'en' ? 'All' : 'Barchasi' }];
+    const options = [{ value: 'all', label: t('payroll.all') }];
     const today = new Date();
-    const RU_MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-    const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    const monthNames = language === 'ru' ? RU_MONTHS : language === 'en' ? EN_MONTHS : UZ_MONTHS;
+    const monthNames = t('common.months', { returnObjects: true });
     
     for (let i = 0; i < 18; i++) {
       const date = new Date(today.getFullYear(), today.getMonth() - i, 1);
@@ -734,7 +726,7 @@ export default function Payroll() {
       options.push({ value, label });
     }
     return options;
-  }, [language]);
+  }, [language, t]);
 
   /**
    * Export to CSV with UTF-8 BOM
@@ -742,25 +734,25 @@ export default function Payroll() {
   const exportCSV = useCallback(() => {
     try {
       if (!sortedPayrollData || sortedPayrollData.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('payroll.exportEmpty'));
         return;
       }
       const headers = [
         "№",
-        "Shifokor (F.I.Sh)",
-        "Mutaxassislik",
-        "Maosh Turi",
-        "Komissiya (%)",
-        "Bemorlar Soni",
-        "Umumiy Daromad (UZS)",
-        "Shifokor ulushi (UZS)"
+        t('payroll.doctorName'),
+        t('payroll.csvSpecialty'),
+        t('payroll.csvSalaryType'),
+        t('payroll.csvCommission'),
+        t('payroll.csvPatientCount'),
+        t('payroll.csvRevenue'),
+        t('payroll.csvShare')
       ];
       const rows = sortedPayrollData.map((d, idx) => [
         idx + 1,
         `"${(d.name || d.full_name || '').replace(/"/g, '""')}"`,
-        `"${(d.specialty || 'Stomatolog').replace(/"/g, '""')}"`,
-        `"${d.salary_type === 'fixed' ? 'Oylikka' : 'Foizga'}"`,
-        d.salary_type === 'fixed' ? 'Oylik' : commissionRateLabel(d).text,
+        `"${(d.specialty || t('payroll.defaultSpecialty')).replace(/"/g, '""')}"`,
+        `"${d.salary_type === 'fixed' ? t('payroll.salaryFixed') : t('payroll.salaryPercent')}"`,
+        d.salary_type === 'fixed' ? t('payroll.fixedBadge') : commissionRateLabel(d).text,
         d.patientCount || d.treatments || 0,
         Number(d.totalRevenue || 0),
         Number(d.totalSalary || 0)
@@ -771,17 +763,17 @@ export default function Payroll() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Maoshlar_Hisoboti_${selectedMonth}_${tashkentToday()}.csv`);
+      link.setAttribute("download", `payroll_${selectedMonth}_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Maoshlar hisoboti Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('payroll.exportDone'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('payroll.exportError'));
     }
-  }, [sortedPayrollData, selectedMonth]);
+  }, [sortedPayrollData, selectedMonth, t]);
 
   /**
    * Print Single Doctor Payout Slip
@@ -789,7 +781,7 @@ export default function Payroll() {
   const handlePrintPayoutSlip = (doc) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      toast.error("Chop etish oynasini ochib bo'lmadi");
+      toast.error(t('payroll.printBlocked'));
       return;
     }
 
@@ -797,11 +789,7 @@ export default function Payroll() {
     const startStr = `01.${String(month).padStart(2, '0')}.${year}`;
     const lastDay = new Date(year, month, 0).getDate();
     const endStr = `${String(lastDay).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`;
-    const monthName = (language === 'ru' 
-      ? ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
-      : language === 'en'
-      ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-      : UZ_MONTHS)[month - 1];
+    const monthName = t('common.months', { returnObjects: true })[month - 1];
 
     const periodLabel = `${startStr} — ${endStr} (${monthName} ${year})`;
     const printDate = new Date();
@@ -809,14 +797,14 @@ export default function Payroll() {
     const finalSalary = Number(doc.totalSalary || 0) + Number(payForm.bonus || 0) - Number(payForm.deduction || 0);
     const printedRate = commissionRateLabel(doc);
     const printedPay = doc.salary_type === 'fixed'
-      ? 'Oylik maosh'
-      : (printedRate.unset ? printedRate.text : `Foiz bo'yicha (${printedRate.text})`);
+      ? t('payroll.fixed')
+      : (printedRate.unset ? printedRate.text : t('payroll.percentPay', { rate: printedRate.text }));
 
     const html = `
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Maosh Kvitansiyasi - ${doc.name || doc.full_name}</title>
+        <title>${t('payroll.slipTitle', { name: doc.name || doc.full_name })}</title>
         <style>
           body { font-family: 'Segoe UI', Arial, sans-serif; padding: 25px; color: #1e293b; line-height: 1.5; }
           .receipt { border: 2px solid #cbd5e1; border-radius: 12px; padding: 24px; max-width: 650px; margin: 0 auto; }
@@ -835,47 +823,47 @@ export default function Payroll() {
       <body>
         <div class="receipt">
           <div class="header">
-            <h2>${clinicName.toUpperCase()} • MAOSH TO'LOV VEDOMOSTI</h2>
-            <p>Davr: <strong>${periodLabel}</strong> | Chop etilgan: <strong>${printDateFormatted}</strong></p>
+            <h2>${clinicName.toUpperCase()} • ${t('payroll.slipHeading')}</h2>
+            <p>${t('payroll.slipPeriod')}: <strong>${periodLabel}</strong> | ${t('payroll.slipPrinted')}: <strong>${printDateFormatted}</strong></p>
           </div>
           
           <table class="grid">
             <tr>
-              <th width="35%">Shifokor (F.I.Sh):</th>
+              <th width="35%">${t('payroll.doctorName')}:</th>
               <td><strong>${doc.name || doc.full_name}</strong></td>
             </tr>
             <tr>
-              <th>Mutaxassislik:</th>
-              <td>${doc.specialty || (language === 'ru' ? 'Стоматолог' : 'Stomatolog')}</td>
+              <th>${t('payroll.csvSpecialty')}:</th>
+              <td>${doc.specialty || t('payroll.defaultSpecialty')}</td>
             </tr>
             <tr>
-              <th>Maosh Toifasi:</th>
+              <th>${t('payroll.salaryType')}:</th>
               <td>${printedPay}</td>
             </tr>
             <tr>
-              <th>Bemorlar soni:</th>
-              <td><strong>${doc.patientCount || doc.treatments} ta bemor</strong></td>
+              <th>${t('payroll.patientCountCol')}:</th>
+              <td><strong>${t('payroll.patientsCount', { count: doc.patientCount || doc.treatments })}</strong></td>
             </tr>
             <tr>
-              <th>Umumiy daromad (Tushum):</th>
+              <th>${t('payroll.totalRevenueCol')}:</th>
               <td>${formatCurrency(Number(doc.totalRevenue || 0))}</td>
             </tr>
             <tr>
-              <th>Shifokor ulushi (Maosh):</th>
+              <th>${t('payroll.doctorShareCol')}:</th>
               <td>${formatCurrency(Number(doc.totalSalary || 0))}</td>
             </tr>
-            ${Number(payForm.bonus || 0) > 0 ? `<tr><th>Bonus / Mukofot:</th><td style="color:#059669">+${formatCurrency(Number(payForm.bonus))}</td></tr>` : ''}
-            ${Number(payForm.deduction || 0) > 0 ? `<tr><th>Ushlab qolingan:</th><td style="color:#dc2626">-${formatCurrency(Number(payForm.deduction))}</td></tr>` : ''}
+            ${Number(payForm.bonus || 0) > 0 ? `<tr><th>${t('payroll.bonus')}:</th><td style="color:#059669">+${formatCurrency(Number(payForm.bonus))}</td></tr>` : ''}
+            ${Number(payForm.deduction || 0) > 0 ? `<tr><th>${t('payroll.deduction')}:</th><td style="color:#dc2626">-${formatCurrency(Number(payForm.deduction))}</td></tr>` : ''}
           </table>
 
           <div class="total-box">
-            <div style="font-size:12px; font-weight:bold; text-transform:uppercase; color:#475569;">To'lanishi kerak bo'lgan yakuniy summa:</div>
+            <div style="font-size:12px; font-weight:bold; text-transform:uppercase; color:#475569;">${t('payroll.finalAmount')}:</div>
             <div class="total-amount">${formatCurrency(finalSalary)}</div>
           </div>
 
           <div class="footer">
-            <div>Bosh hisobchi: ______________</div>
-            <div>Shifokor imzosi: ______________</div>
+            <div>${t('payroll.accountant')}: ______________</div>
+            <div>${t('payroll.doctorSign')}: ______________</div>
           </div>
         </div>
         <script>
@@ -896,28 +884,28 @@ export default function Payroll() {
       <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('payroll.title') || "Ish haqi"}</h1>
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('payroll.title')}</h1>
             <span className="min-w-0 truncate rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-700">
-              {language === 'ru' ? `• РАСЧЁТЫ ${doctors.length} ВРАЧЕЙ` : language === 'en' ? `• PAYROLL ${doctors.length} DOCTORS` : `• Hisob-kitoblar ${doctors.length} Shifokor`}
+              {t('payroll.calculations', { count: doctors.length })}
             </span>
           </div>
           <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
-            {t('payroll.subtitle') || "Shifokorlar ulushi, bemorlar soni va umumiy daromad hisoboti"}
+            {t('payroll.subtitle')}
           </p>
         </div>
         <HeaderAction
           onClick={() => setAddDoctorOpen(true)}
-          ariaLabel={t('payroll.addDoctor') || "Shifokor qo'shish"}
+          ariaLabel={t('payroll.addDoctor')}
         />
       </div>
 
       {/* ─── Top Financial Dashboard KPI Grid ───────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: t('payroll.totalRevenue') || (language === 'ru' ? "ОБЩИЙ ДОХОД" : "UMUMIY DAROMAD"), value: incomeSplit.clinic, icon: DollarSign, color: "text-blue-600", bg: "bg-blue-50 border-blue-100", countText: `Biriktirilgan ${Number(incomeSplit.assigned).toLocaleString('ru-RU')} · Biriktirilmagan ${Number(incomeSplit.unassigned).toLocaleString('ru-RU')} · Ro'yxatdan tashqari ${Number(incomeSplit.outside).toLocaleString('ru-RU')}` },
-          { label: t('payroll.doctorsShare') || (language === 'ru' ? "ДОЛЯ ВРАЧЕЙ" : "SHIFOKORLAR ULUSHI"), value: totals.totalCommission, icon: TrendingUp, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-100", countText: t('payroll.commissionSum') || (language === 'ru' ? "Сумма комиссии" : "Komissiya summasi") },
-          { label: t('payroll.totalSalary') || (language === 'ru' ? "ОБЩАЯ ЗАРПЛАТА" : "JAMI MAOSH"), value: totals.totalSalary, icon: Users, color: "text-purple-600", bg: "bg-purple-50 border-purple-100", countText: t('payroll.expenseSheet') || (language === 'ru' ? "Ведомость расходов" : "Chiqim ro'yxati") },
-          { label: t('payroll.patientCount') || (language === 'ru' ? "КОЛИЧЕСТВО ПАЦИЕНТОВ" : "BEMORLAR SONI"), value: totals.totalPatients, icon: Calendar, color: "text-slate-800", bg: "bg-slate-50 border-slate-200", isNumber: true, countText: t('payroll.totalTreated') || (language === 'ru' ? "Всего принято" : "Jami qabul qilingan") },
+          { label: t('payroll.totalRevenue'), value: incomeSplit.clinic, icon: DollarSign, color: "text-blue-600", bg: "bg-blue-50 border-blue-100", countText: `${t('payroll.assigned', { amount: Number(incomeSplit.assigned).toLocaleString('ru-RU') })} · ${t('payroll.unassigned', { amount: Number(incomeSplit.unassigned).toLocaleString('ru-RU') })} · ${t('payroll.outside', { amount: Number(incomeSplit.outside).toLocaleString('ru-RU') })}` },
+          { label: t('payroll.doctorsShare'), value: totals.totalCommission, icon: TrendingUp, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-100", countText: t('payroll.commissionSum') },
+          { label: t('payroll.totalSalary'), value: totals.totalSalary, icon: Users, color: "text-purple-600", bg: "bg-purple-50 border-purple-100", countText: t('payroll.expenseSheet') },
+          { label: t('payroll.patientCount'), value: totals.totalPatients, icon: Calendar, color: "text-slate-800", bg: "bg-slate-50 border-slate-200", isNumber: true, countText: t('payroll.totalTreated') },
         ].map((s, i) => (
           <motion.div 
             key={s.label}
@@ -956,7 +944,7 @@ export default function Payroll() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={t('payroll.searchPlaceholder') || (language === 'ru' ? "Поиск по имени врача или специальности..." : "Shifokor ismi yoki mutaxassisligi bo'yicha qidiruv...")}
+              placeholder={t('payroll.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -974,9 +962,9 @@ export default function Payroll() {
           {/* Quick Filter Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
-              { id: 'all', label: t('payroll.all') || (language === 'ru' ? "Все" : "Barchasi"), count: doctors.length },
-              { id: 'percentage', label: t('payroll.percentage') || (language === 'ru' ? "На проценте" : "Foiz bo'yicha"), count: doctors.filter(d => d.salary_type !== 'fixed').length },
-              { id: 'fixed', label: t('payroll.fixed') || (language === 'ru' ? "На окладе" : "Oylik maosh"), count: doctors.filter(d => d.salary_type === 'fixed').length }
+              { id: 'all', label: t('payroll.all'), count: doctors.length },
+              { id: 'percentage', label: t('payroll.percentage'), count: doctors.filter(d => d.salary_type !== 'fixed').length },
+              { id: 'fixed', label: t('payroll.fixed'), count: doctors.filter(d => d.salary_type === 'fixed').length }
             ].map(tab => {
               const isActive = activeTypeFilter === tab.id;
               return (
@@ -1020,10 +1008,10 @@ export default function Payroll() {
             <Select value={selectedDoctor} onValueChange={setSelectedDoctor}>
               <SelectTrigger className="w-full sm:w-44 h-9 rounded-xl font-bold text-xs bg-slate-50 border-slate-200">
                 <Users className="w-3.5 h-3.5 mr-2 text-slate-400" />
-                <SelectValue placeholder={t('payroll.allDoctors') || "Barcha shifokorlar"} />
+                <SelectValue placeholder={t('payroll.allDoctors')} />
               </SelectTrigger>
               <SelectContent className="rounded-xl font-bold text-xs">
-                <SelectItem value="all">{t('payroll.allDoctors') || "Barcha shifokorlar"}</SelectItem>
+                <SelectItem value="all">{t('payroll.allDoctors')}</SelectItem>
                 {doctors.map(d => (
                   <SelectItem key={d.id} value={d.id}>{d.name || d.full_name}</SelectItem>
                 ))}
@@ -1068,7 +1056,7 @@ export default function Payroll() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[200px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('payroll.doctorName') || (language === 'ru' ? 'Врач (Ф.И.О)' : 'Shifokor (F.I.Sh)')}</span>
+                    <span>{t('payroll.doctorName')}</span>
                     {sortField === 'name' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -1081,10 +1069,10 @@ export default function Payroll() {
                 <th 
                   onClick={() => handleSort('commission')}
                   className="w-32 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap bg-emerald-50/20"
-                  title="Komissiya foizi bo'yicha saralash"
+                  title={t('payroll.sortCommission')}
                 >
                   <div className="flex items-center justify-center gap-1.5 text-emerald-800 font-mono">
-                    <span>{t('payroll.commissionCol') || (language === 'ru' ? 'Комиссия %' : 'Komissiya %')}</span>
+                    <span>{t('payroll.commissionCol')}</span>
                     {sortField === 'commission' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-600" /> : <ArrowDown className="w-3 h-3 text-emerald-600" />
                     ) : (
@@ -1097,10 +1085,10 @@ export default function Payroll() {
                 <th 
                   onClick={() => handleSort('patients')}
                   className="w-40 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap bg-blue-50/30"
-                  title="Bemorlar soni bo'yicha saralash"
+                  title={t('payroll.sortPatients')}
                 >
                   <div className="flex items-center justify-center gap-1.5 text-blue-800 font-mono">
-                    <span>{t('payroll.patientCountCol') || (language === 'ru' ? 'Кол-во пациентов' : 'Bemorlar soni')}</span>
+                    <span>{t('payroll.patientCountCol')}</span>
                     {sortField === 'patients' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -1113,10 +1101,10 @@ export default function Payroll() {
                 <th 
                   onClick={() => handleSort('revenue')}
                   className="w-48 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
-                  title="Umumiy daromad bo'yicha saralash"
+                  title={t('payroll.sortRevenue')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-slate-700 font-mono">
-                    <span>{t('payroll.totalRevenueCol') || (language === 'ru' ? 'Общий доход' : 'Umumiy daromad')}</span>
+                    <span>{t('payroll.totalRevenueCol')}</span>
                     {sortField === 'revenue' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-600" /> : <ArrowDown className="w-3 h-3 text-blue-600" />
                     ) : (
@@ -1129,10 +1117,10 @@ export default function Payroll() {
                 <th 
                   onClick={() => handleSort('salary')}
                   className="w-48 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/40 select-none whitespace-nowrap"
-                  title="Shifokor ulushi bo'yicha saralash"
+                  title={t('payroll.sortShare')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-emerald-700 font-mono">
-                    <span>{t('payroll.doctorShareCol') || (language === 'ru' ? 'Доля врача' : 'Shifokor ulushi')}</span>
+                    <span>{t('payroll.doctorShareCol')}</span>
                     {sortField === 'salary' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-600" /> : <ArrowDown className="w-3 h-3 text-emerald-600" />
                     ) : (
@@ -1143,7 +1131,7 @@ export default function Payroll() {
 
                 {/* Actions */}
                 <th className="w-40 px-2 py-2.5 text-center text-slate-500 whitespace-nowrap select-none">
-                  {t('common.actions') || "Amallar"}
+                  {t('common.actions')}
                 </th>
 
               </tr>
@@ -1187,7 +1175,7 @@ export default function Payroll() {
                             <label 
                               onClick={(e) => e.stopPropagation()} 
                               className="absolute inset-0 bg-slate-900/60 text-white rounded-lg flex items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-opacity cursor-pointer"
-                              title="Rasmni yuklash / o'zgartirish"
+                              title={t('payroll.changePhoto')}
                             >
                               <Camera className="w-3 h-3 text-white" />
                               <input 
@@ -1205,7 +1193,7 @@ export default function Payroll() {
                                 {doc.name || doc.full_name}
                               </span>
                               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider bg-slate-100 px-1.5 py-0.2 rounded shrink-0">
-                                {doc.specialty || 'Stomatolog'}
+                                {doc.specialty || t('payroll.defaultSpecialty')}
                               </span>
                             </div>
                           </div>
@@ -1216,10 +1204,10 @@ export default function Payroll() {
                       <td className={`text-center border-r border-slate-200/70 whitespace-nowrap bg-emerald-50/15 ${isCompact ? 'py-1.5 px-2' : 'py-2.5 px-2.5'}`}>
                         {isFixed ? (
                           <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200">
-                            {language === 'ru' ? 'Оклад' : 'Oylik'}
+                            {t('payroll.fixedBadge')}
                           </span>
                         ) : commissionRateLabel(doc).unset ? (
-                          <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold text-slate-400" title="Foizni xodimni tahrirlashda kiriting">
+                          <span className="inline-flex items-center justify-center px-2 py-0.5 text-[11px] font-semibold text-slate-400" title={t('payroll.enterPercentOnEdit')}>
                             {commissionRateLabel(doc).text}
                           </span>
                         ) : (
@@ -1232,7 +1220,7 @@ export default function Payroll() {
                       {/* BEMORLAR SONI Cell */}
                       <td className={`text-center border-r border-slate-200/70 whitespace-nowrap bg-blue-50/20 ${isCompact ? 'py-1.5 px-2' : 'py-2.5 px-2.5'}`}>
                         <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-black text-blue-800 bg-blue-100/70 border border-blue-200/60">
-                          <span>{doc.patientCount || doc.treatments} {language === 'ru' ? 'пациентов' : 'ta bemor'}</span>
+                          <span>{t('payroll.patientsCount', { count: doc.patientCount || doc.treatments })}</span>
                         </span>
                       </td>
 
@@ -1240,7 +1228,7 @@ export default function Payroll() {
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-2.5' : 'py-2.5 px-3'}`}>
                         <span className="font-mono font-bold text-slate-800 text-xs tabular-nums">
                           {Number(doc.totalRevenue || 0).toLocaleString('ru-RU')}
-                          <span className="text-[9.5px] font-semibold text-slate-400 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-slate-400 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
@@ -1248,7 +1236,7 @@ export default function Payroll() {
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap bg-emerald-50/30 ${isCompact ? 'py-1.5 px-2.5' : 'py-2.5 px-3'}`}>
                         <span className="font-mono font-black text-emerald-600 text-xs tabular-nums">
                           {Number(doc.totalSalary || 0).toLocaleString('ru-RU')}
-                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
@@ -1259,10 +1247,10 @@ export default function Payroll() {
                             onClick={() => setPayModalDoctor(doc)}
                             size="sm"
                             className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] gap-1 shadow-xs cursor-pointer active:scale-95"
-                            title="Maosh to'lash"
+                            title={t('payroll.paySalary')}
                           >
                             <TrendingUp className="w-3 h-3" />
-                            <span>{t('payroll.pay') || "To'lash"}</span>
+                            <span>{t('payroll.pay')}</span>
                           </Button>
 
                           <Button
@@ -1270,16 +1258,16 @@ export default function Payroll() {
                             size="sm"
                             onClick={() => setDetailDoctorId(doc.id)}
                             className="h-7 px-2 rounded-lg text-slate-600 border-slate-200 text-[10.5px] font-bold gap-1 hover:bg-slate-100 cursor-pointer"
-                            title="Batafsil ko'rish"
+                            title={t('payroll.viewDetails')}
                           >
                             <Eye className="w-3 h-3 text-slate-400" />
-                            <span>{t('payroll.details') || "Batafsil"}</span>
+                            <span>{t('payroll.details')}</span>
                           </Button>
 
                           <button 
                             onClick={() => handleDeleteDoctor(doc.id, doc.name || doc.full_name)}
                             className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
-                            title="Shifokorni o'chirish"
+                            title={t('payroll.deleteDoctor')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1297,14 +1285,14 @@ export default function Payroll() {
                         <Users className="w-6 h-6" />
                       </div>
                       <p className="text-sm font-bold text-slate-500">
-                        {searchQuery ? `"${searchQuery}" bo'yicha shifokor topilmadi` : "Shifokorlar ro'yxati bo'sh"}
+                        {searchQuery ? t('payroll.notFound', { query: searchQuery }) : t('payroll.emptyList')}
                       </p>
                       {(searchQuery || selectedDoctor !== 'all' || activeTypeFilter !== 'all') && (
                         <button
                           onClick={() => { setSearchQuery(''); setSelectedDoctor('all'); setActiveTypeFilter('all'); }}
                           className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                         >
-                          Filtrlarni tozalash
+                          {t('payroll.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -1337,10 +1325,10 @@ export default function Payroll() {
                     </div>
                     <div>
                       <DialogTitle className="text-base font-black text-slate-900">
-                        {activeDetailDoctor.name || activeDetailDoctor.full_name} — {language === 'ru' ? 'Детализация зарплаты и пациентов' : 'Maosh & Bemorlar Tafsiloti'}
+                        {activeDetailDoctor.name || activeDetailDoctor.full_name} — {t('payroll.detailsTitle')}
                       </DialogTitle>
                       <p className="text-[11px] font-bold text-slate-400">
-                        {activeDetailDoctor.specialty || 'Stomatolog'} • {activeDetailDoctor.salary_type === 'fixed' ? `Oylik: ${formatCurrency(Number(activeDetailDoctor.base_salary))}` : (commissionRateLabel(activeDetailDoctor).unset ? commissionRateLabel(activeDetailDoctor).text : `${commissionRateLabel(activeDetailDoctor).text} foizda`)}
+                        {activeDetailDoctor.specialty || t('payroll.defaultSpecialty')} • {activeDetailDoctor.salary_type === 'fixed' ? t('payroll.fixedAmountShort', { amount: formatCurrency(Number(activeDetailDoctor.base_salary)) }) : (commissionRateLabel(activeDetailDoctor).unset ? commissionRateLabel(activeDetailDoctor).text : t('payroll.percentOf', { rate: commissionRateLabel(activeDetailDoctor).text }))}
                       </p>
                     </div>
                   </div>
@@ -1352,7 +1340,7 @@ export default function Payroll() {
                     className="h-8 px-3 rounded-xl border-slate-200 text-xs font-bold gap-1.5 text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5 text-slate-600" />
-                    <span>{language === 'ru' ? 'Печать' : 'Chop etish'}</span>
+                    <span>{t('common.print')}</span>
                   </Button>
                 </div>
               </DialogHeader>
@@ -1360,11 +1348,11 @@ export default function Payroll() {
               {/* Dynamic Period Selector Tabs: Bugun, Oy, Yil, Barchasi, Maxsus Davr */}
               <div className="grid grid-cols-5 gap-2">
                 {[
-                  { id: 'today', label: language === 'ru' ? "Сегодня" : language === 'en' ? "Today" : "Bugun", value: activeDetailDoctor.todayTotal },
-                  { id: 'month', label: language === 'ru' ? "Этот месяц" : language === 'en' ? "This Month" : "Joriy Oy", value: activeDetailDoctor.monthlyTotal },
-                  { id: 'year', label: language === 'ru' ? "Этот год" : language === 'en' ? "This Year" : "Joriy Yil", value: activeDetailDoctor.yearlyTotal },
-                  { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All Time" : "Barchasi", value: activeDetailDoctor.allTotal },
-                  { id: 'custom', label: language === 'ru' ? "Свой период" : "Maxsus Davr", value: activeDetailDoctor.activeFilter?.mode === 'custom' ? activeDetailDoctor.totalSalary : null }
+                  { id: 'today', label: t('common.today'), value: activeDetailDoctor.todayTotal },
+                  { id: 'month', label: t('payroll.monthly'), value: activeDetailDoctor.monthlyTotal },
+                  { id: 'year', label: t('payroll.yearly'), value: activeDetailDoctor.yearlyTotal },
+                  { id: 'all', label: t('payroll.all'), value: activeDetailDoctor.allTotal },
+                  { id: 'custom', label: t('payroll.customPeriod'), value: activeDetailDoctor.activeFilter?.mode === 'custom' ? activeDetailDoctor.totalSalary : null }
                 ].map(p => {
                   const currentMode = activeDetailDoctor.activeFilter?.mode || 'month';
                   const isActive = currentMode === p.id;
@@ -1399,7 +1387,7 @@ export default function Payroll() {
                     >
                       <p className="text-[9.5px] font-black uppercase tracking-wider opacity-75">{p.label}</p>
                       <p className="text-xs font-black font-mono mt-0.5">
-                        {p.value != null ? `${formatCurrency(Number(p.value))}` : (language === 'ru' ? 'Выбрать' : 'Tanlash')}
+                        {p.value != null ? `${formatCurrency(Number(p.value))}` : t('payroll.choose')}
                       </p>
                     </button>
                   );
@@ -1415,7 +1403,7 @@ export default function Payroll() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                     <Calendar className="w-4 h-4 text-[#1499AD]" />
-                    {language === 'ru' ? 'Выбрать период:' : 'Davrni tanlash:'}
+                    {t('payroll.choosePeriod')}
                   </span>
                   
                   <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
@@ -1479,7 +1467,7 @@ export default function Payroll() {
                     className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 flex items-center gap-1"
                   >
                     <Search className="w-3 h-3" />
-                    <span>{language === 'ru' ? 'Применить' : 'Qo\'llash'}</span>
+                    <span>{t('payroll.apply')}</span>
                   </button>
                 </div>
 
@@ -1498,7 +1486,7 @@ export default function Payroll() {
                       }}
                       className="text-[10.5px] font-black uppercase tracking-wider text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-md border border-rose-200 cursor-pointer transition-all"
                     >
-                      ✕ {language === 'ru' ? 'Сбросить' : 'Tozalash'}
+                      ✕ {t('common.clear')}
                     </button>
                   </div>
                 )}
@@ -1517,7 +1505,7 @@ export default function Payroll() {
                     }`}
                   >
                     <Receipt className="w-3.5 h-3.5 text-blue-600" />
-                    <span>{language === 'ru' ? 'Список пациентов и оплат' : 'Bemorlar va To\'lovlar Ro\'yxati'} ({activeDetailDoctor.rawPayments?.length || 0})</span>
+                    <span>{t('payroll.patientsPayments')} ({activeDetailDoctor.rawPayments?.length || 0})</span>
                   </button>
                   <button
                     type="button"
@@ -1529,12 +1517,12 @@ export default function Payroll() {
                     }`}
                   >
                     <Layers className="w-3.5 h-3.5 text-blue-600" />
-                    <span>{language === 'ru' ? 'Отчёт по услугам' : 'Xizmatlar bo\'yicha hisobot'}</span>
+                    <span>{t('payroll.servicesReport')}</span>
                   </button>
                 </div>
 
                 <div className="text-[11px] font-bold text-slate-400">
-                  Davr: <strong className="text-slate-700">{formatDateOnly(activeDetailDoctor.startDate)} — {formatDateOnly(activeDetailDoctor.endDate)}</strong>
+                  {t('payroll.periodLabel')} <strong className="text-slate-700">{formatDateOnly(activeDetailDoctor.startDate)} — {formatDateOnly(activeDetailDoctor.endDate)}</strong>
                 </div>
               </div>
 
@@ -1546,11 +1534,11 @@ export default function Payroll() {
                       <thead className="sticky top-0 bg-slate-100 z-10">
                         <tr className="border-b border-slate-200 text-slate-600 text-[10px] font-black uppercase">
                           <th className="w-10 px-2.5 py-2 text-center border-r border-slate-200">№</th>
-                          <th className="px-3 py-2 border-r border-slate-200">Sana</th>
-                          <th className="px-3 py-2 border-r border-slate-200">Bemor (F.I.Sh)</th>
-                          <th className="px-3 py-2 border-r border-slate-200">Xizmat / Tavsif</th>
-                          <th className="px-3 py-2 text-right border-r border-slate-200">To'lov Summasi</th>
-                          <th className="px-3 py-2 text-right">Shifokor Ulushi</th>
+                          <th className="px-3 py-2 border-r border-slate-200">{t('payroll.colDate')}</th>
+                          <th className="px-3 py-2 border-r border-slate-200">{t('payroll.colPatient')}</th>
+                          <th className="px-3 py-2 border-r border-slate-200">{t('payroll.serviceDesc')}</th>
+                          <th className="px-3 py-2 text-right border-r border-slate-200">{t('payroll.paymentAmount')}</th>
+                          <th className="px-3 py-2 text-right">{t('payroll.doctorShareCol')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200/70 font-mono">
@@ -1566,11 +1554,11 @@ export default function Payroll() {
                                   {formatDateTime(paymentDate)}
                                 </td>
                                 <td className="px-3 py-2 font-sans font-bold text-slate-900 border-r border-slate-200/70">
-                                  {p.patient_name || p.patient_full_name || 'Noma\'lum bemor'}
+                                  {p.patient_name || p.patient_full_name || t('payroll.unknownPatient')}
                                 </td>
                                 <td className="px-3 py-2 font-sans text-slate-700 border-r border-slate-200/70">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="font-bold">{p.service_name || p.category || 'Davolash'}</span>
+                                    <span className="font-bold">{p.service_name || p.category || t('payroll.defaultService')}</span>
                                     {p.payment_method && (
                                       <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-1 py-0.2 rounded">
                                         {p.payment_method}
@@ -1590,7 +1578,7 @@ export default function Payroll() {
                         ) : (
                           <tr>
                             <td colSpan={6} className="py-8 text-center text-slate-400 font-sans">
-                              Ushbu davr uchun bajarilgan to'lovlar topilmadi
+                              {t('payroll.noPayments')}
                             </td>
                           </tr>
                         )}
@@ -1607,11 +1595,11 @@ export default function Payroll() {
                     <table className="w-full border-collapse text-left text-xs">
                       <thead className="sticky top-0 bg-slate-100 z-10">
                         <tr className="border-b border-slate-200 text-slate-600 text-[10px] font-black uppercase">
-                          <th className="px-3 py-2 border-r border-slate-200">Xizmat / Kategoriya</th>
-                          <th className="px-2 py-2 text-center border-r border-slate-200">Bemorlar soni</th>
-                          <th className="px-3 py-2 text-right border-r border-slate-200">Umumiy Daromad</th>
-                          <th className="px-2 py-2 text-center border-r border-slate-200">Foiz</th>
-                          <th className="px-3 py-2 text-right">Shifokor ulushi</th>
+                          <th className="px-3 py-2 border-r border-slate-200">{t('payroll.serviceCategory')}</th>
+                          <th className="px-2 py-2 text-center border-r border-slate-200">{t('payroll.patientCountCol')}</th>
+                          <th className="px-3 py-2 text-right border-r border-slate-200">{t('payroll.totalRevenueShort')}</th>
+                          <th className="px-2 py-2 text-center border-r border-slate-200">{t('payroll.percentCol')}</th>
+                          <th className="px-3 py-2 text-right">{t('payroll.doctorShareCol')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200/70 font-mono">
@@ -1620,7 +1608,7 @@ export default function Payroll() {
                             <tr key={idx} className="hover:bg-slate-50">
                               <td className="px-3 py-2 font-sans font-extrabold text-slate-800 border-r border-slate-200/70">{earning.serviceName}</td>
                               <td className="px-2 py-2 text-center border-r border-slate-200/70">
-                                <span className="bg-slate-100 px-1.5 py-0.2 rounded text-[11px] font-bold">{earning.count} ta</span>
+                                <span className="bg-slate-100 px-1.5 py-0.2 rounded text-[11px] font-bold">{t('payroll.countUnit', { count: earning.count })}</span>
                               </td>
                               <td className="px-3 py-2 text-right border-r border-slate-200/70 text-slate-700 font-bold">
                                 {formatCurrency(Number(earning.totalRevenue || 0))}
@@ -1636,7 +1624,7 @@ export default function Payroll() {
                         ) : (
                           <tr>
                             <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
-                              Ushbu davr uchun bajarilgan xizmatlar topilmadi
+                              {t('payroll.noServices')}
                             </td>
                           </tr>
                         )}
@@ -1650,13 +1638,13 @@ export default function Payroll() {
               <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                 <div className="space-y-0.5">
                   <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800">
-                    Tanlangan davr bo'yicha hisoblangan maosh:
+                    {t('payroll.calculatedSalary')}
                   </span>
                   <div className="text-xl font-black font-mono text-emerald-700">
                     {formatCurrency(Number(activeDetailDoctor.totalSalary || 0))}
                   </div>
                   <p className="text-[11px] font-bold text-slate-500">
-                    Bemorlar: <strong className="text-blue-700 font-mono">{activeDetailDoctor.patientCount} ta</strong> • Klinikaga tushum: <strong className="text-slate-800 font-mono">{formatCurrency(Number(activeDetailDoctor.totalRevenue || 0))}</strong>
+                    {t('payroll.patientsShort', { count: activeDetailDoctor.patientCount })} • {t('payroll.clinicIncome', { amount: formatCurrency(Number(activeDetailDoctor.totalRevenue || 0)) })}
                   </p>
                 </div>
 
@@ -1668,7 +1656,7 @@ export default function Payroll() {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs h-9.5 px-4 rounded-xl shadow-xs shrink-0 active:scale-95 transition-all"
                 >
                   <TrendingUp className="w-3.5 h-3.5 mr-1.5" />
-                  <span>Maoshni to'lash</span>
+                  <span>{t('payroll.paySalary')}</span>
                 </Button>
               </div>
             </div>
@@ -1684,29 +1672,29 @@ export default function Payroll() {
               <DialogHeader>
                 <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-emerald-600" />
-                  <span>{language === 'ru' ? 'Ведомость выплаты зарплаты' : 'Ish haqi to\'lash ro\'yxati'}</span>
+                  <span>{t('payroll.payListTitle')}</span>
                 </DialogTitle>
               </DialogHeader>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Shifokor:</span>
+                  <span className="text-slate-500 font-bold">{t('payroll.doctorLabel')}</span>
                   <strong className="text-slate-900">{payModalDoctor.name || payModalDoctor.full_name}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Bemorlar Soni:</span>
-                  <span className="font-bold text-blue-700">{payModalDoctor.patientCount || payModalDoctor.treatments} ta bemor</span>
+                  <span className="text-slate-500 font-bold">{t('payroll.patientCountLabel')}</span>
+                  <span className="font-bold text-blue-700">{t('payroll.patientsCount', { count: payModalDoctor.patientCount || payModalDoctor.treatments })}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Umumiy Daromad:</span>
+                  <span className="text-slate-500 font-bold">{t('payroll.totalRevenueLabel')}</span>
                   <span className="font-mono font-bold text-slate-800">{formatCurrency(Number(payModalDoctor.totalRevenue || 0))}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Shifokor ulushi (Maosh):</span>
+                  <span className="text-slate-500 font-bold">{t('payroll.doctorShareCol')}:</span>
                   <span className="font-mono font-bold text-emerald-700">{formatCurrency(Number(payModalDoctor.totalSalary || 0))}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Davr:</span>
+                  <span className="text-slate-500 font-bold">{t('payroll.periodLabel')}</span>
                   <span className="font-bold text-slate-800">{monthOptions.find(m => m.value === selectedMonth)?.label || selectedMonth}</span>
                 </div>
               </div>
@@ -1714,7 +1702,7 @@ export default function Payroll() {
               {/* Bonus / Deduction adjustments */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-[11px] font-bold text-slate-700">Bonus / Mukofot (so'm)</Label>
+                  <Label className="text-[11px] font-bold text-slate-700">{t('payroll.bonusLabel', { currency: t('common.currency') })}</Label>
                   <Input 
                     type="number"
                     value={payForm.bonus || ''}
@@ -1724,7 +1712,7 @@ export default function Payroll() {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px] font-bold text-slate-700">Ushlab qolish (so'm)</Label>
+                  <Label className="text-[11px] font-bold text-slate-700">{t('payroll.deductionLabel', { currency: t('common.currency') })}</Label>
                   <Input 
                     type="number"
                     value={payForm.deduction || ''}
@@ -1737,7 +1725,7 @@ export default function Payroll() {
 
               {/* Payment Method */}
               <div>
-                <Label className="text-[11px] font-bold text-slate-700">To'lov Usuli</Label>
+                <Label className="text-[11px] font-bold text-slate-700">{t('payroll.payMethod')}</Label>
                 <div className="grid grid-cols-2 gap-2 mt-1">
                   <button
                     type="button"
@@ -1748,7 +1736,7 @@ export default function Payroll() {
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    {language === 'ru' ? 'Наличные' : 'Naqd Pul'}
+                    {t('payroll.cash')}
                   </button>
                   <button
                     type="button"
@@ -1759,14 +1747,14 @@ export default function Payroll() {
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    {language === 'ru' ? 'Карта / Банк' : 'Karta / Bank'}
+                    {t('payroll.card')}
                   </button>
                 </div>
               </div>
 
               {/* Total Payable Box */}
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
-                <span className="text-[10px] font-black uppercase text-emerald-800">Yakuniy to'lanadigan summa:</span>
+                <span className="text-[10px] font-black uppercase text-emerald-800">{t('payroll.finalPayable')}</span>
                 <div className="text-xl font-black font-mono text-emerald-700 mt-0.5">
                   {formatCurrency((Number(payModalDoctor.totalSalary || 0) + Number(payForm.bonus || 0) - Number(payForm.deduction || 0)))}
                 </div>
@@ -1779,7 +1767,7 @@ export default function Payroll() {
                   onClick={() => setPayModalDoctor(null)}
                   className="rounded-xl text-xs font-bold"
                 >
-                  Bekor qilish
+                  {t('common.cancel')}
                 </Button>
                 <Button 
                   type="button" 
@@ -1802,16 +1790,16 @@ export default function Payroll() {
                       }
                     } catch (error) {
                       console.error(error);
-                      toast.error("Maosh xarajatga yozilmadi");
+                      toast.error(t('payroll.expenseFailed'));
                     }
                     handlePrintPayoutSlip(payModalDoctor);
-                    toast.success(`${name} ga maosh to'lovi tasdiqlandi!`);
+                    toast.success(t('payroll.payConfirmed', { name }));
                     setPayModalDoctor(null);
                   }}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black px-4"
                 >
                   <Printer className="w-3.5 h-3.5 mr-1" />
-                  <span>To'lash va Chek chiqarish</span>
+                  <span>{t('payroll.payAndPrint')}</span>
                 </Button>
               </DialogFooter>
             </div>
@@ -1823,7 +1811,7 @@ export default function Payroll() {
       <Dialog open={addDoctorOpen} onOpenChange={setAddDoctorOpen}>
         <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-black text-slate-900">{t('payroll.addDoctor') || "Yangi Shifokor Qo'shish"}</DialogTitle>
+            <DialogTitle className="text-lg font-black text-slate-900">{t('payroll.addDoctorTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             {/* Doctor Photo / Avatar Upload */}
@@ -1833,14 +1821,14 @@ export default function Payroll() {
                   <>
                     <img 
                       src={newDoctorForm.avatar_url} 
-                      alt="Shifokor rasmi" 
+                      alt={t('payroll.photoLabel')} 
                       className="w-full h-full object-cover" 
                     />
                     <button
                       type="button"
                       onClick={() => setNewDoctorForm(prev => ({ ...prev, avatar_url: '' }))}
                       className="absolute inset-0 bg-rose-600/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      title="O'chirish"
+                      title={t('common.delete')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1851,10 +1839,10 @@ export default function Payroll() {
               </div>
 
               <div className="flex-1 min-w-0">
-                <label className="text-xs font-bold text-slate-700 block mb-0.5">Shifokor rasmi (Avatar)</label>
+                <label className="text-xs font-bold text-slate-700 block mb-0.5">{t('payroll.photoLabel')}</label>
                 <label className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 hover:border-emerald-500 rounded-xl text-xs font-bold text-slate-700 hover:text-emerald-600 shadow-xs transition-all cursor-pointer">
                   <Upload className="w-3 h-3" />
-                  <span>{newDoctorForm.avatar_url ? "Rasmni almashtirish" : "Rasm tanlash"}</span>
+                  <span>{newDoctorForm.avatar_url ? t('payroll.changePhotoShort') : t('payroll.pickPhoto')}</span>
                   <input 
                     type="file" 
                     accept="image/*" 
@@ -1867,7 +1855,7 @@ export default function Payroll() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700">{t('staff.full_name') || "F.I.Sh"} *</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('staff.full_name')} *</Label>
                 <Input 
                   value={newDoctorForm.full_name}
                   onChange={e => setNewDoctorForm({...newDoctorForm, full_name: e.target.value})}
@@ -1876,7 +1864,7 @@ export default function Payroll() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700">{t('staff.phone') || "Telefon"}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('staff.phone')}</Label>
                 <Input 
                   type="tel"
                   inputMode="tel"
@@ -1891,18 +1879,18 @@ export default function Payroll() {
 
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700">{t('staff.specialty') || "Mutaxassisligi"}</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('staff.specialty')}</Label>
                 <Input 
                   value={newDoctorForm.specialization}
                   onChange={e => setNewDoctorForm({...newDoctorForm, specialization: e.target.value})}
-                  placeholder="Masalan: Stomatolog, Ortodont, Jarroh..."
+                  placeholder={t('payroll.specialtyPlaceholder')}
                   className="rounded-xl h-10 font-bold"
                 />
               </div>
 
               {/* Daromad toifasi (Foizga / Oylikka) */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-slate-700">Maosh hisoblash usuli *</Label>
+                <Label className="text-xs font-bold text-slate-700">{t('payroll.payMethodLabel')}</Label>
                 <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200/60">
                   <button
                     type="button"
@@ -1913,7 +1901,7 @@ export default function Payroll() {
                         : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    <span>Foizga</span>
+                    <span>{t('payroll.salaryPercent')}</span>
                   </button>
                   <button
                     type="button"
@@ -1924,7 +1912,7 @@ export default function Payroll() {
                         : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    <span>Oylikka (so'm)</span>
+                    <span>{t('payroll.fixedWithCurrency', { currency: t('common.currency') })}</span>
                   </button>
                 </div>
               </div>
@@ -1932,7 +1920,7 @@ export default function Payroll() {
               {/* Dynamic Field */}
               {newDoctorForm.salary_type === 'percentage' ? (
                 <div className="space-y-1 animate-in fade-in-50 duration-200">
-                  <Label className="text-xs font-bold text-slate-700">{t('staff.commission_rate') || "Komissiya foizi (%)"} *</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('staff.commission_rate')} *</Label>
                   <div className="relative">
                     <Input 
                       type="number"
@@ -1948,7 +1936,7 @@ export default function Payroll() {
                 </div>
               ) : (
                 <div className="space-y-1 animate-in fade-in-50 duration-200">
-                  <Label className="text-xs font-bold text-slate-700">Oylik maosh miqdori (so'm) *</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('payroll.fixedAmount', { currency: t('common.currency') })}</Label>
                   <div className="relative">
                     <Input 
                       type="text"
@@ -1964,7 +1952,7 @@ export default function Payroll() {
                       className="rounded-xl h-10 pr-12 font-bold font-mono text-sm"
                       autoFocus
                     />
-                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">so'm</span>
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">{t('common.currency')}</span>
                   </div>
                 </div>
               )}
@@ -1989,16 +1977,16 @@ export default function Payroll() {
             <Shield className="w-7 h-7 text-emerald-600" />
           </div>
           <DialogHeader>
-            <DialogTitle className="text-xl font-black text-slate-900 mx-auto tracking-tight">{t('staff.addSuccess') || "Shifokor Qo'shildi!"}</DialogTitle>
+            <DialogTitle className="text-xl font-black text-slate-900 mx-auto tracking-tight">{t('payroll.addDoctorTitle')}</DialogTitle>
           </DialogHeader>
           <div className="py-3 space-y-3">
             <p className="text-xs text-slate-500 font-medium">
-              <strong className="text-slate-800">{credentialsModal?.name}</strong> tizimga muvaffaqiyatli qo'shildi. Kirish ma'lumotlari:
+              {t('payroll.addedHint', { name: credentialsModal?.name })}
             </p>
             
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-left text-xs">
               <div>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">KIRISH HAVOLASI (SAYT)</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">{t('payroll.loginUrl')}</span>
                 <a
                   href={clinicStaffLoginUrl()}
                   target="_blank"
@@ -2009,7 +1997,7 @@ export default function Payroll() {
                 </a>
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">Klinika ID</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">{t('login.clinicId')}</span>
                 <div className="font-mono text-sm font-bold text-blue-600 bg-white px-2.5 py-1 rounded-lg border border-slate-100 shadow-xs">
                   {credentialsModal?.clinicId}
                 </div>
@@ -2037,14 +2025,14 @@ export default function Payroll() {
                 password: credentialsModal?.password,
                 loginUrl,
               }));
-              if (copied) toast.success("Kirish havolasi, klinika ID, login va parol nusxalandi!");
-              else toast.error("Nusxalab bo'lmadi. Ma'lumotlarni qo'lda ko'chirib oling.");
+              if (copied) toast.success(t('payroll.copied'));
+              else toast.error(t('payroll.copyFailed'));
               setCredentialsModal(null);
             }} 
             className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl h-10 font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-1.5"
           >
             <Copy className="w-3.5 h-3.5" />
-            <span>Nusxalash va Yopish</span>
+            <span>{t('payroll.copyAndClose')}</span>
           </Button>
         </DialogContent>
       </Dialog>
