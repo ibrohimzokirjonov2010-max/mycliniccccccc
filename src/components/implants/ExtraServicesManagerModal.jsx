@@ -15,8 +15,8 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { ExtraServiceCategoryFilters, ExtraServiceCategorySelect } from './ExtraServiceCategoryControls';
 import {
   ADD_EXTRA_CATEGORY_VALUE,
-  EXTRA_SERVICE_CATALOG_KEY,
   extraCategoryLabel,
+  getOrSeedExtraServiceCatalog,
   listCustomExtraCategories,
   writeExtraServiceCatalog,
 } from '@/lib/extraServiceCategories';
@@ -55,23 +55,12 @@ export const DEFAULT_EXTRA_SERVICES = [
 
 const QUICK_PRICES = [100000, 200000, 300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000];
 
-const STORAGE_KEY = EXTRA_SERVICE_CATALOG_KEY;
-
 /**
- * Fetch or auto-seed extra services catalog
+ * Fetch or auto-seed extra services catalog for the current clinic only.
  */
 export async function getOrSeedExtraServices() {
   try {
-    const local = localStorage.getItem(STORAGE_KEY);
-    if (local) {
-      const parsed = JSON.parse(local);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-    // Default seed
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_EXTRA_SERVICES));
-    return DEFAULT_EXTRA_SERVICES;
+    return getOrSeedExtraServiceCatalog({ defaults: DEFAULT_EXTRA_SERVICES });
   } catch (e) {
     console.error('Error fetching extra services:', e);
     return DEFAULT_EXTRA_SERVICES;

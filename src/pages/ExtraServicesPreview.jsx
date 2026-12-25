@@ -3,7 +3,7 @@ import ExtraServicesSection from '@/components/implants/ExtraServicesSection';
 import ExtraServicesManagerModal from '@/components/implants/ExtraServicesManagerModal';
 import { DEFAULT_EXTRA_SERVICES } from '@/components/implants/ExtraServicesManagerModal';
 import {
-  EXTRA_SERVICE_CATALOG_KEY,
+  extraServiceCatalogStorageKey,
   writeExtraServiceCatalog,
 } from '@/lib/extraServiceCategories';
 
@@ -15,8 +15,8 @@ function seedPreviewCatalog() {
   localStorage.setItem('current_clinic_id', CLINIC_ID);
   localStorage.setItem('clinic_plan', 'premium');
   localStorage.setItem('app_language', localStorage.getItem('app_language') || 'uz');
-  if (!localStorage.getItem(EXTRA_SERVICE_CATALOG_KEY)) {
-    writeExtraServiceCatalog(DEFAULT_EXTRA_SERVICES);
+  if (!localStorage.getItem(extraServiceCatalogStorageKey(CLINIC_ID))) {
+    writeExtraServiceCatalog(DEFAULT_EXTRA_SERVICES, localStorage, CLINIC_ID);
   }
 }
 

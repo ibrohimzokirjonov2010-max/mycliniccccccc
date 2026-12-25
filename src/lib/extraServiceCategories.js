@@ -1,12 +1,14 @@
 /**
  * Implant extra-service categories.
  *
- * Built-in ids stay fixed. Custom names are clinic data stored next to the
- * existing extra-services catalog (browser storage, keyed by clinic id).
- * There is no extra-services table, so this avoids a schema change.
+ * Built-in ids stay fixed. Custom names and the extra-services catalog are
+ * clinic data in browser storage, keyed by clinic id. There is no extra-services
+ * table, so this avoids a schema change.
  */
 
-export const EXTRA_SERVICE_CATALOG_KEY = 'clinic_extra_services_catalog_v2';
+export const LEGACY_EXTRA_SERVICE_CATALOG_KEY = 'clinic_extra_services_catalog_v2';
+export const EXTRA_SERVICE_CATALOG_KEY_PREFIX = 'clinic_extra_services_catalog_v3';
+export const EXTRA_SERVICE_CATALOG_MIGRATION_KEY = 'clinic_extra_services_catalog_v3_migrated';
 export const EXTRA_SERVICE_CATEGORY_KEY_PREFIX = 'clinic_extra_service_categories_v1';
 export const ALL_EXTRA_CATEGORY = 'Barchasi'; // i18n-allow: stored catalog category id
 export const FALLBACK_EXTRA_CATEGORY = 'Boshqa'; // i18n-allow: stored catalog category id
@@ -38,6 +40,8 @@ const BUILTIN_CATEGORY_ALIASES = [
   'Другое',
 ];
 
+const APOSTROPHE_VARIANTS = /['\u2018\u2019\u02BB\u02BC\u0060\u00B4]/g;
+
 function defaultStore() {
   try {
     return globalThis.localStorage;
@@ -46,17 +50,26 @@ function defaultStore() {
   }
 }
 
+function scopedClinicId(clinicId) {
+  return String(clinicId || '').trim();
+}
+
 export function readClinicId(store = defaultStore()) {
   try {
-    return String(store?.getItem?.('current_clinic_id') || store?.getItem?.('clinic_id') || '').trim();
+    return scopedClinicId(store?.getItem?.('current_clinic_id') || store?.getItem?.('clinic_id') || '');
   } catch {
     return '';
   }
 }
 
-export function extraServiceCategoryStorageKey(clinicId = readClinicId()) {
-  const id = String(clinicId || '').trim() || 'default_clinic';
-  return `${EXTRA_SERVICE_CATEGORY_KEY_PREFIX}:${id}`;
+export function extraServiceCatalogStorageKey(clinicId) {
+  const id = scopedClinicId(clinicId);
+  return id ? `${EXTRA_SERVICE_CATALOG_KEY_PREFIX}:${id}` : '';
+}
+
+export function extraServiceCategoryStorageKey(clinicId) {
+  const id = scopedClinicId(clinicId);
+  return id ? `${EXTRA_SERVICE_CATEGORY_KEY_PREFIX}:${id}` : '';
 }
 
 export function normalizeExtraCategoryName(value) {
@@ -64,7 +77,9 @@ export function normalizeExtraCategoryName(value) {
 }
 
 export function extraCategoryKey(value) {
-  return normalizeExtraCategoryName(value).toLocaleLowerCase('en-US');
+  return normalizeExtraCategoryName(value)
+    .replace(APOSTROPHE_VARIANTS, "'")
+    .toLocaleLowerCase('en-US');
 }
 
 export function isBuiltinExtraCategory(value) {
@@ -92,9 +107,39 @@ function uniqueCustomNames(names) {
   return out;
 }
 
-export function readCustomExtraCategories(store = defaultStore(), clinicId = readClinicId(store)) {
+function parseCatalog(raw) {
+  if (!raw) return [];
   try {
-    const raw = store?.getItem?.(extraServiceCategoryStorageKey(clinicId));
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Copy the old shared v2 catalog into the current clinic once.
+ * The legacy key stays in place so a failed write or a rollback still has the
+ * original prices. A migration marker stops any later clinic from inheriting it.
+ */
+export function migrateLegacyExtraServiceCatalog(store = defaultStore(), clinicId = readClinicId(store)) {
+  const id = scopedClinicId(clinicId);
+  if (!store || !id) return false;
+  const scopedKey = extraServiceCatalogStorageKey(id);
+  if (store.getItem(scopedKey)) return false;
+  if (store.getItem(EXTRA_SERVICE_CATALOG_MIGRATION_KEY)) return false;
+  const legacy = store.getItem(LEGACY_EXTRA_SERVICE_CATALOG_KEY);
+  if (!legacy) return false;
+  store.setItem(scopedKey, legacy);
+  store.setItem(EXTRA_SERVICE_CATALOG_MIGRATION_KEY, id);
+  return true;
+}
+
+export function readCustomExtraCategories(store = defaultStore(), clinicId = readClinicId(store)) {
+  const key = extraServiceCategoryStorageKey(clinicId);
+  if (!store || !key) return [];
+  try {
+    const raw = store.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return uniqueCustomNames(Array.isArray(parsed) ? parsed : parsed?.categories);
@@ -105,25 +150,39 @@ export function readCustomExtraCategories(store = defaultStore(), clinicId = rea
 
 export function writeCustomExtraCategories(categories, store = defaultStore(), clinicId = readClinicId(store)) {
   const next = uniqueCustomNames(categories);
-  store?.setItem?.(extraServiceCategoryStorageKey(clinicId), JSON.stringify(next));
+  const key = extraServiceCategoryStorageKey(clinicId);
+  if (!store || !key) return next;
+  store.setItem(key, JSON.stringify(next));
   return next;
 }
 
-export function readExtraServiceCatalog(store = defaultStore()) {
-  try {
-    const raw = store?.getItem?.(EXTRA_SERVICE_CATALOG_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+export function readExtraServiceCatalog(store = defaultStore(), clinicId = readClinicId(store)) {
+  const id = scopedClinicId(clinicId);
+  if (!store || !id) return [];
+  migrateLegacyExtraServiceCatalog(store, id);
+  return parseCatalog(store.getItem(extraServiceCatalogStorageKey(id)));
 }
 
-export function writeExtraServiceCatalog(services, store = defaultStore()) {
+export function writeExtraServiceCatalog(services, store = defaultStore(), clinicId = readClinicId(store)) {
   const list = Array.isArray(services) ? services : [];
-  store?.setItem?.(EXTRA_SERVICE_CATALOG_KEY, JSON.stringify(list));
+  const key = extraServiceCatalogStorageKey(clinicId);
+  if (!store || !key) return list;
+  store.setItem(key, JSON.stringify(list));
   return list;
+}
+
+export function getOrSeedExtraServiceCatalog({
+  store = defaultStore(),
+  clinicId = readClinicId(store),
+  defaults = [],
+} = {}) {
+  const id = scopedClinicId(clinicId);
+  const seed = Array.isArray(defaults) ? defaults : [];
+  if (!store || !id) return seed;
+  const existing = readExtraServiceCatalog(store, id);
+  if (existing.length > 0) return existing;
+  if (seed.length > 0) writeExtraServiceCatalog(seed, store, id);
+  return seed;
 }
 
 export function categoriesUsedByServices(services = []) {
@@ -133,11 +192,14 @@ export function categoriesUsedByServices(services = []) {
 export function listCustomExtraCategories({
   store = defaultStore(),
   clinicId = readClinicId(store),
-  services = readExtraServiceCatalog(store),
+  services,
 } = {}) {
+  const id = scopedClinicId(clinicId);
+  if (!id) return [];
+  const catalog = Array.isArray(services) ? services : readExtraServiceCatalog(store, id);
   return uniqueCustomNames([
-    ...readCustomExtraCategories(store, clinicId),
-    ...categoriesUsedByServices(services),
+    ...readCustomExtraCategories(store, id),
+    ...categoriesUsedByServices(catalog),
   ]);
 }
 
@@ -173,7 +235,8 @@ export function validateExtraCategoryName(raw, existingCustom = [], { ignoreName
 
 export function addCustomExtraCategory(raw, options = {}) {
   const store = options.store || defaultStore();
-  const clinicId = options.clinicId ?? readClinicId(store);
+  const clinicId = scopedClinicId(options.clinicId ?? readClinicId(store));
+  if (!clinicId) return { ok: false, error: 'noClinic' };
   const existing = listCustomExtraCategories({ store, clinicId, services: options.services });
   const checked = validateExtraCategoryName(raw, existing);
   if (!checked.ok) return checked;
@@ -183,7 +246,8 @@ export function addCustomExtraCategory(raw, options = {}) {
 
 export function renameCustomExtraCategory(fromName, toName, options = {}) {
   const store = options.store || defaultStore();
-  const clinicId = options.clinicId ?? readClinicId(store);
+  const clinicId = scopedClinicId(options.clinicId ?? readClinicId(store));
+  if (!clinicId) return { ok: false, error: 'noClinic' };
   const current = normalizeExtraCategoryName(fromName);
   if (!current || isBuiltinExtraCategory(current)) return { ok: false, error: 'builtin' };
   const existing = listCustomExtraCategories({ store, clinicId, services: options.services });
@@ -201,19 +265,20 @@ export function renameCustomExtraCategory(fromName, toName, options = {}) {
   }
   const categories = writeCustomExtraCategories(stored, store, clinicId);
 
-  const services = Array.isArray(options.services) ? options.services : readExtraServiceCatalog(store);
+  const services = Array.isArray(options.services) ? options.services : readExtraServiceCatalog(store, clinicId);
   const nextServices = services.map((row) => (
     extraCategoryKey(row?.category) === extraCategoryKey(current)
       ? { ...row, category: checked.name }
       : row
   ));
-  if (options.persistServices !== false) writeExtraServiceCatalog(nextServices, store);
+  if (options.persistServices !== false) writeExtraServiceCatalog(nextServices, store, clinicId);
   return { ok: true, name: checked.name, categories, services: nextServices };
 }
 
 export function deleteCustomExtraCategory(rawName, options = {}) {
   const store = options.store || defaultStore();
-  const clinicId = options.clinicId ?? readClinicId(store);
+  const clinicId = scopedClinicId(options.clinicId ?? readClinicId(store));
+  if (!clinicId) return { ok: false, error: 'noClinic' };
   const current = normalizeExtraCategoryName(rawName);
   if (!current || isBuiltinExtraCategory(current)) return { ok: false, error: 'builtin' };
 
@@ -222,14 +287,14 @@ export function deleteCustomExtraCategory(rawName, options = {}) {
   );
   const categories = writeCustomExtraCategories(stored, store, clinicId);
 
-  const services = Array.isArray(options.services) ? options.services : readExtraServiceCatalog(store);
+  const services = Array.isArray(options.services) ? options.services : readExtraServiceCatalog(store, clinicId);
   let moved = 0;
   const nextServices = services.map((row) => {
     if (extraCategoryKey(row?.category) !== extraCategoryKey(current)) return row;
     moved += 1;
     return { ...row, category: FALLBACK_EXTRA_CATEGORY };
   });
-  if (options.persistServices !== false) writeExtraServiceCatalog(nextServices, store);
+  if (options.persistServices !== false) writeExtraServiceCatalog(nextServices, store, clinicId);
   return {
     ok: true,
     name: current,
