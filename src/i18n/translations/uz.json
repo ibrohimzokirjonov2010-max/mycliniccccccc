@@ -1122,6 +1122,8 @@
       "saving": "Saqlanmoqda...",
       "saved": "Ish vaqtlaringiz saqlandi",
       "saveError": "Ish vaqtlarini saqlashda xatolik yuz berdi",
+      "saveFailedPrefix": "Saqlanmadi",
+      "recordUnread": "mavjud yozuv o'qilmadi",
       "endAfterStart": "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak",
       "leaveWarning": "Saqlanmagan o'zgarishlar bor. Chiqishni tasdiqlaysizmi?",
       "active": "Faol",

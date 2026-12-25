@@ -1017,6 +1017,8 @@
       "saving": "Saving...",
       "saved": "Your working hours were saved",
       "saveError": "Could not save working hours",
+      "saveFailedPrefix": "Could not save",
+      "recordUnread": "the existing record could not be read",
       "endAfterStart": "End time must be after start time",
       "leaveWarning": "You have unsaved changes. Leave without saving?",
       "active": "Open",

@@ -1389,7 +1389,7 @@ class HybridEntityLoader {
             .single();
 
           if (!techPreReadOk(existingRecord, preReadError)) {
-            const err = new Error("Saqlanmadi: mavjud yozuv o'qilmadi");
+            const err = new Error("mavjud yozuv o'qilmadi");
             err.code = preReadError?.code || 'preread_failed';
             throw err;
           }
@@ -1422,7 +1422,7 @@ class HybridEntityLoader {
           if (preserveError?.code === 'preread_failed' || /mavjud yozuv/.test(String(preserveError?.message || ''))) {
             throw preserveError;
           }
-          const err = new Error("Saqlanmadi: mavjud yozuv o'qilmadi");
+          const err = new Error("mavjud yozuv o'qilmadi");
           err.code = 'preread_failed';
           throw err;
         }
