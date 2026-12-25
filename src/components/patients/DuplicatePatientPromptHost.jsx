@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { duplicateMatchKey, duplicatePatientLabel, uniquePatientMatches } from '@/lib/duplicatePatients';
 
 let opener = null;
@@ -52,8 +53,8 @@ export default function DuplicatePatientPromptHost() {
 
   if (!prompt) return null;
   const label = duplicatePatientLabel(prompt.rows) || 'mavjud kartochka';
-  return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center" role="presentation">
+  const dialog = (
+    <div className="app-overlay-fill fixed inset-0 z-[110] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center" role="presentation" data-app-overlay="">
       <div role="dialog" aria-modal="true" aria-labelledby="dup-patient-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
         <h2 id="dup-patient-title" className="text-base font-black text-slate-900">Shu bemor allaqachon bor</h2>
         <p className="mt-2 text-sm font-medium leading-relaxed text-slate-600">
@@ -70,4 +71,6 @@ export default function DuplicatePatientPromptHost() {
       </div>
     </div>
   );
+  if (typeof document === 'undefined') return dialog;
+  return createPortal(dialog, document.body);
 }

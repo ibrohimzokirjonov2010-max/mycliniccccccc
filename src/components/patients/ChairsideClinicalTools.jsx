@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BackClose } from '@/hooks/useBackClose';
 import {
   Activity, FileText, Image as ImageIcon,
@@ -352,12 +353,13 @@ export default function ChairsideClinicalTools({
 
       <BackClose open={!!lightbox} onClose={() => setLightbox(null)} />
       {/* Lightbox */}
-      {lightbox && (
+      {lightbox && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4"
+          className="app-overlay-fill fixed inset-0 z-[120] bg-black/85 flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
           role="dialog"
           aria-modal="true"
+          data-app-overlay=""
         >
           <button
             type="button"
@@ -377,7 +379,8 @@ export default function ChairsideClinicalTools({
               {lightbox.tooth_number ? `#${lightbox.tooth_number} · ` : ''}{lightbox.description || 'Rentgen'}
             </p>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
     )}

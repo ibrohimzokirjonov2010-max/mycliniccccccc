@@ -56,6 +56,7 @@ test('fullscreen mobile wizards pad headers below the status bar and footers abo
   assert.match(drawer, /var\(--app-safe-top\)/);
   const toothSheet = read('src/components/patients/ToothChartCard.jsx');
   assert.match(toothSheet, /var\(--app-safe-top\)/);
+  assert.match(toothSheet, /tooth-sheet-overlay/);
   assert.match(read('src/index.css'), /\[data-testid="tooth-sheet"\]/);
 });
 
