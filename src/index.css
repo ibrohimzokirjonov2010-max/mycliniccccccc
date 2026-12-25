@@ -908,7 +908,10 @@ img.tooth-illus {
 }
 
 /* Toasts sit ABOVE every dialog/backdrop (owner request 2026-10-06).
-   Marker: toast-above-dialogs-v1 */
+   Marker: toast-above-dialogs-v1
+   The toaster is pinned to the bottom. Sonner top toasts still use top:0,
+   so they hang down by their own height unless they are re-anchored.
+   Marker: toast-above-dock-v1 */
 [role="dialog"],
 [data-radix-dialog-content] {
   pointer-events: auto !important;
@@ -925,7 +928,20 @@ img.tooth-illus {
   max-width: min(240px, calc(100vw - 24px)) !important;
 }
 
-@media (max-width: 767px) {
+/* Top-positioned toasts (Test / appointment) must grow upward from the
+   bottom-pinned container, same as success/error toasts. */
+[data-sonner-toaster] [data-sonner-toast][data-y-position='top'] {
+  top: auto !important;
+  bottom: 0 !important;
+  --lift: -1 !important;
+  --lift-amount: calc(var(--lift) * var(--gap)) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-y-position='top']:not([data-mounted='true']) {
+  --y: translateY(100%) !important;
+}
+
+@media (max-width: 1023px) {
   [data-sonner-toaster] {
     left: auto !important;
     right: 12px !important;

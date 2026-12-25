@@ -13,6 +13,16 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil toast dock ustiga chiqib ketadi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/index.css`](src/index.css)
+  - [`src/lib/toastDockClearance.test.js`](src/lib/toastDockClearance.test.js)
+- **Muammo Tavsifi:** 375×812 da Test toast dock bilan ~36px ustma-ust tushardi (toast 690–745.8, dock 710–774). Success/error toastlar dock ustida edi.
+- **Sababi:** CSS barcha Sonner toasterlarni pastga (`top: auto; bottom: dock clearance`) mixlaydi. `position: 'top-center'` toast `data-y-position=top` va `top: 0` bilan konteyner balandligi 0 bo'lgani uchun o'z balandligicha pastga osilardi.
+- **Qanday tuzatildi:** Pastga mixlangan toaster ichida top toastlar `bottom: 0` va `--lift: -1` bilan yuqoriga o'sadi. Mobil dock clearance 1023px gacha qo'llanadi. Qatlamlar: dock 40, overlay 100, sheet 110.
+- **Qaytalamaslik choralari:** Top toastni yana `top: 0` bilan pastki toasterda qoldirmang. `node --test src/lib/toastDockClearance.test.js` o'tsin. Dock `z-40`, overlay `100`, sheet `110` tartibini buzmang.
+
 ### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
