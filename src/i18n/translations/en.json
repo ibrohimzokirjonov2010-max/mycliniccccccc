@@ -983,6 +983,8 @@
     "english": "English",
     "theme": "Theme",
     "notifications": "Notifications",
+    "testNotificationTitle": "EvroDent",
+    "testNotificationBody": "A reminder arrives 20 minutes before the appointment.",
     "clinicSettings": "Clinic Settings",
     "clinicName": "Clinic Name",
     "clinicAddress": "Clinic Address",
