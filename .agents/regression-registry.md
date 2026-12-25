@@ -21,11 +21,13 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
   - [`src/i18n/translations/en.json`](src/i18n/translations/en.json)
   - [`src/pages/Login.jsx`](src/pages/Login.jsx)
   - [`src/pages/Landing.jsx`](src/pages/Landing.jsx)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`src/pages/Implants.jsx`](src/pages/Implants.jsx)
   - [`landing/components/header.tsx`](landing/components/header.tsx)
-- **Muammo:** RU tanlanganda kalendar, sozlamalar va dockdagi ko‘p matn o‘zbekcha qolardi. EN almashtirgichda yo‘q edi.
-- **Sababi:** Asosiy ekranlar `t()` o‘rniga qattiq o‘zbekcha matn yozgan, hafta kunlari va valyuta tili hisobga olinmagan.
-- **Qanday tuzatildi:** Matnlar mavjud `LanguageContext` kalitlariga o‘tkazildi. UZ/RU/EN kalitlari sinxron. Landing UI ham tilga bog‘landi. Huquqiy hujjatlarning rasmiy tarjimasi bo‘lmasa, asl o‘zbek matni qoldirildi.
-- **Qaytalamaslik choralari:** `src/i18n/i18nCoverage.test.js` uchala tilda kalitlarni tekshiradi. Yangi UI matni `t()` orqali yoziladi.
+- **Muammo:** RU tanlanganda kalendar, sozlamalar va dockdagi ko‘p matn o‘zbekcha qolardi. EN almashtirgichda yo‘q edi. Keyin mobil implant filtr varag‘i `t` va `language` ni komponent tashqarisida chaqirib CI `assert-no-undef` ni yiqitdi.
+- **Sababi:** Asosiy ekranlar `t()` o‘rniga qattiq o‘zbekcha matn yozgan, hafta kunlari va valyuta tili hisobga olinmagan. `FilterSheet` va `StatusUpdateSheet` ota komponentdagi `useTranslation` ni ko‘rmasdi.
+- **Qanday tuzatildi:** Matnlar mavjud `LanguageContext` kalitlariga o‘tkazildi. UZ/RU/EN kalitlari sinxron. Landing UI ham tilga bog‘landi. Huquqiy hujjatlarning rasmiy tarjimasi bo‘lmasa, asl o‘zbek matni qoldirildi. Implant filtr va holat varaqlariga o‘z `useTranslation` i qo‘yildi. Desktop implant reestri ham `t()` ga o‘tdi.
+- **Qaytalamaslik choralari:** `src/i18n/i18nCoverage.test.js` uchala tilda kalitlarni tekshiradi. Yangi UI matni `t()` orqali yoziladi. Ichki sheet komponentlari `t` ni o‘zi `useTranslation()` dan oladi. `npm run assert:undef` o‘tishi shart.
 
 ### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
 - **Sana:** 2026-12-25

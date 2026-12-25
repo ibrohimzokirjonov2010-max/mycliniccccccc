@@ -34,7 +34,7 @@ test('calendar, patients, payments, services and inventory use the shared header
     ['../pages/Expenses.jsx', 'expenses.add'],
     ['../pages/Staff.jsx', 'staff.addNew'],
     ['../pages/MobileImplants.jsx', 'implants.addNew'],
-    ['../pages/Implants.jsx', "Yangi implant qo'shish"],
+    ['../pages/Implants.jsx', 'implants.desktop.add'],
   ];
   for (const [file, label] of pages) {
     const source = read(file);

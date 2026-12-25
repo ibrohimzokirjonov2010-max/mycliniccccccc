@@ -187,6 +187,7 @@ const formatDate = (dateStr) => {
  */
 export default function Implants() {
   const { t, language } = useTranslation();
+  const moneySuffix = language === 'uz' ? t('common.currency') : 'UZS';
   const { user, isDoctor } = useAuth();
   const navigate = useNavigate();
 
@@ -262,11 +263,11 @@ export default function Implants() {
       setExtraServicesCatalog(extraCatalog || []);
     } catch (error) {
       console.error('Error loading implants and brands:', error);
-      toast.error("Ma'lumotlarni yuklashda xatolik");
+      toast.error(t('common.error'));
     } finally {
       setLoading(false);
     }
-  }, [isDoctor, user?.id, user?.name]);
+  }, [isDoctor, user?.id, user?.name, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -427,7 +428,7 @@ export default function Implants() {
 
     try {
       await base44.entities.Implant.update(id, { lifecycle_status: statusLabel });
-      toast.success("Holat yangilandi!");
+      toast.success(t('implants.statusUpdated'));
       // Reja qatorlari holati (bajarildi) va qarz implant bosqichiga mos yangilanadi.
       const current = implants.find((item) => item.id === id);
       if (current) {
@@ -437,22 +438,22 @@ export default function Implants() {
       load();
     } catch (e) {
       console.error(e);
-      toast.error("Statusni saqlashda xatolik");
+      toast.error(t('implants.desktop.statusSaveError'));
       load();
     }
   };
 
   const handleDeleteImplant = async (id) => {
-    if (!window.confirm("Ushbu yozuvni o'chirishni tasdiqlaysizmi?")) return;
+    if (!window.confirm(t('implants.desktop.confirmDelete'))) return;
     try {
       const doomed = implants.find((item) => String(item.id) === String(id));
       await base44.entities.Implant.delete(id);
       if (doomed) await removeImplantPlan(doomed).catch((planErr) => console.error('Implant plan cleanup failed:', planErr));
-      toast.success("Yozuv muvaffaqiyatli o'chirildi!");
+      toast.success(t('implants.desktop.deleted'));
       load();
     } catch (err) {
       console.error(err);
-      toast.error("O'chirishda xatolik");
+      toast.error(t('common.errorDelete'));
     }
   };
 
@@ -463,27 +464,27 @@ export default function Implants() {
   const exportCSV = useCallback(() => {
     try {
       if (!sortedImplants || sortedImplants.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('implants.desktop.exportEmpty'));
         return;
       }
       const headers = [
         "№",
-        "Bemor (F.I.Sh)",
-        "Telefon",
-        "Tish raqamlari",
-        "Firma nomi",
-        "Hizmat",
-        "Narxi",
-        "Qo'yilgan sana",
-        "Holat"
+        t('implants.desktop.csvPatient'),
+        t('implants.desktop.csvPhone'),
+        t('implants.desktop.csvTeeth'),
+        t('implants.desktop.csvBrand'),
+        t('implants.desktop.csvService'),
+        t('implants.desktop.csvPrice'),
+        t('implants.desktop.csvDate'),
+        t('implants.desktop.csvStatus')
       ];
       const rows = sortedImplants.map((i, idx) => {
         const teeth = implantRecordFdis(i).join(', ');
         const svc = resolveService(i);
         const price = resolvePrice(i);
-        const firma = brandNamesOf(i).join(', ') || (i.firma === 'Boshqa' ? (i.firma_custom || 'Boshqa') : (i.firma || 'Dentium'));
+        const firma = brandNamesOf(i).join(', ') || (i.firma === 'Boshqa' ? (i.firma_custom || t('common.other')) : (i.firma || 'Dentium'));
         const date = formatDate(i.placement_date);
-        const statusText = i.lifecycle_status || 'O\'rnatildi';
+        const statusText = implantStatusLabel(i.lifecycle_status || 'placed', language);
 
         return [
           idx + 1,
@@ -508,12 +509,12 @@ export default function Implants() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Implantlar jadvali Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('implants.desktop.exportDone'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('implants.desktop.exportError'));
     }
-  }, [sortedImplants, brandNamesOf]);
+  }, [sortedImplants, brandNamesOf, t, language]);
 
   return (
     <div className="space-y-3.5 pb-6 min-w-0 max-w-full" data-implant-registry="notebook-scroll-v1">
@@ -521,14 +522,14 @@ export default function Implants() {
       <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{language === 'ru' ? 'Отделение имплантологии' : language === 'en' ? 'Implantology Department' : "Implantlar ro'yxati"}</h1>
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('implants.desktop.title')}</h1>
             <span className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-md border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-teal-700">
               <ImplantIcon className="h-3.5 w-3.5 shrink-0 text-teal-600" />
-              <span className="truncate">{language === 'ru' ? `${filteredImplants.length} операций` : language === 'en' ? `${filteredImplants.length} procedures` : `${filteredImplants.length} ta amaliyot`}</span>
+              <span className="truncate">{t('implants.desktop.procedures', { count: filteredImplants.length })}</span>
             </span>
           </div>
           <p className="mt-0.5 truncate text-xs font-semibold text-slate-400">
-            {language === 'ru' ? 'Реестр и мониторинг имплантов, формирователей, коронок и хирургических услуг' : 'Implantlar, formirovatellar va qo\'shimcha xizmatlar ro\'yxati'}
+            {t('implants.desktop.subtitle')}
           </p>
         </div>
 
@@ -547,7 +548,7 @@ export default function Implants() {
             className="h-9 gap-1.5 rounded-xl border-slate-200 bg-white text-xs font-bold text-slate-700 shadow-xs cursor-pointer"
           >
             <BrandStockIcon className="h-4 w-4 text-indigo-600" />
-            <span className="max-xl:sr-only">{language === 'ru' ? 'Бренды и склад' : language === 'en' ? 'Brands & Stock' : 'Firmalar va zaxira'}</span>
+            <span className="max-xl:sr-only">{t('implants.desktop.brandsStock')}</span>
           </Button>
 
           <Button 
@@ -557,12 +558,12 @@ export default function Implants() {
             className="h-9 gap-1.5 rounded-xl border-indigo-200 bg-indigo-50/70 text-xs font-black text-indigo-700 shadow-xs cursor-pointer hover:bg-indigo-100 hover:text-indigo-900"
           >
             <Sparkles className="h-4 w-4 text-indigo-600" />
-            <span className="max-xl:sr-only">{language === 'ru' ? 'Доп. услуги & Прайс-лист' : language === 'en' ? 'Extra Services & Prices' : "Qo'shimcha xizmatlar va narxlar"}</span>
+            <span className="max-xl:sr-only">{t('implants.desktop.extraPrices')}</span>
           </Button>
 
           <HeaderAction
             onClick={() => setAddOpen(true)}
-            ariaLabel={language === 'ru' ? 'Добавить имплант' : language === 'en' ? 'Add implant' : "Yangi implant qo'shish"}
+            ariaLabel={t('implants.desktop.add')}
           />
         </div>
       </div>
@@ -571,42 +572,42 @@ export default function Implants() {
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
         {[
           { 
-            label: language === 'ru' ? "ВСЕГО ОПЕРАЦИЙ" : language === 'en' ? "TOTAL PROCEDURES" : "JAMI AMALIYOTLAR", 
-            value: `${filteredImplants.length} ${language === 'ru' ? '' : 'ta'}`, 
-            sub: language === 'ru' ? "Сумма всех услуг" : "Barcha xizmatlar yig'indisi", 
+            label: t('implants.desktop.totalProcedures'), 
+            value: t('implants.desktop.count', { count: filteredImplants.length }), 
+            sub: t('implants.desktop.totalProceduresSub'), 
             icon: Tooth, 
             color: "text-indigo-600", 
             bg: "bg-indigo-50 border-indigo-100" 
           },
           { 
-            label: language === 'ru' ? "ОБЩАЯ СТОИМОСТЬ" : language === 'en' ? "TOTAL VALUE" : "JAMI QIYMAT (SUMMA)", 
-            value: `${formatMoneyDigits(totalRevenue)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
-            sub: language === 'ru' ? "Общая выручка клиники" : "Klinika umumiy tushumi", 
+            label: t('implants.desktop.totalValue'), 
+            value: `${formatMoneyDigits(totalRevenue)} ${moneySuffix}`, 
+            sub: t('implants.desktop.totalValueSub'), 
             icon: ClinicalRevenueIcon, 
             color: "text-emerald-600", 
             bg: "bg-emerald-50 border-emerald-100",
             highlight: true
           },
           { 
-            label: language === 'ru' ? "ИМПЛАНТЫ" : language === 'en' ? "IMPLANTS" : "IMPLANTLAR", 
-            value: `${serviceStats.implantCount} ${language === 'ru' ? '' : 'ta'}`, 
-            sub: `${formatMoneyDigits(serviceStats.implantSum)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
+            label: t('implants.desktop.implants'), 
+            value: t('implants.desktop.count', { count: serviceStats.implantCount }), 
+            sub: `${formatMoneyDigits(serviceStats.implantSum)} ${moneySuffix}`, 
             icon: ImplantIcon, 
             color: "text-teal-600", 
             bg: "bg-teal-50 border-teal-100" 
           },
           { 
-            label: language === 'ru' ? "ФОРМИРОВАТЕЛИ" : language === 'en' ? "HEALING ABUTMENTS" : "FORMIKLAR", 
-            value: `${serviceStats.formikCount} ${language === 'ru' ? '' : 'ta'}`, 
-            sub: `${formatMoneyDigits(serviceStats.formikSum)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
+            label: t('implants.desktop.healing'), 
+            value: t('implants.desktop.count', { count: serviceStats.formikCount }), 
+            sub: `${formatMoneyDigits(serviceStats.formikSum)} ${moneySuffix}`, 
             icon: FormerIcon, 
             color: "text-amber-600", 
             bg: "bg-amber-50 border-amber-100" 
           },
           { 
-            label: language === 'ru' ? "ДОП. УСЛУГИ" : language === 'en' ? "EXTRA SERVICES" : "QO'SHIMCHA XIZMATLAR", 
-            value: `${serviceStats.extraCount} ${language === 'ru' ? '' : 'ta'}`, 
-            sub: `${formatMoneyDigits(serviceStats.extraSum)} ${language === 'ru' ? 'UZS' : "so'm"}`, 
+            label: t('implants.desktop.extra'), 
+            value: t('implants.desktop.count', { count: serviceStats.extraCount }), 
+            sub: `${formatMoneyDigits(serviceStats.extraSum)} ${moneySuffix}`, 
             icon: Sparkles, 
             color: "text-indigo-600", 
             bg: "bg-indigo-50 border-indigo-100" 
@@ -647,7 +648,7 @@ export default function Implants() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={language === 'ru' ? "Поиск по услуге, пациенту, телефону, бренду или номеру зуба..." : "Xizmat, bemor ismi, telefon, firma yoki tish raqami bo'yicha qidirish..."}
+              placeholder={t('implants.desktop.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9.5 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -665,13 +666,13 @@ export default function Implants() {
           {/* Filter Tabs matching Services & Logic */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
-              { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: totalCount, icon: TableIcon, activeColor: "text-slate-200", defaultColor: "text-slate-500" },
-              { id: 'incomplete', label: language === 'ru' ? "Требует ввода" : language === 'en' ? "Needs Entry" : "Ma'lumot to'ldirilmagan", count: incompleteList.length, alert: incompleteList.length > 0, icon: KiritishTalabIcon, activeColor: "text-amber-300", defaultColor: "text-amber-500" },
-              { id: 'implant', label: language === 'ru' ? "Имплант" : "Implant", count: serviceStats.implantCount, icon: ImplantIcon, activeColor: "text-teal-300", defaultColor: "text-teal-600" },
-              { id: 'formik', label: language === 'ru' ? "Формирователь" : language === 'en' ? "Former" : "Shakllantiruvchi", count: serviceStats.formikCount, icon: FormerIcon, activeColor: "text-amber-300", defaultColor: "text-amber-600" },
-              { id: 'extra', label: language === 'ru' ? "Доп. услуги" : language === 'en' ? "Extra Services" : "Qo'shimcha xizmatlar", count: serviceStats.extraCount || 0, icon: Sparkles, activeColor: "text-indigo-300", defaultColor: "text-indigo-600" },
-              { id: 'control', label: language === 'ru' ? "Требует контроля" : language === 'en' ? "Needs Control" : "Nazorat kerak", count: needsControl.length, alert: needsControl.length > 0, icon: ClinicalControlIcon, activeColor: "text-rose-300", defaultColor: "text-rose-500" },
-              { id: 'analytics', label: language === 'ru' ? "Бренды и склад" : language === 'en' ? "Brands & Stock" : "Firmalar va zaxira", count: brands.length, icon: BrandStockIcon, activeColor: "text-purple-300", defaultColor: "text-purple-600" },
+              { id: 'all', label: t('implants.desktop.tabAll'), count: totalCount, icon: TableIcon, activeColor: "text-slate-200", defaultColor: "text-slate-500" },
+              { id: 'incomplete', label: t('implants.desktop.tabIncomplete'), count: incompleteList.length, alert: incompleteList.length > 0, icon: KiritishTalabIcon, activeColor: "text-amber-300", defaultColor: "text-amber-500" },
+              { id: 'implant', label: t('implants.desktop.tabImplant'), count: serviceStats.implantCount, icon: ImplantIcon, activeColor: "text-teal-300", defaultColor: "text-teal-600" },
+              { id: 'formik', label: t('implants.desktop.tabFormer'), count: serviceStats.formikCount, icon: FormerIcon, activeColor: "text-amber-300", defaultColor: "text-amber-600" },
+              { id: 'extra', label: t('implants.desktop.tabExtra'), count: serviceStats.extraCount || 0, icon: Sparkles, activeColor: "text-indigo-300", defaultColor: "text-indigo-600" },
+              { id: 'control', label: t('implants.desktop.tabControl'), count: needsControl.length, alert: needsControl.length > 0, icon: ClinicalControlIcon, activeColor: "text-rose-300", defaultColor: "text-rose-500" },
+              { id: 'analytics', label: t('implants.desktop.brandsStock'), count: brands.length, icon: BrandStockIcon, activeColor: "text-purple-300", defaultColor: "text-purple-600" },
             ].map(tab => {
               const isActive = activeTab === tab.id;
               const TabIcon = tab.icon;
@@ -704,10 +705,10 @@ export default function Implants() {
             {brandFirmOptions.length > 0 && activeTab !== 'analytics' && (
               <Select value={filterFirma} onValueChange={setFilterFirma}>
                 <SelectTrigger className="h-9 px-3 rounded-xl border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 w-36">
-                  <SelectValue placeholder={language === 'ru' ? "Все фирмы" : "Barcha Firmalar"} />
+                  <SelectValue placeholder={t('implants.desktop.allBrands')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl text-xs font-bold">
-                  <SelectItem value="all">{language === 'ru' ? "Все фирмы" : "Barcha Firmalar"}</SelectItem>
+                  <SelectItem value="all">{t('implants.desktop.allBrands')}</SelectItem>
                   {brandFirmOptions.map(f => (
                     <SelectItem key={f} value={f}>{f}</SelectItem>
                   ))}
@@ -741,9 +742,9 @@ export default function Implants() {
                   <BrandStockIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Brendlar Ulushi & Zaxira</h3>
+                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">{t('implants.desktop.brandShare')}</h3>
                   <p className="text-[11px] font-semibold text-slate-400">
-                    Jami {totalCount} ta amaliyot o'rnatilgan
+                    {t('implants.desktop.placedCount', { count: totalCount })}
                   </p>
                 </div>
               </div>
@@ -754,7 +755,7 @@ export default function Implants() {
                 className="h-8 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black text-[11px] gap-1.5 border border-indigo-200 cursor-pointer"
               >
                 <BrandStockIcon className="w-3.5 h-3.5" />
-                Zaxira Boshqaruvi
+                {t('implants.desktop.stockManage')}
               </Button>
             </div>
 
@@ -765,7 +766,7 @@ export default function Implants() {
               if (placedBrands.length === 0) {
                 return (
                   <div className="py-12 text-center text-slate-400 font-bold text-xs">
-                    Hozircha implantlar o'rnatilmagan
+                    {t('implants.desktop.nonePlaced')}
                   </div>
                 );
               }
@@ -779,12 +780,12 @@ export default function Implants() {
                         <div className="flex justify-between items-center mb-1.5 text-xs font-black">
                           <span className="text-slate-900">{brand.name} {brand.country && `(${brand.country})`}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-indigo-600 font-mono">{sharePct}% ({brand.used_count} ta)</span>
+                            <span className="text-indigo-600 font-mono">{sharePct}% ({t('implants.desktop.count', { count: brand.used_count })})</span>
                             <span className={cn(
                               "px-2 py-0.5 rounded text-[10px]",
                               brand.is_out_of_stock ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800"
                             )}>
-                              {brand.remaining_stock} ta qoldi
+                              {t('implants.stockLeft', { count: brand.remaining_stock })}
                             </span>
                           </div>
                         </div>
@@ -806,9 +807,9 @@ export default function Implants() {
                 <Layers className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Lifecycle Taqsimoti</h3>
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">{t('implants.desktop.lifecycleTitle')}</h3>
                 <p className="text-[11px] font-semibold text-slate-400">
-                  Implantatsiya bosqichlari bo'yicha holat
+                  {t('implants.desktop.lifecycleHint')}
                 </p>
               </div>
             </div>
@@ -822,7 +823,7 @@ export default function Implants() {
                 return (
                   <div key={statusKey} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-xs">
                     <span className="font-bold text-slate-800">{implantStatusLabel(statusKey, language)}</span>
-                    <span className="font-mono font-black text-slate-900 bg-white px-2.5 py-0.5 rounded-md border border-slate-200 shadow-xs">{cnt} ta</span>
+                    <span className="font-mono font-black text-slate-900 bg-white px-2.5 py-0.5 rounded-md border border-slate-200 shadow-xs">{t('implants.desktop.count', { count: cnt })}</span>
                   </div>
                 );
               })}
@@ -876,7 +877,7 @@ export default function Implants() {
                     className="px-2 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{language === 'ru' ? '1. Пациент (Ф.И.О)' : '1. Bemor (F.I.Sh)'}</span>
+                      <span>{t('implants.desktop.colPatient')}</span>
                       {sortField === 'patient' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -891,7 +892,7 @@ export default function Implants() {
                     className="px-1.5 py-3 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                   >
                     <div className="flex items-center justify-center gap-1.5">
-                      <span>{language === 'ru' ? '2. Номера зубов' : '2. Tish raqamlari'}</span>
+                      <span>{t('implants.desktop.colTeeth')}</span>
                       {sortField === 'tooth' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -906,7 +907,7 @@ export default function Implants() {
                     className="px-2 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{language === 'ru' ? '3. Фирма / Бренд' : '3. Firma nomi'}</span>
+                      <span>{t('implants.desktop.colBrand')}</span>
                       {sortField === 'brand' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -921,7 +922,7 @@ export default function Implants() {
                     className="px-2 py-3 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none bg-emerald-50/40"
                   >
                     <div className="flex items-center justify-end gap-1.5 text-emerald-900">
-                      <span>{language === 'ru' ? '4. Цена' : '4. Narxi'}</span>
+                      <span>{t('implants.desktop.colPrice')}</span>
                       {sortField === 'price' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-600" /> : <ArrowDown className="w-3 h-3 text-emerald-600" />
                       ) : (
@@ -936,7 +937,7 @@ export default function Implants() {
                     className="px-2 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{language === 'ru' ? '5. Дата установки' : '5. Qo\'yilgan sana'}</span>
+                      <span>{t('implants.desktop.colDate')}</span>
                       {sortField === 'date' ? (
                         sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : (
@@ -947,7 +948,7 @@ export default function Implants() {
 
                   {/* 6. AMALLAR — sticky so actions stay reachable while scrolling */}
                   <th className="implant-registry-actions px-2 py-3 text-center text-slate-700 select-none">
-                    <span>{language === 'ru' ? '6. Действия' : '6. Amallar'}</span>
+                    <span>{t('implants.desktop.colActions')}</span>
                   </th>
 
                 </tr>
@@ -966,7 +967,7 @@ export default function Implants() {
                     const priceVal = resolvePrice(i);
                     const brandNames = brandNamesOf(i);
                     const isMultiBrand = brandNames.length > 1;
-                    const firmaName = brandNames.join(' · ') || (i.firma === 'Boshqa' ? (i.firma_custom || 'Boshqa') : (i.firma || 'Dentium'));
+                    const firmaName = brandNames.join(' · ') || (i.firma === 'Boshqa' ? (i.firma_custom || t('common.other')) : (i.firma || 'Dentium'));
                     const statusCode = normalizeImplantStatus(i.lifecycle_status || i.status);
                     const statusClass = implantStatusClass(statusCode);
 
@@ -1004,7 +1005,7 @@ export default function Implants() {
                                 {safeRender(i.patient_name)}
                               </span>
                               <span className="text-[10px] font-mono text-slate-400 block truncate">
-                                {safeRender(i.patient_phone ? formatPhone(i.patient_phone) : i.patient_phone, language === 'ru' ? 'Нет телефона' : 'Telefon yo\'q')}
+                                {safeRender(i.patient_phone ? formatPhone(i.patient_phone) : i.patient_phone, t('implants.desktop.noPhone'))}
                               </span>
                             </div>
                           </div>
@@ -1035,7 +1036,7 @@ export default function Implants() {
                             {isIncomplete ? (
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-300 shadow-2xs">
                                 <KiritishTalabIcon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                <span>{language === 'ru' ? 'Требуется ввести данные' : 'Ma\'lumot kiritish kerak'}</span>
+                                <span>{t('implants.desktop.needsEntry')}</span>
                               </span>
                             ) : (
                               <>
@@ -1077,7 +1078,7 @@ export default function Implants() {
 
                         {/* 4. NARXI Cell */}
                         <td className={`text-right border-r border-slate-200/70 font-mono font-black text-emerald-700 bg-emerald-50/20 text-[11px] leading-tight break-words ${isCompact ? 'py-1.5 px-2' : 'py-2.5 px-2'}`}>
-                          {formatMoneyDigits(priceVal)} <span className="text-[10px] font-bold text-emerald-600/80 uppercase">{language === 'ru' ? 'UZS' : "so'm"}</span>
+                          {formatMoneyDigits(priceVal)} <span className="text-[10px] font-bold text-emerald-600/80 uppercase">{moneySuffix}</span>
                         </td>
 
                         {/* 5. QO'YILGAN SANA Cell */}
@@ -1114,10 +1115,10 @@ export default function Implants() {
                               <button 
                                 onClick={() => setEditingImplant(i)}
                                 className="px-1.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[9px] font-black uppercase tracking-wide flex items-center gap-1 shadow-xs transition-all cursor-pointer active:scale-95"
-                                title={language === 'ru' ? 'Заполнить данные' : "Ma'lumotlarni to'ldirish"}
+                                title={t('implants.desktop.fillData')}
                               >
                                 <Edit2 className="w-3 h-3" />
-                                <span>{language === 'ru' ? 'Ввести' : 'Kiritish'}</span>
+                                <span>{t('implants.desktop.enter')}</span>
                               </button>
                             )}
 
@@ -1125,7 +1126,7 @@ export default function Implants() {
                               <button 
                                 onClick={() => { window.location.href = `tel:${i.patient_phone}`; }}
                                 className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all cursor-pointer"
-                                title={language === 'ru' ? 'Позвонить' : "Qo'ng'iroq qilish"}
+                                title={t('implants.desktop.call')}
                               >
                                 <Phone className="w-3.5 h-3.5" />
                               </button>
@@ -1142,7 +1143,7 @@ export default function Implants() {
                                 }
                               }}
                               className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all cursor-pointer"
-                              title={language === 'ru' ? 'Редактировать' : "Tahrirlash"}
+                              title={t('common.edit')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
@@ -1150,7 +1151,7 @@ export default function Implants() {
                             <button 
                               onClick={() => navigate(`/implants/${i.id}`)}
                               className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all cursor-pointer"
-                              title={language === 'ru' ? 'Детали' : "Tafsilotlar"}
+                              title={t('implants.desktop.details')}
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -1158,7 +1159,7 @@ export default function Implants() {
                             <button 
                               onClick={() => handleDeleteImplant(i.id)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                              title={language === 'ru' ? 'Удалить' : "O'chirish"}
+                              title={t('common.delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1176,14 +1177,14 @@ export default function Implants() {
                           <ImplantIcon className="w-6 h-6" />
                         </div>
                         <p className="text-sm font-bold text-slate-500">
-                          {search ? `"${search}" bo'yicha ma'lumot topilmadi` : "Hozircha amaliyotlar mavjud emas"}
+                          {search ? t('implants.desktop.emptySearch', { query: search }) : t('implants.desktop.emptyList')}
                         </p>
                         {(search || activeTab !== 'all' || filterFirma !== 'all') && (
                           <button
                             onClick={() => { setSearch(''); setActiveTab('all'); setFilterFirma('all'); }}
                             className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer"
                           >
-                            Filtrlarni tozalash
+                            {t('implants.desktop.clearFilters')}
                           </button>
                         )}
                       </div>
