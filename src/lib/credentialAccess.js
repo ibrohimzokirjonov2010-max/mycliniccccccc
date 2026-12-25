@@ -10,6 +10,12 @@ export function isClinicOwnerRole(role) {
   return value === 'admin' || value === 'owner';
 }
 
+/** Settings staff table may show password controls only to the clinic owner or admin. */
+export function canShowStaffTablePasswords(user) {
+  const role = String(user?.role || '').toLowerCase();
+  return role === 'admin' || role === 'owner';
+}
+
 /** The signed-in user may read their own credentials. */
 export function canRevealOwnCredentials(actor) {
   return !!(actor && actor.userId && actor.clinicId && !actor.platform);

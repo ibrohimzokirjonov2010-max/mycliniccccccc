@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Sozlamalar — Mavjud shifokorlar jadvalida PAROL ochilmaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/StaffTableCredentialAccess.jsx`](src/components/settings/StaffTableCredentialAccess.jsx)
+- **Muammo Tavsifi:** Desktop Sozlamalar → Xodimlar dagi `Mavjud shifokorlar` jadvalida PAROL ustuni faqat `••••••••` ko'rsatardi. Rahbar parolni ochib yoki nusxalay olmasdi. Klinika ID va kirish havolasi shu kartada yo'q edi.
+- **Sababi:** Jadval xavfsizlik tuzatishidan keyin parolni umuman ko'rsatmasdi. Qayta tiklanadigan nusxa vault orqali faqat Profil kartasida ochilardi.
+- **Qanday tuzatildi:** Owner/admin uchun PAROL katagiga ko'z va nusxa tugmasi qo'yildi. Ochish `reveal-credential` va 5 daqiqalik step-up orqali. Qayta tiklanmasa `Parolni yangilash`. Karta sarlavhasida Klinika ID nusxasi va `Kirish havolasi` nusxasi. Mobil xodimlar ro'yxati ham shu oqimda. `users.password` render qilinmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/credentialsUi.test.js src/lib/credentialAccess.test.js src/lib/credentialStepUp.test.js` o'tsin. Jadvalga `doctor.password` yoki `u.password` qaytarmang. Oddiy xodimga PAROL qiymatini ko'rsatmang. Yangi `api/` funksiya qo'shmang.
+
 ### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

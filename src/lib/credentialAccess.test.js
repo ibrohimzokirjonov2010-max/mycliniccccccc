@@ -4,6 +4,7 @@ import {
   canRevealClinicStaffCredentials,
   canRevealOwnCredentials,
   canRevealTargetCredentials,
+  canShowStaffTablePasswords,
 } from './credentialAccess.js';
 import {
   canChangeOtherUserPassword,
@@ -45,6 +46,14 @@ test('owner of the same clinic can read staff credentials; another clinic cannot
 test('staff-page grant does not widen password reads', () => {
   const reception = actor({ userId: 'user-rec', role: 'receptionist', admin: false });
   assert.equal(canRevealClinicStaffCredentials(reception), false);
+});
+
+test('settings doctors table password controls stay owner or admin only', () => {
+  assert.equal(canShowStaffTablePasswords({ role: 'admin' }), true);
+  assert.equal(canShowStaffTablePasswords({ role: 'owner' }), true);
+  assert.equal(canShowStaffTablePasswords({ role: 'doctor' }), false);
+  assert.equal(canShowStaffTablePasswords({ role: 'receptionist' }), false);
+  assert.equal(canShowStaffTablePasswords(null), false);
 });
 
 function memorySb({ users, vault }) {

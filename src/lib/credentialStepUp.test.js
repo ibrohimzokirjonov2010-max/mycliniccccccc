@@ -24,9 +24,12 @@ test('a 401 step_up_required response clears the stored step-up and asks again',
 
   const staff = read('../pages/Staff.jsx');
   const panel = read('../components/settings/StaffCredentialsPanel.jsx');
+  const table = read('../components/settings/StaffTableCredentialAccess.jsx');
   assert.match(staff, /isStepUpRequired\(result\)/);
   assert.match(staff, /setStepUpToken\(''\)/);
   assert.match(panel, /isStepUpRequired\(result\)/);
   assert.match(panel, /setStepUpToken\(''\)/);
   assert.match(panel, /setStepUpExpires\(0\)/);
+  assert.match(table, /isStepUpRequired\(result\)/);
+  assert.match(table, /access\.clearStepUp\(\)/);
 });

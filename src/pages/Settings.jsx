@@ -20,6 +20,11 @@ import BranchSettings from '@/components/settings/BranchSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
 import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
 import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
+import {
+  StaffTableCredentialAccess,
+  StaffTableCredentialHeader,
+  StaffTablePasswordCell,
+} from '@/components/settings/StaffTableCredentialAccess';
 import SettingsPanelBoundary from '@/components/settings/SettingsPanelBoundary';
 import { useAuth } from '@/lib/AuthContext';
 import { visibleClinicAddress } from '@/lib/clinicAddress';
@@ -876,8 +881,9 @@ export default function Settings() {
               </div>
 
               {/* Part 2: Existing Doctors Table */}
+              <StaffTableCredentialAccess enabled={isAdmin || currentUser?.role === 'owner' || authUser?.role === 'owner'}>
               <div className="border border-slate-300 rounded-2xl bg-white shadow-sm overflow-hidden">
-                <div className="bg-slate-100 border-b border-slate-300 px-4 py-3 flex items-center justify-between">
+                <div className="bg-slate-100 border-b border-slate-300 px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-lg bg-purple-700 text-white flex items-center justify-center font-black text-xs">
                       <Users className="w-4 h-4" />
@@ -886,6 +892,7 @@ export default function Settings() {
                       {t('settings.staff.availableDoctors', { count: users.filter(u => u.role === 'doctor').length }) || `Mavjud shifokorlar (${users.filter(u => u.role === 'doctor').length} ta)`}
                     </h3>
                   </div>
+                  <StaffTableCredentialHeader />
                 </div>
 
                 <div className="overflow-x-auto">
@@ -936,8 +943,8 @@ export default function Settings() {
                               <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-700">
                                 {doctor.username || doctor.name?.toLowerCase().replace(/\s+/g, '.')}
                               </td>
-                              <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-400 bg-slate-50/40 tracking-widest">
-                                ••••••••
+                              <td className="py-2.5 px-3 border-r border-slate-200 bg-slate-50/40">
+                                <StaffTablePasswordCell userId={doctor.id} />
                               </td>
                               <td className="py-2.5 px-3 border-r border-slate-200 text-center">
                                 <Button 
@@ -1091,6 +1098,7 @@ export default function Settings() {
                   </table>
                 </div>
               </div>
+              </StaffTableCredentialAccess>
 
             </TabsContent>
           </>

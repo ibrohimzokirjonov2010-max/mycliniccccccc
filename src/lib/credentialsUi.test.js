@@ -25,6 +25,30 @@ test('settings profile shows own credentials and the owner staff list', () => {
   assert.match(own, /hasRecoverablePassword/);
 });
 
+test('settings doctors table reveals staff passwords only for owner or admin', () => {
+  const desktop = read('../pages/Settings.jsx');
+  const mobile = read('../pages/MobileSettings.jsx');
+  const table = read('../components/settings/StaffTableCredentialAccess.jsx');
+  assert.match(desktop, /StaffTableCredentialAccess/);
+  assert.match(desktop, /StaffTablePasswordCell/);
+  assert.match(desktop, /StaffTableCredentialHeader/);
+  assert.match(mobile, /StaffTableCredentialAccess/);
+  assert.match(mobile, /StaffTablePasswordCell/);
+  assert.match(table, /staff-credentials/);
+  assert.match(table, /reveal-credential/);
+  assert.match(table, /credentials-step-up/);
+  assert.match(table, /staff-table-password-eye/);
+  assert.match(table, /staff-table-password-copy/);
+  assert.match(table, /staff-doctors-clinic-id/);
+  assert.match(table, /staff-doctors-login-url-copy/);
+  assert.match(table, /resetPassword/);
+  assert.match(table, /canShowStaffTablePasswords/);
+  assert.match(table, /if \(!access\?\.allowed\) return null/);
+  assert.doesNotMatch(desktop, /doctor\.password/);
+  assert.doesNotMatch(mobile, /u\.password/);
+  assert.doesNotMatch(table, /doctor\.password/);
+});
+
 test('staff login tab can show a recoverable password for the clinic owner', () => {
   const staff = read('../pages/Staff.jsx');
   assert.match(staff, /staff-credentials/);

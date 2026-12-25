@@ -1116,6 +1116,7 @@
       "staffHint": "Har bir xodimga havola, Klinika ID, login va parolni yuborishingiz mumkin.",
       "staffEmpty": "Xodimlar ro'yxati bo'sh",
       "loginUrl": "CRM kirish havolasi",
+      "loginLink": "Kirish havolasi",
       "clinicId": "Klinika ID",
       "login": "Login",
       "password": "Parol",

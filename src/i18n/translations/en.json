@@ -1011,6 +1011,7 @@
       "staffHint": "You can send each staff member the link, clinic ID, login, and password.",
       "staffEmpty": "No staff members yet",
       "loginUrl": "CRM login URL",
+      "loginLink": "Login link",
       "clinicId": "Clinic ID",
       "login": "Login",
       "password": "Password",

@@ -29,6 +29,11 @@ import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegration
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
 import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
 import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
+import {
+  StaffTableCredentialAccess,
+  StaffTableCredentialHeader,
+  StaffTablePasswordCell,
+} from '@/components/settings/StaffTableCredentialAccess';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
@@ -790,22 +795,26 @@ export default function MobileSettings() {
         {isAdmin && (
           <>
             {/* Staff Management (Admin Only) */}
+            <StaffTableCredentialAccess enabled={isAdmin || currentUser?.role === 'owner' || authUser?.role === 'owner'}>
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.22 }}
               className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100"
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-                    <Users className="w-5 h-5" />
+              <div className="mb-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                      <Users className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-sm">Xodimlar boshqaruvi</h3>
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm">Xodimlar boshqaruvi</h3>
+                  <Button size="sm" onClick={() => setShowStaffForm(!showStaffForm)} className="rounded-xl font-bold text-xs">
+                    + Yangi
+                  </Button>
                 </div>
-                <Button size="sm" onClick={() => setShowStaffForm(!showStaffForm)} className="rounded-xl font-bold text-xs">
-                  + Yangi
-                </Button>
+                <StaffTableCredentialHeader />
               </div>
 
               {showStaffForm && (
@@ -898,6 +907,7 @@ export default function MobileSettings() {
                       <p className="font-bold text-sm text-slate-900 break-words">{u.name || u.full_name}</p>
                       <p className="text-xs text-slate-500 break-words">{u.specialty || u.role || 'Shifokor'}</p>
                       <span className="block text-[10px] font-mono text-slate-400 break-all">Login: {u.username || '—'}</span>
+                      <StaffTablePasswordCell userId={u.id} compact />
                       <span className="mt-1.5 inline-flex max-w-full text-xs font-black bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
                         <span className={commissionRateLabel(u).unset ? 'font-semibold text-slate-400' : undefined}>
                           {commissionRateLabel(u).text}
@@ -920,6 +930,7 @@ export default function MobileSettings() {
                 )}
               </div>
             </motion.div>
+            </StaffTableCredentialAccess>
           </>
         )}
 
