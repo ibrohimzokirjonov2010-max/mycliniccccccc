@@ -3478,6 +3478,7 @@
       "noServiceMatch": "No matching service",
       "factura": {
         "kicker": "INVOICE",
+        "crmSystem": "CRM system",
         "title": "Invoice / treatment plan",
         "date": "Date",
         "patient": "Patient full name",

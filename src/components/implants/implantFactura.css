@@ -85,13 +85,18 @@
   gap: 7px;
 }
 .ifc-logo {
+  display: block;
   flex: 0 0 auto;
+  height: 32px;
+  width: auto;
+  max-width: 168px;
+  object-fit: contain;
 }
 .ifc-clinic {
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: #6d6662;
+  color: #002B68;
   line-height: 1.1;
 }
 .ifc-subtitle {
@@ -744,6 +749,10 @@
   .ifc-brand {
     align-items: flex-start;
   }
+  .ifc-logo {
+    height: 28px;
+    max-width: min(168px, 70vw);
+  }
   .ifc-formula {
     grid-template-columns: 1fr;
   }
@@ -816,6 +825,12 @@
   }
   html.printing-implant-factura .ifc-print {
     display: none !important;
+  }
+  html.printing-implant-factura .ifc-logo {
+    height: 28px;
+    max-width: 150px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   html.printing-implant-factura .ifc-stage {
     break-inside: avoid;

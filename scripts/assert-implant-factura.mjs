@@ -213,9 +213,23 @@ assert(toothSrc.includes('data-testid="implant-tooth-length"'), 'per-tooth lengt
 assert(!step3Src.includes('implant-tooth-diameter'), 'diameter input is not on step 3');
 
 const facturaSrc = fs.readFileSync(path.join(here, '../src/components/implants/ImplantWizardFactura.jsx'), 'utf8')
-  + fs.readFileSync(path.join(here, '../src/components/implants/ImplantFacturaJaw.jsx'), 'utf8');
+  + fs.readFileSync(path.join(here, '../src/components/implants/ImplantFacturaJaw.jsx'), 'utf8')
+  + fs.readFileSync(path.join(here, '../src/components/implants/EvroDentFacturaLogo.jsx'), 'utf8');
 assert(facturaSrc.includes('data-factura-layout="implant-center-paper"'), 'paper factura layout marker');
-assert(facturaSrc.includes('IMPLANT CENTER'), 'paper masthead');
+assert(!facturaSrc.includes('IMPLANT CENTER'), 'paper masthead no longer says IMPLANT CENTER');
+assert(facturaSrc.includes("translate('implants.wizard.factura.crmSystem')"), 'paper masthead uses CRM system i18n');
+assert(facturaSrc.includes('EvroDentFacturaLogo'), 'paper masthead uses the EvroDent logo');
+assert(facturaSrc.includes('/brand/lockup-on-light.svg'), 'factura logo is the official header/login lockup');
+assert(facturaSrc.includes('data:image/svg+xml'), 'factura logo is inlined for print');
+assert(facturaSrc.includes('data-factura-logo="evrodent"'), 'factura logo marker');
+const uzDict = JSON.parse(fs.readFileSync(path.join(here, '../src/i18n/translations/uz.json'), 'utf8'));
+const ruDict = JSON.parse(fs.readFileSync(path.join(here, '../src/i18n/translations/ru.json'), 'utf8'));
+const enDict = JSON.parse(fs.readFileSync(path.join(here, '../src/i18n/translations/en.json'), 'utf8'));
+assert(uzDict.implants.wizard.factura.crmSystem === 'CRM tizimi', 'uz CRM system label');
+assert(ruDict.implants.wizard.factura.crmSystem === 'CRM-система', 'ru CRM system label');
+assert(enDict.implants.wizard.factura.crmSystem === 'CRM system', 'en CRM system label');
+const lockupSvg = fs.readFileSync(path.join(here, '../public/brand/lockup-on-light.svg'), 'utf8');
+assert(lockupSvg.includes('EvroDent CRM lockup on light'), 'official lockup asset stays on disk');
 assert(facturaSrc.includes('Tish qatori formulasi'), 'tooth formula title');
 assert(facturaSrc.includes('Suyak material'), 'bone material row');
 assert(facturaSrc.includes('0.1 gr'), 'bone 0.1 gr unit');
