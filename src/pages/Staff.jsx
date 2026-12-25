@@ -29,6 +29,7 @@ import { applyPhoneMask, cn, readPhoneMaskChange } from '@/lib/utils';
 import { clinicStaffLoginUrl } from '@/lib/clinicLoginUrl';
 import { copyTextSafe } from '@/lib/copyText';
 import { crmAuthApi } from '@/api/supabaseClient';
+import { isStepUpRequired } from '@/lib/credentialStepUpClient';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
@@ -1511,6 +1512,12 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
     if (!token) token = await confirmStaffReveal();
     if (!token) return '';
     const result = await crmAuthApi('reveal-credential', { auth: true, body: { user_id: card.id, step_up_token: token } });
+    if (isStepUpRequired(result)) {
+      setStepUpToken('');
+      setRevealedPassword('');
+      setPasswordVisible(false);
+      return '';
+    }
     const next = result.status === 200 && result.data?.password ? String(result.data.password) : '';
     if (next) setRevealedPassword(next);
     return next;

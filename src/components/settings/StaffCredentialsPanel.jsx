@@ -5,6 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { copyTextSafe } from '@/lib/copyText';
 import { clinicStaffLoginUrl, doctorCredentialsClipboardText } from '@/lib/clinicLoginUrl';
+import { isStepUpRequired } from '@/lib/credentialStepUpClient';
 import { toast } from 'sonner';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,9 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
       auth: true,
       body: { user_id: member.user_id, step_up_token: stepUpToken },
     });
-    if (result.status === 401 && result.data?.error === 'step_up_required') {
+    if (isStepUpRequired(result)) {
+      setPassword('');
+      setRevealed(false);
       onNeedStepUp?.();
       return '';
     }
@@ -234,7 +237,11 @@ export default function StaffCredentialsPanel() {
           clinicId={clinicId}
           t={t}
           stepUpToken={steppedUp ? stepUpToken : ''}
-          onNeedStepUp={() => setNeedStepUp(true)}
+          onNeedStepUp={() => {
+            setStepUpToken('');
+            setStepUpExpires(0);
+            setNeedStepUp(true);
+          }}
           onReset={() => setTick((n) => n + 1)}
         />
       ))}
