@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/PatientModal.jsx`](src/components/patients/PatientModal.jsx)
+  - [`src/lib/patientDoctorSelect.test.js`](src/lib/patientDoctorSelect.test.js)
+  - [`scripts/assert-patient-doctor-required.mjs`](scripts/assert-patient-doctor-required.mjs)
+- **Muammo Tavsifi:** Kalendar → Yangi uchrashuv → «Yangi bemor qo'shish» oynasida majburiy «Shifokor *» (placeholder «Tanlang») ochilardi, lekin shifokor tanlanmasdi. Saqlash «Shifokorni tanlash majburiy» bilan to'xtardi. Bemorlar sahifasidagi oqim ishlardi.
+- **Sababi:** Kalendar `PatientModal` ni ochadi. Uning Shifokor `SelectContent` i `z-[110]` edi. Dialog kartasi `z-[120]`. Portal menyu kartaning ostida qolardi: DOM da optionlar bor, lekin bosish dialogga tushardi. Bemorlar sahifasi `NewPatientFlow` da Shifokor allaqachon `z-[220]`. Shifokorlar ro'yxati bo'sh emas edi. Jinsi/Holati default `z-[220]` da ishlardi.
+- **Qanday tuzatildi:** `PatientModal` Shifokor menyusi `z-[220]` + popper. Default Select `z-[220]` saqlanadi. Shifokor majburiy, auto-assign yo'q, rol filtri kengaytirilmagan.
+- **Qaytalamaslik choralari:** Dialog ichidagi Shifokor Select ni `z-[110]` ga qaytarmang. `node --test src/lib/patientDoctorSelect.test.js` va `node scripts/assert-patient-doctor-required.mjs` o'tsin. Overlay `app-overlay-fill` ni olib tashlamang.
+
 ### Bemor profili: tish varag'i ustiga tablar, dock va orqa sahifa chiqadi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
@@ -1310,7 +1321,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Muammo Tavsifi:** «Yangi bemor qo'shish» modalida SHIFOKOR maydoniga bosganda klinikadagi shifokorlar ro'yxati chiqmasdi (focus borderga qarab ochilgandek, lekin optionlar yo'q).
 - **Sababi:** Dialog overlay/content `z-[100]`, Radix SelectContent esa `z-50` bilan `body` ga portal qilinardi — menyu dialog ostida qolardi. Overflow scroll ham kesish ehtimolini oshirardi.
 - **Qanday tuzatildi:** Shared `SelectContent` va bemor formalaridagi doctor Select `position="popper"` + `z-[110]`. Shifokorlar `isTreatingClinician` / admin filtri + bo'sh bo'lsa `User.filter({ role: 'doctor' })`. Majburiy shifokor validatsiyasi saqlanadi.
-- **Qaytalamaslik choralari:** Dialog ichidagi Select ni yana `z-50` ga tushirmang. Shifokorni ixtiyoriy qilmang / auto-assign qilmang. `node scripts/assert-patient-doctor-required.mjs` o'tsin. Implant wizard va invoice layoutlarga tegmang.
+- **Qaytalamaslik choralari:** Dialog ichidagi Select ni yana `z-50` yoki `z-[110]` ga tushirmang. Dialog kartasi `z-[120]` bo'lgani uchun menyu `z-[220]` da qolsin. Shifokorni ixtiyoriy qilmang / auto-assign qilmang. `node scripts/assert-patient-doctor-required.mjs` o'tsin. Implant wizard va invoice layoutlarga tegmang.
 
 ### 🦷 Yangi implant Step 2 — xizmatlar scrollbar kartalarga yopishib qolishi
 - **Sana:** 2026-09-22
