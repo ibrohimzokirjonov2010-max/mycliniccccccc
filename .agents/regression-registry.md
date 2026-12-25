@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Bemor profili: tish varag'i ustiga tablar, dock va orqa sahifa chiqadi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/pages/MobilePatientProfile.jsx`](src/pages/MobilePatientProfile.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`src/lib/toothSheetStacking.test.js`](src/lib/toothSheetStacking.test.js)
+- **Muammo Tavsifi:** iPhone da tish bosilganda xizmat varag'i ochilardi, lekin profil tablari (`Tish kartasi / Reja / …`) varaq o'rtasida, Liquid Glass dock esa pastki tugmalar ustida chizilardi. Dock ostida `Rejadagi ish yo'q` va statistika ko'rinardi. Varaq fon qoplamasiz edi.
+- **Sababi:** Varaq `ToothChartCard` ichida, `position:fixed; z-60` bilan qolgan. Mobil qobiq `main` skroll konteyneri va sahifa transformi stacking context yaratadi, shuning uchun ichki z-60 dock `z-40` va sticky tablardan pastga tushadi. `sheetOffset={84}` varaqni dock ustida to'xtatib, pastki bo'shliqni ochiq qoldirgan. Overlay yo'q edi.
+- **Qanday tuzatildi:** Varaq va overlay `document.body` ga portal qilindi. Qatlam tartibi: sahifa < sticky tablar (`--z-sticky: 30`) < dock (`--z-dock: 40`) < overlay (`100`) < varaq (`110`). Modal ochiqda dock yashiriladi. Boshqa tutilgan bottom sheetlar ham portal qilindi. PR #148 safe-area: varaq `safe-top` ostida, footer `safe-bottom` ustida.
+- **Qaytalamaslik choralari:** Tish varag'ini `ToothChartCard` ichida portalsiz qoldirmang. `sheetOffset={84}` ni qaytarmang. Dock ni overlay ustiga chiqarmang. `node --test src/lib/toothSheetStacking.test.js src/lib/iphoneWalkthroughFixes.test.js src/lib/modalSafeArea.test.js src/lib/mobileDock.test.js` o'tsin. Tish varag'iga `88dvh` qaytarmang. Yangi `api/` funksiya qo'shmang.
+
 ### Davolash rejalari kartasi telefonda baland, JARAYONDA KPI dan chiqadi
 - **Sana:** 2026-12-24
 - **Tuzatilgan Fayllar:**

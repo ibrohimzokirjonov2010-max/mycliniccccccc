@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -421,8 +422,8 @@ function AddServiceSheet({ catalog, defaultTooth, onClose, onAdd }) {
     if (!rows.length) { toast.error('Xizmatni tanlang'); return; }
     onAdd(rows);
   };
-  return (
-    <div className="app-overlay-fill fixed inset-0 z-[80]" data-testid="visit-add-sheet">
+  const sheet = (
+    <div className="app-overlay-fill fixed inset-0 z-[110]" data-testid="visit-add-sheet" data-app-overlay="">
       <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} />
       <div className="modal-footer-safe absolute inset-x-0 bottom-0 max-h-[85vh] bg-white rounded-t-[28px] flex flex-col">
         <div className="w-12 h-1.5 rounded-full bg-slate-200 mx-auto mt-2.5" />
@@ -453,6 +454,8 @@ function AddServiceSheet({ catalog, defaultTooth, onClose, onAdd }) {
       </div>
     </div>
   );
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, document.body);
 }
 
 function NextVisit({ patient, doctors, doctor, busy, setBusy, onSkip, onSaved, header, btnGhost, btnMain }) {

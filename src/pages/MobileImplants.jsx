@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { BackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useNavigate } from 'react-router-dom';
@@ -307,19 +308,21 @@ const StatCard = ({ value, label, icon: Icon, color, bg, delay = 0, badge }) => 
 );
 
 // ─── Filter Sheet ─────────────────────────────────────────────────────────────
-const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma, setFilterFirma, onReset }) => (
+const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma, setFilterFirma, onReset }) => {
+  const sheet = (
   <AnimatePresence>
     {open && (
       <>
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="app-overlay-fill fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40"
+          data-app-overlay=""
+          className="app-overlay-fill fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[100]"
           onClick={onClose}
         />
         <motion.div
           initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[2.5rem] z-50 pb-safe"
+          className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[2.5rem] z-[110] pb-safe"
         >
           <div className="flex flex-col p-5 pb-8">
             {/* Handle */}
@@ -392,22 +395,27 @@ const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma
       </>
     )}
   </AnimatePresence>
-);
+  );
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, document.body);
+};
 
 // ─── Status Update Sheet ──────────────────────────────────────────────────────
-const StatusUpdateSheet = ({ open, implant, onClose, onUpdate, updating }) => (
+const StatusUpdateSheet = ({ open, implant, onClose, onUpdate, updating }) => {
+  const sheet = (
   <AnimatePresence>
     {open && implant && (
       <>
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="app-overlay-fill fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40"
+          data-app-overlay=""
+          className="app-overlay-fill fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[100]"
           onClick={onClose}
         />
         <motion.div
           initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[2.5rem] z-50 pb-safe"
+          className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[2.5rem] z-[110] pb-safe"
         >
           <div className="flex flex-col p-5 pb-8">
             <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
@@ -452,7 +460,10 @@ const StatusUpdateSheet = ({ open, implant, onClose, onUpdate, updating }) => (
       </>
     )}
   </AnimatePresence>
-);
+  );
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, document.body);
+};
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function MobileImplants() {

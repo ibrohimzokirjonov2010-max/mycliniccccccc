@@ -1,4 +1,5 @@
 import { useIsMobile } from '@/hooks/useIsMobile';
+import NativeMobileLayout from '@/components/layout/NativeMobileLayout';
 import MobilePatientProfile from '@/pages/MobilePatientProfile';
 import PatientProfile from '@/pages/PatientProfile';
 
@@ -76,7 +77,12 @@ export default function PatientProfilePreview() {
     : '';
   seedPreviewStore(requestedName || 'Odilov Murod');
   const isMobile = useIsMobile(1024);
-  return isMobile ? <MobilePatientProfile /> : <PatientProfile />;
+  if (!isMobile) return <PatientProfile />;
+  return (
+    <NativeMobileLayout>
+      <MobilePatientProfile />
+    </NativeMobileLayout>
+  );
 }
 
 export const PREVIEW_PATIENT_ID = PATIENT_ID;

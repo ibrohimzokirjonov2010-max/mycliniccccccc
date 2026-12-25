@@ -126,7 +126,8 @@ const drawerGroupOf = (item) => (DRAWER_FINANCE.includes(item.path) ? 'finance' 
 
 export default function NativeMobileLayout({ children }) {
   const location = useLocation();
-  const isPatientProfile = /^\/patients\/[^/]+$/.test(location.pathname);
+  const isPatientProfile = /^\/patients\/[^/]+$/.test(location.pathname)
+    || /^\/dev\/patient-profile\/[^/]+$/.test(location.pathname);
   const navigate = useNavigate();
   const { user, isAdmin, isDoctor, logout } = useAuth();
   const { clinicName } = useClinic();
@@ -498,7 +499,8 @@ export default function NativeMobileLayout({ children }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="app-overlay-fill fixed inset-0 z-50"
+            className="app-overlay-fill fixed inset-0 z-[100]"
+            data-app-overlay=""
           >
             {/* Backdrop */}
             <div 

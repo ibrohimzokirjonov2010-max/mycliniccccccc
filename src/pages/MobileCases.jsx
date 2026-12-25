@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useBackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -386,8 +387,8 @@ function AddTagModalMobile({ isOpen, onClose, onAdd }) {
 
   if (!isOpen) return null;
 
-  return (
-    <div className="app-overlay-fill fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 backdrop-blur-md">
+  const modal = (
+    <div className="app-overlay-fill fixed inset-0 z-[110] flex items-end justify-center bg-slate-900/60 backdrop-blur-md" data-app-overlay="">
       <motion.div 
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
@@ -416,6 +417,8 @@ function AddTagModalMobile({ isOpen, onClose, onAdd }) {
       </motion.div>
     </div>
   );
+  if (typeof document === 'undefined') return modal;
+  return createPortal(modal, document.body);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -505,13 +508,14 @@ function MobileCaseViewer({ data, onClose, onDelete }) {
     setSliderPos(percentage);
   };
 
-  return (
+  const viewer = (
     <motion.div 
       initial={{ opacity: 0, y: "100%" }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: "100%" }}
       transition={{ type: "spring", damping: 25, stiffness: 200 }}
-      className="app-overlay-fill app-modal-fullscreen fixed inset-0 z-50 bg-slate-50 flex flex-col"
+      className="app-overlay-fill app-modal-fullscreen fixed inset-0 z-[110] bg-slate-50 flex flex-col"
+      data-app-overlay=""
     >
       <div className="modal-header-safe flex items-center justify-between p-4 border-b border-slate-100 bg-white relative z-20">
         <button onClick={onClose} className="p-2 -ml-2 text-slate-800">
@@ -637,7 +641,9 @@ function MobileCaseViewer({ data, onClose, onDelete }) {
 
       </div>
     </motion.div>
-  )
+  );
+  if (typeof document === 'undefined') return viewer;
+  return createPortal(viewer, document.body);
 }
 
 /* -------------------------------------------------------------------------- */
