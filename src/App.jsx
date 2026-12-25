@@ -102,6 +102,9 @@ const PatientProfilePreview = import.meta.env.DEV
 const TreatmentPlansPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/TreatmentPlansPreview'))
   : null;
+const I18nMobilePreview = import.meta.env.DEV
+  ? lazy(() => import('./pages/I18nMobilePreview'))
+  : null;
 
 // Yeni Cases Sahifalari
 const Cases               = lazy(() => import('./pages/Cases'));
@@ -267,6 +270,12 @@ const AuthenticatedApp = memo(() => {
           )}
           {import.meta.env.DEV && TreatmentPlansPreview && (
             <Route path="/dev/treatment-plans" element={<TreatmentPlansPreview />} />
+          )}
+          {import.meta.env.DEV && I18nMobilePreview && (
+            <Route path="/dev/i18n-mobile" element={<I18nMobilePreview />} />
+          )}
+          {import.meta.env.DEV && I18nMobilePreview && (
+            <Route path="/dev/i18n-mobile/patients/:id" element={<I18nMobilePreview />} />
           )}
 
           {isAuthenticated ? (

@@ -5,7 +5,12 @@ export function invalidClinicDateMessage() {
   return translate('remaining.lib.invalidDate');
 }
 
-export const INVALID_CLINIC_DATE_MESSAGE = invalidClinicDateMessage();
+/** Resolves when read, so a language switch updates the message. */
+export const INVALID_CLINIC_DATE_MESSAGE = {
+  toString() { return invalidClinicDateMessage(); },
+  valueOf() { return invalidClinicDateMessage(); },
+  [Symbol.toPrimitive]() { return invalidClinicDateMessage(); },
+};
 
 const DATE_ONLY_KEYS = new Set([
   'birth_date',

@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { formatClinicMoney, formatMoneyDigits } from './currencyLabel';
+import { currencySuffix, formatClinicMoney, formatMoneyDigits } from './currencyLabel';
 import { canonicalPhone } from './phoneNumber.js';
 import { translate } from './appTranslate.js';
 import {
@@ -54,22 +54,10 @@ export function formatMoneyAmount(amount) {
  * The separator is a normal space, and there is a space before so'm.
  * A duplicated suffix such as "so'muzs" is collapsed to a single "so'm".
  */
-export function uiLanguage() {
-  try {
-    return (typeof localStorage !== 'undefined' && localStorage.getItem('app_language')) || 'uz';
-  } catch {
-    return 'uz';
-  }
-}
-
-export function currencySuffix(language = uiLanguage()) {
-  if (language === 'ru') return 'сум';
-  if (language === 'en') return 'UZS';
-  return "so'm"; // i18n-allow: currency suffix
-}
+export { currencySuffix };
 
 export function formatCurrency(amount, currency) {
-  return formatClinicMoney(amount, currency ?? currencySuffix());
+  return formatClinicMoney(amount, currency);
 }
 
 /**

@@ -25,7 +25,7 @@ export default function BranchSwitcher({ compact = false }) {
 
   const currentName = active?.is_all
     ? t('settings.branches.all')
-    : ((active?.name === 'Asosiy filial' ? t('settings.branches.primaryBranch') : active?.name) || t('settings.branches.current'));
+    : ((active?.name === 'Asosiy filial' ? t('settings.branches.primaryBranch') : active?.name) || t('settings.branches.current')); // i18n-allow: stored default branch name
 
   return (
     <>

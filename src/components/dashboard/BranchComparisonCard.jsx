@@ -11,8 +11,10 @@ import { isGhostBranch } from '@/lib/clinicBranches';
 import { tashkentToday } from '@/lib/clinicTime';
 import { formatCurrency } from '@/lib/utils';
 import { PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export default function BranchComparisonCard() {
+  const { t } = useTranslation();
   const plan = useClinicPlan();
   const { isDoctor } = useAuth();
   const { branches, loading: branchesLoading } = useClinicBranches();
@@ -42,16 +44,16 @@ export default function BranchComparisonCard() {
   useEffect(() => {
     if (isError && !toasted) {
       setToasted(true);
-      toast.error("Filial taqqoslash yuklanmadi");
+      toast.error(t('remaining.branchComparison.loadFailed'));
     }
-  }, [isError, toasted]);
+  }, [isError, toasted, t]);
 
   if (!enabled) return null;
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <PageHeader
-        title="Filiallar taqqoslash"
-        subtitle={`Shu oy · ${monthKey.split('-').reverse().join('.')}`}
+        title={t('remaining.branchComparison.title')}
+        subtitle={t('remaining.branchComparison.subtitle', { month: monthKey.split('-').reverse().join('.') })}
         icon={Building2}
       />
       {branchesLoading || isLoading ? <PageSkeleton rows={real.length || 2} /> : (
@@ -59,10 +61,10 @@ export default function BranchComparisonCard() {
           <table className="w-full min-w-[520px] text-left text-xs">
             <thead>
               <tr className="border-b border-slate-100 text-xs font-bold text-slate-500">
-                <th className="py-2 pr-3">Filial</th>
-                <th className="py-2 pr-3">Tushum</th>
-                <th className="py-2 pr-3">Bemorlar</th>
-                <th className="py-2">Qabullar</th>
+                <th className="py-2 pr-3">{t('remaining.branchComparison.branch')}</th>
+                <th className="py-2 pr-3">{t('remaining.branchComparison.revenue')}</th>
+                <th className="py-2 pr-3">{t('remaining.branchComparison.patients')}</th>
+                <th className="py-2">{t('remaining.branchComparison.appointments')}</th>
               </tr>
             </thead>
             <tbody>

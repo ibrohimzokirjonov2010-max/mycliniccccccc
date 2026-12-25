@@ -133,7 +133,7 @@
     "other": "Другое",
     "call": "Звонок",
     "telegram": "Telegram",
-    "countUnit": "чел.",
+    "countUnit": "шт.",
     "debt": "Долг",
     "invoice": "Фактура",
     "clear": "Очистить",
@@ -533,7 +533,8 @@
         "step4Desc": "Отправьте имя, телефон, идентификатор клиники и название рекламы в теле запроса."
       }
     },
-    "noLeadsYet": "Заявок маркетинга пока нет"
+    "noLeadsYet": "Заявок маркетинга пока нет",
+    "leadUnit": "лид."
   },
   "dashboard": {
     "title": "Панель управления",
@@ -2254,7 +2255,7 @@
     "changeStatusConfirm": "Вы уверены, что хотите перевести данный план лечения в новый статус?",
     "deletePaidWarning": "К этому плану привязана оплата {amount}. Удаление обновит сумму плана и задолженность. Принятая запись об оплате не удаляется.",
     "deleteUnpaidWarning": "Этот план лечения и связанный неоплаченный долг будут удалены. Задолженность пациента будет пересчитана. Это действие нельзя отменить.",
-    "countUnit": "",
+    "countUnit": "шт.",
     "selectPatientRequired": "Пожалуйста, выберите пациента",
     "deleteConfirmMobile": "Удалить этот план лечения? Неоплаченный долг также будет удалён, задолженность пациента будет пересчитана.",
     "mobileSearchPlaceholder": "Поиск (пациент, диагноз, номер зуба...)",
@@ -3266,7 +3267,7 @@
     },
     "smsModal": {
       "title": "Отправить уведомление",
-      "subtitle": "{count} пациентов в центре внимания",
+      "subtitle": "Автоматическое уведомление через Telegram",
       "messagePreview": "Текст сообщения:",
       "noPhone": "Номер телефона не найден",
       "telegramHint": "Этот пациент не подключён к Telegram. Сообщение не отправится, но статус обновится.",
@@ -4038,7 +4039,7 @@
     "executionShort": "Исполнение:",
     "servicesDoneCount": "{done} / {total} услуг выполнено",
     "teethLabel": "Зубы:",
-    "countUnit": ""
+    "countUnit": "шт."
   },
   "newPatient": {
     "title": "Новый пациент",
@@ -4630,7 +4631,9 @@
     "commissionUnset": "Процент не указан",
     "countWithUnit": "{count}",
     "allMonths": "Все",
-    "periodAll": "Все"
+    "periodAll": "Все",
+    "periodMonth": "Месяц",
+    "periodCustom": "Период"
   },
   "patientProfile": {
     "treatmentPlanSingular": "План лечения",
@@ -8365,6 +8368,15 @@
         "passportSaved": "Паспорт сохранён",
         "passportFailed": "Паспорт не сохранён"
       }
+    },
+    "branchComparison": {
+      "title": "Сравнение филиалов",
+      "subtitle": "Этот месяц · {month}",
+      "branch": "Филиал",
+      "revenue": "Выручка",
+      "patients": "Пациенты",
+      "appointments": "Приёмы",
+      "loadFailed": "Не удалось загрузить сравнение филиалов"
     }
   }
 }

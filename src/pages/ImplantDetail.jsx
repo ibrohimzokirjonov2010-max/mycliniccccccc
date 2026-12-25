@@ -975,7 +975,7 @@ export default function ImplantDetail() {
 
   const brandLine = firmaNom + (activeTooth?.brend && String(activeTooth.brend).trim() && String(activeTooth.brend).trim() !== String(firmaNom).trim() ? ` · ${activeTooth.brend}` : '');
 
-  const patientName = safeRender(activeTooth.patient_name, 'Bemor');
+  const patientName = safeRender(activeTooth.patient_name, t('common.patient'));
   const patientInitials = String(patientName)
     .split(/\s+/)
     .filter(Boolean)

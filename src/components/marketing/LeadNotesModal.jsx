@@ -91,7 +91,7 @@ export default function LeadNotesModal({
     setSaving(true);
     try {
       const now = new Date().toISOString();
-      const userName = user?.name || user?.full_name || 'Administrator';
+      const userName = user?.name || user?.full_name || t('remaining.superAdmin.administrator');
       
       let updatedHistory = [...notesHistory];
       let latestNoteText = lead.notes || '';

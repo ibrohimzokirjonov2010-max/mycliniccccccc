@@ -240,7 +240,7 @@ export default function MobileMarketing() {
                      <span className="text-[9px] font-black text-slate-500 uppercase">{leads.filter(l => {
                          const s = (l.source || '').toLowerCase();
                          return s.includes('instagram') || s.includes('facebook') || s.includes('ads') || s.includes('telegram') || s.includes('import') || s.includes('csv') || l.ad_name || (l.form_data && Object.keys(l.form_data).length > 0);
-                     }).length} {t('common.countUnit')}</span>
+                     }).length} {t('marketing.leadUnit')}</span>
                   </div>
                </div>
 

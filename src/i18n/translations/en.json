@@ -133,7 +133,7 @@
     "other": "Other",
     "call": "Call",
     "telegram": "Telegram",
-    "countUnit": "leads",
+    "countUnit": "pcs",
     "debt": "Debt",
     "invoice": "Invoice",
     "clear": "Clear",
@@ -2150,7 +2150,7 @@
     "changeStatusConfirm": "Are you sure you want to move this treatment plan to the new status?",
     "deletePaidWarning": "A payment of {amount} is linked to this plan. Deleting it will update the plan total and the outstanding balance. The recorded payment will stay.",
     "deleteUnpaidWarning": "This treatment plan and its unpaid balance will be deleted. The patient debt will be recalculated. This action cannot be undone.",
-    "countUnit": "",
+    "countUnit": "items",
     "selectPatientRequired": "Please select a patient",
     "deleteConfirmMobile": "Delete this treatment plan? The unpaid balance will also be removed and the patient debt will be recalculated.",
     "mobileSearchPlaceholder": "Search (patient, diagnosis, tooth number...)",
@@ -3727,7 +3727,7 @@
     "executionShort": "Execution:",
     "servicesDoneCount": "{done} / {total} services completed",
     "teethLabel": "Teeth:",
-    "countUnit": ""
+    "countUnit": "items"
   },
   "newPatient": {
     "title": "New Patient",
@@ -4405,7 +4405,9 @@
     "commissionUnset": "Rate not set",
     "countWithUnit": "{count}",
     "allMonths": "All",
-    "periodAll": "All"
+    "periodAll": "All",
+    "periodMonth": "Month",
+    "periodCustom": "Custom"
   },
   "patientProfile": {
     "treatmentPlanSingular": "Treatment Plan",
@@ -5652,7 +5654,8 @@
         "step4Desc": "Send the name, phone, clinic identifier, and ad name in the request body."
       }
     },
-    "noLeadsYet": "No marketing leads yet"
+    "noLeadsYet": "No marketing leads yet",
+    "leadUnit": "leads"
   },
   "cases": {
     "title": "Clinical Cases",
@@ -8365,6 +8368,15 @@
         "passportSaved": "Passport saved",
         "passportFailed": "Passport was not saved"
       }
+    },
+    "branchComparison": {
+      "title": "Branch comparison",
+      "subtitle": "This month · {month}",
+      "branch": "Branch",
+      "revenue": "Revenue",
+      "patients": "Patients",
+      "appointments": "Appointments",
+      "loadFailed": "Could not load the branch comparison"
     }
   }
 }

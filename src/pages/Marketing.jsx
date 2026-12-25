@@ -1120,7 +1120,7 @@ export default function Marketing() {
                       {formatCurrency(Number(c.spend))}
                     </td>
                     <td className="text-center border-r border-slate-200/70 py-2.5 px-3 font-mono font-black text-indigo-600">
-                      {c.leads} {t('common.countUnit')}
+                      {c.leads} {t('marketing.leadUnit')}
                     </td>
                     <td className="text-right border-r border-slate-200/70 py-2.5 px-3.5 font-mono font-bold text-blue-600">
                       {formatCurrency(Number(c.cpl))}

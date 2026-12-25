@@ -1176,9 +1176,9 @@ class HybridEntityLoader {
         'planned': 'Planned',
         'in_progress': 'In Progress',
         'in_treatment': 'In Treatment',
-        'Rejalashtirilgan': 'Planned', 
-        'Jarayonda': 'In Progress', 
-        'Yakunlangan': 'Completed' 
+        'Rejalashtirilgan': 'Planned', // i18n-allow: stored clinical status alias
+        'Jarayonda': 'In Progress', // i18n-allow: stored clinical status alias
+        'Yakunlangan': 'Completed' // i18n-allow: stored clinical status alias
       };
       cleanPayload.status = statusMap[cleanPayload.status] || (typeof cleanPayload.status === 'string' ? cleanPayload.status.charAt(0).toUpperCase() + cleanPayload.status.slice(1) : cleanPayload.status);
     }
@@ -1525,7 +1525,12 @@ class HybridEntityLoader {
     } catch (error) {
       if (error?.code === 402) throw error;
       console.error(`Error deleting ${this.entityName}:`, error);
-      if (error.code === '23503' || (error.message && error.message === translate('remaining.api.deleteLinkedBlocked'))) {
+      if (error.code === '23503' || (error.message && (
+        error.message.includes('Bog\'langan') // i18n-allow: raw database error token
+        || error.message.includes('Bog‘langan') // i18n-allow: raw database error token
+        || error.message === translate('remaining.api.deleteLinkedBlocked')
+        || error.message.includes(translate('remaining.api.deleteLinkedBlocked'))
+      ))) {
         throw error;
       }
       const result = this._localStorageDelete(id);

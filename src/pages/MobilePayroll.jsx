@@ -489,7 +489,7 @@ export default function MobilePayroll() {
     const earnings = sortedActivePayments.reduce((acc, pay) => {
       const commissionRate = commissionRateOf(pay, doctorObj);
       const commission = (Number(pay.amount) || 0) * (commissionRate / 100);
-      const category = pay.service_name || pay.category || 'Davolash';
+      const category = pay.service_name || pay.category || t('appointments.actionTreat');
       
       if (!acc[category]) {
         acc[category] = {
@@ -1014,11 +1014,11 @@ export default function MobilePayroll() {
                 {/* Period Selector Tabs: Bugun, Oy, Yil, Hammasi, Maxsus */}
                 <div className="grid grid-cols-5 gap-1">
                   {[
-                    { id: 'today', label: 'Bugun', value: activeDetailDoctor.todayTotal },
-                    { id: 'month', label: 'Oy', value: activeDetailDoctor.monthlyTotal },
-                    { id: 'year', label: 'Yil', value: activeDetailDoctor.yearlyTotal },
-                    { id: 'all', label: 'Barchasi', value: activeDetailDoctor.allTotal },
-                    { id: 'custom', label: 'Maxsus', value: activeDetailDoctor.activeFilter?.mode === 'custom' ? activeDetailDoctor.totalSalary : null }
+                    { id: 'today', label: t('common.today'), value: activeDetailDoctor.todayTotal },
+                    { id: 'month', label: t('payroll.periodMonth'), value: activeDetailDoctor.monthlyTotal },
+                    { id: 'year', label: t('common.year'), value: activeDetailDoctor.yearlyTotal },
+                    { id: 'all', label: t('common.all'), value: activeDetailDoctor.allTotal },
+                    { id: 'custom', label: t('payroll.periodCustom'), value: activeDetailDoctor.activeFilter?.mode === 'custom' ? activeDetailDoctor.totalSalary : null }
                   ].map(p => {
                     const currentMode = activeDetailDoctor.activeFilter?.mode || 'month';
                     const isActive = currentMode === p.id;
@@ -1171,7 +1171,7 @@ export default function MobilePayroll() {
                               </span>
                             </div>
                             <div className="flex items-center justify-between text-[10px] text-slate-500 font-medium">
-                              <span className="truncate">{p.service_name || p.category || 'Davolash'}</span>
+                              <span className="truncate">{p.service_name || p.category || t('appointments.actionTreat')}</span>
                               <span className="font-mono text-slate-400">{formatDateTime(paymentDate)}</span>
                             </div>
                             <div className="flex items-center justify-between text-[9px] text-slate-400 border-t border-slate-200/60 pt-1 mt-1">

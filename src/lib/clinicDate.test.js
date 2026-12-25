@@ -3,6 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
   clinicDateError,
+  INVALID_CLINIC_DATE_MESSAGE,
+  invalidClinicDateMessage,
   patientDatePayload,
   prepareEntityDateWrites,
   serializeDateOnly,
@@ -37,6 +39,28 @@ test('empty optional birth date becomes null', () => {
   assert.equal(toIsoDateOnly(null), null);
   assert.equal(serializeDateOnly(''), null);
   assert.equal(serializeDateOnly(null), null);
+});
+
+test('invalid date message follows the language at call time', () => {
+  const previous = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)); },
+    removeItem: (key) => { store.delete(key); },
+  };
+  try {
+    store.set('app_language', 'uz');
+    assert.equal(String(INVALID_CLINIC_DATE_MESSAGE), "Sana noto'g'ri. Masalan: 23.12.2026");
+    store.set('app_language', 'ru');
+    assert.equal(invalidClinicDateMessage(), 'Неверная дата. Например: 23.12.2026');
+    assert.equal(`${INVALID_CLINIC_DATE_MESSAGE}`, 'Неверная дата. Например: 23.12.2026');
+    store.set('app_language', 'en');
+    assert.equal(String(INVALID_CLINIC_DATE_MESSAGE), 'Invalid date. Example: 23.12.2026');
+  } finally {
+    if (previous === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previous;
+  }
 });
 
 test('impossible calendar dates are rejected with an Uzbek message', () => {

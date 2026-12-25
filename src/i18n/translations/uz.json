@@ -533,7 +533,8 @@
         "step4Desc": "So'rov tanasiga ism, telefon, klinika identifikatori va reklama nomi parametrlarini jo'nating."
       }
     },
-    "noLeadsYet": "Marketing arizalari hali mavjud emas"
+    "noLeadsYet": "Marketing arizalari hali mavjud emas",
+    "leadUnit": "ta lid"
   },
   "dashboard": {
     "title": "Bosh sahifa",
@@ -4306,7 +4307,9 @@
     "commissionUnset": "Foiz kiritilmagan",
     "countWithUnit": "{count} ta",
     "allMonths": "Barchasi",
-    "periodAll": "Barchasi"
+    "periodAll": "Barchasi",
+    "periodMonth": "Oy",
+    "periodCustom": "Maxsus"
   },
   "leads": {
     "title": "Lidlar",
@@ -8365,6 +8368,15 @@
         "passportSaved": "Pasport saqlandi",
         "passportFailed": "Pasport saqlanmadi"
       }
+    },
+    "branchComparison": {
+      "title": "Filiallar taqqoslash",
+      "subtitle": "Shu oy · {month}",
+      "branch": "Filial",
+      "revenue": "Tushum",
+      "patients": "Bemorlar",
+      "appointments": "Qabullar",
+      "loadFailed": "Filial taqqoslash yuklanmadi"
     }
   }
 }

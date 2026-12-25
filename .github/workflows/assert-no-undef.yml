@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run assert:undef
       - run: npm run assert:i18n
+      - run: npm run assert:i18n-scan
       - run: node scripts/assert-jsx-defined.mjs
       - run: node scripts/assert-payload-columns.mjs
       - run: npm test

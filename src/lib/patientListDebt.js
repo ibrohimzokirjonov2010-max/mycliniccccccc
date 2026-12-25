@@ -96,5 +96,5 @@ export function listDebtMatchesDetail(payments, plans, patientId) {
 export function formatPatientListDebt(amount, language = uiLanguage()) {
   const value = Math.max(0, Number(amount) || 0);
   if (value <= 0) return '';
-  return `${debtPrefix(language)}: ${formatClinicMoney(value, moneySuffix(language))}`;
+  return `${debtPrefix(language)}: ${formatClinicMoney(value, moneySuffix(language), language)}`;
 }

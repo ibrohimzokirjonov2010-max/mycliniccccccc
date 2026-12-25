@@ -15,7 +15,7 @@ import {
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 test('new treatment plan wizard walks Bemor → Xizmatlar → Yakunlash', () => {
-  assert.deepEqual(PLAN_WIZARD_STEPS.map((s) => s.label), ['Bemor', 'Xizmatlar', 'Yakunlash']);
+  assert.deepEqual(PLAN_WIZARD_STEPS.map((s) => s.labelKey), ['patients.wizard.patient', 'patients.wizard.services', 'common.finish']);
   assert.deepEqual(planWizardAdvance(1, { patientId: '' }), { step: 1, error: 'patient', save: false });
   assert.deepEqual(planWizardAdvance(1, { patientId: 'p1' }), { step: 2, error: null, save: false });
   assert.deepEqual(planWizardAdvance(2, { patientId: 'p1' }), { step: 3, error: null, save: false });

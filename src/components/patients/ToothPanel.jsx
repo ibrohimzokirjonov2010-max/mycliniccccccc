@@ -39,7 +39,7 @@ const STATUS_COLORS = {
   "Secondary cavity": "bg-orange-50 text-orange-700 border-orange-200",
   "Fissure pigmentation": "bg-amber-50 text-amber-800 border-amber-200",
   "Davolangan": "bg-blue-100 text-blue-800 border-blue-300",
-  "Jarayonda": "bg-yellow-50 text-yellow-700 border-yellow-200",
+  "Jarayonda": "bg-yellow-50 text-yellow-700 border-yellow-200", // i18n-allow: stored clinical status
   "Olib tashlangan": "bg-gray-100 text-gray-500 border-gray-200",
   "Plomba": "bg-emerald-50 text-emerald-700 border-emerald-200",
   "Pulpit": "bg-pink-50 text-pink-700 border-pink-200",

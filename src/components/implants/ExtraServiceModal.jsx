@@ -55,7 +55,7 @@ export const PRESET_EXTRA_SERVICES = [
   { id: 'gingivoplasty', name: 'Gingivoplastika', defaultPrice: 400000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
 ];
 
-const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa'];
+const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa']; // i18n-allow: stored catalog category ids
 
 // FDI tooth numbering layout
 const FDI_TEETH = [
@@ -73,7 +73,7 @@ export default function ExtraServiceModal({
   const { t } = useTranslation();
   const today = tashkentToday();
 
-  const [selectedCategory, setSelectedCategory] = useState('Barchasi');
+  const [selectedCategory, setSelectedCategory] = useState('Barchasi'); // i18n-allow: stored catalog category id
   const [searchPreset, setSearchPreset] = useState('');
   const [newPatientOpen, setNewPatientOpen] = useState(false);
   const [localPatients, setLocalPatients] = useState(patients);
@@ -151,7 +151,7 @@ export default function ExtraServiceModal({
         patient_id: serviceItem.patient_id || '',
         patient_name: serviceItem.patient_name || '',
         patient_phone: serviceItem.patient_phone || '',
-        service_name: isPreset ? svcName : 'Boshqa',
+        service_name: isPreset ? svcName : 'Boshqa', // i18n-allow: stored catalog category id
         custom_service_name: isPreset ? '' : svcName,
         price: Number(serviceItem.price || serviceItem.narxi) || 0,
         tooth_numbers: fdiTeeth,
@@ -212,13 +212,13 @@ export default function ExtraServiceModal({
 
   const filteredPresets = useMemo(() => {
     return PRESET_EXTRA_SERVICES.filter(p => {
-      if (selectedCategory !== 'Barchasi' && p.category !== selectedCategory) return false;
+      if (selectedCategory !== 'Barchasi' && p.category !== selectedCategory) return false; // i18n-allow: stored catalog category id
       if (searchPreset && !p.name.toLowerCase().includes(searchPreset.toLowerCase())) return false;
       return true;
     });
   }, [selectedCategory, searchPreset]);
 
-  const finalServiceName = formData.service_name === 'Boshqa'
+  const finalServiceName = formData.service_name === 'Boshqa' // i18n-allow: stored catalog category id
     ? (formData.custom_service_name.trim() || t('remaining.implants.extra.defaultName'))
     : formData.service_name;
 
@@ -398,10 +398,10 @@ export default function ExtraServiceModal({
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedCategory('Boshqa');
+                    setSelectedCategory('Boshqa'); // i18n-allow: stored catalog category id
                     setFormData(prev => ({
                       ...prev,
-                      service_name: 'Boshqa',
+                      service_name: 'Boshqa', // i18n-allow: stored catalog category id
                       custom_service_name: '',
                       price: 0
                     }));
@@ -414,7 +414,7 @@ export default function ExtraServiceModal({
               </div>
 
               {/* Preset Services Grid */}
-              {selectedCategory !== 'Boshqa' && (
+              {selectedCategory !== 'Boshqa' && ( // i18n-allow: stored catalog category id
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
                   {filteredPresets.map(preset => {
                     const isSelected = formData.service_name === preset.name;
@@ -448,7 +448,7 @@ export default function ExtraServiceModal({
               )}
 
               {/* Custom Service Name (If Boshqa or Custom Selected) */}
-              {(selectedCategory === 'Boshqa' || formData.service_name === 'Boshqa') && (
+              {(selectedCategory === 'Boshqa' || formData.service_name === 'Boshqa') && ( // i18n-allow: stored catalog category id
                 <div className="space-y-1.5 pt-1 bg-purple-50/50 p-3 rounded-xl border border-purple-200">
                   <Label className="text-[11px] font-black text-purple-900 uppercase tracking-wider flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-purple-600" />
@@ -460,7 +460,7 @@ export default function ExtraServiceModal({
                     onChange={e => {
                       setFormData(prev => ({
                         ...prev,
-                        service_name: 'Boshqa',
+                        service_name: 'Boshqa', // i18n-allow: stored catalog category id
                         custom_service_name: e.target.value
                       }));
                     }}

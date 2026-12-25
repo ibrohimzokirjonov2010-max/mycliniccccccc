@@ -697,7 +697,7 @@ export default function RecallSystem() {
                 {s.label}
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-                {s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : t('common.countUnit')}</span>
+                {s.value} <span className="text-xs font-bold text-slate-400">{t('common.countUnit')}</span>
               </div>
               <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
             </div>

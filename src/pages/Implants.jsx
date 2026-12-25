@@ -187,7 +187,7 @@ const formatDate = (dateStr) => {
  */
 export default function Implants() {
   const { t, language } = useTranslation();
-  const moneySuffix = language === 'uz' ? t('common.currency') : 'UZS';
+  const moneySuffix = t('common.currency');
   const { user, isDoctor } = useAuth();
   const navigate = useNavigate();
 

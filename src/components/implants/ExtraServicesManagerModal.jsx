@@ -46,7 +46,7 @@ export const DEFAULT_EXTRA_SERVICES = [
   { id: 'gingivoplasty', name: 'Gingivoplastika', price: 400000, category: 'Regeneratsiya', description: 'Milya konturini to\'g\'rilash va plastikasi', is_active: true } // i18n-allow: seed catalog value
 ];
 
-const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa'];
+const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa']; // i18n-allow: stored catalog category ids
 
 const QUICK_PRICES = [100000, 200000, 300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000];
 
@@ -82,7 +82,7 @@ export default function ExtraServicesManagerModal({
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Barchasi');
+  const [selectedCategory, setSelectedCategory] = useState('Barchasi'); // i18n-allow: stored catalog category id
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -119,7 +119,7 @@ export default function ExtraServicesManagerModal({
 
   const filteredServices = useMemo(() => {
     return services.filter(s => {
-      if (selectedCategory !== 'Barchasi' && s.category !== selectedCategory) return false;
+      if (selectedCategory !== 'Barchasi' && s.category !== selectedCategory) return false; // i18n-allow: stored catalog category id
       if (search) {
         const q = search.toLowerCase();
         const nameMatch = (s.name || '').toLowerCase().includes(q);

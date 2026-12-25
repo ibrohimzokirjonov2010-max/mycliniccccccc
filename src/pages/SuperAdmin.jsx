@@ -377,7 +377,7 @@ export default function SuperAdmin() {
       isAdmin: true,
       token: data.token,
       expires_at: data.expires_at,
-      user: { id: 'admin-1', username, name: 'Super Administrator', role: 'admin' },
+      user: { id: 'admin-1', username, name: 'Super Administrator', role: 'admin' }, // i18n-allow: stored admin display name
     }));
     setAdminUsername(data.username || username);
     if (data.totp_enabled) setTotpEnabled(true);

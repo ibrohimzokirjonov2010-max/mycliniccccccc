@@ -1265,7 +1265,7 @@ export default function Leads() {
                 disabled={saveMutation.isPending || !form.name || !form.phone} 
                 className="bg-[#1499AD] hover:bg-[#0E7A8A] text-white rounded-lg text-xs font-bold px-4"
               >
-                {saveMutation.isPending ? 'Saqlanmoqda...' : 'Saqlash'}
+                {saveMutation.isPending ? t('common.saving') : t('common.save')}
               </Button>
             </div>
           </div>

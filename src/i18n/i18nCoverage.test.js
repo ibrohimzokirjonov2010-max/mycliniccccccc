@@ -73,10 +73,38 @@ test('calendar weekdays follow the selected language', async () => {
   assert.equal(weekdayFullSundayFirst('en')[5], 'Friday');
 });
 
+function placeholders(value) {
+  return [...String(value).matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((match) => match[1]).sort();
+}
+
+test('ru and en keep the same placeholders as uz and no empty count units', () => {
+  const flats = { uz: flatten(uz), ru: flatten(ru), en: flatten(en) };
+  const problems = [];
+  for (const [key, value] of Object.entries(flats.uz)) {
+    if (typeof value !== 'string') continue;
+    for (const lang of ['ru', 'en']) {
+      const other = flats[lang][key];
+      if (typeof other !== 'string') {
+        problems.push(`${lang} ${key} is not a string`);
+        continue;
+      }
+      if (value.trim() && !other.trim()) problems.push(`${lang} ${key} is empty`);
+      if (placeholders(value).join() !== placeholders(other).join()) {
+        problems.push(`${lang} ${key} placeholders ${placeholders(other)} != ${placeholders(value)}`);
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
+  assert.equal(ru.technicians.smsModal.subtitle, 'Автоматическое уведомление через Telegram');
+  assert.notEqual(en.common.countUnit, 'leads');
+});
+
 test('language switcher lists Uzbek, Russian, and English', () => {
   const src = readFileSync(new URL('./LanguageContext.jsx', import.meta.url), 'utf8');
   assert.match(src, /code: 'uz'/);
   assert.match(src, /code: 'ru'/);
   assert.match(src, /code: 'en'/);
   assert.match(src, /app_language/);
+  const storage = readFileSync(new URL('./languageStorage.js', import.meta.url), 'utf8');
+  assert.match(storage, /LANGUAGE_STORAGE_KEY = 'app_language'/);
 });

@@ -13,6 +13,30 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### QA: mobil ekran, valyuta va bo‘sh tarjima birliklari
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/i18n/LanguageContext.jsx`](src/i18n/LanguageContext.jsx)
+  - [`src/i18n/languageStorage.js`](src/i18n/languageStorage.js)
+  - [`src/lib/currencyLabel.js`](src/lib/currencyLabel.js)
+  - [`scripts/assert-rendered-i18n.mjs`](scripts/assert-rendered-i18n.mjs)
+- **Muammo:** RU tanlanganda ba’zi mobil yozuvlar, `so'm`, bo‘sh `countUnit` va noto‘g‘ri ruscha SMS izohi qolgan edi. Manba skaneri `t()` orqali chiqadigan matnni ko‘rmasdi.
+- **Sababi:** Til manbasi hujjatlasha, valyuta `uzs` ni `UZS` ga yig‘ardi, ba’zi UI satrlari esa tarjimasiz qolgan edi.
+- **Qanday tuzatildi:** Tilning yagona manbasi `localStorage.app_language`. O‘zbekcha pul `so'm`, ruscha `сум`, inglizcha `UZS`. Qolgan UI satrlari tarjima qilindi.
+- **Qaytalamaslik choralari:** `npm run assert:i18n`, `npm run assert:i18n-scan` va `npm run assert:i18n-runtime` o‘tishi shart. Placeholderlar uchala tilda bir xil bo‘lishi `i18nCoverage.test.js` da tekshiriladi.
+
+### Valyuta qo‘shimchasi va sana xabari tilga bog‘lanishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/currencyLabel.js`](src/lib/currencyLabel.js)
+  - [`src/lib/utils.js`](src/lib/utils.js)
+  - [`src/lib/clinicDate.js`](src/lib/clinicDate.js)
+  - [`src/pages/Implants.jsx`](src/pages/Implants.jsx)
+- **Muammo:** `collapseCurrencySuffix('uzs')` o‘zbekcha UI da `UZS` qaytarardi. `INVALID_CLINIC_DATE_MESSAGE` modul yuklanganda bir marta hisoblanardi.
+- **Sababi:** Valyuta tokeni tilga qarab emas, doimiy `UZS` ga yig‘ilgan. Sana xabari esa import paytidagi tilni saqlab qolgan.
+- **Qanday tuzatildi:** O‘zbekcha format avvalgidek `so'm`. Ruscha `сум`, inglizcha `UZS`. Sana xabari har chaqiriqda joriy tildan olinadi.
+- **Qaytalamaslik choralari:** `src/lib/currencyLabel.test.js` uchala til va `uzs` → `so'm` ni tekshiradi. `src/lib/clinicDate.test.js` til almashganda xabar yangilanishini tekshiradi.
+
 ### Til almashtirilganda UI o‘zbekcha qolib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

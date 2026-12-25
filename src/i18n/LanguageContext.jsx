@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, startTransition } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import uz from './translations/uz.json';
 import ru from './translations/ru.json';
 import en from './translations/en.json';
 import { lookupTranslation } from './lookup';
+import { LANGUAGE_STORAGE_KEY, readStoredLanguage, writeStoredLanguage } from './languageStorage';
 import { applyPwaLocale } from '@/lib/pwaLocale';
 
 const translations = { uz, ru, en };
@@ -10,9 +11,8 @@ const translations = { uz, ru, en };
 const LanguageContext = createContext(null);
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState(() => {
-    return localStorage.getItem('app_language') || 'uz';
-  });
+  // localStorage.app_language is the only language source. Header, Settings, and reload all read it.
+  const [language, setLanguage] = useState(() => readStoredLanguage());
 
   // t() function depends on language so components always get correct translations
   const t = useCallback((key, params, fallback) => {
@@ -20,15 +20,20 @@ export const LanguageProvider = ({ children }) => {
     return lookupTranslation(dict, key, params, fallback);
   }, [language]);
 
-  // startTransition = til o'zgarishi LOW-PRIORITY deb belgilanadi
-  // React UI ni bloklamay, fon rejimida re-render qiladi → FREEZE YO'Q
   const changeLanguage = useCallback((lang) => {
     if (!translations[lang]) return;
-    localStorage.setItem('app_language', lang);
-    document.documentElement.lang = lang;
-    startTransition(() => {
-      setLanguage(lang);
-    });
+    const next = writeStoredLanguage(lang);
+    document.documentElement.lang = next;
+    setLanguage(next);
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setLanguage(readStoredLanguage());
+    const onStorage = (event) => {
+      if (!event.key || event.key === LANGUAGE_STORAGE_KEY) sync();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   useEffect(() => {

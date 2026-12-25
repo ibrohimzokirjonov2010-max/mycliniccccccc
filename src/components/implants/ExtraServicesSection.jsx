@@ -16,7 +16,7 @@ import { formatClinicDate } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { getOrSeedExtraServices } from './ExtraServicesManagerModal';
 
-const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa'];
+const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa']; // i18n-allow: stored catalog category ids
 const QUICK_PRICES = [100000, 200000, 300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000];
 const STORAGE_KEY = 'clinic_extra_services_catalog_v2';
 
@@ -34,7 +34,7 @@ export default function ExtraServicesSection({
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Barchasi');
+  const [selectedCategory, setSelectedCategory] = useState('Barchasi'); // i18n-allow: stored catalog category id
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -67,7 +67,7 @@ export default function ExtraServicesSection({
 
   const filteredServices = useMemo(() => {
     return services.filter(s => {
-      if (selectedCategory !== 'Barchasi' && s.category !== selectedCategory) return false;
+      if (selectedCategory !== 'Barchasi' && s.category !== selectedCategory) return false; // i18n-allow: stored catalog category id
       if (search) {
         const q = search.toLowerCase();
         const nameMatch = (s.name || '').toLowerCase().includes(q);

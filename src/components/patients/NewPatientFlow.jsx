@@ -410,20 +410,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
   []);
 
-  const monthOptions = useMemo(() => [
-    { value: '1', label: '1 - Yanvar' },
-    { value: '2', label: '2 - Fevral' },
-    { value: '3', label: '3 - Mart' },
-    { value: '4', label: '4 - Aprel' },
-    { value: '5', label: '5 - May' },
-    { value: '6', label: '6 - Iyun' },
-    { value: '7', label: '7 - Iyul' },
-    { value: '8', label: '8 - Avgust' },
-    { value: '9', label: '9 - Sentyabr' },
-    { value: '10', label: '10 - Oktyabr' },
-    { value: '11', label: '11 - Noyabr' },
-    { value: '12', label: '12 - Dekabr' }
-  ], []);
+  const monthNames = t('common.months', { returnObjects: true });
+  const monthOptions = useMemo(() => {
+    const names = Array.isArray(monthNames) ? monthNames : [];
+    return names.map((name, index) => ({ value: String(index + 1), label: `${index + 1} - ${name}` }));
+  }, [monthNames]);
 
   const yearOptions = useMemo(() => 
     Array.from({ length: 100 }, (_, i) => {

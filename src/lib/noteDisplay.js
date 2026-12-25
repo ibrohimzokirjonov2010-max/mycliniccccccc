@@ -48,7 +48,7 @@ export function namesFromPayment(payment, { patients = [], doctors = [] } = {}) 
   const doctor = doctors.find((row) => String(row?.id) === String(doctorId));
   const patientName = [payment?.patient_name, patient?.full_name, patient?.name, tech.patient_name]
     .map((value) => String(value || '').trim())
-    .find((value) => value && value !== 'Bemor' && !looksLikeInternal(value)) || '';
+    .find((value) => value && value !== 'Bemor' && !looksLikeInternal(value)) || ''; // i18n-allow: stored placeholder patient name
   const doctorName = [doctor?.full_name, doctor?.name, payment?.doctor_name, tech.doctor_name]
     .map((value) => String(value || '').trim())
     .find((value) => value && !looksLikeInternal(value)) || '';
