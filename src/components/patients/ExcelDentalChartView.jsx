@@ -47,38 +47,38 @@ function ExcelDentalChartView({
 
   // Standard 32 FDI Teeth Formula Matrix
   const toothNamesMap = {
-    18: "Uchinchi katta oziq (Aql tishi)",
-    17: "Ikkinchi katta oziq tish",
-    16: "Birinchi katta oziq tish (Molyar)",
-    15: "Ikkinchi kichik oziq tish (Premolyar)",
-    14: "Birinchi kichik oziq tish (Premolyar)",
-    13: "Yuqori o'ng qoziq tish (Kani)",
-    12: "Yuqori o'ng yon kurak tish",
-    11: "Yuqori o'ng markaziy kurak tish",
-    21: "Yuqori chap markaziy kurak tish",
-    22: "Yuqori chap yon kurak tish",
-    23: "Yuqori chap qoziq tish (Kani)",
-    24: "Birinchi kichik oziq tish (Premolyar)",
-    25: "Ikkinchi kichik oziq tish (Premolyar)",
-    26: "Birinchi katta oziq tish (Molyar)",
-    27: "Ikkinchi katta oziq tish",
-    28: "Uchinchi katta oziq (Aql tishi)",
-    48: "Pastki o'ng aql tishi",
-    47: "Pastki o'ng ikkinchi katta oziq",
-    46: "Pastki o'ng birinchi katta oziq",
-    45: "Pastki o'ng ikkinchi kichik oziq",
-    44: "Pastki o'ng birinchi kichik oziq",
-    43: "Pastki o'ng qoziq tish",
-    42: "Pastki o'ng yon kurak tish",
-    41: "Pastki o'ng markaziy kurak tish",
-    31: "Pastki chap markaziy kurak tish",
-    32: "Pastki chap yon kurak tish",
-    33: "Pastki chap qoziq tish",
-    34: "Pastki chap birinchi kichik oziq",
-    35: "Pastki chap ikkinchi kichik oziq",
-    36: "Pastki chap birinchi katta oziq",
-    37: "Pastki chap ikkinchi katta oziq",
-    38: "Pastki chap aql tishi",
+    18: t('odontogram.toothNames.18'),
+    17: t('odontogram.toothNames.17'),
+    16: t('odontogram.toothNames.16'),
+    15: t('odontogram.toothNames.15'),
+    14: t('odontogram.toothNames.14'),
+    13: t('odontogram.toothNames.13'),
+    12: t('odontogram.toothNames.12'),
+    11: t('odontogram.toothNames.11'),
+    21: t('odontogram.toothNames.21'),
+    22: t('odontogram.toothNames.22'),
+    23: t('odontogram.toothNames.23'),
+    24: t('odontogram.toothNames.24'),
+    25: t('odontogram.toothNames.25'),
+    26: t('odontogram.toothNames.26'),
+    27: t('odontogram.toothNames.27'),
+    28: t('odontogram.toothNames.28'),
+    48: t('odontogram.toothNames.48'),
+    47: t('odontogram.toothNames.47'),
+    46: t('odontogram.toothNames.46'),
+    45: t('odontogram.toothNames.45'),
+    44: t('odontogram.toothNames.44'),
+    43: t('odontogram.toothNames.43'),
+    42: t('odontogram.toothNames.42'),
+    41: t('odontogram.toothNames.41'),
+    31: t('odontogram.toothNames.31'),
+    32: t('odontogram.toothNames.32'),
+    33: t('odontogram.toothNames.33'),
+    34: t('odontogram.toothNames.34'),
+    35: t('odontogram.toothNames.35'),
+    36: t('odontogram.toothNames.36'),
+    37: t('odontogram.toothNames.37'),
+    38: t('odontogram.toothNames.38'),
   };
 
   const fdiOrder = [
@@ -101,9 +101,10 @@ function ExcelDentalChartView({
       if (Array.isArray(p.services) && p.services.length > 0) {
         p.services.forEach(s => {
           const rawTooth = s.tooth_id || s.tooth || s.tooth_number || p.tooth_number;
+          // i18n-allow: stored clinical status
           const toothClean = rawTooth && rawTooth !== 'general' && rawTooth !== 'Umumiy' ? String(rawTooth).replace(/^#/, '') : null;
           const rawName = s.service_name || s.name || p.name;
-          const cleanName = rawName ? rawName.replace(/^#general/i, '').trim() : 'Muolaja';
+          const cleanName = rawName ? rawName.replace(/^#general/i, '').trim() : t('patientProfile.excelTeeth.treatment');
           const price = Number(s.price || s.cost || 0);
           const notes = s.notes || p.notes || '—';
           const key = `${toothClean || 'all'}_${cleanName}_${planDateStr}`;
@@ -115,7 +116,7 @@ function ExcelDentalChartView({
           list.push({
             id: s.id || `svc_${list.length}`,
             fdi: toothClean ? Number(toothClean) || toothClean : '—',
-            toothDisplay: toothClean ? `#${toothClean}` : 'Umumiy',
+            toothDisplay: toothClean ? `#${toothClean}` : t('common.general'),
             treatment: cleanName,
             dateStr: planDateStr,
             price: price,
@@ -125,6 +126,7 @@ function ExcelDentalChartView({
         });
       } else if (p.name) {
         const rawTooth = p.tooth_number;
+        // i18n-allow: stored clinical status
         const toothClean = rawTooth && rawTooth !== 'general' && rawTooth !== 'Umumiy' ? String(rawTooth).replace(/^#/, '') : null;
         const price = Number(p.total_price || 0);
         const notes = p.notes || '—';
@@ -136,7 +138,7 @@ function ExcelDentalChartView({
         list.push({
           id: p.id || `plan_${list.length}`,
           fdi: toothClean ? Number(toothClean) || toothClean : '—',
-          toothDisplay: toothClean ? `#${toothClean}` : 'Umumiy',
+          toothDisplay: toothClean ? `#${toothClean}` : t('common.general'),
           treatment: p.name,
           dateStr: planDateStr,
           price: price,
@@ -151,19 +153,20 @@ function ExcelDentalChartView({
       const fdiStr = String(fdi);
       const stObj = toothStatuses[`ur${fdi}`] || toothStatuses[`ul${fdi}`] || toothStatuses[`ll${fdi}`] || toothStatuses[`lr${fdi}`] || toothStatuses[fdiStr] || {};
       const statusKey = stObj.status || (pendingToothEdits[fdiStr]?.condition) || 'healthy';
-      const diagnosis = stObj.diagnosis || pendingToothEdits[fdiStr]?.condition || (statusKey !== 'healthy' ? statusKey : 'Sog\'lom');
+      const diagnosis = stObj.diagnosis || pendingToothEdits[fdiStr]?.condition || (statusKey !== 'healthy' ? statusKey : t('odontogram.statuses.healthy'));
       const treatment = stObj.treatment || pendingToothEdits[fdiStr]?.treatment || '';
       const notes = stObj.notes || pendingToothEdits[fdiStr]?.notes || '—';
 
       const isHealthy = (!statusKey || statusKey === 'healthy') && 
-                        (!diagnosis || diagnosis.toLowerCase() === 'sog\'lom' || diagnosis.toLowerCase() === 'healthy') && 
+                        // i18n-allow: stored clinical status
+                        (!diagnosis || diagnosis.toLowerCase() === 'sog\'lom' || diagnosis.toLowerCase() === 'healthy' || diagnosis === t('odontogram.statuses.healthy')) && 
                         (!treatment || treatment === '—') && 
                         (notes === '—' || !notes);
 
       if (!isHealthy && !seenKeys.has(fdiStr)) {
         let displayTreatment = treatment && treatment !== '—' ? treatment : diagnosis;
         if (!displayTreatment || displayTreatment === 'healthy') {
-          displayTreatment = 'Davolash muolajasi';
+          displayTreatment = t('patientProfile.excelTeeth.treatment');
         }
 
         list.push({
@@ -180,7 +183,7 @@ function ExcelDentalChartView({
     });
 
     return list;
-  }, [toothStatuses, pendingToothEdits, plans]);
+  }, [toothStatuses, pendingToothEdits, plans, t]);
 
   const filteredTeeth = useMemo(() => {
     let list = [...teethRows];
@@ -204,7 +207,7 @@ function ExcelDentalChartView({
       return (
         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[10.5px]">
           <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-          <span>Karies</span>
+          <span>{t('odontogram.statuses.caries')}</span>
         </span>
       );
     }
@@ -212,7 +215,7 @@ function ExcelDentalChartView({
       return (
         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10.5px]">
           <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
-          <span>Plomba</span>
+          <span>{t('odontogram.statuses.plomba')}</span>
         </span>
       );
     }
@@ -220,15 +223,16 @@ function ExcelDentalChartView({
       return (
         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10.5px]">
           <CrownIcon className="w-3 h-3 text-amber-600 shrink-0" />
-          <span>Toj (Koronka)</span>
+          <span>{t('odontogram.statuses.crown')}</span>
         </span>
       );
     }
+    // i18n-allow: stored clinical status
     if (s.includes('missing') || s.includes('yo\'q')) {
       return (
         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-300 font-bold text-[10.5px]">
           <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
-          <span>Tish yo'q</span>
+          <span>{t('odontogram.statuses.missing')}</span>
         </span>
       );
     }
@@ -236,14 +240,14 @@ function ExcelDentalChartView({
       return (
         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-bold text-[10.5px]">
           <ImplantIcon className="w-3 h-3 text-purple-600 shrink-0" />
-          <span>Implantat</span>
+          <span>{t('odontogram.statuses.implant')}</span>
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10.5px]">
         <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
-        <span>Sog'lom</span>
+        <span>{t('odontogram.statuses.healthy')}</span>
       </span>
     );
   };
@@ -263,7 +267,7 @@ function ExcelDentalChartView({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t('patientProfile.searchTeethOrTreatment') || t('common.searchTooth') || "Tish #, tashxis qidirish..."}
+                  placeholder={t('common.searchTooth')}
                   className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a73e8]"
                 />
                 {search && (
@@ -280,14 +284,14 @@ function ExcelDentalChartView({
                   className={cn("px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5", viewMode === 'both' ? "bg-white text-slate-900 shadow-2xs font-black" : "text-slate-500")}
                 >
                   <Tooth className="w-3.5 h-3.5 text-sky-600" />
-                  <span>{t('patientProfile.chartAndTable') || "Xarita + Jadval"}</span>
+                  <span>{t('patientProfile.chartAndTable')}</span>
                 </button>
                 <button
                   onClick={() => setViewMode('table')}
                   className={cn("px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5", viewMode === 'table' ? "bg-white text-slate-900 shadow-2xs font-black" : "text-slate-500")}
                 >
                   <ClipboardList className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>{t('patientProfile.onlyTable') || "Faqat Jadval"}</span>
+                  <span>{t('patientProfile.onlyTable')}</span>
                 </button>
               </div>
             </div>
@@ -306,9 +310,9 @@ function ExcelDentalChartView({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-900">{t('patientProfile.interactiveFormula') || "Interaktiv Tish Formulasi"}</span>
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-900">{t('patientProfile.interactiveFormula')}</span>
                 </div>
-                <span className="text-[10px] font-mono font-semibold text-slate-400">{t('patientProfile.odontogramSubtitle') || "ODONTOGRAMMA & DIAGNOSTIKA"}</span>
+                <span className="text-[10px] font-mono font-semibold text-slate-400">{t('patientProfile.odontogramSubtitle')}</span>
               </div>
             </div>
           </div>
@@ -344,11 +348,11 @@ function ExcelDentalChartView({
             <div className="flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-indigo-600" />
               <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
-                {t('patientProfile.servicedTeethList') || "Xizmat Ko'rsatilgan Tishlar Ro'yxati"} ({filteredTeeth.length})
+                {t('patientProfile.servicedTeethList')} ({filteredTeeth.length})
               </h4>
             </div>
             <span className="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-              {filteredTeeth.length} TA MUOLAJA
+              {t('patientProfile.excelTeeth.procedureCount', { count: filteredTeeth.length })}
             </span>
           </div>
 
@@ -357,11 +361,11 @@ function ExcelDentalChartView({
               <thead>
                 <tr className="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-[10.5px]">
                   <th className="py-2.5 px-3 border-r border-slate-200 text-center w-12 bg-slate-200/60 font-mono">№</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 font-mono text-center w-28">{t('patientProfile.toothNumberCol') || "1. Tish Raqami"}</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 min-w-[200px]">{t('patientProfile.treatmentCol') || "2. Qilingan Muolaja"}</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 text-center w-36">{t('patientProfile.dateCol') || "3. Qilingan Sanasi"}</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 text-right w-36">{t('patientProfile.priceCol') || "4. Narxi"}</th>
-                  <th className="py-2.5 px-3 min-w-[150px]">{t('patientProfile.notesCol') || "5. Izoh"}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 font-mono text-center w-28">{t('patientProfile.toothNumberCol')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 min-w-[200px]">{t('patientProfile.treatmentCol')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 text-center w-36">{t('patientProfile.dateCol')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 text-right w-36">{t('patientProfile.priceCol')}</th>
+                  <th className="py-2.5 px-3 min-w-[150px]">{t('patientProfile.notesCol')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -412,8 +416,8 @@ function ExcelDentalChartView({
                         <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
                           <ShieldCheck className="w-5 h-5" />
                         </div>
-                        <p className="text-xs font-bold text-slate-700">{t('patientProfile.noTreatmentsEmpty') || "Muolaja qilingan tishlar ro'yxati bo'sh"}</p>
-                        <p className="text-[11px] text-slate-400">{t('patientProfile.noTreatmentsEmptyDesc') || "Barcha tishlar sog'lom holatda yoki hali muolaja biriktirilmagan"}</p>
+                        <p className="text-xs font-bold text-slate-700">{t('patientProfile.noTreatmentsEmpty')}</p>
+                        <p className="text-[11px] text-slate-400">{t('patientProfile.noTreatmentsEmptyDesc')}</p>
                       </div>
                     </td>
                   </tr>

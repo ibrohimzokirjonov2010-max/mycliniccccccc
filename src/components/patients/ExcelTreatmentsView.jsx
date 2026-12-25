@@ -30,20 +30,23 @@ const formatDate = (value) => {
 };
 
 function StatusBadge({ status }) {
+  const { t } = useTranslation();
   const s = String(status || '').toLowerCase();
+  // i18n-allow: stored clinical status
   if (s === 'completed' || s === 'bajarildi' || s === 'bajarilgan') return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[9px] uppercase tracking-wide whitespace-nowrap">
-      <CheckCircle2 className="w-3 h-3" />Bajarildi
+      <CheckCircle2 className="w-3 h-3" />{t('common.completed')}
     </span>
   );
+  // i18n-allow: stored clinical status
   if (s === 'in_progress' || s === 'jarayonda') return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[9px] uppercase tracking-wide whitespace-nowrap">
-      <Clock className="w-3 h-3" />Jarayonda
+      <Clock className="w-3 h-3" />{t('patientProfile.statusInProgress')}
     </span>
   );
   return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[9px] uppercase tracking-wide whitespace-nowrap">
-      <ClipboardList className="w-3 h-3" />Rejada
+      <ClipboardList className="w-3 h-3" />{t('patientProfile.statusPlanned')}
     </span>
   );
 }
@@ -103,9 +106,9 @@ function ExcelTreatmentsView({
             id: `plan-${plan.id || pIdx}`,
             planId: plan.id,
             serviceIndex: 0,
-            serviceName: plan.name || 'Davolash muolajasi',
+            serviceName: plan.name || t('patientProfile.excelTreatments.defaultTreatment'),
             toothNumber: plan.tooth_number || '—',
-            doctorName: formatDoctorName(plan.doctor_name || patient?.doctor_name) || 'Shifokor',
+            doctorName: formatDoctorName(plan.doctor_name || patient?.doctor_name) || t('common.doctor'),
             price: Number(plan.total_price || 0),
             status: plan.status || 'planned',
             date: plan.created_date || plan.date || '',
@@ -117,9 +120,9 @@ function ExcelTreatmentsView({
             id: `srv-${plan.id || pIdx}-${sIdx}`,
             planId: plan.id,
             serviceIndex: sIdx,
-            serviceName: displayServiceName(srv.name || srv.service_name || 'Muolaja'),
+            serviceName: displayServiceName(srv.name || srv.service_name || t('patientProfile.excelTreatments.treatment')),
             toothNumber: srv.tooth_number || plan.tooth_number || '—',
-            doctorName: formatDoctorName(srv.doctor || plan.doctor_name || patient?.doctor_name) || 'Shifokor',
+            doctorName: formatDoctorName(srv.doctor || plan.doctor_name || patient?.doctor_name) || t('common.doctor'),
             price: Number(srv.price || srv.cost || 0),
             status: srv.status || (srv.completed ? 'completed' : plan.status) || 'planned',
             date: srv.date || plan.created_date || '',
@@ -148,7 +151,7 @@ function ExcelTreatmentsView({
         progress,
       };
     });
-  }, [plans, payments, patient]);
+  }, [plans, payments, patient, t]);
 
   const query = search.trim().toLowerCase();
 
@@ -226,14 +229,14 @@ function ExcelTreatmentsView({
                 onClick={() => { onRenamePlan(group.plan, renaming.value); setRenaming(null); }}
                 className="h-8 px-3 rounded-lg bg-[#1499AD] text-white text-[11px] font-black cursor-pointer"
               >
-                Saqlash
+                {t('common.save')}
               </button>
               <button
                 type="button"
                 onClick={() => setRenaming(null)}
                 className="h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-600 text-[11px] font-bold cursor-pointer"
               >
-                Bekor qilish
+                {t('common.cancel')}
               </button>
             </>
           ) : (
@@ -244,7 +247,7 @@ function ExcelTreatmentsView({
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 text-[11px] font-bold cursor-pointer hover:bg-slate-50"
             >
               <Pencil className="w-3 h-3" />
-              Reja nomini o‘zgartirish
+              {t('patientProfile.excelTreatments.renamePlan')}
             </button>
           )}
         </div>
@@ -277,10 +280,10 @@ function ExcelTreatmentsView({
                 type="button"
                 onClick={() => onOpenPlanInvoice && onOpenPlanInvoice(row.planObj)}
                 className="inline-flex items-center justify-center gap-1 px-2.5 py-1 bg-slate-900 hover:bg-slate-700 text-white rounded-lg text-[10.5px] font-bold transition-all cursor-pointer active:scale-95"
-                title={t('patientProfile.invoiceBtn') || 'Faktura'}
+                title={t('patientProfile.invoiceBtn')}
               >
                 <FileText className="w-3 h-3" />
-                <span>{t('patientProfile.invoiceBtn') || 'Faktura'}</span>
+                <span>{t('patientProfile.invoiceBtn')}</span>
                 <ExternalLink className="w-2.5 h-2.5 opacity-70" />
               </button>
               {onDeleteTreatment && !(row.planLocked && row.planServiceCount > 1) && (
@@ -291,7 +294,7 @@ function ExcelTreatmentsView({
                   className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[10.5px] font-bold cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
-                  O‘chirish
+                  {t('common.delete')}
                 </button>
               )}
             </div>
@@ -305,7 +308,7 @@ function ExcelTreatmentsView({
     <div className="py-14 text-center flex flex-col items-center gap-3">
       <FileSpreadsheet className="w-10 h-10 text-slate-200" />
       <p className="text-slate-400 text-sm font-semibold">
-        {t('patientProfile.noTreatmentsFound') || 'Davolash muolajalari topilmadi'}
+        {t('patientProfile.noTreatmentsFound')}
       </p>
     </div>
   );
@@ -321,7 +324,7 @@ function ExcelTreatmentsView({
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder={t('patientProfile.searchTreatments') || 'Muolaja, tish #, shifokor qidirish...'}
+            placeholder={t('patientProfile.excelTreatments.search')}
             className="w-full pl-9 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1499AD]/30 focus:border-[#1499AD] transition-all"
           />
           {search && (
@@ -329,7 +332,7 @@ function ExcelTreatmentsView({
           )}
         </div>
         <span data-testid="treatment-progress" className="inline-flex items-center justify-center rounded-xl bg-slate-100 px-3 py-2 text-xs font-black text-slate-700 shrink-0">
-          Jarayon {progressLabel}
+          {t('treatmentPlan.progress')} {progressLabel}
         </span>
         {onOpenTreatmentModal && (
           <button
@@ -337,7 +340,7 @@ function ExcelTreatmentsView({
             className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1499AD] hover:bg-[#117a8c] text-white rounded-xl text-sm font-black shadow-sm shadow-[#1499AD]/20 transition-all active:scale-95 whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
-            + {t('patientProfile.newPlan') || 'Yangi Reja'}
+            + {t('patientProfile.newPlan')}
           </button>
         )}
       </div>
@@ -366,22 +369,22 @@ function ExcelTreatmentsView({
                           {group.locked && <LockIcon />}
                         </p>
                         <p className="text-[10px] font-semibold text-slate-400 mt-0.5">
-                          {formatDate(group.date)} · {group.serviceCount} ta xizmat
+                          {formatDate(group.date)} · {t('patients.wizard.servicesCount', { count: group.serviceCount })}
                         </p>
                       </div>
                       <StatusBadge status={group.status} />
                     </div>
                     <div className="grid grid-cols-3 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-100">
                       <div className="bg-white px-2.5 py-2">
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Jami</p>
+                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('common.total')}</p>
                         <p className="text-[12px] font-black text-slate-900 mt-0.5 leading-none">{formatCurrency(group.total)}</p>
                       </div>
                       <div className="bg-white px-2.5 py-2">
-                        <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest">To‘langan</p>
+                        <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest">{t('common.paid')}</p>
                         <p className="text-[12px] font-black text-emerald-700 mt-0.5 leading-none">{formatCurrency(group.paid)}</p>
                       </div>
                       <div className="bg-white px-2.5 py-2">
-                        <p className={cn('text-[8px] font-black uppercase tracking-widest', group.debt > 0 ? 'text-rose-500' : 'text-slate-400')}>{group.accepted ? 'Qarz' : 'Kirmaydi'}</p>
+                        <p className={cn('text-[8px] font-black uppercase tracking-widest', group.debt > 0 ? 'text-rose-500' : 'text-slate-400')}>{group.accepted ? t('common.debt') : t('patientProfile.excelTreatments.notCounted')}</p>
                         <p className={cn('text-[12px] font-black mt-0.5 leading-none', group.debt > 0 ? 'text-rose-600' : 'text-slate-500')}>{group.accepted ? formatCurrency(group.debt) : '—'}</p>
                       </div>
                     </div>
@@ -397,19 +400,19 @@ function ExcelTreatmentsView({
 
             <div className="bg-gradient-to-r from-[#1499AD] to-[#0d7a8a] rounded-2xl p-4 shadow-lg shadow-[#1499AD]/20">
               <p className="text-[9px] font-black text-white/60 uppercase tracking-widest mb-2.5">
-                Jami: {visibleGroups.length} ta reja · {totals.services} ta muolaja
+                {t('patientProfile.excelTreatments.summaryLine', { plans: visibleGroups.length, services: totals.services })}
               </p>
               <div className="grid grid-cols-3 gap-3">
                 <div className="text-center bg-white/10 rounded-xl py-2 px-1">
-                  <p className="text-[8px] font-bold text-white/70 uppercase tracking-wider">Jami</p>
+                  <p className="text-[8px] font-bold text-white/70 uppercase tracking-wider">{t('common.total')}</p>
                   <p className="text-sm font-black text-white mt-0.5 leading-none">{formatCurrency(totals.total)}</p>
                 </div>
                 <div className="text-center bg-white/10 rounded-xl py-2 px-1">
-                  <p className="text-[8px] font-bold text-white/70 uppercase tracking-wider">To‘langan</p>
+                  <p className="text-[8px] font-bold text-white/70 uppercase tracking-wider">{t('common.paid')}</p>
                   <p className="text-sm font-black text-white mt-0.5 leading-none">{formatCurrency(totals.paid)}</p>
                 </div>
                 <div className="text-center bg-white/20 rounded-xl py-2 px-1 border border-white/20">
-                  <p className="text-[8px] font-black text-white/90 uppercase tracking-wider">Qarz</p>
+                  <p className="text-[8px] font-black text-white/90 uppercase tracking-wider">{t('common.debt')}</p>
                   <p className="text-sm font-black text-white mt-0.5 leading-none">{formatCurrency(totals.debt)}</p>
                 </div>
               </div>
@@ -425,28 +428,28 @@ function ExcelTreatmentsView({
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-black uppercase tracking-wider text-[10px]">
                 <th className="py-2.5 px-2 border-r border-slate-100 w-8 min-w-[32px] text-center">№</th>
-                <th className="py-2.5 px-2.5 border-r border-slate-100 min-w-[170px]">{t('patientProfile.planPackageCol') || 'Reja'}</th>
+                <th className="py-2.5 px-2.5 border-r border-slate-100 min-w-[170px]">{t('patientProfile.planPackageCol')}</th>
                 <th
                   className="py-2.5 px-2 border-r border-slate-100 text-center cursor-pointer hover:bg-slate-100 transition-colors w-24 min-w-[85px] select-none"
                   onClick={() => sortBy('date')}
                 >
                   <div className="flex items-center justify-center gap-1">
-                    {t('common.date') || 'Sana'}
+                    {t('common.date')}
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
                   </div>
                 </th>
-                <th className="py-2.5 px-2 border-r border-slate-100 text-center w-20 min-w-[70px]">Xizmatlar</th>
+                <th className="py-2.5 px-2 border-r border-slate-100 text-center w-20 min-w-[70px]">{t('patients.wizard.services')}</th>
                 <th
                   className="py-2.5 px-2.5 border-r border-slate-100 text-right cursor-pointer hover:bg-slate-100 transition-colors w-28 min-w-[95px] select-none"
                   onClick={() => sortBy('price')}
                 >
                   <div className="flex items-center justify-end gap-1">
-                    Jami
+                    {t('common.total')}
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
                   </div>
                 </th>
-                <th className="py-2.5 px-2.5 border-r border-slate-100 text-right min-w-[110px]">To‘langan / Qarz</th>
-                <th className="py-2.5 px-2 text-center w-28 min-w-[100px]">Holat</th>
+                <th className="py-2.5 px-2.5 border-r border-slate-100 text-right min-w-[110px]">{t('patientProfile.excelTreatments.paidDebt')}</th>
+                <th className="py-2.5 px-2 text-center w-28 min-w-[100px]">{t('common.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -497,7 +500,7 @@ function ExcelTreatmentsView({
                       <td className="py-2.5 px-2.5 text-right border-r border-slate-100 whitespace-nowrap">
                         <p className="font-mono font-bold text-emerald-700 text-[11px] leading-tight">{formatCurrency(group.paid)}</p>
                         <p className={cn('font-mono font-bold text-[11px] leading-tight', group.debt > 0 ? 'text-rose-600' : 'text-slate-400')}>
-                          {!group.accepted ? 'Qarzga kirmaydi' : group.debt > 0 ? `Qarz: ${formatCurrency(group.debt)}` : 'Qarz yo‘q'}
+                          {!group.accepted ? t('patientProfile.excelTreatments.notInDebt') : group.debt > 0 ? t('patientProfile.debt', { amount: formatCurrency(group.debt) }) : t('patientProfile.noDebtLabel')}
                         </p>
                       </td>
                       <td className="py-2.5 px-2 text-center">
@@ -509,7 +512,7 @@ function ExcelTreatmentsView({
                         <td colSpan={7} className="p-0 border-b border-slate-200 bg-slate-50/70">
                           <div className="px-4 py-3">
                             <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">
-                              {group.title} · xizmatlar ({group.visibleRows.length})
+                              {group.title} · {t('patientProfile.excelTreatments.servicesCount', { count: group.visibleRows.length })}
                             </p>
                             {renderServices(group, 'row')}
                           </div>
@@ -532,28 +535,28 @@ function ExcelTreatmentsView({
               </div>
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span className="font-black uppercase tracking-wider text-slate-800 text-xs">
-                  {t('patientProfile.totalCalc') || 'JAMI HISOB-KITOB:'}
+                  {t('patientProfile.totalCalc')}
                 </span>
                 <span className="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200/80 shadow-2xs">
-                  {visibleGroups.length} ta reja · {totals.services} {t('patientProfile.proceduresCount') || 'ta muolaja'}
+                  {t('patientProfile.excelTreatments.planProcCount', { plans: visibleGroups.length, services: totals.services })}
                 </span>
               </div>
             </div>
             <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap justify-end">
               <div className="flex flex-col items-end bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/90">
-                <span className="text-[8px] uppercase font-black text-emerald-700 leading-none">To‘langan</span>
+                <span className="text-[8px] uppercase font-black text-emerald-700 leading-none">{t('common.paid')}</span>
                 <span className="font-mono font-black text-emerald-800 text-xs mt-0.5 leading-tight">{formatCurrency(totals.paid)}</span>
               </div>
               {totals.debt > 0 && (
                 <div className="flex flex-col items-end bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200/90">
-                  <span className="text-[8px] uppercase font-black text-rose-700 leading-none">Qarz</span>
+                  <span className="text-[8px] uppercase font-black text-rose-700 leading-none">{t('common.debt')}</span>
                   <span className="font-mono font-black text-rose-800 text-xs mt-0.5 leading-tight">{formatCurrency(totals.debt)}</span>
                 </div>
               )}
               <div className="flex items-center gap-2 bg-[#1499AD]/10 px-3.5 py-1.5 rounded-xl border border-[#1499AD]/25 shadow-2xs">
                 <div className="flex flex-col items-end">
                   <span className="text-[8.5px] uppercase font-black text-[#1499AD] leading-none">
-                    {t('patientProfile.totalWithDiscount') || 'Jami Summa'}
+                    {t('patientProfile.totalWithDiscount')}
                   </span>
                   <span className="font-mono font-black text-[#0d7a8a] text-sm sm:text-[15px] mt-0.5 leading-tight">
                     {formatCurrency(totals.total)}

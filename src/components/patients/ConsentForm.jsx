@@ -74,11 +74,11 @@ export default function ConsentForm({
         pdf.addImage(image, 'PNG', 0, offset, pageWidth, imageHeight);
         remaining -= pageHeight;
       }
-      const safeName = (patientName || 'bemor').replace(/[^\w\u0400-\u04FF -]+/g, '').trim() || 'bemor';
-      pdf.save(`rozilik-${safeName}.pdf`);
+      const safeName = (patientName || t('consent.patient')).replace(/[^\w\u0400-\u04FF -]+/g, '').trim() || t('consent.patient');
+      pdf.save(`${t('consent.pdfPrefix')}-${safeName}.pdf`);
     } catch (err) {
       console.error(err);
-      toast.error(t('consent.saveError', 'PDF yaratilmadi'));
+      toast.error(t('consent.pdfError'));
     } finally {
       setPrinting(false);
     }
@@ -143,7 +143,7 @@ export default function ConsentForm({
         <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{t('consent.dateLabel')}</span>
         <input
           inputMode="numeric"
-          placeholder="kk.oo.yyyy"
+          placeholder={t('consent.datePlaceholder')}
           value={dateDisplay}
           onChange={(event) => {
             const date_display = maskDisplayDate(event.target.value);

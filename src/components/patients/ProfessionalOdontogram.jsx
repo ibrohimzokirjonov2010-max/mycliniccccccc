@@ -28,21 +28,21 @@ import {
 
 // ── Status color system — professional dental chart ──────────────────────────
 const STATUS = {
-  healthy:             { label: "Sog'lom",                     color: '#22c55e', bg: 'rgba(34,197,94,0.08)',   border: '#16a34a' },
-  completed:           { label: 'Davolangan',                   color: '#3b82f6', bg: 'rgba(59,130,246,0.10)', border: '#2563eb' },
-  in_progress:         { label: 'Jarayonda',                    color: '#f59e0b', bg: 'rgba(245,158,11,0.10)', border: '#d97706' },
-  planned:             { label: 'Rejalashtirilgan',             color: '#6366f1', bg: 'rgba(99,102,241,0.10)', border: '#4f46e5' },
-  caries:              { label: 'Kariyes',                      color: '#ef4444', bg: 'rgba(239,68,68,0.10)',  border: '#dc2626' },
-  cavity:              { label: 'Cavity',                       color: '#18181b', bg: 'rgba(24,24,27,0.08)',   border: '#18181b' },
-  secondary_cavity:    { label: 'Secondary cavity',             color: '#f97316', bg: 'rgba(249,115,22,0.10)', border: '#ea580c' },
-  fissure_pigmentation:{ label: 'Fissure pigmentation',         color: '#92400e', bg: 'rgba(146,64,14,0.08)',  border: '#78350f' },
-  canal_partial:       { label: 'Canal partially sealed',       color: '#f43f5e', bg: 'rgba(244,63,94,0.10)',  border: '#e11d48' },
-  calculus:            { label: 'Dental calculus',              color: '#d97706', bg: 'rgba(217,119,6,0.10)',  border: '#b45309' },
-  crown:               { label: 'Toj',                          color: '#a855f7', bg: 'rgba(168,85,247,0.10)', border: '#7c3aed' },
-  veneer:              { label: 'Veneer',                       color: '#06b6d4', bg: 'rgba(6,182,212,0.10)',  border: '#0891b2' },
-  implant:             { label: 'Implant',                      color: '#f97316', bg: 'rgba(249,115,22,0.10)', border: '#ea580c' },
-  extracted:           { label: "Tish olingan",                  color: '#94a3b8', bg: 'rgba(148,163,184,0.08)',border: '#64748b' },
-  missing:             { label: "Yo'q (Missing)",               color: '#e2e8f0', bg: 'rgba(226,232,240,0.05)',border: '#94a3b8' },
+  healthy:             { color: '#22c55e', bg: 'rgba(34,197,94,0.08)',   border: '#16a34a' },
+  completed:           { color: '#3b82f6', bg: 'rgba(59,130,246,0.10)', border: '#2563eb' },
+  in_progress:         { color: '#f59e0b', bg: 'rgba(245,158,11,0.10)', border: '#d97706' },
+  planned:             { color: '#6366f1', bg: 'rgba(99,102,241,0.10)', border: '#4f46e5' },
+  caries:              { color: '#ef4444', bg: 'rgba(239,68,68,0.10)',  border: '#dc2626' },
+  cavity:              { color: '#18181b', bg: 'rgba(24,24,27,0.08)',   border: '#18181b' },
+  secondary_cavity:    { color: '#f97316', bg: 'rgba(249,115,22,0.10)', border: '#ea580c' },
+  fissure_pigmentation:{ color: '#92400e', bg: 'rgba(146,64,14,0.08)',  border: '#78350f' },
+  canal_partial:       { color: '#f43f5e', bg: 'rgba(244,63,94,0.10)',  border: '#e11d48' },
+  calculus:            { color: '#d97706', bg: 'rgba(217,119,6,0.10)',  border: '#b45309' },
+  crown:               { color: '#a855f7', bg: 'rgba(168,85,247,0.10)', border: '#7c3aed' },
+  veneer:              { color: '#06b6d4', bg: 'rgba(6,182,212,0.10)',  border: '#0891b2' },
+  implant:             { color: '#f97316', bg: 'rgba(249,115,22,0.10)', border: '#ea580c' },
+  extracted:           { color: '#94a3b8', bg: 'rgba(148,163,184,0.08)',border: '#64748b' },
+  missing:             { color: '#e2e8f0', bg: 'rgba(226,232,240,0.05)',border: '#94a3b8' },
 };
 
 // ── Tooth data — FDI is ALWAYS derived from internal id (never a parallel array) ─
@@ -611,8 +611,8 @@ const ToothColumn = memo(function ToothColumn({
       data-fdi={fdiLabel}
       data-tooth-id={id}
       data-illustration={illustrationKind || 'healthy'}
-      aria-label={`${fdiLabel}-tish`}
-      title={`${fdiLabel}-tish`}
+      aria-label={t('toothChart.toothN', { n: fdiLabel })}
+      title={t('toothChart.toothN', { n: fdiLabel })}
       style={{
         width: '100%',
         minWidth: 0,
@@ -631,13 +631,13 @@ const ToothColumn = memo(function ToothColumn({
     >
       {isUpper ? (
         <>
-          <ToothImg src={lateralSrc}  alt={`#${fdiLabel} yon`}     isCrown={false} transform={lateralTransform}  />
-          {showOcclusalView && <ToothImg src={occlusalSrc} alt={`#${fdiLabel} oklüzal`} isCrown={true}  transform={occlusalTransform} />}
+          <ToothImg src={lateralSrc}  alt={`#${fdiLabel} ${t('odontogram.lateralView')}`}     isCrown={false} transform={lateralTransform}  />
+          {showOcclusalView && <ToothImg src={occlusalSrc} alt={`#${fdiLabel} ${t('odontogram.occlusalView')}`} isCrown={true}  transform={occlusalTransform} />}
         </>
       ) : (
         <>
-          {showOcclusalView && <ToothImg src={occlusalSrc} alt={`#${fdiLabel} oklüzal`} isCrown={true}  transform={occlusalTransform} />}
-          <ToothImg src={lateralSrc}  alt={`#${fdiLabel} yon`}     isCrown={false} transform={lateralTransform}  />
+          {showOcclusalView && <ToothImg src={occlusalSrc} alt={`#${fdiLabel} ${t('odontogram.occlusalView')}`} isCrown={true}  transform={occlusalTransform} />}
+          <ToothImg src={lateralSrc}  alt={`#${fdiLabel} ${t('odontogram.lateralView')}`}     isCrown={false} transform={lateralTransform}  />
         </>
       )}
 
@@ -652,7 +652,7 @@ const ToothColumn = memo(function ToothColumn({
             style={{ [isUpper ? 'bottom' : 'top']: '100%', left: '50%', transform: 'translateX(-50%)', marginTop: 4, marginBottom: 4 }}
           >
             <div className="px-2 py-1 rounded-lg text-[9px] font-[800] text-white shadow-xl" style={{ backgroundColor: st.color }}>
-              #{fdiLabel} — {hasExtractedHistory && hasImplant ? "Tish olingan + Implantat" : (t('odontogram.statuses.' + statusKey) || st.label || '')}
+              #{fdiLabel} — {hasExtractedHistory && hasImplant ? t('odontogram.extractedPlusImplant') : t('odontogram.statuses.' + statusKey)}
             </div>
           </motion.div>
         )}
@@ -720,7 +720,7 @@ const StatsSummary = memo(({ toothStatuses, allTeeth }) => {
             >
               <span>{cnt}</span>
               <span>×</span>
-              <span>{t('odontogram.statuses.' + key) || st.label}</span>
+              <span>{t('odontogram.statuses.' + key)}</span>
             </div>
           );
         })}
@@ -741,7 +741,7 @@ const Legend = memo(() => {
             style={{ backgroundColor: val.bg, borderColor: val.border }}
           />
           <span className="text-[10px] font-[700] text-slate-600 whitespace-nowrap">
-            {t('odontogram.statuses.' + key) || val.label}
+            {t('odontogram.statuses.' + key)}
           </span>
         </div>
       ))}
@@ -753,10 +753,10 @@ const Legend = memo(() => {
 const BatchControls = memo(({ allUpper, allLower, allTeethIds, onChange }) => {
   const { t } = useTranslation();
   const buttons = [
-    { label: t('odontogram.batch.upper') || '▲ Tepa tishlar',  ids: allUpper,    danger: false },
-    { label: t('odontogram.batch.lower') || '▼ Pastki tishlar',ids: allLower,    danger: false },
-    { label: t('odontogram.batch.all') || '◈ Barchasi',      ids: allTeethIds, danger: false },
-    { label: t('odontogram.batch.clear') || '✕ Tozalash',      ids: [],          danger: true  },
+    { label: t('odontogram.batch.upper'),  ids: allUpper,    danger: false },
+    { label: t('odontogram.batch.lower'), ids: allLower,    danger: false },
+    { label: t('odontogram.batch.all'),      ids: allTeethIds, danger: false },
+    { label: t('odontogram.batch.clear'),      ids: [],          danger: true  },
   ];
   return (
     <div className="px-5 py-2 border-t border-slate-50 flex flex-wrap gap-2">
@@ -880,8 +880,8 @@ function ProfessionalOdontogram({
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/></svg>
             </div>
             <div>
-              <p className="text-[13px] font-[900] text-slate-800 uppercase tracking-tight">{t('odontogram.occlusionTitle') || 'Okklyuziya va Tishlam holati'}</p>
-              <p className="text-[9px] font-[700] text-slate-400 uppercase tracking-[0.2em]">{t('odontogram.occlusionSubtitle') || 'Jag\'lar kontakti va tishlamni qayd etish'}</p>
+              <p className="text-[13px] font-[900] text-slate-800 uppercase tracking-tight">{t('odontogram.occlusionTitle')}</p>
+              <p className="text-[9px] font-[700] text-slate-400 uppercase tracking-[0.2em]">{t('odontogram.occlusionSubtitle')}</p>
             </div>
           </div>
         </div>
@@ -890,7 +890,7 @@ function ProfessionalOdontogram({
         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Left: Centered Crosshair / Coordinate System */}
           <div className="flex flex-col items-center justify-center bg-slate-50 rounded-2xl border border-slate-100 p-6 min-h-[300px] relative">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">{t('odontogram.contactLines') || 'Jag\'lar kontakt chiziqlari'}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">{t('odontogram.contactLines')}</p>
             
             {/* The Axis Cross */}
             <div className="w-64 h-64 relative border border-dashed border-slate-200 rounded-full flex items-center justify-center bg-white shadow-inner">
@@ -913,27 +913,28 @@ function ProfessionalOdontogram({
           {/* Right: Occlusion Control Form */}
           <div className="space-y-4">
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">{t('odontogram.biteCategory') || 'Tishlam toifasi (Angle Klassifikatsiyasi)'}</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">{t('odontogram.biteCategory')}</label>
               <select 
                 value={occlusionClass}
                 onChange={e => onOcclusionClassChange(e.target.value)}
                 className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               >
-                <option value="Class I">{t('odontogram.biteClasses.class1') || 'Class I (Normal tishlam)'}</option>
-                <option value="Class II Division 1">{t('odontogram.biteClasses.class2div1') || 'Class II Division 1 (Distal, oldingi tishlar qiyshaygan)'}</option>
-                <option value="Class II Division 2">{t('odontogram.biteClasses.class2div2') || 'Class II Division 2 (Distal, oldingi tishlar ichkariga)'}</option>
-                <option value="Class III">{t('odontogram.biteClasses.class3') || 'Class III (Mezial, pastki jag\' oldinda)'}</option>
+                <option value="Class I">{t('odontogram.biteClasses.class1')}</option>
+                <option value="Class II Division 1">{t('odontogram.biteClasses.class2div1')}</option>
+                <option value="Class II Division 2">{t('odontogram.biteClasses.class2div2')}</option>
+                <option value="Class III">{t('odontogram.biteClasses.class3')}</option>
               </select>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">{t('odontogram.contactDefects') || 'Kontakt nuqsonlari (Bite Anomalies)'}</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">{t('odontogram.contactDefects')}</label>
               <div className="grid grid-cols-2 gap-2">
                 {['Normal', 'Premature', 'Crossbite', 'Open bite', 'Deep bite'].map(c => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => {
+                      // i18n-allow: stored clinical status
                       const currentNotes = occlusionNotes ? `${occlusionNotes}\n• ${c} kontakt` : `• ${c} kontakt`;
                       onOcclusionNotesChange(currentNotes);
                     }}
@@ -946,11 +947,11 @@ function ProfessionalOdontogram({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">{t('odontogram.doctorNotes') || 'Tishlam bo\'yicha shifokor yozuvlari'}</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">{t('odontogram.doctorNotes')}</label>
               <textarea
                 value={occlusionNotes}
                 onChange={e => onOcclusionNotesChange(e.target.value)}
-                placeholder={t('odontogram.doctorNotesPlaceholder') || "Jag'larning o'zaro tishlam holati, kontakt nuqtalari va tahrirlari bo'yicha batafsil izohlar kiriting..."}
+                placeholder={t('odontogram.doctorNotesPlaceholder')}
                 className="w-full h-32 p-3 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
             </div>
@@ -973,7 +974,7 @@ function ProfessionalOdontogram({
           className="flex items-center justify-end px-3.5 py-1.5 border-b border-slate-100 bg-slate-50/70"
         >
           <div className="flex items-center bg-slate-100/80 rounded-lg p-0.5 border border-slate-200/60">
-            {[['adult', t('odontogram.patientTypes.adult') || 'Kattalar'], ['child', t('odontogram.patientTypes.child') || 'Bolalar']].map(([val, label]) => (
+            {[['adult', t('odontogram.patientTypes.adult')], ['child', t('odontogram.patientTypes.child')]].map(([val, label]) => (
               <button
                 key={val}
                 type="button"
@@ -996,28 +997,28 @@ function ProfessionalOdontogram({
       <div className="pt-2 pb-2 px-1 sm:px-2 w-full min-w-0 overflow-hidden">
         {quadrantFilter === 'Q1' ? (
           <div className="flex flex-col items-center gap-2 p-2 bg-slate-50/70 border border-slate-200 rounded-xl w-full min-w-0">
-            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">Q1 — O'ng Yuqori Jag' (18 - 11)</span>
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">{t('odontogram.quadrantQ1')}</span>
             <div className="odonto-quad w-full min-w-0" style={{ gridTemplateColumns: fdiGridTemplate(upperRight.map((t) => t.fdi)) }}>
               {renderRow(upperRight, true)}
             </div>
           </div>
         ) : quadrantFilter === 'Q2' ? (
           <div className="flex flex-col items-center gap-2 p-2 bg-slate-50/70 border border-slate-200 rounded-xl w-full min-w-0">
-            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">Q2 — Chap Yuqori Jag' (21 - 28)</span>
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">{t('odontogram.quadrantQ2')}</span>
             <div className="odonto-quad w-full min-w-0" style={{ gridTemplateColumns: fdiGridTemplate(upperLeft.map((t) => t.fdi)) }}>
               {renderRow(upperLeft, true)}
             </div>
           </div>
         ) : quadrantFilter === 'Q3' ? (
           <div className="flex flex-col items-center gap-2 p-2 bg-slate-50/70 border border-slate-200 rounded-xl w-full min-w-0">
-            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">Q3 — Chap Pastki Jag' (38 - 31)</span>
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">{t('odontogram.quadrantQ3')}</span>
             <div className="odonto-quad w-full min-w-0" style={{ gridTemplateColumns: fdiGridTemplate(lowerLeft.map((t) => t.fdi)) }}>
               {renderRow(lowerLeft, false)}
             </div>
           </div>
         ) : quadrantFilter === 'Q4' ? (
           <div className="flex flex-col items-center gap-2 p-2 bg-slate-50/70 border border-slate-200 rounded-xl w-full min-w-0">
-            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">Q4 — O'ng Pastki Jag' (41 - 48)</span>
+            <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-700 font-mono text-center">{t('odontogram.quadrantQ4')}</span>
             <div className="odonto-quad w-full min-w-0" style={{ gridTemplateColumns: fdiGridTemplate(lowerRight.map((t) => t.fdi)) }}>
               {renderRow(lowerRight, false)}
             </div>
@@ -1037,8 +1038,8 @@ function ProfessionalOdontogram({
             <div className="odonto-cross">
               {chartView !== 'mandible' && (
                 <div className="odonto-jaw-band">
-                  <span className="odonto-side odonto-side-r">O‘NG</span>
-                  <span className="odonto-side odonto-side-l">CHAP</span>
+                  <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
+                  <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                   <div className="odonto-jaw odonto-jaw-upper">
                     <div className="odonto-quad" data-label={`${upperRight[0]?.fdi}–${upperRight[upperRight.length - 1]?.fdi}`} style={{ gridTemplateColumns: fdiGridTemplate(upperRight.map((t) => t.fdi)) }}>
                       {renderRow(upperRight, true)}
@@ -1053,8 +1054,8 @@ function ProfessionalOdontogram({
               {chartView === 'teeth' && <div className="odonto-bite-line" aria-hidden="true" />}
               {chartView !== 'maxilla' && (
                 <div className="odonto-jaw-band">
-                  <span className="odonto-side odonto-side-r">O‘NG</span>
-                  <span className="odonto-side odonto-side-l">CHAP</span>
+                  <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
+                  <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                   <div className="odonto-jaw odonto-jaw-lower">
                     <div className="odonto-quad" data-label={`${lowerLeft[0]?.fdi}–${lowerLeft[lowerLeft.length - 1]?.fdi}`} style={{ gridTemplateColumns: fdiGridTemplate(lowerLeft.map((t) => t.fdi)) }}>
                       {renderRow(lowerLeft, false)}

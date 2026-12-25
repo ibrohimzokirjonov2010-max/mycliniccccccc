@@ -158,7 +158,7 @@ export default function PatientSelect({
         <div className="relative">
           <Search className={cn("absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none transition-colors", value ? "text-emerald-600" : "text-slate-400")} />
           <Input 
-            placeholder={placeholder || t('patientSelect.placeholder') || "Ism yoki telefon orqali qidiring..."} 
+            placeholder={placeholder || t('patientSelect.placeholder')} 
             value={search}
             onChange={(e) => {
               const next = e.target.value;
@@ -207,7 +207,7 @@ export default function PatientSelect({
                   onChange?.('', null);
                   setOpen(true);
                 }}
-                title="Bemor tanlovini bekor qilish"
+                title={t('patientSelect.clearSelection')}
                 className="w-4 h-4 rounded-full hover:bg-slate-200/80 flex items-center justify-center text-slate-400 hover:text-slate-600 text-xs transition-colors cursor-pointer border-none bg-transparent"
               >
                 ✕
@@ -241,7 +241,7 @@ export default function PatientSelect({
              {isLoading ? (
                <div className="px-4 py-6 text-sm font-medium text-slate-400 text-center flex flex-col gap-2 items-center">
                  <Loader2 className="w-5 h-5 animate-spin text-[#1499AD]" />
-                 <span>Bemorlar yuklanmoqda...</span>
+                 <span>{t('patients.loading')}</span>
                </div>
              ) : displayList.length > 0 ? displayList.map(p => (
                 <div 
@@ -269,12 +269,12 @@ export default function PatientSelect({
                   </div>
                   <div className="flex flex-col items-start gap-0.5 min-w-0 flex-1">
                     <span className="text-sm font-bold text-slate-800 group-hover:text-emerald-700 truncate">{p.full_name}</span>
-                    <span className="text-[11px] font-semibold text-slate-400 font-mono tracking-wider">{p.phone || "Telefon yo'q"}</span>
+                    <span className="text-[11px] font-semibold text-slate-400 font-mono tracking-wider">{p.phone || t('noShow.noPhone')}</span>
                   </div>
                 </div>
              )) : (
                 <div className="px-4 py-8 text-sm font-medium text-slate-400 text-center flex flex-col gap-2 items-center">
-                  <span>Bemor topilmadi</span>
+                  <span>{t('patientProfile.notFound')}</span>
                   {onAddPatient && (
                     <button
                       type="button"
@@ -282,14 +282,14 @@ export default function PatientSelect({
                       onClick={(e) => { e.preventDefault(); onAddPatient(); setOpen(false); }}
                       className="text-xs font-bold text-[#1499AD] hover:underline"
                     >
-                      + Yangi bemor qo'shish
+                      {t('patientSelect.addNew')}
                     </button>
                   )}
                 </div>
              )}
              {filtered.length > 50 && (
                <div className="px-4 py-2 text-[10px] text-slate-400 text-center border-t border-slate-50">
-                 Yana {filtered.length - 50} ta natija mavjud — aniqroq qidiring
+                 {t('patientSelect.moreResults', { count: filtered.length - 50 })}
                </div>
              )}
            </div>
@@ -301,7 +301,7 @@ export default function PatientSelect({
           variant="default" 
           type="button"
           onClick={(e) => { e.preventDefault(); onAddPatient(); }}
-          title="Yangi bemor qo'shish"
+          title={t('patients.addNew')}
           className={buttonClassName}
         >
           <Plus className="w-5 h-5 text-white" />

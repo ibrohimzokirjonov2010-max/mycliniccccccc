@@ -18,11 +18,11 @@ export default function BranchSettings() {
   const [saving, setSaving] = useState(false);
 
   const fieldMessage = (code) => {
-    if (code === 'address') return t('settings.branches.addressRequired', 'Manzilni kiriting');
-    if (code === 'phone') return t('settings.branches.phoneInvalid', 'Telefon +998 va 9 ta raqam bo‘lishi kerak');
-    if (code === 'duplicate') return t('settings.branches.duplicate', 'Bu nomli filial allaqachon bor');
-    if (code === 'rejected') return t('settings.branches.rejected', 'Filial qo‘shish uchun Premium tarif va administrator huquqi kerak');
-    return t('settings.branches.nameRequired', 'Filial nomini kiriting');
+    if (code === 'address') return t('settings.branches.addressRequired');
+    if (code === 'phone') return t('settings.branches.phoneInvalid');
+    if (code === 'duplicate') return t('settings.branches.duplicate');
+    if (code === 'rejected') return t('settings.branches.rejected');
+    return t('settings.branches.nameRequired');
   };
 
   const add = async () => {
@@ -38,8 +38,8 @@ export default function BranchSettings() {
       const result = await create(form);
       setForm({ name: '', address: '', phone: '' });
       toast.success(result.missingTable
-        ? t('settings.branches.savedLocal', 'Filial shu qurilmada saqlandi')
-        : t('settings.branches.saved', 'Filial saqlandi'));
+        ? t('settings.branches.savedLocal')
+        : t('settings.branches.saved'));
     } catch (error) {
       const code = branchSaveErrorCode(error);
       if (code === 'name' || code === 'address' || code === 'phone' || code === 'duplicate') {
@@ -65,8 +65,8 @@ export default function BranchSettings() {
       setEditingId('');
       setForm({ name: '', address: '', phone: '' });
       toast.success(result.missingTable
-        ? t('settings.branches.savedLocal', 'Filial shu qurilmada saqlandi')
-        : t('settings.branches.updated', 'Filial yangilandi'));
+        ? t('settings.branches.savedLocal')
+        : t('settings.branches.updated'));
     } catch (error) {
       const code = branchSaveErrorCode(error);
       if (code === 'name' || code === 'address' || code === 'phone' || code === 'duplicate') {
@@ -155,7 +155,7 @@ export default function BranchSettings() {
           </div>
           {editingId ? (
             <Button type="button" onClick={saveEdit} disabled={saving} className="h-10 bg-slate-900 text-white">
-              {t('settings.branches.saveEdit', 'Saqlash')}
+              {t('settings.branches.saveEdit')}
             </Button>
           ) : (
             <Button type="button" onClick={add} disabled={saving} className="h-10 bg-slate-900 text-white">
@@ -167,7 +167,7 @@ export default function BranchSettings() {
       </div>
       ) : (
         <p className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
-          {t('settings.branches.adminOnly', 'Filial qo‘shish va tahrirlash faqat administrator uchun.')}
+          {t('settings.branches.adminOnly')}
         </p>
       )}
 
@@ -201,7 +201,7 @@ export default function BranchSettings() {
                 }}
               >
                 <Pencil className="mr-1.5 h-4 w-4" />
-                {t('settings.branches.edit', 'Tahrirlash')}
+                {t('settings.branches.edit')}
               </Button>
               )}
               <Button

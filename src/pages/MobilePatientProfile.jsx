@@ -123,6 +123,7 @@ const STATUS_LABEL_KEY = {
 };
 
 const inferStatus = (text) => {
+  // i18n-allow: stored clinical status
   const s = String(text || '').toLowerCase();
   if (/implant/.test(s)) return 'implant';
   if (/crown|toj|karonka|koronka/.test(s)) return 'crown';
@@ -259,6 +260,7 @@ export default function MobilePatientProfile() {
       setPayments((paysRes || []).filter(p => {
         const tp = (p.type || '').toLowerCase();
         const n = (p.notes || '').toLowerCase();
+        // i18n-allow: stored clinical status
         if ((tp === 'debt' || tp === 'discount') && (p.plan_id || n.includes('linked to plan') || n.includes('avtomatik chegirma'))) return false;
         return ['income', 'expense', 'refund', 'discount'].includes(tp);
       }));
@@ -279,7 +281,7 @@ export default function MobilePatientProfile() {
       setServices(servicesRes || []);
     } catch (err) {
       console.error('MobilePatientProfile load:', err);
-      toast.error('Bemorni yuklashda xatolik');
+      toast.error(t('patientProfile.mobile.loadError'));
     } finally {
       setLoading(false);
     }
@@ -332,9 +334,10 @@ export default function MobilePatientProfile() {
     const fields = [patient.important_info, patient.comment, patient.notes].filter(Boolean).map(s => s.toLowerCase());
     const has = (term) => fields.some(f => f.includes(term));
     const alerts = [];
-    if (has('lidokain') || has('lidocaine') || has('anestetik') || has('anesteziya')) alerts.push(t('patientProfile.lidocaineAllergy', 'Lidokain allergiyasi'));
-    if (has('diabet') || has('diabetes') || has('qandli')) alerts.push(t('patientProfile.diabetes', 'Qandli diabet'));
-    if (has('gipertoniya') || has('hypertension') || has('davlen')) alerts.push(t('patientProfile.hypertension', 'Gipertoniya'));
+    // i18n-allow: stored clinical status
+    if (has('lidokain') || has('lidocaine') || has('anestetik') || has('anesteziya')) alerts.push(t('patientProfile.lidocaineAllergy'));
+    if (has('diabet') || has('diabetes') || has('qandli')) alerts.push(t('patientProfile.diabetes')); // i18n-allow: stored clinical status
+    if (has('gipertoniya') || has('hypertension') || has('davlen')) alerts.push(t('patientProfile.hypertension')); // i18n-allow: stored clinical status
     return alerts;
   }, [patient, t]);
 
@@ -402,7 +405,7 @@ export default function MobilePatientProfile() {
           hasImplant: true,
           illustrationKind: 'implant',
           fdi: token,
-          diagnosis: 'Implant',
+          diagnosis: t('patientProfile.mobile.implant'),
         };
         map[id] = next;
         map[token] = next;
@@ -410,7 +413,7 @@ export default function MobilePatientProfile() {
     });
 
     return map;
-  }, [plans, toothRecords, implants]);
+  }, [plans, toothRecords, implants, t]);
 
   const nextAppointment = useMemo(() => {
     const today = new Date();
@@ -446,8 +449,8 @@ export default function MobilePatientProfile() {
         items.push({
           id: `${plan.id}-${s.id || s.service_name}-${dateStr}`,
           date: dateStr,
-          title: s.service_name || s.name || plan.name || t('patientProfile.treatmentPlanSingular', 'Davolash rejasi'),
-          meta: doctorName || t('patientProfile.mobile.planTag', 'Reja'),
+          title: s.service_name || s.name || plan.name || t('patientProfile.treatmentPlanSingular'),
+          meta: doctorName || t('patientProfile.mobile.planTag'),
           highlight: /karies|caries/i.test(`${s.service_name || ''} ${plan.name || ''}`),
         });
       });
@@ -456,8 +459,8 @@ export default function MobilePatientProfile() {
         items.push({
           id: `plan-${plan.id}`,
           date: dateStr,
-          title: plan.name || plan.title || t('patientProfile.treatmentPlanSingular', 'Davolash rejasi'),
-          meta: doctorName || t('patientProfile.mobile.planTag', 'Reja'),
+          title: plan.name || plan.title || t('patientProfile.treatmentPlanSingular'),
+          meta: doctorName || t('patientProfile.mobile.planTag'),
           highlight: /karies|caries/i.test(plan.name || ''),
         });
       }
@@ -469,7 +472,7 @@ export default function MobilePatientProfile() {
         items.push({
           id: `rec-${r.id}`,
           date: formatShortDate(r.created_date || r.updated_at, dateLocale),
-          title: [r.condition, r.treatment].filter(Boolean).join(' · ') || r.notes || t('patientProfile.mobile.newEntry', 'Yozuv'),
+          title: [r.condition, r.treatment].filter(Boolean).join(' · ') || r.notes || t('patientProfile.mobile.newEntry'),
           meta: r.doctor || '',
           highlight: /karies|caries/i.test(`${r.condition} ${r.treatment}`),
         });
@@ -490,10 +493,10 @@ export default function MobilePatientProfile() {
 
   const tabs = useMemo(() => ([
     { id: 'main',     label: t('patientProfile.tabs.chartCard') },
-    { id: 'plan',     label: t('patientProfile.tabs.planShort', 'Reja') },
-    { id: 'tarix',    label: t('patientProfile.tabs.historyShort', 'Tarix') },
-    { id: 'payments', label: t('patientProfile.tabs.payShort', "To'lov") },
-    ...(canImplants ? [{ id: 'implant', label: t('patientProfile.tabs.implantShort', 'Implant') }] : []),
+    { id: 'plan',     label: t('patientProfile.tabs.planShort') },
+    { id: 'tarix',    label: t('patientProfile.tabs.historyShort') },
+    { id: 'payments', label: t('patientProfile.tabs.payShort') },
+    ...(canImplants ? [{ id: 'implant', label: t('patientProfile.tabs.implantShort') }] : []),
   ]), [t, canImplants]);
 
   /* ── avatar ── */
@@ -543,12 +546,13 @@ export default function MobilePatientProfile() {
     const one = planIds.length === 1 ? planIds[0] : '';
     setPayPlanId(one);
     setPaySvcIdx(one ? picked.map(r => r.idx) : []);
+    // i18n-allow: stored payment note
     setPayForm(p => ({ ...p, type: 'Income', amount: total > 0 ? String(Math.round(total)) : '', notes: picked.length ? `To'lov: ${picked.map(r => r.name).join(', ')}` : '' }));
   };
 
   /* ── save payment ── */
   const handleSavePay = async () => {
-    if (payingSavingRef.current || !payForm.amount) { toast.error('Summani kiriting'); return; }
+    if (payingSavingRef.current || !payForm.amount) { toast.error(t('patientProfile.installments.enterAmountPlaceholder')); return; }
     if (id === 'patient-y2ii8ynf2') { toast.error(t('patientProfile.mobile.testPatientLocked')); return; }
     payingSavingRef.current = true;
     setPayingSaving(true);
@@ -598,7 +602,7 @@ export default function MobilePatientProfile() {
       toast.success(t('patientProfile.mobile.paymentSaved'));
       setPayModalOpen(false);
       setPayPlanId('');
-    } catch (err) { console.error(err); toast.error('Saqlashda xatolik'); }
+    } catch (err) { console.error(err); toast.error(t('clinical.saveError')); }
     finally { payingSavingRef.current = false; setPayingSaving(false); }
   };
 
@@ -613,8 +617,8 @@ export default function MobilePatientProfile() {
       await base44.entities.Patient.update(id, { notes: updated });
       setPatient(prev => prev ? { ...prev, notes: updated } : prev);
       setNoteText('');
-      toast.success('Eslatma saqlandi');
-    } catch { toast.error('Saqlashda xatolik'); }
+      toast.success(t('patientProfile.mobile.noteSaved'));
+    } catch { toast.error(t('clinical.saveError')); }
     finally { setNotesSaving(false); }
   };
 
@@ -623,7 +627,7 @@ export default function MobilePatientProfile() {
 
   const clinicLabel = clinicName && clinicName !== 'EvroDent'
     ? clinicName
-    : t('patientProfile.mobile.clinicFallback', 'stomatolog kabineti');
+    : t('patientProfile.mobile.clinicFallback');
 
   /* ── LOADING ── */
   if (loading) return (
@@ -647,9 +651,9 @@ export default function MobilePatientProfile() {
       <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center">
         <XCircle className="w-8 h-8 text-rose-500" />
       </div>
-      <p className="text-slate-700 font-bold text-lg">{t('patientProfile.mobile.patientNotFound', 'Bemor topilmadi')}</p>
+      <p className="text-slate-700 font-bold text-lg">{t('patientProfile.mobile.patientNotFound')}</p>
       <button onClick={handleBack} className="px-5 py-2.5 text-white rounded-xl font-bold text-sm" style={{ background: TEAL }}>
-        {t('patientProfile.mobile.goBack', 'Orqaga qaytish')}
+        {t('patientProfile.mobile.goBack')}
       </button>
     </div>
   );
@@ -675,24 +679,24 @@ export default function MobilePatientProfile() {
   const historyItems = [
     ...appointments.map((a) => ({
       key: `a-${a.id}`, kind: 'appt', raw: a, date: a.date || a.appointment_date,
-      title: a.service_name || a.type || t('patientProfile.mobile.apptAction', 'Uchrashuv'),
+      title: a.service_name || a.type || t('patientProfile.mobile.apptAction'),
       doctor: a.doctor_name || a.doctor, note: appointmentNoteDisplay(a.notes, plans),
       tooth: a.tooth_number, time: formatAppointmentTime(a), price: Number(a.price) || 0, status: a.status,
     })),
     ...(plans || []).flatMap((pl) => (pl.services || []).filter(isSvcDone).map((svc, i) => ({
       key: `d-${pl.id}-${i}`, kind: 'done', date: svc.completed_date || svc.completed_at || svc.date || pl.updated_date || pl.created_date,
-      title: svc.service_name || svc.name || 'Muolaja', doctor: svc.doctor || pl.doctor_name, note: svc.notes || '',
+      title: svc.service_name || svc.name || t('patientProfile.mobile.treatmentFallback'), doctor: svc.doctor || pl.doctor_name, note: svc.notes || '',
       tooth: svc.tooth_number, price: Number(svc.price) || 0, status: 'Completed',
     }))),
   ].sort((x, y) => (parseSafeDate(y.date)?.getTime() || 0) - (parseSafeDate(x.date)?.getTime() || 0));
   const startPlanStep = async (plan, idx) => {
     try {
       await setPlanStepInProgress(plan, idx);
-      toast.success('Davolash bosqichi boshlandi');
+      toast.success(t('patientProfile.mobile.stepStarted'));
       await load();
     } catch (error) {
       console.error('Start plan step error:', error);
-      toast.error('Bosqichni yangilashda xatolik yuz berdi');
+      toast.error(t('patientProfile.mobile.stepUpdateError'));
     }
   };
   const payTotal = (Number(financials.incomes) || 0) + (Number(financials.debt) || 0);
@@ -704,13 +708,13 @@ export default function MobilePatientProfile() {
     return String(Math.round(v));
   };
   const IMPLANT_STATUS = {
-    planned: { label: 'Rejalashtirilgan', cls: 'bg-blue-50 text-blue-700' },
-    placed: { label: "O'rnatilgan", cls: 'bg-emerald-50 text-emerald-700' },
-    healing: { label: 'Bitish davri', cls: 'bg-amber-50 text-amber-700' },
-    osseointegration: { label: 'Bitish davri', cls: 'bg-amber-50 text-amber-700' },
-    loaded: { label: 'Koronka qo‘yilgan', cls: 'bg-emerald-50 text-emerald-700' },
-    completed: { label: 'Yakunlangan', cls: 'bg-emerald-50 text-emerald-700' },
-    failed: { label: 'Muvaffaqiyatsiz', cls: 'bg-rose-50 text-rose-700' },
+    planned: { label: t('patientProfile.mobile.planned'), cls: 'bg-blue-50 text-blue-700' },
+    placed: { label: t('implants.status.placed'), cls: 'bg-emerald-50 text-emerald-700' },
+    healing: { label: t('patientProfile.mobile.healingPeriod'), cls: 'bg-amber-50 text-amber-700' },
+    osseointegration: { label: t('patientProfile.mobile.healingPeriod'), cls: 'bg-amber-50 text-amber-700' },
+    loaded: { label: t('patientProfile.mobile.crownPlaced'), cls: 'bg-emerald-50 text-emerald-700' },
+    completed: { label: t('patientProfile.statusDone'), cls: 'bg-emerald-50 text-emerald-700' },
+    failed: { label: t('patientProfile.mobile.implantFailed'), cls: 'bg-rose-50 text-rose-700' },
   };
 
   const advanceStep = async (step) => {
@@ -719,10 +723,10 @@ export default function MobilePatientProfile() {
               await setPlanStepInProgress(plan, step?.serviceIndex);
             } catch (error) {
               console.error('Advance plan step error:', error);
-              toast.error("Bosqichni yangilashda xatolik yuz berdi");
+              toast.error(t('patientProfile.mobile.stepUpdateError'));
               return false;
             }
-            toast.success(`Keyingi bosqich boshlandi: ${step?.title || 'Bosqich'}`);
+            toast.success(t('patientProfile.mobile.nextStepStarted', { title: step?.title || t('patients.wizard.stage') }));
             try {
               await load();
             } catch (reloadError) {
@@ -734,18 +738,18 @@ export default function MobilePatientProfile() {
   const planTabJsx = (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">{t('patientProfile.mobile.plansTitle', 'Davolash rejalari')} ({treatmentPlanCount(plans)})</h2><p className="text-[12px] font-medium text-slate-500">{t('patientProfile.mobile.plansHint')}</p></div>
+                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">{t('patientProfile.mobile.plansTitle')} ({treatmentPlanCount(plans)})</h2><p className="text-[12px] font-medium text-slate-500">{t('patientProfile.mobile.plansHint')}</p></div>
                   <button onClick={() => setTreatModalOpen(true)} className="flex items-center gap-1.5 px-3.5 h-11 text-white rounded-xl text-[13px] font-semibold active:scale-95 transition-transform bg-[#0f9a72] shrink-0">
-                    <Plus className="w-4 h-4" />{t('patientProfile.mobile.newPlanAction', 'Yangi reja')}
+                    <Plus className="w-4 h-4" />{t('patientProfile.mobile.newPlanAction')}
                   </button>
                 </div>
 
                 {plans.length === 0 ? (
                   <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center shadow-xs">
                     <ClipboardList className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyPlans', "Davolash rejalari yo'q")}</p>
+                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyPlans')}</p>
                     <button onClick={() => setTreatModalOpen(true)} className="mt-4 px-5 py-2.5 text-white rounded-xl text-xs font-bold active:scale-95 transition-transform" style={{ background: TEAL }}>
-                      + {t('patientProfile.mobile.addPlan', "Reja qo'shish")}
+                      + {t('patientProfile.mobile.addPlan')}
                     </button>
                   </div>
                 ) : (
@@ -760,7 +764,7 @@ export default function MobilePatientProfile() {
                         className="w-full pl-11 pr-3 h-12 bg-white border border-slate-200 rounded-2xl text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                       />
                     </div>
-                    <button type="button" onClick={() => setPlanOpenOnly((v) => !v)} aria-pressed={planOpenOnly} title="Faqat tugallanmagan rejalar"
+                    <button type="button" onClick={() => setPlanOpenOnly((v) => !v)} aria-pressed={planOpenOnly} title={t('patientProfile.mobile.onlyOpenPlans')}
                       className={cn('w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0', planOpenOnly ? 'bg-teal-50 border-teal-200 text-teal-700' : 'bg-white border-slate-200 text-slate-600')}>
                       <SlidersHorizontal className="w-5 h-5" />
                     </button>
@@ -769,7 +773,7 @@ export default function MobilePatientProfile() {
                 {plans.length > 0 && planCards.length === 0 && (
                   <p className="text-center text-xs font-semibold text-slate-400 py-8">{t('patientProfile.mobile.noTreatments')}</p>
                 )}
-                {plans.length > 0 && planCards.filter(({ plan }) => !planOpenOnly || !['completed', 'bajarildi'].includes(String(plan.status || '').toLowerCase())).map(({ plan, title, rows, total, paid, debt, status, locked }) => {
+                {plans.length > 0 && planCards.filter(({ plan }) => !planOpenOnly || !['completed', 'bajarildi'].includes(String(plan.status || '').toLowerCase())).map(({ plan, title, rows, total, paid, debt, status, locked }) => { // i18n-allow: stored clinical status
                   const isExpanded = planSearch.trim() ? true : expandedPlan === plan.id;
                   const services = plan.services || [];
                   const completedSvcs = services.filter(s => s.status === 'completed' || s.payment_status === 'paid').length;
@@ -777,13 +781,14 @@ export default function MobilePatientProfile() {
 
                   const planStatus = (plan.status || '').toLowerCase();
                   const statusInfo =
+                    // i18n-allow: stored clinical status
                     planStatus === 'completed' || planStatus === 'bajarildi'
-                      ? { label: 'Tugallangan', cls: 'bg-emerald-100 text-emerald-700' }
+                      ? { label: t('patientProfile.mobile.completed'), cls: 'bg-emerald-100 text-emerald-700' }
                     : planStatus === 'in_progress' || planStatus === 'jarayonda'
-                      ? { label: 'Jarayonda', cls: 'bg-amber-100 text-amber-700' }
+                      ? { label: t('patientProfile.mobile.inProgress'), cls: 'bg-amber-100 text-amber-700' }
                     : planStatus === 'planned' || planStatus === 'rejalashtirilgan'
-                      ? { label: 'Rejalashtirilgan', cls: 'bg-cyan-100 text-cyan-700' }
-                    : { label: 'Yangi', cls: 'bg-slate-100 text-slate-600' };
+                      ? { label: t('patientProfile.mobile.planned'), cls: 'bg-cyan-100 text-cyan-700' }
+                    : { label: t('patients.new'), cls: 'bg-slate-100 text-slate-600' };
 
                   return (
                     <div key={plan.id} className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] overflow-hidden">
@@ -806,7 +811,7 @@ export default function MobilePatientProfile() {
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                             <span className={`text-[11.5px] font-semibold px-2 py-0.5 rounded-md ${statusInfo.cls}`}>{statusInfo.label}</span>
                             <span className="text-[11.5px] font-medium text-slate-500">
-                              {formatStandardDate(plan.created_date || plan.date)} · {services.length} ta xizmat
+                              {formatStandardDate(plan.created_date || plan.date)} · {t('patients.wizard.servicesCount', { count: services.length })}
                             </span>
                           </div>
                         </div>
@@ -814,21 +819,21 @@ export default function MobilePatientProfile() {
                       <div className="px-3.5 pb-2">
                           <div className="grid grid-cols-3 gap-2">
                             <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
-                              <p className="text-[10.5px] font-bold text-slate-700 uppercase">Jami</p>
+                              <p className="text-[10.5px] font-bold text-slate-700 uppercase">{t('common.total')}</p>
                               <p className="text-[12px] font-extrabold text-slate-900 leading-tight mt-0.5 whitespace-normal break-words">{formatCurrency(total)}</p>
                             </div>
                             <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
-                              <p className="text-[10.5px] font-bold text-emerald-600 uppercase">To‘langan</p>
+                              <p className="text-[10.5px] font-bold text-emerald-600 uppercase">{t('patientProfile.mobile.paid')}</p>
                               <p className="text-[12px] font-extrabold text-emerald-600 leading-tight mt-0.5 whitespace-normal break-words">{formatCurrency(paid)}</p>
                             </div>
                             <div className="min-w-0 rounded-xl border border-slate-200/80 px-1.5 py-2">
-                              <p className={`text-[10.5px] font-bold uppercase ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>Qarz</p>
+                              <p className={`text-[10.5px] font-bold uppercase ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>{t('common.debt')}</p>
                               <p className={`text-[12px] font-extrabold leading-tight mt-0.5 whitespace-normal break-words ${debt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>{formatCurrency(debt)}</p>
                             </div>
                           </div>
                           <div className="mt-3">
                             <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium mb-1">
-                              <span>{completedSvcs}/{services.length} xizmat</span>
+                              <span>{t('patientProfile.mobile.servicesProgress', { done: completedSvcs, total: services.length })}</span>
                               <span>{progress}%</span>
                             </div>
                             <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -856,8 +861,8 @@ export default function MobilePatientProfile() {
                             })}
                             {services.length > 3 && (
                               <>
-                                <button type="button" onClick={() => setExpandedPlan(plan.id)} aria-label="Barcha xizmatlar" className="shrink-0 w-10 h-12 rounded-xl border border-slate-200/80 bg-white text-slate-500 inline-flex items-center justify-center"><MoreHorizontal className="w-4 h-4" /></button>
-                                <button type="button" onClick={() => setExpandedPlan(plan.id)} className="shrink-0 inline-flex items-center h-12 px-3 rounded-xl bg-blue-50 text-blue-600 text-[11.5px] font-semibold">+{services.length - 3} ta xizmat</button>
+                                <button type="button" onClick={() => setExpandedPlan(plan.id)} aria-label={t('patientProfile.mobile.allServices')} className="shrink-0 w-10 h-12 rounded-xl border border-slate-200/80 bg-white text-slate-500 inline-flex items-center justify-center"><MoreHorizontal className="w-4 h-4" /></button>
+                                <button type="button" onClick={() => setExpandedPlan(plan.id)} className="shrink-0 inline-flex items-center h-12 px-3 rounded-xl bg-blue-50 text-blue-600 text-[11.5px] font-semibold">{t('patientProfile.mobile.moreServices', { count: services.length - 3 })}</button>
                               </>
                             )}
                           </div>
@@ -869,15 +874,15 @@ export default function MobilePatientProfile() {
                         return (
                           <div className="px-3.5 pb-3.5 pt-1.5 grid grid-cols-2 gap-2">
                             <button type="button" onClick={() => setExpandedPlan(isExpanded ? null : plan.id)} className="h-12 rounded-xl bg-slate-100 text-slate-600 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98]">
-                              <Eye className="w-4 h-4" />{isExpanded ? 'Yopish' : 'Batafsil ko‘rish'}
+                              <Eye className="w-4 h-4" />{isExpanded ? t('common.close') : t('patientProfile.mobile.viewDetails')}
                             </button>
                             {nextIdx >= 0 ? (
                               <button type="button" data-testid="plan-start-step" onClick={() => startPlanStep(plan, nextIdx)} className="h-12 rounded-xl bg-[#0f8f63] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98]">
-                                <Play className="w-4 h-4 fill-white" />{inProgress ? 'Keyingi bosqich' : 'Davolashni boshlash'}
+                                <Play className="w-4 h-4 fill-white" />{inProgress ? t('patients.wizard.nextStep') : t('patientProfile.mobile.startTreatment')}
                               </button>
                             ) : (
                               <button type="button" onClick={() => openPayModal()} className="h-11 rounded-xl bg-emerald-600 text-white text-[12px] font-black inline-flex items-center justify-center gap-1.5 active:scale-[0.98]">
-                                <CreditCard className="w-4 h-4" />{t('patientProfile.mobile.payAction', "To'lov")}
+                                <CreditCard className="w-4 h-4" />{t('patientProfile.mobile.payAction')}
                               </button>
                             )}
                           </div>
@@ -898,7 +903,7 @@ export default function MobilePatientProfile() {
                                     <p className="text-[10px] text-slate-400 truncate">
                                       {svc.tooth_number ? `#${svc.tooth_number}` : '—'}
                                       {(svc.doctor || plan.doctor_name) ? ` · ${formatDoctorName(svc.doctor || plan.doctor_name)}` : ''}
-                                      {' · '}{(svc.status === 'completed' || svc.payment_status === 'paid' || isDoneStatus(svc.status)) ? 'Bajarildi' : (svc.status === 'in_progress' ? 'Jarayonda' : 'Rejada')}
+                                      {' · '}{(svc.status === 'completed' || svc.payment_status === 'paid' || isDoneStatus(svc.status)) ? t('patientProfile.mobile.done') : (svc.status === 'in_progress' ? t('patientProfile.mobile.inProgress') : t('patientProfile.mobile.inPlan'))}
                                     </p>
                                   </div>
                                   {svc.price > 0 && <span className="text-xs font-black text-slate-700 font-mono shrink-0">{formatCurrency(svc.price)}</span>}
@@ -907,7 +912,7 @@ export default function MobilePatientProfile() {
                                     onClick={() => setInvoicePlan({ ...plan, paid_amount: paid })}
                                     className="shrink-0 rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-black text-white"
                                   >
-                                    Faktura
+                                    {t('patientProfile.invoiceBtn')}
                                   </button>
                                   <button
                                     type="button"
@@ -922,22 +927,22 @@ export default function MobilePatientProfile() {
                                     })}
                                     className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-black text-rose-700"
                                   >
-                                    O‘chirish
+                                    {t('common.delete')}
                                   </button>
                                 </div>
                               )))}
                               {plan.discount_amount > 0 && (
                                 <div className="flex items-center justify-between py-1.5 border-t border-slate-200 mt-1">
-                                  <span className="text-[10px] font-bold text-purple-600">Chegirma</span>
+                                  <span className="text-[10px] font-bold text-purple-600">{t('patientProfile.discount')}</span>
                                   <span className="text-xs font-black text-purple-600">-{formatCurrency(plan.discount_amount)}</span>
                                 </div>
                               )}
                               <div className="flex items-center justify-between py-1.5 border-t border-slate-200">
-                                <span className="text-[10px] font-black text-slate-700 uppercase">Jami</span>
+                                <span className="text-[10px] font-black text-slate-700 uppercase">{t('common.total')}</span>
                                 <span className="text-sm font-black text-slate-900 font-mono">{formatCurrency(plan.total_price)}</span>
                               </div>
                               <button onClick={() => openPayModal()} className="w-full py-2.5 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform mt-1" style={{ background: TEAL }}>
-                                <CreditCard className="w-3.5 h-3.5" />{t('patientProfile.mobile.payAction', "To'lov")}
+                                <CreditCard className="w-3.5 h-3.5" />{t('patientProfile.mobile.payAction')}
                               </button>
                             </div>
                           </motion.div>
@@ -951,11 +956,11 @@ export default function MobilePatientProfile() {
   );
   const notesJsx = (
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 space-y-3">
-                  <p className="text-xs font-bold text-slate-500">{t('patientProfile.tabs.notes', 'Izohlar')}</p>
+                  <p className="text-xs font-bold text-slate-500">{t('patientProfile.tabs.notes')}</p>
                   <textarea
                     value={noteText}
                     onChange={e => setNoteText(e.target.value)}
-                    placeholder={t('patientProfile.patientInfoCard.note', 'Eslatma yozing...')}
+                    placeholder={t('patientProfile.mobile.notePlaceholder')}
                     rows={3}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 font-medium resize-none focus:outline-none focus:ring-2 focus:ring-[#14b8a6]/30 focus:border-[#14b8a6] transition-all placeholder:text-slate-400"
                   />
@@ -965,7 +970,7 @@ export default function MobilePatientProfile() {
                     className="w-full py-3 disabled:opacity-50 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all"
                     style={{ background: TEAL }}
                   >
-                    {notesSaving ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <><FileText className="w-4 h-4" />{t('common.save', 'Saqlash')}</>}
+                    {notesSaving ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <><FileText className="w-4 h-4" />{t('common.save')}</>}
                   </button>
                   {patient.notes ? (
                     <div className="space-y-2 pt-1">
@@ -995,13 +1000,13 @@ export default function MobilePatientProfile() {
         style={{ paddingTop: 'var(--app-safe-top)' }}
       >
         <div className="sticky top-0 z-40 flex items-center gap-2 px-3 min-h-[60px] h-auto py-1.5 bg-[#F3F6F8]">
-          <button type="button" onClick={handleBack} aria-label={t('patientProfile.backToList', 'Orqaga')}
+          <button type="button" onClick={handleBack} aria-label={t('patientProfile.backToList')}
             className="w-11 h-11 rounded-xl bg-white border border-slate-100 text-slate-800 flex items-center justify-center shrink-0 active:scale-95">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <p className="flex-1 min-w-0 wrap-words text-[17px] font-extrabold text-slate-900 leading-tight" data-testid="profile-bar-name">{patient.full_name}</p>
           {phoneHref ? (
-            <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
+            <a href={phoneHref} aria-label={t('patientProfile.call')} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
               <Phone className="w-5 h-5" />
             </a>
           ) : null}
@@ -1011,7 +1016,7 @@ export default function MobilePatientProfile() {
               <Send className="w-5 h-5" />
             </a>
           ) : null}
-          <button type="button" onClick={() => setPatientModalOpen(true)} aria-label={t('common.edit', 'Tahrirlash')}
+          <button type="button" onClick={() => setPatientModalOpen(true)} aria-label={t('common.edit')}
             className="w-11 h-11 rounded-xl bg-white border border-slate-100 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
             <MoreHorizontal className="w-5 h-5" />
           </button>
@@ -1024,7 +1029,7 @@ export default function MobilePatientProfile() {
             <div className="flex items-start gap-2 min-[430px]:gap-2.5">
             <button type="button" onClick={() => document.getElementById('mob-avatar-input')?.click()}
               className="w-12 h-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-[16px] font-bold shrink-0 overflow-hidden"
-              title={t('patientProfile.uploadPhoto', 'Rasm yuklash')}>
+              title={t('patientProfile.uploadPhoto')}>
               {patient.photo_url
                 ? <img src={patient.photo_url} alt="" className="w-full h-full object-cover" />
                 : (photoUploading ? <Camera className="w-5 h-5" /> : getInitials(patient.full_name))}
@@ -1040,12 +1045,12 @@ export default function MobilePatientProfile() {
                     <button type="button" data-testid="profile-debt-banner"
                       onClick={() => { setActiveTab('payments'); requestAnimationFrame(() => tabPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }}
                       className="compact-hit inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-rose-600 px-1.5 py-1 text-[11px] font-extrabold leading-none text-white tabular-nums active:scale-[0.98]">
-                      {t('patientProfile.mobile.debt', 'Qarzdorlik')}: {formatCurrency(financials.debt)}
+                      {t('patientProfile.mobile.debt')}: {formatCurrency(financials.debt)}
                     </button>
                   )}
                   {financials.prepay > 0 && (
                     <span data-testid="profile-advance" className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-white tabular-nums">
-                      Avans: {formatCurrency(financials.prepay)}
+                      {t('patientProfile.mobile.advanceAmount', { amount: formatCurrency(financials.prepay) })}
                     </span>
                   )}
                 </div>
@@ -1059,7 +1064,7 @@ export default function MobilePatientProfile() {
             {patient.phone ? (
               <span className="inline-flex items-center gap-1 font-bold text-blue-700 tabular-nums shrink-0">
                 <a href={phoneHref} className="inline-flex items-center gap-1 min-h-[28px]"><Phone className="w-3.5 h-3.5" />{formatPhone(patient.phone)}</a>
-                <button type="button" aria-label="Nusxa olish" onClick={() => { try { navigator.clipboard.writeText(patient.phone); toast.success('Nusxa olindi'); } catch { /* ignore */ } }} className="w-7 h-7 -ml-0.5 flex items-center justify-center text-slate-400"><Copy className="w-3.5 h-3.5" /></button>
+                <button type="button" aria-label={t('patientProfile.mobile.copyPhone')} onClick={() => { try { navigator.clipboard.writeText(patient.phone); toast.success(t('patientProfile.mobile.phoneCopied')); } catch { /* ignore */ } }} className="w-7 h-7 -ml-0.5 flex items-center justify-center text-slate-400"><Copy className="w-3.5 h-3.5" /></button>
               </span>
             ) : <span className="inline-flex items-center gap-1 font-semibold text-slate-400 shrink-0"><Phone className="w-3.5 h-3.5" />{t('patientProfile.mobile.noPhone')}</span>}
             {clinicLabel && <span className="inline-flex items-center gap-1 text-slate-500 min-w-0 border-l border-slate-200 pl-2"><MapPin className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{clinicLabel}</span></span>}
@@ -1114,7 +1119,7 @@ export default function MobilePatientProfile() {
         <p className="px-4 mt-1 text-[12px] font-semibold text-slate-500">
           {t('patientProfile.mobile.nextAppointment')}: {nextAppointment
             ? <b className="text-blue-700">{formatStandardDate(nextAppointment.date || nextAppointment.appointment_date)}{formatAppointmentTime(nextAppointment) ? ` · ${formatAppointmentTime(nextAppointment)}` : ''}</b>
-            : <b className="text-slate-600">Rejalashtirilmagan</b>}
+            : <b className="text-slate-600">{t('patientProfile.mobile.notPlanned')}</b>}
         </p>
       )}
 
@@ -1138,11 +1143,11 @@ export default function MobilePatientProfile() {
         {/* Davolash rejasi summary */}
         <div className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] p-3.5" data-testid="profile-plans-summary">
           <div className="flex items-center justify-between mb-2.5">
-            <h2 className="text-[17px] font-extrabold text-slate-900">Davolash rejasi ({treatmentPlanCount(plans)})</h2>
+            <h2 className="text-[17px] font-extrabold text-slate-900">{t('patientProfile.treatmentPlanSingular')} ({treatmentPlanCount(plans)})</h2>
             <button type="button" onClick={() => setTreatModalOpen(true)} className="h-11 px-4 rounded-xl bg-[#13A57E] text-white text-[14px] font-bold flex items-center gap-1.5 active:scale-95"><Plus className="w-5 h-5" />{t('patientProfile.mobile.newPlanAction')}</button>
           </div>
           {plans.length === 0 ? (
-            <div className="py-5 text-center"><ClipboardList className="w-9 h-9 text-slate-300 mx-auto mb-1.5" /><p className="text-[14px] font-semibold text-slate-500">{t('patientProfile.mobile.emptyPlans', "Davolash rejalari yo'q")}</p></div>
+            <div className="py-5 text-center"><ClipboardList className="w-9 h-9 text-slate-300 mx-auto mb-1.5" /><p className="text-[14px] font-semibold text-slate-500">{t('patientProfile.mobile.emptyPlans')}</p></div>
           ) : (
             <div className="space-y-2">
               {(() => {
@@ -1150,7 +1155,7 @@ export default function MobilePatientProfile() {
                 return plans.slice(0, 4).map((plan, idx) => {
                   const n = numberOf(plan, idx);
                   const sk = planStatusKey(plan);
-                  const st = sk === 'completed' ? ['Tugallangan', 'bg-emerald-100 text-emerald-700'] : sk === 'in_progress' ? ['Jarayonda', 'bg-teal-50 text-teal-700'] : ['Rejalashtirilgan', 'bg-blue-50 text-blue-700'];
+                  const st = sk === 'completed' ? [t('patientProfile.mobile.completed'), 'bg-emerald-100 text-emerald-700'] : sk === 'in_progress' ? [t('patientProfile.mobile.inProgress'), 'bg-teal-50 text-teal-700'] : [t('patientProfile.mobile.planned'), 'bg-blue-50 text-blue-700'];
                   const svcs = plan.services || [];
                   const done = svcs.filter((s) => isDoneStatus(s.status) || s.completed === true).length;
                   const teeth = Array.from(new Set(svcs.map((s) => s.tooth_number).concat(plan.tooth_number ? String(plan.tooth_number).split(/[,\s]+/) : []).filter((x) => /^\d{2}$/.test(String(x).replace('#', ''))))).slice(0, 4);
@@ -1158,7 +1163,7 @@ export default function MobilePatientProfile() {
                   return (
                     <button key={plan.id} type="button" onClick={() => setActiveTab('plan')} className="w-full text-left rounded-2xl border border-slate-200 p-3 active:bg-slate-50">
                       <div className="flex items-center gap-2">
-                        <p className="flex-1 min-w-0 wrap-words text-[14px] font-bold text-slate-900">Reja {n}{name ? ` · ${name}` : ''}</p>
+                        <p className="flex-1 min-w-0 wrap-words text-[14px] font-bold text-slate-900">{t('patientProfile.mobile.planNumber', { number: n })}{name ? ` · ${name}` : ''}</p>
                         <span className={cn('shrink-0 px-2.5 py-1 rounded-full text-[13px] font-semibold', st[1])}>{st[0]}</span>
                         <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                       </div>
@@ -1171,7 +1176,7 @@ export default function MobilePatientProfile() {
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-[13px] text-slate-500">{svcs.length} ta xizmat</p>
+                          <p className="text-[13px] text-slate-500">{t('patients.wizard.servicesCount', { count: svcs.length })}</p>
                           <p className="text-[15px] font-extrabold text-slate-900">{formatCurrency(planTotal(plan))}</p>
                         </div>
                       </div>
@@ -1198,7 +1203,7 @@ export default function MobilePatientProfile() {
               <FilePlus2 className="w-6 h-6 text-orange-500" /><span className="text-[13px] font-semibold text-orange-700">{t('patientProfile.mobile.newPlanAction')}</span>
             </button>
             <button type="button" onClick={() => { setMainSub('notes'); requestAnimationFrame(() => document.getElementById('profile-notes-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }} className="rounded-2xl bg-violet-50 border border-violet-100 py-3 px-1 flex flex-col items-center gap-1.5 active:scale-[0.97]">
-              <FileText className="w-6 h-6 text-violet-600" /><span className="text-[13px] font-semibold text-violet-700">Eslatma</span>
+              <FileText className="w-6 h-6 text-violet-600" /><span className="text-[13px] font-semibold text-violet-700">{t('patientProfile.tabs.noteShort')}</span>
             </button>
           </div>
         </div>
@@ -1210,7 +1215,7 @@ export default function MobilePatientProfile() {
           design
           part="stepper"
           groups={planStepper.groups}
-          title={`Davolash rejasi: ${treatmentPlanCount(plans)} ta`}
+          title={t('patientProfile.mobile.planCount', { count: treatmentPlanCount(plans) })}
           totalDebt={financials.debt}
           planRemaining={planRemainingTotal}
           plans={plans}
@@ -1230,17 +1235,17 @@ export default function MobilePatientProfile() {
       {/* TAB LAYOUT HEADER (profile-exact-1012) */}
       <div data-patient-header="true" className="sticky top-0 z-30 bg-[#F3F6F8]" style={{ paddingTop: 'var(--app-safe-top)' }}>
         <div className="flex items-center gap-2 px-4 pt-2 min-h-11">
-          <button type="button" onClick={() => setActiveTab('main')} aria-label={t('patientProfile.backToList', 'Orqaga')}
+          <button type="button" onClick={() => setActiveTab('main')} aria-label={t('patientProfile.backToList')}
             className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <span className="flex-1" />
           {phoneHref && activeTab !== 'tarix' && activeTab !== 'implant' ? (
-            <a href={phoneHref} aria-label={t('patientProfile.call', "Qo'ng'iroq qilish")} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
+            <a href={phoneHref} aria-label={t('patientProfile.call')} className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/30 active:scale-95">
               <Phone className="w-4 h-4" />
             </a>
           ) : null}
-          <button type="button" onClick={() => setPatientModalOpen(true)} aria-label={t('common.edit', 'Tahrirlash')}
+          <button type="button" onClick={() => setPatientModalOpen(true)} aria-label={t('common.edit')}
             className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 active:scale-95">
             <MoreHorizontal className="w-5 h-5" />
           </button>
@@ -1252,7 +1257,7 @@ export default function MobilePatientProfile() {
           <div className="min-w-0">
             <p className="wrap-words text-[17px] font-extrabold text-[#1e3a8a] leading-tight" data-testid="profile-bar-name">{patient.full_name}</p>
             <p className="text-[12px] font-medium text-slate-500 truncate">
-              {[patientGenderLabel(patient.gender, language), age != null ? `${age} yosh` : null, clinicLabel].filter(Boolean).join(' · ')}
+              {[patientGenderLabel(patient.gender, language), age != null ? t('common.yearsOldCount', { age }) : null, clinicLabel].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>
@@ -1270,7 +1275,7 @@ export default function MobilePatientProfile() {
             )}
             <span className="flex-1" />
             {patientGenderLabel(patient.gender, language) && <span className="shrink-0 h-6 px-2 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-semibold inline-flex items-center">{patientGenderLabel(patient.gender, language)}</span>}
-            {age != null && <span className="shrink-0 h-6 px-2 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold inline-flex items-center">{age} yosh</span>}
+            {age != null && <span className="shrink-0 h-6 px-2 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold inline-flex items-center">{t('common.yearsOldCount', { age })}</span>}
           </div>
         )}
       </div>
@@ -1310,21 +1315,21 @@ export default function MobilePatientProfile() {
             {activeTab === 'tarix' && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">Davolanish tarixi</h2><p className="text-[12px] font-medium text-slate-500">Bemorning barcha tashriflari va bajarilgan muolajalar</p></div>
+                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">{t('patientProfile.mobile.historyTitle')}</h2><p className="text-[12px] font-medium text-slate-500">{t('patientProfile.mobile.historyHint')}</p></div>
                   <button type="button" data-testid="history-filter" onClick={() => setHistoryKind((k) => (k === 'all' ? 'done' : k === 'done' ? 'appt' : 'all'))}
                     title={historyKind === 'all' ? t('patientProfile.mobile.historyAll') : historyKind === 'done' ? t('patientProfile.mobile.historyDone') : t('patientProfile.mobile.historyAppts')}
                     className={cn('w-11 h-11 rounded-xl border flex items-center justify-center shrink-0', historyKind !== 'all' ? 'bg-teal-50 border-teal-200 text-teal-700' : 'bg-white border-slate-200 text-slate-600')}>
                     <SlidersHorizontal className="w-5 h-5" />
                   </button>
                 </div>
-                {historyKind !== 'all' && <p className="text-[11.5px] font-semibold text-teal-700">{historyKind === 'done' ? 'Faqat bajarilgan muolajalar' : 'Faqat uchrashuvlar'}</p>}
+                {historyKind !== 'all' && <p className="text-[11.5px] font-semibold text-teal-700">{historyKind === 'done' ? t('patientProfile.mobile.historyDone') : t('patientProfile.mobile.historyAppts')}</p>}
 
                 {historyItems.length === 0 ? (
                   <div className="bg-white rounded-2xl border border-slate-100 p-8 text-center shadow-xs">
                     <Calendar className="w-10 h-10 text-slate-200 mx-auto mb-2" />
-                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyAppts', "Uchrashuvlar yo'q")}</p>
+                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyAppts')}</p>
                     <button onClick={() => { setSelectedAppt(null); setApptModalOpen(true); }} className="mt-3 px-5 py-2.5 text-white rounded-xl text-xs font-bold active:scale-95 transition-transform" style={{ background: TEAL }}>
-                      + {t('patientProfile.mobile.addAppt', "Uchrashuv qo'shish")}
+                      + {t('patientProfile.mobile.addAppt')}
                     </button>
                   </div>
                 ) : (
@@ -1363,7 +1368,7 @@ export default function MobilePatientProfile() {
                               </div>
                             )}
                             <div className="mt-2 flex items-center justify-between gap-2">
-                              {item.kind === 'appt' ? <ApptBadge status={item.status} /> : <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">Bajarilgan</span>}
+                              {item.kind === 'appt' ? <ApptBadge status={item.status} /> : <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">{t('toothChart.filterDone')}</span>}
                               <span className="text-[14px] font-bold text-slate-900 tabular-nums">{formatCurrency(item.price || 0)}</span>
                             </div>
                           </div>
@@ -1381,11 +1386,14 @@ export default function MobilePatientProfile() {
             {activeTab === 'payments' && (() => {
               const METHOD = (m) => {
                 const v = String(m || '').toLowerCase();
-                if (v === 'cash' || v === 'naqd') return { label: 'Naqd', cls: 'bg-emerald-50 text-emerald-700', key: 'cash' };
+                // i18n-allow: stored clinical status
+                if (v === 'cash' || v === 'naqd') return { label: t('patientProfile.mobile.cash'), cls: 'bg-emerald-50 text-emerald-700', key: 'cash' };
                 if (v.includes('click')) return { label: 'Click', cls: 'bg-blue-50 text-blue-700', key: 'click' };
                 if (v.includes('payme')) return { label: 'Payme', cls: 'bg-violet-50 text-violet-700', key: 'payme' };
-                if (v === 'card' || v.includes('karta') || v.includes('uzcard') || v.includes('humo')) return { label: 'Karta', cls: 'bg-sky-50 text-sky-700', key: 'card' };
-                if (v === 'transfer' || v.includes("o'tkazma")) return { label: "O'tkazma", cls: 'bg-slate-100 text-slate-600', key: 'transfer' };
+                // i18n-allow: stored clinical status
+                if (v === 'card' || v.includes('karta') || v.includes('uzcard') || v.includes('humo')) return { label: t('patientProfile.mobile.card'), cls: 'bg-sky-50 text-sky-700', key: 'card' };
+                // i18n-allow: stored clinical status
+                if (v === 'transfer' || v.includes("o'tkazma")) return { label: t('patientProfile.mobile.transfer'), cls: 'bg-slate-100 text-slate-600', key: 'transfer' };
                 return null;
               };
               const methodKeys = [...new Set(payments.map((p) => METHOD(p.method || p.payment_method)?.key).filter(Boolean))];
@@ -1402,7 +1410,7 @@ export default function MobilePatientProfile() {
                 const idx = svcs.findIndex((svc) => !isSvcDone(svc) && svc.payment_status !== 'paid' && Number(svc.price) > 0);
                 if (idx >= 0) {
                   const svc = svcs[idx];
-                  nextPay = { reja: (c.title || '').split(' (')[0], name: `${svc.service_name || svc.name || 'Xizmat'}${svc.tooth_number ? ` (#${svc.tooth_number})` : ''}`, amount: Number(svc.price) || 0 };
+                  nextPay = { reja: (c.title || '').split(' (')[0], name: `${svc.service_name || svc.name || t('common.service')}${svc.tooth_number ? ` (#${svc.tooth_number})` : ''}`, amount: Number(svc.price) || 0 };
                   break;
                 }
               }
@@ -1423,14 +1431,14 @@ export default function MobilePatientProfile() {
                   <div className="bg-emerald-50/80 border border-emerald-100 rounded-2xl p-3 flex items-center gap-2.5">
                     <span className="w-10 h-10 rounded-xl bg-emerald-100/80 flex items-center justify-center shrink-0"><Wallet className="w-5 h-5 text-emerald-600" /></span>
                     <div className="min-w-0">
-                      <p className="text-[10.5px] font-bold text-emerald-700 uppercase">{t('patientProfile.financialCard.totalPaid', "Jami to'langan")}</p>
+                      <p className="text-[10.5px] font-bold text-emerald-700 uppercase">{t('patientProfile.financialCard.totalPaid')}</p>
                       <p className="text-[13px] font-extrabold text-emerald-700 leading-tight whitespace-normal break-words tracking-tight">{formatCurrency(financials.incomes)}</p>
                     </div>
                   </div>
                   <div className={cn('rounded-2xl p-3 border flex items-center gap-2.5', financials.debt > 0 ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200')}>
                     <span className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', financials.debt > 0 ? 'bg-rose-100' : 'bg-slate-100')}><AlertTriangle className={cn('w-5 h-5', financials.debt > 0 ? 'text-rose-600' : 'text-slate-400')} /></span>
                     <div className="min-w-0">
-                      <p className={cn('text-[10.5px] font-bold uppercase', financials.debt > 0 ? 'text-rose-600' : 'text-slate-500')}>{financials.debt > 0 ? 'Qarzdorlik' : 'Balans'}</p>
+                      <p className={cn('text-[10.5px] font-bold uppercase', financials.debt > 0 ? 'text-rose-600' : 'text-slate-500')}>{financials.debt > 0 ? t('patientProfile.mobile.debt') : t('patientPayments.balance')}</p>
                       <p className={cn('text-[13px] font-extrabold leading-tight whitespace-normal break-words tracking-tight', financials.debt > 0 ? 'text-rose-600' : 'text-slate-400')}>{formatCurrency(financials.debt)}</p>
                     </div>
                   </div>
@@ -1440,7 +1448,7 @@ export default function MobilePatientProfile() {
                   <div className="flex-1 min-w-0 flex items-center gap-2.5">
                     <span className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0"><Calendar className="w-5 h-5 text-slate-500" /></span>
                     <div className="min-w-0">
-                      <p className="text-[10.5px] font-bold text-slate-500 uppercase">Umumiy summa</p>
+                      <p className="text-[10.5px] font-bold text-slate-500 uppercase">{t('patientProfile.mobile.totalAmount')}</p>
                       <p data-testid="profile-pay-total" className="text-[13px] font-extrabold text-slate-900 tabular-nums whitespace-normal break-words leading-tight">{formatCurrency(payTotal)}</p>
                       <p className="text-[11px] font-medium text-slate-500">{t('patientProfile.mobile.totalByPatient')}</p>
                     </div>
@@ -1461,10 +1469,10 @@ export default function MobilePatientProfile() {
                 </div>
 
                 <div className="flex items-center gap-2 pt-1">
-                  <h3 className="flex-1 text-[15px] font-bold text-slate-900">To'lovlar tarixi ({rows.length})</h3>
+                  <h3 className="flex-1 text-[15px] font-bold text-slate-900">{t('patientProfile.mobile.payHistory', { count: rows.length })}</h3>
                   <button type="button" onClick={() => setPaySortAsc((v) => !v)} data-testid="pay-sort"
                     className="h-9 px-3 rounded-xl bg-white border border-slate-200 text-[12px] font-medium text-slate-700 inline-flex items-center gap-1.5">
-                    <ArrowUpDown className="w-3.5 h-3.5" />Sanasi bo'yicha{paySortAsc ? ' ↑' : ''}
+                    <ArrowUpDown className="w-3.5 h-3.5" />{t('patientProfile.mobile.sortByDate')}{paySortAsc ? ' ↑' : ''}
                   </button>
                   <button type="button" onClick={() => setPayFilterOpen((v) => !v)} data-testid="pay-filter" aria-pressed={payFilterOpen || payMethodFilter !== 'all'}
                     className={cn('w-9 h-9 rounded-xl border inline-flex items-center justify-center', payMethodFilter !== 'all' ? 'bg-teal-50 border-teal-200 text-teal-700' : 'bg-white border-slate-200 text-slate-600')}>
@@ -1484,15 +1492,15 @@ export default function MobilePatientProfile() {
                 {payments.length === 0 ? (
                   <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center shadow-xs">
                     <Receipt className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyPayments', "To'lovlar yo'q")}</p>
+                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyPayments')}</p>
                   </div>
                 ) : rows.map(pay => {
                   const tp = (pay.type || '').toLowerCase();
                   const amtColor = tp === 'income' ? 'text-[#0f9a72]' : tp === 'refund' ? 'text-indigo-600' : 'text-rose-600';
                   const amtSign = tp === 'income' ? '' : '-';
-                  const typeLabel = tp === 'income' ? t('patientProfile.teeth.statusPaymentReceived', "To'lov qabul qilindi") : tp === 'refund' ? t('patientProfile.teeth.statusDiscountRefund', "To'lov qaytarildi") : tp === 'expense' ? t('patientProfile.teeth.statusExpense', 'Xarajat') : t('patientProfile.mobile.debt', 'Qarz');
+                  const typeLabel = tp === 'income' ? t('patientProfile.teeth.statusPaymentReceived') : tp === 'refund' ? t('patientProfile.teeth.statusDiscountRefund') : tp === 'expense' ? t('patientProfile.teeth.statusExpense') : t('patientProfile.mobile.debt');
                   const title = pay.service_name || pay.description || typeLabel;
-                  const sub = [pay.category === 'Treatment' ? t('patientProfile.treatmentPlanSingular', 'Davolash') : pay.category, title !== typeLabel ? typeLabel : null].filter(Boolean).join(' · ');
+                  const sub = [pay.category === 'Treatment' ? t('patientProfile.treatmentPlanSingular') : pay.category, title !== typeLabel ? typeLabel : null].filter(Boolean).join(' · ');
                   const m = METHOD(pay.method || pay.payment_method);
                   const dn = docName(pay);
                   const linkedPlan = planCards.find((c) => String(pay.notes || '').includes(String(c.plan.id)));
@@ -1510,13 +1518,13 @@ export default function MobilePatientProfile() {
                           {dn && <span className="text-[11.5px] font-medium text-slate-600 px-2 h-6 inline-flex items-center gap-1 rounded-md bg-slate-100"><User className="w-3 h-3" />{dn}</span>}
                         </div>
                       </div>
-                      <button type="button" onClick={() => setPayMenuId(payMenuId === pay.id ? null : pay.id)} aria-label="Amallar"
+                      <button type="button" onClick={() => setPayMenuId(payMenuId === pay.id ? null : pay.id)} aria-label={t('common.actions')}
                         className="w-8 h-8 rounded-lg border border-slate-200 text-slate-500 flex items-center justify-center shrink-0 self-start">
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
                       {payMenuId === pay.id && (
                         <div className="absolute right-3 top-12 z-20 w-48 rounded-xl bg-white border border-slate-200 shadow-lg py-1 text-[13px]" data-testid="pay-row-menu">
-                          <button type="button" disabled={!planCards.length} className="w-full text-left px-3 py-2 hover:bg-slate-50 disabled:opacity-40" onClick={() => { setPayMenuId(null); const c = linkedPlan || planCards[0]; if (c) setInvoicePlan({ ...c.plan, paid_amount: c.paid }); }}>Hisobot (PDF)</button>
+                          <button type="button" disabled={!planCards.length} className="w-full text-left px-3 py-2 hover:bg-slate-50 disabled:opacity-40" onClick={() => { setPayMenuId(null); const c = linkedPlan || planCards[0]; if (c) setInvoicePlan({ ...c.plan, paid_amount: c.paid }); }}>{t('patientProfile.mobile.reportPdf')}</button>
                           <button type="button" className="w-full text-left px-3 py-2 hover:bg-slate-50" onClick={() => { setPayMenuId(null); openPayModal(); }}>{t('patientProfile.mobile.newPayment')}</button>
                           {linkedPlan && <button type="button" className="w-full text-left px-3 py-2 hover:bg-slate-50" onClick={() => { setPayMenuId(null); setActiveTab('plan'); }}>{t('patientProfile.mobile.viewPlan')}</button>}
                         </div>
@@ -1546,7 +1554,7 @@ export default function MobilePatientProfile() {
                     onClick={() => { const c = planCards[0]; if (c) setInvoicePlan({ ...c.plan, paid_amount: c.paid }); }}
                     className="h-12 rounded-2xl bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-40 active:scale-[0.98]"
                   >
-                    <FileText className="w-4 h-4" />Hisobot (PDF)
+                    <FileText className="w-4 h-4" />{t('patientProfile.mobile.reportPdf')}
                   </button>
                 </div>
               </div>
@@ -1556,27 +1564,27 @@ export default function MobilePatientProfile() {
             {activeTab === 'implant' && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">{t('patientProfile.tabs.implants', 'Implantlar')} ({countImplantTeeth(implants)})</h2><p className="text-[12px] font-medium text-slate-500">{t('patientProfile.mobile.implantsHint')}</p></div>
+                  <div className="min-w-0"><h2 className="text-[18px] font-extrabold text-[#0f1f4b]">{t('patientProfile.tabs.implants')} ({countImplantTeeth(implants)})</h2><p className="text-[12px] font-medium text-slate-500">{t('patientProfile.mobile.implantsHint')}</p></div>
                   <button
                     type="button"
                     onClick={() => { setSelectedImplant(null); setImplantModalOpen(true); }}
                     className="flex items-center gap-1.5 px-3.5 h-11 text-white rounded-xl text-[13px] font-semibold active:scale-95 transition-transform bg-[#0f9a72] shrink-0"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>{t('patientProfile.mobile.addImplant', "Implant qo'shish")}</span>
+                    <span>{t('patientProfile.mobile.addImplant')}</span>
                   </button>
                 </div>
                 {implants.length === 0 ? (
                   <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center shadow-xs">
                     <Activity className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyImplants', "Implantlar yo'q")}</p>
+                    <p className="text-slate-500 font-bold text-sm">{t('patientProfile.mobile.emptyImplants')}</p>
                     <button
                       type="button"
                       onClick={() => { setSelectedImplant(null); setImplantModalOpen(true); }}
                       className="mt-4 px-5 py-2.5 text-white rounded-xl text-xs font-bold active:scale-95 transition-transform"
                       style={{ background: TEAL }}
                     >
-                      + {t('patientProfile.mobile.addImplant', "Implant qo'shish")}
+                      + {t('patientProfile.mobile.addImplant')}
                     </button>
                   </div>
                 ) : implants.flatMap((imp) => {
@@ -1584,20 +1592,21 @@ export default function MobilePatientProfile() {
                   const list = teeth.length ? teeth : [null];
                   return list.map((fdi) => {
                     const td = (fdi && imp.tooth_data_map && (imp.tooth_data_map[fdi] || imp.tooth_data_map[String(fdi)])) || {};
+                    // i18n-allow: stored clinical status
                     const brand = (td.firma === 'Boshqa' ? td.firma_custom : td.firma) || td.brend || (imp.firma === 'Boshqa' ? imp.firma_custom : imp.firma) || imp.brend || '—';
                     const dia = td.diameter ?? imp.diameter; const len = td.length ?? imp.length;
                     const size = dia && len ? `Ø${dia} × ${len} mm` : dia ? `Ø${dia} mm` : len ? `L ${len} mm` : '—';
                     const st = IMPLANT_STATUS[String(imp.lifecycle_status || imp.status || '').toLowerCase()] || { label: imp.lifecycle_status || imp.status || '—', cls: 'bg-slate-100 text-slate-600' };
                     const imgs = [...(Array.isArray(imp.xray_urls) ? imp.xray_urls : []), ...(Array.isArray(imp.images) ? imp.images : [])].map((u) => (typeof u === 'string' ? u : u?.url)).filter(Boolean);
                     const rows = [
-                      ['Tizim / Brend', brand],
-                      ["O'lcham", size],
-                      ['Turi', td.implant_type || imp.implant_type || '—'],
-                      ['Joylashuv (FDI)', fdi || '—'],
-                      ["O'rnatilgan sana", imp.placement_date ? formatStandardDate(imp.placement_date) : '—'],
-                      ['Shifokor', imp.doctor ? formatDoctorName(imp.doctor) : '—'],
+                      [t('patientProfile.brandSystemCol'), brand],
+                      [t('patientProfile.mobile.size'), size],
+                      [t('common.type'), td.implant_type || imp.implant_type || '—'],
+                      [t('patientProfile.mobile.locationFdi'), fdi || '—'],
+                      [t('patientProfile.mobile.placedDate'), imp.placement_date ? formatStandardDate(imp.placement_date) : '—'],
+                      [t('common.doctor'), imp.doctor ? formatDoctorName(imp.doctor) : '—'],
                     ];
-                    const docs = [...(Array.isArray(imp.documents) ? imp.documents : []), ...(Array.isArray(imp.document_urls) ? imp.document_urls : [])].map((u) => (typeof u === 'string' ? { url: u, name: u.split('/').pop() } : { url: u?.url, name: u?.name || u?.title || 'Hujjat' })).filter((d) => d.url);
+                    const docs = [...(Array.isArray(imp.documents) ? imp.documents : []), ...(Array.isArray(imp.document_urls) ? imp.document_urls : [])].map((u) => (typeof u === 'string' ? { url: u, name: u.split('/').pop() } : { url: u?.url, name: u?.name || u?.title || t('patientProfile.mobile.document') })).filter((d) => d.url);
                     const noteText = String(imp.notes || '').replace(/\[[A-Z_]+\][\s\S]*?\[END[A-Z_]*\]/g, '').trim();
                     const noteList = noteText ? noteText.split(/\n{2,}/).filter(Boolean) : [];
                     const subKey = `${imp.id}-${fdi || 'x'}`;
@@ -1612,17 +1621,17 @@ export default function MobilePatientProfile() {
                           <span className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-100 flex items-center justify-center shrink-0"><Activity className="w-6 h-6 text-[#14b8a6]" /></span>
                           <button type="button" onClick={() => { setSelectedImplant(imp); setImplantModalOpen(true); }} className="flex-1 min-w-0 text-left">
                             <span className="flex items-center gap-2 flex-wrap">
-                              <span className="text-[16px] font-bold text-slate-900">Implant {fdi ? `#${fdi}` : ''}</span>
+                              <span className="text-[16px] font-bold text-slate-900">{t('patientProfile.mobile.implant')} {fdi ? `#${fdi}` : ''}</span>
                               <span className={cn('text-[11.5px] font-semibold px-2 py-0.5 rounded-md', st.cls)}>{st.label}</span>
                             </span>
                             <span className="block text-[13px] font-medium text-slate-600 truncate">{brand}</span>
                             <span className="block text-[11.5px] font-medium text-slate-500">
-                              {imp.placement_date ? `O'rnatilgan sana: ${formatStandardDate(imp.placement_date)}` : ''}{imp.doctor ? ` · ${formatDoctorName(imp.doctor)}` : ''}
+                              {imp.placement_date ? t('patientProfile.mobile.placedDateLine', { date: formatStandardDate(imp.placement_date) }) : ''}{imp.doctor ? ` · ${formatDoctorName(imp.doctor)}` : ''}
                             </span>
                           </button>
                           <button type="button" onClick={() => navigate(`/implants/${imp.id}`)} data-testid="implant-passport"
                             className="shrink-0 h-9 px-2.5 rounded-xl border border-purple-200 bg-purple-50 text-[11px] font-bold text-purple-700">
-                            Pasport
+                            {t('implants.passport')}
                           </button>
                         </div>
                         <div className="mt-3 flex gap-3">
@@ -1643,13 +1652,13 @@ export default function MobilePatientProfile() {
                               </div>
                             ))}
                             <div className="flex items-center justify-between gap-2 py-[3px] text-[11.5px]">
-                              <span className="text-slate-500 font-medium">Holat</span>
+                              <span className="text-slate-500 font-medium">{t('implants.table.status')}</span>
                               <span className={cn('font-bold', st.cls.split(' ').find((c) => c.startsWith('text-')))}>{st.label}</span>
                             </div>
                           </div>
                         </div>
                         <div className="mt-3 grid grid-cols-3 gap-1.5" data-testid="implant-subtabs">
-                          {[['xray', 'Rentgenlar', imgs.length, ImageIcon], ['docs', 'Hujjatlar', docs.length, FileText], ['notes', 'Izohlar', noteList.length, ClipboardList]].map(([k, label, n, Icon]) => (
+                          {[['xray', t('patientProfile.mobile.xrays'), imgs.length, ImageIcon], ['docs', t('implants.wizard.docs'), docs.length, FileText], ['notes', t('patientProfile.tabs.notes'), noteList.length, ClipboardList]].map(([k, label, n, Icon]) => (
                             <button key={k} type="button" onClick={() => setImplantSubTab((prev) => ({ ...prev, [subKey]: k }))}
                               className={cn('h-9 rounded-xl border text-[11.5px] font-semibold inline-flex items-center justify-center gap-1', sub === k ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-slate-200 text-slate-600')}>
                               <Icon className="w-3.5 h-3.5" />{label} ({n})
@@ -1687,8 +1696,8 @@ export default function MobilePatientProfile() {
                             className="mt-3 w-full flex items-center gap-3 rounded-2xl bg-emerald-50 border border-emerald-200/70 px-3 py-2.5 text-left">
                             <span className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0"><Bell className="w-4 h-4 text-emerald-700" /></span>
                             <span className="flex-1 min-w-0">
-                              <span className="block text-[11.5px] font-medium text-slate-600">Keyingi nazorat</span>
-                              <span className="block text-[14px] font-bold text-slate-900">{formatStandardDate(imp.reminder_date)}{months ? ` (${months} oy)` : ''}</span>
+                              <span className="block text-[11.5px] font-medium text-slate-600">{t('patientProfile.mobile.nextFollowUp')}</span>
+                              <span className="block text-[14px] font-bold text-slate-900">{formatStandardDate(imp.reminder_date)}{months ? ` (${t('patientTreatments.monthsCount', { count: months })})` : ''}</span>
                             </span>
                             <span className="text-[12px] font-semibold text-slate-700 shrink-0">{t('patientProfile.mobile.noteSet')}</span>
                             <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
@@ -1722,14 +1731,14 @@ export default function MobilePatientProfile() {
               <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-black text-slate-900">
-                  {t('patientProfile.mobile.toothHistoryTitle', 'Tish tarixi')} #{selectedTooth.fdi}
+                  {t('patientProfile.mobile.toothHistoryTitle')} #{selectedTooth.fdi}
                 </h3>
                 <button onClick={() => setToothHistoryOpen(false)} className="p-2 rounded-xl bg-slate-100 active:scale-95 transition-transform">
                   <X className="w-4 h-4 text-slate-600" />
                 </button>
               </div>
               {selectedHistory.length === 0 ? (
-                <p className="text-sm font-semibold text-slate-400 text-center py-8">{t('patientProfile.mobile.noHistory', 'Tarix yo\'q')}</p>
+                <p className="text-sm font-semibold text-slate-400 text-center py-8">{t('patientProfile.mobile.noHistory')}</p>
               ) : (
                 <div className="relative pl-3 space-y-3 before:absolute before:left-[7px] before:top-1 before:bottom-1 before:w-px before:bg-slate-200 pb-2">
                   {selectedHistory.map((item) => (
@@ -1776,6 +1785,7 @@ export default function MobilePatientProfile() {
         onSelectPlan={(planId) => {
           setPayPlanId(planId); setPaySvcIdx([]);
           const plan = plans.find(p => p.id === planId);
+          // i18n-allow: stored payment note
           setPayForm(p => ({ ...p, notes: plan ? `Reja to'lov: ${plan.name || ''}` : '' }));
         }}
         onOpenPlanDetail={() => {
@@ -1791,15 +1801,15 @@ export default function MobilePatientProfile() {
         extra={(
           <details className="mt-3 rounded-[20px] bg-white border border-slate-200 shadow-sm group" data-testid="mobile-pay-extra">
             <summary className="list-none cursor-pointer px-4 h-12 flex items-center justify-between text-[14px] font-semibold text-slate-700">
-              Qo'shimcha: turi, shifokor, izoh
+              {t('patientProfile.mobile.extraPayFields')}
               <span className="text-slate-400 group-open:rotate-180 transition-transform">⌄</span>
             </summary>
             <div className="px-4 pb-4 space-y-3">
               <div className="flex gap-2">
                 {[
-                  { v: 'Income', l: t('patientProfile.mobile.payAction', "To'lov") },
-                  { v: 'Expense', l: t('patientProfile.teeth.statusExpense', 'Xarajat') },
-                  { v: 'Refund', l: t('patientProfile.teeth.statusDiscountRefund', 'Qaytarma') },
+                  { v: 'Income', l: t('patientProfile.mobile.payAction') },
+                  { v: 'Expense', l: t('patientProfile.teeth.statusExpense') },
+                  { v: 'Refund', l: t('patientProfile.mobile.refundShort') },
                 ].map(({ v, l }) => (
                   <button key={v} type="button" onClick={() => setPayForm(p => ({ ...p, type: v }))}
                     className={cn('flex-1 h-10 rounded-xl text-[13px] font-semibold border', payForm.type === v ? 'text-white border-transparent bg-[#0f8f86]' : 'bg-slate-50 border-slate-200 text-slate-600')}>
@@ -1809,18 +1819,18 @@ export default function MobilePatientProfile() {
               </div>
               {doctors.length > 0 && (
                 <div>
-                  <label className="text-[12px] font-semibold text-slate-500 block mb-1">{t('appointments.doctor', 'Shifokor')}</label>
+                  <label className="text-[12px] font-semibold text-slate-500 block mb-1">{t('appointments.doctor')}</label>
                   <select value={payForm.doctor_id} onChange={e => setPayForm(p => ({ ...p, doctor_id: e.target.value }))}
                     className="w-full h-12 px-3 bg-slate-50 border border-slate-200 rounded-2xl text-[14px] font-semibold text-slate-800">
-                    <option value="">{t('common.select', 'Tanlang...')}</option>
+                    <option value="">{t('common.select')}</option>
                     {doctors.map(d => <option key={d.id} value={d.id}>{d.name || d.full_name}</option>)}
                   </select>
                 </div>
               )}
               <div>
-                <label className="text-[12px] font-semibold text-slate-500 block mb-1">{t('patientProfile.installments.notes', 'Izoh')} ({t('common.optional', 'ixtiyoriy')})</label>
+                <label className="text-[12px] font-semibold text-slate-500 block mb-1">{t('patientProfile.installments.notes')} ({t('common.optional')})</label>
                 <input type="text" value={payForm.notes} onChange={e => setPayForm(p => ({ ...p, notes: e.target.value }))}
-                  placeholder={t('patientProfile.installments.notesPlaceholder', 'Izoh...')}
+                  placeholder={t('patientProfile.installments.notesPlaceholder')}
                   className="w-full h-12 px-3 bg-slate-50 border border-slate-200 rounded-2xl text-[14px] text-slate-800" />
               </div>
             </div>
@@ -1830,7 +1840,7 @@ export default function MobilePatientProfile() {
         disabled={!Number(String(payForm.amount || '').replace(/\D/g, ''))}
         onSubmit={handleSavePay}
         submitLabel={payForm.type && payForm.type !== 'Income'
-          ? `${Math.round(Number(String(payForm.amount || '').replace(/\D/g, '')) || 0).toLocaleString('ru-RU').replace(/,/g, ' ')} so'm saqlash`
+          ? t('patientProfile.mobile.saveAmount', { amount: Math.round(Number(String(payForm.amount || '').replace(/\D/g, '')) || 0).toLocaleString('ru-RU').replace(/,/g, ' '), currency: t('common.currency') })
           : undefined}
       />
 
@@ -1895,12 +1905,12 @@ export default function MobilePatientProfile() {
           setDeletingTreatment(true);
           try {
             await deleteTreatmentRow({ patientId: id, plan, serviceIndex: pendingDelete.serviceIndex });
-            toast.success('Muolaja o‘chirildi');
+            toast.success(t('patientProfile.mobile.treatmentDeleted'));
             setPendingDelete(null);
             setRefreshTick((tick) => tick + 1);
           } catch (err) {
             console.error(err);
-            toast.error('O‘chirishda xatolik');
+            toast.error(t('patientProfile.mobile.deleteError'));
           } finally {
             setDeletingTreatment(false);
           }

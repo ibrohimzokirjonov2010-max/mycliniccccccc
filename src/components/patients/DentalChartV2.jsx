@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Realistic Dental Chart V2
@@ -14,6 +15,7 @@ export default function DentalChartV2({
   onServiceToggle,
   services = []
 }) {
+  const { t } = useTranslation();
   const [expandedTooth, setExpandedTooth] = useState(null);
 
   // FDI tooth numbers
@@ -207,9 +209,9 @@ export default function DentalChartV2({
       {/* Dental Chart */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200">
         <h3 className="text-lg font-bold text-slate-900 mb-4 text-center">
-          Tish tanlang 
+          {t('treatmentPlan.selectTooth')}
           <span className="text-sm font-normal text-slate-500 ml-2">
-            ({selectedTeeth.length} ta tish tanlandi)
+            {t('toothChart.teethSelectedCount', { count: selectedTeeth.length })}
           </span>
         </h3>
 
@@ -217,7 +219,7 @@ export default function DentalChartV2({
         {/* Upper Jaw */}
         <div className="mb-6">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide text-center mb-3">
-            Yuqori jag'
+            {t('toothChart.upperJaw')}
           </p>
           <div className="px-2">
             <div className="flex justify-center gap-1 min-w-max pb-2">
@@ -234,7 +236,7 @@ export default function DentalChartV2({
         {/* Lower Jaw */}
         <div>
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide text-center mb-3">
-            Quyi jag'
+            {t('toothChart.lowerJawAlt')}
           </p>
           <div className="overflow-x-auto teeth-slider px-2">
             <div className="flex justify-center gap-1 min-w-max pb-2">
@@ -250,7 +252,7 @@ export default function DentalChartV2({
       {selectedTeeth.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-lg font-bold text-slate-900">
-            Har bir tishga xizmatlar
+            {t('treatmentPlan.perToothServices')}
           </h3>
           
           {selectedTeeth.map(toothNumber => (
@@ -270,9 +272,9 @@ export default function DentalChartV2({
                     <span className="text-lg font-bold text-emerald-700">{toothNumber}</span>
                   </div>
                   <div className="text-left">
-                    <p className="font-bold text-slate-900">Tish #{toothNumber}</p>
+                    <p className="font-bold text-slate-900">{t('patients.fdiTooth', { number: toothNumber })}</p>
                     <p className="text-sm text-slate-500">
-                      {getSelectedServicesForTooth(toothNumber).map(s => s.name).join(', ') || 'Xizmat tanlanmagan'}
+                      {getSelectedServicesForTooth(toothNumber).map(s => s.name).join(', ') || t('odontogram.errors.noServiceSelected')}
                     </p>
                   </div>
                 </div>
@@ -343,7 +345,7 @@ export default function DentalChartV2({
           {/* Grand Total */}
           <div className="bg-slate-900 rounded-2xl p-5">
             <div className="flex items-center justify-between">
-              <span className="text-slate-400 font-medium">Jami summa</span>
+              <span className="text-slate-400 font-medium">{t('payments.totalAmount')}</span>
               <span className="text-2xl font-bold text-white">
                 {formatCurrency(
                   selectedTeeth.reduce((sum, tooth) => sum + getToothTotal(tooth), 0)

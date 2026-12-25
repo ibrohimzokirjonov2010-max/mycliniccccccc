@@ -78,7 +78,7 @@ export default function MobileSettings() {
 
   // Admin states
   const [showStaffForm, setShowStaffForm] = useState(false);
-  const [newStaff, setNewStaff] = useState({ full_name: '', role: 'Stomatolog', commission: 40, password: '', phone: '' });
+  const [newStaff, setNewStaff] = useState({ full_name: '', role: 'Stomatolog' /* i18n-allow: stored specialty default */, commission: 40, password: '', phone: '' });
   const [showWorkingHours, setShowWorkingHours] = useState(false);
   const storedClinicNameRef = useRef('');
   const clinicNameTouchedRef = useRef(false);
@@ -247,11 +247,11 @@ export default function MobileSettings() {
         password: newStaff.password,
         phone: newStaff.phone?.trim() || '',
         role: 'doctor',
-        specialty: newStaff.role || 'Stomatolog',
+        specialty: newStaff.role || 'Stomatolog' /* i18n-allow: stored specialty default */,
         commission_rate: Number(newStaff.commission || 0),
         clinic_id: localStorage.getItem('current_clinic_id') || 'default_clinic'
       });
-      setNewStaff({ full_name: '', role: 'Stomatolog', commission: 40, password: '', phone: '' });
+      setNewStaff({ full_name: '', role: 'Stomatolog' /* i18n-allow: stored specialty default */, commission: 40, password: '', phone: '' });
       setShowStaffForm(false);
       toast.success(t('settings.staffAdded'));
       load();
@@ -405,9 +405,9 @@ export default function MobileSettings() {
       {/* Header */}
       <div className="px-4 pt-4 pb-1">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-black text-slate-900">{t('settings.title') || "Sozlamalar"}</h1>
+          <h1 className="text-[22px] font-black text-slate-900">{t('settings.title')}</h1>
           <p className="text-[13px] text-slate-500 font-medium wrap-words">
-            {t('settings.general') || "Klinika va profil sozlamalarini boshqarish"}
+            {t('settings.general')}
           </p>
         </div>
       </div>
@@ -583,13 +583,13 @@ export default function MobileSettings() {
             {showMySchedule && (
               <div className="mt-4 pt-4 border-t border-slate-50 space-y-3">
                 {[
-                  { label: (t('common.daysFull', { returnObjects: true }) || [])[0] || 'Dushanba', dayId: '1' },
-                  { label: (t('common.daysFull', { returnObjects: true }) || [])[1] || 'Seshanba', dayId: '2' },
-                  { label: (t('common.daysFull', { returnObjects: true }) || [])[2] || 'Chorshanba', dayId: '3' },
-                  { label: (t('common.daysFull', { returnObjects: true }) || [])[3] || 'Payshanba', dayId: '4' },
-                  { label: (t('common.daysFull', { returnObjects: true }) || [])[4] || 'Juma', dayId: '5' },
-                  { label: (t('common.daysFull', { returnObjects: true }) || [])[5] || 'Shanba', dayId: '6' },
-                  { label: (t('common.daysFull', { returnObjects: true }) || [])[6] || 'Yakshanba', dayId: '0' },
+                  { label: t('common.daysFull', { returnObjects: true })[0], dayId: '1' },
+                  { label: t('common.daysFull', { returnObjects: true })[1], dayId: '2' },
+                  { label: t('common.daysFull', { returnObjects: true })[2], dayId: '3' },
+                  { label: t('common.daysFull', { returnObjects: true })[3], dayId: '4' },
+                  { label: t('common.daysFull', { returnObjects: true })[4], dayId: '5' },
+                  { label: t('common.daysFull', { returnObjects: true })[5], dayId: '6' },
+                  { label: t('common.daysFull', { returnObjects: true })[6], dayId: '0' },
                 ].map(({ label, dayId }) => {
                   const daySettings = mySchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
                   return (
@@ -805,7 +805,7 @@ export default function MobileSettings() {
                     <div className="space-y-1">
                       <Label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">{t('settings.position')}</Label>
                       <Input 
-                        placeholder="Stomatolog" 
+                        placeholder={t('settings.defaultSpecialty')} 
                         value={newStaff.role}
                         onChange={e => setNewStaff({...newStaff, role: e.target.value})}
                         className="h-11 rounded-xl bg-white border-slate-200 font-medium"

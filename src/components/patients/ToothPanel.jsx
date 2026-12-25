@@ -13,22 +13,26 @@ import { tashkentToday } from '@/lib/clinicTime';
 /**
  * Tish holatlari
  */
+// i18n-allow: stored clinical status
 const STATUSES = ["Sog'lom", "Kariyes", "Cavity", "Secondary cavity", "Fissure pigmentation", "Davolangan", "Jarayonda", "Olib tashlangan", "Plomba", "Pulpit", "Periodontit", "Canal partially sealed", "Dental calculus"];
 
 /**
  * Tashxislar
  */
+// i18n-allow: stored clinical status
 const DIAGNOSES = ["Sog'lom", "Kariyes", "Cavity", "Secondary cavity", "Fissure pigmentation", "Pulpit", "Periodontit", "Dental calculus", "Olib tashlangan"];
 
 /**
  * Davolash turlari
  */
+// i18n-allow: stored clinical status
 const TREATMENT_TYPES = ["Endo (kanal)", "Canal partially sealed", "Restavratsiya", "Oqartirish", "Olib tashlash", "Implant", "Protez", "Plomba qo'yish", "Dental calculus tozalash"];
 
 /**
  * Holat ranglari
  */
 const STATUS_COLORS = {
+  // i18n-allow: stored clinical status
   "Sog'lom": "bg-blue-50 text-blue-700 border-blue-200",
   "Kariyes": "bg-red-50 text-red-700 border-red-200",
   "Cavity": "bg-gray-100 text-gray-900 border-gray-300",
@@ -63,6 +67,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
 
   const translateStatus = useCallback((status) => {
     const map = {
+      // i18n-allow: stored clinical status
       "Sog'lom": t('odontogram.statuses.healthy'),
       "Davolangan": t('odontogram.statuses.completed'),
       "Jarayonda": t('odontogram.statuses.in_progress'),
@@ -74,21 +79,22 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       "Canal partially sealed": t('odontogram.statuses.canal_partial'),
       "Dental calculus": t('odontogram.statuses.calculus'),
       "Olib tashlangan": t('odontogram.statuses.extracted'),
-      "Plomba": t('odontogram.statuses.crown') || "Plomba",
-      "Pulpit": t('odontogram.statuses.pulpit') || "Pulpit",
-      "Periodontit": t('odontogram.statuses.periodontit') || "Periodontit",
+      "Plomba": t('odontogram.statuses.plomba'),
+      "Pulpit": t('odontogram.statuses.pulpit'),
+      "Periodontit": t('odontogram.statuses.periodontit'),
     };
     return map[status] || status;
   }, [t]);
 
   const translateDiagnosis = useCallback((diagnosis) => {
     const map = {
+      // i18n-allow: stored clinical status
       "Sog'lom": t('odontogram.diagnoses.healthy'),
       "Kariyes": t('odontogram.diagnoses.caries'),
       "Cavity": t('odontogram.diagnoses.cavity'),
       "Secondary cavity": t('odontogram.diagnoses.secondary_cavity'),
       "Fissure pigmentation": t('odontogram.diagnoses.fissure_pigmentation'),
-      "Pulpit": t('odontogram.diagnoses.pulpit') || "Pulpit",
+      "Pulpit": t('odontogram.diagnoses.pulpit'),
       "Periodontit": t('odontogram.diagnoses.periodontitis'),
       "Dental calculus": t('odontogram.diagnoses.calculus'),
       "Olib tashlangan": t('odontogram.diagnoses.extracted'),
@@ -105,14 +111,18 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       "Olib tashlash": t('odontogram.treatments.extraction'),
       "Implant": t('odontogram.treatments.implant'),
       "Protez": t('odontogram.treatments.prosthesis'),
+      // i18n-allow: stored clinical status
       "Plomba qo'yish": t('odontogram.treatments.filling'),
+      // i18n-allow: stored clinical status
       "Dental calculus tozalash": t('odontogram.treatments.scaling'),
     };
     return map[treatment] || treatment;
   }, [t]);
 
   const [form, setForm] = useState({
+    // i18n-allow: stored clinical status
     status: "Sog'lom",
+    // i18n-allow: stored clinical status
     diagnosis: "Sog'lom",
     notes: '',
     doctor: '',
@@ -130,11 +140,14 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
   const [addingTreatment, setAddingTreatment] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [zoomImg, setZoomImg] = useState(null);
+  // i18n-allow: stored clinical status
   const isRemovedTooth = form.status === "Olib tashlangan";
   useEffect(() => {
     if (record) {
       setForm({
+        // i18n-allow: stored clinical status
         status: record.status || "Sog'lom",
+        // i18n-allow: stored clinical status
         diagnosis: record.diagnosis || "Sog'lom",
         notes: record.notes || '',
         doctor: record.doctor || '',
@@ -144,7 +157,9 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       });
     } else {
       setForm({
+        // i18n-allow: stored clinical status
         status: "Sog'lom",
+        // i18n-allow: stored clinical status
         diagnosis: "Sog'lom",
         notes: '',
         doctor: '',
@@ -169,7 +184,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       }
       onClose();
     } catch (error) {
-      console.error('Tish yozuvini saqlashda xatolik:', error);
+      console.error(t('odontogram.saveRecordError'), error);
     } finally {
       setSaving(false);
     }
@@ -180,7 +195,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
    */
   const addTreatment = useCallback(() => {
     if (isRemovedTooth) {
-      toast.error(t('odontogram.errors.removedToothError') || "Olib tashlangan tish uchun yangi xizmat yozib bo'lmaydi");
+      toast.error(t('odontogram.errors.removedToothError'));
       return;
     }
     if (!newTreatment.type) return;
@@ -224,7 +239,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       });
       setForm(prev => ({ ...prev, xray_urls: [...prev.xray_urls, file_url] }));
     } catch (error) {
-      console.error('Rentgen yuklashda xatolik:', error);
+      console.error(t('odontogram.xrayUploadError'), error);
     } finally {
       setUploading(false);
     }
@@ -256,7 +271,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
           {toothNumber}
         </div>
         <div className="flex-1">
-          <p className="font-semibold">{t('odontogram.tooth') || 'Tish'} #{toothNumber}</p>
+          <p className="font-semibold">{t('odontogram.tooth')} #{toothNumber}</p>
           <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_COLORS[form.status]}`}>
             {translateStatus(form.status)}
           </span>
@@ -269,10 +284,10 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       {/* Holat va Tashxis */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs">{t('odontogram.labelStatus') || 'Holat'}</Label>
+          <Label className="text-xs">{t('odontogram.labelStatus')}</Label>
           <Select value={form.status} onValueChange={v => setForm({ ...form, status: v })}>
             <SelectTrigger className="h-9 text-xs mt-1">
-              <SelectValue placeholder={t('odontogram.labelStatus') || 'Holat'} />
+              <SelectValue placeholder={t('odontogram.labelStatus')} />
             </SelectTrigger>
             <SelectContent>
               {STATUSES.map(s => <SelectItem key={s} value={s}>{translateStatus(s)}</SelectItem>)}
@@ -280,10 +295,10 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
           </Select>
         </div>
         <div>
-          <Label className="text-xs">{t('odontogram.labelDiagnosis') || 'Tashxis'}</Label>
+          <Label className="text-xs">{t('odontogram.labelDiagnosis')}</Label>
           <Select value={form.diagnosis} onValueChange={v => setForm({ ...form, diagnosis: v })}>
             <SelectTrigger className="h-9 text-xs mt-1">
-              <SelectValue placeholder={t('odontogram.labelDiagnosis') || 'Tashxis'} />
+              <SelectValue placeholder={t('odontogram.labelDiagnosis')} />
             </SelectTrigger>
             <SelectContent>
               {DIAGNOSES.map(d => <SelectItem key={d} value={d}>{translateDiagnosis(d)}</SelectItem>)}
@@ -296,7 +311,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       {linkedPlan && (
         <div className="bg-primary/5 border border-primary/20 rounded-xl p-3">
           <p className="text-xs font-medium text-primary">
-            🦷 {t('odontogram.linkedPlanPrefix') || 'Davolash rejasi:'} {linkedPlan.name}
+            🦷 {t('odontogram.linkedPlanPrefix')} {linkedPlan.name}
           </p>
         </div>
       )}
@@ -304,7 +319,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       {/* Davolashlar */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <Label className="text-xs">{t('odontogram.labelTreatments') || 'Davolashlar'}</Label>
+          <Label className="text-xs">{t('odontogram.labelTreatments')}</Label>
           <Button
             variant="ghost"
             size="sm"
@@ -312,18 +327,18 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
             disabled={isRemovedTooth}
             onClick={() => setAddingTreatment(true)}
           >
-            <Plus className="w-3 h-3 mr-1" /> {t('common.add') || 'Qo\'shish'}
+            <Plus className="w-3 h-3 mr-1" /> {t('common.add')}
           </Button>
         </div>
 
         {isRemovedTooth && (
           <p className="text-xs text-rose-500 font-medium mb-2">
-            {t('odontogram.errors.removedTooth') || 'Bu tish olib tashlangan. Unga yangi xizmat yozib bo\'lmaydi.'}
+            {t('odontogram.errors.removedTooth')}
           </p>
         )}
 
         {form.treatments.length === 0 && !addingTreatment && (
-          <p className="text-xs text-muted-foreground italic">{t('odontogram.errors.noTreatments') || 'Hali davolash yozilmagan'}</p>
+          <p className="text-xs text-muted-foreground italic">{t('odontogram.errors.noTreatments')}</p>
         )}
 
         <div className="space-y-2">
@@ -358,7 +373,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
               onValueChange={v => setNewTreatment({ ...newTreatment, type: v })}
             >
               <SelectTrigger className="h-8 text-xs">
-                <SelectValue placeholder={t('odontogram.placeholders.treatmentType') || 'Davolash turi'} />
+                <SelectValue placeholder={t('odontogram.placeholders.treatmentType')} />
               </SelectTrigger>
               <SelectContent>
                 {TREATMENT_TYPES.map(treatType => (
@@ -377,14 +392,14 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
               />
               <Input
                 className="h-7 text-xs"
-                placeholder={t('odontogram.placeholders.doctor') || 'Shifokor'}
+                placeholder={t('odontogram.placeholders.doctor')}
                 value={newTreatment.doctor}
                 onChange={e => setNewTreatment({ ...newTreatment, doctor: e.target.value })}
               />
             </div>
             <Input
               className="h-7 text-xs"
-              placeholder={t('odontogram.placeholders.notes') || 'Izoh'}
+              placeholder={t('odontogram.placeholders.notes')}
               value={newTreatment.notes}
               onChange={e => setNewTreatment({ ...newTreatment, notes: e.target.value })}
             />
@@ -394,7 +409,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
                 className="h-7 text-xs flex-1 bg-primary hover:bg-primary/90"
                 onClick={addTreatment}
               >
-                {t('common.save') || 'Saqlash'}
+                {t('common.save')}
               </Button>
               <Button
                 size="sm"
@@ -402,7 +417,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
                 className="h-7 text-xs"
                 onClick={() => setAddingTreatment(false)}
               >
-                {t('common.cancel') || 'Bekor'}
+                {t('common.cancel')}
               </Button>
             </div>
           </div>
@@ -412,21 +427,21 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       {/* Shifokor va Izoh */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs">{t('odontogram.labelDoctor') || 'Shifokor'}</Label>
+          <Label className="text-xs">{t('odontogram.labelDoctor')}</Label>
           <Input
             className="h-8 text-xs mt-1"
             value={form.doctor}
             onChange={e => setForm({ ...form, doctor: e.target.value })}
-            placeholder={t('odontogram.placeholders.doctorName') || 'Ism'}
+            placeholder={t('odontogram.placeholders.doctorName')}
           />
         </div>
         <div>
-          <Label className="text-xs">{t('odontogram.labelNotes') || 'Izoh'}</Label>
+          <Label className="text-xs">{t('odontogram.labelNotes')}</Label>
           <Input
             className="h-8 text-xs mt-1"
             value={form.notes}
             onChange={e => setForm({ ...form, notes: e.target.value })}
-            placeholder={t('odontogram.placeholders.additionalNotes') || 'Qo\'shimcha...'}
+            placeholder={t('odontogram.placeholders.additionalNotes')}
           />
         </div>
       </div>
@@ -434,7 +449,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       {/* Rentgen */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <Label className="text-xs">{t('odontogram.labelXray') || 'Rentgen'}</Label>
+          <Label className="text-xs">{t('odontogram.labelXray')}</Label>
           <label className="cursor-pointer">
             <input
               type="file"
@@ -449,7 +464,7 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
               ) : (
                 <Upload className="w-3 h-3" />
               )}
-              {uploading ? (t('odontogram.states.uploading') || 'Yuklanmoqda...') : (t('odontogram.actions.upload') || 'Yuklash')}
+              {uploading ? t('odontogram.states.uploading') : t('odontogram.actions.upload')}
             </span>
           </label>
         </div>
@@ -499,10 +514,10 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
         {saving ? (
           <>
             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            {t('odontogram.states.saving') || 'Saqlanmoqda...'}
+            {t('odontogram.states.saving')}
           </>
         ) : (
-          t('odontogram.actions.saveRecord') || '💾 Saqlash'
+          t('odontogram.actions.saveRecord')
         )}
       </Button>
     </div>
@@ -516,9 +531,9 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
         <Dialog open={!!zoomImg} onOpenChange={() => setZoomImg(null)}>
           <DialogContent className="max-w-lg p-2">
             <DialogHeader>
-              <DialogTitle>{t('odontogram.titles.xray') || 'Rentgen rasmi'}</DialogTitle>
+              <DialogTitle>{t('odontogram.titles.xray')}</DialogTitle>
             </DialogHeader>
-            <img src={zoomImg} alt={t('odontogram.alts.xrayZoom') || 'Rentgen kattalashtirish'} className="w-full rounded-lg" />
+            <img src={zoomImg} alt={t('odontogram.alts.xrayZoom')} className="w-full rounded-lg" />
           </DialogContent>
         </Dialog>
       </div>
@@ -534,9 +549,9 @@ export default function ToothPanel({ patientId, toothNumber, record, plans, onCl
       <Dialog open={!!zoomImg} onOpenChange={() => setZoomImg(null)}>
         <DialogContent className="max-w-lg p-2">
           <DialogHeader>
-            <DialogTitle>{t('odontogram.titles.xray') || 'Rentgen rasmi'}</DialogTitle>
+            <DialogTitle>{t('odontogram.titles.xray')}</DialogTitle>
           </DialogHeader>
-          <img src={zoomImg} alt={t('odontogram.alts.xrayZoom') || 'Rentgen kattalashtirish'} className="w-full rounded-lg" />
+          <img src={zoomImg} alt={t('odontogram.alts.xrayZoom')} className="w-full rounded-lg" />
         </DialogContent>
       </Dialog>
     </>

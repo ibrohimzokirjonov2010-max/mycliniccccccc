@@ -28,7 +28,7 @@ import TariffCard from '@/components/settings/TariffCard';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { commissionRateLabel } from '@/lib/clinicFinance';
-import { firstSettingsTab, SETTINGS_TAB_LABELS } from '@/lib/settingsTabs';
+import { firstSettingsTab } from '@/lib/settingsTabs';
 import { weekdayFullMondayFirst } from '@/lib/weekdayLabels';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -82,7 +82,7 @@ export default function Settings() {
   
   const [currentUser, setCurrentUser] = useState(authUser || null);
   const [users, setUsers] = useState([]);
-  const [newStaff, setNewStaff] = useState({ full_name: '', specialty: 'Stomatolog', commission: 40, password: '' });
+  const [newStaff, setNewStaff] = useState({ full_name: '', specialty: 'Stomatolog' /* i18n-allow: stored specialty default */, commission: 40, password: '' });
   const [clinic, setClinic] = useState(null);
   const storedClinicNameRef = useRef('');
   const clinicNameTouchedRef = useRef(false);
@@ -160,9 +160,9 @@ export default function Settings() {
       await base44.clinic.updateClinic(clinic.id, payload);
       setClinic(payload);
       if (refreshClinic) await refreshClinic();
-      toast.success("Klinika ma'lumotlari saqlandi!");
+      toast.success(t('settings.clinicSavedDetail'));
     } catch (err) {
-      toast.error("Saqlashda xatolik yuz berdi");
+      toast.error(t('common.errorSave'));
     } finally {
       setSaving(false);
     }
@@ -182,7 +182,7 @@ export default function Settings() {
     }
 
     try {
-      toast.loading("Rasm yuklanmoqda...", { id: "profile-avatar" });
+      toast.loading(t('settings.photoUploading'), { id: "profile-avatar" });
       const compressed = await compressImage(file, { maxWidth: 500, maxHeight: 500, quality: 0.8 });
       
       const updateData = {
@@ -201,20 +201,20 @@ export default function Settings() {
       }
       localStorage.setItem('user_data', JSON.stringify(updatedUser));
       
-      toast.success("✅ Profil rasmi muvaffaqiyatli saqlandi!", { id: "profile-avatar" });
+      toast.success(t('settings.photoSavedDesktop'), { id: "profile-avatar" });
     } catch (err) {
       console.error("Avatar upload error:", err);
-      toast.error("Rasm yuklashda xatolik yuz berdi", { id: "profile-avatar" });
+      toast.error(t('settings.photoUploadError'), { id: "profile-avatar" });
     }
   };
 
   // Profil rasmini o'chirish
   const handleRemoveAvatar = async () => {
     if (!currentUser?.id) return;
-    if (!window.confirm("Profil rasmini o'chirmoqchimisiz?")) return;
+    if (!window.confirm(t('settings.photoDeleteConfirm'))) return;
 
     try {
-      toast.loading("Rasm o'chirilmoqda...", { id: "profile-avatar" });
+      toast.loading(t('settings.photoDeleting'), { id: "profile-avatar" });
       const updateData = {
         avatar_url: '',
         avatar: '',
@@ -231,21 +231,21 @@ export default function Settings() {
       }
       localStorage.setItem('user_data', JSON.stringify(updatedUser));
       
-      toast.success("Profil rasmi o'chirildi", { id: "profile-avatar" });
+      toast.success(t('settings.photoDeleted'), { id: "profile-avatar" });
     } catch (err) {
       console.error("Avatar remove error:", err);
-      toast.error("Rasmni o'chirishda xatolik yuz berdi", { id: "profile-avatar" });
+      toast.error(t('settings.photoDeleteError'), { id: "profile-avatar" });
     }
   };
 
   // Admin uchun: Yangi shifokor qo'shish
   const addStaff = async () => {
     if (!newStaff.full_name) {
-      toast.error(t('settings.staff.errorEnterName') || 'Ism kiriting!');
+      toast.error(t('settings.staff.errorEnterName'));
       return;
     }
     if (!newStaff.password || newStaff.password.length < 8) {
-      toast.error(t('settings.staff.errorMinPassword') || 'Parol kamida 8 ta belgidan iborat bo\'lishi kerak!');
+      toast.error(t('settings.staff.errorMinPassword'));
       return;
     }
 
@@ -257,29 +257,29 @@ export default function Settings() {
         username: newStaff.full_name.toLowerCase().replace(/\s+/g, '.'),
         password: newStaff.password,
         role: 'doctor',
-        specialty: newStaff.specialty || 'Stomatolog',
+        specialty: newStaff.specialty || 'Stomatolog', // i18n-allow: stored specialty default
         commission_rate: Number(newStaff.commission || 0),
         clinic_id: clinicId
       });
 
-      setNewStaff({ full_name: '', specialty: 'Stomatolog', commission: 40, password: '' });
+      setNewStaff({ full_name: '', specialty: 'Stomatolog' /* i18n-allow: stored specialty default */, commission: 40, password: '' });
       await load(); 
-      toast.success(t('settings.staff.successAddDoctor') || 'Shifokor muvaffaqiyatli qo\'shildi!');
+      toast.success(t('settings.staff.successAddDoctor'));
     } catch (error) {
       console.error('Add doctor error:', error);
-      toast.error('Xatolik yuz berdi: ' + (error.message || ''));
+      toast.error(t('settings.genericError', { message: error.message || '' }));
     }
   };
 
   // Admin uchun: Shifokorni o'chirish
   const deleteStaff = async (id) => {
-    if (window.confirm(t('settings.staff.confirmDeleteDoctor') || "Haqiqatdan ham ushbu xodimni o'chirmoqchimisiz? Bu amalni ortga qaytarib bo'lmaydi.")) {
+    if (window.confirm(t('settings.staff.confirmDeleteStaff'))) {
       try {
         await base44.auth.deleteUser(id);
-        toast.success("Xodim o'chirildi");
+        toast.success(t('settings.staffDeleted'));
         await load();
       } catch (e) {
-        toast.error("O'chirishda xatolik yuz berdi");
+        toast.error(t('common.errorDelete'));
       }
     }
   };
@@ -294,12 +294,12 @@ export default function Settings() {
         ...safeDoctor,
         workingHours: schedule
       });
-      toast.success(`${doctor.name} ish vaqtlari muvaffaqiyatli saqlandi!`);
+      toast.success(t('settings.doctorHoursSaved', { name: doctor.name }));
       setEditingScheduleDoctorId(null);
       await load();
     } catch (e) {
       console.error('Save schedule error:', e);
-      toast.error("Ish vaqtini saqlashda xatolik yuz berdi");
+      toast.error(t('settings.doctorHoursSaveError'));
     } finally {
       setSaving(false);
     }
@@ -310,15 +310,15 @@ export default function Settings() {
     if (e) e.preventDefault();
     if (!currentUser?.id) return;
     if (!myProfileForm.name.trim()) {
-      toast.error(t('settings.staff.errorEnterName') || 'Ism kiriting!');
+      toast.error(t('settings.staff.errorEnterName'));
       return;
     }
     if (myProfileForm.password && myProfileForm.password.length < 8) {
-      toast.error(t('settings.staff.errorMinPassword') || 'Parol kamida 8 ta belgidan iborat bo\'lishi kerak!');
+      toast.error(t('settings.staff.errorMinPassword'));
       return;
     }
     if (myProfileForm.password && myProfileForm.password !== myProfileForm.confirmPassword) {
-      toast.error('Yangi parol va tasdiqlash paroli bir-biriga mos kelmadi!');
+      toast.error(t('settings.passwordMismatch'));
       return;
     }
 
@@ -345,16 +345,16 @@ export default function Settings() {
       localStorage.setItem('user_data', JSON.stringify(updatedUser));
       
       if (myProfileForm.password) {
-        toast.success("✅ Profil ma'lumotlari va parolingiz muvaffaqiyatli o'zgartirildi!");
+        toast.success(t('settings.profilePasswordChanged'));
       } else {
-        toast.success("✅ Profil ma'lumotlaringiz muvaffaqiyatli saqlandi!");
+        toast.success(t('settings.profileSavedDesktop'));
       }
       
       setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '' }));
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
-      toast.error("Xatolik yuz berdi: " + (err.message || ''));
+      toast.error(t('settings.genericError', { message: err.message || '' }));
     } finally {
       setSavingMyProfile(false);
     }
@@ -371,11 +371,11 @@ export default function Settings() {
         ...safeUser,
         workingHours: mySchedule
       });
-      toast.success("✅ Ish vaqtlaringiz muvaffaqiyatli saqlandi!");
+      toast.success(t('settings.scheduleSaved'));
       await load();
     } catch (err) {
       console.error('Error saving schedule:', err);
-      toast.error("Ish vaqtlarini saqlashda xatolik yuz berdi");
+      toast.error(t('settings.scheduleSaveError'));
     } finally {
       setSavingMySchedule(false);
     }
@@ -398,8 +398,8 @@ export default function Settings() {
             <Table className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('settings.title') || "Sozlamalar"}</h1>
-            <p className="text-xs text-slate-500 font-medium">{t('settings.general') || "Klinika va profil sozlamalarini boshqarish"}</p>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('settings.title')}</h1>
+            <p className="text-xs text-slate-500 font-medium">{t('settings.general')}</p>
           </div>
         </div>
       </div>
@@ -422,7 +422,7 @@ export default function Settings() {
               className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
             >
               <SettingsIcon className="w-3.5 h-3.5 text-blue-600" /> 
-              {t('settings.tabs.clinicSettings') || SETTINGS_TAB_LABELS.general}
+              {t('settings.tabs.clinicSettings')}
             </TabsTrigger>
           )}
 
@@ -431,7 +431,7 @@ export default function Settings() {
             className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
           >
             <User className="w-3.5 h-3.5 text-amber-600" /> 
-            {t('settings.tabs.myProfile') || SETTINGS_TAB_LABELS.profile}
+            {t('settings.tabs.myProfile')}
           </TabsTrigger>
 
           {isAdmin && (
@@ -441,7 +441,7 @@ export default function Settings() {
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
               >
                 <Users className="w-3.5 h-3.5 text-purple-600" /> 
-                {t('settings.tabs.staff') || SETTINGS_TAB_LABELS.staff}
+                {t('settings.tabs.staff')}
               </TabsTrigger>
 
               <TabsTrigger 
@@ -449,7 +449,7 @@ export default function Settings() {
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
               >
                 <LayoutIcon className="w-3.5 h-3.5 text-emerald-600" /> 
-                {t('settings.tabs.publicPage', SETTINGS_TAB_LABELS['public-page'])}
+                {t('settings.tabs.publicPage')}
               </TabsTrigger>
 
               <TabsTrigger
@@ -457,7 +457,7 @@ export default function Settings() {
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
               >
                 <Bell className="w-3.5 h-3.5 text-amber-600" />
-                {t('settings.tabs.notifications', SETTINGS_TAB_LABELS.notifications)}
+                {t('settings.tabs.notifications')}
               </TabsTrigger>
 
               <TabsTrigger 
@@ -465,7 +465,7 @@ export default function Settings() {
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
               >
                 <Globe className="w-3.5 h-3.5 text-indigo-600" /> 
-                {t('settings.tabs.websiteIntegration') || SETTINGS_TAB_LABELS['website-integration']}
+                {t('settings.tabs.websiteIntegration')}
               </TabsTrigger>
 
               <TabsTrigger
@@ -473,7 +473,7 @@ export default function Settings() {
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
               >
                 <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                {t('settings.tabs.branches', SETTINGS_TAB_LABELS.branches)}
+                {t('settings.tabs.branches')}
               </TabsTrigger>
             </>
           )}
@@ -484,7 +484,7 @@ export default function Settings() {
               className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
             >
               <CreditCard className="w-3.5 h-3.5 text-teal-700" />
-              {t('settings.tabs.subscription', SETTINGS_TAB_LABELS.obuna)}
+              {t('settings.tabs.subscription')}
             </TabsTrigger>
           )}
 
@@ -493,7 +493,7 @@ export default function Settings() {
             className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
           >
              <Languages className="w-3.5 h-3.5 text-sky-600" /> 
-             {t('settings.tabs.language') || SETTINGS_TAB_LABELS.language}
+             {t('settings.tabs.language')}
           </TabsTrigger>
         </TabsList>
 
@@ -502,7 +502,7 @@ export default function Settings() {
             {/* TAB 1: WEBSITE INTEGRATION */}
             {settingsTab === 'website-integration' && (
               <div className="mt-2 outline-none" data-testid="settings-panel-website">
-                <SettingsPanelBoundary title={t('settings.tabs.websiteIntegration', "Sayt bilan bog'lash")}>
+                <SettingsPanelBoundary title={t('settings.tabs.websiteIntegration')}>
                   <WebsiteIntegrationSettings />
                 </SettingsPanelBoundary>
               </div>
@@ -510,7 +510,7 @@ export default function Settings() {
 
             {settingsTab === 'public-page' && (
               <div className="mt-2 outline-none" data-testid="settings-panel-public">
-                <SettingsPanelBoundary title={t('settings.tabs.publicPage', 'Klinika sahifasi')}>
+                <SettingsPanelBoundary title={t('settings.tabs.publicPage')}>
                   <PublicPageSettings />
                 </SettingsPanelBoundary>
               </div>
@@ -518,11 +518,11 @@ export default function Settings() {
 
             {settingsTab === 'notifications' && (
               <div className="mt-2 outline-none max-w-3xl" data-testid="settings-panel-notifications">
-                <SettingsPanelBoundary title={t('settings.tabs.notifications', 'Bildirishnomalar va SMS')}>
+                <SettingsPanelBoundary title={t('settings.tabs.notifications')}>
                   <div className="border border-slate-300 rounded-2xl bg-white shadow-sm overflow-hidden">
                     <div className="bg-slate-100 border-b border-slate-300 px-4 py-3">
-                      <h3 className="font-bold text-slate-900 text-sm">Bildirishnomalar va SMS</h3>
-                      <p className="text-xs text-slate-500 mt-1">Eslatmalar va SMS yuborish sozlamalari</p>
+                      <h3 className="font-bold text-slate-900 text-sm">{t('settings.tabs.notifications')}</h3>
+                      <p className="text-xs text-slate-500 mt-1">{t('settings.notificationsHint')}</p>
                     </div>
                     <div className="p-4 space-y-3">
                       <Button
@@ -534,19 +534,19 @@ export default function Settings() {
                           if (permission === 'unsupported') return;
                           if (permission === 'default') void requestBrowserNotificationPermission();
                           else if (permission === 'granted') {
-                            showBrowserNotification('Test Bildirishnoma', { body: 'Qabulga 20 daqiqa qolganida eslatma keladi.' });
+                            showBrowserNotification(t('settings.testNoticeTitle'), { body: t('settings.testNoticeBody') });
                           }
                         }}
                       >
                         <Bell className="w-4 h-4 mr-1.5" />
-                        Test bildirishnoma
+                        {t('settings.testNotificationBtn')}
                       </Button>
                       <Button
                         type="button"
                         className="h-10 rounded-xl font-bold text-xs bg-slate-900 text-white"
                         onClick={() => navigate('/sms-settings')}
                       >
-                        SMS sozlamalarini ochish
+                        {t('settings.openSmsSettings')}
                       </Button>
                     </div>
                   </div>
@@ -556,7 +556,7 @@ export default function Settings() {
 
             {settingsTab === 'branches' && (
               <div className="mt-2 outline-none" data-testid="settings-panel-branches">
-                <SettingsPanelBoundary title={t('settings.tabs.branches', 'Filiallar')}>
+                <SettingsPanelBoundary title={t('settings.tabs.branches')}>
                   <BranchSettings />
                 </SettingsPanelBoundary>
               </div>
@@ -573,7 +573,7 @@ export default function Settings() {
                       <ShieldCheck className="w-4 h-4" />
                     </div>
                     <h3 className="font-bold text-slate-900 text-sm">
-                      {t('settings.clinicSettings') || "Klinika sozlamalari"}
+                      {t('settings.clinicSettings')}
                     </h3>
                   </div>
                 </div>
@@ -595,14 +595,14 @@ export default function Settings() {
                     </div>
                     <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                       <Lock className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span className="font-bold text-slate-800">{t('superAdmin.clinicId') || "Klinika ID"}</span>
+                      <span className="font-bold text-slate-800">{t('superAdmin.clinicId')}</span>
                     </div>
                     <div className="col-span-7 p-2 flex items-center justify-between">
                       <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
                         {localStorage.getItem('current_clinic_id') || localStorage.getItem('clinic_id') || '—'}
                       </span>
                       <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded border border-slate-200">
-                        {t('settings.clinic.immutable') || "O'zgarmas ID"}
+                        {t('settings.clinic.immutable')}
                       </span>
                     </div>
                   </div>
@@ -615,7 +615,7 @@ export default function Settings() {
                     <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                       <ImagePlus className="w-4 h-4 text-indigo-600 shrink-0" />
                       <div>
-                        <span className="font-bold text-slate-800 block">{t('settings.clinic.clinicLogo') || "Klinika Logotipi"}</span>
+                        <span className="font-bold text-slate-800 block">{t('settings.clinic.clinicLogo')}</span>
                         <span className="text-[10px] text-slate-400 font-normal">{t('settings.logoHint')}</span>
                       </div>
                     </div>
@@ -633,7 +633,7 @@ export default function Settings() {
                               const currentClinic = await base44.clinic.getCurrentClinic();
                               if (currentClinic) {
                                 await base44.clinic.updateClinic(currentClinic.id, { logo: reader.result });
-                                toast.success(t('settings.clinic.logoSaved') || "Logotip muvaffaqiyatli saqlandi!");
+                                toast.success(t('settings.clinic.logoSaved'));
                                 setTimeout(() => window.location.reload(), 1500);
                               }
                             };
@@ -644,7 +644,7 @@ export default function Settings() {
                       <Button variant="outline" size="sm" className="h-8 rounded-lg px-3 bg-white border-slate-300 font-bold text-xs text-slate-700" asChild>
                         <label htmlFor="logo-upload" className="cursor-pointer flex items-center gap-1.5">
                           <ImagePlus className="w-3.5 h-3.5 text-indigo-600" />
-                          {t('settings.clinic.upload') || "Logotip yuklash"}
+                          {t('settings.uploadLogo')}
                         </label>
                       </Button>
                       <p className="text-[10px] text-slate-500 font-medium">{t('settings.logoShown')}</p>
@@ -657,7 +657,7 @@ export default function Settings() {
                       3
                     </div>
                     <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
-                      <span className="font-bold text-slate-800">{t('settings.clinicName') || "Klinika Nomi"}</span>
+                      <span className="font-bold text-slate-800">{t('settings.clinicName')}</span>
                     </div>
                     <div className="col-span-7 p-2">
                       <Input 
@@ -675,7 +675,7 @@ export default function Settings() {
                     </div>
                     <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                       <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span className="font-bold text-slate-800">{t('common.phone') || "Telefon"}</span>
+                      <span className="font-bold text-slate-800">{t('common.phone')}</span>
                     </div>
                     <div className="col-span-7 p-2">
                       <Input 
@@ -693,7 +693,7 @@ export default function Settings() {
                       5
                     </div>
                     <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
-                      <span className="font-bold text-slate-800">{t('common.address') || "Manzil"}</span>
+                      <span className="font-bold text-slate-800">{t('common.address')}</span>
                     </div>
                     <div className="col-span-7 p-2">
                       <Input 
@@ -774,7 +774,7 @@ export default function Settings() {
                     className="h-9 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs px-6 shadow-sm flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    {saving ? (t('settings.publicPage.saving') || 'Saqlanmoqda...') : (t('settings.clinic.save') || 'SAQLASH')}
+                    {saving ? t('settings.publicPage.saving') : t('settings.clinic.save')}
                   </Button>
                 </div>
 
@@ -793,7 +793,7 @@ export default function Settings() {
                       <Plus className="w-4 h-4" />
                     </div>
                     <h3 className="font-bold text-slate-900 text-sm">
-                      {t('settings.staff.addDoctor') || "Shifokor qo'shish"}
+                      {t('settings.staff.addDoctor')}
                     </h3>
                   </div>
                 </div>
@@ -803,7 +803,7 @@ export default function Settings() {
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <div className="sm:col-span-3 space-y-1">
                       <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider font-mono">
-                        {t('settings.staff.fullName') || "To'liq ism"} *
+                        {t('settings.staff.fullName')} *
                       </label>
                       <Input 
                         placeholder="Dr. Alisher" 
@@ -815,7 +815,7 @@ export default function Settings() {
 
                     <div className="sm:col-span-3 space-y-1">
                       <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider font-mono">
-                        {t('settings.staff.passwordLogin') || "Parol"} *
+                        {t('settings.staff.passwordLogin')} *
                       </label>
                       <PasswordInput
                         placeholder="••••••••"
@@ -828,7 +828,7 @@ export default function Settings() {
 
                     <div className="sm:col-span-2 space-y-1">
                       <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider font-mono">
-                        {t('settings.staff.share') || "Ulush (%)"}
+                        {t('settings.staff.share')}
                       </label>
                       <Input 
                         type="number"
@@ -844,10 +844,10 @@ export default function Settings() {
 
                     <div className="sm:col-span-2 space-y-1">
                       <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider font-mono">
-                        {t('settings.staff.role') || "Lavozimi"}
+                        {t('settings.staff.role')}
                       </label>
                       <Input 
-                        placeholder="Stomatolog" 
+                        placeholder={t('settings.defaultSpecialty')} 
                         value={newStaff.specialty}
                         className="h-9 text-xs border-slate-300 rounded-lg bg-white"
                         onChange={e => setNewStaff({...newStaff, specialty: e.target.value})}
@@ -860,7 +860,7 @@ export default function Settings() {
                         className="w-full h-9 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
                       >
                         <Plus className="w-4 h-4" />
-                        {t('common.add') || "Qo'shish"}
+                        {t('common.add')}
                       </Button>
                     </div>
                   </div>
@@ -875,7 +875,7 @@ export default function Settings() {
                       <Users className="w-4 h-4" />
                     </div>
                     <h3 className="font-bold text-slate-900 text-sm">
-                      {t('settings.staff.availableDoctors', { count: users.filter(u => u.role === 'doctor').length }) || `Mavjud shifokorlar (${users.filter(u => u.role === 'doctor').length} ta)`}
+                      {t('settings.staff.availableDoctors', { count: users.filter(u => u.role === 'doctor').length })}
                     </h3>
                   </div>
                 </div>
@@ -885,13 +885,13 @@ export default function Settings() {
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-300 text-[10px] font-black uppercase text-slate-500 font-mono tracking-wider">
                         <th className="py-2.5 px-3 border-r border-slate-200 w-12 text-center">#</th>
-                        <th className="py-2.5 px-4 border-r border-slate-200">Shifokor</th>
-                        <th className="py-2.5 px-3 border-r border-slate-200">Mutaxassisligi</th>
-                        <th className="py-2.5 px-3 border-r border-slate-200">Ulush (%)</th>
-                        <th className="py-2.5 px-3 border-r border-slate-200">Login</th>
-                        <th className="py-2.5 px-3 border-r border-slate-200">Parol</th>
-                        <th className="py-2.5 px-3 border-r border-slate-200 text-center">Ish jadvali</th>
-                        <th className="py-2.5 px-3 text-center">Amallar</th>
+                        <th className="py-2.5 px-4 border-r border-slate-200">{t('settings.staff.doctor')}</th>
+                        <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.specialty')}</th>
+                        <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.staff.share')}</th>
+                        <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.login')}</th>
+                        <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.staff.password')}</th>
+                        <th className="py-2.5 px-3 border-r border-slate-200 text-center">{t('settings.workSchedule')}</th>
+                        <th className="py-2.5 px-3 text-center">{t('common.actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
@@ -917,11 +917,11 @@ export default function Settings() {
                               </td>
                               <td className="py-2.5 px-3 border-r border-slate-200">
                                 <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                                  {doctor.specialty || 'Stomatolog'}
+                                  {doctor.specialty || t('settings.defaultSpecialty')}
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 border-r border-slate-200 font-mono font-bold text-indigo-700">
-                                <span className={commissionRateLabel(doctor).unset ? 'font-semibold text-slate-400' : undefined} title={commissionRateLabel(doctor).unset ? 'Foizni xodimni tahrirlashda kiriting' : undefined}>
+                                <span className={commissionRateLabel(doctor).unset ? 'font-semibold text-slate-400' : undefined} title={commissionRateLabel(doctor).unset ? t('settings.commissionEditHint') : undefined}>
                                   {commissionRateLabel(doctor).text}
                                 </span>
                               </td>
@@ -946,7 +946,7 @@ export default function Settings() {
                                   className={`h-7 text-xs font-bold px-2.5 rounded-lg border ${isEditingSchedule ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-slate-300 text-slate-700'}`}
                                 >
                                   <Clock className="w-3.5 h-3.5 mr-1 text-indigo-600" />
-                                  {isEditingSchedule ? "Yopish" : "Jadval"}
+                                  {isEditingSchedule ? t('common.close') : t('common.schedule')}
                                 </Button>
                               </td>
                               <td className="py-2.5 px-3 text-center">
@@ -955,7 +955,7 @@ export default function Settings() {
                                   size="sm"
                                   onClick={() => deleteStaff(doctor.id)} 
                                   className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
-                                  title="O'chirish"
+                                  title={t('common.delete')}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </Button>
@@ -997,7 +997,7 @@ export default function Settings() {
                                                 {label}
                                               </label>
                                               <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${daySettings.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>
-                                                {daySettings.active ? 'Ish' : 'Dam'}
+                                                {daySettings.active ? t('settings.workBadge') : t('settings.offBadge')}
                                               </span>
                                             </div>
 
@@ -1046,7 +1046,7 @@ export default function Settings() {
                                         onClick={() => setEditingScheduleDoctorId(null)}
                                         className="h-8 text-xs font-bold border-slate-300"
                                       >
-                                        Bekor qilish
+                                        {t('common.cancel')}
                                       </Button>
                                       <Button 
                                         size="sm"
@@ -1054,7 +1054,7 @@ export default function Settings() {
                                         disabled={saving}
                                         className="h-8 bg-slate-900 text-white text-xs font-bold px-4"
                                       >
-                                        {saving ? 'Saqlanmoqda...' : 'Jadvalni saqlash'}
+                                        {saving ? t('common.saving') : t('settings.saveSchedule')}
                                       </Button>
                                     </div>
                                   </div>
@@ -1068,7 +1068,7 @@ export default function Settings() {
                       {users.filter(u => u.role === 'doctor').length === 0 && (
                         <tr>
                           <td colSpan={8} className="py-8 text-center text-xs text-slate-400 italic">
-                            Hozircha shifokorlar qo'shilmagan
+                            {t('settings.noDoctorsAdded')}
                           </td>
                         </tr>
                       )}
@@ -1106,7 +1106,7 @@ export default function Settings() {
                   <label 
                     htmlFor="desktop-avatar-upload"
                     className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center cursor-pointer shadow-xs hover:bg-emerald-600 transition-all"
-                    title="Profil rasmini yuklash"
+                    title={t('settings.uploadProfilePhoto')}
                   >
                     <Camera className="w-3.5 h-3.5" />
                   </label>
@@ -1123,7 +1123,7 @@ export default function Settings() {
                       type="button"
                       onClick={handleRemoveAvatar}
                       className="absolute -top-1 -right-1 w-5 h-5 rounded-md bg-rose-500 text-white flex items-center justify-center shadow-xs hover:bg-rose-600 transition-all"
-                      title="Rasmni o'chirish"
+                      title={t('common.deletePhoto')}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -1134,7 +1134,7 @@ export default function Settings() {
                   <h3 className="text-base font-black text-slate-900 tracking-tight">{currentUser?.name || currentUser?.full_name || t('common.username')}</h3>
                   <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                     <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded border border-emerald-200">
-                      {currentUser?.role === 'doctor' || isDoctor ? 'Shifokor' : 'Administrator'}
+                      {currentUser?.role === 'doctor' || isDoctor ? t('staff.roles.doctor') : t('staff.roles.admin')}
                     </span>
                     {currentUser?.specialty && (
                       <span className="text-[10px] font-semibold text-slate-600 px-2 py-0.5 bg-slate-100 rounded border border-slate-200">
@@ -1143,7 +1143,7 @@ export default function Settings() {
                     )}
                     {(currentUser?.role === 'doctor' || isDoctor) && (
                       <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 font-mono">
-                        {commissionRateLabel(currentUser).unset ? commissionRateLabel(currentUser).text : `${commissionRateLabel(currentUser).text} ulush`}
+                        {commissionRateLabel(currentUser).unset ? commissionRateLabel(currentUser).text : `${commissionRateLabel(currentUser).text} ${t('common.shareWord')}`}
                       </span>
                     )}
                   </div>
@@ -1151,7 +1151,7 @@ export default function Settings() {
               </div>
 
               <div className="bg-white border border-slate-200 p-2.5 rounded-xl text-left sm:text-right">
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block font-mono">Login</span>
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block font-mono">{t('settings.login')}</span>
                 <span className="font-mono font-bold text-xs text-slate-800">{currentUser?.username || '—'}</span>
               </div>
             </div>
@@ -1175,7 +1175,7 @@ export default function Settings() {
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <User className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span className="font-bold text-slate-800">{t('common.name') || "Ism"} *</span>
+                    <span className="font-bold text-slate-800">{t('staff.csv.name')} *</span>
                   </div>
                   <div className="col-span-7 p-2">
                     <Input 
@@ -1193,7 +1193,7 @@ export default function Settings() {
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="font-bold text-slate-800">{t('common.phone') || "Telefon"}</span>
+                    <span className="font-bold text-slate-800">{t('common.phone')}</span>
                   </div>
                   <div className="col-span-7 p-2">
                     <Input 
@@ -1213,13 +1213,13 @@ export default function Settings() {
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
                     <div>
-                      <span className="font-bold text-slate-800 block">Yangi parol</span>
-                      <span className="text-[10px] text-slate-400">Ixtiyoriy</span>
+                      <span className="font-bold text-slate-800 block">{t('settings.newPassword')}</span>
+                      <span className="text-[10px] text-slate-400">{t('common.optional')}</span>
                     </div>
                   </div>
                   <div className="col-span-7 p-2">
                     <PasswordInput
-                      placeholder="Kamida 8 ta belgi" 
+                      placeholder={t('settings.minPasswordChars')} 
                       value={myProfileForm.password}
                       onChange={e => setMyProfileForm({ ...myProfileForm, password: e.target.value })}
                       className="h-9 text-xs font-mono border-slate-200 rounded-lg focus:border-indigo-500" 
@@ -1234,11 +1234,11 @@ export default function Settings() {
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
-                    <span className="font-bold text-slate-800">Parolni tasdiqlash</span>
+                    <span className="font-bold text-slate-800">{t('settings.confirmPassword')}</span>
                   </div>
                   <div className="col-span-7 p-2">
                     <PasswordInput
-                      placeholder="Parolni qayta kiriting" 
+                      placeholder={t('settings.reenterPasswordPlaceholder')} 
                       value={myProfileForm.confirmPassword}
                       onChange={e => setMyProfileForm({ ...myProfileForm, confirmPassword: e.target.value })}
                       className="h-9 text-xs font-mono border-slate-200 rounded-lg focus:border-indigo-500" 
@@ -1256,7 +1256,7 @@ export default function Settings() {
                   className="h-9 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs px-6 shadow-sm flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  {savingMyProfile ? 'Saqlanmoqda...' : 'Ma\'lumotlarni saqlash'}
+                  {savingMyProfile ? t('common.saving') : t('settings.saveProfilePassword')}
                 </Button>
               </div>
 
@@ -1268,7 +1268,7 @@ export default function Settings() {
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-slate-900 text-xs flex items-center gap-2">
                     <Clock className="w-4 h-4 text-indigo-600" />
-                    Mening ish vaqtlarim (Haftalik jadval)
+                    {t('settings.myHoursWeekly')}
                   </h4>
                   <Button 
                     onClick={handleSaveMySchedule}
@@ -1303,7 +1303,7 @@ export default function Settings() {
                             {label}
                           </label>
                           <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${daySettings.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
-                            {daySettings.active ? 'Faol' : 'Dam'}
+                            {daySettings.active ? t('common.active') : t('settings.offBadge')}
                           </span>
                         </div>
 
@@ -1365,16 +1365,16 @@ export default function Settings() {
                   <Languages className="w-4 h-4" />
                 </div>
                 <h3 className="font-bold text-slate-900 text-sm">
-                  {t('settings.language') || "Til sozlamalari"}
+                  {t('settings.tabs.language')}
                 </h3>
               </div>
             </div>
 
             <div className="p-5 space-y-3">
               <label className="text-[10px] uppercase font-black text-slate-500 tracking-wider block font-mono">
-                {t('settings.selectLanguage') || "Tizim tilini tanlang"}
+                {t('settings.selectLanguage')}
               </label>
-              <p className="text-xs font-medium text-slate-500">{t('settings.languageHint', 'Tanlov saqlanadi va butun CRM shu tilda ochiladi.')}</p>
+              <p className="text-xs font-medium text-slate-500">{t('settings.languageHint')}</p>
               <div className="grid gap-2" data-testid="settings-language-list">
                 {availableLanguages.map((lang) => {
                   const selected = language === lang.code;
@@ -1406,8 +1406,8 @@ export default function Settings() {
 
       <div className="border border-slate-200 rounded-2xl bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-black text-slate-900">Hisobdan chiqish</p>
-          <p className="text-xs text-slate-500 font-medium">Sessiya yopiladi va kirish sahifasiga qaytasiz.</p>
+          <p className="text-sm font-black text-slate-900">{t('settings.logoutTitle')}</p>
+          <p className="text-xs text-slate-500 font-medium">{t('settings.logoutHint')}</p>
         </div>
         <Button
           variant="outline"
@@ -1416,22 +1416,22 @@ export default function Settings() {
           onClick={() => setLogoutOpen(true)}
         >
           <LogOut className="w-3.5 h-3.5 mr-1.5" />
-          {t('settings.logout') || "Chiqish"}
+          {t('settings.logout')}
         </Button>
       </div>
 
       <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Chiqishni tasdiqlaysizmi?</AlertDialogTitle>
+            <AlertDialogTitle>{t('settings.logoutConfirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Hisobdan chiqasiz va qayta kirish uchun login sahifasi ochiladi.
+              {t('settings.logoutConfirmBody')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmLogout} className="bg-rose-600 hover:bg-rose-700">
-              Chiqish
+              {t('settings.logout')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

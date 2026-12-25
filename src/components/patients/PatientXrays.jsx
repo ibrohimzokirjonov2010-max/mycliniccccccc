@@ -121,14 +121,14 @@ export default function PatientXrays({ patientId }) {
       {/* Header */}
       <div className="flex justify-between items-center">
         <span className="text-sm text-muted-foreground">
-          {xrays.length > 0 && `Jami: ${xrays.length} ta rentgen`}
+          {xrays.length > 0 && t('patientXrays.count', { count: xrays.length })}
         </span>
         <Button 
           onClick={() => setModalOpen(true)} 
           className="bg-primary hover:bg-primary/90" 
           size="sm"
         >
-          <Plus className="w-4 h-4 mr-1" /> Rentgen qo'shish
+          <Plus className="w-4 h-4 mr-1" /> {t('patientXrays.add')}
         </Button>
       </div>
 
@@ -143,8 +143,8 @@ export default function PatientXrays({ patientId }) {
         <EmptyState 
           icon={Image} 
           variant="blue"
-          title={t('patientXrays.emptyTitle') || "Rentgen rasmlari yo'q"} 
-          description={t('patientXrays.emptyDesc') || "Ushbu bemor uchun hali rentgen yoki diagnostika rasmlari yuklanmagan."}
+          title={t('patientXrays.emptyTitle')} 
+          description={t('patientXrays.emptyDesc')}
         />
       ) : (
         /* X-ray Grid */
@@ -192,7 +192,7 @@ export default function PatientXrays({ patientId }) {
               {/* Info */}
               <div className="p-3">
                 <p className="text-sm truncate">
-                  {xray.description || "Tavsif yo'q"}
+                  {xray.description || t('patientXrays.noDescription')}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {formatClinicDate(xray.date)}
@@ -207,46 +207,46 @@ export default function PatientXrays({ patientId }) {
       <Dialog open={modalOpen} onOpenChange={handleCloseModal}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rentgen yuklash</DialogTitle>
+            <DialogTitle>{t('patientXrays.uploadTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label htmlFor="xray-description">Tavsif</Label>
+              <Label htmlFor="xray-description">{t('common.description')}</Label>
               <Input 
                 id="xray-description"
                 value={description} 
                 onChange={e => setDescription(e.target.value)} 
-                placeholder="Rentgen haqida..." 
+                placeholder={t('patientXrays.descPlaceholder')} 
                 disabled={uploading}
               />
             </div>
             <div>
-              <Label>Tish raqami (ixtiyoriy)</Label>
+              <Label>{t('patientXrays.toothOptional')}</Label>
               <Select value={selectedTooth} onValueChange={setSelectedTooth} disabled={uploading}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Barcha tishlar" />
+                  <SelectValue placeholder={t('patientXrays.allTeeth')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Umumiy (Barcha tishlar)</SelectItem>
+                  <SelectItem value="all">{t('patientXrays.allTeethGeneral')}</SelectItem>
                   {[...Array(8)].map((_, i) => (
-                    <optgroup key={i} label={["Yuqori o'ng", "Yuqori chap", "Pastki chap", "Pastki o'ng"][i]}>
+                    <optgroup key={i} label={[t('patients.teeth.ur'), t('patients.teeth.ul'), t('patients.teeth.ll'), t('patients.teeth.lr')][i]}>
                       {[1,2,3,4,5,6,7,8].map(num => {
                         const fdi = (i + 1) * 10 + num;
-                        return <SelectItem key={fdi} value={fdi.toString()}>{fdi}-tish</SelectItem>;
+                        return <SelectItem key={fdi} value={fdi.toString()}>{t('toothChart.toothN', { n: fdi })}</SelectItem>;
                       })}
                     </optgroup>
                   ))}
-                  <optgroup label="Bolalar tishlari">
+                  <optgroup label={t('patientXrays.childTeeth')}>
                     {[5,6,7,8].map(quad => [1,2,3,4,5].map(num => {
                       const fdi = quad * 10 + num;
-                      return <SelectItem key={fdi} value={fdi.toString()}>{fdi}-tish (Sut tishi)</SelectItem>;
+                      return <SelectItem key={fdi} value={fdi.toString()}>{t('patientXrays.primaryTooth', { n: fdi })}</SelectItem>;
                     }))}
                   </optgroup>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label htmlFor="xray-file">Rasm</Label>
+              <Label htmlFor="xray-file">{t('patientXrays.image')}</Label>
               <Input 
                 id="xray-file"
                 type="file" 
@@ -255,13 +255,13 @@ export default function PatientXrays({ patientId }) {
                 disabled={uploading}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Rasm formati: JPG, PNG, WEBP (max 10MB)
+                {t('patientXrays.formatHint')}
               </p>
             </div>
             {uploading && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Yuklanmoqda...
+                {t('common.loading')}
               </div>
             )}
           </div>
@@ -275,7 +275,7 @@ export default function PatientXrays({ patientId }) {
             <div className="flex flex-col h-full">
               <DialogHeader className="p-4 border-b">
                 <DialogTitle className="text-base">
-                  {selectedXray.description || "Rentgen rasmi"}
+                  {selectedXray.description || t('odontogram.titles.xray')}
                 </DialogTitle>
                 <p className="text-xs text-muted-foreground">
                   {formatClinicDate(selectedXray.date)}

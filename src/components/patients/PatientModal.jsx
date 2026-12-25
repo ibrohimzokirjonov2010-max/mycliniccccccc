@@ -167,10 +167,10 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
       return false;
     }
     if (typeof document !== 'undefined' && document.querySelector('#birth_date[aria-invalid="true"]')) {
-      setError("Tug'ilgan sana noto'g'ri. Masalan: 15.03.1985");
+      setError(t('patients.wizard.birthDateInvalid'));
       return false;
     }
-    const birthDateError = clinicDateError(form.birth_date, { label: "Tug'ilgan sana" });
+    const birthDateError = clinicDateError(form.birth_date, { label: t('newPatient.birthDate') });
     if (birthDateError) {
       setError(birthDateError);
       return false;
@@ -197,7 +197,7 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
         status: form.status,                   // Keep display case, base44Client will handle normalization
         important_info: form.important_info,
         main_treatment_provider: form.main_treatment_provider,
-        birth_date: serializeDateOnly(form.birth_date, { label: "Tug'ilgan sana" }),
+        birth_date: serializeDateOnly(form.birth_date, { label: t('newPatient.birthDate') }),
       };
 
       let savedPatient;
@@ -387,7 +387,7 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
               disabled={saving}
             >
               <SelectTrigger aria-invalid={doctorError ? true : undefined} className={doctorError ? 'border-rose-400' : undefined}>
-                <SelectValue placeholder={t('common.select') || "Shifokorni tanlang"} />
+                <SelectValue placeholder={t('patientProfile.installments.selectDoctorPlaceholder')} />
               </SelectTrigger>
               <SelectContent position="popper" side="bottom" className="z-[220] max-h-60 overflow-y-auto" data-patient-doctor-select>
                 {doctors.map(d => (

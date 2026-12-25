@@ -235,7 +235,7 @@ export default function Patients() {
       setPage(0);
       queryClient.invalidateQueries({ queryKey: ['patients'] });
       queryClient.invalidateQueries({ queryKey: ['patients-stats'] });
-      toast.success(t('common.deleted') || "Bemor o'chirildi");
+      toast.success(t('patients.deleted'));
       setDeleteId(null);
     }
   });
@@ -403,7 +403,7 @@ export default function Patients() {
     if (!phone) return;
     navigator.clipboard.writeText(phone);
     setCopiedId(id);
-    toast.success(t('patients.copied') || "Raqam nusxalandi");
+    toast.success(t('patients.copied'));
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -411,20 +411,20 @@ export default function Patients() {
   const handleExportExcel = () => {
     try {
       if (!filteredPatients || filteredPatients.length === 0) {
-        toast.warning(t('common.noData') || "Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('implants.desktop.exportEmpty'));
         return;
       }
 
       const headers = [
         "№",
-        "F.I.Sh (To'liq ism)",
-        "Telefon",
-        "Qarzdorlik holati",
-        "Manzil",
-        "Jami Qarz (UZS)",
-        "Jami To'langan (UZS)",
-        "Oxirgi Tashrif",
-        "Ro'yxatdan O'tgan Sana"
+        t('patients.csvFullName'),
+        t('common.phone'),
+        t('patients.csvDebtStatus'),
+        t('common.address'),
+        t('patients.csvTotalDebtUzs'),
+        t('patients.csvTotalPaidUzs'),
+        t('patients.lastVisit'),
+        t('patients.csvRegistered')
       ];
 
       const csvRows = [];
@@ -435,7 +435,7 @@ export default function Patients() {
           idx + 1,
           `"${(p.full_name || '').replace(/"/g, '""')}"`,
           `"${formatPhoneSingleLine(p.phone)}"`,
-          debtOf(p) > 0 ? '"Qarzdor"' : '"To\'langan"',
+          debtOf(p) > 0 ? `"${t('patients.debtor')}"` : `"${t('patients.paid')}"`,
           `"${(p.address || p.region || '').replace(/"/g, '""')}"`,
           debtOf(p),
           Number(p.total_paid) || 0,
@@ -452,16 +452,16 @@ export default function Patients() {
       const link = document.createElement("a");
       const dateStr = tashkentToday();
       link.setAttribute("href", url);
-      link.setAttribute("download", `Bemorlar_Royxati_${dateStr}.csv`);
+      link.setAttribute("download", t('patients.exportFileName', { date: dateStr }));
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      toast.success(t('patients.exportExcel') ? `${t('patients.exportExcel')} (${filteredPatients.length} ta)` : "Excel fayl muvaffaqiyatli yuklandi");
+      toast.success(t('patients.exportDone', { name: t('patients.exportSuccess'), count: filteredPatients.length }));
     } catch (err) {
       console.error("Excel export error:", err);
-      toast.error("Excel eksport qilishda xatolik yuz berdi");
+      toast.error(t('patients.exportError'));
     }
   };
 
@@ -478,14 +478,14 @@ export default function Patients() {
             <Users className="w-5 h-5 text-[#1499AD]" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-black text-slate-900 tracking-tight">{t('patients.title') || "Bemorlar"}</h1>
+            <h1 className="truncate text-xl font-black text-slate-900 tracking-tight">{t('patients.title')}</h1>
             <div className="flex min-w-0 items-center gap-2 mt-0.5">
               <span className="truncate text-[11px] font-bold text-slate-500">
-                {stats?.total || allPatients.length} {t('patients.patientList') || "bemorlar bazasi"}
+                {stats?.total || allPatients.length} {t('patients.database')}
               </span>
               <span className="w-1 h-1 shrink-0 rounded-full bg-slate-300" />
               <span className="shrink-0 text-[11px] font-bold text-rose-600">
-                {stats?.debtors || 0} {t('patients.debtorsOnly') || "qarzdor"}
+                {stats?.debtors || 0} {t('patients.debtorsOnly')}
               </span>
             </div>
           </div>
@@ -496,23 +496,23 @@ export default function Patients() {
             type="button"
             onClick={openQuickPatient}
             data-testid="patients-tezkor"
-            aria-label="Tezkor"
+            aria-label={t('patients.quick')}
             className="inline-flex h-10 items-center gap-1 rounded-xl border-none bg-gradient-to-r from-amber-400 to-orange-500 px-3 text-[13px] font-bold text-white shadow-sm shadow-orange-500/20 max-[359px]:w-10 max-[359px]:px-0"
           >
             <span aria-hidden>⚡</span>
-            <span className="max-[359px]:sr-only">Tezkor</span>
+            <span className="max-[359px]:sr-only">{t('patients.quick')}</span>
           </button>
-          <HeaderAction onClick={() => setFlowOpen(true)} ariaLabel={t('patients.addNew') || "Yangi bemor qo'shish"} />
+          <HeaderAction onClick={() => setFlowOpen(true)} ariaLabel={t('patients.addNew')} />
         </div>
       </div>
 
       {/* ─── Compact KPI Summary Cards ─────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {[
-          { label: t('patients.totalPatients') || 'Jami bemorlar', value: stats?.total || allPatients.length, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-100', icon: Users },
-          { label: t('patients.newPatients') || 'Yangi Bemorlar', value: stats?.new || 0, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-100', icon: UserPlus },
-          { label: t('patients.activeTreatment') || 'Faol Bemorlar', value: stats?.active || 0, color: 'text-[#1499AD]', bg: 'bg-cyan-50 border-cyan-100', icon: Clock },
-          { label: t('patients.totalDebt') || 'Jami Qarz', value: formatCurrency(stats?.debt || 0), color: 'text-rose-600', bg: 'bg-rose-50 border-rose-100', icon: TrendingUp }
+          { label: t('patients.totalPatients'), value: stats?.total || allPatients.length, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-100', icon: Users },
+          { label: t('patients.newPatients'), value: stats?.new || 0, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-100', icon: UserPlus },
+          { label: t('patients.activeTreatment'), value: stats?.active || 0, color: 'text-[#1499AD]', bg: 'bg-cyan-50 border-cyan-100', icon: Clock },
+          { label: t('patients.totalDebt'), value: formatCurrency(stats?.debt || 0), color: 'text-rose-600', bg: 'bg-rose-50 border-rose-100', icon: TrendingUp }
         ].map((stat, i) => (
           <motion.div 
             key={i} 
@@ -543,7 +543,7 @@ export default function Patients() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={t('patients.searchPlaceholder') || "Bemor ismi yoki telefon raqami bo'yicha tezkor qidiruv..."} 
+              placeholder={t('patients.searchNamePhoneId')} 
               value={search} 
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -563,9 +563,9 @@ export default function Patients() {
               type="button"
               onClick={() => { setDoctorFilter(null); setPage(0); }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 whitespace-nowrap cursor-pointer"
-              title="Shifokor filtrini olib tashlash"
+              title={t('patients.clearDoctorFilter')}
             >
-              Shifokor: {doctorFilter.name}
+              {t('patients.doctorChip', { name: doctorFilter.name })}
               <X className="w-3.5 h-3.5" />
             </button>
           )}
@@ -573,11 +573,11 @@ export default function Patients() {
           {/* Quick Filter Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
-              { id: 'all', label: t('patients.allPatients') || "Barchasi", count: stats?.total || allPatients.length },
-              { id: 'debtors', label: t('patients.debtorsOnly') || "Qarzdorlar", count: stats?.debtors || 0, badgeColor: 'bg-rose-500 text-white' },
-              { id: 'nodebt', label: t('patients.noDebt') || "Qarzsiz" },
-              { id: 'new', label: t('patients.newPatients') || "Yangi", count: stats?.new || 0 },
-              { id: 'active', label: t('patients.activeTreatment') || "Faol", count: stats?.active || 0 }
+              { id: 'all', label: t('patients.allPatients'), count: stats?.total || allPatients.length },
+              { id: 'debtors', label: t('patients.debtorsOnly'), count: stats?.debtors || 0, badgeColor: 'bg-rose-500 text-white' },
+              { id: 'nodebt', label: t('patients.noDebt') },
+              { id: 'new', label: t('patients.new'), count: stats?.new || 0 },
+              { id: 'active', label: t('patients.active'), count: stats?.active || 0 }
             ].map((tab) => {
               const isActive = activeFilter === tab.id;
               return (
@@ -621,15 +621,15 @@ export default function Patients() {
               <EmptyState 
                 icon={Users}
                 variant="blue"
-                title={t('patients.notFound') || "Bemorlar topilmadi"} 
+                title={t('patients.notFound')} 
                 description={
                   search || activeFilter !== 'all'
-                    ? "Qidiruv so'zi yoki tanlangan filtr bo'yicha bemorlar topilmadi."
-                    : "Hali birorta bemor ro'yxatga olinmagan. Birinchi bemorni tizimga qo'shing."
+                    ? t('patients.emptySearch')
+                    : t('patients.emptyNone')
                 }
-                actionText="+ Yangi bemor qo'shish"
+                actionText={t('patients.addNew')}
                 onAction={() => setFlowOpen(true)}
-                secondaryActionText={(search || activeFilter !== 'all') ? "Filtrlarni tozalash" : undefined}
+                secondaryActionText={(search || activeFilter !== 'all') ? t('implants.desktop.clearFilters') : undefined}
                 onSecondaryAction={() => { setSearch(''); setActiveFilter('all'); }}
               />
             </div>
@@ -644,7 +644,7 @@ export default function Patients() {
                     <th 
                       onClick={() => handleSort('created_at')}
                       className="w-12 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
-                      title="Tartib raqami"
+                      title={t('patients.rowNumber')}
                     >
                       <div className="flex items-center justify-center gap-1 font-mono">
                         <span>№</span>
@@ -660,7 +660,7 @@ export default function Patients() {
                       className="min-w-[200px] px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span>{t('patients.fullName') || "Bemor (F.I.Sh)"}</span>
+                        <span>{t('debts.patientCol')}</span>
                         {sortField === 'full_name' ? (
                           sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                         ) : (
@@ -675,7 +675,7 @@ export default function Patients() {
                       className="w-52 min-w-[200px] px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span>{t('common.phone') || "Telefon"}</span>
+                        <span>{t('common.phone')}</span>
                         {sortField === 'phone' ? (
                           sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                         ) : (
@@ -691,7 +691,7 @@ export default function Patients() {
                         className="min-w-[180px] px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <span>{t('common.address') || "Manzil"}</span>
+                          <span>{t('common.address')}</span>
                           {sortField === 'address' && (
                             sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                           )}
@@ -705,7 +705,7 @@ export default function Patients() {
                       className="w-36 min-w-[130px] px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-rose-50/40 select-none whitespace-nowrap"
                     >
                       <div className="flex items-center justify-end gap-1.5 text-rose-600">
-                        <span>{t('patients.totalDebt') || "Jami Qarz"}</span>
+                        <span>{t('patients.totalDebt')}</span>
                         {sortField === 'total_debt' ? (
                           sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                         ) : (
@@ -720,7 +720,7 @@ export default function Patients() {
                       className="w-36 min-w-[130px] px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/40 select-none whitespace-nowrap"
                     >
                       <div className="flex items-center justify-end gap-1.5 text-emerald-700">
-                        <span>{t('patients.totalPaid') || "Jami To'lov"}</span>
+                        <span>{t('patients.totalPaid')}</span>
                         {sortField === 'total_paid' ? (
                           sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                         ) : (
@@ -735,7 +735,7 @@ export default function Patients() {
                       className="w-32 min-w-[110px] px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                     >
                       <div className="flex items-center justify-center gap-1.5">
-                        <span>{t('patients.lastVisit') || "Oxirgi Tashrif"}</span>
+                        <span>{t('patients.lastVisit')}</span>
                         {sortField === 'last_visit' && (
                           sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                         )}
@@ -744,7 +744,7 @@ export default function Patients() {
 
                     {/* Actions */}
                     <th className="sticky right-0 z-20 w-28 min-w-[112px] px-3 py-2.5 text-center text-slate-500 whitespace-nowrap select-none bg-slate-100 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.18)]">
-                      {t('common.actions') || "Amallar"}
+                      {t('common.actions')}
                     </th>
 
                   </tr>
@@ -780,11 +780,11 @@ export default function Patients() {
                             {/* Name & Debtor badge */}
                             <div className="min-w-0 flex-1">
                               <span className="font-extrabold text-slate-900 group-hover:text-[#1499AD] transition-colors truncate block">
-                                {p.full_name || 'Noma\'lum bemor'}
+                                {p.full_name || t('chairside.unknownPatient')}
                               </span>
                               {isDebtor && (
                                 <span className="inline-block mt-0.5 text-[9px] font-black text-rose-600 bg-rose-50 px-1 py-0.2 rounded border border-rose-100">
-                                  {t('patients.debtor') || "Qarzdor"}
+                                  {t('patients.debtor')}
                                 </span>
                               )}
                             </div>
@@ -802,7 +802,7 @@ export default function Patients() {
                                 <button
                                   onClick={(e) => handleCopyPhone(e, p.phone, p.id)}
                                   className="p-1 text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 rounded transition-all"
-                                  title="Raqamni nusxalash"
+                                  title={t('patients.copyPhone')}
                                 >
                                   {copiedId === p.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                                 </button>
@@ -810,7 +810,7 @@ export default function Patients() {
                                   href={`tel:${p.phone}`}
                                   onClick={(e) => e.stopPropagation()}
                                   className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-all"
-                                  title="Qo'ng'iroq qilish"
+                                  title={t('patients.callPatient')}
                                 >
                                   <Phone className="w-3 h-3" />
                                 </a>
@@ -860,21 +860,21 @@ export default function Patients() {
                             <button 
                               onClick={() => { prefetchPatientProfileChunk(); navigate(`/patients/${p.id}`); }}
                               className="p-1 rounded-lg text-slate-400 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all"
-                              title={t('patients.viewProfile') || "Profilni ochish"}
+                              title={t('patients.viewProfile')}
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                             <button 
                               onClick={() => { setEditPatient(p); setModalOpen(true); }}
                               className="p-1 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition-all"
-                              title={t('patients.editPatient') || "Tahrirlash"}
+                              title={t('patients.editPatient')}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button 
                               onClick={() => setDeleteId(p.id)}
                               className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
-                              title={t('patients.deletePatient') || "O'chirish"}
+                              title={t('patients.deletePatient')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -899,14 +899,14 @@ export default function Patients() {
                 transition={{ repeat: Infinity, duration: 1, ease: "linear" }} 
                 className="w-4 h-4 border-2 border-slate-200 border-t-[#1499AD] rounded-full" 
               />
-              <span>{t('patients.loading') || "Ko'proq bemorlar yuklanmoqda..."}</span>
+              <span>{t('patients.loading')}</span>
             </div>
           )}
         </div>
       </div>
 
       {/* ─── Modals & Dialogs ──────────────────────────────────────── */}
-      <Suspense fallback={<div className="sr-only">Yuklanmoqda…</div>}>
+      <Suspense fallback={<div className="sr-only">{t('common.loading')}</div>}>
       <PatientModal 
         open={modalOpen} 
         onClose={() => setModalOpen(false)} 
@@ -936,20 +936,20 @@ export default function Patients() {
           </div>
           <div className="p-6 text-center">
             <AlertDialogTitle className="text-xl font-black text-slate-900 uppercase mb-2">
-              {t('patients.deleteConfirmTitle') || "Bemorni o'chirish"}
+              {t('patients.deletePatient')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs font-medium text-slate-500">
-              {t('patients.deleteConfirmDesc') || "Haqiqatan ham bu bemorni va unga tegishli barcha ma'lumotlarni o'chirmoqchimisiz?"}
+              {t('patients.deleteConfirmAll')}
             </AlertDialogDescription>
             <div className="flex gap-3 mt-6">
               <AlertDialogCancel className="flex-1 h-11 rounded-xl border border-slate-200 font-bold uppercase text-[11px]">
-                {t('common.no') || "Yo'q"}
+                {t('common.no')}
               </AlertDialogCancel>
               <AlertDialogAction 
                 onClick={handleDelete} 
                 className="flex-1 h-11 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold uppercase text-[11px]"
               >
-                {t('patients.confirmDeleteAction') || "O'chirish"}
+                {t('common.delete')}
               </AlertDialogAction>
             </div>
           </div>

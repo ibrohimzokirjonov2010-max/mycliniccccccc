@@ -39,6 +39,7 @@ function ExcelPhotosView({
           return !t || t === 'photo' || t === 'image' || t === 'foto';
         }
         if (typeFilter === 'xray') {
+          // i18n-allow: stored clinical status
           return t.includes('xray') || t.includes('rentgen') || (!t && (p.notes || p.description || '').toLowerCase().includes('rentgen'));
         }
         if (typeFilter === 'ct') {
@@ -66,24 +67,25 @@ function ExcelPhotosView({
   }, [xrays, search, typeFilter]);
 
   const handleDelete = async (photo) => {
-    const confirmMsg = language === 'ru' ? "Вы действительно хотите удалить этот снимок?" : language === 'en' ? "Are you sure you want to delete this image?" : "Haqiqatan ham ushbu tasvirni o'chirmoqchimisiz?";
+    const confirmMsg = t('patientProfile.excelPhotos.confirmDelete');
     if (!confirm(confirmMsg)) return;
     try {
       await base44.entities.Xray.delete(photo.id);
-      toast.success(language === 'ru' ? "Снимок удален" : language === 'en' ? "Image deleted" : "Tasvir muvaffaqiyatli o'chirildi");
+      toast.success(t('patientProfile.excelPhotos.deleted'));
       if (onReload) onReload();
     } catch {
-      toast.error(language === 'ru' ? "Ошибка при удалении" : "O'chirishda xatolik yuz berdi");
+      toast.error(t('common.errorDelete'));
     }
   };
 
   const getTypeLabel = (type) => {
     const tVal = (type || 'photo').toLowerCase();
+    // i18n-allow: stored clinical status
     if (tVal.includes('xray') || tVal.includes('rentgen')) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-700 border border-cyan-200 font-bold text-[10px]">
           <XrayIcon className="w-3 h-3 text-cyan-600 shrink-0" />
-          <span>{language === 'ru' ? 'Рентген' : language === 'en' ? 'X-Ray' : 'Rentgen'}</span>
+          <span>{t('odontogram.labelXray')}</span>
         </span>
       );
     }
@@ -91,7 +93,7 @@ function ExcelPhotosView({
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-bold text-[10px]">
           <Scan className="w-3 h-3 text-purple-600 shrink-0" />
-          <span>{language === 'ru' ? '3D КТ снимок' : language === 'en' ? '3D CT Scan' : '3D KT tasvir'}</span>
+          <span>{t('patientProfile.excelPhotos.ct')}</span>
         </span>
       );
     }
@@ -99,14 +101,14 @@ function ExcelPhotosView({
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[10px]">
           <ScanLine className="w-3 h-3 text-indigo-600 shrink-0" />
-          <span>{language === 'ru' ? 'Панорамный ОПТГ' : language === 'en' ? 'Panoramic OPTG' : 'Panoramik rentgen (OPTG)'}</span>
+          <span>{t('patientProfile.excelPhotos.panoramic')}</span>
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[10px]">
         <Camera className="w-3 h-3 text-slate-600 shrink-0" />
-        <span>{language === 'ru' ? 'Фото' : language === 'en' ? 'Photo' : 'Foto'}</span>
+        <span>{t('patientProfile.excelPhotos.photo')}</span>
       </span>
     );
   };
@@ -123,7 +125,7 @@ function ExcelPhotosView({
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder={language === 'ru' ? "Поиск..." : language === 'en' ? "Search..." : "Qidirish..."}
+              placeholder={t('common.search')}
               className="w-full pl-9 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1499AD]/30 focus:border-[#1499AD] transition-all"
             />
             {search && (
@@ -147,25 +149,25 @@ function ExcelPhotosView({
             onChange={e => setTypeFilter(e.target.value)}
             className="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1499AD]/30"
           >
-            <option value="all">{language === 'ru' ? "Все типы" : language === 'en' ? "All types" : "Barcha turlar"}</option>
-            <option value="photo">{language === 'ru' ? "Клинические фото" : "Klinik Rasmlar"}</option>
-            <option value="xray">{language === 'ru' ? "Рентген снимки" : "Rentgen Tasvirlar"}</option>
-            <option value="ct">{language === 'ru' ? "3D КТ томография" : "KT (3D)"}</option>
-            <option value="panoramic">{language === 'ru' ? "Панорамный" : "Panoramik rentgen (OPTG)"}</option>
+            <option value="all">{t('patientProfile.excelPhotos.allTypes')}</option>
+            <option value="photo">{t('patientProfile.excelPhotos.clinicalPhotos')}</option>
+            <option value="xray">{t('patientProfile.excelPhotos.xrayImages')}</option>
+            <option value="ct">{t('patientProfile.excelPhotos.ctShort')}</option>
+            <option value="panoramic">{t('patientProfile.excelPhotos.panoramic')}</option>
           </select>
           {/* Upload Button */}
           <input
             value={toothDraft}
             onChange={(e) => setToothDraft(e.target.value.replace(/\D/g, '').slice(0, 2))}
             inputMode="numeric"
-            placeholder="Tish"
-            aria-label="Tish raqami"
+            placeholder={t('patients.teeth.tooth')}
+            aria-label={t('appointments.toothNumber')}
             data-testid="rentgen-tooth"
             className="w-16 px-2 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-center"
           />
           <label className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1499AD] hover:bg-[#117a8c] text-white rounded-xl text-sm font-black shadow-sm shadow-[#1499AD]/20 transition-all cursor-pointer whitespace-nowrap shrink-0">
             <Upload className="w-4 h-4" />
-            <span>Rentgen</span>
+            <span>{t('odontogram.labelXray')}</span>
             <input
               data-testid="rentgen-file-input"
               type="file"
@@ -185,12 +187,12 @@ function ExcelPhotosView({
               <thead>
                 <tr className="bg-slate-100/95 border-b border-slate-300 text-slate-800 font-extrabold uppercase tracking-wider text-[11px]">
                   <th className="py-2.5 px-3 border-r border-slate-200 text-center w-12 bg-slate-200/70 font-mono">№</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 text-center w-16">{language === 'ru' ? "Миниатюра" : language === 'en' ? "Thumbnail" : "Miniatyura"}</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 min-w-[200px]">{language === 'ru' ? "Файл / Примечание" : language === 'en' ? "File / Notes" : "Fayl / Izoh"}</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200">{language === 'ru' ? "Тип снимка" : language === 'en' ? "Image Type" : "Tasvir Turi"}</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 font-mono text-center w-20">{language === 'ru' ? "Зуб #" : language === 'en' ? "Tooth #" : "Tish #"}</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200 font-mono min-w-[120px]">{language === 'ru' ? "Дата загрузки" : language === 'en' ? "Upload Date" : "Yuklangan sana"}</th>
-                  <th className="py-2.5 px-3 text-center min-w-[100px]">{language === 'ru' ? "Действия" : language === 'en' ? "Actions" : "Amallar"}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 text-center w-16">{t('patientProfile.excelPhotos.thumbnail')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 min-w-[200px]">{t('patientProfile.excelPhotos.fileNotes')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">{t('patientProfile.excelPhotos.imageType')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 font-mono text-center w-20">{t('patientProfile.toothCol')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200 font-mono min-w-[120px]">{t('patientProfile.excelPhotos.uploadDate')}</th>
+                  <th className="py-2.5 px-3 text-center min-w-[100px]">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -200,13 +202,13 @@ function ExcelPhotosView({
                       <EmptyState
                         icon={Camera}
                         variant="blue"
-                        title={t('patientProfile.photos.emptyTitle') || "Rentgen va rasmlar yo'q"}
+                        title={t('patientProfile.excelPhotos.emptyTitle')}
                         description={
                           search || typeFilter !== 'all'
-                            ? "Qidiruv yoki tanlangan filtr bo'yicha rasmlar topilmadi."
-                            : (t('patientProfile.noPhotosFound') || "Bu bemor uchun hali rentgen yoki klinik suratlar yuklanmagan.")
+                            ? t('patientProfile.excelPhotos.filterEmpty')
+                            : t('patientProfile.excelPhotos.emptyDesc')
                         }
-                        secondaryActionText={(search || typeFilter !== 'all') ? "Filtrlarni tozalash" : undefined}
+                        secondaryActionText={(search || typeFilter !== 'all') ? t('implants.desktop.clearFilters') : undefined}
                         onSecondaryAction={() => { setSearch(''); setTypeFilter('all'); }}
                       />
                     </td>
@@ -214,7 +216,7 @@ function ExcelPhotosView({
                 ) : (
                   filteredPhotos.map((photo, idx) => {
                     const imgUrl = photo.image_url || photo.url || photo.image;
-                    const photoTitle = photo.notes || photo.description || photo.title || (language === 'ru' ? `Клинический снимок #${idx + 1}` : `Klinik tasvir #${idx + 1}`);
+                    const photoTitle = photo.notes || photo.description || photo.title || t('patientProfile.excelPhotos.clinicalImageN', { n: idx + 1 });
                     const rawDate = photo.created_date || photo.date || photo.created_at;
                     const d = rawDate ? new Date(rawDate) : new Date();
                     const day = String(d.getDate()).padStart(2, '0');
@@ -278,7 +280,7 @@ function ExcelPhotosView({
                               <button
                                 onClick={() => setLightboxPhoto(photo)}
                                 className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition-colors cursor-pointer"
-                                title={language === 'ru' ? "Просмотреть" : "Kattalashtirib ko'rish"}
+                                title={t('patientProfile.excelPhotos.zoom')}
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
@@ -286,11 +288,11 @@ function ExcelPhotosView({
                             {imgUrl && (
                               <a
                                 href={imgUrl}
-                                download={`Bemor_${patient?.full_name}_rasm.jpg`}
+                                download={t('patientProfile.excelPhotos.downloadName', { name: patient?.full_name || '' })}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition-colors"
-                                title={language === 'ru' ? "Скачать" : "Yuklab olish"}
+                                title={t('receipt.download')}
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </a>
@@ -298,7 +300,7 @@ function ExcelPhotosView({
                             <button
                               onClick={() => handleDelete(photo)}
                               className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded transition-colors cursor-pointer"
-                              title={language === 'ru' ? "Удалить" : "O'chirish"}
+                              title={t('common.delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -318,7 +320,7 @@ function ExcelPhotosView({
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
             {filteredPhotos.map((photo, idx) => {
               const imgUrl = photo.image_url || photo.url || photo.image;
-              const photoTitle = photo.notes || photo.description || photo.title || (language === 'ru' ? `Снимок #${idx + 1}` : `Rasm #${idx + 1}`);
+              const photoTitle = photo.notes || photo.description || photo.title || t('patientProfile.excelPhotos.imageN', { n: idx + 1 });
               const photoDate = photo.date ? String(photo.date).slice(0, 10).split('-').reverse().join('.') : '';
 
               return (
@@ -343,12 +345,12 @@ function ExcelPhotosView({
                     data-testid="xray-delete"
                     onClick={(event) => { event.stopPropagation(); handleDelete(photo); }}
                     className="absolute top-1 right-1 z-10 rounded-lg bg-rose-600/90 p-1 text-white"
-                    title="O‘chirish"
+                    title={t('common.delete')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                   <div className="absolute bottom-0 left-0 right-0 z-10 bg-black/60 px-1.5 py-1 text-[9px] font-bold text-white leading-tight">
-                    <span className="block truncate">{photo.tooth_number ? `#${photo.tooth_number}` : 'Rentgen'}</span>
+                    <span className="block truncate">{photo.tooth_number ? `#${photo.tooth_number}` : t('odontogram.labelXray')}</span>
                     {photoDate ? <span className="block text-white/80">{photoDate}</span> : null}
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-end text-white text-[10px]">
@@ -385,8 +387,8 @@ function ExcelPhotosView({
               className="max-h-[75vh] object-contain rounded-xl"
             />
             <div className="mt-3 text-center">
-              <p className="text-xs font-bold text-slate-800">{lightboxPhoto.notes || lightboxPhoto.description || (language === 'ru' ? "Клинический снимок" : "Klinik tasvir")}</p>
-              <p className="text-[10px] text-slate-400 font-mono mt-0.5">{lightboxPhoto.tooth_number ? `Tish #${lightboxPhoto.tooth_number}` : ''}</p>
+              <p className="text-xs font-bold text-slate-800">{lightboxPhoto.notes || lightboxPhoto.description || t('patientProfile.excelPhotos.clinicalImage')}</p>
+              <p className="text-[10px] text-slate-400 font-mono mt-0.5">{lightboxPhoto.tooth_number ? t('patientTreatments.forTooth', { number: lightboxPhoto.tooth_number }) : ''}</p>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import fdiChart from '@/assets/teeth/fdi-chart.png';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const TOP_ORDER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
 // Fixed sprite columns on fdi-chart.png. Display order lives in the charts, not here.
@@ -96,6 +97,7 @@ export default function RealisticTooth({
   size = 34,
   className = '',
 }) {
+  const { t } = useTranslation();
   const customSrc = getToothIllustrationSrc(number, 'healthy') || CUSTOM_TOOTH_SRC[String(number)];
   const isCustomTooth = Boolean(customSrc);
   const pos = ATLAS[number] || ATLAS[11];
@@ -174,7 +176,7 @@ export default function RealisticTooth({
       >
         <img
           src={customSrc}
-          alt={`Tooth ${number}`}
+          alt={t('patientXrays.toothAlt', { n: number })}
           draggable={false}
           className="tooth-illus"
           style={{

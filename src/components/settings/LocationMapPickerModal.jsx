@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export default function LocationMapPickerModal({ 
   isOpen, 
@@ -15,6 +16,7 @@ export default function LocationMapPickerModal({
   initialAddress = '',
   clinicName = ''
 }) {
+  const { t } = useTranslation();
   // Default to Tashkent center
   const [coords, setCoords] = useState({ lat: 41.311081, lng: 69.240562 });
   const [zoom, setZoom] = useState(15);
@@ -51,10 +53,10 @@ export default function LocationMapPickerModal({
           const addr = data.address || {};
           const parts = [
             addr.road || addr.street || addr.pedestrian,
-            addr.house_number ? `${addr.house_number}-uy` : '',
+            addr.house_number ? t('settings.map.houseSuffix', { num: addr.house_number }) : '',
             addr.suburb || addr.neighbourhood || addr.quarter,
             addr.city_district || addr.district,
-            addr.city || addr.town || addr.county || 'Toshkent'
+            addr.city || addr.town || addr.county || t('settings.map.cityFallback')
           ].filter(Boolean);
 
           const formattedAddress = parts.length > 0 ? parts.join(', ') : data.display_name;
@@ -75,9 +77,10 @@ export default function LocationMapPickerModal({
 
     setIsSearching(true);
     try {
+      const country = t('settings.map.countryQuery');
       const searchTarget = q.toLowerCase().includes('uzbekistan') || q.toLowerCase().includes('toshkent') 
         ? q 
-        : `${q}, O'zbekiston`;
+        : `${q}, ${country}`;
 
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchTarget)}&limit=5&accept-language=uz,ru,en`,
@@ -94,12 +97,12 @@ export default function LocationMapPickerModal({
           setCoords({ lat, lng });
           setSelectedAddress(first.display_name);
         } else {
-          toast.info("Manzil topilmadi. Qidiruv so'zini o'zgartirib ko'ring");
+          toast.info(t('settings.map.notFound'));
         }
       }
     } catch (err) {
       console.error('Search error:', err);
-      toast.error("Qidiruvda xatolik yuz berdi");
+      toast.error(t('settings.map.searchError'));
     } finally {
       setIsSearching(false);
     }
@@ -108,7 +111,7 @@ export default function LocationMapPickerModal({
   // Detect current GPS location
   const handleDetectGPS = () => {
     if (!navigator.geolocation) {
-      toast.error("Brauzeringiz geolokatsiyani qo'llab-quvvatlamaydi");
+      toast.error(t('settings.map.geoUnsupported'));
       return;
     }
 
@@ -120,11 +123,11 @@ export default function LocationMapPickerModal({
         setCoords({ lat, lng });
         setLocatingGPS(false);
         reverseGeocode(lat, lng);
-        toast.success("📍 Hozirgi joylashuvingiz aniqlandi!");
+        toast.success(t('settings.map.located'));
       },
       (error) => {
         setLocatingGPS(false);
-        toast.error("Joylashuvni aniqlab bo'lmadi. Ruxsat berilganini tekshiring.");
+        toast.error(t('settings.map.locateFailed'));
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -133,7 +136,7 @@ export default function LocationMapPickerModal({
   // Confirm and save location
   const handleConfirm = () => {
     const yandexUrl = `https://yandex.uz/maps/?pt=${coords.lng},${coords.lat}&z=17&l=map`;
-    const finalAddress = selectedAddress || searchQuery || "Klinika manzili";
+    const finalAddress = selectedAddress || searchQuery || t('settings.map.defaultAddress');
 
     onSelectLocation({
       address: finalAddress,
@@ -142,7 +145,7 @@ export default function LocationMapPickerModal({
       lng: coords.lng
     });
 
-    toast.success("📍 Klinika joylashuvi va Yandex havolasi saqlandi!");
+    toast.success(t('settings.map.saved'));
     onClose();
   };
 
@@ -170,8 +173,8 @@ export default function LocationMapPickerModal({
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-white">Klinika joylashuvini xaritadan belgilash</h3>
-              <p className="text-[11px] text-slate-300">Qidiruvdan toping yoki GPS orqali hozirgi joylashuvingizni oling</p>
+              <h3 className="font-bold text-sm text-white">{t('settings.map.title')}</h3>
+              <p className="text-[11px] text-slate-300">{t('settings.map.hint')}</p>
             </div>
           </div>
           <button 
@@ -194,7 +197,7 @@ export default function LocationMapPickerModal({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Manzil, ko'cha, bekat yoki klinika nomini yozing..."
+                placeholder={t('settings.map.searchPlaceholder')}
                 className="pl-9 pr-3 h-10 text-xs bg-white border-slate-300 rounded-xl focus:border-indigo-500 font-medium"
               />
             </div>
@@ -203,7 +206,7 @@ export default function LocationMapPickerModal({
               disabled={isSearching}
               className="h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shrink-0"
             >
-              {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : "Qidirish"}
+              {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : t('settings.map.search')}
             </Button>
             <Button
               type="button"
@@ -211,7 +214,7 @@ export default function LocationMapPickerModal({
               onClick={handleDetectGPS}
               disabled={locatingGPS}
               className="h-10 px-3 bg-white border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5"
-              title="Hozir turgan joyingizni aniqlash"
+              title={t('settings.map.gpsTitle')}
             >
               <Navigation className={`w-4 h-4 text-sky-600 ${locatingGPS ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">GPS</span>
@@ -221,7 +224,7 @@ export default function LocationMapPickerModal({
           {/* Search Result Suggestions */}
           {searchResults.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-xl p-2 space-y-1 shadow-xs max-h-32 overflow-y-auto custom-scrollbar">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2">Qidiruv natijalari:</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2">{t('settings.map.results')}</span>
               {searchResults.map((res, idx) => (
                 <div
                   key={idx}
@@ -245,7 +248,7 @@ export default function LocationMapPickerModal({
         {/* Map Container Frame */}
         <div className="relative flex-1 min-h-[260px] bg-slate-100 overflow-hidden">
           <iframe
-            title="Interactive Map Preview"
+            title={t('settings.map.iframeTitle')}
             src={embedUrl}
             className="w-full h-full border-0 pointer-events-auto"
             style={{ minHeight: '260px' }}
@@ -254,7 +257,7 @@ export default function LocationMapPickerModal({
           {/* Map Target Center Badge */}
           <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-xs border border-slate-300 rounded-xl px-3 py-1.5 shadow-md flex items-center gap-2 text-xs font-bold text-slate-800">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Nuqta koordinatalari:</span>
+            <span>{t('settings.map.coords')}</span>
             <span className="font-mono text-[11px] text-slate-600">{coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}</span>
           </div>
 
@@ -266,7 +269,7 @@ export default function LocationMapPickerModal({
             className="absolute bottom-3 right-3 bg-white/95 hover:bg-white text-slate-800 border border-slate-300 shadow-md px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
           >
             <ExternalLink className="w-3.5 h-3.5 text-indigo-600" />
-            Yandex Maps'da ochish
+            {t('settings.map.openYandex')}
           </a>
         </div>
 
@@ -278,11 +281,11 @@ export default function LocationMapPickerModal({
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-slate-400">Tanlangan manzil:</span>
+                <span className="text-[10px] font-black uppercase text-slate-400">{t('settings.map.selectedAddress')}</span>
                 {loading && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
               </div>
               <p className="text-xs font-bold text-slate-900 mt-0.5 leading-snug line-clamp-2">
-                {selectedAddress || "Manzil aniqlanmoqda..."}
+                {selectedAddress || t('settings.map.detecting')}
               </p>
               <p className="text-[11px] font-mono text-amber-600 font-medium truncate mt-1">
                 {yandexPreviewUrl}
@@ -298,7 +301,7 @@ export default function LocationMapPickerModal({
               onClick={onClose}
               className="h-10 px-4 rounded-xl border-slate-300 text-xs font-bold text-slate-700 bg-white"
             >
-              Bekor qilish
+              {t('common.cancel')}
             </Button>
             <Button
               type="button"
@@ -306,7 +309,7 @@ export default function LocationMapPickerModal({
               className="h-10 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2"
             >
               <Check className="w-4 h-4" />
-              Shu joyni tanlash va tasdiqlash
+              {t('settings.map.confirm')}
             </Button>
           </div>
         </div>

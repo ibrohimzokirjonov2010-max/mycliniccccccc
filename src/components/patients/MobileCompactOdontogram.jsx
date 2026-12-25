@@ -2,6 +2,7 @@ import { memo, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrcFromStatus, resolveToothIllustrationKind } from '@/utils/toothIllustration';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export const FDI_UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
 export const FDI_LOWER = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
@@ -48,6 +49,7 @@ const MARK = {
 };
 
 const ToothCell = memo(function ToothCell({ fdi, selected, toothStatus, onSelect, isUpper }) {
+  const { t } = useTranslation();
   const status = toothStatus || { status: 'healthy' };
   const kind = resolveToothIllustrationKind(status);
   const imgSrc = getToothIllustrationSrcFromStatus(fdi, status);
@@ -56,8 +58,8 @@ const ToothCell = memo(function ToothCell({ fdi, selected, toothStatus, onSelect
       type="button"
       onClick={() => onSelect(fdi)}
       aria-pressed={selected}
-      aria-label={`${fdi}-tish`}
-      title={`${fdi}-tish`}
+      aria-label={t('toothChart.toothN', { n: fdi })}
+      title={t('toothChart.toothN', { n: fdi })}
       data-fdi={fdi}
       data-illustration={kind}
       className={cn(
@@ -106,6 +108,7 @@ export default function MobileCompactOdontogram({
   toothStatuses = {},
   onSelect,
 }) {
+  const { t } = useTranslation();
   const handleSelect = useCallback((fdi) => {
     if (onSelect) onSelect(String(fdi));
   }, [onSelect]);
@@ -138,8 +141,8 @@ export default function MobileCompactOdontogram({
       <div className="odonto-scroll">
         <div className="odonto-cross">
           <div className="odonto-jaw-band">
-            <span className="odonto-side odonto-side-r">O‘NG</span>
-            <span className="odonto-side odonto-side-l">CHAP</span>
+            <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
+            <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
             <div className="odonto-jaw odonto-jaw-upper">
               {renderHalf(FDI_UPPER.slice(0, 8), true)}
               <div className="odonto-midline" aria-hidden="true" />
@@ -148,8 +151,8 @@ export default function MobileCompactOdontogram({
           </div>
           <div className="odonto-bite-line" aria-hidden="true" />
           <div className="odonto-jaw-band">
-            <span className="odonto-side odonto-side-r">O‘NG</span>
-            <span className="odonto-side odonto-side-l">CHAP</span>
+            <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
+            <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
             <div className="odonto-jaw odonto-jaw-lower">
               {renderHalf(FDI_LOWER.slice(0, 8), false)}
               <div className="odonto-midline" aria-hidden="true" />

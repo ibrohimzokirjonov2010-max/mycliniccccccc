@@ -22,14 +22,16 @@ import { resolveDoctorLabel } from '@/lib/displayText';
 import ConsentForm from './ConsentForm';
 import ClinicalChartSection from './ClinicalChartSection';
 import { tashkentToday } from '@/lib/clinicTime';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const TEAL = '#14b8a6';
 
 export function ChairsideClinicalTabBar({ activeTab, onChange, language = 'uz', className, design = false, counts = null }) {
+  const { t } = useTranslation();
   const tabs = [
-    { id: 'tashxis', label: language === 'ru' ? 'Диагноз' : 'Tashxis', icon: Activity },
+    { id: 'tashxis', label: t('clinical.diagnosis'), icon: Activity },
     { id: 'rvg', label: 'RVG', icon: ImageIcon },
-    { id: 'rozilik', label: language === 'ru' ? 'Согласие' : 'Rozilik', icon: FileText },
+    { id: 'rozilik', label: t('consent.tab'), icon: FileText },
   ];
   if (design) {
     return (
@@ -97,6 +99,7 @@ export default function ChairsideClinicalTools({
   doctors = [],
   design = false,
 }) {
+  const { t } = useTranslation();
   const patientId = patient?.id;
   const [internalTab, setInternalTab] = useState('tashxis');
   const activeTab = controlledTab || internalTab;
@@ -154,11 +157,11 @@ export default function ChairsideClinicalTools({
     const dateDisplay = consent.date_display || toDisplayDate(consent.date);
     const iso = toIsoDate(dateDisplay);
     if (!iso) {
-      toast.error(language === 'ru' ? 'Дата в формате дд.мм.гггг' : 'Sana kk.oo.yyyy ko\'rinishida bo\'lsin');
+      toast.error(t('consent.needDate'));
       return;
     }
     if (!consent.patient_signature || !consent.doctor_signature) {
-      toast.error(language === 'ru' ? 'Нужны подписи пациента и врача' : 'Bemor va shifokor imzosi kerak');
+      toast.error(t('consent.needSignatures'));
       return;
     }
     const templateId = consent.template_id || 'general';
@@ -176,10 +179,10 @@ export default function ChairsideClinicalTools({
       };
       await persistNotes(clinical, nextConsent);
       setConsent(nextConsent);
-      toast.success(language === 'ru' ? 'Согласие сохранено' : 'Rozilik bemor kartasiga saqlandi');
+      toast.success(t('consent.saved'));
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? 'Не удалось сохранить согласие' : 'Rozilikni saqlashda xatolik');
+      toast.error(t('consent.saveError'));
     } finally {
       setSavingConsent(false);
     }
@@ -200,16 +203,17 @@ export default function ChairsideClinicalTools({
       await base44.entities.Xray.create({
         patient_id: patientId,
         image_url,
+        // i18n-allow: stored clinical status
         description: selectedTooth ? `Rentgen #${selectedTooth}` : 'Rentgen',
         xray_type: 'xray',
         tooth_number: selectedTooth ? String(selectedTooth) : null,
         date: tashkentToday(),
       });
       await loadXrays();
-      toast.success(language === 'ru' ? 'Рентген загружен' : 'Rentgen yuklandi');
+      toast.success(t('chairside.xrayUploaded'));
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? 'Загрузка не удалась' : 'Yuklashda xatolik');
+      toast.error(t('common.errorLoading'));
     } finally {
       setUploading(false);
     }
@@ -222,13 +226,13 @@ export default function ChairsideClinicalTools({
       if (lightbox?.id === id) setLightbox(null);
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? 'Удаление не удалось' : "O'chirishda xatolik");
+      toast.error(t('patientProfile.mobile.deleteError'));
     }
   };
 
   const label = {
-    xray: language === 'ru' ? 'Рентген / RVG' : 'Rentgen / RVG',
-    consent: language === 'ru' ? 'Информированное согласие' : 'Informed consent / Rozilik',
+    xray: t('chairside.xrayRvg'),
+    consent: t('consent.heading'),
   };
 
   const showAll = !tabbed;
@@ -281,14 +285,14 @@ export default function ChairsideClinicalTools({
             <div className="min-w-0">
               <h3 className="text-[11px] font-black uppercase tracking-[0.08em] text-slate-900 truncate">{label.xray}</h3>
               <p className="text-[10px] font-semibold text-slate-500">
-                {selectedTooth ? `Filter: #${selectedTooth}` : 'Bemor / tanlangan tish'}
+                {selectedTooth ? t('chairside.filterTooth', { tooth: selectedTooth }) : t('chairside.patientOrTooth')}
               </p>
             </div>
           </div>
           <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider text-white cursor-pointer hover:opacity-95"
             style={{ backgroundColor: TEAL }}>
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-            Yuklash
+            {t('odontogram.actions.upload')}
             <input data-testid="rvg-file-input" type="file" accept="image/*" className="hidden" onChange={handleUploadXray} disabled={uploading} />
           </label>
         </div>
@@ -300,8 +304,8 @@ export default function ChairsideClinicalTools({
         ) : filteredXrays.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center px-4" data-testid="xray-empty">
             <ImageIcon className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-            <p className="text-xs font-bold text-slate-600">Hali rentgen yoki RVG yo‘q</p>
-            <p className="mt-1 text-[11px] font-medium text-slate-400">Rasm qo‘shish uchun yuqoridagi Yuklash tugmasidan foydalaning.</p>
+            <p className="text-xs font-bold text-slate-600">{t('toothChart.noXray')}</p>
+            <p className="mt-1 text-[11px] font-medium text-slate-400">{t('toothChart.uploadToAdd')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto">
@@ -376,7 +380,7 @@ export default function ChairsideClinicalTools({
           />
           {(lightbox.description || lightbox.tooth_number) && (
             <p className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/60 text-white text-xs font-bold">
-              {lightbox.tooth_number ? `#${lightbox.tooth_number} · ` : ''}{lightbox.description || 'Rentgen'}
+              {lightbox.tooth_number ? `#${lightbox.tooth_number} · ` : ''}{lightbox.description || t('odontogram.labelXray')}
             </p>
           )}
         </div>,

@@ -37,8 +37,8 @@ function PatientAppointments({ appointments = [] }) {
       <EmptyState 
         icon={CalendarDays} 
         variant="blue"
-        title={t('patientAppointments.emptyTitle') || "Uchrashuvlar mavjud emas"} 
-        description={t('patientAppointments.emptyDesc') || "Ushbu bemor uchun hali qabul yoki uchrashuv belgilanmagan."}
+        title={t('patientAppointments.emptyTitle')} 
+        description={t('patientAppointments.emptyDesc')}
       />
     );
   }

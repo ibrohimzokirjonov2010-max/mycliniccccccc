@@ -28,26 +28,21 @@ function PatientPayments({ payments = [] }) {
     const win = window.open('', '_blank');
     const isIncome = payment.type === 'Income';
     
-    // Dynamic titles based on language
-    const currentLang = localStorage.getItem('app_language') || 'uz';
-    const titles = {
-      uz: isIncome ? "TO'LOV KVITANSIYASI (CHEK)" : "QAYTARISH / CHIQIM HUJJATI",
-      ru: isIncome ? "ПЛАТЕЖНАЯ КВИТАНЦИЯ (ЧЕК)" : "ДОКУМЕНТ О ВОЗВРАТЕ / РАСХОДЕ",
-      en: isIncome ? "PAYMENT RECEIPT (RECEIPT)" : "REFUND / EXPENSE DOCUMENT"
+    const title = isIncome ? t('patientPayments.receiptTitleIncome') : t('patientPayments.receiptTitleRefund');
+    const langLabels = {
+      patient: t('receipt.patient'),
+      date: t('common.date'),
+      desc: t('patientPayments.receiptDesc'),
+      method: t('payments.method'),
+      amount: t('patientPayments.amount'),
+      cashier: t('patientPayments.cashier'),
+      patientSig: t('consent.patientSign'),
     };
-    const title = titles[currentLang] || titles['uz'];
-    
-    const labels = {
-      uz: { patient: "Bemor", date: "Sana", desc: "Muolaja / Izoh", method: "To'lov usuli", amount: "Summa", cashier: "Kassir / Mas'ul shaxs", patientSig: "Bemor imzosi" },
-      ru: { patient: "Пациент", date: "Дата", desc: "Процедура / Примечание", method: "Способ оплаты", amount: "Сумма", cashier: "Кассир / Ответственное лицо", patientSig: "Подпись пациента" },
-      en: { patient: "Patient", date: "Date", desc: "Treatment / Note", method: "Payment Method", amount: "Amount", cashier: "Cashier / Authorized Person", patientSig: "Patient Signature" }
-    };
-    const langLabels = labels[currentLang] || labels['uz'];
 
-    const formatMethod = (m) => formatPatientPayMethod(m, currentLang);
+    const formatMethod = (m) => formatPatientPayMethod(m, language);
 
     win.document.write(`
-      <html><head><title>Chek</title>
+      <html><head><title>${t('receipt.title')}</title>
       <style>
         body { font-family: Arial, sans-serif; margin: 40px; color: #1e293b; line-height: 1.6; }
         .header { border-bottom: 2px solid #10b981; padding-bottom: 15px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
@@ -146,8 +141,8 @@ function PatientPayments({ payments = [] }) {
       <EmptyState 
         icon={CreditCard} 
         variant="emerald"
-        title={t('patientPayments.emptyTitle') || "To'lovlar mavjud emas"} 
-        description={t('patientPayments.emptyDesc') || "Ushbu bemor bo'yicha kiritilgan to'lovlar tarixi topilmadi."}
+        title={t('patientPayments.emptyTitle')} 
+        description={t('patientPayments.emptyDesc')}
       />
     );
   }
@@ -247,31 +242,32 @@ function PatientPayments({ payments = [] }) {
                 const methodLabel = formatPatientPayMethod(payment.method || payment.payment_method, language);
                 
                 const CATEGORY_TRANSLATIONS = {
-                  'treatment': 'Davolash',
-                  'consultation': 'Konsultatsiya',
-                  'implant': 'Implantatsiya',
-                  'crown': 'Karonka',
-                  'bridge': 'Ko\'prik',
-                  'whitening': 'Oqartirish',
-                  'orthodontics': 'Ortodontiya',
-                  'surgery': 'Xirurgiya',
-                  'x-ray': 'Rentgen',
-                  'lab fee': 'Laboratoriya',
-                  'material': 'Materiallar',
-                  'materials': 'Materiallar',
-                  'equipment': 'Jihozlar / Uskunalar',
-                  'salary': 'Oylik',
-                  'rent': 'Ijara',
-                  'utilities': 'Kommunal',
-                  'marketing': 'Marketing',
-                  'esthetics': 'Estetika',
-                  'hygiene': 'Gigiyena',
-                  'other': 'Boshqa'
+                  'treatment': t('receipt.treatment'),
+                  'consultation': t('patientPayments.cat.consultation'),
+                  'implant': t('patientTreatments.departments.implant'),
+                  'crown': t('patientPayments.cat.crown'),
+                  'bridge': t('patientPayments.cat.bridge'),
+                  'whitening': t('odontogram.treatments.whitening'),
+                  'orthodontics': t('patientTreatments.departments.orthodontics'),
+                  'surgery': t('patientTreatments.departments.surgery'),
+                  'x-ray': t('odontogram.labelXray'),
+                  'lab fee': t('patientPayments.cat.lab'),
+                  'material': t('patientPayments.cat.materials'),
+                  'materials': t('patientPayments.cat.materials'),
+                  'equipment': t('patientPayments.cat.equipment'),
+                  'salary': t('patientPayments.cat.salary'),
+                  'rent': t('patientPayments.cat.rent'),
+                  'utilities': t('patientPayments.cat.utilities'),
+                  'marketing': t('patientPayments.cat.marketing'),
+                  'esthetics': t('patientPayments.cat.esthetics'),
+                  'hygiene': t('patientPayments.cat.hygiene'),
+                  'other': t('common.other')
                 };
 
                 const formatCategory = (category) => {
                   if (!category) return '—';
                   
+                  // i18n-allow: stored clinical status
                   const prefixMatch = category.match(/^(Boshlang'ich to'lov:\s*|Reja yangilandi:\s*|Reja:\s*)/i);
                   const prefix = prefixMatch ? prefixMatch[0] : '';
                   const remaining = prefixMatch ? category.slice(prefixMatch[0].length) : category;
@@ -291,7 +287,7 @@ function PatientPayments({ payments = [] }) {
                   if (parts.length <= 2) {
                     translatedBase = parts.join(', ');
                   } else {
-                    translatedBase = parts.slice(0, 2).join(', ') + ` +${parts.length - 2} ta`;
+                    translatedBase = parts.slice(0, 2).join(', ') + ` +${parts.length - 2} ${t('common.count')}`;
                   }
                   
                   return prefix ? `${prefix.trim()}: ${translatedBase}${toothSuffix}` : translatedBase + toothSuffix;
@@ -340,9 +336,9 @@ function PatientPayments({ payments = [] }) {
                             type="button"
                             onClick={() => setPreviewReceiptUrl(payment.receipt_url || payment.receipt_image || payment.check_image)}
                             className="p-1.5 hover:bg-blue-50 text-blue-600 rounded-xl transition-all border-none bg-blue-50/50 cursor-pointer inline-flex items-center gap-1 active:scale-90 text-[10px] font-bold"
-                            title="Chek rasmini ko'rish"
+                            title={t('payments.viewReceiptPhoto')}
                           >
-                            <Receipt className="w-3.5 h-3.5" /> Chek
+                            <Receipt className="w-3.5 h-3.5" /> {t('patientPayments.receipt')}
                           </button>
                         )}
                         {pType === 'income' || pType === 'refund' ? (
@@ -375,7 +371,7 @@ function PatientPayments({ payments = [] }) {
         <DialogContent className="max-w-2xl w-[95vw] max-h-[92vh] p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-slate-950 flex flex-col [&>button]:hidden">
           <div className="p-3.5 px-5 bg-slate-900 text-white flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-emerald-400" /> To'lov cheki / Kvitansiya
+              <Receipt className="w-4 h-4 text-emerald-400" /> {t('patientPayments.receiptPreview')}
             </span>
             <button
               type="button"
@@ -389,7 +385,7 @@ function PatientPayments({ payments = [] }) {
             {previewReceiptUrl && (
               <img 
                 src={previewReceiptUrl} 
-                alt="Chek" 
+                alt={t('receipt.title')} 
                 className="max-h-[72vh] max-w-full object-contain rounded-xl shadow-2xl" 
               />
             )}
@@ -400,14 +396,14 @@ function PatientPayments({ payments = [] }) {
               download="tolov_cheki.jpg"
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors"
             >
-              <Download className="w-3.5 h-3.5" /> Yuklab olish
+              <Download className="w-3.5 h-3.5" /> {t('receipt.download')}
             </a>
             <button
               type="button"
               onClick={() => setPreviewReceiptUrl(null)}
               className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >
-              Yopish
+              {t('common.close')}
             </button>
           </div>
         </DialogContent>

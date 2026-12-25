@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react';
+import { useTranslation } from '@/i18n/LanguageContext';
 import {
   formatPublicWorkingHours,
   isValidPublicHours,
@@ -14,9 +15,11 @@ export default function WorkingHoursSelector({
   close,
   onChange,
   language = 'uz',
-  t,
+  t: tProp,
   legacyText = '',
 }) {
+  const translation = useTranslation();
+  const t = typeof tProp === 'function' ? tProp : translation.t;
   const labels = weekdayShortLabels(language);
   const selected = uniqueSortedDays(days);
   const selectedSet = new Set(selected);
@@ -43,19 +46,17 @@ export default function WorkingHoursSelector({
     emit({ days: [...selected, id] });
   };
 
-  const label = (key, fallback) => (typeof t === 'function' ? t(key, fallback) : fallback);
-
   return (
     <div className="space-y-2" data-testid="working-hours-selector">
       {legacyText ? (
         <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5 leading-relaxed">
-          {label('settings.publicPage.legacyHoursHint', 'Saqlangan matn')}: {legacyText}
+          {t('settings.publicPage.legacyHoursHint')}: {legacyText}
         </p>
       ) : null}
 
       <div>
         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-          {label('settings.publicPage.weekDays', 'Hafta kunlari')}
+          {t('settings.publicPage.weekDays')}
         </p>
         <div className="flex flex-wrap gap-1">
           {WEEKDAY_IDS.map((id) => {
@@ -68,7 +69,7 @@ export default function WorkingHoursSelector({
                 aria-pressed={active}
                 aria-label={labels[id]}
                 title={active && lastDayLocked
-                  ? label('settings.publicPage.lastDayHint', 'Kamida bitta ish kuni qolishi kerak')
+                  ? t('settings.publicPage.lastDayHint')
                   : labels[id]}
                 className={`min-w-[2.15rem] h-8 px-1.5 rounded-lg text-[11px] font-black border transition-all ${
                   active
@@ -83,11 +84,11 @@ export default function WorkingHoursSelector({
         </div>
         {lastDayLocked ? (
           <p className="text-[10px] text-slate-400 mt-1">
-            {label('settings.publicPage.lastDayHint', 'Kamida bitta ish kuni qolishi kerak')}
+            {t('settings.publicPage.lastDayHint')}
           </p>
         ) : (
           <p className="text-[10px] text-slate-400 mt-1">
-            {label('settings.publicPage.daysOffHint', 'Tanlanmagan kunlar dam olish kuni')}
+            {t('settings.publicPage.daysOffHint')}
           </p>
         )}
       </div>
@@ -95,10 +96,10 @@ export default function WorkingHoursSelector({
       <div className="grid grid-cols-2 gap-2">
         <label className="space-y-1">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            {label('settings.publicPage.openTime', 'Ochilish vaqti')}
+            {t('settings.publicPage.openTime')}
           </span>
           <select
-            aria-label={label('settings.publicPage.openTime', 'Ochilish vaqti')}
+            aria-label={t('settings.publicPage.openTime')}
             value={open}
             onChange={(e) => emit({ open: e.target.value })}
             className="w-full h-9 px-2 text-xs font-bold border border-slate-200 rounded-lg bg-white focus:border-indigo-500 focus:outline-none font-mono"
@@ -110,10 +111,10 @@ export default function WorkingHoursSelector({
         </label>
         <label className="space-y-1">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            {label('settings.publicPage.closeTime', 'Yopilish vaqti')}
+            {t('settings.publicPage.closeTime')}
           </span>
           <select
-            aria-label={label('settings.publicPage.closeTime', 'Yopilish vaqti')}
+            aria-label={t('settings.publicPage.closeTime')}
             value={close}
             onChange={(e) => emit({ close: e.target.value })}
             className="w-full h-9 px-2 text-xs font-bold border border-slate-200 rounded-lg bg-white focus:border-indigo-500 focus:outline-none font-mono"
@@ -127,7 +128,7 @@ export default function WorkingHoursSelector({
 
       {timesInvalid ? (
         <p className="text-[11px] font-bold text-rose-600">
-          {label('settings.publicPage.closeAfterOpen', 'Yopilish vaqti ochilish vaqtidan keyin bo\'lishi kerak')}
+          {t('settings.publicPage.closeAfterOpen')}
         </p>
       ) : null}
 

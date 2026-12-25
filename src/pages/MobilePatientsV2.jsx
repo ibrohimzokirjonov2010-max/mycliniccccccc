@@ -114,7 +114,7 @@ export default function MobilePatientsV2() {
       setVisitIndex(buildVisitIndex(appts, Array.isArray(plans) ? plans : []));
     } catch (error) {
       console.error('Failed to load patients:', error);
-      toast.error('Bemorlarni yuklashda xatolik');
+      toast.error(t('patients.loadError'));
     } finally {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
       setLoading(false);
@@ -218,7 +218,7 @@ export default function MobilePatientsV2() {
                   >
                     ⚡
                   </button>
-                  <HeaderAction onClick={() => setShowFlow(true)} ariaLabel={t('patients.addNew') || "Yangi bemor qo'shish"} />
+                  <HeaderAction onClick={() => setShowFlow(true)} ariaLabel={t('patients.addNew')} />
                 </>
               )}
             >

@@ -1,4 +1,5 @@
 import RealisticTooth from './RealisticTooth';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * ToothSelector Component
@@ -12,6 +13,7 @@ import RealisticTooth from './RealisticTooth';
  * @param {boolean} [props.multi=false] - Enable multi-select mode
  */
 export default function ToothSelector({ selectedTeeth = [], onChange, multi = false }) {
+  const { t } = useTranslation();
   // FDI top row: right → left (18→11, then 21→28)
   const topRow = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
   // FDI bottom row: quadrant 3 then 4 (38→31 | 41→48)
@@ -35,7 +37,7 @@ export default function ToothSelector({ selectedTeeth = [], onChange, multi = fa
       <button
         type="button"
         onClick={() => handleToothClick(toothNum)}
-        title={`Tish #${toothNum}`}
+        title={t('patients.fdiTooth', { number: toothNum })}
         style={{
           background: isSelected ? 'rgba(34,197,94,0.10)' : 'transparent',
           border: 'none',
@@ -98,7 +100,7 @@ export default function ToothSelector({ selectedTeeth = [], onChange, multi = fa
 
       {selectedTeeth.length > 0 && (
         <p style={{ textAlign: 'center', fontSize: 11, color: '#64748b', marginTop: 4 }}>
-          Tanlangan: {selectedTeeth.sort((a, b) => a - b).join(', ')}
+          {t('implants.wizard.selectedCountPrefix')} {selectedTeeth.sort((a, b) => a - b).join(', ')}
         </p>
       )}
     </div>
