@@ -366,16 +366,15 @@ export default function MobileSettings() {
   };
 
   const triggerTest = () => {
-    const title = 'Test Bildirishnoma 🦷';
-    const body = 'Bu namunaviy eslatma. Qabulga 20 daqiqa qolganida dokinga eslatma keladi.';
-    
+    const title = t('settings.testNotificationTitle', 'EvroDent');
+    const body = t('settings.testNotificationBody', 'Qabulga 20 daqiqa qolganda eslatma keladi.');
+
     showBrowserNotification(title, { body });
     notificationStore.add({ type: 'system', title, message: body });
-    
+
     toast(body, {
       icon: '⏰',
       duration: 6000,
-      position: 'top-center',
       style: { background: '#0f172a', color: '#fff', borderRadius: '1rem', padding: '1rem', fontWeight: 'bold' }
     });
   };

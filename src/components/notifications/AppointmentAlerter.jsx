@@ -78,7 +78,7 @@ export default function AppointmentAlerter() {
     toast(body, {
       icon: '⏰',
       duration: 10000,
-      position: 'top-center',
+      ...(typeof window !== 'undefined' && window.innerWidth < 1024 ? {} : { position: 'top-center' }),
       style: {
         background: '#0f172a',
         color: '#fff',

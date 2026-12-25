@@ -1088,6 +1088,8 @@
     "english": "Ingliz",
     "theme": "Mavzu",
     "notifications": "Bildirishnomalar",
+    "testNotificationTitle": "EvroDent",
+    "testNotificationBody": "Qabulga 20 daqiqa qolganda eslatma keladi.",
     "clinicSettings": "Klinika sozlamalari",
     "clinicName": "Klinika nomi",
     "clinicAddress": "Klinika manzili",

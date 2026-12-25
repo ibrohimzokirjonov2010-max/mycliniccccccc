@@ -1088,6 +1088,8 @@
     "english": "Английский",
     "theme": "Тема",
     "notifications": "Уведомления",
+    "testNotificationTitle": "EvroDent",
+    "testNotificationBody": "За 20 минут до приёма придёт напоминание.",
     "clinicSettings": "Настройки клиники",
     "clinicName": "Название клиники",
     "clinicAddress": "Адрес клиники",
