@@ -32,3 +32,29 @@ export function canRevealTargetCredentials(actor, target) {
   if (String(actor.userId) === String(target.id)) return canRevealOwnCredentials(actor);
   return canRevealClinicStaffCredentials(actor);
 }
+
+function roleOf(value) {
+  return String(value || '').toLowerCase();
+}
+
+function isPrivilegedRole(role) {
+  const value = roleOf(role);
+  return value === 'admin' || value === 'owner';
+}
+
+/**
+ * Changing another user's password is limited to the same clinic's owner/admin.
+ * Staff-page grants do not qualify. An admin cannot change an owner or another admin.
+ * A user with role owner may change an admin. Nobody except the owner themself
+ * may change an owner password.
+ */
+export function canChangeOtherUserPassword(actor, target) {
+  if (!actor || !target || actor.platform) return false;
+  if (!actor.admin && !isClinicOwnerRole(actor.role)) return false;
+  if (!clinicIdsMatch(actor.clinicId, target.clinic_id)) return false;
+  if (String(actor.userId) === String(target.id)) return false;
+  const targetRole = roleOf(target.role);
+  if (targetRole === 'owner') return false;
+  if (targetRole === 'admin' && roleOf(actor.role) !== 'owner') return false;
+  return true;
+}

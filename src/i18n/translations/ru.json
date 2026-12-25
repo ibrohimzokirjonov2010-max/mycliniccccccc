@@ -1129,7 +1129,11 @@
       "passwordUpdated": "Пароль обновлён",
       "passwordUpdateFailed": "Пароль не сохранён",
       "showPassword": "Показать пароль",
-      "hidePassword": "Скрыть пароль"
+      "hidePassword": "Скрыть пароль",
+      "currentPassword": "Текущий пароль",
+      "stepUpHint": "Чтобы увидеть пароль сотрудника, введите свой текущий пароль.",
+      "stepUpConfirm": "Подтвердить",
+      "stepUpFailed": "Неверный текущий пароль"
     }
   },
   "treatmentPlan": {

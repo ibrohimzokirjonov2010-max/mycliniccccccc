@@ -1024,7 +1024,11 @@
       "passwordUpdated": "Password updated",
       "passwordUpdateFailed": "Password was not saved",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "currentPassword": "Current password",
+      "stepUpHint": "Enter your current password to view a staff password.",
+      "stepUpConfirm": "Confirm",
+      "stepUpFailed": "Current password is incorrect"
     }
   },
   "treatmentPlan": {

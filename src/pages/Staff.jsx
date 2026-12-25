@@ -283,7 +283,12 @@ export default function Staff() {
       const result = await crmAuthApi('staff-credentials', { auth: true, body: {} });
       if (cancelled || result.status !== 200 || !result.data?.ok) return;
       const next = {};
-      (result.data.staff || []).forEach((row) => { next[row.user_id] = row; });
+      (result.data.staff || []).forEach((row) => {
+        next[row.user_id] = {
+          user_id: row.user_id,
+          hasRecoverablePassword: !!(row.hasRecoverablePassword || row.recoverable),
+        };
+      });
       setStaffSecrets(next);
     })();
     return () => { cancelled = true; };
@@ -1479,6 +1484,37 @@ function IconAction({ onClick, children, label }) {
 
 function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, weekStart, presenceLabel, onClose, onEdit, onDelete, onCall, onMessage, onSchedule, onPerms, onToggleAccess, onOpenAppointments, onOpenPatients, users, payments, appointments, plans, secret, canSeeStaffPasswords }) {
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [revealedPassword, setRevealedPassword] = useState('');
+  const [stepUpToken, setStepUpToken] = useState('');
+  const [ownerPassword, setOwnerPassword] = useState('');
+  useEffect(() => () => {
+    setRevealedPassword('');
+    setPasswordVisible(false);
+    setStepUpToken('');
+    setOwnerPassword('');
+  }, [card.id]);
+
+  const confirmStaffReveal = async () => {
+    const result = await crmAuthApi('credentials-step-up', { auth: true, body: { password: ownerPassword } });
+    if (result.status === 200 && result.data?.step_up_token) {
+      setStepUpToken(result.data.step_up_token);
+      setOwnerPassword('');
+      return result.data.step_up_token;
+    }
+    toast.error(tx(language, "Joriy parol noto'g'ri", 'Неверный текущий пароль', 'Current password is incorrect'));
+    return '';
+  };
+
+  const revealStaffPassword = async () => {
+    if (revealedPassword) return revealedPassword;
+    let token = stepUpToken;
+    if (!token) token = await confirmStaffReveal();
+    if (!token) return '';
+    const result = await crmAuthApi('reveal-credential', { auth: true, body: { user_id: card.id, step_up_token: token } });
+    const next = result.status === 200 && result.data?.password ? String(result.data.password) : '';
+    if (next) setRevealedPassword(next);
+    return next;
+  };
   // Telefon/brauzer "Orqaga" tugmasi avval xodim panelini yopadi
   useBackClose(true, onClose);
   // Bu hafta: bosilgan kun shu panel ichida ochiladi (sahifaga o'tmaydi); qayta bossa yopiladi
@@ -1699,18 +1735,52 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                   <div className="mb-0.5 flex items-center justify-between gap-2">
                     <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Parol', 'Пароль', 'Password')}</span>
                     <div className="flex items-center gap-1">
-                      {secret?.recoverable && secret?.password ? (
-                        <button type="button" onClick={() => setPasswordVisible((v) => !v)} className="text-[11px] font-bold text-slate-600">
+                      {secret?.hasRecoverablePassword ? (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (passwordVisible) {
+                              setPasswordVisible(false);
+                              setRevealedPassword('');
+                              return;
+                            }
+                            const next = await revealStaffPassword();
+                            if (next) setPasswordVisible(true);
+                          }}
+                          className="text-[11px] font-bold text-slate-600"
+                        >
                           {passwordVisible ? tx(language, 'Yashirish', 'Скрыть', 'Hide') : tx(language, "Ko'rsatish", 'Показать', 'Show')}
                         </button>
                       ) : null}
-                      {secret?.recoverable && secret?.password ? (
-                        <button type="button" onClick={() => copyStaffValue(secret.password, tx(language, 'Parol', 'Пароль', 'Password'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                      {secret?.hasRecoverablePassword ? (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const next = await revealStaffPassword();
+                            if (next) await copyStaffValue(next, tx(language, 'Parol', 'Пароль', 'Password'));
+                          }}
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"
+                        >
+                          <Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}
+                        </button>
                       ) : null}
                     </div>
                   </div>
-                  {secret?.recoverable && secret?.password ? (
-                    <div className="font-mono font-bold">{passwordVisible ? secret.password : '••••••••'}</div>
+                  {secret?.hasRecoverablePassword ? (
+                    <>
+                      {!stepUpToken && (
+                        <div className="mb-2 space-y-2">
+                          <input
+                            type="password"
+                            value={ownerPassword}
+                            onChange={(e) => setOwnerPassword(e.target.value)}
+                            placeholder={tx(language, 'Joriy parol', 'Текущий пароль', 'Current password')}
+                            className="h-10 w-full rounded-xl border border-slate-200 px-3 text-[13px] font-bold"
+                          />
+                        </div>
+                      )}
+                      <div className="font-mono font-bold">{passwordVisible && revealedPassword ? revealedPassword : '••••••••'}</div>
+                    </>
                   ) : (
                     <p className="text-[12px] font-semibold text-amber-700">{tx(language, "Parol ko'rsatilmaydi — yangilang", 'Пароль не отображается — обновите', 'Password is hidden — update it')}</p>
                   )}

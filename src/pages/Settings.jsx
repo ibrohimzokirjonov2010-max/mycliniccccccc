@@ -96,7 +96,8 @@ export default function Settings() {
     name: '',
     phone: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    currentPassword: ''
   });
   const [savingMyProfile, setSavingMyProfile] = useState(false);
   const [mySchedule, setMySchedule] = useState(defaultSchedule);
@@ -125,7 +126,8 @@ export default function Settings() {
           name: foundUser.name || foundUser.full_name || '',
           phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
           password: '',
-          confirmPassword: ''
+          confirmPassword: '',
+          currentPassword: ''
         });
         setMySchedule(foundUser.workingHours || defaultSchedule);
       } else if (!userId) {
@@ -322,6 +324,10 @@ export default function Settings() {
       toast.error('Yangi parol va tasdiqlash paroli bir-biriga mos kelmadi!');
       return;
     }
+    if (myProfileForm.password && !myProfileForm.currentPassword) {
+      toast.error('Joriy parolni kiriting');
+      return;
+    }
 
     setSavingMyProfile(true);
     try {
@@ -332,6 +338,7 @@ export default function Settings() {
       };
       if (myProfileForm.password) {
         updatedFields.password = myProfileForm.password;
+        updatedFields.current_password = myProfileForm.currentPassword;
       }
 
       await base44.auth.updateUser(currentUser.id, updatedFields);
@@ -351,7 +358,7 @@ export default function Settings() {
         toast.success("✅ Profil ma'lumotlaringiz muvaffaqiyatli saqlandi!");
       }
       
-      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '' }));
+      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -1220,10 +1227,29 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* Row 3: New Password */}
+                {/* Row: current password, required only when changing password */}
                 <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
                   <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
                     3
+                  </div>
+                  <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span className="font-bold text-slate-800">Joriy parol</span>
+                  </div>
+                  <div className="col-span-7 p-2">
+                    <PasswordInput
+                      placeholder="Joriy parol"
+                      value={myProfileForm.currentPassword || ''}
+                      onChange={e => setMyProfileForm({ ...myProfileForm, currentPassword: e.target.value })}
+                      className="h-9 text-xs font-mono border-slate-200 rounded-lg focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3: New Password */}
+                <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
+                  <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
+                    4
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
@@ -1245,7 +1271,7 @@ export default function Settings() {
                 {/* Row 4: Confirm Password */}
                 <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
                   <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
-                    4
+                    5
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />

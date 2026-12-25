@@ -1129,7 +1129,11 @@
       "passwordUpdated": "Parol yangilandi",
       "passwordUpdateFailed": "Parol saqlanmadi",
       "showPassword": "Parolni ko'rsatish",
-      "hidePassword": "Parolni yashirish"
+      "hidePassword": "Parolni yashirish",
+      "currentPassword": "Joriy parol",
+      "stepUpHint": "Xodim parolini ko'rish uchun joriy parolingizni kiriting.",
+      "stepUpConfirm": "Tasdiqlash",
+      "stepUpFailed": "Joriy parol noto'g'ri"
     }
   },
   "treatmentPlan": {

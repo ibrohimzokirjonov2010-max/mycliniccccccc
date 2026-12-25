@@ -14,15 +14,22 @@ test('settings profile shows own credentials and the owner staff list', () => {
   assert.match(mobile, /OwnCredentialsCard/);
   assert.match(mobile, /StaffCredentialsPanel/);
   assert.match(own, /own-credentials/);
+  assert.match(own, /reveal-credential/);
   assert.match(own, /data-testid="own-credentials-card"/);
+  assert.match(own, /copyValue\(value, label, copiedText, failedText\)/);
   assert.match(staff, /staff-credentials/);
+  assert.match(staff, /reveal-credential/);
+  assert.match(staff, /credentials-step-up/);
   assert.match(staff, /data-testid="staff-credentials-panel"/);
   assert.match(own, /settings.credentials.passwordHidden/);
+  assert.match(own, /hasRecoverablePassword/);
 });
 
 test('staff login tab can show a recoverable password for the clinic owner', () => {
   const staff = read('../pages/Staff.jsx');
   assert.match(staff, /staff-credentials/);
+  assert.match(staff, /reveal-credential/);
+  assert.match(staff, /credentials-step-up/);
   assert.match(staff, /staff-login-password/);
 });
 
@@ -30,6 +37,11 @@ test('auth handler exposes credential actions without a new api file', () => {
   const auth = read('../../api/auth.js');
   assert.match(auth, /own-credentials/);
   assert.match(auth, /staff-credentials/);
+  assert.match(auth, /reveal-credential/);
+  assert.match(auth, /credentials-step-up/);
+  assert.match(auth, /canChangeOtherUserPassword/);
+  assert.match(auth, /current_password/);
+  assert.match(auth, /consumeDbLimit/);
   assert.match(auth, /rememberPassword/);
 });
 

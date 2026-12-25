@@ -20,14 +20,14 @@ async function copyValue(value, label, copiedText, failedText) {
   else toast.error(failedText);
 }
 
-function CredLine({ label, value, copyLabel, copiedText, failedText, secret, revealed, onToggle, showLabel, hideLabel, testid }) {
+function CredLine({ label, value, copyLabel, copiedText, failedText, secret, revealed, onToggle, onCopy, showLabel, hideLabel, testid }) {
   const display = secret && !revealed ? '••••••••' : (value || '—');
   return (
     <div className="min-w-0" data-testid={testid}>
       <div className="mb-0.5 flex items-center justify-between gap-2">
         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</span>
         <div className="flex items-center gap-1">
-          {secret && value ? (
+          {secret ? (
             <button
               type="button"
               onClick={onToggle}
@@ -40,8 +40,8 @@ function CredLine({ label, value, copyLabel, copiedText, failedText, secret, rev
           ) : null}
           <button
             type="button"
-            onClick={() => copyValue(value, copyLabel, copiedText, failedText)}
-            disabled={!value}
+            onClick={() => (onCopy ? onCopy() : copyValue(value, label, copiedText, failedText))}
+            disabled={!secret && !value}
             className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600 disabled:opacity-40"
           >
             <Copy className="h-3.5 w-3.5" />
@@ -60,9 +60,11 @@ export default function OwnCredentialsCard({ username }) {
   const { t } = useTranslation();
   const [data, setData] = useState(null);
   const [revealed, setRevealed] = useState(false);
+  const [password, setPassword] = useState('');
   const copyLabel = t('settings.credentials.copy', 'Nusxa');
   const copiedText = t('settings.credentials.copied', '{label} nusxalandi');
   const failedText = t('settings.credentials.copyFailed', "Nusxalab bo'lmadi");
+  const passwordLabel = t('settings.credentials.password', 'Parol');
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +77,7 @@ export default function OwnCredentialsCard({ username }) {
           login_url: clinicStaffLoginUrl(),
           clinic_id: fallbackClinicId(),
           username: username || '',
-          password: null,
+          hasRecoverablePassword: false,
           recoverable: false,
         });
       }
@@ -86,8 +88,35 @@ export default function OwnCredentialsCard({ username }) {
   const loginUrl = data?.login_url || clinicStaffLoginUrl();
   const clinicId = data?.clinic_id || fallbackClinicId();
   const login = data?.username || username || '';
-  const password = data?.password || '';
-  const recoverable = !!data?.recoverable && !!password;
+  const recoverable = !!(data?.hasRecoverablePassword || data?.recoverable);
+
+  const revealPassword = async () => {
+    if (password) return password;
+    const result = await crmAuthApi('reveal-credential', { auth: true, body: {} });
+    const next = result.status === 200 && result.data?.password ? String(result.data.password) : '';
+    if (next) setPassword(next);
+    return next;
+  };
+
+  const togglePassword = async () => {
+    if (revealed) {
+      setRevealed(false);
+      setPassword('');
+      return;
+    }
+    const next = await revealPassword();
+    if (next) setRevealed(true);
+    else toast.error(t('settings.credentials.passwordHidden', "Parol ko'rsatilmaydi — yangilang"));
+  };
+
+  const copyPassword = async () => {
+    const next = await revealPassword();
+    if (!next) {
+      toast.error(failedText);
+      return;
+    }
+    await copyValue(next, passwordLabel, copiedText, failedText);
+  };
 
   return (
     <div
@@ -127,14 +156,15 @@ export default function OwnCredentialsCard({ username }) {
       />
       {recoverable ? (
         <CredLine
-          label={t('settings.credentials.password', 'Parol')}
+          label={passwordLabel}
           value={password}
           copyLabel={copyLabel}
           copiedText={copiedText}
           failedText={failedText}
           secret
           revealed={revealed}
-          onToggle={() => setRevealed((v) => !v)}
+          onToggle={togglePassword}
+          onCopy={copyPassword}
           showLabel={t('settings.credentials.showPassword', "Parolni ko'rsatish")}
           hideLabel={t('settings.credentials.hidePassword', 'Parolni yashirish')}
           testid="own-credentials-password"

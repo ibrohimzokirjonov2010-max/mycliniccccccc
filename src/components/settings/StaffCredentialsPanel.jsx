@@ -15,31 +15,61 @@ async function copyValue(value, copiedText, failedText) {
   else toast.error(failedText);
 }
 
-function StaffCredRow({ member, loginUrl, clinicId, t, onReset }) {
+function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onNeedStepUp }) {
   const [revealed, setRevealed] = useState(false);
+  const [password, setPassword] = useState('');
   const [resetting, setResetting] = useState(false);
   const [nextPassword, setNextPassword] = useState('');
   const copyLabel = t('settings.credentials.copy', 'Nusxa');
   const failedText = t('settings.credentials.copyFailed', "Nusxalab bo'lmadi");
-  const password = member.password || '';
-  const recoverable = !!member.recoverable && !!password;
+  const recoverable = !!(member.hasRecoverablePassword || member.recoverable);
 
-  const copyAll = () => copyValue(
-    recoverable
-      ? doctorCredentialsClipboardText({
-        clinicId,
-        username: member.username,
-        password,
-        loginUrl,
-      })
-      : [
-        `Kirish havolasi: ${loginUrl}`,
-        `Klinika ID: ${clinicId}`,
-        `Login: ${member.username || ''}`,
-      ].join('\n'),
-    t('settings.credentials.copiedAll', "Kirish ma'lumotlari nusxalandi"),
-    failedText,
-  );
+  useEffect(() => () => {
+    setPassword('');
+    setRevealed(false);
+  }, []);
+
+  const revealPassword = async () => {
+    if (!recoverable) return '';
+    if (!stepUpToken) {
+      onNeedStepUp?.();
+      return '';
+    }
+    if (password) return password;
+    const result = await crmAuthApi('reveal-credential', {
+      auth: true,
+      body: { user_id: member.user_id, step_up_token: stepUpToken },
+    });
+    if (result.status === 401 && result.data?.error === 'step_up_required') {
+      onNeedStepUp?.();
+      return '';
+    }
+    const next = result.status === 200 && result.data?.password ? String(result.data.password) : '';
+    if (next) setPassword(next);
+    return next;
+  };
+
+  const togglePassword = async () => {
+    if (revealed) {
+      setRevealed(false);
+      setPassword('');
+      return;
+    }
+    const next = await revealPassword();
+    if (next) setRevealed(true);
+  };
+
+  const copyAll = async () => {
+    const next = recoverable ? await revealPassword() : '';
+    if (recoverable && !next) return;
+    await copyValue(
+      next
+        ? doctorCredentialsClipboardText({ clinicId, username: member.username, password: next, loginUrl })
+        : [`Kirish havolasi: ${loginUrl}`, `Klinika ID: ${clinicId}`, `Login: ${member.username || ''}`].join('\n'),
+      t('settings.credentials.copiedAll', "Kirish ma'lumotlari nusxalandi"),
+      failedText,
+    );
+  };
 
   const saveReset = async () => {
     if (nextPassword.trim().length < 8) {
@@ -82,8 +112,8 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset }) {
           <span className="text-slate-400">{t('settings.credentials.password', 'Parol')}</span>
           {recoverable ? (
             <span className="inline-flex items-center gap-1 font-mono font-bold">
-              {revealed ? password : '••••••••'}
-              <button type="button" onClick={() => setRevealed((v) => !v)} aria-label={revealed ? t('settings.credentials.hidePassword', 'Parolni yashirish') : t('settings.credentials.showPassword', "Parolni ko'rsatish")} className="text-slate-500">
+              {revealed && password ? password : '••••••••'}
+              <button type="button" onClick={togglePassword} aria-label={revealed ? t('settings.credentials.hidePassword', 'Parolni yashirish') : t('settings.credentials.showPassword', "Parolni ko'rsatish")} className="text-slate-500">
                 {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
             </span>
@@ -113,6 +143,11 @@ export default function StaffCredentialsPanel() {
   const { t } = useTranslation();
   const [payload, setPayload] = useState(null);
   const [tick, setTick] = useState(0);
+  const [stepUpToken, setStepUpToken] = useState('');
+  const [stepUpExpires, setStepUpExpires] = useState(0);
+  const [ownerPassword, setOwnerPassword] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [needStepUp, setNeedStepUp] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,12 +157,44 @@ export default function StaffCredentialsPanel() {
       if (result.status === 200 && result.data?.ok) setPayload(result.data);
       else setPayload({ staff: [], clinic_id: '', login_url: clinicStaffLoginUrl() });
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      setStepUpToken('');
+      setOwnerPassword('');
+    };
   }, [tick]);
+
+  useEffect(() => {
+    if (!stepUpExpires) return undefined;
+    const wait = Math.max(0, stepUpExpires - Date.now());
+    const timer = setTimeout(() => {
+      setStepUpToken('');
+      setStepUpExpires(0);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [stepUpExpires]);
+
+  const confirmOwner = async () => {
+    setConfirming(true);
+    try {
+      const result = await crmAuthApi('credentials-step-up', { auth: true, body: { password: ownerPassword } });
+      if (result.status === 200 && result.data?.step_up_token) {
+        setStepUpToken(result.data.step_up_token);
+        setStepUpExpires(Number(result.data.expires_at) || Date.now() + 5 * 60 * 1000);
+        setOwnerPassword('');
+        setNeedStepUp(false);
+      } else {
+        toast.error(t('settings.credentials.stepUpFailed', "Joriy parol noto'g'ri"));
+      }
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   const loginUrl = payload?.login_url || clinicStaffLoginUrl();
   const clinicId = payload?.clinic_id || '';
   const staff = payload?.staff || [];
+  const steppedUp = !!stepUpToken && stepUpExpires > Date.now();
 
   return (
     <div data-testid="staff-credentials-panel" className="min-w-0 space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 pb-4">
@@ -138,6 +205,21 @@ export default function StaffCredentialsPanel() {
       <p className="text-[12px] font-semibold leading-snug text-slate-600">
         {t('settings.credentials.staffHint', "Har bir xodimga havola, Klinika ID, login va parolni yuborishingiz mumkin.")}
       </p>
+      {!steppedUp && (
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3" data-testid="staff-credentials-step-up">
+          <p className="text-[12px] font-semibold text-slate-600">{t('settings.credentials.stepUpHint', "Xodim parolini ko'rish uchun joriy parolingizni kiriting.")}</p>
+          <PasswordInput
+            value={ownerPassword}
+            onChange={(e) => setOwnerPassword(e.target.value)}
+            placeholder={t('settings.credentials.currentPassword', 'Joriy parol')}
+            className="h-11 rounded-xl text-[13px]"
+          />
+          <Button type="button" disabled={confirming || !ownerPassword} onClick={confirmOwner} className="h-11 w-full rounded-xl bg-slate-900 text-white text-[12px] font-bold">
+            {t('settings.credentials.stepUpConfirm', 'Tasdiqlash')}
+          </Button>
+          {needStepUp ? <p className="text-[11px] font-semibold text-amber-700">{t('settings.credentials.stepUpHint', "Xodim parolini ko'rish uchun joriy parolingizni kiriting.")}</p> : null}
+        </div>
+      )}
       <div className="rounded-lg border border-slate-100 bg-white px-2.5 py-1.5">
         <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('settings.credentials.loginUrl', 'CRM kirish havolasi')}</div>
         <div className="break-all font-mono text-[12px] font-bold text-slate-800">{loginUrl}</div>
@@ -151,6 +233,8 @@ export default function StaffCredentialsPanel() {
           loginUrl={loginUrl}
           clinicId={clinicId}
           t={t}
+          stepUpToken={steppedUp ? stepUpToken : ''}
+          onNeedStepUp={() => setNeedStepUp(true)}
           onReset={() => setTick((n) => n + 1)}
         />
       ))}

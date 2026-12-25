@@ -117,8 +117,7 @@ BEGIN
   RETURN COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
       'user_id', v.user_id,
-      'clinic_id', v.clinic_id,
-      'ciphertext', v.ciphertext
+      'clinic_id', v.clinic_id
     ) ORDER BY v.user_id)
     FROM crm_private.user_password_vault AS v
     WHERE v.clinic_id = cid

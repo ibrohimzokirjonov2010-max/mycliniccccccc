@@ -1305,13 +1305,15 @@ class HybridEntityLoader {
     if (this.entityName === 'User' && payload?.password) {
       const { status, data } = await crmAuthApi('change-password', {
         auth: true,
-        body: { user_id: id, password: payload.password },
+        body: { user_id: id, password: payload.password, current_password: payload.current_password || payload.currentPassword || '' },
       });
       if (status !== 200 || !data?.ok) {
         const known = {
           weak_password: "Parol kamida 8 ta belgidan iborat bo'lishi kerak",
           forbidden: "Bu parolni o'zgartirish uchun ruxsat yo'q",
           unauthorized: 'Sessiya tugagan. Qayta kiring',
+          current_password_required: 'Joriy parolni kiriting',
+          bad_password: "Joriy parol noto'g'ri",
         };
         throw new Error(known[data?.error] || 'Parol saqlanmadi');
       }

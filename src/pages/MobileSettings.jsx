@@ -62,7 +62,8 @@ export default function MobileSettings() {
     name: '',
     phone: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    currentPassword: ''
   });
   const [savingMyProfile, setSavingMyProfile] = useState(false);
   const [mySchedule, setMySchedule] = useState({
@@ -109,6 +110,7 @@ export default function MobileSettings() {
             name: foundUser.name || foundUser.full_name || '',
             phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
             password: '',
+            currentPassword: '',
             confirmPassword: ''
           });
           if (foundUser.workingHours) {
@@ -293,6 +295,10 @@ export default function MobileSettings() {
       toast.error('Yangi parol va tasdiqlash paroli mos kelmadi!');
       return;
     }
+    if (myProfileForm.password && !myProfileForm.currentPassword) {
+      toast.error('Joriy parolni kiriting');
+      return;
+    }
 
     setSavingMyProfile(true);
     try {
@@ -303,6 +309,7 @@ export default function MobileSettings() {
       };
       if (myProfileForm.password) {
         updatedFields.password = myProfileForm.password;
+        updatedFields.current_password = myProfileForm.currentPassword;
       }
 
       await base44.auth.updateUser(currentUser.id, updatedFields);
@@ -321,7 +328,7 @@ export default function MobileSettings() {
       } else {
         toast.success("✅ Profil ma'lumotlaringiz saqlandi!");
       }
-      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '' }));
+      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -527,6 +534,15 @@ export default function MobileSettings() {
                 onChange={e => setMyProfileForm({ ...myProfileForm, phone: readPhoneMaskChange(myProfileForm.phone || '', e) })}
                 placeholder="+998 90 123 45 67"
                 className="h-11 rounded-xl font-bold bg-slate-50 border-slate-100" 
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">Joriy parol</Label>
+              <PasswordInput
+                placeholder="Joriy parol"
+                value={myProfileForm.currentPassword || ''}
+                onChange={e => setMyProfileForm({ ...myProfileForm, currentPassword: e.target.value })}
+                className="h-11 rounded-xl text-[14px] bg-slate-50 border-slate-100"
               />
             </div>
             <div className="grid grid-cols-1 gap-2 pt-1 min-[390px]:grid-cols-2">

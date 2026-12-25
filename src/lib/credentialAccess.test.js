@@ -5,8 +5,12 @@ import {
   canRevealOwnCredentials,
   canRevealTargetCredentials,
 } from './credentialAccess.js';
-import { ownCredentials, staffCredentials } from '../../api/_lib/credentials.js';
+import {
+  canChangeOtherUserPassword,
+} from './credentialAccess.js';
+import { credentialStepUp, ownCredentials, revealCredential, staffCredentials } from '../../api/_lib/credentials.js';
 import { encryptPassword, rememberPassword } from '../../api/_lib/passwordVault.js';
+import bcrypt from 'bcryptjs';
 
 const KEY = 'a'.repeat(64);
 
@@ -69,9 +73,15 @@ function memorySb({ users, vault }) {
       }
       if (name === 'list_clinic_password_vault') {
         return {
-          data: Object.values(vault).filter((row) => row.clinic_id === args.p_clinic_id),
+          data: Object.values(vault)
+            .filter((row) => row.clinic_id === args.p_clinic_id)
+            .map((row) => ({ user_id: row.user_id, clinic_id: row.clinic_id })),
           error: null,
         };
+      }
+      if (name === 'crm_user_password_hash') {
+        const user = users.find((row) => row.id === args.p_user_id);
+        return { data: user?.password || null, error: null };
       }
       if (name === 'log_credential_reveal') return { data: true, error: null };
       if (name === 'set_user_password_vault') {
@@ -105,7 +115,8 @@ test('own-credentials returns the caller password and staff-credentials stays cl
     const own = await ownCredentials(sb, actor({ userId: 'user-doc', role: 'doctor', admin: false }));
     assert.equal(own[0], 200);
     assert.equal(own[1].username, 'dr_ali');
-    assert.equal(own[1].password, 'DoctorPass1');
+    assert.equal(own[1].password, undefined);
+    assert.equal(own[1].hasRecoverablePassword, true);
     assert.equal(own[1].clinic_id, 'smile-dent');
     assert.equal(own[1].login_url, 'https://evrodent.uz/login');
 
@@ -116,12 +127,14 @@ test('own-credentials returns the caller password and staff-credentials stays cl
     assert.equal(listed[0], 200);
     assert.equal(listed[1].staff.length, 2);
     assert.equal(listed[1].staff.some((row) => row.user_id === 'user-foreign'), false);
-    assert.equal(listed[1].staff.find((row) => row.user_id === 'user-doc').password, 'DoctorPass1');
+    assert.equal(listed[1].staff.find((row) => row.user_id === 'user-doc').password, undefined);
+    assert.equal(listed[1].staff.find((row) => row.user_id === 'user-doc').hasRecoverablePassword, true);
+    assert.equal(JSON.stringify(listed[1]).includes('DoctorPass1'), false);
 
     const otherClinic = await staffCredentials(sb, actor({ clinicId: 'other-clinic', userId: 'user-foreign' }));
     assert.equal(otherClinic[0], 200);
     assert.equal(otherClinic[1].staff.length, 1);
-    assert.equal(otherClinic[1].staff[0].password, 'ForeignPass1');
+    assert.equal(otherClinic[1].staff[0].password, undefined);
     assert.equal(encryptPassword('DoctorPass1') === 'DoctorPass1', false);
   } finally {
     if (previous == null) delete process.env.CRM_PASSWORD_VAULT_KEY;
@@ -139,10 +152,65 @@ test('accounts without a vault row report that the password is not recoverable',
     });
     const own = await ownCredentials(sb, actor({ userId: 'user-doc', role: 'doctor', admin: false }));
     assert.equal(own[0], 200);
-    assert.equal(own[1].password, null);
+    assert.equal(own[1].password, undefined);
     assert.equal(own[1].recoverable, false);
+    assert.equal(own[1].hasRecoverablePassword, false);
   } finally {
     if (previous == null) delete process.env.CRM_PASSWORD_VAULT_KEY;
     else process.env.CRM_PASSWORD_VAULT_KEY = previous;
   }
+});
+
+test('staff password reveal needs owner step-up; own reveal does not', async () => {
+  const previous = process.env.CRM_PASSWORD_VAULT_KEY;
+  process.env.CRM_PASSWORD_VAULT_KEY = KEY;
+  try {
+    const hash = await bcrypt.hash('OwnerPass1', 4);
+    const vault = {};
+    const users = [
+      { id: 'user-owner', clinic_id: 'smile-dent', username: 'boss', name: 'Owner', role: 'admin', password: hash },
+      { id: 'user-doc', clinic_id: 'smile-dent', username: 'dr_ali', name: 'Ali', role: 'doctor', password: hash },
+    ];
+    const sb = memorySb({ users, vault });
+    await rememberPassword(sb, { userId: 'user-doc', clinicId: 'smile-dent', password: 'DoctorPass1' });
+
+    const own = await revealCredential(sb, actor({ userId: 'user-doc', role: 'doctor', admin: false }), {});
+    assert.equal(own[0], 200);
+    assert.equal(own[1].password, 'DoctorPass1');
+
+    const blocked = await revealCredential(sb, actor(), { user_id: 'user-doc' });
+    assert.equal(blocked[0], 401);
+    assert.equal(blocked[1].error, 'step_up_required');
+
+    const bad = await credentialStepUp(sb, actor(), { password: 'wrong-password' });
+    assert.equal(bad[0], 401);
+
+    const stepped = await credentialStepUp(sb, actor(), { password: 'OwnerPass1' });
+    assert.equal(stepped[0], 200);
+    const revealed = await revealCredential(sb, actor(), { user_id: 'user-doc', step_up_token: stepped[1].step_up_token });
+    assert.equal(revealed[0], 200);
+    assert.equal(revealed[1].password, 'DoctorPass1');
+
+    const foreign = await revealCredential(sb, actor({ clinicId: 'other-clinic', userId: 'user-foreign' }), {
+      user_id: 'user-doc',
+      step_up_token: stepped[1].step_up_token,
+    });
+    assert.equal(foreign[0], 403);
+  } finally {
+    if (previous == null) delete process.env.CRM_PASSWORD_VAULT_KEY;
+    else process.env.CRM_PASSWORD_VAULT_KEY = previous;
+  }
+});
+
+test('staff-page employees cannot change another password; admin cannot change owner or admin', () => {
+  const reception = actor({ userId: 'user-rec', role: 'receptionist', admin: false });
+  const doctor = { id: 'user-doc', clinic_id: 'smile-dent', role: 'doctor' };
+  const owner = { id: 'user-owner', clinic_id: 'smile-dent', role: 'owner' };
+  const adminUser = { id: 'user-admin', clinic_id: 'smile-dent', role: 'admin' };
+  assert.equal(canChangeOtherUserPassword(reception, doctor), false);
+  assert.equal(canChangeOtherUserPassword(actor({ role: 'admin' }), doctor), true);
+  assert.equal(canChangeOtherUserPassword(actor({ role: 'admin' }), owner), false);
+  assert.equal(canChangeOtherUserPassword(actor({ role: 'admin', userId: 'user-admin-2' }), adminUser), false);
+  assert.equal(canChangeOtherUserPassword(actor({ role: 'owner', userId: 'user-boss' }), adminUser), true);
+  assert.equal(canChangeOtherUserPassword(actor({ clinicId: 'other' }), doctor), false);
 });
