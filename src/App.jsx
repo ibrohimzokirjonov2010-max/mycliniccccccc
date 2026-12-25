@@ -108,6 +108,9 @@ const I18nMobilePreview = import.meta.env.DEV
 const ExtraServicesPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/ExtraServicesPreview'))
   : null;
+const ImplantServicePickerPreview = import.meta.env.DEV
+  ? lazy(() => import('./pages/ImplantServicePickerPreview'))
+  : null;
 
 // Yeni Cases Sahifalari
 const Cases               = lazy(() => import('./pages/Cases'));
@@ -282,6 +285,9 @@ const AuthenticatedApp = memo(() => {
           )}
           {import.meta.env.DEV && ExtraServicesPreview && (
             <Route path="/dev/extra-services" element={<ExtraServicesPreview />} />
+          )}
+          {import.meta.env.DEV && ImplantServicePickerPreview && (
+            <Route path="/dev/implant-service-picker" element={<ImplantServicePickerPreview />} />
           )}
 
           {isAuthenticated ? (

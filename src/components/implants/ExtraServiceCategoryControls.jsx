@@ -74,7 +74,7 @@ export function ExtraServiceCategorySelect({
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 max-w-full space-y-1.5">
       <Label className="text-[10px] font-black text-slate-700 uppercase tracking-wider block">
         {t('remaining.implants.extra.category')}
       </Label>
@@ -91,16 +91,19 @@ export function ExtraServiceCategorySelect({
           onChange?.(next);
         }}
       >
-        <SelectTrigger className="h-10 bg-white border-slate-200 rounded-xl font-bold text-xs">
+        <SelectTrigger className="h-10 max-w-full min-w-0 overflow-hidden bg-white border-slate-200 rounded-xl font-bold text-xs [&>span]:block [&>span]:max-w-full [&>span]:truncate">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent className="rounded-xl font-bold text-xs">
-          {options.map((cat) => (
-            <SelectItem key={cat} value={cat}>
-              {extraCategoryLabel(cat, t)}
-            </SelectItem>
-          ))}
-          <SelectItem value={ADD_EXTRA_CATEGORY_VALUE}>
+        <SelectContent className="max-w-[min(calc(100vw-1.5rem),20rem)] rounded-xl font-bold text-xs">
+          {options.map((cat) => {
+            const label = extraCategoryLabel(cat, t);
+            return (
+              <SelectItem key={cat} value={cat} title={label} aria-label={label} className="max-w-full min-w-0 overflow-hidden">
+                <span className="block max-w-[16rem] truncate">{label}</span>
+              </SelectItem>
+            );
+          })}
+          <SelectItem value={ADD_EXTRA_CATEGORY_VALUE} title={t('remaining.implants.extra.addCategoryOption')}>
             {t('remaining.implants.extra.addCategoryOption')}
           </SelectItem>
         </SelectContent>
@@ -196,24 +199,29 @@ export function ExtraServiceCategoryFilters({
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-1.5 flex-wrap pb-1 sm:pb-0">
-        {chips.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            data-category-chip={cat}
-            onClick={() => onSelect?.(cat)}
-            className={cn(
-              'px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer',
-              selectedCategory === cat
-                ? 'bg-slate-900 text-white shadow-xs font-black ring-1 ring-slate-800'
-                : 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/80 border border-slate-200/60',
-            )}
-          >
-            {extraCategoryLabel(cat, t)}
-          </button>
-        ))}
+    <div className="min-w-0 max-w-full space-y-2">
+      <div className="flex w-full min-w-0 max-w-full items-center gap-1.5 flex-wrap pb-1 sm:pb-0">
+        {chips.map((cat) => {
+          const label = extraCategoryLabel(cat, t);
+          return (
+            <button
+              key={cat}
+              type="button"
+              data-category-chip={cat}
+              title={label}
+              aria-label={label}
+              onClick={() => onSelect?.(cat)}
+              className={cn(
+                'max-w-full min-w-0 truncate px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
+                selectedCategory === cat
+                  ? 'bg-slate-900 text-white shadow-xs font-black ring-1 ring-slate-800'
+                  : 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/80 border border-slate-200/60',
+              )}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {selectedIsCustom && (

@@ -439,7 +439,7 @@ export default function ExtraServicesSection({
           </AnimatePresence>
 
           {/* ── Search & Category Filter Controls ── */}
-          <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs flex min-w-0 max-w-full flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             {/* Search */}
             <div className="relative flex-1 group">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />

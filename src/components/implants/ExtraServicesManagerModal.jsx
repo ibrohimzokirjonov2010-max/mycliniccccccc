@@ -227,14 +227,14 @@ export default function ExtraServicesManagerModal({
       >
         {/* Header */}
         <DialogHeader className="shrink-0">
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-6 py-4 flex items-center justify-between text-white rounded-t-[2rem]">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-600/30 border border-indigo-400/30 backdrop-blur-sm flex items-center justify-center shadow-xs">
+          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-4 sm:px-6 py-4 flex items-center justify-between gap-2 text-white rounded-t-[2rem] min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="w-10 h-10 shrink-0 rounded-2xl bg-indigo-600/30 border border-indigo-400/30 backdrop-blur-sm flex items-center justify-center shadow-xs">
                 <Sparkles className="w-5 h-5 text-amber-300" />
               </div>
-              <div>
-                <DialogTitle className="text-base font-black text-white uppercase tracking-tight flex items-center gap-2">
-                  <span>{t('remaining.implants.extra.catalogTitle')}</span>
+              <div className="min-w-0">
+                <DialogTitle className="text-base font-black text-white uppercase tracking-tight flex min-w-0 items-center gap-2">
+                  <span className="truncate">{t('remaining.implants.extra.catalogTitle')}</span>
                   <span className="text-[10px] font-black bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full">
                     {t('remaining.implants.extra.serviceCount', { count: stats.total })}
                   </span>
@@ -245,7 +245,7 @@ export default function ExtraServicesManagerModal({
               </div>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Button
                 onClick={() => {
                   if (showAddForm && !editingService) {
@@ -256,7 +256,7 @@ export default function ExtraServicesManagerModal({
                     setShowAddForm(true);
                   }
                 }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-9 px-3.5 text-xs font-black gap-1.5 shadow-md shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-9 max-w-[9.5rem] px-2.5 sm:max-w-none sm:px-3.5 text-xs font-black gap-1.5 shadow-md shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer"
               >
                 {showAddForm && !editingService ? (
                   <>
@@ -266,14 +266,14 @@ export default function ExtraServicesManagerModal({
                 ) : (
                   <>
                     <Plus className="w-4 h-4" />
-                    <span>{t('remaining.implants.extra.addNew')}</span>
+                    <span className="truncate">{t('remaining.implants.extra.addNew')}</span>
                   </>
                 )}
               </Button>
 
               <button 
                 onClick={onClose} 
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center active:scale-90 transition-all border-none cursor-pointer"
+                className="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center active:scale-90 transition-all border-none cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -282,7 +282,7 @@ export default function ExtraServicesManagerModal({
         </DialogHeader>
 
         {/* Body Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs no-scrollbar">
+        <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto p-5 space-y-4 text-xs no-scrollbar">
 
           {/* Quick KPI Cards */}
           <div className="grid grid-cols-3 gap-3">
@@ -436,7 +436,7 @@ export default function ExtraServicesManagerModal({
           </AnimatePresence>
 
           {/* Search & Category Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+          <div className="flex min-w-0 max-w-full flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
             {/* Search */}
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -473,7 +473,7 @@ export default function ExtraServicesManagerModal({
 
           {/* ─── SERVICES LIST / DATA GRID ─── */}
           <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
-            <div className="overflow-x-auto">
+            <div className="max-w-full min-w-0 overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-100/80 border-b border-slate-200 text-[11px] font-black text-slate-600 uppercase tracking-wider">
