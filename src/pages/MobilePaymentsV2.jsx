@@ -929,7 +929,7 @@ export default function MobilePaymentsV2() {
                 <h1 className="truncate text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
                 <p className="mt-0.5 truncate text-sm text-slate-500">{t('payments.subtitle')}</p>
               </div>
-              <HeaderAction onClick={() => setShowAddModal(true)} ariaLabel="To'lov qo'shish" />
+              <HeaderAction onClick={() => setShowAddModal(true)} ariaLabel={t('payments.addPayment')} />
             </div>
 
             {/* Financial Overview Cards */}
@@ -1094,7 +1094,7 @@ export default function MobilePaymentsV2() {
               toast.error('Chek yuklashda xatolik yuz berdi');
             } finally { setUploadingReceipt(false); }
           }}
-          error={formError || (isIncomeBlockedForPatient ? "Bemorda faol qarz yo'q. To'lov qabul qilib bo'lmaydi." : '')}
+          error={formError || (isIncomeBlockedForPatient ? t('payments.noActiveDebt') : '')}
           onDismissError={formError ? () => setFormError('') : undefined}
           extra={(
             <details className="mt-3 rounded-[20px] bg-white border border-slate-200 shadow-sm group" data-testid="mobile-pay-extra">
@@ -1110,7 +1110,7 @@ export default function MobilePaymentsV2() {
                     value={isDoctor ? String(user?.id || '') : (doctors.some(d => String(d.id) === String(formData.doctor_id)) ? String(formData.doctor_id) : '')}
                     onValueChange={(v) => setFormData(prev => ({ ...prev, doctor_id: v }))}
                   >
-                    <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-slate-50 font-semibold"><SelectValue placeholder={formData.doctor_id && doctors.length === 0 ? 'Yuklanmoqda…' : t('payments.doctor')} /></SelectTrigger>
+                    <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-slate-50 font-semibold"><SelectValue placeholder={formData.doctor_id && doctors.length === 0 ? t('common.loading') : t('payments.doctor')} /></SelectTrigger>
                     <SelectContent className="rounded-2xl border-slate-100 z-[200]">
                       {isDoctor ? (
                         <SelectItem value={String(user?.id)}>{user?.name}</SelectItem>
@@ -1155,8 +1155,8 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
         <Dialog open={!!selectedPayment} onOpenChange={(open) => !open && setSelectedPayment(null)}>
           <DialogContent className="w-full max-w-[calc(100vw-24px)] rounded-3xl p-0 overflow-x-hidden border-none shadow-2xl [&>button]:hidden">
             <DialogHeader className="sr-only">
-              <DialogTitle>To'lov tafsilotlari</DialogTitle>
-              <DialogDescription>Tanlangan to'lov summasi, bemor va holati</DialogDescription>
+              <DialogTitle>{t('payments.details')}</DialogTitle>
+              <DialogDescription>{t('payments.detailsHint')}</DialogDescription>
             </DialogHeader>
             {selectedPayment && (() => {
               const sp = selectedPayment;
@@ -1193,7 +1193,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                     <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center mb-3">
                       <TypeIcon className="w-6 h-6 text-white" />
                     </div>
-                    <p className="text-[10px] font-black text-white/60 uppercase tracking-[0.25em] mb-0.5">To'lov summasi</p>
+                    <p className="text-[10px] font-black text-white/60 uppercase tracking-[0.25em] mb-0.5">{t('payments.amount')}</p>
                     <h2 className="text-3xl font-[900] text-white tracking-tight">
                       {formatCurrency(rawAmt)}
                     </h2>
@@ -1213,7 +1213,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                     {/* Bemor + Shifokor */}
                     <div className="rounded-2xl border border-slate-100 overflow-hidden">
                       <div className="px-4 py-2 bg-slate-50 border-b border-slate-100">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Bemor va shifokor</p>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t('payments.patientAndDoctor')}</p>
                       </div>
                       <div className="divide-y divide-slate-50">
                         <div className="flex items-center justify-between px-4 py-2.5">
@@ -1221,7 +1221,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                             <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
                               <User className="w-3.5 h-3.5 text-blue-600" />
                             </div>
-                            <span className="text-[11px] text-slate-500 font-semibold">Bemor</span>
+                            <span className="text-[11px] text-slate-500 font-semibold">{t('appointments.patient')}</span>
                           </div>
                           <div className="text-right">
                             <p className="text-[13px] font-black text-slate-900 break-words">{named.patientName || pat?.full_name || '—'}</p>
@@ -1234,7 +1234,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                               <div className="w-6 h-6 rounded-lg bg-purple-100 flex items-center justify-center shrink-0">
                                 <Stethoscope className="w-3.5 h-3.5 text-purple-600" />
                               </div>
-                              <span className="text-[11px] text-slate-500 font-semibold">Shifokor</span>
+                              <span className="text-[11px] text-slate-500 font-semibold">{t('common.doctor')}</span>
                             </div>
                             <p className="text-[13px] font-black text-slate-900">{doc.name || doc.full_name || '—'}</p>
                           </div>
@@ -1242,7 +1242,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                       </div>
                     </div>
 
-                    {/* 4 Financial Cards: Reja (asl narxi), Qo'llanilgan chegirma, Chegirmali jami summa, Qolgan qarz */}
+                    {/* 4 Financial Cards: Reja (asl narxi), {t('payments.discountApplied')}, Chegirmali jami summa, Qolgan qarz */}
                     {(() => {
                       const detailReady = selectedPaymentPatientData?.ready === true;
                       const origPrice = detailReady ? selectedPaymentPatientData.total : null;
@@ -1258,7 +1258,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                             <p className="text-[12px] font-[900] text-slate-800 break-words">{origPrice == null ? '…' : formatCurrency(origPrice)}</p>
                           </div>
                           <div className="rounded-2xl bg-purple-50/60 border border-purple-100 p-3">
-                            <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-1">Qo'llanilgan chegirma</p>
+                            <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-1">{t('payments.discountApplied')}</p>
                             <p className="text-[12px] font-[900] text-purple-700">{discPct}% ({discAmt.toLocaleString('ru-RU')} UZS)</p>
                           </div>
                           <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3">
@@ -1268,7 +1268,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                           <div className={`rounded-2xl border p-3 ${qarzVal > 0 ? 'bg-rose-50 border-rose-100' : 'bg-slate-50 border-slate-100'}`}>
                             <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${qarzVal > 0 ? 'text-rose-400' : 'text-slate-500'}`}>Qolgan qarz</p>
                             <p className={`text-[12px] font-[900] break-words ${qarzVal > 0 ? 'text-rose-700' : 'text-slate-700'}`}>
-                              {qarzVal == null ? '…' : qarzVal > 0 ? formatCurrency(qarzVal) : "✓ To'liq yopilgan"}
+                              {qarzVal == null ? '…' : qarzVal > 0 ? formatCurrency(qarzVal) : t('payments.fullyClosed')}
                             </p>
                           </div>
                         </div>
@@ -1277,18 +1277,18 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
 
                     {/* Xizmat */}
 
-                    {/* Jami to'langan + To'langan sana va vaqt */}
+                    {/* {t('payments.totalPaid')} + {t('payments.paidAt')} */}
                     {(() => {
                       const displayPaid = selectedPaymentPatientData?.ready ? selectedPaymentPatientData.totalPaid : null;
 
                       return (
                         <div className="grid grid-cols-1 min-w-0 gap-2">
                           <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-3">
-                            <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest mb-1">Jami to'langan</p>
+                            <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest mb-1">{t('payments.totalPaid')}</p>
                             <p className="text-[12px] font-[900] text-emerald-700 break-words" data-testid="payment-detail-paid">{displayPaid == null ? '…' : formatCurrency(displayPaid)}</p>
                           </div>
                           <div className="rounded-2xl border p-3 bg-amber-50 border-amber-100">
-                            <p className="text-[8px] font-black uppercase tracking-widest mb-1 text-amber-500">To'langan sana va vaqt</p>
+                            <p className="text-[8px] font-black uppercase tracking-widest mb-1 text-amber-500">{t('payments.paidAt')}</p>
                             <p className="text-[12px] font-[900] text-amber-700">{paidWhen}</p>
                           </div>
                         </div>
@@ -1300,7 +1300,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                       <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="text-[10px] font-black text-blue-700 uppercase tracking-widest flex items-center gap-1.5">
-                            <Receipt className="w-3.5 h-3.5 text-blue-600" /> To'lov cheki / Kvitansiya
+                            <Receipt className="w-3.5 h-3.5 text-blue-600" /> {t('payments.receipt')} / Kvitansiya
                           </p>
                           <button
                             type="button"
@@ -1314,7 +1314,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                           onClick={() => setPreviewReceiptUrl(sp.receipt_url || sp.receipt_image || sp.check_image)}
                           className="w-full h-44 rounded-xl overflow-hidden bg-slate-900/5 border border-blue-200 cursor-pointer relative group flex items-center justify-center"
                         >
-                          <img src={sp.receipt_url || sp.receipt_image || sp.check_image} alt="To'lov cheki" className="w-full h-full object-contain" />
+                          <img src={sp.receipt_url || sp.receipt_image || sp.check_image} alt="{t('payments.receipt')}" className="w-full h-full object-contain" />
                           <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                             <span className="bg-slate-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5">
                               <Eye className="w-3.5 h-3.5" /> Chekni to'liq ko'rish
@@ -1353,11 +1353,11 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
         {/* Fullscreen Receipt Lightbox */}
         <Dialog open={!!previewReceiptUrl} onOpenChange={(open) => !open && setPreviewReceiptUrl(null)}>
           <DialogContent className="max-w-2xl w-[95vw] max-h-[92vh] p-0 overflow-hidden rounded-3xl border-none shadow-2xl bg-slate-950 flex flex-col [&>button]:hidden">
-            <DialogTitle className="sr-only">To'lov cheki</DialogTitle>
-            <DialogDescription className="sr-only">Chek rasmini ko'rish</DialogDescription>
+            <DialogTitle className="sr-only">{t('payments.receipt')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('payments.viewReceiptPhoto')}</DialogDescription>
             <div className="p-3.5 px-5 bg-slate-900 text-white flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-emerald-400" /> To'lov cheki / Kvitansiya
+                <Receipt className="w-4 h-4 text-emerald-400" /> {t('payments.receipt')} / Kvitansiya
               </span>
               <button
                 type="button"

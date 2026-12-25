@@ -6,13 +6,13 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 test('mobile settings keeps one clinic page entry and wrapping row copy', () => {
   const mobile = read('../pages/MobileSettings.jsx');
-  assert.match(mobile, /Klinika sahifasi/);
-  assert.match(mobile, /Professional sahifa va onlayn tashrif qog'ozi/);
+  assert.match(mobile, /settings\.clinicPage/);
+  assert.match(mobile, /settings\.clinicPageHint/);
   assert.doesNotMatch(mobile, /Sahifani sozlash/);
-  assert.match(mobile, /Avtomatik xabar yuborish sozlamalari/);
-  assert.doesNotMatch(mobile, /truncate">Avtomatik xabar yuborish sozlamalari/);
-  assert.match(mobile, /Klinika ma'lumotlari va aloqa/);
-  assert.doesNotMatch(mobile, /truncate">Klinika ma'lumotlari va aloqa/);
+  assert.match(mobile, /settings\.smsSettingsHint/);
+  assert.doesNotMatch(mobile, /truncate">\{t\('settings\.smsSettingsHint'\)\}/);
+  assert.match(mobile, /settings\.clinicSettingsHint/);
+  assert.doesNotMatch(mobile, /truncate">\{t\('settings\.clinicSettingsHint'\)\}/);
   assert.match(mobile, /onClick=\{saveClinicSettings\}/);
   assert.match(mobile, /overflow-x-hidden/);
   assert.match(mobile, /navigate\('\/public-page'\)/);

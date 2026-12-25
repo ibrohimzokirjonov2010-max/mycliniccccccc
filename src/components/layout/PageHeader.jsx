@@ -76,7 +76,7 @@ export const HeaderAction = forwardRef(function HeaderAction({
 
 export function PageSkeleton({ rows = 4 }) {
   return (
-    <div className="space-y-2" aria-busy="true" aria-label="Yuklanmoqda">
+    <div className="space-y-2" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="h-12 animate-pulse rounded-xl bg-slate-100" />
       ))}

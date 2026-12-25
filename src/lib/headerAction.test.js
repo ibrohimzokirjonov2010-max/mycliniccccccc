@@ -24,7 +24,7 @@ test('calendar, patients, payments, services and inventory use the shared header
     ['../pages/Appointments.jsx', 'appointments.addNew'],
     ['../pages/MobilePatientsV2.jsx', 'patients.addNew'],
     ['../pages/Patients.jsx', 'patients.addNew'],
-    ['../pages/MobilePaymentsV2.jsx', "To'lov qo'shish"],
+    ['../pages/MobilePaymentsV2.jsx', 'payments.addPayment'],
     ['../pages/Payments.jsx', 'payments.addNew'],
     ['../pages/MobileServicesV2.jsx', "Xizmat qo'shish"],
     ['../pages/Services.jsx', 'services.newService'],
@@ -33,7 +33,7 @@ test('calendar, patients, payments, services and inventory use the shared header
     ['../pages/MobileExpenses.jsx', "Xarajat qo'shish"],
     ['../pages/Expenses.jsx', 'expenses.add'],
     ['../pages/Staff.jsx', 'staff.addNew'],
-    ['../pages/MobileImplants.jsx', "Yangi implant qo'shish"],
+    ['../pages/MobileImplants.jsx', 'implants.addNew'],
     ['../pages/Implants.jsx', "Yangi implant qo'shish"],
   ];
   for (const [file, label] of pages) {

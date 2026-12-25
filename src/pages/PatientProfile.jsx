@@ -141,7 +141,7 @@ const DIAGNOSTIC_TRANSLATIONS = {
   'in_progress': { uz: 'Jarayonda', ru: 'В процессе', en: 'In progress' },
 };
 
-function derivedRegistryStatus(patient, plans, appointments) {
+function derivedRegistryStatus(patient, plans, appointments, t) {
   const cancelled = (value) => /cancel/i.test(String(value || ''));
   const finished = (value) => /completed|bajaril|yakun|done/i.test(String(value || ''));
   const activePlans = (plans || []).filter((plan) => !cancelled(plan.status));
@@ -149,9 +149,9 @@ function derivedRegistryStatus(patient, plans, appointments) {
   const hasVisit = (appointments || []).some((visit) => finished(visit.status))
     || activePlans.some((plan) => finished(plan.status) || Number(plan.paid_amount) > 0);
   const openPlan = activePlans.some((plan) => !finished(plan.status));
-  if (!openPlan && !hasDebt && (hasVisit || activePlans.length > 0)) return 'Yakunlangan';
-  if (openPlan || hasDebt || hasVisit) return 'Faol davolanish';
-  return 'Yangi';
+  if (!openPlan && !hasDebt && (hasVisit || activePlans.length > 0)) return t('patientProfile.statusDone');
+  if (openPlan || hasDebt || hasVisit) return t('patientProfile.statusActive');
+  return t('patientProfile.statusNew');
 }
 
 export default function PatientProfile() {
@@ -2808,7 +2808,7 @@ export default function PatientProfile() {
                   onClick={() => setActiveTab('payments')}
                   className="inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
                 >
-                  Qarzdorlik: {formatCurrency(totalDebt)}
+                  {t('patientProfile.debt', { amount: formatCurrency(totalDebt) })}
                 </button>
               )}
               {patientGenderLabel(patient.gender, language) && (
@@ -2818,18 +2818,18 @@ export default function PatientProfile() {
               )}
               {savedAllergyText(patient) && (
                 <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-rose-600 text-white shrink-0 max-w-[240px] truncate" title={savedAllergyText(patient)}>
-                  Allergiya: {savedAllergyText(patient)}
+                  {t('patientProfile.allergy', { text: savedAllergyText(patient) })}
                 </span>
               )}
               <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/70 rounded-lg text-[10px] font-black tracking-wide hidden sm:inline">
-                {derivedRegistryStatus(patient, plans, appointments)}
+                {derivedRegistryStatus(patient, plans, appointments, t)}
               </span>
               </div>
               <p data-testid="patient-card-header-meta" className="text-[11px] font-semibold text-slate-500 truncate">
-                {(formatBirthDate(patient.birth_date) || (age != null ? `${age} yosh` : 'Tug‘ilgan sana yo‘q'))}
-                {age != null && formatBirthDate(patient.birth_date) ? ` (${age} yosh)` : ''}
+                {(formatBirthDate(patient.birth_date) || (age != null ? t('common.yearsOld', { age }) : t('common.noBirthDate')))}
+                {age != null && formatBirthDate(patient.birth_date) ? ` (${t('common.yearsOld', { age })})` : ''}
                 {' · '}
-                {patient.address || 'Manzil yo‘q'}
+                {patient.address || t('common.noAddress')}
                 {resolveAssignedDoctorName(patient, doctors) ? ` · ${formatDoctorName(resolveAssignedDoctorName(patient, doctors))}` : ''}
               </p>
             </div>
@@ -2843,30 +2843,30 @@ export default function PatientProfile() {
               className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
               <CreditCard className="w-3.5 h-3.5" />
-              <span>To'lov</span>
+              <span>{t('patientProfile.pay')}</span>
             </button>
             <button
               onClick={() => setApptModalOpen(true)}
               className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>Uchrashuv</span>
+              <span>{t('patientProfile.appointment')}</span>
             </button>
             <button
               onClick={() => setTreatmentModalOpen(true)}
               className="flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
-              title="Yangi davolash rejasini ochish"
+              title={t('patientProfile.openPlan')}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Yangi reja</span>
+              <span>{t('patientProfile.newPlan')}</span>
             </button>
             <button
               onClick={openAdvanceModal}
               className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
-              title="Bemorga avans yoki depozit qabul qilish"
+              title={t('patientProfile.advanceHint')}
             >
               <Wallet className="w-3.5 h-3.5" />
-              <span>+ Oldindan to'lov</span>
+              <span>{t('patientProfile.advance')}</span>
             </button>
           </div>
         </div>
@@ -2882,15 +2882,15 @@ export default function PatientProfile() {
             {/* Top header row with title and code badge */}
             <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-black text-slate-900">Bemor ma'lumotlari</span>
+                <span className="text-xs font-black text-slate-900">{t('patientProfile.patientInfo')}</span>
                 <span className="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded text-[10px] font-mono font-black border border-slate-200/60">
-                  Karta № {String(id || '').slice(-4).toUpperCase()}
+                  {t('patientProfile.cardNo', { code: String(id || '').slice(-4).toUpperCase() })}
                 </span>
               </div>
               <button
                 onClick={() => setPatientModalOpen(true)}
                 className="p-1 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                title="Bemor ma'lumotlarini tahrirlash"
+                title={t('patientProfile.editPatient')}
               >
                 <Info className="w-3.5 h-3.5" />
               </button>
@@ -2901,7 +2901,7 @@ export default function PatientProfile() {
               <div
                 className="relative group cursor-pointer"
                 onClick={() => { const inp = document.getElementById('avatar-upload-input'); if(inp) inp.click(); }}
-                title="Profil rasmini o'zgartirish"
+                title={t('patientProfile.changePhoto')}
               >
                 {patient.photo_url ? (
                   <img
@@ -2931,7 +2931,7 @@ export default function PatientProfile() {
                     onClick={() => setActiveTab('payments')}
                     className="inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black leading-tight text-white tabular-nums"
                   >
-                    Qarzdorlik: {formatCurrency(totalDebt)}
+                    {t('patientProfile.debt', { amount: formatCurrency(totalDebt) })}
                   </button>
                 )}
               </div>
@@ -2941,7 +2941,7 @@ export default function PatientProfile() {
                 className="flex items-center justify-center gap-1 text-[10.5px] font-bold text-slate-500 hover:text-slate-800 transition-colors mt-0.5 cursor-pointer"
               >
                 <Info className="w-3 h-3 text-slate-400" />
-                <span>Ma'lumot</span>
+                <span>{t('patientProfile.info')}</span>
               </button>
             </div>
 
@@ -2949,10 +2949,10 @@ export default function PatientProfile() {
             {totalDebt > 0 ? (
               <div className="bg-[#fee2e2]/70 border border-rose-300/80 rounded-xl p-2.5 text-center shadow-2xs">
                 <div className="flex items-center justify-center gap-1.5">
-                  <span className="text-[10px] font-black text-rose-600 uppercase tracking-wider">QARZDORLIK</span>
+                  <span className="text-[10px] font-black text-rose-600 uppercase tracking-wider">{t('patientProfile.debtTitle')}</span>
                   <button
                     onClick={generatePDF}
-                    title="Qarzdorlik ma'lumotnomasini chop etish"
+                    title={t('patientProfile.printDebt')}
                     className="w-5 h-5 rounded bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <Printer className="w-3 h-3" />
@@ -3020,9 +3020,9 @@ export default function PatientProfile() {
                   <AlertTriangle className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-[9px] font-black uppercase leading-none ${medicalAlerts?.length ? 'text-rose-600' : 'text-slate-500'}`}>ALLERGIYA</p>
+                  <p className={`text-[9px] font-black uppercase leading-none ${medicalAlerts?.length ? 'text-rose-600' : 'text-slate-500'}`}>{t('patientProfile.allergyLabel')}</p>
                   <p className={`wrap-words text-xs font-black leading-snug mt-0.5 ${patient.important_info || medicalAlerts?.length ? 'text-rose-700' : 'text-slate-900'}`}>
-                    {savedAllergyText(patient) || 'Yo‘q'}
+                    {savedAllergyText(patient) || t('patientProfile.mobile.none')}
                   </p>
                 </div>
               </div>
@@ -3032,7 +3032,7 @@ export default function PatientProfile() {
                   <User className="w-3.5 h-3.5 text-slate-700" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">JINSI</p>
+                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">{t('patients.gender')}</p>
                   <p className="text-xs font-black text-slate-900 leading-snug mt-0.5 truncate">
                     {patientGenderLabel(patient.gender, language) || '—'}
                   </p>
@@ -3045,9 +3045,9 @@ export default function PatientProfile() {
                   <Cake className="w-3.5 h-3.5 text-slate-700" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">TUG'ILGAN SANA</p>
+                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">{t('patients.birthDate')}</p>
                   <p className="text-xs font-black text-slate-900 leading-snug mt-0.5 truncate">
-                    {formatBirthDate(patient.birth_date) || '—'} {age !== null ? `(${age} yosh)` : ''}
+                    {formatBirthDate(patient.birth_date) || '—'} {age !== null ? `(${t('common.yearsOld', { age })})` : ''}
                   </p>
                 </div>
               </div>
@@ -3058,7 +3058,7 @@ export default function PatientProfile() {
                   <Phone className="w-3.5 h-3.5 text-slate-700" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">TELEFON</p>
+                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">{t('common.phone')}</p>
                   <div className="flex items-center justify-between gap-1 mt-0.5">
                     <a
                       href={`tel:+${patient.phone ? patient.phone.replace(/\D/g, '') : ''}`}
@@ -3085,7 +3085,7 @@ export default function PatientProfile() {
                   <User className="w-3.5 h-3.5 text-slate-700" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">BEMOR</p>
+                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">{t('navigation.patients')}</p>
                   <div className="flex items-center justify-between gap-1 mt-0.5">
                     <p className="text-xs font-black text-slate-900 truncate">
                       {patient.account_number || patient.full_name || patient.id}
@@ -3101,7 +3101,7 @@ export default function PatientProfile() {
                   <MapPin className="w-3.5 h-3.5 text-slate-700" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">MANZILI</p>
+                  <p className="text-[9px] font-black uppercase text-slate-500 leading-none">{t('patients.address')}</p>
                   <p className="text-xs font-black text-slate-900 leading-snug mt-0.5 truncate">
                     {patient.address || '—'}
                   </p>
@@ -3113,16 +3113,16 @@ export default function PatientProfile() {
             <button
               onClick={() => setTreatmentModalOpen(true)}
               className="w-full py-2 px-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-black rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
-              title="Yangi davolash rejasini ochish"
+              title={t('patientProfile.openPlan')}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Yangi reja</span>
+              <span>{t('patientProfile.newPlan')}</span>
             </button>
           </div>
 
           {/* Paid amount card */}
           <div className="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3 shadow-2xs flex items-center justify-between">
-            <span className="text-[10.5px] font-black text-slate-600">Jami to'langan:</span>
+            <span className="text-[10.5px] font-black text-slate-600">{t('patients.totalPaid')}:</span>
             <span className="text-xs font-black text-emerald-700 font-mono">{formatCurrency(totalPaid)}</span>
           </div>
 
@@ -3139,7 +3139,7 @@ export default function PatientProfile() {
                 type="text"
                 value={toothSearchQuery}
                 onChange={(e) => setToothSearchQuery(e.target.value)}
-                placeholder="Tish yoki muolaja qidirish (#16, karies...)"
+                placeholder={t('patientProfile.searchTreatments', null, 'Tish yoki muolaja qidirish (#16, karies...)')}
                 className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
               />
               {toothSearchQuery && (
@@ -3153,12 +3153,12 @@ export default function PatientProfile() {
           <div className="bg-white rounded-2xl p-1.5 sm:p-2 border border-slate-200/90 shadow-xs w-full min-w-0 max-w-full">
             <div className="flex flex-nowrap items-center gap-1.5 w-full min-w-0 overflow-x-auto pb-0.5 [scrollbar-width:thin]" data-testid="profile-desktop-tabs">
             {[
-              { id: 'info',         label: "Tish kartasi",       icon: Tooth,           iconColor: "text-sky-600" },
-              { id: 'treatments',   label: "Davolash rejalari",  icon: ClipboardList,   iconColor: "text-indigo-600", count: treatmentPlanCount(plans) },
-              { id: 'appointments', label: "Uchrashuvlar",       icon: Calendar,        iconColor: "text-blue-600", count: (appointments || []).length },
-              { id: 'payments',     label: "To'lovlar",          icon: CreditCard,      iconColor: "text-emerald-600", count: (payments || []).filter(p => { const t = (p.type || 'Income').toLowerCase(); return t !== 'debt' && t !== 'discount' && !(p.notes || '').toLowerCase().includes('linked to plan'); }).length },
-              { id: 'notes',        label: "Izohlar",         icon: FileText,        iconColor: "text-amber-600" },
-              ...(canImplants ? [{ id: 'implants', label: "Implantlar", icon: ImplantIcon, iconColor: "text-purple-600", count: countImplantTeeth(implants) }] : []),
+              { id: 'info',         label: t('patientProfile.tabChart'),       icon: Tooth,           iconColor: "text-sky-600" },
+              { id: 'treatments',   label: t('patientProfile.tabPlans'),  icon: ClipboardList,   iconColor: "text-indigo-600", count: treatmentPlanCount(plans) },
+              { id: 'appointments', label: t('patientProfile.tabAppointments'),       icon: Calendar,        iconColor: "text-blue-600", count: (appointments || []).length },
+              { id: 'payments',     label: t('patientProfile.tabPayments'),          icon: CreditCard,      iconColor: "text-emerald-600", count: (payments || []).filter(p => { const kind = (p.type || 'Income').toLowerCase(); return kind !== 'debt' && kind !== 'discount' && !(p.notes || '').toLowerCase().includes('linked to plan'); }).length },
+              { id: 'notes',        label: t('patientProfile.tabNotes'),         icon: FileText,        iconColor: "text-amber-600" },
+              ...(canImplants ? [{ id: 'implants', label: t('patientProfile.tabImplants'), icon: ImplantIcon, iconColor: "text-purple-600", count: countImplantTeeth(implants) }] : []),
             ].map(tabItem => {
               const IconComponent = tabItem.icon;
               const isActive = activeTab === tabItem.id;

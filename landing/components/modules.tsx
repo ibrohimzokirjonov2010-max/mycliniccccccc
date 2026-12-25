@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useLandingI18n } from "@/components/i18n-provider";
+import { landingSections } from "@/lib/sections";
 
 const tabs = [
   {
@@ -46,14 +48,17 @@ const tabs = [
 ];
 
 export function Modules() {
+  const { language } = useLandingI18n();
+  const copy = landingSections(language);
+  const tabs = copy.modules;
   const [active, setActive] = useState(tabs[0].id);
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
   return (
     <section id="modullar" className="scroll-mt-24 py-20" aria-labelledby="modules-title">
       <div className="mx-auto max-w-6xl px-4">
-        <h2 id="modules-title" className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">Modullar qanday ishlaydi</h2>
+        <h2 id="modules-title" className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">{copy.modulesTitle}</h2>
         <div className="mt-10 grid gap-4 lg:grid-cols-[280px_1fr]">
-          <div className="flex gap-2 overflow-x-auto lg:flex-col" role="tablist" aria-label="Modullar">
+          <div className="flex gap-2 overflow-x-auto lg:flex-col" role="tablist" aria-label={copy.modulesAria}>
             {tabs.map((tab) => {
               const selected = tab.id === current.id;
               return (

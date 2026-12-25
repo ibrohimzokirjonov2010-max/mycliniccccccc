@@ -13,6 +13,20 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Til almashtirilganda UI o‘zbekcha qolib ketishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/i18n/translations/uz.json`](src/i18n/translations/uz.json)
+  - [`src/i18n/translations/ru.json`](src/i18n/translations/ru.json)
+  - [`src/i18n/translations/en.json`](src/i18n/translations/en.json)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`src/pages/Landing.jsx`](src/pages/Landing.jsx)
+  - [`landing/components/header.tsx`](landing/components/header.tsx)
+- **Muammo:** RU tanlanganda kalendar, sozlamalar va dockdagi ko‘p matn o‘zbekcha qolardi. EN almashtirgichda yo‘q edi.
+- **Sababi:** Asosiy ekranlar `t()` o‘rniga qattiq o‘zbekcha matn yozgan, hafta kunlari va valyuta tili hisobga olinmagan.
+- **Qanday tuzatildi:** Matnlar mavjud `LanguageContext` kalitlariga o‘tkazildi. UZ/RU/EN kalitlari sinxron. Landing UI ham tilga bog‘landi. Huquqiy hujjatlarning rasmiy tarjimasi bo‘lmasa, asl o‘zbek matni qoldirildi.
+- **Qaytalamaslik choralari:** `src/i18n/i18nCoverage.test.js` uchala tilda kalitlarni tekshiradi. Yangi UI matni `t()` orqali yoziladi.
+
 ### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

@@ -90,6 +90,12 @@ export function commissionRateOf(payment, staff) {
 
 export const COMMISSION_UNSET_LABEL = 'Foiz kiritilmagan';
 
+export function commissionUnsetLabel(language = 'uz') {
+  if (language === 'ru') return 'Процент не указан';
+  if (language === 'en') return 'Rate not set';
+  return COMMISSION_UNSET_LABEL;
+}
+
 /** Null, undefined, and blank are unset. An explicit 0 is a real rate. */
 export function commissionRateSpecified(record) {
   if (!record) return false;

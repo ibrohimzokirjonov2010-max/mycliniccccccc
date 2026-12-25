@@ -53,8 +53,22 @@ export function formatMoneyAmount(amount) {
  * The separator is a normal space, and there is a space before so'm.
  * A duplicated suffix such as "so'muzs" is collapsed to a single "so'm".
  */
-export function formatCurrency(amount, currency = "so'm") {
-  return formatClinicMoney(amount, currency);
+export function uiLanguage() {
+  try {
+    return (typeof localStorage !== 'undefined' && localStorage.getItem('app_language')) || 'uz';
+  } catch {
+    return 'uz';
+  }
+}
+
+export function currencySuffix(language = uiLanguage()) {
+  if (language === 'ru') return 'сум';
+  if (language === 'en') return 'UZS';
+  return "so'm";
+}
+
+export function formatCurrency(amount, currency) {
+  return formatClinicMoney(amount, currency ?? currencySuffix());
 }
 
 /**
@@ -111,7 +125,7 @@ export function getServiceStatusLabel(status, lang = 'uz') {
  * Format treatment plan name or category
  */
 export function getTreatmentTypeLabel(typeOrCategory, lang = 'uz') {
-  if (!typeOrCategory) return lang === 'en' ? 'Treatment plan' : 'Davolash rejasi';
+  if (!typeOrCategory) return lang === 'ru' ? 'План лечения' : lang === 'en' ? 'Treatment plan' : 'Davolash rejasi';
   const str = String(typeOrCategory).trim();
   const lower = str.toLowerCase();
   if (lower === 'treatment' || lower === 'davolash' || lower === 'лечение') {
@@ -123,7 +137,7 @@ export function getTreatmentTypeLabel(typeOrCategory, lang = 'uz') {
     || lower === 'план лечения'
     || lower === 'план лечения'
   ) {
-    return lang === 'en' ? 'Treatment plan' : 'Davolash rejasi';
+    return lang === 'ru' ? 'План лечения' : lang === 'en' ? 'Treatment plan' : 'Davolash rejasi';
   }
   if (lower === 'consultation' || lower === 'maslahat') {
     return lang === 'ru' ? 'Консультация' : lang === 'en' ? 'Consultation' : 'Maslahat';

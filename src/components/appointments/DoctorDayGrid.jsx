@@ -756,7 +756,7 @@ export default function DoctorDayGrid({
             {/* Top-Left Corner Cell: Sticky Top & Sticky Left */}
             <div className="sticky top-0 left-0 z-40 bg-white border-r border-b border-slate-200 flex flex-col items-center justify-center py-2.5 lg:py-1.5">
               <Clock className="w-4 h-4 lg:w-3.5 lg:h-3.5 stroke-[2.25] text-slate-500" />
-              <span className="text-[8px] lg:text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-0.5 lg:leading-none">Vaqt</span>
+              <span className="text-[8px] lg:text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-0.5 lg:leading-none">{t('common.time')}</span>
             </div>
 
             {/* Doctor Column Headers: Sticky Top */}
@@ -811,7 +811,7 @@ export default function DoctorDayGrid({
                       borderColor: apptCount > 0 ? `${palette.primary}40` : '#e2e8f0'
                     }}
                   >
-                    {apptCount > 0 ? <>{apptCount} ta<span className="hidden 2xl:inline"> qabul</span></> : `Bo'sh`}
+                    {apptCount > 0 ? <>{t('appointments.visitCount', { count: apptCount })}</> : t('appointments.legendAvailable')}
                   </div>
                 </div>
               );

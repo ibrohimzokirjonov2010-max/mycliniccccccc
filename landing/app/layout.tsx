@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { LandingI18nProvider } from "@/components/i18n-provider";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -38,7 +39,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="uz" className={sans.variable}>
-      <body className={`${sans.className} antialiased`}>{children}</body>
+      <body className={`${sans.className} antialiased`}>
+        <LandingI18nProvider>{children}</LandingI18nProvider>
+      </body>
     </html>
   );
 }

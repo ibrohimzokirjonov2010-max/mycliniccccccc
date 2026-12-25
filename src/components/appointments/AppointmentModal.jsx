@@ -825,9 +825,9 @@ export default function AppointmentModal({
 
   const todayStr = tashkentToday();
   const quickDateChips = [
-    { label: 'Bugun', value: todayStr },
-    { label: 'Ertaga', value: addDaysStr(todayStr, 1) },
-    { label: 'Indinga', value: addDaysStr(todayStr, 2) },
+    { label: t('appointments.today'), value: todayStr },
+    { label: t('appointments.tomorrow'), value: addDaysStr(todayStr, 1) },
+    { label: t('appointments.dayAfter'), value: addDaysStr(todayStr, 2) },
   ];
   const serviceView = useMemo(
     () => filterAppointmentServices(services, { query: serviceQuery, category: serviceCategory }),
@@ -1166,12 +1166,12 @@ export default function AppointmentModal({
 
             {/* Service Selection (multi) and Price. The list flows in the sheet scroll. */}
             <div className="space-y-2 min-w-0" data-testid="appointment-services-multi">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.service')} (bir nechta)</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.service')} ({t('appointments.multiService')})</Label>
               <input
                 type="search"
                 value={serviceQuery}
                 onChange={(e) => setServiceQuery(e.target.value)}
-                placeholder="Xizmat qidirish"
+                placeholder={t('appointments.searchService')}
                 data-testid="appointment-service-search"
                 className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold outline-none"
               />
@@ -1182,7 +1182,7 @@ export default function AppointmentModal({
                     onClick={() => setServiceCategory('')}
                     className={`compact-hit min-h-0 h-7 px-2 rounded-full border text-[10px] font-black ${serviceCategory ? 'bg-white border-slate-200 text-slate-500' : 'bg-[#1499AD] border-[#1499AD] text-white'}`}
                   >
-                    Barchasi
+                    {t('appointments.allServices')}
                   </button>
                   {serviceView.categories.map((cat) => (
                     <button

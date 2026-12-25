@@ -24,19 +24,19 @@ import { appointmentMatchesDoctor } from '@/utils/doctorMatch';
 import { isCancelledStatus } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
-import { UZ_WEEKDAY_SHORT_SUNDAY_FIRST } from '@/lib/weekdayLabels';
+import { weekdayFullSundayFirst, weekdayShortMondayFirst, weekdayShortSundayFirst } from '@/lib/weekdayLabels';
 
 /**
  * Premium SaaS Mobile Appointments
  * Modern healthcare CRM design with timeline view
  */
-const UZ_DAYS_SHORT = UZ_WEEKDAY_SHORT_SUNDAY_FIRST;
-const UZ_DAYS_LONG = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
 
 export default function MobileAppointmentsV2() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const daysShort = weekdayShortSundayFirst(language);
+  const daysLong = weekdayFullSundayFirst(language);
   const { user, isDoctor } = useAuth();
   const { workStartHour, workEndHour } = useClinic();
   const [appointments, setAppointments] = useState([]);
@@ -390,8 +390,9 @@ export default function MobileAppointmentsV2() {
   const canPay = mayOfferPayment(user);
 
   
-  const weekDaysShort = t('common.days', { returnObjects: true }) || ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
+  const weekDaysShort = t('common.days', { returnObjects: true }) || weekdayShortMondayFirst(language);
   const monthNames = t('common.months', { returnObjects: true }) || ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+  const monthNamesGenitive = t('common.monthsGenitive', { returnObjects: true }) || monthNames;
 
   const isToday = (date) => date.toDateString() === new Date().toDateString();
   const isSelected = (date) => date.toDateString() === selectedDate.toDateString();
@@ -415,18 +416,18 @@ export default function MobileAppointmentsV2() {
       await base44.entities.Appointment.update(app.id, { status });
       try {
         await syncLinkedPlanForAppointmentStatus(app, status);
-        if (status === 'No-Show') toast.success(`${app.patient_name || 'Bemor'}: Kelmadi — reja otkaz`);
-        else if (status === 'Waiting') toast.success(`${app.patient_name || 'Bemor'}: Keldi — reja aktiv`);
-        else toast.success(`${app.patient_name || 'Bemor'}: ${appointmentStatusLabel(status)}`);
+        if (status === 'No-Show') toast.success(t('appointments.noShowPlan', { name: app.patient_name || t('appointments.patientFallback') }));
+        else if (status === 'Waiting') toast.success(t('appointments.arrivedPlan', { name: app.patient_name || t('appointments.patientFallback') }));
+        else toast.success(`${app.patient_name || t('appointments.patientFallback')}: ${appointmentStatusLabel(status, language)}`);
       } catch (planErr) {
         console.error(planErr);
-        toast.success(`${app.patient_name || 'Bemor'}: ${appointmentStatusLabel(status)}`);
-        toast.warning("Uchrashuv holati saqlandi, lekin rejani yangilab bo'lmadi");
+        toast.success(`${app.patient_name || t('appointments.patientFallback')}: ${appointmentStatusLabel(status, language)}`);
+        toast.warning(t('appointments.statusSavedPlanFailed'));
       }
       loadData();
     } catch {
       setAppointments((rows) => applyStatusOptimistic(rows, app.id, prev));
-      toast.error("Holatni saqlab bo'lmadi");
+      toast.error(t('appointments.statusSaveFailed'));
     } finally {
       pendingIdsRef.current.delete(app.id);
       setPendingIds(new Set(pendingIdsRef.current));
@@ -434,7 +435,7 @@ export default function MobileAppointmentsV2() {
   };
 
   const handlePay = (app) => {
-    if (!app?.patient_id) { toast.error("Bemorni topib bo'lmadi"); return; }
+    if (!app?.patient_id) { toast.error(t('appointments.patientNotFound')); return; }
     const patient = (patients || []).find((p) => String(p.id) === String(app.patient_id))
       || { id: app.patient_id, full_name: app.patient_name || '' };
     setSharedPay({ patient, planId: getAppointmentPlanId(app), amount: '', key: Date.now() });
@@ -500,37 +501,37 @@ export default function MobileAppointmentsV2() {
                   <h1 className="min-w-0 truncate text-[26px] font-extrabold leading-tight text-slate-900">{t('appointments.calendar')}</h1>
                   <motion.div animate={{ rotate: showMonthView ? 180 : 0 }} transition={{ duration: 0.3 }} className="shrink-0"><ChevronDown className="w-5 h-5 text-slate-500" /></motion.div>
                 </div>
-                <p className="truncate text-[13px] font-bold uppercase tracking-wide text-slate-500">{selectedDate.getDate()} {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}, {UZ_DAYS_LONG[selectedDate.getDay()]}</p>
+                <p className="truncate text-[13px] font-bold uppercase tracking-wide text-slate-500">{selectedDate.getDate()} {monthNamesGenitive[selectedDate.getMonth()]} {selectedDate.getFullYear()}, {daysLong[selectedDate.getDay()]}</p>
               </button>
             </PageHeader>
             <AnimatePresence mode="wait">
               {searchQuery.trim() ? (
                 <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
                   <div className="bg-[#1499AD]/10 px-4 py-3 rounded-2xl border border-[#1499AD]/20 flex items-center justify-between">
-                    <span className="text-xs font-black text-[#1499AD] uppercase tracking-widest whitespace-nowrap">Qidiruv natijalari: {filteredAppointments.length} ta</span>
-                    <button onClick={() => setSearchQuery('')} className="p-1 px-3 bg-white rounded-lg text-[10px] font-black text-slate-400 uppercase tracking-widest border border-slate-100 shadow-sm">Tozalash</button>
+                    <span className="text-xs font-black text-[#1499AD] uppercase tracking-widest whitespace-nowrap">{t('appointments.searchResults', { count: filteredAppointments.length })}</span>
+                    <button onClick={() => setSearchQuery('')} className="p-1 px-3 bg-white rounded-lg text-[10px] font-black text-slate-400 uppercase tracking-widest border border-slate-100 shadow-sm">{t('common.clear')}</button>
                   </div>
                 </motion.div>
               ) : listAll ? (
                 <motion.div key="list-all" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
                   <div className="bg-[#1499AD]/10 px-4 py-3 rounded-2xl border border-[#1499AD]/20 flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-[#1499AD] uppercase tracking-widest">Barcha qabullar: {filteredAppointments.length} ta</span>
-                    <button onClick={() => setListAll(false)} className="shrink-0 p-1 px-3 bg-white rounded-lg text-[10px] font-black text-slate-500 uppercase tracking-widest border border-slate-100 shadow-sm">Kunlik ko'rinish</button>
+                    <span className="text-xs font-black text-[#1499AD] uppercase tracking-widest">{t('appointments.allVisits', { count: filteredAppointments.length })}</span>
+                    <button onClick={() => setListAll(false)} className="shrink-0 p-1 px-3 bg-white rounded-lg text-[10px] font-black text-slate-500 uppercase tracking-widest border border-slate-100 shadow-sm">{t('appointments.dayView')}</button>
                   </div>
                 </motion.div>
               ) : !showMonthView ? (
                 <motion.div key="week-view" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="flex items-center gap-1.5 mb-3">
-                  <button aria-label="Oldingi hafta" onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate()-7); setSelectedDate(d); }} className="w-9 h-[60px] rounded-xl bg-white border border-slate-200 flex items-center justify-center text-blue-600 shrink-0"><ChevronLeft className="w-5 h-5" /></button>
+                  <button aria-label={t('appointments.prevWeek')} onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate()-7); setSelectedDate(d); }} className="w-9 h-[60px] rounded-xl bg-white border border-slate-200 flex items-center justify-center text-blue-600 shrink-0"><ChevronLeft className="w-5 h-5" /></button>
                   <div className="flex-1 grid grid-cols-7 gap-1">
                     {getWeekDays().map((day, idx) => (
                       <button key={idx} onClick={() => setSelectedDate(day)} className={`relative flex flex-col items-center justify-center h-[60px] rounded-xl transition-all ${isSelected(day) ? 'bg-[#13A08F] text-white shadow-md shadow-teal-600/25' : 'bg-white border border-slate-200 text-slate-800'}`}>
                         <span className="text-[16px] font-bold leading-tight">{String(day.getDate()).padStart(2, '0')}</span>
-                        <span className={`text-[12px] font-medium ${isSelected(day) ? 'text-white/90' : 'text-slate-500'}`}>{UZ_DAYS_SHORT[day.getDay()]}</span>
+                        <span className={`text-[12px] font-medium ${isSelected(day) ? 'text-white/90' : 'text-slate-500'}`}>{daysShort[day.getDay()]}</span>
                         {isToday(day) && <span className={`absolute bottom-1 w-1 h-1 rounded-full ${isSelected(day) ? 'bg-white' : 'bg-[#13A08F]'}`} />}
                       </button>
                     ))}
                   </div>
-                  <button aria-label="Keyingi hafta" onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate()+7); setSelectedDate(d); }} className="w-9 h-[60px] rounded-xl bg-white border border-slate-200 flex items-center justify-center text-blue-600 shrink-0"><ChevronRight className="w-5 h-5" /></button>
+                  <button aria-label={t('appointments.nextWeek')} onClick={() => { const d = new Date(selectedDate); d.setDate(d.getDate()+7); setSelectedDate(d); }} className="w-9 h-[60px] rounded-xl bg-white border border-slate-200 flex items-center justify-center text-blue-600 shrink-0"><ChevronRight className="w-5 h-5" /></button>
                 </motion.div>
               ) : (
                 <motion.div key="month-view" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="mb-6 bg-slate-50/50 rounded-3xl p-4 border border-slate-100">
@@ -579,7 +580,7 @@ export default function MobileAppointmentsV2() {
                 data-testid="mobile-cal-doctor-chips"
                 style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
               >
-                {[{ id: null, name: 'Barcha' }, ...doctors].map((doc) => {
+                {[{ id: null, name: t('appointments.allDoctorsChip') }, ...doctors].map((doc) => {
                   const on = doc.id == null ? !selectedDoctorId : String(selectedDoctorId) === String(doc.id);
                   return (
                     <button key={doc.id ?? 'all'} type="button" onClick={() => setSelectedDoctorId(doc.id)}
@@ -589,7 +590,7 @@ export default function MobileAppointmentsV2() {
                   );
                 })}
               </div>
-              <button type="button" aria-label="Oylik ko'rinish" onClick={() => setShowMonthView(!showMonthView)} className={`w-11 h-11 shrink-0 rounded-xl border flex items-center justify-center ${showMonthView ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}`}>
+              <button type="button" aria-label={t('appointments.monthView')} onClick={() => setShowMonthView(!showMonthView)} className={`w-11 h-11 shrink-0 rounded-xl border flex items-center justify-center ${showMonthView ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}`}>
                 <SlidersHorizontal className="w-5 h-5" />
               </button>
             </div>
@@ -599,13 +600,13 @@ export default function MobileAppointmentsV2() {
                 <Search className={`w-5 h-5 ${searchQuery ? 'text-[#13A08F]' : 'text-slate-400'}`} />
                 <input
                   type="text"
-                  placeholder="Bemor yoki xizmat bo'yicha qidirish..."
+                  placeholder={t('appointments.searchPatientOrService')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="flex-1 bg-transparent border-none text-[15px] font-medium text-slate-800 placeholder:text-slate-400 outline-none"
                 />
                 {searchQuery && (
-                  <button aria-label="Tozalash" onClick={() => setSearchQuery('')} className="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><XCircle className="w-4 h-4" /></button>
+                  <button aria-label={t('common.clear')} onClick={() => setSearchQuery('')} className="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><XCircle className="w-4 h-4" /></button>
                 )}
               </div>
             </div>
@@ -623,7 +624,7 @@ export default function MobileAppointmentsV2() {
                       <div className="w-16 h-16 bg-slate-100 rounded-3xl flex items-center justify-center mx-auto mb-4 text-slate-300">
                         <Search className="w-8 h-8" />
                       </div>
-                      <p className="text-slate-400 font-bold">{searchQuery.trim() ? `"${searchQuery}" bo'yicha uchrashuv topilmadi` : "Bu shifokorda qabul topilmadi"}</p>
+                      <p className="text-slate-400 font-bold">{searchQuery.trim() ? t('appointments.noSearchHits', { query: searchQuery }) : t('appointments.noDoctorVisits')}</p>
                     </div>
                   ) : (
                     filteredAppointments.map((app, idx) => (
@@ -660,7 +661,7 @@ export default function MobileAppointmentsV2() {
                               className="flex-1 min-w-0 flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white/60 px-2.5 h-16 text-left active:bg-emerald-50"
                             >
                               <span className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><Plus className="w-4 h-4" /></span>
-                              <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold text-slate-800 leading-tight">Bo'sh vaqt</span><span className="block text-[12px] text-slate-500 leading-tight">Uchrashuv qo'shish</span></span>
+                              <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold text-slate-800 leading-tight">{t('appointments.freeSlot')}</span><span className="block text-[12px] text-slate-500 leading-tight">{t('appointments.addAppointment')}</span></span>
                               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                             </button>
                           </div>
@@ -711,7 +712,7 @@ export default function MobileAppointmentsV2() {
               key={sharedPay.key}
               embeddedPay={sharedPay}
               onEmbeddedClose={() => setSharedPay(null)}
-              onEmbeddedSaved={() => { setSharedPay(null); loadData(); toast.success("To'lov qo'shildi"); }}
+              onEmbeddedSaved={() => { setSharedPay(null); loadData(); toast.success(t('appointments.paymentAdded')); }}
             />
           </Suspense>
         )}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { APPOINTMENT_STATUS_CARD_CLASS, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { nextStageActions, stageBadgeLabel, statusCorrections } from '@/lib/appointmentQuickActions';
+import { useTranslation } from '@/i18n/LanguageContext';
 import './appointmentSheet.css';
 
 const BADGE_TONE = {
@@ -46,14 +47,16 @@ export default function DayStageCard({
   onPay,
   onRebook,
 }) {
+  const { t, language } = useTranslation();
   const [fixOpen, setFixOpen] = useState(false);
   const status = normalizeAppointmentStatus(app?.status);
   const actions = isContinuing ? [] : nextStageActions(status, {
     canPay,
     hasPatient: !!app?.patient_id,
     hasVisit: !!app?.id,
+    language,
   });
-  const corrections = statusCorrections(app?.status);
+  const corrections = statusCorrections(app?.status, language);
 
   const run = (action) => {
     if (pending) return;
@@ -75,19 +78,19 @@ export default function DayStageCard({
         <div className="flex min-w-0 items-start gap-1.5">
           <button type="button" onClick={onOpen} className="compact-hit min-h-0 min-w-0 flex-1 border-0 bg-transparent p-0 text-left">
             <h3 className="truncate text-[15px] font-extrabold leading-tight text-slate-900">
-              {app?.patient_name || 'Bemor'}
-              {isContinuing ? <span className="text-[13px] font-medium text-slate-400"> (davomi)</span> : null}
+              {app?.patient_name || t('appointments.patientFallback')}
+              {isContinuing ? <span className="text-[13px] font-medium text-slate-400"> {t('appointments.continued')}</span> : null}
             </h3>
             <p className="mt-0.5 truncate text-[13px] text-slate-700">{doctorName || '—'}</p>
           </button>
           <div className="flex shrink-0 items-start gap-1">
             <span className={`whitespace-nowrap rounded-full border px-2 py-1 text-[11px] font-bold uppercase leading-none ${BADGE_TONE[status] || BADGE_TONE.Scheduled}`}>
-              {stageBadgeLabel(app?.status)}
+              {stageBadgeLabel(app?.status, language)}
             </span>
             {!isContinuing && (
               <button
                 type="button"
-                aria-label="Holatni tuzatish"
+                aria-label={t('appointments.fixStatus')}
                 aria-expanded={fixOpen}
                 disabled={pending}
                 onClick={() => setFixOpen((open) => !open)}

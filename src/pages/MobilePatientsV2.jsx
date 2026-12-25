@@ -213,7 +213,7 @@ export default function MobilePatientsV2() {
                     type="button"
                     onClick={openQuickPatient}
                     data-testid="mobile-patients-tezkor"
-                    aria-label="Tezkor"
+                    aria-label={t('patients.quick')}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-[15px] font-bold text-white shadow-sm shadow-orange-500/25 active:scale-[0.98]"
                   >
                     ⚡
@@ -229,7 +229,7 @@ export default function MobilePatientsV2() {
                 <div className="min-w-0">
                   <h1 className="truncate text-[22px] font-extrabold leading-tight text-slate-900">{t('patients.title')}</h1>
                   <p className="truncate text-[13px] leading-tight text-slate-500">
-                    <span className="font-bold text-slate-800">{loading ? '…' : filteredPatients.length}</span> Bemorlar ro'yxati
+                    <span className="font-bold text-slate-800">{loading ? '…' : filteredPatients.length}</span> {t('patients.listSubtitle')}
                   </p>
                 </div>
               </div>
@@ -237,13 +237,13 @@ export default function MobilePatientsV2() {
 
             {doctorFilter && (
               <div className="mb-3 flex items-center justify-between gap-2 bg-[#1499AD]/10 border border-[#1499AD]/20 rounded-2xl px-4 py-2.5">
-                <span className="text-[13px] font-black text-[#1499AD] truncate">Shifokor: {doctorFilter.name}</span>
+                <span className="text-[13px] font-black text-[#1499AD] truncate">{t('patients.doctorChip', { name: doctorFilter.name })}</span>
                 <button
                   type="button"
                   onClick={() => setDoctorFilter(null)}
                   className="shrink-0 inline-flex items-center gap-1 h-9 px-3 bg-white rounded-lg text-[13px] font-bold text-slate-500 border border-slate-100 shadow-sm"
                 >
-                  <X className="w-3.5 h-3.5" /> Tozalash
+                  <X className="w-3.5 h-3.5" /> {t('common.clear')}
                 </button>
               </div>
             )}
@@ -253,7 +253,7 @@ export default function MobilePatientsV2() {
                 <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Bemor ismi, telefon yoki ID..."
+                  placeholder={t('patients.searchNamePhoneId')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-12 pr-4 h-12 bg-white border border-slate-200 rounded-2xl font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none text-[15px]"
@@ -261,7 +261,7 @@ export default function MobilePatientsV2() {
               </div>
               <button
                 type="button"
-                aria-label="Faqat qarzdorlar"
+                aria-label={t('patients.debtorsOnlyAria')}
                 onClick={() => setFilterStatus(filterStatus === 'Debt' ? 'all' : 'Debt')}
                 className={`w-12 h-12 shrink-0 rounded-2xl border flex items-center justify-center ${filterStatus === 'Debt' ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-white border-slate-200 text-slate-600'}`}
               >
@@ -271,11 +271,11 @@ export default function MobilePatientsV2() {
 
             <div className="flex flex-wrap gap-2 py-0.5">
               {[
-                { id: 'all', label: 'Barchasi' },
-                { id: 'Active', label: 'Faol' },
-                { id: 'New', label: 'Yangi' },
-                { id: 'Inactive', label: 'Nofaol' },
-                ...(filterStatus === 'Debt' ? [{ id: 'Debt', label: `Qarzdorlar · ${formatCurrency(totalDebt)}` }] : []),
+                { id: 'all', label: t('patients.allPatients') },
+                { id: 'Active', label: t('patients.active') },
+                { id: 'New', label: t('patients.new') },
+                { id: 'Inactive', label: t('patients.inactive') },
+                ...(filterStatus === 'Debt' ? [{ id: 'Debt', label: `${t('patients.debtorsOnly')} · ${formatCurrency(totalDebt)}` }] : []),
               ].map(filter => (
                 <button
                   key={filter.id}
@@ -322,7 +322,7 @@ export default function MobilePatientsV2() {
                       <div className="flex-1 min-w-0">
                         <h3 className="block w-full font-extrabold text-[14px] text-slate-900 leading-tight line-clamp-2 whitespace-normal" title={`${capitalizeName(patient.full_name)}${lastVisit ? ` · ${formatDate(lastVisit)}` : ''}`}>{capitalizeName(patient.full_name)}</h3>
                         <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
-                          <span className="text-[12px] font-semibold text-slate-600 truncate" title={patient.phone ? formatPhone(patient.phone) : ''}>{patient.phone ? formatPhone(patient.phone) : "Raqam yo'q"}</span>
+                          <span className="text-[12px] font-semibold text-slate-600 truncate" title={patient.phone ? formatPhone(patient.phone) : ''}>{patient.phone ? formatPhone(patient.phone) : t('patients.noPhoneShort')}</span>
                           {!hasDebt && (
                             <span className="shrink-0 text-[11px] font-bold text-emerald-700">{status.label}</span>
                           )}
@@ -334,8 +334,8 @@ export default function MobilePatientsV2() {
                         )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button aria-label="Qo'ng'iroq" onClick={(e) => { e.stopPropagation(); if (patient.phone) { const cleaned = patient.phone.replace(/\D/g, ''); window.open(`tel:+${cleaned.startsWith('998') ? cleaned : '998' + cleaned}`, '_self'); } else toast.error("Raqam yo'q"); }} className="h-8 w-8 rounded-lg bg-[#17A588] text-white grid place-items-center"><Phone className="w-3.5 h-3.5" /></button>
-                        <button aria-label="To'lov" onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }} className="h-8 w-8 rounded-lg bg-white border border-slate-200 text-slate-700 grid place-items-center"><Wallet className="w-3.5 h-3.5" /></button>
+                        <button aria-label={t('patients.call')} onClick={(e) => { e.stopPropagation(); if (patient.phone) { const cleaned = patient.phone.replace(/\D/g, ''); window.open(`tel:+${cleaned.startsWith('998') ? cleaned : '998' + cleaned}`, '_self'); } else toast.error(t('patients.noPhoneShort')); }} className="h-8 w-8 rounded-lg bg-[#17A588] text-white grid place-items-center"><Phone className="w-3.5 h-3.5" /></button>
+                        <button aria-label={t('patients.pay')} onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }} className="h-8 w-8 rounded-lg bg-white border border-slate-200 text-slate-700 grid place-items-center"><Wallet className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
                   </motion.div>
@@ -347,8 +347,8 @@ export default function MobilePatientsV2() {
               <div className="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center mx-auto mb-5">
                 <User className="w-10 h-10 text-slate-300" />
               </div>
-              <p className="text-slate-600 font-semibold text-lg">{patients.length > 0 ? 'Bu filtrda bemor yo‘q' : t('common.noData')}</p>
-              <p className="text-sm text-slate-400 mt-1">{patients.length > 0 ? 'Filtrni yoki qidiruvni tozalang.' : t('patients.searchPlaceholder')}</p>
+              <p className="text-slate-600 font-semibold text-lg">{patients.length > 0 ? t('patients.emptyFilter') : t('common.noData')}</p>
+              <p className="text-sm text-slate-400 mt-1">{patients.length > 0 ? t('patients.clearFilter') : t('patients.searchPlaceholder')}</p>
             </div>
           )}
         </div>

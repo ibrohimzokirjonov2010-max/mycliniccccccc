@@ -145,7 +145,7 @@ export default function Dashboard() {
                 {t('dashboard.title')}
               </h1>
               <p className="text-xs font-black text-[#1499AD] uppercase tracking-[0.3em] mt-2 opacity-70">
-                {t('navigation.dashboard')} • Bugungi klinika kuni • {formatClinicDate(today)}
+                {t('navigation.dashboard')} • {t('dashboard.todayClinicDay')} • {formatClinicDate(today)}
               </p>
             </div>
           </motion.div>
@@ -170,10 +170,10 @@ export default function Dashboard() {
       {/* Stats Grid - Enhanced */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { title: isDoctor ? t('dashboard.myTodayAppointments') : t('dashboard.todayAppointments'), value: stats.todayAppts, icon: CalendarDays, color: 'from-blue-500 to-indigo-600', trend: stats.todayApptsTrend || '0%', vs: 'kechaga nisbatan' },
-          { title: isDoctor ? t('dashboard.myTodayRevenue') : t('dashboard.todayRevenue'), value: formatCurrency(stats.todayRevenue), icon: TrendingUp, color: 'from-emerald-500 to-teal-600', trend: stats.todayRevenueTrend || '0%', vs: 'kechaga nisbatan' },
-          { title: isDoctor ? t('dashboard.myWeekRevenue') : t('dashboard.weekRevenue'), value: formatCurrency(stats.weekRevenue), icon: DollarSign, color: 'from-[#1499AD] to-[#0E7A8A]', trend: stats.weekRevenueTrend || '0%', vs: "o'tgan haftaga nisbatan" },
-          { title: t('dashboard.newPatients'), value: stats.newPatients, icon: Users, color: 'from-slate-700 to-slate-900', trend: stats.newPatientsTrend || '0%', vs: "o'tgan haftaga nisbatan" }
+          { title: isDoctor ? t('dashboard.myTodayAppointments') : t('dashboard.todayAppointments'), value: stats.todayAppts, icon: CalendarDays, color: 'from-blue-500 to-indigo-600', trend: stats.todayApptsTrend || '0%', vs: t('dashboard.vsYesterday') },
+          { title: isDoctor ? t('dashboard.myTodayRevenue') : t('dashboard.todayRevenue'), value: formatCurrency(stats.todayRevenue), icon: TrendingUp, color: 'from-emerald-500 to-teal-600', trend: stats.todayRevenueTrend || '0%', vs: t('dashboard.vsYesterday') },
+          { title: isDoctor ? t('dashboard.myWeekRevenue') : t('dashboard.weekRevenue'), value: formatCurrency(stats.weekRevenue), icon: DollarSign, color: 'from-[#1499AD] to-[#0E7A8A]', trend: stats.weekRevenueTrend || '0%', vs: t('dashboard.vsLastWeek') },
+          { title: t('dashboard.newPatients'), value: stats.newPatients, icon: Users, color: 'from-slate-700 to-slate-900', trend: stats.newPatientsTrend || '0%', vs: t('dashboard.vsLastWeek') }
         ].map((stat, i) => {
           const isNegative = stat.trend?.startsWith('-');
           const isNeutral = stat.trend === '0%' || stat.trend === '—';

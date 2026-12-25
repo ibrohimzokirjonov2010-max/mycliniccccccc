@@ -766,7 +766,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         const debtVal = (patientBalances[p.id]?.debtAtTime !== undefined)
           ? patientBalances[p.id].debtAtTime
           : (p.debt_amount !== undefined && p.debt_amount !== null ? Number(p.debt_amount) : (Number(pat?.total_debt) || 0));
-        const docName = displayDoctorName(doctors.find(d => d.id === p.doctor_id)?.name || p.doctor_name) || 'Biriktirilmagan';
+        const docName = displayDoctorName(doctors.find(d => d.id === p.doctor_id)?.name || p.doctor_name) || t('payments.unassigned');
         const dtStr = paymentStamp(p).dateTime;
 
         const row = [
@@ -2195,7 +2195,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder="Bemor ismi, telefon, xizmat yoki shifokor bo'yicha qidiruv..."
+              placeholder={t('payments.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -2214,12 +2214,12 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {(() => {
               return [
-                { id: 'all', label: "Barchasi", count: stats.listedCount == null ? undefined : stats.listedCount },
-                { id: 'today', label: "Bugun", count: stats.todayCount == null ? undefined : stats.todayCount },
-                { id: 'thisMonth', label: "Shu oy", count: stats.monthCount == null ? undefined : stats.monthCount },
-                { id: 'hasDebt', label: "Qarzdorlar to'lovi", badgeColor: 'bg-rose-500 text-white' },
-                { id: 'cash', label: "Naqd pul" },
-                { id: 'card', label: "Karta" }
+                { id: 'all', label: t('common.all'), count: stats.listedCount == null ? undefined : stats.listedCount },
+                { id: 'today', label: t('appointments.today'), count: stats.todayCount == null ? undefined : stats.todayCount },
+                { id: 'thisMonth', label: t('payments.thisMonth'), count: stats.monthCount == null ? undefined : stats.monthCount },
+                { id: 'hasDebt', label: t('payments.debtorPayments'), badgeColor: 'bg-rose-500 text-white' },
+                { id: 'cash', label: t('patientProfile.mobile.cash') },
+                { id: 'card', label: t('patientProfile.mobile.card') }
               ];
             })().map((tab) => {
               const isActive = activeFilter === tab.id;
@@ -2485,7 +2485,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                                 title="Shifokor biriktirish"
                               >
                                 <PlusCircle className="w-3.5 h-3.5" />
-                                <span>Biriktirilmagan</span>
+                                <span>{t('payments.unassigned')}</span>
                               </button>
                             );
                           })()}

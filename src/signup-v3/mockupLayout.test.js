@@ -8,8 +8,8 @@ const css = readFileSync(new URL('./ev3.css', import.meta.url), 'utf8');
 const mockup = readFileSync(new URL('./ev3-mockup.css', import.meta.url), 'utf8');
 
 test('login remember row stays one line, including a narrow phone', () => {
-  assert.match(screen, /Meni eslab qolsin/);
-  assert.match(screen, /Parolni unutdingizmi\?/);
+  assert.match(screen, /signup\.remember/);
+  assert.match(screen, /signup\.forgot/);
   assert.match(css, /\.ev3-row \{[^}]*flex-wrap:\s*nowrap/s);
   assert.match(css, /\.ev3-row \.ev3-check \{[^}]*flex:\s*0 1 auto/s);
   assert.match(css, /\.ev3-row \.ev3-link \{[^}]*white-space:\s*nowrap/s);
@@ -33,7 +33,7 @@ test('only Click can be chosen; other providers are disabled', () => {
   assert.equal(screen.includes('[ISH VAQTI'), false);
   assert.match(screen, /mailto:hello@shifo\.uz/);
   assert.ok(screen.includes('https://t.me/' + 'shi' + 'focrm'));
-  assert.match(screen, /label="Foydalanuvchi nomi"/);
+  assert.match(screen, /label=\{t\('signup\.username'\)\}/);
   assert.equal(screen.includes('Google hisob orqali'), false);
 });
 

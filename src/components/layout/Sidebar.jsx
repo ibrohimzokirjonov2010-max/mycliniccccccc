@@ -26,11 +26,11 @@ import { openQuickPatient } from '@/components/patients/QuickPatientModal';
  * Each item defines a route with its label and icon
  */
 const NAV_GROUPS = [
-  { id: 'main', label: 'Asosiy' },
-  { id: 'care', label: 'Bemorlar va davolash' },
-  { id: 'money', label: 'Moliya' },
-  { id: 'marketing', label: 'Marketing' },
-  { id: 'manage', label: 'Boshqaruv' },
+  { id: 'main', labelKey: 'common.main' },
+  { id: 'care', labelKey: 'navigation.care' },
+  { id: 'money', labelKey: 'common.finance' },
+  { id: 'marketing', labelKey: 'navigation.marketing' },
+  { id: 'manage', labelKey: 'navigation.manage' },
 ];
 
 const getMenuItems = (t) => [
@@ -101,7 +101,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
   }, []);
 
   const handleLogout = () => {
-    if (!window.confirm('Chiqishni tasdiqlaysizmi?')) return;
+    if (!window.confirm(t('common.logoutConfirm'))) return;
     logout();
   };
   
@@ -165,7 +165,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                 <Zap className="w-4 h-4 flex-shrink-0 text-amber-500 lg:text-amber-300 transition-transform duration-200 group-hover:scale-110" />
                 <span className="truncate">{t('navigation.quick', 'Tezkor')}</span>
               </div>
-              <span className="text-xs font-bold normal-case tracking-normal px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">Yangi</span>
+              <span className="text-xs font-bold normal-case tracking-normal px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">{t('common.newBadge')}</span>
             </button>
             {filteredMenuItems.filter((item) => item.group !== 'settings').map((item, index, list) => {
               const Icon = item.icon;
@@ -176,7 +176,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                 ? openGroups[item.group]
                 : list.some((row) => row.group === item.group && isActive(row.path));
               if (!groupOpen && !showGroup && !active) return null;
-              const groupLabel = NAV_GROUPS.find((group) => group.id === item.group)?.label || '';
+              const groupLabel = t(NAV_GROUPS.find((group) => group.id === item.group)?.labelKey || 'common.main');
 
               return (
                 <div key={item.path}>
@@ -217,7 +217,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                     </div>
 
                     {item.locked ? (
-                      <Lock className={cn('w-3.5 h-3.5 shrink-0', active ? 'text-white' : 'text-slate-400')} aria-label="Yopiq" />
+                      <Lock className={cn('w-3.5 h-3.5 shrink-0', active ? 'text-white' : 'text-slate-400')} aria-label={t('common.locked')} />
                     ) : active ? (
                       <div className="w-2 h-2 rounded-full bg-white shrink-0 shadow-xs ml-1 ring-2 ring-cyan-200" />
                     ) : null}
@@ -232,7 +232,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
           <div className="space-y-1.5">
             <button
               type="button"
-              title="Tezkor"
+              title={t('navigation.quick')}
               onClick={() => { onMobileClose(); openQuickPatient(); }}
               className="flex min-h-11 w-full items-center justify-center rounded-lg border transition-all duration-150 relative group bg-slate-100 lg:bg-slate-800/90 border-slate-300 lg:border-slate-700 text-amber-500 lg:text-amber-300 hover:border-[#1499AD] hover:bg-[#1499AD]/20"
             >
@@ -267,7 +267,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                       'w-4 h-4 transition-transform',
                       active ? 'text-white scale-110' : 'group-hover:scale-110'
                     )} />
-                    {item.locked ? <Lock className="absolute right-1 top-1 w-2.5 h-2.5 text-slate-400" aria-label="Yopiq" /> : null}
+                    {item.locked ? <Lock className="absolute right-1 top-1 w-2.5 h-2.5 text-slate-400" aria-label={t('common.locked')} /> : null}
                   </Link>
                 </div>
               );
@@ -292,7 +292,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
       )}
       {navCanScroll && !collapsed && (
         <div className="pointer-events-none absolute bottom-16 left-0 right-0 h-10 bg-gradient-to-t from-white lg:from-[#0C1222] to-transparent flex items-end justify-center pb-1">
-          <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Pastga</span>
+          <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('common.more')}</span>
         </div>
       )}
 
@@ -312,7 +312,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                 <p className="text-xs font-black text-slate-900 lg:text-white truncate tracking-tight leading-none uppercase">{displayUserName(user)}</p>
                 <div className="flex items-center gap-1.5 mt-1.5">
                   <span className="text-xs font-bold text-[#1499AD] lg:text-emerald-300 tracking-wider uppercase bg-sky-100 lg:bg-emerald-500/20 px-2 py-0.5 rounded-md border border-sky-200 lg:border-emerald-500/30">
-                    {user?.role === 'doctor' ? 'Shifokor' : 'Admin'}
+                    {user?.role === 'doctor' ? t('staff.roles.doctor') : t('staff.roles.admin')}
                   </span>
                 </div>
               </div>

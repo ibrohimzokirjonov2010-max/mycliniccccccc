@@ -102,7 +102,9 @@ const LANGS = [
 ];
 
 export default function StorePublicPage({ page = 'privacy' }) {
-  const [lang, setLang] = useState('uz');
+  const [lang, setLang] = useState(() => {
+    try { return localStorage.getItem('app_language') || 'uz'; } catch { return 'uz'; }
+  });
   const copy = COPY[lang] || COPY.uz;
   const isDelete = page === 'delete';
   const isTerms = page === 'terms';
@@ -123,7 +125,10 @@ export default function StorePublicPage({ page = 'privacy' }) {
             <button
               key={id}
               type="button"
-              onClick={() => setLang(id)}
+              onClick={() => {
+                setLang(id);
+                try { localStorage.setItem('app_language', id); } catch { /* ignore */ }
+              }}
               className={`rounded-full px-3 py-1 text-xs font-bold ${lang === id ? 'bg-[#1499AD] text-white' : 'bg-white text-slate-600'}`}
             >
               {label}

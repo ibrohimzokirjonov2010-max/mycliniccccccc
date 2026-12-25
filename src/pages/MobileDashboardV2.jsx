@@ -10,10 +10,11 @@ import { formatCurrency, getTreatmentTypeLabel } from '@/lib/utils';
 import { formatClinicDate, formatClinicDateWithWeekday, paymentStamp, tashkentToday, dashboardGreetName } from '@/lib/clinicTime';
 import { isDemoName } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
+import { useTranslation } from '@/i18n/LanguageContext';
 import { base44 } from '@/api/base44Client';
 import { fetchDashboardStats } from '../utils/dashboardUtils';
 
-/** Mobile home ("Bosh sahifa") — design audit-1012/01. Real data only. */
+/** Mobile home screen. Real data only. */
 const hhmm = (t) => (t ? String(t).slice(0, 5) : '--:--');
 const addMin = (t, m) => {
   if (!t) return '';
@@ -24,19 +25,20 @@ const addMin = (t, m) => {
 };
 const initials = (n) => n?.trim().split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
 const nowHHMM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-const statusLabel = (s) => {
-  const v = String(s || '').toLowerCase();
-  if (v === 'completed') return 'Yakunlandi';
-  if (v === 'cancelled' || v === 'canceled') return 'Bekor';
-  if (v.startsWith('no')) return 'Kelmadi';
-  if (v === 'in_progress' || v === 'in-progress' || v === 'arrived') return 'Jarayonda';
-  return 'Soatida';
-};
 const isDone = (a) => ['completed', 'cancelled', 'canceled', 'no-show', 'noshow', 'no_show'].includes(String(a?.status || '').toLowerCase());
 
 export default function MobileDashboardV2() {
   const navigate = useNavigate();
+  const { t, language } = useTranslation();
   const { user, isDoctor } = useAuth();
+  const statusLabel = (s) => {
+    const v = String(s || '').toLowerCase();
+    if (v === 'completed') return t('dashboard.statusDone');
+    if (v === 'cancelled' || v === 'canceled') return t('dashboard.statusCancelled');
+    if (v.startsWith('no')) return t('dashboard.statusNoShow');
+    if (v === 'in_progress' || v === 'in-progress' || v === 'arrived') return t('dashboard.statusInProgress');
+    return t('dashboard.statusOnTime');
+  };
   const [loading, setLoading] = useState(true);
   const [debtLoading, setDebtLoading] = useState(true);
   const [data, setData] = useState(null);
@@ -85,7 +87,7 @@ export default function MobileDashboardV2() {
     ].sort((a, b) => new Date(b.created_date || b.date) - new Date(a.created_date || a.date)).slice(0, 4);
   }, [data]);
 
-  const dayLabel = formatClinicDateWithWeekday(tashkentToday(), 'uz');
+  const dayLabel = formatClinicDateWithWeekday(tashkentToday(), language);
   const dayShort = formatClinicDate(tashkentToday());
   const nm = isDemoName(user?.full_name || user?.name) ? '' : (user?.full_name || user?.name || '');
   const greetName = dashboardGreetName(nm, { doctor: isDoctor });
@@ -111,8 +113,8 @@ export default function MobileDashboardV2() {
             <Heart className="w-8 h-8 fill-current" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[19px] font-extrabold text-slate-900 leading-tight break-words">Xush kelibsiz{greetName ? `, ${greetName}` : ''}! 👋</h1>
-            <p className="text-[13px] font-medium text-slate-500 mt-1">Bugun {dayLabel}</p>
+            <h1 className="text-[19px] font-extrabold text-slate-900 leading-tight break-words">{t('dashboard.welcome')}{greetName ? `, ${greetName}` : ''}! 👋</h1>
+            <p className="text-[13px] font-medium text-slate-500 mt-1">{t('dashboard.todayPrefix')} {dayLabel}</p>
           </div>
         </div>
 
@@ -121,9 +123,9 @@ export default function MobileDashboardV2() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center"><Clock className="w-4 h-4" /></span>
-              <span className="text-[13px] font-extrabold tracking-wider text-emerald-700 uppercase">Keyingi bemor</span>
+              <span className="text-[13px] font-extrabold tracking-wider text-emerald-700 uppercase">{t('dashboard.nextPatient')}</span>
             </div>
-            {next && <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[13px] font-bold">{hhmm(next.time)} da</span>}
+            {next && <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[13px] font-bold">{t('dashboard.atTime', { time: hhmm(next.time) })}</span>}
           </div>
           {loading ? (
             <div className="h-24 mt-3 rounded-xl bg-white/60 animate-pulse" />
@@ -135,21 +137,21 @@ export default function MobileDashboardV2() {
                   <p className="wrap-words text-[17px] font-extrabold text-slate-900">{next.patient_name}</p>
                   {next.patient_phone && <p className="text-[13px] font-semibold text-slate-600 truncate">{next.patient_phone}</p>}
                   <div className="flex items-center gap-3 mt-1 text-[13px] text-slate-600">
-                    <span className="flex items-start gap-1 min-w-0 line-clamp-2 whitespace-normal leading-tight" title={getTreatmentTypeLabel(next.service_name || next.treatment_type, 'uz') || 'Uchrashuv'}><Stethoscope className="w-3.5 h-3.5 shrink-0 mt-0.5" />{getTreatmentTypeLabel(next.service_name || next.treatment_type, 'uz') || 'Uchrashuv'}</span>
+                    <span className="flex items-start gap-1 min-w-0 line-clamp-2 whitespace-normal leading-tight" title={getTreatmentTypeLabel(next.service_name || next.treatment_type, language) || t('dashboard.appointment')}><Stethoscope className="w-3.5 h-3.5 shrink-0 mt-0.5" />{getTreatmentTypeLabel(next.service_name || next.treatment_type, language) || t('dashboard.appointment')}</span>
                     <span className="flex items-center gap-1 shrink-0"><CalendarDays className="w-3.5 h-3.5" />{hhmm(next.time)} – {addMin(next.time, next.duration)}</span>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
               </button>
               <div className="grid grid-cols-2 gap-2.5 mt-3">
-                <button onClick={() => startVisit(next)} className="h-12 rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-[15px] flex items-center justify-center gap-2 active:scale-[0.98]"><Play className="w-5 h-5 fill-current" />Boshlash</button>
-                <button onClick={() => takePayment(next)} className="h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-md shadow-emerald-600/25 active:scale-[0.98]"><CreditCard className="w-5 h-5" />To'lov olish</button>
+                <button onClick={() => startVisit(next)} className="h-12 rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-[15px] flex items-center justify-center gap-2 active:scale-[0.98]"><Play className="w-5 h-5 fill-current" />{t('dashboard.startVisit')}</button>
+                <button onClick={() => takePayment(next)} className="h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-md shadow-emerald-600/25 active:scale-[0.98]"><CreditCard className="w-5 h-5" />{t('dashboard.takePayment')}</button>
               </div>
             </>
           ) : (
             <div className="flex items-center gap-3 mt-3 py-2">
               <div className="w-12 h-12 rounded-full bg-white border border-emerald-100 flex items-center justify-center"><Calendar className="w-6 h-6 text-emerald-500" /></div>
-              <div><p className="text-[15px] font-bold text-slate-800">Bugun navbatda bemor yo'q</p><p className="text-[13px] text-slate-500">Yangi uchrashuv qo'shishingiz mumkin</p></div>
+              <div><p className="text-[15px] font-bold text-slate-800">{t('dashboard.noQueueToday')}</p><p className="text-[13px] text-slate-500">{t('dashboard.canAddAppointment')}</p></div>
             </div>
           )}
         </div>
@@ -158,19 +160,19 @@ export default function MobileDashboardV2() {
         <div className="grid grid-cols-3 gap-1.5 min-w-0">
           <button onClick={() => navigate('/appointments')} className={`${card} min-w-0 p-2 text-left`}>
             <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><Calendar className="w-4 h-4" /></span>
-            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1.5 leading-tight whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">Bugungi uchrashuvlar</p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1.5 leading-tight whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">{t('dashboard.todayAppointments')}</p>
             <p className="text-[20px] font-extrabold text-slate-900 leading-tight mt-1">{loading ? '…' : today.length}</p>
             <p className="text-[11px] text-slate-500">{dayShort}</p>
           </button>
           <button onClick={() => navigate('/payments')} className={`${card} min-w-0 p-2 text-left`}>
             <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><DollarSign className="w-4 h-4" /></span>
-            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1.5 leading-tight whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">Bugungi daromad</p>
-            <p className="text-[15px] font-extrabold text-slate-900 leading-tight mt-1 whitespace-normal break-words">{loading ? '…' : formatCurrency(data?.stats?.todayRevenue || 0).replace(/\s*so'm$/i, '')}</p>
-            <div className="flex items-center justify-between gap-1"><span className="text-[11px] text-slate-500">so'm</span>{trend && trend !== '—' && trend !== '0%' && <span className={`text-[11px] font-bold ${trend.startsWith('-') ? 'text-rose-500' : 'text-emerald-600'}`}>{trend}</span>}</div>
+            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1.5 leading-tight whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">{t('dashboard.todayRevenue')}</p>
+            <p className="text-[15px] font-extrabold text-slate-900 leading-tight mt-1 whitespace-normal break-words">{loading ? '…' : formatCurrency(data?.stats?.todayRevenue || 0).replace(/\s*(so'm|сум|UZS)$/i, '')}</p>
+            <div className="flex items-center justify-between gap-1"><span className="text-[11px] text-slate-500">{t('common.currency')}</span>{trend && trend !== '—' && trend !== '0%' && <span className={`text-[11px] font-bold ${trend.startsWith('-') ? 'text-rose-500' : 'text-emerald-600'}`}>{trend}</span>}</div>
           </button>
           <button onClick={() => navigate('/debts')} className={`${card} min-w-0 p-2 text-left`}>
             <span className="w-7 h-7 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center"><Users className="w-4 h-4" /></span>
-            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1.5 leading-tight whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">Qarzdorlar</p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1.5 leading-tight whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] [hyphens:none]">{t('dashboard.debtors')}</p>
             <p className="text-[20px] font-extrabold text-slate-900 leading-tight mt-1">{debtLoading ? '…' : debt.count}</p>
             <p className="text-[11px] text-slate-500 leading-tight whitespace-normal break-words">{formatCurrency(debt.total)}</p>
           </button>
@@ -179,9 +181,9 @@ export default function MobileDashboardV2() {
         {/* Quick actions */}
         <div className="grid grid-cols-3 gap-2">
           {[
-            { icon: UserPlus, label: 'Yangi bemor', plus: true, cls: 'bg-emerald-50 border-emerald-100 text-emerald-700', go: () => navigate('/patients', { state: { openAddModal: true } }) },
-            { icon: CalendarPlus, label: 'Yangi uchrashuv', plus: true, cls: 'bg-emerald-50 border-emerald-100 text-emerald-700', go: () => navigate('/appointments', { state: { openAddModal: true } }) },
-            { icon: CreditCard, label: "To'lov olish", cls: 'bg-blue-50 border-blue-100 text-blue-700', go: () => takePayment(null) },
+            { icon: UserPlus, label: t('dashboard.newPatient'), plus: true, cls: 'bg-emerald-50 border-emerald-100 text-emerald-700', go: () => navigate('/patients', { state: { openAddModal: true } }) },
+            { icon: CalendarPlus, label: t('dashboard.newAppointment'), plus: true, cls: 'bg-emerald-50 border-emerald-100 text-emerald-700', go: () => navigate('/appointments', { state: { openAddModal: true } }) },
+            { icon: CreditCard, label: t('dashboard.takePayment'), cls: 'bg-blue-50 border-blue-100 text-blue-700', go: () => takePayment(null) },
           ].map((q) => (
             <button key={q.label} onClick={q.go} className={`min-h-[84px] rounded-[18px] border ${q.cls} flex flex-col items-center justify-center gap-1.5 px-2 py-2 active:scale-[0.98]`}>
               <q.icon className="w-6 h-6" />
@@ -193,13 +195,13 @@ export default function MobileDashboardV2() {
         {/* Today's queue */}
         <div className={`${card} p-3.5`}>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="flex items-center gap-2 text-[16px] font-extrabold italic text-slate-900"><Calendar className="w-5 h-5 text-slate-700" />Bugungi navbat ({today.length})</h2>
-            <button onClick={() => navigate('/chairside')} className="h-9 px-3.5 rounded-full bg-blue-50 text-blue-700 text-[13px] font-bold flex items-center gap-1">Barchasi <ArrowRight className="w-4 h-4" /></button>
+            <h2 className="flex items-center gap-2 text-[16px] font-extrabold italic text-slate-900"><Calendar className="w-5 h-5 text-slate-700" />{t('dashboard.todayQueue')} ({today.length})</h2>
+            <button onClick={() => navigate('/chairside')} className="h-9 px-3.5 rounded-full bg-blue-50 text-blue-700 text-[13px] font-bold flex items-center gap-1">{t('common.all')} <ArrowRight className="w-4 h-4" /></button>
           </div>
           {loading ? (
             <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 rounded-xl bg-slate-100 animate-pulse" />)}</div>
           ) : today.length === 0 ? (
-            <div className="py-6 text-center"><Calendar className="w-9 h-9 text-slate-300 mx-auto mb-2" /><p className="text-[14px] font-semibold text-slate-500">Bugun uchrashuv yo'q</p></div>
+            <div className="py-6 text-center"><Calendar className="w-9 h-9 text-slate-300 mx-auto mb-2" /><p className="text-[14px] font-semibold text-slate-500">{t('dashboard.noAppointmentsToday')}</p></div>
           ) : (
             <div className="divide-y divide-slate-100">
               {today.slice(0, 6).map((a) => {
@@ -213,10 +215,10 @@ export default function MobileDashboardV2() {
                     <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center justify-center shrink-0">{initials(a.patient_name)}</div>
                     <div className="flex-1 min-w-0">
                       <p className="line-clamp-2 text-[13px] font-bold leading-tight text-slate-900" title={a.patient_name || ''}>{a.patient_name}</p>
-                      <p className="line-clamp-2 text-[12px] leading-tight text-slate-500" title={getTreatmentTypeLabel(a.service_name || a.treatment_type, 'uz') || 'Uchrashuv'}>{getTreatmentTypeLabel(a.service_name || a.treatment_type, 'uz') || 'Uchrashuv'}</p>
+                      <p className="line-clamp-2 text-[12px] leading-tight text-slate-500" title={getTreatmentTypeLabel(a.service_name || a.treatment_type, language) || t('dashboard.appointment')}>{getTreatmentTypeLabel(a.service_name || a.treatment_type, language) || t('dashboard.appointment')}</p>
                     </div>
                     {isNext ? (
-                      <button onClick={(e) => { e.stopPropagation(); startVisit(a); }} className="h-8 px-2 rounded-lg bg-emerald-600 text-white text-[12px] font-bold flex items-center gap-1 shrink-0"><Play className="w-3 h-3 fill-current" />Boshlash</button>
+                      <button onClick={(e) => { e.stopPropagation(); startVisit(a); }} className="h-8 px-2 rounded-lg bg-emerald-600 text-white text-[12px] font-bold flex items-center gap-1 shrink-0"><Play className="w-3 h-3 fill-current" />{t('dashboard.startVisit')}</button>
                     ) : (
                       <span className="h-7 px-2 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold flex items-center shrink-0">{statusLabel(a.status)}</span>
                     )}
@@ -230,11 +232,11 @@ export default function MobileDashboardV2() {
         {/* Recent activity */}
         <div className={`${card} p-3.5`}>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><Activity className="w-5 h-5 text-slate-700" />So'nggi harakatlar</h2>
-            <button onClick={() => navigate('/payments')} className="h-9 px-3.5 rounded-full bg-blue-50 text-blue-700 text-[13px] font-bold flex items-center gap-1">Barchasi <ArrowRight className="w-4 h-4" /></button>
+            <h2 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><Activity className="w-5 h-5 text-slate-700" />{t('dashboard.recentActivity')}</h2>
+            <button onClick={() => navigate('/payments')} className="h-9 px-3.5 rounded-full bg-blue-50 text-blue-700 text-[13px] font-bold flex items-center gap-1">{t('common.all')} <ArrowRight className="w-4 h-4" /></button>
           </div>
           {activity.length === 0 ? (
-            <p className="py-5 text-center text-[14px] font-semibold text-slate-500">{loading ? 'Yuklanmoqda…' : "Hozircha faoliyat yo'q"}</p>
+            <p className="py-5 text-center text-[14px] font-semibold text-slate-500">{loading ? t('dashboard.loading') : t('dashboard.noActivityYet')}</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {activity.map((it, i) => {
@@ -243,8 +245,8 @@ export default function MobileDashboardV2() {
                   <div key={i} className="flex items-center gap-2 py-1 min-h-[64px] max-h-[88px]">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${pay ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'}`}>{pay ? <DollarSign className="w-4 h-4" /> : <Calendar className="w-4 h-4" />}</div>
                     <div className="flex-1 min-w-0">
-                      <p className="line-clamp-2 text-[13px] font-bold leading-tight text-slate-900" title={it.patient_name || ''}>{it.patient_name || (pay ? "To'lov" : 'Uchrashuv')}</p>
-                      <p className="line-clamp-2 text-[12px] leading-tight text-slate-500" title={pay ? "To'lov qabul qilindi" : (getTreatmentTypeLabel(it.service_name, 'uz') || 'Uchrashuv')}>{pay ? "To'lov qabul qilindi" : (getTreatmentTypeLabel(it.service_name, 'uz') || 'Uchrashuv')}</p>
+                      <p className="line-clamp-2 text-[13px] font-bold leading-tight text-slate-900" title={it.patient_name || ''}>{it.patient_name || (pay ? t('dashboard.payment') : t('dashboard.appointment'))}</p>
+                      <p className="line-clamp-2 text-[12px] leading-tight text-slate-500" title={pay ? t('dashboard.paymentReceived') : (getTreatmentTypeLabel(it.service_name, language) || t('dashboard.appointment'))}>{pay ? t('dashboard.paymentReceived') : (getTreatmentTypeLabel(it.service_name, language) || t('dashboard.appointment'))}</p>
                     </div>
                     <div className="text-right shrink-0">
                       {pay && <p className="text-[14px] font-extrabold text-emerald-600">{formatCurrency(it.amount)}</p>}

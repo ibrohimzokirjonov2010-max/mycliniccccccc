@@ -19,7 +19,7 @@ export const HERO = {
     "Bemorlar, FDI tish xaritasi, davolash rejalari, uchrashuvlar setkasi, to'lovlar va qarzlar — hammasi telefon va kompyuteringizda. Telegram orqali bemorga avtomatik eslatma ketadi.",
   primaryCta: `${TRIAL_DAYS} kun bepul boshlash`,
   secondaryCta: "Imkoniyatlarni ko'rish",
-  perks: ["Kredit karta shart emas", "Telefonda to'liq ishlaydi", "O'zbek tilida"],
+  perks: ["Kredit karta shart emas", "Telefonda to'liq ishlaydi", "O'zbek, rus va ingliz tillari"],
 };
 
 export const QUICK_FACTS = [
@@ -135,7 +135,7 @@ export const FEATURES = {
   extras: [
     "Telefon, planshet va kompyuterda ishlaydi",
     "Ilova kabi o'rnatiladi (PWA)",
-    "O'zbek va rus tillari",
+    "O'zbek, rus va ingliz tillari",
     "Bulutda saqlanadi — kerakli joydan kirasiz",
   ],
 };

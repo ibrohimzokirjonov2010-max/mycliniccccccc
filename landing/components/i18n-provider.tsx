@@ -1,0 +1,36 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { landingT, readLandingLang, type LandingLang } from "@/lib/i18n";
+
+const LandingI18nContext = createContext<{
+  language: LandingLang;
+  setLanguage: (lang: LandingLang) => void;
+  t: (key: string) => string;
+} | null>(null);
+
+export function LandingI18nProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguageState] = useState<LandingLang>("uz");
+
+  useEffect(() => {
+    setLanguageState(readLandingLang());
+  }, []);
+
+  const value = useMemo(() => ({
+    language,
+    setLanguage: (lang: LandingLang) => {
+      setLanguageState(lang);
+      try { localStorage.setItem("app_language", lang); } catch { /* ignore */ }
+      document.documentElement.lang = lang;
+    },
+    t: (key: string) => landingT(language, key),
+  }), [language]);
+
+  return <LandingI18nContext.Provider value={value}>{children}</LandingI18nContext.Provider>;
+}
+
+export function useLandingI18n() {
+  const ctx = useContext(LandingI18nContext);
+  if (!ctx) throw new Error("useLandingI18n must be used within LandingI18nProvider");
+  return ctx;
+}

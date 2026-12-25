@@ -259,7 +259,7 @@ export default function MobileMarketing() {
                }).length === 0 ? (
                   <div className="py-24 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-100 rounded-2xl">
                      <ZapOff className="w-10 h-10 text-slate-200 mb-3" />
-                     <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest text-center px-8 leading-relaxed">Marketing arizalari hali mavjud emas</p>
+                     <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest text-center px-8 leading-relaxed">{t('marketing.noLeadsYet')}</p>
                   </div>
                ) : (
                   leads.filter(l => {
@@ -359,10 +359,10 @@ export default function MobileMarketing() {
                            </div>
                         </div>
                         <div>
-                           <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">CPL (O'rtacha)</p>
+                           <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t('marketing.stats.averageCpl')}</p>
                            <div className="flex items-baseline gap-0.5">
                               <h2 className="text-xl font-black">{calculatedStats.avgCpl}</h2>
-                              <span className="text-[9px] font-bold text-slate-400 uppercase">so'm</span>
+                              <span className="text-[9px] font-bold text-slate-400 uppercase">{t('common.currency')}</span>
                            </div>
                         </div>
                      </div>
@@ -372,7 +372,7 @@ export default function MobileMarketing() {
                {/* Mini Chart */}
                <Card className="p-4 rounded-2xl border-none shadow-xl shadow-slate-200/50 bg-white">
                   <div className="flex items-center justify-between mb-3">
-                     <h3 className="text-[9px] font-black text-slate-900 uppercase tracking-widest">Haftalik Dinamika</h3>
+                     <h3 className="text-[9px] font-black text-slate-900 uppercase tracking-widest">{t('marketing.realtime')}</h3>
                      <Activity className="w-3.5 h-3.5 text-[#1499AD]" />
                   </div>
                   <div className="h-28 w-full">
@@ -393,8 +393,8 @@ export default function MobileMarketing() {
                {/* Recent Leads */}
                <div className="space-y-3">
                   <div className="flex items-center justify-between px-2">
-                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">So'nggi arizalar</span>
-                     <button className="text-[10px] font-black text-indigo-600 uppercase">Barchasi</button>
+                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('marketing.dashboard.recentLeads')}</span>
+                     <button className="text-[10px] font-black text-indigo-600 uppercase">{t('common.all')}</button>
                   </div>
                   
                   {loading ? (

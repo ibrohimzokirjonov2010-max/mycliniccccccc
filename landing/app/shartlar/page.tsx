@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { LegalNotice, LegalTitle } from "@/components/legal-notice";
 import { formatUzs, TARIFFS } from "@/config/tariffs";
 
 export const metadata: Metadata = { title: "Ommaviy oferta", alternates: { canonical: "/shartlar" } };
@@ -11,7 +12,8 @@ export default function TermsPage() {
       <Header />
       <main className="bg-paper px-4 py-16">
         <article className="mx-auto max-w-2xl space-y-4 text-base leading-relaxed">
-          <h1 className="font-display text-5xl">Ommaviy oferta</h1>
+          <LegalTitle kind="offer" />
+          <LegalNotice />
           <p>My Clinic oylik litsenziyasi stomatologiya klinikasi uchun dasturiy ta&apos;minotdir. Narxlar so&apos;mda, oyiga:</p>
           <ul className="list-disc pl-5">
             {TARIFFS.map((plan) => (

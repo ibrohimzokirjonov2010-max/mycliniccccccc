@@ -25,7 +25,7 @@ export default function BranchSwitcher({ compact = false }) {
 
   const currentName = active?.is_all
     ? t('settings.branches.all', 'Barcha filiallar')
-    : (active?.name || t('settings.branches.current', 'Joriy filial'));
+    : ((active?.name === 'Asosiy filial' ? t('settings.branches.primaryBranch') : active?.name) || t('settings.branches.current', 'Joriy filial'));
 
   return (
     <>
@@ -41,7 +41,7 @@ export default function BranchSwitcher({ compact = false }) {
           >
             {compact ? null : (
               <span className="shrink-0 rounded-md bg-[#0b3550] px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
-                {t('plan.premium', 'Yuqori')}
+                {t('plan.premium')}
               </span>
             )}
             <Building2 className="h-3.5 w-3.5 shrink-0 text-[#1499AD]" />

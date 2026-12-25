@@ -7,7 +7,8 @@ test('currency suffix is never duplicated', () => {
   assert.equal(collapseCurrencySuffix("so'muzs"), "so'm");
   assert.equal(collapseCurrencySuffix("so'm uzs"), "so'm");
   assert.equal(collapseCurrencySuffix('сумuzs'), "so'm");
-  assert.equal(collapseCurrencySuffix('uzs'), "so'm");
+  assert.equal(collapseCurrencySuffix('uzs'), 'UZS');
+  assert.equal(collapseCurrencySuffix('UZS'), 'UZS');
   assert.equal(collapseCurrencySuffix('сум'), 'сум');
   assert.equal(formatClinicMoney(1500000), "1 500 000 so'm");
   assert.equal(formatClinicMoney(0, "so'muzs"), "0 so'm");

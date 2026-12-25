@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ChevronDown, Menu, Phone, Send, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { useTranslation } from '@/i18n/LanguageContext';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
 import {
   LANDING_CONTACT, TRIAL_DAYS, phoneHref, phoneLabel, registerPath,
 } from '@/config/landingPricing';
-import {
-  BENEFITS, FAQ, FEATURES, FINAL_CTA, HERO, NAV_LINKS, PROBLEMS, QUICK_FACTS, SHOWCASE, STEPS,
-} from '@/components/landing/landingContent';
+import { getLandingCopy } from '@/components/landing/landingCopy';
 import { Icon } from '@/components/landing/landingIcons';
 import PricingSection from '@/components/landing/PricingSection';
 import ToothArch from '@/components/landing/ToothArch';
@@ -35,6 +35,8 @@ function SectionHead({ eyebrow, title, text, center = true, light = false }) {
 }
 
 function Navbar({ authed }) {
+  const { t, language } = useTranslation();
+  const { NAV_LINKS } = getLandingCopy(language);
   const [open, setOpen] = useState(false);
 
   const go = useCallback((e, id) => {
@@ -47,9 +49,9 @@ function Navbar({ authed }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="#top" onClick={(e) => go(e, 'top')} aria-label="EvroDent — bosh sahifa"><Brand /></a>
+        <a href="#top" onClick={(e) => go(e, 'top')} aria-label={t('landing.homeAria')}><Brand /></a>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Asosiy menyu">
+        <nav className="hidden items-center gap-1 md:flex" aria-label={t('landing.mainMenu')}>
           {NAV_LINKS.map((l) => (
             <a key={l.id} href={`#${l.id}`} onClick={(e) => go(e, l.id)} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
               {l.label}
@@ -58,18 +60,19 @@ function Navbar({ authed }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitcher variant="minimal" />
           {authed ? (
             <Link to="/" className={`inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-bold text-white ${NAVY}`}>
-              CRM'ga o'tish <ArrowRight className="h-4 w-4" />
+              {t('landing.goCrm')} <ArrowRight className="h-4 w-4" />
             </Link>
           ) : (
             <>
               <Link to="/login?from=landing" className="inline-flex h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-teal-400 hover:text-teal-700 sm:px-5">
-                Kirish
+                {t('landing.login')}
               </Link>
               <Link to={registerPath()} className={`hidden h-10 items-center gap-2 rounded-full px-5 text-sm font-bold text-white sm:inline-flex ${NAVY}`}>
-                Ro'yxatdan o'tish
-                <span className="rounded-full bg-teal-400/25 px-2 py-0.5 text-[11px] font-bold text-teal-100">{TRIAL_DAYS} kun bepul</span>
+                {t('landing.register')}
+                <span className="rounded-full bg-teal-400/25 px-2 py-0.5 text-[11px] font-bold text-teal-100">{t('landing.trialBadge', { days: TRIAL_DAYS })}</span>
               </Link>
             </>
           )}
@@ -77,7 +80,7 @@ function Navbar({ authed }) {
             type="button"
             onClick={() => setOpen((v) => !v)}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-700 md:hidden"
-            aria-label={open ? 'Menyuni yopish' : 'Menyuni ochish'}
+            aria-label={open ? t('landing.closeMenu') : t('landing.openMenu')}
             aria-expanded={open}
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -87,7 +90,7 @@ function Navbar({ authed }) {
 
       {open ? (
         <div className="border-t border-slate-100 bg-white px-4 pb-5 pt-3 md:hidden">
-          <nav className="grid gap-1" aria-label="Mobil menyu">
+          <nav className="grid gap-1" aria-label={t('landing.mobileMenu')}>
             {NAV_LINKS.map((l) => (
               <a key={l.id} href={`#${l.id}`} onClick={(e) => go(e, l.id)} className="rounded-xl px-3 py-3 text-base font-bold text-slate-700 hover:bg-slate-50">
                 {l.label}
@@ -96,9 +99,9 @@ function Navbar({ authed }) {
           </nav>
           {!authed ? (
             <div className="mt-3 grid gap-2">
-              <Link to="/login?from=landing" className="inline-flex h-12 items-center justify-center rounded-full border border-slate-200 text-sm font-bold text-slate-800">Kirish</Link>
+              <Link to="/login?from=landing" className="inline-flex h-12 items-center justify-center rounded-full border border-slate-200 text-sm font-bold text-slate-800">{t('landing.login')}</Link>
               <Link to={registerPath()} className={`inline-flex h-12 items-center justify-center gap-2 rounded-full text-sm font-bold text-white ${NAVY}`}>
-                Ro'yxatdan o'tish · {TRIAL_DAYS} kun bepul
+                {t('landing.registerFree', { days: TRIAL_DAYS })}
               </Link>
             </div>
           ) : null}
@@ -109,6 +112,8 @@ function Navbar({ authed }) {
 }
 
 function Hero({ authed }) {
+  const { t, language } = useTranslation();
+  const { HERO, QUICK_FACTS } = getLandingCopy(language);
   return (
     <section id="top" className="relative overflow-hidden bg-gradient-to-b from-white via-teal-50/40 to-white">
       <div className="pointer-events-none absolute inset-0 opacity-70" aria-hidden="true"
@@ -128,7 +133,7 @@ function Hero({ authed }) {
               to={authed ? '/' : registerPath()}
               className={`group inline-flex h-14 items-center justify-center gap-3 rounded-full py-2 pl-7 pr-2 text-base font-bold text-white shadow-[0_18px_40px_-14px_rgba(11,42,74,0.7)] ${NAVY}`}
             >
-              {authed ? "CRM'ga o'tish" : HERO.primaryCta}
+              {authed ? t('landing.goCrm') : HERO.primaryCta}
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-teal-500 transition group-hover:translate-x-0.5"><ArrowRight className="h-5 w-5" strokeWidth={2.4} /></span>
             </Link>
             <a
@@ -153,8 +158,8 @@ function Hero({ authed }) {
           <div className="relative"><PatientChartMock /></div>
           <div className="absolute -bottom-6 -left-3 hidden w-52 sm:block"><TelegramChip /></div>
           <div className="absolute -right-3 -top-5 hidden rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-xl sm:block">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bugungi navbat</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm font-extrabold text-slate-900"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Kreslo band</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('landing.todayQueue')}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm font-extrabold text-slate-900"><span className="h-2 w-2 rounded-full bg-emerald-500" /> {t('landing.chairBusy')}</p>
           </div>
         </div>
       </div>
@@ -177,15 +182,18 @@ function Hero({ authed }) {
 }
 
 function TelegramChip() {
+  const { t } = useTranslation();
   return (
     <div className="rounded-2xl rounded-bl-md border border-slate-100 bg-white p-3 shadow-xl">
-      <p className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700"><Send className="h-3.5 w-3.5" /> Telegram eslatma</p>
-      <p className="mt-1 text-xs font-medium leading-snug text-slate-600">Qabulingizga 2 soat qoldi. Kelasizmi?</p>
+      <p className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700"><Send className="h-3.5 w-3.5" /> {t('landing.telegramReminder')}</p>
+      <p className="mt-1 text-xs font-medium leading-snug text-slate-600">{t('landing.telegramSample')}</p>
     </div>
   );
 }
 
 function Problems() {
+  const { t, language } = useTranslation();
+  const { PROBLEMS } = getLandingCopy(language);
   return (
     <section className="bg-white py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -199,7 +207,7 @@ function Problems() {
               <div className="mt-auto pt-4">
                 <div className="flex items-start gap-2.5 rounded-2xl bg-teal-50/70 p-3.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" strokeWidth={2.8} />
-                  <p className="text-[13.5px] font-semibold leading-snug text-teal-900"><span className="font-extrabold">EvroDent'da: </span>{p.fix}</p>
+                  <p className="text-[13.5px] font-semibold leading-snug text-teal-900"><span className="font-extrabold">{t('landing.inEvrodent')}</span>{p.fix}</p>
                 </div>
               </div>
             </article>
@@ -211,6 +219,8 @@ function Problems() {
 }
 
 function Features() {
+  const { language } = useTranslation();
+  const { FEATURES } = getLandingCopy(language);
   return (
     <section id="imkoniyatlar" className="scroll-mt-16 bg-slate-50 py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -246,6 +256,8 @@ function Features() {
 }
 
 function Showcase() {
+  const { language } = useTranslation();
+  const { SHOWCASE } = getLandingCopy(language);
   return (
     <section className="relative overflow-hidden bg-white py-16 sm:py-24">
       <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center opacity-[0.18]" aria-hidden="true">
@@ -274,6 +286,8 @@ function Showcase() {
 }
 
 function Steps() {
+  const { language } = useTranslation();
+  const { STEPS } = getLandingCopy(language);
   return (
     <section className="bg-slate-50 py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -294,6 +308,8 @@ function Steps() {
 }
 
 function Benefits() {
+  const { language } = useTranslation();
+  const { BENEFITS } = getLandingCopy(language);
   return (
     <section className="relative overflow-hidden py-16 sm:py-24" style={{ background: 'linear-gradient(160deg, #0b2a4a 0%, #0b4a6e 55%, #0e7490 100%)' }}>
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
@@ -313,6 +329,8 @@ function Benefits() {
 }
 
 function FaqSection() {
+  const { language } = useTranslation();
+  const { FAQ } = getLandingCopy(language);
   const [openIdx, setOpenIdx] = useState(0);
   return (
     <section id="faq" className="scroll-mt-16 bg-white py-16 sm:py-24">
@@ -345,6 +363,8 @@ function FaqSection() {
 }
 
 function FinalCta({ authed }) {
+  const { t, language } = useTranslation();
+  const { FINAL_CTA } = getLandingCopy(language);
   return (
     <section className="bg-white px-4 pb-16 sm:px-6 sm:pb-24">
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] px-6 py-14 text-center sm:px-12 sm:py-20" style={{ background: 'linear-gradient(150deg, #0b2a4a 0%, #0b4a6e 50%, #0e7490 100%)' }}>
@@ -356,7 +376,7 @@ function FinalCta({ authed }) {
           <p className="mx-auto mt-4 max-w-xl text-base font-medium leading-relaxed text-white/80 sm:text-lg">{FINAL_CTA.text}</p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link to={authed ? '/' : registerPath()} className="group inline-flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white py-2 pl-7 pr-2 text-base font-bold text-[#0b2a4a] shadow-xl transition hover:bg-teal-50 sm:w-auto">
-              {authed ? "CRM'ga o'tish" : FINAL_CTA.primary}
+              {authed ? t('landing.goCrm') : FINAL_CTA.primary}
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b2a4a] text-white"><ArrowRight className="h-5 w-5" /></span>
             </Link>
             <a href={LANDING_CONTACT.telegramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full border border-white/35 px-7 text-base font-bold text-white transition hover:bg-white/10 sm:w-auto">
@@ -370,6 +390,8 @@ function FinalCta({ authed }) {
 }
 
 function Footer({ authed }) {
+  const { t, language } = useTranslation();
+  const { NAV_LINKS } = getLandingCopy(language);
   const scrollTo = (e, id) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
   return (
     <footer className="border-t border-slate-200 bg-slate-50">
@@ -377,11 +399,11 @@ function Footer({ authed }) {
         <div>
           <Brand />
           <p className="mt-4 max-w-xs text-sm font-medium leading-relaxed text-slate-500">
-            Stomatologik klinikalar uchun CRM: bemorlar, FDI tish xaritasi, davolash rejalari, to'lovlar va eslatmalar bir joyda.
+            {t('landing.footerBlurb')}
           </p>
         </div>
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">Bo'limlar</p>
+          <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">{t('landing.sections')}</p>
           <ul className="mt-4 space-y-2.5 text-sm font-semibold text-slate-600">
             {NAV_LINKS.map((l) => (
               <li key={l.id}><a href={`#${l.id}`} onClick={(e) => scrollTo(e, l.id)} className="hover:text-teal-700">{l.label}</a></li>
@@ -389,20 +411,20 @@ function Footer({ authed }) {
           </ul>
         </div>
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">Hisob</p>
+          <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">{t('landing.account')}</p>
           <ul className="mt-4 space-y-2.5 text-sm font-semibold text-slate-600">
             {authed ? (
-              <li><Link to="/" className="hover:text-teal-700">CRM'ga o'tish</Link></li>
+              <li><Link to="/" className="hover:text-teal-700">{t('landing.goCrm')}</Link></li>
             ) : (
               <>
-                <li><Link to="/login?from=landing" className="hover:text-teal-700">Kirish</Link></li>
-                <li><Link to={registerPath()} className="hover:text-teal-700">Ro'yxatdan o'tish ({TRIAL_DAYS} kun bepul)</Link></li>
+                <li><Link to="/login?from=landing" className="hover:text-teal-700">{t('landing.login')}</Link></li>
+                <li><Link to={registerPath()} className="hover:text-teal-700">{t('landing.registerFree', { days: TRIAL_DAYS })}</Link></li>
               </>
             )}
           </ul>
         </div>
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">Bog'lanish</p>
+          <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">{t('landing.contact')}</p>
           <ul className="mt-4 space-y-2.5 text-sm font-semibold text-slate-600">
             <li><a href={LANDING_CONTACT.telegramUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-teal-700"><Send className="h-4 w-4 text-teal-600" /> Telegram</a></li>
             {LANDING_CONTACT.phone ? <li><a href={phoneHref()} className="flex items-center gap-2 hover:text-teal-700"><Phone className="h-4 w-4 text-teal-600" /> {phoneLabel()}</a></li> : null}
@@ -410,7 +432,7 @@ function Footer({ authed }) {
         </div>
       </div>
       <div className="border-t border-slate-200 py-5 text-center text-xs font-semibold text-slate-400">
-        © {new Date().getFullYear()} {LANDING_CONTACT.brand}. Barcha huquqlar himoyalangan.
+        © {new Date().getFullYear()} {LANDING_CONTACT.brand}. {t('landing.rights')}
       </div>
     </footer>
   );
@@ -418,13 +440,14 @@ function Footer({ authed }) {
 
 export default function Landing() {
   const { isAuthenticated } = useAuth();
+  const { t, language } = useTranslation();
   const authed = !!isAuthenticated;
 
   useEffect(() => {
     const prev = document.title;
-    document.title = "EvroDent — stomatologik klinikalar uchun Dental CRM";
+    document.title = t('landing.title');
     return () => { document.title = prev; };
-  }, []);
+  }, [language, t]);
 
   // #root `overflow: hidden` — shu sababli landing o'z scroll konteyneriga ega.
   return (

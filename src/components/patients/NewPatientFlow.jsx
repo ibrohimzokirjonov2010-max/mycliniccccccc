@@ -1664,7 +1664,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
               )}
               <div className="min-w-0">
                 <DialogTitle className={cn("text-base font-black text-white tracking-tight truncate", isPhone && step === 1 ? "text-[18px] font-bold normal-case" : "uppercase")}>
-                  {isPhone && step === 1 ? "Yangi bemor qo'shish" : t('patients.addNew')}
+                  {isPhone && step === 1 ? t('patients.addNew') : t('patients.addNew')}
                 </DialogTitle>
                 <DialogDescription className={cn("wizard-subtitle text-white/80 mt-0.5", isPhone && step === 1 ? "text-[12.5px] font-medium" : "text-[9px] font-bold uppercase tracking-widest")}>{t('patients.wizard.registrationTitle')}</DialogDescription>
               </div>
@@ -1755,13 +1755,13 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 <section className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4">
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-[16px] font-bold text-[#0f1f4b]">Asosiy ma'lumotlar</h3>
-                      <p className="text-[11.5px] text-slate-500">Bemor haqida umumiy ma'lumotlarni kiriting</p>
+                      <h3 className="text-[16px] font-bold text-[#0f1f4b]">{t('patients.wizard.basicInfo')}</h3>
+                      <p className="text-[11.5px] text-slate-500">{t('patients.wizard.basicInfoHint')}</p>
                     </div>
                     <label className="relative w-[84px] h-[84px] -mt-1 rounded-full border-2 border-dashed border-emerald-300 bg-emerald-50/60 flex flex-col items-center justify-center text-emerald-600 cursor-pointer shrink-0 overflow-hidden">
                       {patientForm.photo_url
                         ? <img src={patientForm.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                        : <><Camera className="w-5 h-5" /><span className="text-[9.5px] font-medium mt-1 text-emerald-700">Rasm qo'shish</span></>}
+                        : <><Camera className="w-5 h-5" /><span className="text-[9.5px] font-medium mt-1 text-emerald-700">{t('patientProfile.mobile.addPhoto')}</span></>}
                       <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
                     </label>
                   </div>
@@ -1819,7 +1819,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                       <p className="wiz-label">{t('common.doctor')} <span className="text-red-500">*</span></p>
                       <Select value={patientForm.main_treatment_provider} onValueChange={v => { setPatientForm({ ...patientForm, main_treatment_provider: v }); setDoctorError(''); }}>
                         <SelectTrigger aria-invalid={doctorError ? true : undefined} className={cn('h-12 rounded-xl text-[14px] w-full bg-white pl-3', doctorError ? 'border-rose-400' : 'border-slate-200')}>
-                          <SelectValue placeholder="Tanlang" />
+                          <SelectValue placeholder={t('common.select')} />
                         </SelectTrigger>
                         <SelectContent position="popper" side="bottom" className="z-[220] max-h-60 overflow-y-auto" data-patient-doctor-select>
                           {doctors.map(d => (
@@ -1834,7 +1834,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
 
                 <section className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 space-y-3">
                   <div>
-                    <h3 className="text-[16px] font-bold text-[#0f1f4b] flex items-center gap-1.5">Muhim ma'lumot <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center">i</span></h3>
+                    <h3 className="text-[16px] font-bold text-[#0f1f4b] flex items-center gap-1.5">{t('patients.wizard.importantInfo')} <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center">i</span></h3>
                     <p className="text-[11.5px] text-slate-500">Allergiya, kasalliklar, xavf omillarini ko'rsating</p>
                   </div>
                   <WizField icon={patientForm.important_info ? AlertTriangle : FileText} iconClass={patientForm.important_info ? 'text-rose-500' : ''}>
@@ -1895,7 +1895,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </button>
                   <button type="button" onClick={handleSavePatient} disabled={saving} data-testid="wizard-step1-next"
                     className="h-12 rounded-xl text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-700 disabled:opacity-50">
-                    {saving ? t('common.saving') : <>Keyingi bosqich <ArrowRight className="w-4 h-4" /></>}
+                    {saving ? t('common.saving') : <>{t('patients.wizard.nextStep')} <ArrowRight className="w-4 h-4" /></>}
                   </button>
                 </div>
               </div>
@@ -2801,7 +2801,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     const link = getTelegramDeepLink(createdPatient?.id);
                     if (!link) return;
                     navigator.clipboard.writeText(link);
-                    toast.success("t('patients.wizard.linkCopied')");
+                    toast.success(t('patients.wizard.linkCopied'));
                   }}
                   className="p-1.5 hover:bg-slate-50 text-blue-500 rounded-md transition-colors"
                 >

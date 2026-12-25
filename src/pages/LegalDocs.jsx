@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
+import { useTranslation } from '@/i18n/LanguageContext';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { CONSENT_VERSION } from '@/config/cardBinding';
 import { LANDING_PLANS, LANDING_CONTACT, TRIAL_DAYS, formatSoom } from '@/config/landingPricing';
 
@@ -33,6 +35,7 @@ const DOCS = {
 };
 
 export default function LegalDocs({ doc = 'offer' }) {
+  const { t, language } = useTranslation();
   const data = DOCS[doc] || DOCS.offer;
   useEffect(() => {
     const prev = document.title;
@@ -43,13 +46,17 @@ export default function LegalDocs({ doc = 'offer' }) {
   return (
     <div className="h-full overflow-y-auto bg-slate-50 px-4 py-8 font-inter text-slate-900">
       <div className="mx-auto max-w-2xl">
-        <Link to="/register" className="mb-4 inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-teal-600">
-          <ChevronLeft className="h-4 w-4" /> Ro'yxatdan o'tishga qaytish
-        </Link>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <Link to="/register" className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-teal-600">
+            <ChevronLeft className="h-4 w-4" /> {t('legal.backToRegister')}
+          </Link>
+          <LanguageSwitcher variant="minimal" />
+        </div>
         <div className="rounded-3xl border border-white bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-9">
           <MyClinicLogoImage variant="light" className="mb-5 h-12 w-auto" />
           <h1 className="text-2xl font-black tracking-tight">{data.title}</h1>
-          <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-slate-400">Versiya: {CONSENT_VERSION}</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-slate-400">{t('legal.version', { version: CONSENT_VERSION })}</p>
+          {language !== 'uz' ? <p className="mt-3 text-xs font-semibold text-amber-700">{t('legal.originalNotice')}</p> : null}
           <div className="mt-6 space-y-5">
             {data.sections().map(([h, t]) => (
               <section key={h}>

@@ -9,11 +9,13 @@ import {
 import { gatedPlanBullets, planBulletWindow, togglePlanDetails } from './planBullets';
 import { GOOGLE_ROLE_HINT } from '@/lib/googleGsi';
 import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById } from './validate';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 function Steps({ current }) {
-  const steps = ['Kim sifatida?', "Ma'lumotlar", 'Tayyor'];
+  const { t } = useTranslation();
+  const steps = [t('signup.stepRole'), t('signup.stepDetails'), t('signup.stepReady')];
   return (
-    <ol className="ev3-steps3" aria-label="Qadamlar">
+    <ol className="ev3-steps3" aria-label={t('signup.steps')}>
       {steps.map((label, index) => {
         const n = index + 1;
         const state = n === current ? 'on' : n < current ? 'done' : '';
@@ -26,21 +28,23 @@ function Steps({ current }) {
 const CANCEL_TEXT = "Karta bog'lanadi. Sinov tugaguncha qo'llab-quvvatlash orqali bekor qilish mumkin.";
 
 function GoogleFace() {
+  const { t } = useTranslation();
   return (
     <>
       <GoogleMark />
-      Google bilan davom etish
+      {t('signup.google')}
     </>
   );
 }
 
 function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
+  const { t } = useTranslation();
   return (
     <div className="ev3-footwrap">
       {hasAccount ? (
-        <AccountLine prompt="Hisobingiz bormi?" action="Kirish" onClick={onLogin} />
+        <AccountLine prompt={t('signup.hasAccount')} action={t('signup.login')} onClick={onLogin} />
       ) : (
-        <AccountLine prompt="Hali hisobingiz yo'qmi?" action="Ro'yxatdan o'tish" onClick={onRegister} />
+        <AccountLine prompt={t('signup.noAccount')} action={t('signup.register')} onClick={onRegister} />
       )}
       <Help onClick={onHelp} />
     </div>
@@ -49,36 +53,38 @@ function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
 Foot.ev3Foot = true;
 
 export function SplashScreen() {
+  const { t } = useTranslation();
   return (
     <Screen title="EvroDent CRM">
-      <p className="ev3-sub">Yuklanmoqda…</p>
+      <p className="ev3-sub">{t('signup.loading')}</p>
     </Screen>
   );
 }
 
 export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegister, onHelp, onTip, onGoogle, onBack, google }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Kirish" subtitle="Hisobingizga kirish uchun ma'lumotlarni kiriting" onBack={onBack}>
+    <Screen title={t('signup.login')} subtitle={t('signup.loginSubtitle')} onBack={onBack}>
       <form className="ev3-body" onSubmit={onSubmit}>
-        <Field label="Klinika ID" required error={error} extra={<Question label="Klinika ID ni administratoringizdan oling" onClick={onTip} />}>
+        <Field label={t('signup.clinicId')} required error={error} extra={<Question label={t('signup.clinicIdHint')} onClick={onTip} />}>
           <TextInput name="clinicId" value={form.clinicId} onChange={(v) => set({ clinicId: v })} placeholder="smile-dent" autoComplete="organization" bad={!!error} icon={<Building2 size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Foydalanuvchi nomi" required>
-          <TextInput name="username" value={form.username} onChange={(v) => set({ username: v })} placeholder="Foydalanuvchi nomingiz" autoComplete="username" icon={<User size={18} color="#5b6577" />} />
+        <Field label={t('signup.username')} required>
+          <TextInput name="username" value={form.username} onChange={(v) => set({ username: v })} placeholder={t('signup.usernamePlaceholder')} autoComplete="username" icon={<User size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Parol" required>
+        <Field label={t('signup.password')} required>
           <PasswordInput value={form.password} onChange={(v) => set({ password: v })} />
         </Field>
         <div className="ev3-row">
           <button type="button" className="ev3-check" onClick={() => set({ remember: !form.remember })}>
             <span className={`ev3-box${form.remember ? ' on' : ''}`}>{form.remember ? <Check size={14} /> : null}</span>
-            Meni eslab qolsin
+            {t('signup.remember')}
           </button>
-          <button type="button" className="ev3-link" onClick={onForgot}>Parolni unutdingizmi?</button>
+          <button type="button" className="ev3-link" onClick={onForgot}>{t('signup.forgot')}</button>
         </div>
-        {form.tip ? <p className="ev3-note">Klinika ID'ni administratoringizdan oling</p> : null}
-        <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : <span className="ev3-btnrow">Kirish <ChevronRight size={18} /></span>}</Primary>
-        <div className="ev3-or">yoki</div>
+        {form.tip ? <p className="ev3-note">{t('signup.clinicIdHint')}</p> : null}
+        <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : <span className="ev3-btnrow">{t('signup.login')} <ChevronRight size={18} /></span>}</Primary>
+        <div className="ev3-or">{t('signup.or')}</div>
         {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
       </form>
       <Foot onRegister={onRegister} onHelp={onHelp} />

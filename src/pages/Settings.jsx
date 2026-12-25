@@ -29,6 +29,7 @@ import { normalizeWorkHours } from '@/lib/clinicHours';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { firstSettingsTab, SETTINGS_TAB_LABELS } from '@/lib/settingsTabs';
+import { weekdayFullMondayFirst } from '@/lib/weekdayLabels';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -580,8 +581,8 @@ export default function Settings() {
                 {/* Excel Column Headers */}
                 <div className="grid grid-cols-12 bg-slate-50/80 border-b border-slate-300 text-[10px] font-black uppercase tracking-wider text-slate-500 font-mono">
                   <div className="col-span-1 py-1.5 px-2 border-r border-slate-200 text-center">#</div>
-                  <div className="col-span-4 py-1.5 px-3 border-r border-slate-200">Parametr</div>
-                  <div className="col-span-7 py-1.5 px-3">Qiymat / Ma'lumot</div>
+                  <div className="col-span-4 py-1.5 px-3 border-r border-slate-200">{t('settings.parameter')}</div>
+                  <div className="col-span-7 py-1.5 px-3">{t('settings.valueInfo')}</div>
                 </div>
 
                 {/* Table Rows */}
@@ -615,7 +616,7 @@ export default function Settings() {
                       <ImagePlus className="w-4 h-4 text-indigo-600 shrink-0" />
                       <div>
                         <span className="font-bold text-slate-800 block">{t('settings.clinic.clinicLogo') || "Klinika Logotipi"}</span>
-                        <span className="text-[10px] text-slate-400 font-normal">PNG yoki JPG</span>
+                        <span className="text-[10px] text-slate-400 font-normal">{t('settings.logoHint')}</span>
                       </div>
                     </div>
                     <div className="col-span-7 p-2 flex items-center gap-3">
@@ -646,7 +647,7 @@ export default function Settings() {
                           {t('settings.clinic.upload') || "Logotip yuklash"}
                         </label>
                       </Button>
-                      <p className="text-[10px] text-slate-500 font-medium">Hisob-faktura va cheklarda ko'rinadi</p>
+                      <p className="text-[10px] text-slate-500 font-medium">{t('settings.logoShown')}</p>
                     </div>
                   </div>
 
@@ -698,7 +699,7 @@ export default function Settings() {
                       <Input 
                         value={addressDraft !== null ? addressDraft : visibleClinicAddress(clinic)} 
                         onChange={e => setAddressDraft(e.target.value)}
-                        placeholder="Klinika manzili..." 
+                        placeholder={t('settings.addressPh')}
                         className="min-h-11 text-xs border-slate-200 rounded-lg focus:border-indigo-500" 
                       />
                     </div>
@@ -712,13 +713,13 @@ export default function Settings() {
                     <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                       <Clock className="w-4 h-4 text-sky-600 shrink-0" />
                       <div>
-                        <span className="font-bold text-slate-800 block">Ish vaqti</span>
-                        <span className="text-[10px] text-slate-400 font-normal">Kalendar shu oraliqda ko'rsatiladi</span>
+                        <span className="font-bold text-slate-800 block">{t('settings.workHours')}</span>
+                        <span className="text-[10px] text-slate-400 font-normal">{t('settings.workHoursHint')}</span>
                       </div>
                     </div>
                     <div className="col-span-7 p-2 flex items-center gap-2">
                       <select
-                        aria-label="Ish boshlanishi"
+                        aria-label={t('settings.workStart')}
                         value={normalizeWorkHours(clinic?.calendar_start_hour, clinic?.calendar_end_hour).start}
                         onChange={e => setClinic({ ...clinic, calendar_start_hour: Number(e.target.value) })}
                         className="h-9 px-2 text-xs font-bold border border-slate-200 rounded-lg bg-white focus:border-indigo-500 font-mono"
@@ -729,7 +730,7 @@ export default function Settings() {
                       </select>
                       <span className="text-slate-400 font-bold">—</span>
                       <select
-                        aria-label="Ish tugashi"
+                        aria-label={t('settings.workEnd')}
                         value={normalizeWorkHours(clinic?.calendar_start_hour, clinic?.calendar_end_hour).end}
                         onChange={e => setClinic({ ...clinic, calendar_end_hour: Number(e.target.value) })}
                         className="h-9 px-2 text-xs font-bold border border-slate-200 rounded-lg bg-white focus:border-indigo-500 font-mono"
@@ -748,7 +749,7 @@ export default function Settings() {
                     </div>
                     <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                       <Armchair className="w-4 h-4 text-teal-600 shrink-0" />
-                      <span className="font-bold text-slate-800">Kreslolar / kabinetlar soni</span>
+                      <span className="font-bold text-slate-800">{t('settings.chairs')}</span>
                     </div>
                     <div className="col-span-7 p-2">
                       <Input
@@ -969,21 +970,14 @@ export default function Settings() {
                                     <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                                       <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                         <Clock className="w-4 h-4 text-indigo-600" />
-                                        {doctor.name} — Haftalik ish jadvalini sozlash
+                                        {t('settings.weeklySchedule', { name: doctor.name })}
                                       </h4>
                                     </div>
 
                                     {/* Weekly Schedule Grid */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                                      {[
-                                        { label: 'Dushanba', dayId: '1' },
-                                        { label: 'Seshanba', dayId: '2' },
-                                        { label: 'Chorshanba', dayId: '3' },
-                                        { label: 'Payshanba', dayId: '4' },
-                                        { label: 'Juma', dayId: '5' },
-                                        { label: 'Shanba', dayId: '6' },
-                                        { label: 'Yakshanba', dayId: '0' },
-                                      ].map(({ label, dayId }) => {
+                                      {weekdayFullMondayFirst(language).map((label, index) => {
+                                        const dayId = String(index === 6 ? 0 : index + 1);
                                         const daySettings = currentSchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
                                         return (
                                           <div key={dayId} className="border border-slate-200 rounded-lg p-2 bg-slate-50/50 space-y-1.5">
@@ -1168,8 +1162,8 @@ export default function Settings() {
               {/* Table Headers */}
               <div className="grid grid-cols-12 bg-slate-50/80 border-b border-slate-300 text-[10px] font-black uppercase tracking-wider text-slate-500 font-mono">
                 <div className="col-span-1 py-1.5 px-2 border-r border-slate-200 text-center">#</div>
-                <div className="col-span-4 py-1.5 px-3 border-r border-slate-200">Maydon</div>
-                <div className="col-span-7 py-1.5 px-3">Qiymat</div>
+                <div className="col-span-4 py-1.5 px-3 border-r border-slate-200">{t('settings.field')}</div>
+                <div className="col-span-7 py-1.5 px-3">{t('settings.value')}</div>
               </div>
 
               <div className="divide-y divide-slate-200 text-xs">
@@ -1282,20 +1276,13 @@ export default function Settings() {
                     size="sm"
                     className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs px-4"
                   >
-                    {savingMySchedule ? 'Saqlanmoqda...' : 'Jadvalni saqlash'}
+                    {savingMySchedule ? t('common.saving') : t('settings.saveSchedule')}
                   </Button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {[
-                    { label: 'Dushanba', dayId: '1' },
-                    { label: 'Seshanba', dayId: '2' },
-                    { label: 'Chorshanba', dayId: '3' },
-                    { label: 'Payshanba', dayId: '4' },
-                    { label: 'Juma', dayId: '5' },
-                    { label: 'Shanba', dayId: '6' },
-                    { label: 'Yakshanba', dayId: '0' },
-                  ].map(({ label, dayId }) => {
+                  {weekdayFullMondayFirst(language).map((label, index) => {
+                    const dayId = String(index === 6 ? 0 : index + 1);
                     const daySettings = mySchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
                     return (
                       <div key={dayId} className="border border-slate-200 rounded-lg p-2.5 bg-white space-y-1.5 shadow-xs">

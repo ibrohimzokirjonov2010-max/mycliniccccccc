@@ -521,7 +521,7 @@ export default function Appointments() {
                   />
                 </PopoverContent>
               </Popover>
-              <span className="text-[11px] lg:text-[12px] font-black text-slate-700 whitespace-nowrap">{weekdayName(viewDate, language === 'ru' ? 'ru' : 'uz')}</span>
+              <span className="text-[11px] lg:text-[12px] font-black text-slate-700 whitespace-nowrap">{weekdayName(viewDate, language)}</span>
             </div>
           </div>
 

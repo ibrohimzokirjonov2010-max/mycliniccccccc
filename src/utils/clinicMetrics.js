@@ -156,6 +156,17 @@ export const WEEK_LABELS = [
   { js: 0, short: 'Ya' },
 ];
 
+export function weekLabels(language = 'uz') {
+  const shorts = {
+    uz: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
+    ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+    en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  };
+  const days = [1, 2, 3, 4, 5, 6, 0];
+  const list = shorts[language] || shorts.uz;
+  return days.map((js, index) => ({ js, short: list[index] }));
+}
+
 export function startOfWeek(date) {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);

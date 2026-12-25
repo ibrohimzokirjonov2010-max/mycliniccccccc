@@ -20,7 +20,8 @@ export function collapseCurrencySuffix(suffix = "so'm") {
     || compact === 'somuzs'
     || compact === 'sumuzs'
     || compact === 'soʻmuzs';
-  if (doubled || compact === 'uzs' || compact === 'som' || compact === 'sum') return "so'm";
+  if (doubled || compact === 'som' || compact === 'sum') return "so'm";
+  if (compact === 'uzs') return 'UZS';
   if (compact === 'сум') return 'сум';
   return raw;
 }

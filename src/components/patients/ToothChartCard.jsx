@@ -10,7 +10,8 @@ import { toast } from 'sonner';
 import { SurfaceDiagram } from '@/components/patients/ToothSurfaceOverlay';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
+import { cn, currencySuffix, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
 import { clinicianDisplayName, isTreatingClinician } from '@/lib/treatingDoctor';
 import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight, internalIdToFdi } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, matchIllustrationKind } from '@/utils/toothIllustration';
@@ -276,10 +277,10 @@ function dentitionForAge(age) {
   return age < 12 ? 'child' : 'adult';
 }
 
-function dentitionHint(age) {
+function dentitionHint(age, t) {
   if (age == null) return '';
-  if (age < 12) return `Yoshiga ko‘ra: sut tishlari (${age} yosh)`;
-  return `Yoshiga ko‘ra: doimiy tishlar (${age} yosh)`;
+  if (age < 12) return t('toothChart.agePrimary', { age });
+  return t('toothChart.agePermanent', { age });
 }
 
 function collectEntries(plans, implants, toothRecords) {
@@ -404,6 +405,7 @@ export default function ToothChartCard({
   sideRailId = '',
 }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   const [wideDesktop, setWideDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
   const ageYears = patientAgeYears(patient);
@@ -1071,7 +1073,7 @@ export default function ToothChartCard({
         <div className="tooth-chart-main min-w-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:p-3">
           <div className="tooth-chart-toolbar">
           <div className="flex flex-wrap items-center gap-2">
-            {!phone && <h3 className="mr-1 text-sm font-extrabold text-slate-900">Tish kartasi</h3>}
+            {!phone && <h3 className="mr-1 text-sm font-extrabold text-slate-900">{t('toothChart.cardTitle')}</h3>}
             <Seg
               testid="dentition-toggle"
               value={dentition}
@@ -1091,13 +1093,13 @@ export default function ToothChartCard({
                 }
               }}
               options={[
-                { id: 'adult', label: 'Doimiy (32)' },
-                { id: 'child', label: 'Sut (20)' },
+                { id: 'adult', label: t('toothChart.adultShort') },
+                { id: 'child', label: t('toothChart.childShort') },
               ]}
             />
-            {!full && dentitionHint(ageYears) && (
+            {!full && dentitionHint(ageYears, t) && (
               <p className="basis-full text-[11px] font-semibold text-slate-500" data-testid="dentition-age-hint">
-                {dentitionHint(ageYears)}
+                {dentitionHint(ageYears, t)}
               </p>
             )}
             {!phone && (
@@ -1106,12 +1108,12 @@ export default function ToothChartCard({
                   value={filter}
                   onChange={setFilter}
                   options={[
-                    { id: 'all', label: 'Hammasi' },
-                    { id: 'plan', label: 'Reja' },
-                    { id: 'done', label: 'Bajarilgan' },
+                    { id: 'all', label: t('toothChart.filterAll') },
+                    { id: 'plan', label: t('toothChart.filterPlan') },
+                    { id: 'done', label: t('toothChart.filterDone') },
                   ]}
                 />
-                <button type="button" onClick={printChart} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600" aria-label="Chop etish">
+                <button type="button" onClick={printChart} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600" aria-label={t('toothChart.print')}>
                   <Printer className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -1132,12 +1134,12 @@ export default function ToothChartCard({
               {LEGEND.map((k) => (
                 <span key={k.id} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border border-solid border-slate-200 bg-white text-slate-600', full ? 'h-8 px-2.5 text-[12px] font-medium' : 'px-2 py-1 text-[11px] font-semibold')}>
                   <i className={cn(full ? 'h-2.5 w-2.5 rounded-full' : 'h-2 w-2 rounded-sm')} style={{ background: k.color }} />
-                  {k.label}
+                  {t(`toothChart.legend.${k.id}`)}
                 </span>
               ))}
             </div>
             {full && (
-              <button type="button" onClick={() => setFullTools((v) => !v)} aria-expanded={fullTools} aria-label="Filtr, chop etish va statistika" data-testid="chart-more-toggle"
+              <button type="button" onClick={() => setFullTools((v) => !v)} aria-expanded={fullTools} aria-label={t('toothChart.moreTools')} data-testid="chart-more-toggle"
                 className="compact-hit grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-blue-600">
                 <ChevronRight className={cn('h-4 w-4 transition-transform', fullTools && 'rotate-90')} />
               </button>
@@ -1203,8 +1205,8 @@ export default function ToothChartCard({
                 >
                   <div className="odonto-cross">
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-upper">
-                      <span className="odonto-side odonto-side-r">O‘NG</span>
-                      <span className="odonto-side odonto-side-l">CHAP</span>
+                      <span className="odonto-side odonto-side-r">{t('toothChart.right')}</span>
+                      <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                       <div className="odonto-jaw odonto-jaw-upper">
                         {renderHalf(upper.slice(0, splitAt(upper)), true)}
                         <div className="odonto-midline" aria-hidden="true" />
@@ -1213,8 +1215,8 @@ export default function ToothChartCard({
                     </div>
                     <div className="odonto-bite-line" aria-hidden="true" />
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-lower">
-                      <span className="odonto-side odonto-side-r">O‘NG</span>
-                      <span className="odonto-side odonto-side-l">CHAP</span>
+                      <span className="odonto-side odonto-side-r">{t('toothChart.right')}</span>
+                      <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                       <div className="odonto-jaw odonto-jaw-lower">
                         {renderHalf(lower.slice(0, splitAt(lower)), false)}
                         <div className="odonto-midline" aria-hidden="true" />
@@ -1235,10 +1237,10 @@ export default function ToothChartCard({
           )}
 
           <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-              <Stat label="Bajarilgan" value={`${summary.done}`} unit="tish" />
-              <Stat label="Reja" value={`${summary.planned}`} unit="tish" accent="#E11D48" />
-              <Stat label="Reja summasi" value={summary.plannedSum > 0 ? formatMoneyAmount(summary.plannedSum) : '0'} unit="so'm" />
-              <Stat label="Oxirgi tashrif" value={summary.lastVisit ? fmtDate(summary.lastVisit) : '—'} />
+              <Stat label={t('toothChart.statDone')} value={`${summary.done}`} unit={t('toothChart.toothUnit')} />
+              <Stat label={t('toothChart.statPlan')} value={`${summary.planned}`} unit={t('toothChart.toothUnit')} accent="#E11D48" />
+              <Stat label={t('toothChart.statPlanSum')} value={summary.plannedSum > 0 ? formatMoneyAmount(summary.plannedSum) : '0'} unit={currencySuffix()} />
+              <Stat label={t('toothChart.statLastVisit')} value={summary.lastVisit ? fmtDate(summary.lastVisit) : '—'} />
             </div>
 
           {plannedItem && (
@@ -1261,7 +1263,7 @@ export default function ToothChartCard({
           )}
 
           {!plannedItem && (
-            <p className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs font-semibold text-slate-400">Rejadagi ish yo‘q</p>
+            <p className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs font-semibold text-slate-400">{t('toothChart.noPlanWork')}</p>
           )}
           </>)}
 
@@ -1368,7 +1370,7 @@ export default function ToothChartCard({
             type="button"
             data-testid="tooth-sheet-overlay"
             data-app-overlay=""
-            aria-label="Yopish"
+            aria-label={t('common.close')}
             className="app-overlay-fill fixed inset-0 z-[100] bg-slate-900/40"
             onClick={() => { setActive(null); setSelected([]); }}
           />
@@ -1482,6 +1484,7 @@ export default function ToothChartCard({
 }
 
 function PriceAskDialog({ ask, onClose }) {
+  const { t } = useTranslation();
   useBackClose(!!ask, onClose);
   const [raw, setRaw] = useState({});
   useEffect(() => { setRaw({}); }, [ask]);
@@ -1512,7 +1515,7 @@ function PriceAskDialog({ ask, onClose }) {
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-4 shadow-2xl">
         <div>
           <b className="block text-sm font-extrabold text-slate-900">{ask.title}</b>
-          <p className="mt-0.5 text-[11px] text-slate-500">Xizmat narxi Xizmatlar katalogida belgilanmagan. Narxni (so‘m) qo‘lda kiriting.</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">{t('toothChart.priceMissingHint')}</p>
         </div>
         {ask.items.map((item, index) => (
           <label key={item.key} className="block">
@@ -1522,15 +1525,15 @@ function PriceAskDialog({ ask, onClose }) {
               inputMode="numeric"
               value={parsed[item.key] > 0 ? parsed[item.key].toLocaleString('ru-RU') : ''}
               onChange={(e) => setRaw((prev) => ({ ...prev, [item.key]: e.target.value }))}
-              placeholder="Narx, so‘m"
+              placeholder={t('toothChart.priceLabel')}
               className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm font-bold tabular-nums"
             />
           </label>
         ))}
         <div className="flex flex-wrap justify-end gap-1.5">
-          <button type="button" onClick={onClose} className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600">Bekor</button>
-          <button type="button" onClick={skip} className="h-8 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">Narxsiz qo‘shish</button>
-          <button type="submit" disabled={!ready} className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50">Qo‘shish</button>
+          <button type="button" onClick={onClose} className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600">{t('common.cancel')}</button>
+          <button type="button" onClick={skip} className="h-8 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">{t('toothChart.addWithoutPrice')}</button>
+          <button type="submit" disabled={!ready} className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50">{t('common.add')}</button>
         </div>
       </form>
     </div>
@@ -1630,6 +1633,7 @@ function ToothCell({ fdi, isUpper, entry, active, picked, dim, onClick }) {
 }
 
 function SidePanel(props) {
+  const { t } = useTranslation();
   const {
     sheet, embedded, active, activeEntry, multi, selected, groupAction, setGroupAction,
     surfaces, toggleSurface, history, toothXrays, busy, noteOpen, noteText,
@@ -1640,7 +1644,7 @@ function SidePanel(props) {
   } = props;
   const doctorSelect = (cls) => (onDoctor && (doctorOptions || []).length > 0 ? (
     <label className={cn('flex items-center gap-2', cls)}>
-      <span className="shrink-0 font-bold text-slate-500">Shifokor</span>
+      <span className="shrink-0 font-bold text-slate-500">{t('toothChart.doctor')}</span>
       <select
         data-testid="tooth-doctor-select"
         value={doctorId || ''}
@@ -1722,14 +1726,14 @@ function SidePanel(props) {
               />
             )}
             <section>
-              <div className={cn(sectionTitle, 'mb-2.5')}><LayoutGrid className="h-5 w-5 text-blue-600" /> Tezkor qo‘shish</div>
+              <div className={cn(sectionTitle, 'mb-2.5')}><LayoutGrid className="h-5 w-5 text-blue-600" /> {t('toothChart.quickAdd')}</div>
               <div className="grid grid-cols-3 gap-2">
                 {QUICK.map((item) => {
                   const price = quickPrice ? quickPrice(item) : 0;
                   return (
                     <button key={item.id} type="button" disabled={busy} onClick={() => onQuick(item)} className={cn('flex min-h-[60px] min-w-0 items-center rounded-2xl border px-3 py-2 text-left disabled:opacity-50', activeQuick === item.id ? 'border-violet-300 bg-violet-50' : 'border-slate-200 bg-white')}>
                       <span className="min-w-0">
-                        <b className="block text-[13px] font-bold leading-tight text-slate-900">{item.label}</b>
+                        <b className="block text-[13px] font-bold leading-tight text-slate-900">{t(`toothChart.legend.${item.id === 'missing' ? 'extract' : item.id}`)}</b>
                         {quickPrice && (price > 0
                           ? <span className="block whitespace-nowrap text-[13px] tabular-nums leading-tight tracking-tight text-slate-500" title={`${formatMoneyAmount(price)} so‘m`}>{formatMoneyAmount(price)}</span>
                           : <span data-testid="price-missing" title="Katalogda narx yo‘q — qo‘shishda narxni kiritasiz" className="block text-[13px] font-semibold leading-tight text-orange-500">narx yo‘q</span>)}
@@ -1740,14 +1744,14 @@ function SidePanel(props) {
                 <button type="button" onClick={() => setNoteOpen(true)} className="col-span-3 flex min-h-[60px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left">
                   <span className="min-w-0">
                     <b className="block text-[13px] font-bold text-slate-900">Izoh</b>
-                    <span className="block text-[13px] text-slate-500">Tish bo‘yicha eslatma qo‘shish</span>
+                    <span className="block text-[13px] text-slate-500">{t('toothChart.addToothNote')}</span>
                   </span>
                 </button>
               </div>
               {noteOpen && (
                 <div className="mt-2 flex gap-2">
                   <input value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Izoh" className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-[14px]" />
-                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-11 rounded-xl bg-slate-900 px-4 text-[13px] font-bold text-white disabled:opacity-50">Saqlash</button>
+                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-11 rounded-xl bg-slate-900 px-4 text-[13px] font-bold text-white disabled:opacity-50">{t('common.save')}</button>
                 </div>
               )}
             </section>
@@ -1764,8 +1768,8 @@ function SidePanel(props) {
                 <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 px-3 py-4">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-slate-400"><FileText className="h-5 w-5" /></span>
                   <span className="min-w-0">
-                    <b className="block text-[13px] font-semibold text-slate-500">Bu tishda yozuv yo‘q</b>
-                    <span className="block text-[13px] text-slate-400">Muolajalar, izohlar va rentgenlar shu yerda ko‘rinadi.</span>
+                    <b className="block text-[13px] font-semibold text-slate-500">{t('toothChart.noRecords')}</b>
+                    <span className="block text-[13px] text-slate-400">{t('toothChart.recordsHint')}</span>
                   </span>
                 </div>
               ) : (
@@ -1801,7 +1805,7 @@ function SidePanel(props) {
               <div className="mb-2.5 flex items-center justify-between">
                 <div className={sectionTitle}><ImageIcon className="h-5 w-5 text-blue-600" /> Rentgen / RVG</div>
                 <label className="inline-flex min-h-11 cursor-pointer items-center text-[13px] font-bold text-blue-600">
-                  + Yuklash
+                  + {t('settings.clinic.upload')}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                 </label>
               </div>
@@ -1809,8 +1813,8 @@ function SidePanel(props) {
                 <label data-testid="xray-empty" className="flex min-h-[72px] cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-slate-300 px-3 py-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600"><CloudUpload className="h-5 w-5" /></span>
                   <span className="min-w-0 flex-1">
-                    <b className="block text-[14px] font-bold text-slate-900">Rasm yuklash</b>
-                    <span className="block text-[13px] text-slate-500">Rentgen yoki intraoral rasm qo‘shing</span>
+                    <b className="block text-[14px] font-bold text-slate-900">{t('common.uploadPhoto')}</b>
+                    <span className="block text-[13px] text-slate-500">{t('toothChart.uploadHint')}</span>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
@@ -1818,7 +1822,7 @@ function SidePanel(props) {
               ) : (
                 <div className="flex gap-2 overflow-x-auto">
                   <label className="flex h-[72px] w-[104px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-slate-300 text-[13px] text-slate-700">
-                    <CloudUpload className="h-5 w-5 text-blue-600" /> Rasm yuklash
+                    <CloudUpload className="h-5 w-5 text-blue-600" /> {t('common.uploadPhoto')}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                   </label>
                   {toothXrays.map((x) => (
@@ -1857,16 +1861,16 @@ function SidePanel(props) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h4 className="text-sm font-extrabold text-slate-900">
-              {group ? `Guruh amali · ${selected.length} ta tish` : active ? `${active}-tish` : 'Tish kartasi'}
+              {group ? t('toothChart.groupAction', { count: selected.length }) : active ? t('toothChart.toothN', { n: active }) : t('toothChart.cardTitle')}
             </h4>
             {(active || group) && (
-              <button type="button" onClick={onClose} className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200" aria-label="Yopish">
+              <button type="button" onClick={onClose} className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200" aria-label={t('common.close')}>
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
           <p className="text-[11px] leading-snug text-slate-500">
-            {group ? selected.join(' · ') : active ? toothTitle(active) : 'Tishni tanlang'}
+            {group ? selected.join(' · ') : active ? toothTitle(active) : t('patientProfile.mobile.selectTooth')}
           </p>
           {activeEntry && !group && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1905,7 +1909,7 @@ function SidePanel(props) {
           />
         )}
         {!active && !group && (
-          <p className="rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center text-xs font-semibold text-slate-400">Tishni tanlang</p>
+          <p className="rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center text-xs font-semibold text-slate-400">{t('patientProfile.mobile.selectTooth')}</p>
         )}
         {group && (
           <div className="space-y-1.5">
@@ -1926,7 +1930,7 @@ function SidePanel(props) {
             ))}
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               <div className="rounded-lg border border-slate-100 px-2 py-1.5">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Shifokor</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">{t('toothChart.doctor')}</div>
                 <div className="truncate text-xs font-bold">{doctorName || '—'}</div>
               </div>
               <div className="rounded-lg border border-slate-100 px-2 py-1.5">
@@ -1947,12 +1951,12 @@ function SidePanel(props) {
         {active && !group && (
           <>
             <div>
-              <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Tezkor qo‘shish</div>
+              <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">{t('toothChart.quickAdd')}</div>
               <div className="grid grid-cols-4 gap-1.5">
                 {QUICK.map((item) => (
                   <button key={item.id} type="button" disabled={busy} onClick={() => onQuick(item)} className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 px-0.5 py-1 text-center text-[9px] font-bold leading-tight text-slate-700 disabled:opacity-50">
                     <i className="h-2.5 w-2.5 rounded-sm" style={{ background: KIND_COLOR[item.id] }} />
-                    {item.label}
+                    {t(`toothChart.legend.${item.id === 'missing' ? 'extract' : item.id}`)}
                     {quickPrice && (quickPrice(item) > 0
                       ? <span className="text-[11px] font-semibold tabular-nums text-slate-500">{formatMoneyAmount(quickPrice(item))}</span>
                       : <span data-testid="price-missing" title="Katalogda narx yo‘q — qo‘shishda narxni kiritasiz" className="text-[11px] font-bold text-amber-600">narx yo‘q</span>)}
@@ -1966,7 +1970,7 @@ function SidePanel(props) {
               {noteOpen && (
                 <div className="mt-2 flex gap-1.5">
                   <input value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Izoh" className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-xs" />
-                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-8 rounded-lg bg-slate-900 px-2 text-xs font-bold text-white disabled:opacity-50">Saqlash</button>
+                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-8 rounded-lg bg-slate-900 px-2 text-xs font-bold text-white disabled:opacity-50">{t('common.save')}</button>
                 </div>
               )}
             </div>
@@ -1980,7 +1984,7 @@ function SidePanel(props) {
                 )}
               </div>
               {history.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">Bu tishda yozuv yo‘q</p>
+                <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">{t('toothChart.noRecords')}</p>
               ) : (
                 <div className="space-y-2">
                   {historyRows.map((row) => (
@@ -2003,14 +2007,14 @@ function SidePanel(props) {
               <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
                 <span>Rentgen / RVG</span>
                 <label className="cursor-pointer font-bold normal-case tracking-normal text-sky-600">
-                  + Yuklash
+                  + {t('settings.clinic.upload')}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                 </label>
               </div>
               {toothXrays.length === 0 ? (
                 <div data-testid="xray-empty" className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center">
-                  <p className="text-xs font-bold text-slate-600">Hali rentgen yoki RVG yo‘q</p>
-                  <p className="mt-1 text-[11px] text-slate-400">Rasm qo‘shish uchun Yuklash tugmasidan foydalaning.</p>
+                  <p className="text-xs font-bold text-slate-600">{t('toothChart.noXray')}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">{t('toothChart.uploadToAdd')}</p>
                 </div>
               ) : (
                 <div className="flex gap-2 overflow-x-auto">
@@ -2028,7 +2032,7 @@ function SidePanel(props) {
       </div>
       {group && (
         <div className="flex gap-2 border-t border-slate-100 bg-white p-3">
-          <button type="button" onClick={onClose} className="h-9 flex-1 rounded-xl border border-slate-200 text-xs font-bold">Bekor qilish</button>
+          <button type="button" onClick={onClose} className="h-9 flex-1 rounded-xl border border-slate-200 text-xs font-bold">{t('common.cancel')}</button>
           <button type="button" disabled={busy} onClick={onGroup} className="inline-flex h-9 flex-[1.4] items-center justify-center gap-1 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-60">
             <Plus className="h-3.5 w-3.5" /> Rejaga qo‘shish ({selected.length})
           </button>

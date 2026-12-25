@@ -75,6 +75,17 @@ export const AuthProvider = ({ children }) => {
         if (typeof window !== 'undefined' && persistSessionEnabled(localStorage.getItem(REMEMBER_FLAG_KEY))) {
           promoteSessionToPersistentStore(window.localStorage, window.sessionStorage);
         }
+        if (import.meta.env.DEV && window.localStorage.getItem('dev_mock_auth') === '1') {
+          let cached = null;
+          try { cached = JSON.parse(localStorage.getItem('user_data') || 'null'); } catch { cached = null; }
+          if (cached?.id) {
+            applyProfile(cached);
+            setToken('dev-mock');
+            localStorage.setItem('clinic_plan', localStorage.getItem('clinic_plan') || 'premium');
+            setIsLoadingAuth(false);
+            return;
+          }
+        }
         const billingToken = localStorage.getItem('crm_billing_token');
         if (billingToken) {
           let cached = null;

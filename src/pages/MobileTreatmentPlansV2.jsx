@@ -257,7 +257,7 @@ export default function MobileTreatmentPlansV2() {
       return;
     }
     if (plan.patient_id === 'patient-y2ii8ynf2') {
-      toast.error("Bu test bemor ma'lumoti o'zgartirilmaydi");
+      toast.error(t('treatmentPlan.testLocked'));
       return;
     }
     let paidAmount = 0;
@@ -271,13 +271,13 @@ export default function MobileTreatmentPlansV2() {
     if (!window.confirm(warning)) return;
     try {
       await deleteTreatmentPlan(plan);
-      toast.success(t ? t('treatmentPlans.deleteSuccess') || "Davolash rejasi o'chirildi" : "Davolash rejasi o'chirildi");
+      toast.success(t('treatmentPlan.deleted'));
       setShowDetailModal(false);
       loadData();
     } catch (e) {
       toast.error(e?.message === 'locked'
-        ? "Bu test bemor ma'lumoti o'zgartirilmaydi"
-        : (t ? t('treatmentPlans.deleteError') || "O'chirishda xatolik yuz berdi" : "O'chirishda xatolik yuz berdi"));
+        ? t('treatmentPlan.testLocked')
+        : t('treatmentPlan.deleteError'));
     }
   };
 
@@ -392,13 +392,13 @@ export default function MobileTreatmentPlansV2() {
         <div className="px-4 pt-4 pb-3">
            <div className="mb-3 flex min-w-0 items-center justify-between gap-1.5">
               <div className="min-w-0 flex-1">
-                <h1 className="whitespace-nowrap text-[22px] font-extrabold leading-tight text-slate-900">Davolash rejalari</h1>
+                <h1 className="whitespace-nowrap text-[22px] font-extrabold leading-tight text-slate-900">{t('treatmentPlan.title')}</h1>
                 <p className="truncate text-[13px] font-semibold uppercase tracking-widest text-slate-400">{t('navigation.systemName')}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                  <button
                     type="button"
-                    aria-label="Filtr"
+                    aria-label={t('common.filter')}
                     aria-pressed={statusFilter !== 'all'}
                     onClick={() => setStatusFilter(statusFilter === 'all' ? 'In Progress' : 'all')}
                     className={`inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border px-2 text-[12px] font-bold max-[379px]:w-10 max-[379px]:justify-center max-[379px]:px-0 ${
@@ -408,17 +408,17 @@ export default function MobileTreatmentPlansV2() {
                     }`}
                  >
                     <SlidersHorizontal className="h-4 w-4" />
-                    <span className="max-[379px]:sr-only">Filtr</span>
+                    <span className="max-[379px]:sr-only">{t('common.filter')}</span>
                  </button>
-                 <HeaderAction ariaLabel="Yangi reja" onClick={openNewPlan} className="px-2.5 max-[369px]:w-10 max-[369px]:gap-0 max-[369px]:px-0 max-[369px]:[&>span]:sr-only" />
+                 <HeaderAction ariaLabel={t('treatmentPlan.addNew')} onClick={openNewPlan} className="px-2.5 max-[369px]:w-10 max-[369px]:gap-0 max-[369px]:px-0 max-[369px]:[&>span]:sr-only" />
               </div>
            </div>
 
            <div className="grid grid-cols-3 gap-1.5 mb-3" data-testid="treatment-plan-kpis">
               {[
-                { icon: FileText, cls: 'bg-blue-50/70 border-blue-100', ic: 'bg-blue-100 text-blue-600', v: plans.length, l: 'Jami rejalar' },
-                { icon: Activity, cls: 'bg-emerald-50/70 border-emerald-100', ic: 'bg-emerald-100 text-emerald-600', v: plans.filter(p => p.status === 'In Progress').length, l: 'Jarayonda' },
-                { icon: CheckCircle2, cls: 'bg-violet-50/70 border-violet-100', ic: 'bg-violet-100 text-violet-600', v: formatCompactCurrency(plans.reduce((sum, p) => sum + (p.total_price || 0), 0)), l: 'Jami smeta' },
+                { icon: FileText, cls: 'bg-blue-50/70 border-blue-100', ic: 'bg-blue-100 text-blue-600', v: plans.length, l: t('treatmentPlan.totalPlans') },
+                { icon: Activity, cls: 'bg-emerald-50/70 border-emerald-100', ic: 'bg-emerald-100 text-emerald-600', v: plans.filter(p => p.status === 'In Progress').length, l: t('treatmentPlan.inProgressShort') },
+                { icon: CheckCircle2, cls: 'bg-violet-50/70 border-violet-100', ic: 'bg-violet-100 text-violet-600', v: formatCompactCurrency(plans.reduce((sum, p) => sum + (p.total_price || 0), 0)), l: t('treatmentPlan.totalEstimate') },
               ].map((k) => (
                 <div key={k.l} className={`rounded-2xl border ${k.cls} px-1 py-1.5 flex flex-col items-center justify-center gap-0.5 min-w-0`}>
                   <span className="flex max-w-full items-center justify-center gap-1 min-w-0">
@@ -441,7 +441,7 @@ export default function MobileTreatmentPlansV2() {
                   className="w-full h-12 pl-11 pr-3 rounded-2xl border border-slate-200 bg-white text-[15px] font-medium text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#1499AD]/40"
                 />
              </div>
-             <button type="button" aria-label="Tozalash" onClick={() => { setSearchQuery(''); setStatusFilter('all'); }} className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-slate-500 flex items-center justify-center shrink-0"><SlidersHorizontal className="w-5 h-5" /></button>
+             <button type="button" aria-label={t('common.clear')} onClick={() => { setSearchQuery(''); setStatusFilter('all'); }} className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-slate-500 flex items-center justify-center shrink-0"><SlidersHorizontal className="w-5 h-5" /></button>
            </div>
         </div>
 
@@ -452,10 +452,10 @@ export default function MobileTreatmentPlansV2() {
            style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
         >
            {[
-              { id: 'all', label: 'Barchasi', count: plans.length },
-              { id: 'Planned', label: 'Rejalangan', count: plans.filter(p => p.status === 'Planned').length },
-              { id: 'In Progress', label: 'Jarayonda', count: plans.filter(p => p.status === 'In Progress').length },
-              { id: 'Completed', label: 'Yakunlangan', count: plans.filter(p => p.status === 'Completed').length }
+              { id: 'all', label: t('common.all'), count: plans.length },
+              { id: 'Planned', label: t('treatmentPlan.plannedShort'), count: plans.filter(p => p.status === 'Planned').length },
+              { id: 'In Progress', label: t('treatmentPlan.inProgressShort'), count: plans.filter(p => p.status === 'In Progress').length },
+              { id: 'Completed', label: t('treatmentPlan.completedShort'), count: plans.filter(p => p.status === 'Completed').length }
            ].map(f => (
               <button
                  key={f.id}
@@ -485,9 +485,9 @@ export default function MobileTreatmentPlansV2() {
                  });
                  const teethList = Array.from(teethSet);
                  const statusColors = {
-                    'Planned': { bar: 'bg-amber-400', pill: 'bg-amber-50 text-amber-600', dot: 'bg-amber-500', av: 'bg-amber-50 text-amber-700', label: 'Rejalangan' },
-                    'In Progress': { bar: 'bg-[#1499AD]', pill: 'bg-sky-50 text-[#1172a3]', dot: 'bg-[#1499AD]', av: 'bg-sky-50 text-[#1172a3]', label: 'Jarayonda' },
-                    'Completed': { bar: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500', av: 'bg-emerald-50 text-emerald-700', label: 'Yakunlangan' }
+                    'Planned': { bar: 'bg-amber-400', pill: 'bg-amber-50 text-amber-600', dot: 'bg-amber-500', av: 'bg-amber-50 text-amber-700', label: t('treatmentPlan.plannedShort') },
+                    'In Progress': { bar: 'bg-[#1499AD]', pill: 'bg-sky-50 text-[#1172a3]', dot: 'bg-[#1499AD]', av: 'bg-sky-50 text-[#1172a3]', label: t('treatmentPlan.inProgressShort') },
+                    'Completed': { bar: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500', av: 'bg-emerald-50 text-emerald-700', label: t('treatmentPlan.completedShort') }
                  };
                  const st = statusColors[plan.status] || statusColors['Planned'];
                  const pat = patients.find((p) => String(p.id) === String(plan.patient_id));
@@ -522,7 +522,7 @@ export default function MobileTreatmentPlansV2() {
                                 )}
                                 <span className="min-w-0 truncate">{plan.name || (t ? t('patientProfile.treatmentPlanSingular') : 'Davolash rejasi')}</span>
                              </p>
-                             <p className="mt-0.5 truncate text-xs text-slate-500 leading-tight" title={teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'}>{svcs.length} ta xizmat · {teethSummary}</p>
+                             <p className="mt-0.5 truncate text-xs text-slate-500 leading-tight" title={teethList.length > 0 ? `Tishlar: #${teethList.join(', #')}` : 'Umumiy'}>{t('treatmentPlan.serviceCount', { count: svcs.length })} · {teethSummary}</p>
                           </div>
                           <b className="shrink-0 whitespace-nowrap text-xs font-extrabold leading-tight text-slate-800">{formatCurrency(plan.total_price || 0)}</b>
                        </div>
@@ -539,7 +539,7 @@ export default function MobileTreatmentPlansV2() {
               <div className="text-center py-12 bg-white rounded-2xl border border-slate-100 p-6">
                  <ClipboardList className="w-10 h-10 text-slate-300 mx-auto mb-3" />
                  <p className="text-[11px] font-bold text-slate-455 uppercase tracking-widest leading-none">Ma'lumot topilmadi</p>
-                 <p className="text-[10px] text-slate-400 mt-1.5 italic">Ushbu bo'limda hali davolash rejalari yaratilmagan.</p>
+                 <p className="text-[10px] text-slate-400 mt-1.5 italic">{t('treatmentPlan.emptySection')}</p>
               </div>
            )}
         </div>
@@ -563,11 +563,11 @@ export default function MobileTreatmentPlansV2() {
                        <span className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0"><FilePlus2 className="w-5 h-5" /></span>
                     )}
                     <div className="min-w-0">
-                       <DialogTitle className="text-[18px] font-bold leading-tight text-white truncate">Yangi davolash rejasi</DialogTitle>
-                       <DialogDescription className="wizard-subtitle text-[12.5px] font-medium text-white/80 mt-0.5">Yangi reja qo'shish</DialogDescription>
+                       <DialogTitle className="text-[18px] font-bold leading-tight text-white truncate">{t('treatmentPlan.createNew')}</DialogTitle>
+                       <DialogDescription className="wizard-subtitle text-[12.5px] font-medium text-white/80 mt-0.5">{t('treatmentPlan.addPlan')}</DialogDescription>
                     </div>
                  </div>
-                 <button type="button" aria-label="Yopish" onClick={() => setShowAddModal(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 active:scale-95">
+                 <button type="button" aria-label={t('common.close')} onClick={() => setShowAddModal(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 active:scale-95">
                     <X className="w-4.5 h-4.5" />
                  </button>
               </div>
@@ -605,7 +605,7 @@ export default function MobileTreatmentPlansV2() {
                     <div className="space-y-3">
                        <div className="p-4 bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] relative z-20">
                           <Label className="text-[16px] font-bold text-slate-900 mb-3 flex items-center gap-2">
-                             <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shrink-0"><User className="w-5 h-5" /></span> Bemor tanlash <span className="text-rose-500">*</span>
+                             <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shrink-0"><User className="w-5 h-5" /></span> {t('treatmentPlan.choosePatient')} <span className="text-rose-500">*</span>
                           </Label>
                           <PatientSelect patients={patients} value={formData.patient_id} onChange={id => setFormData({...formData, patient_id: id})} placeholder="Ism yoki telefon orqali qidiring..." inputClassName="h-12 rounded-xl text-[15px] border-slate-200 bg-white focus:border-emerald-400 transition-all" />
                        </div>
@@ -623,7 +623,7 @@ export default function MobileTreatmentPlansV2() {
                        <div className="bg-sky-50/60 p-4 rounded-2xl border border-sky-100 flex items-start gap-3">
                           <Info className="w-5 h-5 text-[#1172a3] mt-0.5 shrink-0" />
                           <div>
-                             <h5 className="text-[15px] font-bold text-sky-900 mb-1">Yordamchi yo'riqnoma</h5>
+                             <h5 className="text-[15px] font-bold text-sky-900 mb-1">{t('treatmentPlan.guide')}</h5>
                              <p className="text-[14px] text-slate-600 leading-relaxed">
                                 Bemor va davolash rejasining nomini kiriting. Davom etish tugmasini bosib, keyingi bosqichda tish formulasi orqali tishlarni belgilashingiz va tegishli tish xizmatlarini biriktirishingiz mumkin.
                              </p>
@@ -691,7 +691,7 @@ export default function MobileTreatmentPlansV2() {
                                             }`}
                                          >
                                             {CatIcon && <CatIcon className="w-3.5 h-3.5" />}
-                                            <span>{cat === 'all' ? 'Barchasi' : cat}</span>
+                                            <span>{cat === 'all' ? t('common.all') : cat}</span>
                                          </button>
                                       );
                                    })}
@@ -786,7 +786,7 @@ export default function MobileTreatmentPlansV2() {
                                          );
                                       })
                                    ) : (
-                                      <p className="text-center text-[12px] text-slate-400 py-2">Xizmatlar biriktirilmagan. Yuqoridagi ro'yxatdan xizmat qo'shing.</p>
+                                      <p className="text-center text-[12px] text-slate-400 py-2">{t('treatmentPlan.noServices')}</p>
                                    )}
                                 </div>
                              </section>
@@ -817,7 +817,7 @@ export default function MobileTreatmentPlansV2() {
                              <div className="bg-slate-900 text-white p-5 flex justify-between items-center">
                                 <div>
                                    <h4 className="text-xs font-black tracking-widest uppercase leading-none">{clinicName}</h4>
-                                   <span className="text-[8px] text-white/50 font-bold block mt-1 uppercase tracking-wider">Davolash Rejasi Smetasi</span>
+                                   <span className="text-[8px] text-white/50 font-bold block mt-1 uppercase tracking-wider">{t('treatmentPlan.estimate')}</span>
                                 </div>
                                 <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-lg uppercase tracking-wider">TAYYOR</span>
                              </div>
@@ -826,8 +826,8 @@ export default function MobileTreatmentPlansV2() {
                                 {/* Patient Info */}
                                 <div className="bg-slate-50 rounded-xl p-3 border border-slate-100/50 flex justify-between items-center">
                                    <div>
-                                      <span className="text-[7px] font-black text-slate-400 uppercase tracking-widest block">Bemor</span>
-                                      <span className="text-[10px] font-black text-slate-800 uppercase leading-none block mt-1">{p?.full_name || 'Bemor tanlanmagan'}</span>
+                                      <span className="text-[7px] font-black text-slate-400 uppercase tracking-widest block">{t('treatmentPlan.patient')}</span>
+                                      <span className="text-[10px] font-black text-slate-800 uppercase leading-none block mt-1">{p?.full_name || t('treatmentPlan.patientNotSelected')}</span>
                                    </div>
                                    <div className="text-right">
                                       <span className="text-[7px] font-black text-slate-400 uppercase tracking-widest block">Sana</span>
@@ -866,7 +866,7 @@ export default function MobileTreatmentPlansV2() {
                                 <div className="bg-slate-900 rounded-2xl p-4 flex justify-between items-center text-white shadow-md relative overflow-hidden">
                                    <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500 rounded-full blur-[40px] opacity-15 pointer-events-none" />
                                    <div>
-                                      <span className="text-[8px] font-bold text-white/50 uppercase tracking-widest">To'lov uchun jami</span>
+                                      <span className="text-[8px] font-bold text-white/50 uppercase tracking-widest">{t('treatmentPlan.totalToPay')}</span>
                                       <h3 className="text-base font-black tracking-tight mt-1">{formatCurrency(Number(formData.total_price))}</h3>
                                    </div>
                                    <div className="bg-emerald-500/25 border border-emerald-500/35 rounded-lg px-2.5 py-1 text-[8px] font-black text-emerald-400 uppercase tracking-widest leading-none">
@@ -1040,7 +1040,7 @@ export default function MobileTreatmentPlansV2() {
                   <button 
                      onClick={() => handleDeletePlan(selectedPlan.id)} 
                      className="w-10 h-10 bg-rose-50 border border-rose-100 text-rose-500 rounded-xl flex items-center justify-center shrink-0 active:scale-95 active:bg-rose-100 transition-all"
-                     title="Rejani o'chirish"
+                     title={t('treatmentPlan.deletePlan')}
                   >
                      <Trash2 className="w-4 h-4" />
                   </button>

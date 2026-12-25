@@ -40,7 +40,7 @@ import {
   dateKey, todayISO, timeToMinutes, minutesToLabel, fmtMoney, fmtCompact,
   personName, initials, avatarTone, userPhoto, isIncomePayment, isCompletedStatus,
   isCancelledStatus, isInProgressStatus, matchStaff, isScheduledOn, scheduleHoursLabel, scheduleForDay,
-  WEEK_LABELS, startOfWeek, addDays, isoDate, roleAccess, roleLabel,
+  weekLabels, startOfWeek, addDays, isoDate, roleAccess, roleLabel,
 } from '@/utils/clinicMetrics';
 
 const DAY_MS = 86400000;
@@ -182,9 +182,11 @@ function DayTimeline({ appointments, nowMinutes }) {
 }
 
 function WeekChips({ flags, todayJs, onToggle }) {
+  const { t, language } = useTranslation();
+  const labels = weekLabels(language);
   return (
     <div className="flex gap-1">
-      {WEEK_LABELS.map((d) => {
+      {labels.map((d) => {
         const on = !!flags[d.js];
         const cls = cn(
           'flex-1 text-center text-[10.5px] py-1 rounded-md border transition-colors',
@@ -200,8 +202,8 @@ function WeekChips({ flags, todayJs, onToggle }) {
             key={d.js}
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggle(d.js); }}
-            title={on ? `${d.short}: ish kuni — bosib dam olish kuni qiling` : `${d.short}: dam olish kuni — bosib ish kuni qiling`}
-            aria-label={`${d.short}: ${on ? 'ish kuni' : 'dam olish kuni'}`}
+            title={on ? t('staff.workDayHint', { day: d.short }) : t('staff.offDayHint', { day: d.short })}
+            aria-label={`${d.short}: ${on ? t('staff.workDay') : t('staff.offDay')}`}
             aria-pressed={on}
             className={cls}
           >
@@ -383,7 +385,7 @@ export default function Staff() {
       row.atWork = !row.inactive && (row.scheduledToday === true || row.todayAppts.length > 0 || busy);
 
       const flags = {};
-      WEEK_LABELS.forEach((d) => {
+      weekLabels(language).forEach((d) => {
         const scheduled = isScheduledOn(row.user.workingHours, d.js);
         if (scheduled != null) flags[d.js] = scheduled;
         else flags[d.js] = row.weekdayHits.has(d.js);
@@ -602,7 +604,7 @@ export default function Staff() {
     const prevWh = card.user.workingHours && typeof card.user.workingHours === 'object' ? card.user.workingHours : {};
     const wh = { ...prevWh };
     // Jadval umuman kiritilmagan bo'lsa, ko'rinib turgan holatni boshqa kunlar uchun ham saqlab qo'yamiz
-    WEEK_LABELS.forEach((d) => {
+    weekLabels(language).forEach((d) => {
       if (!scheduleForDay(wh, d.js)) {
         wh[String(d.js)] = { active: !!card.dayFlags?.[d.js], start: '09:00', end: '18:00' };
       }
@@ -614,13 +616,13 @@ export default function Staff() {
     if ('isOpen' in day && !('active' in day)) day.isOpen = nextOn; else day.active = nextOn;
     wh[key] = day;
 
-    const label = WEEK_LABELS.find((d) => d.js === jsDay)?.short || '';
+    const label = weekLabels(language).find((d) => d.js === jsDay)?.short || '';
     setUsers((prev) => prev.map((u) => (String(u.id) === String(card.id) ? { ...u, workingHours: wh } : u)));
     try {
       const sameDays = (fresh) => {
         let stored = fresh.workingHours;
         if (typeof stored === 'string') { try { stored = JSON.parse(stored); } catch { stored = null; } }
-        return WEEK_LABELS.every((d) => isScheduledOn(stored, d.js) === isScheduledOn(wh, d.js));
+        return weekLabels(language).every((d) => isScheduledOn(stored, d.js) === isScheduledOn(wh, d.js));
       };
       const verified = await persistStaffFields(card, { workingHours: wh }, sameDays);
       const msg = `${card.name}: ${label} — ${nextOn ? 'ish kuni' : 'dam olish kuni'}`;
@@ -1478,7 +1480,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
     const explicit = key ? explicitAccess[key] : undefined;
     return [name, isAdminRole ? true : (typeof explicit === 'boolean' ? explicit : template), key];
   });
-  const weekDays = WEEK_LABELS.map((d, i) => {
+  const weekDays = weekLabels(language).map((d, i) => {
     const date = addDays(weekStart, i);
     const key = isoDate(date);
     const rawHours = scheduleHoursLabel(card.user.workingHours, d.js);

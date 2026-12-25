@@ -2,6 +2,8 @@
 
 import { useState, type ReactElement } from "react";
 import { chargeAmount, formatUzs, TARIFFS, type BillingCycle, type PlanId } from "@/config/tariffs";
+import { useLandingI18n } from "@/components/i18n-provider";
+import { landingSections } from "@/lib/sections";
 
 const NAVY = "#0b2f45";
 const TEAL = "#0f766e";
@@ -79,6 +81,8 @@ function registerHref(plan: PlanId, cycle: BillingCycle) {
 export function Pricing({ standalone = false }: { standalone?: boolean }) {
   const [cycle, setCycle] = useState<BillingCycle>("month");
   const yearly = cycle === "year";
+  const { t, language } = useLandingI18n();
+  const copy = landingSections(language);
 
   return (
     <section id="tariflar" className="scroll-mt-24 bg-[#f4f7fb] text-[#102033]" style={{ backgroundImage: "linear-gradient(to right, rgba(15,42,68,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,42,68,0.045) 1px, transparent 1px)", backgroundSize: "32px 32px" }}>
@@ -93,17 +97,17 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
           <div className="flex flex-col items-start gap-3 lg:items-end">
             <div className="flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm">
-                <span className="text-[#0f766e]" aria-hidden>◷</span> 14 kunlik bepul sinov
+                <span className="text-[#0f766e]" aria-hidden>◷</span> {t("pricingTrial")}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm">
-                <span className="text-[#0f766e]" aria-hidden>▣</span> Yillik to&apos;lovda 2 oy bepul
+                <span className="text-[#0f766e]" aria-hidden>▣</span> {t("pricingYear")}
               </span>
             </div>
             <a
               href={registerHref("pro", cycle)}
               className="inline-flex items-center gap-3 rounded-full bg-[#0b3550] py-1.5 pl-5 pr-1.5 text-sm font-semibold text-white shadow-lg shadow-slate-900/10"
             >
-              Bepul sinab ko&apos;ring
+              {t("tryFree")}
               <span className="grid h-9 w-9 place-items-center rounded-full bg-[#14b8a6] text-lg text-white">→</span>
             </a>
           </div>
@@ -111,16 +115,16 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
 
         <div className="mt-8 flex flex-col gap-5 lg:mt-6 lg:flex-row lg:items-end lg:justify-between">
           <h2 className="max-w-xl text-4xl font-semibold tracking-tight text-[#102033] sm:text-5xl">
-            Klinikangiz uchun <span className="text-[#0f766e]">to&apos;g&apos;ri tarif</span>
+            {t("pricingTitle")} <span className="text-[#0f766e]">{t("pricingAccent")}</span>
           </h2>
-          <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="To'lov davri">
+          <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label={t("billingPeriod")}>
             <button
               type="button"
               aria-pressed={!yearly}
               onClick={() => setCycle("month")}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${!yearly ? "bg-[#0b3550] text-white" : "text-slate-600"}`}
             >
-              Oylik
+              {t("monthly")}
             </button>
             <button
               type="button"
@@ -128,7 +132,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
               onClick={() => setCycle("year")}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${yearly ? "bg-[#0b3550] text-white" : "text-slate-600"}`}
             >
-              Yillik · 2 oy bepul
+              {t("yearly")}
             </button>
           </div>
         </div>
@@ -148,23 +152,23 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
               >
                 {featured ? (
                   <span className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#0b3550] shadow-sm">
-                    ★ Eng ommabop
+                    ★ {copy.popular}
                   </span>
                 ) : null}
                 <h3 className={`font-display text-3xl font-semibold ${featured ? "text-white" : "text-[#102033]"}`}>{item.name}</h3>
-                <p className={`mt-1 max-w-[16rem] text-sm ${featured ? "text-white/80" : "text-slate-500"}`}>{item.audience}</p>
+                <p className={`mt-1 max-w-[16rem] text-sm ${featured ? "text-white/80" : "text-slate-500"}`}>{copy.tariffs[item.id].audience}</p>
                 <p className="mt-5 flex items-end gap-2">
                   <span className="text-4xl font-semibold tracking-tight sm:text-5xl">{formatUzs(amount)}</span>
                   <span className={`mb-1 text-sm font-medium ${featured ? "text-white/75" : "text-slate-500"}`}>
-                    so&apos;m/{yearly ? "yiliga" : "oyiga"}
+                    {yearly ? copy.perYear : copy.perMonth}
                   </span>
                 </p>
-                {yearly ? <p className={`mt-1 text-xs font-semibold ${featured ? "text-teal-100" : "text-[#0f766e]"}`}>10 oy narxi · 2 oy bepul</p> : null}
+                {yearly ? <p className={`mt-1 text-xs font-semibold ${featured ? "text-teal-100" : "text-[#0f766e]"}`}>{copy.yearlyNote}</p> : null}
                 <ul className="mt-6 flex-1 space-y-3">
-                  {item.features.map((feature) => (
-                    <li key={feature.label} className="flex items-start gap-2.5 text-sm leading-snug">
+                  {item.features.map((feature, index) => (
+                    <li key={feature.id} className="flex items-start gap-2.5 text-sm leading-snug">
                       <RowIcon id={feature.id} light={featured} />
-                      <span className={featured ? "text-white/95" : "text-slate-700"}>{feature.label}</span>
+                      <span className={featured ? "text-white/95" : "text-slate-700"}>{copy.tariffs[item.id].features[index] || feature.label}</span>
                     </li>
                   ))}
                 </ul>
@@ -179,7 +183,7 @@ export function Pricing({ standalone = false }: { standalone?: boolean }) {
                       : "border border-[#0b3550]/20 bg-white text-[#0b3550] hover:bg-slate-50"
                   }`}
                 >
-                  Bepul sinab ko&apos;ring
+                  {t("tryFree")}
                 </a>
               </article>
             );
