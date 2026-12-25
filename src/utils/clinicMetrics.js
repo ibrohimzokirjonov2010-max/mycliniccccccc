@@ -142,7 +142,7 @@ export function scheduleHoursLabel(workingHours, jsDay) {
   const day = scheduleForDay(workingHours, jsDay);
   if (!day) return null;
   const open = ('active' in day) ? !!day.active : ('isOpen' in day ? !!day.isOpen : null);
-  if (open === false) return 'dam';
+  if (open === false) return 'dam'; // i18n-allow: stored schedule off token
   if (day.start && day.end) {
     const end = String(day.end).slice(0, 5);
     return `${day.start}–${end === '00:00' || end === '24:00' ? '24:00' : end}`;

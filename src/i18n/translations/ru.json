@@ -1126,7 +1126,8 @@
     "allServices": "Все",
     "searchService": "Поиск услуги",
     "multiService": "можно несколько",
-    "visitCount": "{count}"
+    "visitCount": "{count}",
+    "doctorDayOff": "выходной"
   },
   "inventory": {
     "title": "Склад",
@@ -2142,7 +2143,8 @@
       "currentPassword": "Текущий пароль",
       "stepUpHint": "Чтобы увидеть пароль сотрудника, введите свой текущий пароль.",
       "stepUpConfirm": "Подтвердить",
-      "stepUpFailed": "Неверный текущий пароль"
+      "stepUpFailed": "Неверный текущий пароль",
+      "passwordAvailabilityHint": "Пароли существующих сотрудников появляются после следующего входа сотрудника или после того, как руководитель задаст новый пароль."
     },
     "schedule": {
       "title": "Мои рабочие часы (недельный график)",
@@ -4453,7 +4455,11 @@
     "presenceOn": "Активен",
     "presenceBusy": "На приёме",
     "presenceOff": "Не на смене",
-    "presenceInactive": "Неактивен"
+    "presenceInactive": "Неактивен",
+    "dayOnToggle": "{day}: рабочий день — нажмите, чтобы сделать выходным",
+    "dayOffToggle": "{day}: выходной — нажмите, чтобы сделать рабочим днём",
+    "dayOff": "выходной",
+    "dayToggleSaved": "{name}: {day} — {state}"
   },
   "reports": {
     "netProfit": "ЧИСТАЯ ПРИБЫЛЬ",

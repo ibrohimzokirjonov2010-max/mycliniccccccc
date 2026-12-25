@@ -97,6 +97,9 @@ test('ru and en keep the same placeholders as uz and no empty count units', () =
   assert.deepEqual(problems, []);
   assert.equal(ru.technicians.smsModal.subtitle, 'Автоматическое уведомление через Telegram');
   assert.notEqual(en.common.countUnit, 'leads');
+  assert.equal(uz.appointments.doctorDayOff, 'dam');
+  assert.equal(ru.appointments.doctorDayOff, 'выходной');
+  assert.equal(en.appointments.doctorDayOff, 'day off');
 });
 
 test('language switcher lists Uzbek, Russian, and English', () => {

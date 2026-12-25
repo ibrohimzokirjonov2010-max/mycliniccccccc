@@ -181,6 +181,7 @@ function DayTimeline({ appointments, nowMinutes }) {
 }
 
 function WeekChips({ flags, todayJs, onToggle }) {
+  const { t } = useTranslation();
   return (
     <div className="flex gap-1">
       {WEEK_LABELS.map((d) => {
@@ -199,8 +200,8 @@ function WeekChips({ flags, todayJs, onToggle }) {
             key={d.js}
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggle(d.js); }}
-            title={on ? `${d.short}: ish kuni — bosib dam olish kuni qiling` : `${d.short}: dam olish kuni — bosib ish kuni qiling`}
-            aria-label={`${d.short}: ${on ? 'ish kuni' : 'dam olish kuni'}`}
+            title={on ? t('staff.dayOnToggle', { day: d.short }) : t('staff.dayOffToggle', { day: d.short })}
+            aria-label={`${d.short}: ${on ? t('staff.workDay') : t('staff.dayOff')}`}
             aria-pressed={on}
             className={cls}
           >
@@ -643,7 +644,7 @@ export default function Staff() {
         return WEEK_LABELS.every((d) => isScheduledOn(stored, d.js) === isScheduledOn(wh, d.js));
       };
       const verified = await persistStaffFields(card, { workingHours: wh }, sameDays);
-      const msg = `${card.name}: ${label} — ${nextOn ? 'ish kuni' : 'dam olish kuni'}`;
+      const msg = t('staff.dayToggleSaved', { name: card.name, day: label, state: nextOn ? t('staff.workDay') : t('staff.dayOff') });
       if (verified) {
         notifyScheduleSaved();
         toast.success(msg);
@@ -1549,7 +1550,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
     const key = isoDate(date);
     const rawHours = scheduleHoursLabel(card.user.workingHours, d.js);
     const off = card.dayFlags?.[d.js] === false || rawHours === 'dam';
-    const hours = off ? 'dam' : rawHours;
+    const hours = off ? t('staff.offHours') : rawHours;
     return { ...d, date, key, count: card.weekCounts[key] || 0, hours, off, isToday: d.js === todayJs };
   });
 
@@ -1743,6 +1744,9 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
               </div>
               {canSeeStaffPasswords && (
                 <div className="rounded-xl border border-slate-100 p-3" data-testid="staff-login-password">
+                  <p className="mb-2 text-[11px] font-semibold leading-snug text-slate-500" data-testid="staff-password-availability-hint">
+                    {t('settings.credentials.passwordAvailabilityHint')}
+                  </p>
                   <div className="mb-0.5 flex items-center justify-between gap-2">
                     <span className="text-[10px] uppercase font-bold text-slate-400">{t('staff.mergeText140')}</span>
                     <div className="flex items-center gap-1">

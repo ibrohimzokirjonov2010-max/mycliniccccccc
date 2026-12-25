@@ -658,11 +658,6 @@ export default function MobileSettings() {
 
             {showMySchedule && (
               <div className="mt-4 pt-4 border-t border-slate-50 space-y-3" style={{ paddingBottom: 'var(--mobile-dock-clearance)' }}>
-                {!scheduleEditable && (
-                  <p className="text-[12px] font-semibold text-slate-500" data-testid="schedule-owner-note">
-                    {t('settings.schedule.ownerSets')}
-                  </p>
-                )}
                 <WeeklyScheduleEditor
                   schedule={mySchedule}
                   onChange={setMySchedule}

@@ -158,6 +158,9 @@ export function StaffTableCredentialHeader() {
 
   return (
     <div className="mt-2 min-w-0 space-y-2" data-testid="staff-doctors-credential-header">
+      <p className="text-[11px] font-semibold leading-snug text-slate-500" data-testid="staff-password-availability-hint">
+        {t('settings.credentials.passwordAvailabilityHint')}
+      </p>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{clinicLabel}</span>
         <span className="font-mono text-[12px] font-bold text-slate-800" data-testid="staff-doctors-clinic-id">

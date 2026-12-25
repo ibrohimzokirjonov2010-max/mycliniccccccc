@@ -213,6 +213,9 @@ export default function StaffCredentialsPanel() {
       <p className="text-[12px] font-semibold leading-snug text-slate-600">
         {t('settings.credentials.staffHint')}
       </p>
+      <p className="text-[12px] font-semibold leading-snug text-slate-500" data-testid="staff-password-availability-hint">
+        {t('settings.credentials.passwordAvailabilityHint')}
+      </p>
       {!steppedUp && (
         <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3" data-testid="staff-credentials-step-up">
           <p className="text-[12px] font-semibold text-slate-600">{t('settings.credentials.stepUpHint')}</p>

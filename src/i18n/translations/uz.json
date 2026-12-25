@@ -1126,7 +1126,8 @@
     "allServices": "Barchasi",
     "searchService": "Xizmat qidirish",
     "multiService": "bir nechta",
-    "visitCount": "{count} ta"
+    "visitCount": "{count} ta",
+    "doctorDayOff": "dam"
   },
   "inventory": {
     "title": "Ombor",
@@ -2142,7 +2143,8 @@
       "currentPassword": "Joriy parol",
       "stepUpHint": "Xodim parolini ko'rish uchun joriy parolingizni kiriting.",
       "stepUpConfirm": "Tasdiqlash",
-      "stepUpFailed": "Joriy parol noto'g'ri"
+      "stepUpFailed": "Joriy parol noto'g'ri",
+      "passwordAvailabilityHint": "Mavjud xodim parollari xodim keyingi marta kirgandan keyin yoki rahbar yangi parol qo'ygandan keyin ko'rinadi."
     },
     "schedule": {
       "title": "Mening ish vaqtlarim (Haftalik jadval)",
@@ -4246,7 +4248,11 @@
     "presenceOn": "Faol",
     "presenceBusy": "Qabulda",
     "presenceOff": "Ishda emas",
-    "presenceInactive": "Nofaol"
+    "presenceInactive": "Nofaol",
+    "dayOnToggle": "{day}: ish kuni — bosib dam olish kuni qiling",
+    "dayOffToggle": "{day}: dam olish kuni — bosib ish kuni qiling",
+    "dayOff": "dam olish kuni",
+    "dayToggleSaved": "{name}: {day} — {state}"
   },
   "payroll": {
     "title": "Ish haqi",

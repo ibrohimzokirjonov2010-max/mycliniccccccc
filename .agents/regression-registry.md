@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Shifokor tanlovidagi «dam» va mobil jadval izohi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`scripts/assert-no-hardcoded-uzbek.mjs`](scripts/assert-no-hardcoded-uzbek.mjs)
+- **Muammo:** RU tilida shifokor yonida `· dam` chiqardi. Mobil sozlamada shifokor uchun jadval izohi ikki marta ko‘rinardi.
+- **Sababi:** Qisqa `dam` qo‘shimchasi tarjima kalitisiz yozilgan, skaner esa `dam` so‘zini ushlamasdi. Mobil kartada izoh sarlavhada va ochilgan jadvalda takrorlangan.
+- **Qanday tuzatildi:** Qo‘shimcha `appointments.doctorDayOff` orqali chiqadi. Mobil izoh faqat sarlavhada qoldi. Skaner `dam` so‘zini ham tekshiradi.
+- **Qaytalamaslik choralari:** `npm run assert:i18n` `dam` ni ushlashi shart. Mobil `settings.schedule.ownerSets` bir marta chaqiriladi.
+
 ### Main bilan birlashtirish: kirish ma'lumotlari va ish jadvali tarjimasi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

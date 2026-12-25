@@ -955,7 +955,7 @@ export default function AppointmentModal({
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-slate-100">
                   {doctors.map(d => (
-                    <SelectItem key={String(d.id)} value={String(d.id)} className="rounded-lg font-bold">{d.name}{isDoctorOffOn(d, form.date) ? ' · dam' : ''}</SelectItem>
+                    <SelectItem key={String(d.id)} value={String(d.id)} className="rounded-lg font-bold">{d.name}{isDoctorOffOn(d, form.date) ? ` · ${t('appointments.doctorDayOff')}` : ''}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

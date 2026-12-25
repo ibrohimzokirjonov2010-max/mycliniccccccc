@@ -1021,7 +1021,8 @@
     "allServices": "All",
     "searchService": "Search services",
     "multiService": "select more than one",
-    "visitCount": "{count}"
+    "visitCount": "{count}",
+    "doctorDayOff": "day off"
   },
   "inventory": {
     "title": "Inventory",
@@ -2037,7 +2038,8 @@
       "currentPassword": "Current password",
       "stepUpHint": "Enter your current password to view a staff password.",
       "stepUpConfirm": "Confirm",
-      "stepUpFailed": "Current password is incorrect"
+      "stepUpFailed": "Current password is incorrect",
+      "passwordAvailabilityHint": "Existing staff passwords appear after the staff member's next sign-in or after the owner sets a new password."
     },
     "schedule": {
       "title": "My working hours (weekly schedule)",
@@ -4141,7 +4143,11 @@
     "presenceOn": "Active",
     "presenceBusy": "In visit",
     "presenceOff": "Off today",
-    "presenceInactive": "Inactive"
+    "presenceInactive": "Inactive",
+    "dayOnToggle": "{day}: working day — tap to mark as a day off",
+    "dayOffToggle": "{day}: day off — tap to mark as a working day",
+    "dayOff": "day off",
+    "dayToggleSaved": "{name}: {day} — {state}"
   },
   "leads": {
     "title": "Leads",
