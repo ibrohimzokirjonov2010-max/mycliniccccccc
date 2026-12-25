@@ -1335,8 +1335,8 @@ export default function AppointmentModal({
 
           <div className="appointment-sheet-summary px-4 sm:px-5 py-2 bg-white border-t border-slate-100 shrink-0" data-testid="appointment-service-summary">
             <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 truncate">Tanlangan</span>
-              <span className="text-[10px] font-black text-slate-500 shrink-0 tabular-nums">{selectedServices.length} ta · {formatMoneyAmount(form.price)} {t('common.currency')}</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 truncate">{t('common.selected')}</span>
+              <span className="text-[10px] font-black text-slate-500 shrink-0 tabular-nums">{selectedServices.length} {t('common.countUnit')} · {formatMoneyAmount(form.price)} {t('common.currency')}</span>
             </div>
             {selectedServices.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1">

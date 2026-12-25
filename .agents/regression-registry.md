@@ -13,6 +13,16 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Uchrashuv oynasidagi «Tanlangan» yorlig‘i
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/i18n/i18nCoverage.test.js`](src/i18n/i18nCoverage.test.js)
+- **Muammo:** EN tilida tanlangan xizmatlar xulosasida `TANLANGAN` chiqardi.
+- **Sababi:** Yorliq `t()` siz yozilgan, CSS esa uni katta harf qilgan. Skaner `tanlangan` so‘zini tekshirmasdi.
+- **Qanday tuzatildi:** Yorliq `common.selected` dan olinadi: EN `Selected`, RU `Выбрано`. Soni `common.countUnit` bilan chiqadi.
+- **Qaytalamaslik choralari:** `i18nCoverage.test.js` brend bo‘lmagan uz qiymati ru yoki en da aynan takrorlansa yiqiladi. `npm run assert:i18n` `tanlangan` ni ushlaydi.
+
 ### Shifokor tanlovidagi «dam» va mobil jadval izohi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

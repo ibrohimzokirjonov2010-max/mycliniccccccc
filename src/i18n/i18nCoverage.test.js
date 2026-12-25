@@ -102,6 +102,41 @@ test('ru and en keep the same placeholders as uz and no empty count units', () =
   assert.equal(en.appointments.doctorDayOff, 'day off');
 });
 
+const BRAND_OR_SHARED = [
+  /evrodent/i,
+  /^dental klinika$/i,
+  /klinika\.uz/i,
+];
+
+const UZBEK_MARK = /[ogOG]['’‘`ʻʼ]|\b(?:tanlangan|bemor\w*|shifokor\w*|saqlash|saqlandi|saqlanmadi|xizmat\w*|uchrashuv\w*|qabul\w*|xodim\w*|parol\w*|sozlama\w*|yuklash|bekor|qidirish|iltimos|tanlang|kiritish|yangilash|davolash|muolaja\w*|chegirma|hisobot\w*|bugungi|ertaga|barcha|filial\w*|tushum|dam|so['’‘`ʻʼ]?m)\b/i;
+
+function isBrandValue(value) {
+  return BRAND_OR_SHARED.some((pattern) => pattern.test(String(value || '')));
+}
+
+function looksUzbekValue(value) {
+  const text = String(value || '');
+  if (!text || isBrandValue(text)) return false;
+  return UZBEK_MARK.test(text);
+}
+
+test('ru and en do not copy non-brand Uzbek dictionary values', () => {
+  const flats = { uz: flatten(uz), ru: flatten(ru), en: flatten(en) };
+  const copied = [];
+  for (const [key, value] of Object.entries(flats.uz)) {
+    if (typeof value !== 'string') continue;
+    for (const lang of ['ru', 'en']) {
+      const other = flats[lang][key];
+      if (typeof other !== 'string') continue;
+      if (looksUzbekValue(other)) copied.push(`${lang} ${key} keeps Uzbek: ${other}`);
+      else if (other === value && looksUzbekValue(value)) copied.push(`${lang} ${key} = ${value}`);
+    }
+  }
+  assert.deepEqual(copied, []);
+  assert.equal(en.common.selected, 'Selected');
+  assert.equal(ru.common.selected, 'Выбрано');
+});
+
 test('language switcher lists Uzbek, Russian, and English', () => {
   const src = readFileSync(new URL('./LanguageContext.jsx', import.meta.url), 'utf8');
   assert.match(src, /code: 'uz'/);
