@@ -23,6 +23,8 @@ export const AuthProvider = ({ children }) => {
     const safeUser = sanitizeUser(userData);
     setUser(safeUser);
     setIsAuthenticated(true);
+    // Keep isAdmin as role === 'admin'. Owner staff/credential sections use
+    // canSeeStaffCredentialSections and must not widen this flag.
     setIsAdmin(safeUser.role === 'admin');
     setIsDoctor(safeUser.role === 'doctor');
     localStorage.removeItem('auth_token');

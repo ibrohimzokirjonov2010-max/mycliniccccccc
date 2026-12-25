@@ -13,6 +13,31 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Xodim paroli — admin owner/admin parolini ochardi, owner staff bo'limini ko'rmasdi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/credentialAccess.js`](src/lib/credentialAccess.js)
+  - [`api/_lib/credentials.js`](api/_lib/credentials.js)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/StaffTableCredentialAccess.jsx`](src/components/settings/StaffTableCredentialAccess.jsx)
+  - [`src/components/settings/StaffCredentialsPanel.jsx`](src/components/settings/StaffCredentialsPanel.jsx)
+- **Muammo Tavsifi:** `canRevealTargetCredentials` har qanday adminга klinika owneri va boshqa admin parolini ochishga ruxsat berardi. `AuthContext.isAdmin` faqat `role === 'admin'` bo'lgani uchun `owner` hisobi Sozlamalarda `Mavjud shifokorlar` / `Xodimlar boshqaruvi` ni ko'rmasdi.
+- **Sababi:** Reveal qoidasi parol o'zgartirish qoidasidan keng edi. Staff bo'limlari `isAdmin` ga bog'langan edi.
+- **Qanday tuzatildi:** Owner o'z klinikasidagi har kimni ochadi. Admin faqat owner va admin bo'lmagan xodimni ochadi. Har kim o'zini ochadi. Boshqa klinika 404. `staff-credentials` `canReveal` belgisini qaytaradi; UI ochilmaydigan qatorda faqat niqob ko'rsatadi. Staff/credential bo'limlarida owner admin kabi ko'rinadi. `AuthContext.isAdmin` o'zgarmagan.
+- **Qaytalamaslik choralari:** `node --test src/lib/credentialAccess.test.js src/lib/credentialsUi.test.js` o'tsin. Adminга owner yoki boshqa admin parolini ochmang. `isAdmin` ni owner uchun kengaytirmang. Staff bo'limlaridan tashqari gatingni kengaytirmang. Yangi `api/` funksiya qo'shmang.
+
+### Sozlamalar — Mavjud shifokorlar jadvalida PAROL ochilmaydi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/components/settings/StaffTableCredentialAccess.jsx`](src/components/settings/StaffTableCredentialAccess.jsx)
+- **Muammo Tavsifi:** Desktop Sozlamalar → Xodimlar dagi `Mavjud shifokorlar` jadvalida PAROL ustuni faqat `••••••••` ko'rsatardi. Rahbar parolni ochib yoki nusxalay olmasdi. Klinika ID va kirish havolasi shu kartada yo'q edi.
+- **Sababi:** Jadval xavfsizlik tuzatishidan keyin parolni umuman ko'rsatmasdi. Qayta tiklanadigan nusxa vault orqali faqat Profil kartasida ochilardi.
+- **Qanday tuzatildi:** Owner/admin uchun PAROL katagiga ko'z va nusxa tugmasi qo'yildi. Ochish `reveal-credential` va 5 daqiqalik step-up orqali. Qayta tiklanmasa `Parolni yangilash`. Karta sarlavhasida Klinika ID nusxasi va `Kirish havolasi` nusxasi. Mobil xodimlar ro'yxati ham shu oqimda. `users.password` render qilinmaydi.
+- **Qaytalamaslik choralari:** `node --test src/lib/credentialsUi.test.js src/lib/credentialAccess.test.js src/lib/credentialStepUp.test.js` o'tsin. Jadvalga `doctor.password` yoki `u.password` qaytarmang. Oddiy xodimga PAROL qiymatini ko'rsatmang. Yangi `api/` funksiya qo'shmang.
+
 ### Mobil sozlamalar — saqlash paneli header ostida qolmaydi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
@@ -51,6 +76,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** Sonner har bir `position` uchun alohida ro'yxat ochadi. `top-center` va `bottom-right` bitta stack emas. Top ro'yxatni CSS bilan pastga tushirish ikkala toastni bir koordinataga qo'yadi.
 - **Qanday tuzatildi:** Mobil Toaster `bottom-center`. Mobil Test va boshqa `top-center` chaqiriqlari default pozitsiyani meros qiladi, shunda success/error/Test bitta stackda. Top ro'yxatni pastga majburlaydigan CSS olib tashlandi. Mobil stack `expand`. Dock clearance 1023px gacha, 20px bo'shliq. Desktop `bottom-right` qoldi. Qatlamlar: dock 40, overlay 100, sheet 110.
 - **Qaytalamaslik choralari:** Mobil toastga `top-center` yoki alohida `position` bermang — Sonner balandlik offseti `toast.position` bo'yicha filtrlanadi. Top ro'yxatni pastki toastlar ustiga CSS bilan yopishtirmang. `node --test src/lib/toastDockClearance.test.js` o'tsin. Dock `z-40`, overlay `100`, sheet `110` tartibini buzmang.
+
 
 ### Kalendar — Yangi bemor oynasida Shifokor tanlanmaydi
 - **Sana:** 2026-12-25

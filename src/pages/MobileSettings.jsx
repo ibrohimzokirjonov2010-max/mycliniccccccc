@@ -27,6 +27,13 @@ import TariffCard from '@/components/settings/TariffCard';
 import BranchSettings from '@/components/settings/BranchSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
+import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
+import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
+import {
+  StaffTableCredentialAccess,
+  StaffTableCredentialHeader,
+  StaffTablePasswordCell,
+} from '@/components/settings/StaffTableCredentialAccess';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
 import WeeklyScheduleEditor from '@/components/settings/WeeklyScheduleEditor';
@@ -43,6 +50,7 @@ import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { canSeeStaffCredentialSections } from '@/lib/credentialAccess';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 
 const defaultSchedule = {
@@ -59,6 +67,9 @@ export default function MobileSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
+  // Owner is not isAdmin (AuthContext keeps isAdmin as role === 'admin').
+  // Staff/credential sections still treat owner as at least admin.
+  const canSeeStaffSection = isAdmin || canSeeStaffCredentialSections(authUser);
   const { refresh: refreshClinic } = useClinic();
   
   const [currentUser, setCurrentUser] = useState(authUser || null);
@@ -70,7 +81,8 @@ export default function MobileSettings() {
     name: '',
     phone: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    currentPassword: ''
   });
   const [savingMyProfile, setSavingMyProfile] = useState(false);
   const [mySchedule, setMySchedule] = useState({
@@ -113,6 +125,7 @@ export default function MobileSettings() {
             name: foundUser.name || foundUser.full_name || '',
             phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
             password: '',
+            currentPassword: '',
             confirmPassword: ''
           });
           if (foundUser.workingHours) {
@@ -154,7 +167,7 @@ export default function MobileSettings() {
     }
   };
 
-  useEffect(() => { load(); }, [authUser?.id, isAdmin]);
+  useEffect(() => { load(); }, [authUser?.id, isAdmin, canSeeStaffSection]);
 
   // Profil rasmini yuklash (Mobile)
   const handleAvatarUpload = async (e) => {
@@ -305,6 +318,10 @@ export default function MobileSettings() {
       toast.error('Yangi parol va tasdiqlash paroli mos kelmadi!');
       return;
     }
+    if (myProfileForm.password && !myProfileForm.currentPassword) {
+      toast.error('Joriy parolni kiriting');
+      return;
+    }
 
     setSavingMyProfile(true);
     try {
@@ -315,6 +332,7 @@ export default function MobileSettings() {
       };
       if (myProfileForm.password) {
         updatedFields.password = myProfileForm.password;
+        updatedFields.current_password = myProfileForm.currentPassword;
       }
 
       await base44.auth.updateUser(currentUser.id, updatedFields);
@@ -333,7 +351,7 @@ export default function MobileSettings() {
       } else {
         toast.success("✅ Profil ma'lumotlaringiz saqlandi!");
       }
-      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '' }));
+      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
       setSavedProfile({ name: myProfileForm.name.trim(), phone: myProfileForm.phone || '' });
       await load();
     } catch (err) {
@@ -442,7 +460,7 @@ export default function MobileSettings() {
         }}
         onCancel={() => {
           if (savedSchedule) setMySchedule(savedSchedule);
-          setMyProfileForm((prev) => ({ ...prev, name: savedProfile.name, phone: savedProfile.phone, password: '', confirmPassword: '' }));
+          setMyProfileForm((prev) => ({ ...prev, name: savedProfile.name, phone: savedProfile.phone, password: '', confirmPassword: '', currentPassword: '' }));
         }}
       />
       {/* Header */}
@@ -545,6 +563,11 @@ export default function MobileSettings() {
             <ChevronRight className="w-5 h-5 text-slate-300" />
           </div>
 
+          <OwnCredentialsCard username={currentUser?.username || authUser?.username} />
+          {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
+            <StaffCredentialsPanel />
+          )}
+
           <form onSubmit={handleSaveMyProfile} className="space-y-3">
             <div className="space-y-1">
               <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">To'liq ism *</Label>
@@ -563,6 +586,15 @@ export default function MobileSettings() {
                 onChange={e => setMyProfileForm({ ...myProfileForm, phone: readPhoneMaskChange(myProfileForm.phone || '', e) })}
                 placeholder="+998 90 123 45 67"
                 className="h-11 rounded-xl font-bold bg-slate-50 border-slate-100" 
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[11px] uppercase font-black text-slate-400 tracking-widest ml-1 block">Joriy parol</Label>
+              <PasswordInput
+                placeholder="Joriy parol"
+                value={myProfileForm.currentPassword || ''}
+                onChange={e => setMyProfileForm({ ...myProfileForm, currentPassword: e.target.value })}
+                className="h-11 rounded-xl text-[14px] bg-slate-50 border-slate-100"
               />
             </div>
             <div className="grid grid-cols-1 gap-2 pt-1 min-[390px]:grid-cols-2">
@@ -757,26 +789,30 @@ export default function MobileSettings() {
 
         {canRevealClinicKey(currentUser?.role || authUser?.role) && <TariffCard />}
 
-        {/* ADMIN EXCLUSIVE SECTIONS */}
-        {isAdmin && (
+        {/* Staff credential section: admin, or owner treated as admin for this section only */}
+        {canSeeStaffSection && (
           <>
             {/* Staff Management (Admin Only) */}
+            <StaffTableCredentialAccess enabled={canSeeStaffSection}>
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.22 }}
               className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100"
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-                    <Users className="w-5 h-5" />
+              <div className="mb-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                      <Users className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-sm">Xodimlar boshqaruvi</h3>
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm">Xodimlar boshqaruvi</h3>
+                  <Button size="sm" onClick={() => setShowStaffForm(!showStaffForm)} className="rounded-xl font-bold text-xs">
+                    + Yangi
+                  </Button>
                 </div>
-                <Button size="sm" onClick={() => setShowStaffForm(!showStaffForm)} className="rounded-xl font-bold text-xs">
-                  + Yangi
-                </Button>
+                <StaffTableCredentialHeader />
               </div>
 
               {showStaffForm && (
@@ -869,6 +905,7 @@ export default function MobileSettings() {
                       <p className="font-bold text-sm text-slate-900 break-words">{u.name || u.full_name}</p>
                       <p className="text-xs text-slate-500 break-words">{u.specialty || u.role || 'Shifokor'}</p>
                       <span className="block text-[10px] font-mono text-slate-400 break-all">Login: {u.username || '—'}</span>
+                      <StaffTablePasswordCell userId={u.id} compact />
                       <span className="mt-1.5 inline-flex max-w-full text-xs font-black bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
                         <span className={commissionRateLabel(u).unset ? 'font-semibold text-slate-400' : undefined}>
                           {commissionRateLabel(u).text}
@@ -891,6 +928,7 @@ export default function MobileSettings() {
                 )}
               </div>
             </motion.div>
+            </StaffTableCredentialAccess>
           </>
         )}
 

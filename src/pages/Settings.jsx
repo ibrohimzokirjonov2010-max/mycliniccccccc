@@ -18,6 +18,13 @@ import PublicPageSettings from '@/components/settings/PublicPageSettings';
 import WebsiteIntegrationSettings from '@/components/settings/WebsiteIntegrationSettings';
 import BranchSettings from '@/components/settings/BranchSettings';
 import StaffRolesPanel from '@/components/settings/StaffRolesPanel';
+import OwnCredentialsCard from '@/components/settings/OwnCredentialsCard';
+import StaffCredentialsPanel from '@/components/settings/StaffCredentialsPanel';
+import {
+  StaffTableCredentialAccess,
+  StaffTableCredentialHeader,
+  StaffTablePasswordCell,
+} from '@/components/settings/StaffTableCredentialAccess';
 import SettingsPanelBoundary from '@/components/settings/SettingsPanelBoundary';
 import { useAuth } from '@/lib/AuthContext';
 import { visibleClinicAddress } from '@/lib/clinicAddress';
@@ -44,6 +51,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
+import { canSeeStaffCredentialSections } from '@/lib/credentialAccess';
 import { omitSubscriptionControl } from '@/lib/subscriptionCancel';
 import {
   browserNotificationPermission,
@@ -58,6 +66,9 @@ export default function Settings() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
+  // Owner is not isAdmin (AuthContext keeps isAdmin as role === 'admin').
+  // Staff/credential sections still treat owner as at least admin.
+  const canSeeStaffSection = isAdmin || canSeeStaffCredentialSections(authUser);
   const [settingsTab, setSettingsTab] = useState(() => firstSettingsTab(false));
   const [logoutOpen, setLogoutOpen] = useState(false);
   useEffect(() => {
@@ -90,7 +101,8 @@ export default function Settings() {
     name: '',
     phone: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    currentPassword: ''
   });
   const [savingMyProfile, setSavingMyProfile] = useState(false);
   const [mySchedule, setMySchedule] = useState(defaultSchedule);
@@ -122,7 +134,8 @@ export default function Settings() {
           name: foundUser.name || foundUser.full_name || '',
           phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
           password: '',
-          confirmPassword: ''
+          confirmPassword: '',
+          currentPassword: ''
         });
         setMySchedule(foundUser.workingHours || defaultSchedule);
         setSavedSchedule(foundUser.workingHours || defaultSchedule);
@@ -139,7 +152,7 @@ export default function Settings() {
         });
       }
       setClinicUsers(allUsers || []);
-      if (isAdmin) setUsers(allUsers || []);
+      if (canSeeStaffSection) setUsers(allUsers || []);
     } catch (error) {
       console.error('Settings load error:', error);
     } finally {
@@ -172,7 +185,7 @@ export default function Settings() {
     }
   };
 
-  useEffect(() => { load(); }, [authUser?.id, isAdmin]);
+  useEffect(() => { load(); }, [authUser?.id, isAdmin, canSeeStaffSection]);
 
   // Profil rasmini yuklash / o'zgartirish
   const handleAvatarUpload = async (e) => {
@@ -330,6 +343,10 @@ export default function Settings() {
       toast.error('Yangi parol va tasdiqlash paroli bir-biriga mos kelmadi!');
       return;
     }
+    if (myProfileForm.password && !myProfileForm.currentPassword) {
+      toast.error('Joriy parolni kiriting');
+      return;
+    }
 
     setSavingMyProfile(true);
     try {
@@ -340,6 +357,7 @@ export default function Settings() {
       };
       if (myProfileForm.password) {
         updatedFields.password = myProfileForm.password;
+        updatedFields.current_password = myProfileForm.currentPassword;
       }
 
       await base44.auth.updateUser(currentUser.id, updatedFields);
@@ -360,7 +378,7 @@ export default function Settings() {
         toast.success("✅ Profil ma'lumotlaringiz muvaffaqiyatli saqlandi!");
       }
       
-      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '' }));
+      setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -473,8 +491,7 @@ export default function Settings() {
             {t('settings.tabs.myProfile') || SETTINGS_TAB_LABELS.profile}
           </TabsTrigger>
 
-          {isAdmin && (
-            <>
+          {canSeeStaffSection && (
               <TabsTrigger 
                 value="staff" 
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
@@ -482,7 +499,10 @@ export default function Settings() {
                 <Users className="w-3.5 h-3.5 text-purple-600" /> 
                 {t('settings.tabs.staff') || SETTINGS_TAB_LABELS.staff}
               </TabsTrigger>
+          )}
 
+          {isAdmin && (
+            <>
               <TabsTrigger 
                 value="public-page" 
                 className="rounded-lg px-3.5 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs font-bold text-xs flex items-center gap-1.5 transition-all text-slate-600"
@@ -822,8 +842,11 @@ export default function Settings() {
 
               </div>
             </TabsContent>
+          </>
+        )}
 
             {/* TAB 4: STAFF SETTINGS (XODIMLAR) */}
+            {canSeeStaffSection && (
             <TabsContent value="staff" className="space-y-6">
               <StaffRolesPanel users={users} currentUserId={authUser?.id} onChanged={load} />
 
@@ -910,8 +933,9 @@ export default function Settings() {
               </div>
 
               {/* Part 2: Existing Doctors Table */}
+              <StaffTableCredentialAccess enabled={canSeeStaffSection}>
               <div className="border border-slate-300 rounded-2xl bg-white shadow-sm overflow-hidden">
-                <div className="bg-slate-100 border-b border-slate-300 px-4 py-3 flex items-center justify-between">
+                <div className="bg-slate-100 border-b border-slate-300 px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-lg bg-purple-700 text-white flex items-center justify-center font-black text-xs">
                       <Users className="w-4 h-4" />
@@ -920,6 +944,7 @@ export default function Settings() {
                       {t('settings.staff.availableDoctors', { count: users.filter(u => u.role === 'doctor').length }) || `Mavjud shifokorlar (${users.filter(u => u.role === 'doctor').length} ta)`}
                     </h3>
                   </div>
+                  <StaffTableCredentialHeader />
                 </div>
 
                 <div className="overflow-x-auto">
@@ -970,8 +995,8 @@ export default function Settings() {
                               <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-700">
                                 {doctor.username || doctor.name?.toLowerCase().replace(/\s+/g, '.')}
                               </td>
-                              <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-400 bg-slate-50/40 tracking-widest">
-                                ••••••••
+                              <td className="py-2.5 px-3 border-r border-slate-200 bg-slate-50/40">
+                                <StaffTablePasswordCell userId={doctor.id} />
                               </td>
                               <td className="py-2.5 px-3 border-r border-slate-200 text-center">
                                 <Button 
@@ -1059,10 +1084,10 @@ export default function Settings() {
                   </table>
                 </div>
               </div>
+              </StaffTableCredentialAccess>
 
             </TabsContent>
-          </>
-        )}
+            )}
 
         {/* TAB 5: MY PROFILE SETTINGS */}
         <TabsContent value="profile" className="max-w-4xl space-y-6">
@@ -1139,6 +1164,13 @@ export default function Settings() {
               </div>
             </div>
 
+            <div className="p-4 space-y-3 border-b border-slate-200">
+              <OwnCredentialsCard username={currentUser?.username} />
+              {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
+                <StaffCredentialsPanel />
+              )}
+            </div>
+
             {/* Profile Table */}
             <form onSubmit={handleSaveMyProfile}>
               
@@ -1188,10 +1220,29 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* Row 3: New Password */}
+                {/* Row: current password, required only when changing password */}
                 <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
                   <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
                     3
+                  </div>
+                  <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span className="font-bold text-slate-800">Joriy parol</span>
+                  </div>
+                  <div className="col-span-7 p-2">
+                    <PasswordInput
+                      placeholder="Joriy parol"
+                      value={myProfileForm.currentPassword || ''}
+                      onChange={e => setMyProfileForm({ ...myProfileForm, currentPassword: e.target.value })}
+                      className="h-9 text-xs font-mono border-slate-200 rounded-lg focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3: New Password */}
+                <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
+                  <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
+                    4
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
@@ -1213,7 +1264,7 @@ export default function Settings() {
                 {/* Row 4: Confirm Password */}
                 <div className="grid grid-cols-12 hover:bg-slate-50/50 transition-colors">
                   <div className="col-span-1 bg-slate-50 border-r border-slate-200 font-mono text-[11px] text-slate-400 flex items-center justify-center font-bold">
-                    4
+                    5
                   </div>
                   <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-500 shrink-0" />
