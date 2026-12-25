@@ -24,6 +24,8 @@ import { appointmentMatchesDoctor } from '@/utils/doctorMatch';
 import { isCancelledStatus } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
+import { slotsForDoctors } from '@/lib/bookingHours';
+import { nextHourClock, slotRangeLabel } from '@/lib/staffSchedule';
 import { UZ_WEEKDAY_SHORT_SUNDAY_FIRST } from '@/lib/weekdayLabels';
 
 /**
@@ -215,6 +217,16 @@ export default function MobileAppointmentsV2() {
     }
   }, [isDoctor, user]);
 
+  useEffect(() => {
+    const reload = () => { loadData(); };
+    window.addEventListener('crm-schedule-updated', reload);
+    window.addEventListener('crm-data-updated', reload);
+    return () => {
+      window.removeEventListener('crm-schedule-updated', reload);
+      window.removeEventListener('crm-data-updated', reload);
+    };
+  }, [loadData]);
+
   const handleSearchResultClick = useCallback((app) => {
     if (!app.date) return;
     
@@ -356,10 +368,18 @@ export default function MobileAppointmentsV2() {
     }).sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00'));
   }, [appointments, selectedDate, selectedDoctorId, searchQuery, doctors, listAll, hideCancelled]);
 
-  const WORKING_HOURS = useMemo(
+  const clinicSlots = useMemo(
     () => buildClinicTimeSlots(workStartHour, workEndHour),
     [workStartHour, workEndHour],
   );
+
+  const WORKING_HOURS = useMemo(() => {
+    const dateStr = toLocalDateStr(selectedDate);
+    const visible = selectedDoctorId
+      ? doctors.filter((doc) => String(doc.id) === String(selectedDoctorId))
+      : doctors;
+    return slotsForDoctors(visible, dateStr, clinicSlots);
+  }, [clinicSlots, doctors, selectedDate, selectedDoctorId]);
 
   const apptsBySlot = useMemo(() => {
     const map = {};
@@ -637,11 +657,12 @@ export default function MobileAppointmentsV2() {
                     ))
                   )}
                 </div>              ) : (
-                // Timeline follows clinic working hours
+                // Timeline follows the selected doctor's saved weekday hours
                 <div className="space-y-0">
                   {WORKING_HOURS.map((hour) => {
                     const slotAppts = apptsBySlot[hour] || [];
                     const isEmpty = slotAppts.length === 0;
+                    const range = slotRangeLabel(hour, nextHourClock(hour));
 
                     return (
                       <div key={hour}>
@@ -649,7 +670,7 @@ export default function MobileAppointmentsV2() {
                           // Empty slot row
                           <div className="day-appt-row mb-2">
                             <div className="day-time-col flex items-center justify-end gap-1">
-                              <span className="whitespace-nowrap text-[13px] font-extrabold text-slate-900 tabular-nums leading-none">{hour}</span>
+                              <span className="whitespace-nowrap text-[11px] font-extrabold text-slate-900 tabular-nums leading-none">{hour}</span>
                               <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
                             </div>
                             <button
@@ -658,9 +679,10 @@ export default function MobileAppointmentsV2() {
                                 setShowAddModal(true);
                               }}
                               className="flex-1 min-w-0 flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white/60 px-2.5 h-16 text-left active:bg-emerald-50"
+                              data-testid={`free-slot-${hour}`}
                             >
                               <span className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><Plus className="w-4 h-4" /></span>
-                              <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold text-slate-800 leading-tight">Bo'sh vaqt</span><span className="block text-[12px] text-slate-500 leading-tight">Uchrashuv qo'shish</span></span>
+                              <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold text-slate-800 leading-tight">{t('appointments.freeSlot', "Bo'sh vaqt")}</span><span className="block text-[11px] text-slate-500 leading-tight tabular-nums">{range}</span></span>
                               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                             </button>
                           </div>

@@ -528,6 +528,7 @@
     "legendBusy": "Busy",
     "legendPast": "Past",
     "legendAvailable": "Available",
+    "freeSlot": "Free slot",
     "timePassed": "This time has already passed, please choose another time",
     "manualTimeHint": "Manual booking accepts 10-minute times",
     "timeBusy": "⚠️ Busy at {time}: {patient}",
@@ -1003,6 +1004,38 @@
       "reports": "Reports",
       "expenses": "Expenses",
       "staff": "Staff"
+    },
+    "schedule": {
+      "title": "My working hours (weekly schedule)",
+      "mobileTitle": "My working hours",
+      "manage": "Manage appointment hours",
+      "ownerSets": "Your schedule is set by the clinic owner",
+      "unsaved": "Changes are not saved",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saveSchedule": "Save schedule",
+      "saving": "Saving...",
+      "saved": "Your working hours were saved",
+      "saveError": "Could not save working hours",
+      "endAfterStart": "End time must be after start time",
+      "leaveWarning": "You have unsaved changes. Leave without saving?",
+      "active": "Open",
+      "off": "Off",
+      "dayOff": "Day off",
+      "start": "Start",
+      "end": "End",
+      "close": "Close",
+      "edit": "Edit",
+      "view": "View",
+      "days": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "0": "Sunday"
+      }
     }
   },
   "treatmentPlan": {

@@ -158,7 +158,8 @@ test('Saturday 19:00 is outside clinic hours when the doctor has no stored sched
   assert.equal(canBookSlot({ workingHours: null, date: '2026-12-12', time: '19:00', clinic }).ok, false);
   assert.equal(canBookSlot({ workingHours: null, date: '2026-12-12', time: '10:00', clinic }).ok, true);
   const wideDoctor = { 6: { active: true, start: '09:00', end: '20:00' } };
-  assert.match(bookingTimeWarning(wideDoctor, '2026-12-12', '19:00', clinic), /Klinika ish vaqti/);
+  assert.equal(bookingTimeWarning(wideDoctor, '2026-12-12', '19:00', clinic), '');
+  assert.match(bookingTimeWarning(wideDoctor, '2026-12-12', '20:00', clinic), /Ish vaqti/);
 });
 
 test('clinic hours have one default and a saved calendar window wins over the public sentence', () => {

@@ -1626,6 +1626,17 @@ class HybridEntityLoader {
       this._setData(data);
     }
 
+    if (this.entityName === 'User') {
+      try {
+        const clinicId = this._getClinicId();
+        const sysUsers = JSON.parse(localStorage.getItem('system_users') || '[]');
+        sysUsers.forEach((user) => {
+          if (String(user.clinic_id) !== String(clinicId)) return;
+          if (!data.find((row) => String(row.id) === String(user.id))) data.push(user);
+        });
+      } catch { /* local user cache unavailable */ }
+    }
+
     if (orderBy.startsWith('-')) {
       const field = orderBy.substring(1);
       data.sort((a, b) => (b[field] || '') > (a[field] || '') ? 1 : -1);
@@ -1701,12 +1712,26 @@ class HybridEntityLoader {
   _localStorageUpdate(id, payload) {
     const data = this._getData();
     const index = data.findIndex(i => i.id === id);
+    let next = null;
     if (index >= 0) {
       data[index] = { ...data[index], ...payload };
       this._setData(data);
-      return data[index];
+      next = data[index];
+    } else if (this.entityName === 'User') {
+      next = { ...payload, id };
+      data.push(next);
+      this._setData(data);
     }
-    return null;
+    if (this.entityName === 'User' && next) {
+      try {
+        const sysUsers = JSON.parse(localStorage.getItem('system_users') || '[]');
+        const sysIndex = sysUsers.findIndex((user) => String(user.id) === String(id));
+        if (sysIndex >= 0) sysUsers[sysIndex] = { ...sysUsers[sysIndex], ...payload, id };
+        else sysUsers.push(next);
+        localStorage.setItem('system_users', JSON.stringify(sysUsers));
+      } catch { /* local user cache unavailable */ }
+    }
+    return next;
   }
 
   _localStorageDelete(id) {
