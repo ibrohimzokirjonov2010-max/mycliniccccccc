@@ -496,11 +496,11 @@ export default function Patients() {
             type="button"
             onClick={openQuickPatient}
             data-testid="patients-tezkor"
-            aria-label={t('patients.quick')}
+            aria-label={t('patients.quick.title')}
             className="inline-flex h-10 items-center gap-1 rounded-xl border-none bg-gradient-to-r from-amber-400 to-orange-500 px-3 text-[13px] font-bold text-white shadow-sm shadow-orange-500/20 max-[359px]:w-10 max-[359px]:px-0"
           >
             <span aria-hidden>⚡</span>
-            <span className="max-[359px]:sr-only">{t('patients.quick')}</span>
+            <span className="max-[359px]:sr-only">{t('patients.quick.title')}</span>
           </button>
           <HeaderAction onClick={() => setFlowOpen(true)} ariaLabel={t('patients.addNew')} />
         </div>

@@ -191,6 +191,11 @@ test('partial payment and implant follow-up failures show a warning toast', () =
   assert.doesNotMatch(payments, /silent: true \}\)\.catch\(\(\) => \{\}\)/);
   assert.match(mobilePayments, /toast\.warning\(t\('payments\.planUpdateFailed'\)\)/);
   assert.match(mobilePayments, /toast\.warning\(t\('payments\.balanceUpdateFailed'\)\)/);
+  assert.match(mobilePayments, /userFacingWriteError\(error, t\('common\.saveFailedRetry'\)\)/);
+  assert.equal(
+    userFacingWriteError(new TypeError('Failed to fetch'), translate('common.saveFailedRetry')),
+    NETWORK_FAILURE_MESSAGE,
+  );
   assert.match(wizard, /patients\.wizard\.implantRecordFailed/);
   assert.match(wizard, /toast\.warning\(t\('patients\.wizard\.implantRecordFailed'\)\)/);
   assert.match(quick, /Implant\.create\([\s\S]*\{ silent: true \}/);

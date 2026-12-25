@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
@@ -819,8 +820,9 @@ export default function MobilePaymentsV2() {
       loadData();
     } catch (error) {
       console.error('Failed to add payment:', error);
-      setFormError(t('common.errorSave'));
-      toast.error(t('common.errorSave'));
+      const saveError = userFacingWriteError(error, t('common.saveFailedRetry'));
+      setFormError(saveError);
+      toast.error(saveError);
     } finally {
       setSaving(false);
     }

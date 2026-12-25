@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil to'lov, keys ogohlantirishi va tezkor bemor yorlig'i
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePaymentsV2.jsx`](src/pages/MobilePaymentsV2.jsx)
+  - [`src/pages/MobilePatientsV2.jsx`](src/pages/MobilePatientsV2.jsx)
+  - [`src/pages/Patients.jsx`](src/pages/Patients.jsx)
+  - [`src/i18n/translations/uz.json`](src/i18n/translations/uz.json)
+- **Muammo Tavsifi:** Mobil to'lov tarmoq xatosida umumiy saqlash xatosini ko'rsatardi. Keys ogohlantirishi ikki nuqta bilan tugardi. Tezkor bemor tugmasi `patients.quick` kalitini o'qirdi.
+- **Sababi:** Mobil to'lov `common.errorSave` ishlatardi. `patients.quick` obyekt, shuning uchun `t()` xom kalitni qaytarardi.
+- **Qanday tuzatildi:** Mobil to'lov `userFacingWriteError` orqali tarmoq xabarini ko'rsatadi. Ogohlantirish matnidan ikki nuqta olib tashlandi. Tugma `patients.quick.title` ni o'qiydi.
+- **Qaytalamaslik choralari:** `aria-label` va `title` faqat satr kalitini olsin. `node --test src/i18n/i18nCoverage.test.js` o'tsin.
+
 ### Silent yozuv — ikkinchi saqlash xatosi ko'rinmay qolishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
