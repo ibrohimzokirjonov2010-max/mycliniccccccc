@@ -4,6 +4,8 @@
  * A canceled clinic keeps CRM access until expires_at; the card must not be charged.
  */
 
+import { translate } from './appTranslate.js';
+
 const CANCEL_STATUS = new Set(['canceled', 'cancelled']);
 
 export const CANCEL_MARK_KEYS = [
@@ -114,19 +116,19 @@ export function subscriptionPhase(clinic) {
 }
 
 export function accessDayLabel(clinic) {
-  return formatAccessDay(accessUntilRaw(clinic)) || 'muddatsiz';
+  return formatAccessDay(accessUntilRaw(clinic)) || translate('remaining.lib.unlimited');
 }
 
 export function cancelConfirmText(clinic) {
   const day = accessDayLabel(clinic);
   if (subscriptionPhase(clinic) === 'trial') {
-    return `Sinov tugagach kartadan pul yechilmaydi, kirish ${day} gacha saqlanadi`;
+    return translate('remaining.lib.cancelTrialConfirm', { day });
   }
-  return `Keyingi davr uchun pul yechilmaydi, kirish ${day} gacha saqlanadi`;
+  return translate('remaining.lib.cancelPaidConfirm', { day });
 }
 
 export function canceledActiveText(clinic) {
-  return `Bekor qilingan · ${accessDayLabel(clinic)} gacha faol`;
+  return translate('remaining.lib.canceledActive', { day: accessDayLabel(clinic) });
 }
 
 export function cancelExt(ext, { userId, role, at }) {

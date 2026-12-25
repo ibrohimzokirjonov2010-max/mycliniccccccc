@@ -17,7 +17,7 @@ import { FINANCE_LIST_LIMIT } from '@/lib/clinicFinance';
 import { formatDoctorName } from '@/lib/displayText';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { isPlanLocked, PLAN_LOCKED_BADGE, PLAN_LOCKED_TOOLTIP } from '../lib/planLock';
+import { isPlanLocked } from '../lib/planLock';
 import TreatmentPlanModal from '../components/treatments/TreatmentPlanModal';
 import TreatmentPlanInvoice from '../components/treatments/TreatmentPlanInvoice';
 import { downloadPlanPdf } from '@/lib/treatmentPlanPdf';
@@ -177,15 +177,15 @@ export default function TreatmentPlans() {
     const plan = plans.find((item) => item.id === deletePlanId);
     try {
       if (!plan) {
-        toast.error("Reja topilmadi");
+        toast.error(t('treatmentPlan.planNotFound'));
         return;
       }
       if (plan.patient_id === 'patient-y2ii8ynf2') {
-        toast.error("Bu test bemor ma'lumoti o'zgartirilmaydi");
+        toast.error(t('treatmentPlan.testLocked'));
         return;
       }
       await deleteTreatmentPlan(plan);
-      toast.success(t('common.success') || "Davolash rejasi o'chirildi!");
+      toast.success(t('treatmentPlan.deleted'));
       setDeletePlanId(null);
       if (selectedDetailPlanId === plan.id) {
         setSelectedDetailPlanId(null);
@@ -196,8 +196,8 @@ export default function TreatmentPlans() {
     } catch (err) {
       console.error(err);
       toast.error(err?.message === 'locked'
-        ? "Bu test bemor ma'lumoti o'zgartirilmaydi"
-        : (t('common.error') || "Xatolik yuz berdi"));
+        ? t('treatmentPlan.testLocked')
+        : t('treatmentPlan.deleteError'));
     }
   };
 
@@ -211,11 +211,11 @@ export default function TreatmentPlans() {
       });
 
       await base44.entities.TreatmentPlan.update(id, { status: newStatus });
-      toast.success("Reja holati muvaffaqiyatli yangilandi!");
+      toast.success(t('treatmentPlan.statusUpdated'));
       invalidatePlans();
     } catch (err) {
       console.error(err);
-      toast.error("Holatni o'zgartirishda xatolik");
+      toast.error(t('treatmentPlan.statusUpdateError'));
       invalidatePlans();
     }
   };
@@ -223,8 +223,11 @@ export default function TreatmentPlans() {
   // Normalize status for filtering & display
   const normalizeStatus = (status) => {
     const s = String(status || '').toLowerCase();
+    // i18n-allow: stored status value
     if (s.includes('complete') || s.includes('yakun') || s.includes('bajar')) return 'completed';
+    // i18n-allow: stored status value
     if (s.includes('progress') || s.includes('jarayon')) return 'in_progress';
+    // i18n-allow: stored status value
     if (s.includes('plan') || s.includes('reja')) return 'planned';
     return 'planned';
   };
@@ -233,20 +236,20 @@ export default function TreatmentPlans() {
     switch (st) {
       case 'completed':
         return {
-          label: language === 'ru' ? 'Завершено' : language === 'en' ? 'Completed' : 'Yakunlangan',
+          label: t('treatmentPlan.statusCompletedLabel'),
           className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
           dotColor: 'bg-emerald-500',
         };
       case 'in_progress':
         return {
-          label: language === 'ru' ? 'В процессе' : language === 'en' ? 'In Progress' : 'Jarayonda',
+          label: t('treatmentPlan.statusInProgressLabel'),
           className: 'bg-amber-50 text-amber-700 border-amber-200',
           dotColor: 'bg-amber-500',
         };
       case 'planned':
       default:
         return {
-          label: language === 'ru' ? 'Запланировано' : language === 'en' ? 'Planned' : 'Rejalashtirilgan',
+          label: t('treatmentPlan.statusPlannedLabel'),
           className: 'bg-blue-50 text-blue-700 border-blue-200',
           dotColor: 'bg-blue-500',
         };
@@ -259,8 +262,8 @@ export default function TreatmentPlans() {
 
     setStatusConfirm({
       id: plan.id,
-      planName: plan.name || 'Davolash rejasi',
-      patientName: plan.patient_name || 'Bemor',
+      planName: plan.name || t('treatmentPlan.planSuffix'),
+      patientName: plan.patient_name || t('treatmentPlan.patient'),
       fromStatus: currentStatus,
       toStatus: targetStatus,
     });
@@ -375,7 +378,7 @@ export default function TreatmentPlans() {
 
     const allCompleted = currentServices.length > 0 && currentServices.every(s => s.completed);
     const someCompleted = currentServices.some(s => s.completed);
-    const newPlanStatus = allCompleted ? 'Yakunlangan' : (someCompleted ? 'Jarayonda' : 'Rejalashtirilgan');
+    const newPlanStatus = allCompleted ? 'Yakunlangan' : (someCompleted ? 'Jarayonda' : 'Rejalashtirilgan'); // i18n-allow: stored status value
 
     // Optimistic cache update
     queryClient.setQueryData(['treatmentPlans', isDoctor, user?.id], (old) => {
@@ -394,17 +397,15 @@ export default function TreatmentPlans() {
       invalidatePlans();
 
       if (allCompleted) {
-        toast.success(language === 'ru' 
-          ? "Все услуги выполнены! Статус плана автоматически переведён в «Завершено»." 
-          : "Barcha xizmatlar bajarildi! Reja holati avtomatik «Yakunlangan»ga o'tdi.");
+        toast.success(t('treatmentPlan.allServicesDoneAuto'));
       } else if (newCompleted) {
-        toast.success(language === 'ru' ? "Услуга выполнена!" : "Xizmat bajarildi deb belgilandi!");
+        toast.success(t('treatmentPlan.serviceMarkedDone'));
       } else {
-        toast.info(language === 'ru' ? "Отметка выполнения услуги снята" : "Xizmat bajarilish belgisi bekor qilindi");
+        toast.info(t('treatmentPlan.serviceUnmarked'));
       }
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? "Ошибка обновления услуги" : "Xizmat holatini yangilashda xatolik");
+      toast.error(t('treatmentPlan.serviceUpdateError'));
       invalidatePlans();
     }
   };
@@ -422,10 +423,10 @@ export default function TreatmentPlans() {
   const generatePDF = async (plan) => {
     try {
       await downloadPlanPdf(plan, { patients });
-      toast.success("PDF yuklab olindi!");
+      toast.success(t('treatmentPlan.pdfDownloaded'));
     } catch (err) {
       console.error(err);
-      toast.error("PDF yaratishda xatolik");
+      toast.error(t('treatmentPlan.pdfError'));
     }
   };
 
@@ -435,24 +436,24 @@ export default function TreatmentPlans() {
   const exportCSV = useCallback(() => {
     try {
       if (!sortedPlans || sortedPlans.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('treatmentPlan.exportEmpty'));
         return;
       }
       const headers = [
-        "№",
-        "Bemor (F.I.Sh)",
-        "Reja Nomi",
-        "Shifokor",
-        "Tishlar",
-        "Xizmatlar Soni",
-        "Jami Qiymati (UZS)",
-        "Holat",
-        "Yaratilgan Sana"
+        t('treatmentPlan.csvIndex'),
+        t('treatmentPlan.csvPatient'),
+        t('treatmentPlan.csvPlanName'),
+        t('treatmentPlan.csvDoctor'),
+        t('treatmentPlan.csvTeeth'),
+        t('treatmentPlan.csvServicesCount'),
+        t('treatmentPlan.csvTotalValue'),
+        t('treatmentPlan.csvStatus'),
+        t('treatmentPlan.csvCreatedDate')
       ];
       const rows = sortedPlans.map((p, idx) => {
         const st = normalizeStatus(p.status);
-        const statusText = st === 'completed' ? 'Yakunlangan' : st === 'in_progress' ? 'Jarayonda' : 'Rejalashtirilgan';
-        const dateStr = p.created_date ? new Date(p.created_date).toLocaleDateString('uz-UZ') : '—';
+        const statusText = st === 'completed' ? t('treatmentPlan.statusCompletedLabel') : st === 'in_progress' ? t('treatmentPlan.statusInProgressLabel') : t('treatmentPlan.statusPlannedLabel');
+        const dateStr = p.created_date ? new Date(p.created_date).toLocaleDateString(t('common.locale')) : '—';
 
         return [
           idx + 1,
@@ -472,17 +473,17 @@ export default function TreatmentPlans() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Davolash_Rejalari_${tashkentToday()}.csv`);
+      link.setAttribute("download", `${t('treatmentPlan.csvFilename')}_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Davolash rejalari Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('treatmentPlan.exportDone'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('treatmentPlan.exportError'));
     }
-  }, [sortedPlans]);
+  }, [sortedPlans, t]);
 
   return (
     <div className="space-y-3.5 pb-4">
@@ -490,18 +491,18 @@ export default function TreatmentPlans() {
       <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('treatmentPlan.title') || "Davolash rejalari"}</h1>
+            <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-slate-900">{t('treatmentPlan.title')}</h1>
             <span className="min-w-0 truncate rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
-              {language === 'ru' ? `• ПЛАНЫ ЛЕЧЕНИЯ: ${plans.length} ПЛАНОВ` : language === 'en' ? `• TREATMENT PLANS: ${plans.length} PLANS` : `• DAVOLASH REJALARI: ${plans.length} TA REJA`}
+              {t('treatmentPlan.badgeRecords', { count: plans.length })}
             </span>
           </div>
           <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
-            {t('treatmentPlan.subtitle') || (language === 'ru' ? 'Сформированные планы лечения пациентов, этапы процедур и расчеты' : 'Bemorlar uchun shakllantirilgan davolash rejalari, muolaja bosqichlari va hisob-kitoblari')}
+            {t('treatmentPlan.subtitle')}
           </p>
         </div>
         <HeaderAction
           onClick={() => { setEditPlan(null); setModalOpen(true); }}
-          ariaLabel={t('treatmentPlan.createNew') || "Yangi reja yaratish"}
+          ariaLabel={t('treatmentPlan.createNew')}
         />
       </div>
 
@@ -509,40 +510,40 @@ export default function TreatmentPlans() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { 
-            label: language === 'ru' ? "В ПРОЦЕССЕ" : language === 'en' ? "IN PROGRESS" : "JARAYONDA", 
+            label: t('treatmentPlan.inProgress'), 
             value: statusCounts.in_progress, 
             icon: Clock, 
             color: "text-amber-600", 
             bg: "bg-amber-50 border-amber-100", 
             isNumber: true, 
-            countText: language === 'ru' ? "Планы на исполнении" : language === 'en' ? "Plans in progress" : "Bajarilayotgan rejalar" 
+            countText: t('treatmentPlan.executingPlans')
           },
           { 
-            label: language === 'ru' ? "ЗАПЛАНИРОВАНО" : language === 'en' ? "PLANNED" : "REJALASHTIRILGAN", 
+            label: t('treatmentPlan.planned'), 
             value: statusCounts.planned, 
             icon: ClipboardList, 
             color: "text-blue-600", 
             bg: "bg-blue-50 border-blue-100", 
             isNumber: true, 
-            countText: language === 'ru' ? "Очередные планы" : language === 'en' ? "Upcoming plans" : "Navbatdagi rejalar" 
+            countText: t('treatmentPlan.upcomingPlans')
           },
           { 
-            label: language === 'ru' ? "ЗАВЕРШЕНО" : language === 'en' ? "COMPLETED" : "YAKUNLANGAN", 
+            label: t('treatmentPlan.completed'), 
             value: statusCounts.completed, 
             icon: CheckCircle2, 
             color: "text-emerald-600", 
             bg: "bg-emerald-50 border-emerald-100", 
             isNumber: true, 
-            countText: language === 'ru' ? "Успешно завершенные" : language === 'en' ? "Successfully completed" : "Muvaffaqiyatli yakunlangan" 
+            countText: t('treatmentPlan.completedPlans')
           },
           { 
-            label: language === 'ru' ? "ОБЩАЯ СТОИМОСТЬ ПЛАНОВ" : language === 'en' ? "TOTAL PLANS VALUE" : "JAMI REJALAR QIYMATI", 
+            label: t('treatmentPlan.totalPlansValue'), 
             value: totalValue, 
             icon: TrendingUp, 
             color: "text-purple-600", 
             bg: "bg-purple-50 border-purple-100", 
             isNumber: false, 
-            countText: language === 'ru' ? "Ожидаемые поступления в клинику" : language === 'en' ? "Expected clinic revenue" : "Klinikaga kutilayotgan tushum" 
+            countText: t('treatmentPlan.expectedRevenue')
           },
         ].map((s, i) => (
           <motion.div 
@@ -558,7 +559,7 @@ export default function TreatmentPlans() {
               </span>
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
                 {s.isNumber ? (
-                  <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span></span>
+                  <span>{s.value}{t('treatmentPlan.countUnit') ? <span className="text-xs font-bold text-slate-400"> {t('treatmentPlan.countUnit')}</span> : null}</span>
                 ) : (
                   <span>{formatCurrency(Number(s.value))}</span>
                 )}
@@ -582,7 +583,7 @@ export default function TreatmentPlans() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={t('treatmentPlan.searchPlaceholder') || (language === 'ru' ? "Поиск по имени пациента, названию плана или номеру зуба..." : "Bemor ismi, reja nomi yoki tish raqami bo'yicha qidiruv...")}
+              placeholder={t('treatmentPlan.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -600,10 +601,10 @@ export default function TreatmentPlans() {
           {/* Status Filter Tabs */}
           <div className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar overscroll-x-contain pb-1 lg:pb-0" data-testid="treatment-plan-status-chips">
             {[
-              { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: statusCounts.all },
-              { id: 'in_progress', label: language === 'ru' ? "В процессе" : language === 'en' ? "In Progress" : "Jarayonda", count: statusCounts.in_progress },
-              { id: 'planned', label: language === 'ru' ? "Запланировано" : language === 'en' ? "Planned" : "Rejalashtirilgan", count: statusCounts.planned },
-              { id: 'completed', label: language === 'ru' ? "Завершено" : language === 'en' ? "Completed" : "Yakunlangan", count: statusCounts.completed },
+              { id: 'all', label: t('common.all'), count: statusCounts.all },
+              { id: 'in_progress', label: t('treatmentPlan.statusInProgressLabel'), count: statusCounts.in_progress },
+              { id: 'planned', label: t('treatmentPlan.statusPlannedLabel'), count: statusCounts.planned },
+              { id: 'completed', label: t('treatmentPlan.statusCompletedLabel'), count: statusCounts.completed },
             ].map(tab => {
               const isActive = activeStatusFilter === tab.id;
               return (
@@ -666,7 +667,7 @@ export default function TreatmentPlans() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[150px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('treatmentPlan.patientCol') || (language === 'ru' ? 'Пациент (Ф.И.О)' : 'Bemor (F.I.Sh)')}</span>
+                    <span>{t('treatmentPlan.patientCol')}</span>
                     {sortField === 'patient' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -681,7 +682,7 @@ export default function TreatmentPlans() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[150px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('treatmentPlan.planNameCol') || (language === 'ru' ? 'Название плана / Описание' : 'Reja Nomi / Tavsif')}</span>
+                    <span>{t('treatmentPlan.planNameCol')}</span>
                     {sortField === 'name' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -692,17 +693,17 @@ export default function TreatmentPlans() {
 
                 {/* TISHLAR */}
                 <th className="w-[150px] px-2 py-2.5 text-center border-r border-slate-200 select-none whitespace-nowrap">
-                  {t('treatmentPlan.teethCol') || (language === 'ru' ? 'Зубы' : 'Tishlar')}
+                  {t('treatmentPlan.teethCol')}
                 </th>
 
                 {/* XIZMATLAR */}
                 <th 
                   onClick={() => handleSort('services')}
                   className="w-28 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap bg-blue-50/30"
-                  title="Xizmatlar soni bo'yicha saralash"
+                  title={t('treatmentPlan.sortByServices')}
                 >
                   <div className="flex items-center justify-center gap-1.5 text-blue-800 font-mono">
-                    <span>{t('treatmentPlan.servicesCol') || (language === 'ru' ? 'Услуги' : 'Xizmatlar')}</span>
+                    <span>{t('treatmentPlan.servicesCol')}</span>
                     {sortField === 'services' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -715,10 +716,10 @@ export default function TreatmentPlans() {
                 <th 
                   onClick={() => handleSort('price')}
                   className="w-36 px-3 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/40 select-none whitespace-nowrap"
-                  title="Jami qiymat bo'yicha saralash"
+                  title={t('treatmentPlan.sortByPrice')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-emerald-700 font-mono">
-                    <span>{t('treatmentPlan.totalPriceCol') || (language === 'ru' ? 'Общая стоимость' : 'Jami Qiymat')}</span>
+                    <span>{t('treatmentPlan.totalPriceCol')}</span>
                     {sortField === 'price' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-600" /> : <ArrowDown className="w-3 h-3 text-emerald-600" />
                     ) : (
@@ -733,7 +734,7 @@ export default function TreatmentPlans() {
                   className="w-32 px-2 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                 >
                   <div className="flex items-center justify-center gap-1.5 text-slate-700">
-                    <span>{language === 'ru' ? 'Дата создания' : 'Yaratilgan sana'}</span>
+                    <span>{t('treatmentPlan.createdDateCol')}</span>
                     {sortField === 'date' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -744,7 +745,7 @@ export default function TreatmentPlans() {
 
                 {/* Actions */}
                 <th className="w-28 px-1 py-2.5 text-center text-slate-500 whitespace-nowrap select-none">
-                  {t('common.actions') || "Amallar"}
+                  {t('common.actions')}
                 </th>
 
               </tr>
@@ -791,11 +792,11 @@ export default function TreatmentPlans() {
                               }}
                               className="font-extrabold text-slate-900 hover:text-blue-600 transition-colors truncate block hover:underline"
                             >
-                              {p.patient_name || 'Noma\'lum bemor'}
+                              {p.patient_name || t('treatmentPlan.unknownPatient')}
                             </span>
                             {(ptAge != null || ptPhone) && (
                               <span className="text-[11px] text-slate-500 block truncate">
-                                {[ptAge != null ? `${ptAge} yosh` : null, ptPhone].filter(Boolean).join('  •  ')}
+                                {[ptAge != null ? t('common.yearsOld', { age: ptAge }) : null, ptPhone].filter(Boolean).join('  •  ')}
                               </span>
                             )}
                           </div>
@@ -807,7 +808,7 @@ export default function TreatmentPlans() {
                         <div className="min-w-0 max-w-[180px]">
                           <span className="font-bold text-slate-800 group-hover:text-[#1499AD] transition-colors truncate flex items-center gap-1">
                             {isPlanLocked(p) && (
-                              <span data-testid="plan-locked-icon" title={PLAN_LOCKED_TOOLTIP} aria-label={PLAN_LOCKED_BADGE} className="inline-flex shrink-0 text-amber-600">
+                              <span data-testid="plan-locked-icon" title={t('treatmentPlan.lockedTooltip')} aria-label={t('treatmentPlan.lockedBadge')} className="inline-flex shrink-0 text-amber-600">
                                 <Lock className="w-3 h-3" />
                               </span>
                             )}
@@ -815,7 +816,7 @@ export default function TreatmentPlans() {
                           </span>
                           {p.doctor_name && (
                             <span className="text-[10px] font-medium text-slate-400 block truncate">
-                              {language === 'ru' ? 'Врач: ' : 'Shifokor: '}{p.doctor_name}
+                              {t('treatmentPlan.doctorLabel')} {p.doctor_name}
                             </span>
                           )}
                         </div>
@@ -838,7 +839,7 @@ export default function TreatmentPlans() {
                           </div>
                         ) : (
                           <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-slate-400 bg-slate-100/70 border border-slate-200/60">
-                            {language === 'ru' ? 'Общий' : language === 'en' ? 'General' : 'Umumiy'}
+                            {t('common.general')}
                           </span>
                         )}
                       </td>
@@ -846,7 +847,7 @@ export default function TreatmentPlans() {
                       {/* XIZMATLAR SONI Cell */}
                       <td className={`text-center border-r border-slate-200/70 whitespace-nowrap bg-blue-50/20 ${isCompact ? 'py-1.5 px-2' : 'py-2.5 px-2.5'}`}>
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-bold text-blue-900 bg-blue-100/70 border border-blue-200/60">
-                          {(p.services || []).length} {language === 'ru' ? 'услуг' : 'ta xizmat'}
+                          {t('treatmentPlan.serviceCount', { count: (p.services || []).length })}
                         </span>
                       </td>
 
@@ -854,7 +855,7 @@ export default function TreatmentPlans() {
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap bg-emerald-50/30 ${isCompact ? 'py-1.5 px-2.5' : 'py-2.5 px-3'}`}>
                         <span className="font-mono font-black text-emerald-600 text-xs tabular-nums">
                           {Number(p.total_price || 0).toLocaleString('ru-RU')}
-                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
@@ -869,7 +870,7 @@ export default function TreatmentPlans() {
                           <button 
                             onClick={() => { setEditPlan(p); setModalOpen(true); }}
                             className="p-1 rounded-lg text-blue-600 hover:bg-[#1499AD]/10 transition-all cursor-pointer"
-                            title={isPlanLocked(p) ? PLAN_LOCKED_TOOLTIP : (language === 'ru' ? 'Редактировать план' : 'Rejani tahrirlash')}
+                            title={isPlanLocked(p) ? t('treatmentPlan.lockedTooltip') : t('treatmentPlan.editPlan')}
                           >
                             {isPlanLocked(p) ? <Lock className="w-3.5 h-3.5 text-amber-600" /> : <Edit2 className="w-3.5 h-3.5" />}
                           </button>
@@ -877,7 +878,7 @@ export default function TreatmentPlans() {
                           <button 
                             onClick={() => { setSelectedPlanForInvoice(p); setInvoiceOpen(true); }}
                             className="p-1 rounded-lg text-blue-600 hover:bg-blue-50 transition-all cursor-pointer"
-                            title="Kvitansiya / Hisob-faktura"
+                            title={t('treatmentPlan.invoiceTooltip')}
                           >
                             <FileText className="w-3.5 h-3.5" />
                           </button>
@@ -885,7 +886,7 @@ export default function TreatmentPlans() {
                           <button 
                             onClick={() => generatePDF(p)}
                             className="p-1 rounded-lg text-blue-600 hover:bg-blue-50 transition-all cursor-pointer"
-                            title="PDF yuklab olish"
+                            title={t('treatmentPlan.downloadPdf')}
                           >
                             <FileDown className="w-3.5 h-3.5" />
                           </button>
@@ -893,7 +894,7 @@ export default function TreatmentPlans() {
                           <button 
                             onClick={() => setDeletePlanId(p.id)}
                             className="p-1 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                            title="O'chirish"
+                            title={t('common.delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -911,14 +912,14 @@ export default function TreatmentPlans() {
                         <ClipboardList className="w-6 h-6" />
                       </div>
                       <p className="text-sm font-bold text-slate-500">
-                        {search ? `"${search}" bo'yicha davolash rejasi topilmadi` : "Davolash rejalari mavjud emas"}
+                        {search ? t('treatmentPlan.noPlansSearch', { query: search }) : t('treatmentPlan.noPlans')}
                       </p>
                       {(search || activeStatusFilter !== 'all') && (
                         <button
                           onClick={() => { setSearch(''); setActiveStatusFilter('all'); }}
                           className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                         >
-                          Filtrlarni tozalash
+                          {t('treatmentPlan.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -935,19 +936,19 @@ export default function TreatmentPlans() {
                 value={pageSize}
                 onChange={(e) => setPageSize(Number(e.target.value))}
                 className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 cursor-pointer"
-                aria-label="Sahifadagi qatorlar soni"
+                aria-label={t('treatmentPlan.rowsPerPage')}
               >
                 {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
-              <span>{pageStart + 1}–{pageStart + pagedPlans.length} / {sortedPlans.length} ta reja</span>
+              <span>{t('treatmentPlan.pageRange', { from: pageStart + 1, to: pageStart + pagedPlans.length, total: sortedPlans.length })}</span>
               
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" aria-label="Oldingi sahifa" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
+              <button type="button" aria-label={t('treatmentPlan.prevPage')} disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
               {pageNumbers(safePage, pageCount).map((n, i) => (n === '…'
                 ? <span key={`gap-${i}`} className="w-8 text-center text-slate-400 text-xs">…</span>
                 : <button key={n} type="button" onClick={() => setPage(n)} className={cn('w-8 h-8 rounded-lg text-xs font-bold', n === safePage ? 'bg-[#1499AD] text-white' : 'text-slate-600 hover:bg-slate-100')}>{n}</button>))}
-              <button type="button" aria-label="Keyingi sahifa" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button>
+              <button type="button" aria-label={t('treatmentPlan.nextPage')} disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button>
             </div>
           </div>
         )}
@@ -967,7 +968,7 @@ export default function TreatmentPlans() {
                     <div>
                       <DialogTitle className="text-base font-black text-slate-900 leading-tight">
                         {isPlanLocked(activeDetailPlan) && (
-                          <span data-testid="plan-locked-icon" title={PLAN_LOCKED_TOOLTIP} aria-label={PLAN_LOCKED_BADGE} className="inline-flex mr-1.5 align-middle text-amber-600">
+                          <span data-testid="plan-locked-icon" title={t('treatmentPlan.lockedTooltip')} aria-label={t('treatmentPlan.lockedBadge')} className="inline-flex mr-1.5 align-middle text-amber-600">
                             <Lock className="w-3.5 h-3.5" />
                           </span>
                         )}
@@ -976,7 +977,7 @@ export default function TreatmentPlans() {
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs font-bold text-slate-700 flex items-center gap-1">
                           <User className="w-3.5 h-3.5 text-blue-600" />
-                          {activeDetailPlan.patient_name || 'Bemor'}
+                          {activeDetailPlan.patient_name || t('treatmentPlan.patient')}
                         </span>
                         {activeDetailPlan.doctor_name && (
                           <>
@@ -998,7 +999,7 @@ export default function TreatmentPlans() {
                       className="h-8 px-2.5 rounded-xl border-slate-200 text-xs font-bold gap-1 text-slate-700"
                     >
                       <Printer className="w-3.5 h-3.5 text-slate-600" />
-                      <span>{language === 'ru' ? 'Печать' : 'Chop etish'}</span>
+                      <span>{t('common.print')}</span>
                     </Button>
 
                     <Button 
@@ -1011,7 +1012,7 @@ export default function TreatmentPlans() {
                       className="h-8 px-2.5 rounded-xl border-slate-200 text-xs font-bold gap-1 text-slate-700"
                     >
                       <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{language === 'ru' ? 'Квитанция' : 'Kvitansiya'}</span>
+                      <span>{t('treatmentPlan.receiptShort')}</span>
                     </Button>
                   </div>
                 </div>
@@ -1023,11 +1024,11 @@ export default function TreatmentPlans() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
-                        {language === 'ru' ? 'СТАТУС ПЛАНА:' : 'Reja Holati:'}
+                        {t('treatmentPlan.planStatusLabel')}
                       </span>
                       <span className="inline-flex items-center gap-1 text-[9.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200">
                         <CheckCircle2 className="w-3 h-3" />
-                        {language === 'ru' ? 'Авто-синхронизация' : 'Avto-sinxron'}
+                        {t('treatmentPlan.autoSync')}
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-2">
@@ -1039,9 +1040,9 @@ export default function TreatmentPlans() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl font-bold text-xs">
-                          <SelectItem value="planned">{language === 'ru' ? 'Запланировано' : 'Rejalashtirilgan'}</SelectItem>
-                          <SelectItem value="in_progress">{language === 'ru' ? 'В процессе' : 'Jarayonda'}</SelectItem>
-                          <SelectItem value="completed">{language === 'ru' ? 'Завершено' : 'Yakunlangan'}</SelectItem>
+                          <SelectItem value="planned">{t('treatmentPlan.statusPlannedLabel')}</SelectItem>
+                          <SelectItem value="in_progress">{t('treatmentPlan.statusInProgressLabel')}</SelectItem>
+                          <SelectItem value="completed">{t('treatmentPlan.statusCompletedLabel')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -1049,7 +1050,7 @@ export default function TreatmentPlans() {
 
                   <div className="text-left sm:text-right">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
-                      {language === 'ru' ? 'ОБЩАЯ СТОИМОСТЬ:' : 'Jami Qiymati:'}
+                      {t('treatmentPlan.totalValueLabel')}
                     </span>
                     <span className="text-base font-black font-mono text-emerald-700">
                       {formatCurrency(Number(activeDetailPlan.total_price || 0))}
@@ -1068,8 +1069,8 @@ export default function TreatmentPlans() {
                         <div className="space-y-1.5 pt-1">
                           <div className="flex items-center justify-between text-[11px] font-bold">
                             <span className="text-slate-600 flex items-center gap-1.5">
-                              <span>{language === 'ru' ? 'Выполнение:' : 'Bajarilish:'}</span>
-                              <strong className="text-slate-900 font-mono">{doneSrv} / {totalSrv} {language === 'ru' ? 'услуг' : 'ta xizmat'}</strong>
+                              <span>{t('treatmentPlan.executionLabel')}</span>
+                              <strong className="text-slate-900 font-mono">{doneSrv} / {totalSrv} {t('treatmentPlan.services')}</strong>
                             </span>
                             <span className={cn(
                               "font-mono font-black px-2 py-0.5 rounded-lg text-xs",
@@ -1093,16 +1094,16 @@ export default function TreatmentPlans() {
                             {pct === 100 ? (
                               <p className="text-[10px] font-bold text-emerald-700 bg-emerald-50/80 px-2.5 py-1 rounded-lg border border-emerald-200 flex items-center gap-1.5">
                                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
-                                <span>{language === 'ru' ? 'Все услуги выполнены — план автоматически получил статус «Завершено»' : 'Barcha xizmatlar bajarildi — reja avtomatik «Yakunlangan» holatiga o\'tkazildi'}</span>
+                                <span>{t('treatmentPlan.progressDoneNote')}</span>
                               </p>
                             ) : pct > 0 ? (
                               <p className="text-[10px] font-bold text-amber-700 bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200 flex items-center gap-1.5">
                                 <Clock className="w-3.5 h-3.5 shrink-0 text-amber-600" />
-                                <span>{language === 'ru' ? 'План в процессе — при отметке всех услуг статус автоматически станет «Завершено»' : 'Reja jarayonda — barcha xizmatlar belgilanganda avtomatik «Yakunlangan»ga o\'tadi'}</span>
+                                <span>{t('treatmentPlan.progressPartialNote')}</span>
                               </p>
                             ) : (
                               <p className="text-[10px] font-semibold text-slate-400 px-1 flex items-center gap-1">
-                                <span>ℹ️ {language === 'ru' ? 'Отмечайте выполненные услуги ниже — статус плана синхронизируется автоматически' : 'Quyidagi xizmatlarni bajarganingiz sari reja holati avtomatik sinxronlashadi'}</span>
+                                <span>ℹ️ {t('treatmentPlan.progressHint')}</span>
                               </p>
                             )}
                           </div>
@@ -1117,10 +1118,10 @@ export default function TreatmentPlans() {
               <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                 <div className="bg-slate-100/90 px-3.5 py-2 border-b border-slate-200 flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase text-slate-700">
-                    {language === 'ru' ? 'УСЛУГИ И ПРОЦЕДУРЫ В ПЛАНЕ' : 'Rejadagi Xizmatlar & Muolajalar'} ({Array.isArray(activeDetailPlan.services) ? activeDetailPlan.services.length : 0})
+                    {t('treatmentPlan.servicesInPlan')} ({Array.isArray(activeDetailPlan.services) ? activeDetailPlan.services.length : 0})
                   </span>
                   <span className="text-[10px] font-bold text-slate-400">
-                    {language === 'ru' ? 'Отметьте выполненные услуги' : 'Bajarilgan xizmatlarni belgilang (Checkmark)'}
+                    {t('treatmentPlan.markCompletedHint')}
                   </span>
                 </div>
 
@@ -1129,10 +1130,10 @@ export default function TreatmentPlans() {
                     <thead className="sticky top-0 bg-slate-50 z-10">
                       <tr className="border-b border-slate-200 text-slate-500 text-[10px] font-bold uppercase">
                         <th className="w-10 px-2.5 py-2 text-center border-r border-slate-200">№</th>
-                        <th className="w-10 px-2 py-2 text-center border-r border-slate-200">{language === 'ru' ? 'Статус' : 'Holat'}</th>
-                        <th className="px-3 py-2 border-r border-slate-200">{language === 'ru' ? 'Название услуги' : 'Xizmat Nomi'}</th>
-                        <th className="w-20 px-2 py-2 text-center border-r border-slate-200">{language === 'ru' ? 'Зуб' : 'Tish'}</th>
-                        <th className="px-3 py-2 text-right">{language === 'ru' ? 'Цена (UZS)' : 'Narxi (so\'m)'}</th>
+                        <th className="w-10 px-2 py-2 text-center border-r border-slate-200">{t('treatmentPlan.status')}</th>
+                        <th className="px-3 py-2 border-r border-slate-200">{t('treatmentPlan.serviceNameCol')}</th>
+                        <th className="w-20 px-2 py-2 text-center border-r border-slate-200">{t('treatmentPlan.tooth')}</th>
+                        <th className="px-3 py-2 text-right">{t('treatmentPlan.priceCurrencyCol', { currency: t('common.currency') })}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200/70 font-mono">
@@ -1159,7 +1160,7 @@ export default function TreatmentPlans() {
                                       ? 'bg-emerald-600 text-white shadow-xs' 
                                       : 'border-2 border-slate-300 hover:border-emerald-500 bg-white'
                                   }`}
-                                  title={isDone ? "Bajarildi (Bekor qilish)" : "Bajarildi deb belgilash"}
+                                  title={isDone ? t('treatmentPlan.markDoneUndo') : t('treatmentPlan.markDone')}
                                 >
                                   {isDone && <Check className="w-3.5 h-3.5 stroke-[3px]" />}
                                 </button>
@@ -1169,11 +1170,11 @@ export default function TreatmentPlans() {
                               <td className="px-3 py-2 font-sans font-bold text-slate-900 border-r border-slate-200/70">
                                 <div className="flex items-center gap-2">
                                   <span className={isDone ? 'line-through text-slate-400 font-normal' : ''}>
-                                    {srv.service_name || srv.name || 'Muolaja xizmati'}
+                                    {srv.service_name || srv.name || t('treatmentPlan.defaultServiceName')}
                                   </span>
                                   {isDone && (
                                     <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 shrink-0">
-                                      {language === 'ru' ? 'Выполнено' : 'Bajarildi'}
+                                      {t('common.completed')}
                                     </span>
                                   )}
                                 </div>
@@ -1204,7 +1205,7 @@ export default function TreatmentPlans() {
                       ) : (
                         <tr>
                           <td colSpan={5} className="py-6 text-center text-slate-400 font-sans">
-                            Rejaga xizmatlar kiritilmagan
+                            {t('treatmentPlan.noServicesInPlan')}
                           </td>
                         </tr>
                       )}
@@ -1224,7 +1225,7 @@ export default function TreatmentPlans() {
                     }}
                     className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
                   >
-                    <span>{language === 'ru' ? 'Перейти в профиль пациента' : "Bemor profiliga o'tish"}</span>
+                    <span>{t('treatmentPlan.goToPatientProfile')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -1235,7 +1236,7 @@ export default function TreatmentPlans() {
                     onClick={() => setSelectedDetailPlanId(null)}
                     className="h-9 px-4 rounded-xl border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-bold cursor-pointer"
                   >
-                    {language === 'ru' ? 'Закрыть' : 'Yopish'}
+                    {t('common.close')}
                   </Button>
 
                   <Button
@@ -1248,17 +1249,17 @@ export default function TreatmentPlans() {
                           });
                           invalidatePlans();
                         }
-                        toast.success(language === 'ru' ? 'План успешно сохранен!' : 'Reja muvaffaqiyatli saqlandi!');
+                        toast.success(t('treatmentPlan.planSaved'));
                         setSelectedDetailPlanId(null);
                       } catch (err) {
                         console.error(err);
-                        toast.error(language === 'ru' ? 'Ошибка при сохранении' : 'Saqlashda xatolik yuz berdi');
+                        toast.error(t('treatmentPlan.saveError'));
                       }
                     }}
                     className="h-9 px-5 rounded-xl bg-gradient-to-r from-[#1499AD] to-[#0E7A8A] hover:from-[#118596] hover:to-[#0b6370] text-white text-xs font-black gap-1.5 shadow-md shadow-[#1499AD]/20 cursor-pointer border-none active:scale-95 transition-all"
                   >
                     <Check className="w-3.5 h-3.5 text-white stroke-[2.5]" />
-                    <span>{language === 'ru' ? 'Сохранить' : 'Saqlash'}</span>
+                    <span>{t('common.save')}</span>
                   </Button>
                 </div>
               </div>
@@ -1292,7 +1293,7 @@ export default function TreatmentPlans() {
               <Clock className="w-7 h-7" />
             </div>
             <AlertDialogTitle className="text-lg font-black text-slate-900 tracking-tight text-center">
-              {language === 'ru' ? 'Изменить статус плана лечения?' : 'Davolash rejasi holatini o\'zgartirish'}
+              {t('treatmentPlan.changeStatusTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-500 text-center font-medium pt-1 text-xs leading-relaxed">
               {statusConfirm && (
@@ -1312,9 +1313,7 @@ export default function TreatmentPlans() {
                     </span>
                   </div>
                   <span className="text-slate-400 text-[11px] block mt-2">
-                    {language === 'ru' 
-                      ? 'Вы уверены, что хотите перевести данный план лечения в новый статус?' 
-                      : 'Haqiqatan ham ushbu davolash rejasini yangi holatga o\'tkazishni tasdiqlaysizmi?'}
+                    {t('treatmentPlan.changeStatusConfirm')}
                   </span>
                 </>
               )}
@@ -1322,13 +1321,13 @@ export default function TreatmentPlans() {
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-5 flex gap-2.5">
             <AlertDialogCancel className="h-10 rounded-xl border-slate-200 font-bold text-xs flex-1 m-0 cursor-pointer">
-              {language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+              {t('common.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleConfirmStatusChange} 
               className="h-10 rounded-xl bg-[#1499AD] hover:bg-[#0E7A8A] text-white font-bold text-xs flex-1 m-0 shadow-md border-none cursor-pointer"
             >
-              {language === 'ru' ? 'Подтвердить' : 'Tasdiqlash'}
+              {t('common.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1342,24 +1341,24 @@ export default function TreatmentPlans() {
               <Trash2 className="w-7 h-7" />
             </div>
             <AlertDialogTitle className="text-xl font-bold text-slate-900 text-center tracking-tight">
-              O'chirishni tasdiqlaysizmi?
+              {t('common.confirmDelete')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-500 text-center font-medium pt-1.5 text-sm">
               {deletePaidAmount > 0 ? (
                 <span className="block rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
-                  Bu rejaga {formatCurrency(deletePaidAmount)} to‘lov biriktirilgan. O‘chirish reja summasini va qarzni yangilaydi. Qabul qilingan to‘lov yozuvi o‘chmaydi.
+                  {t('treatmentPlan.deletePaidWarning', { amount: formatCurrency(deletePaidAmount) })}
                 </span>
               ) : (
-                "Ushbu davolash rejasi va unga bog'liq to'lanmagan qarz o'chiriladi. Bemor qarzi qayta hisoblanadi. Bu amalni ortga qaytarib bo'lmaydi."
+                t('treatmentPlan.deleteUnpaidWarning')
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6 flex gap-3">
             <AlertDialogCancel className="h-10 rounded-xl border-slate-200 font-bold text-xs flex-1 m-0 cursor-pointer">
-              Bekor qilish
+              {t('common.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex-1 m-0 shadow-md border-none cursor-pointer">
-              O'chirish
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

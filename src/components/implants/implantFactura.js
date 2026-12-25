@@ -1,6 +1,7 @@
 /** Implant Center-style treatment plan / factura helpers for wizard step 3. */
 
 import { getServiceLabel, normalizeServiceId, looksLikeI18nKey } from './implantWizardLabels.js';
+import { translate } from '../../i18n/translate.js';
 import { toImplantFdi } from '../../lib/fdiNotation.js';
 import { canonicalImplantPrice } from '../../lib/implantRecord.js';
 import { isLegacyBrandName } from '../../lib/brand.js';
@@ -9,7 +10,7 @@ export const IMPLANT_WIZARD_FACTURA_MARKER = 'implant-step3-factura-overlay-v2-0
 
 export const FAKTURA_JSON_START = '[FAKTURA_JSON]';
 export const FAKTURA_JSON_END = '[/FAKTURA_JSON]';
-export const FAKTURA_TEXT_START = '--- FAKTURA / DAVOLASH REJASI ---';
+export const FAKTURA_TEXT_START = '--- FAKTURA / DAVOLASH REJASI ---'; // i18n-allow: stored factura marker
 export const FAKTURA_TEXT_END = '--- /FAKTURA ---';
 
 export const UPPER_FDI = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -426,7 +427,7 @@ function applyEdit(base, edit) {
 function makeLine({ id, label, unitPrice, qty, stage, source }) {
   return {
     id,
-    label: looksLikeI18nKey(label) ? 'Xizmat' : String(label || 'Xizmat'),
+    label: looksLikeI18nKey(label) ? translate('remaining.implants.serviceFallback') : String(label || translate('remaining.implants.serviceFallback')),
     unitPrice: Number(unitPrice) || 0,
     qty: Math.max(0, Number(qty) || 0),
     total: lineTotal(unitPrice, qty),
@@ -530,12 +531,12 @@ export function buildFacturaDocument({
   });
 
   const opLabel = typeof t === 'function'
-    ? t('implants.wizard.factura.operationFee', 'Operatsion xarajatlar')
-    : 'Operatsion xarajatlar';
+    ? t('implants.wizard.factura.operationFee')
+    : translate('implants.wizard.factura.operationFee');
   const operationLine = applyEdit(
     makeLine({
       id: 'operation_fee',
-      label: looksLikeI18nKey(opLabel) ? 'Operatsion xarajatlar' : opLabel,
+      label: looksLikeI18nKey(opLabel) ? translate('implants.wizard.factura.operationFee') : opLabel,
       unitPrice: catalogPrice('operation_fee', extraServicesList, extraServicePrices),
       qty: defaultLineQty('operation_fee', teethCount, { selected: true }),
       stage: 1,
@@ -566,13 +567,13 @@ export function buildFacturaDocument({
   });
 
   const titanLabel = typeof t === 'function'
-    ? t('implants.wizard.factura.titanFrame', 'Titan karkas')
-    : 'Titan karkas';
+    ? t('implants.wizard.factura.titanFrame')
+    : translate('implants.wizard.factura.titanFrame');
   if (![...used].some((id) => id === 'titan_frame')) {
     stage2.push(applyEdit(
       makeLine({
         id: 'titan_frame',
-        label: looksLikeI18nKey(titanLabel) ? 'Titan karkas' : titanLabel,
+        label: looksLikeI18nKey(titanLabel) ? translate('implants.wizard.factura.titanFrame') : titanLabel,
         unitPrice: catalogPrice('titan_frame', extraServicesList, extraServicePrices),
         qty: defaultLineQty('titan_frame', teethCount, { selected: false, placeholder: true }),
         stage: 2,
@@ -682,35 +683,36 @@ export function snapshotToEdits(snapshot) {
 
 export function formatFacturaText(snapshot) {
   if (!snapshot) return '';
+  const som = translate('common.currency');
   const lines = [
     FAKTURA_TEXT_START,
-    `Sana: ${snapshot.date || ''}`,
-    `Bemor: ${snapshot.patient_name || ''}`,
-    `Klinika: ${snapshot.clinic || 'Implant Center'}`,
-    `Tishlar: ${(snapshot.teeth || []).map((n) => `#${n}`).join(', ') || '—'}`,
-    `Brend: ${snapshot.brand || ''}`,
+    `${translate('common.date')}: ${snapshot.date || ''}`,
+    `${translate('remaining.implants.patientFallback')}: ${snapshot.patient_name || ''}`,
+    `${translate('remaining.implants.factura.clinic')}: ${snapshot.clinic || 'Implant Center'}`,
+    `${translate('remaining.implants.factura.teeth')}: ${(snapshot.teeth || []).map((n) => `#${n}`).join(', ') || '—'}`,
+    `${translate('implants.wizard.brand')}: ${snapshot.brand || ''}`,
     ...((snapshot.toothLines || []).map((row) => {
       const bits = [`#${row.fdi}`, row.brand, row.size].filter(Boolean);
       return bits.length ? `  ${bits.join(' ')}` : '';
     }).filter(Boolean)),
-    '1-bosqich (jarrohlik / hozir):',
+    translate('remaining.implants.factura.stage1Line'),
   ];
   (snapshot.stage1 || []).forEach((line) => {
     if (!line) return;
     const teeth = isImplantLine(line) && Array.isArray(line.fdis) && line.fdis.length
       ? ` (${line.fdis.map((n) => `#${n}`).join(', ')})`
       : '';
-    lines.push(`  - ${line.label}${teeth}: ${formatSom(line.unitPrice)} × ${line.qty} = ${formatSom(line.total)} so'm`);
+    lines.push(`  - ${line.label}${teeth}: ${formatSom(line.unitPrice)} × ${line.qty} = ${formatSom(line.total)} ${som}`);
   });
-  lines.push(`  Jami 1-bosqich: ${formatSom(snapshot.stage1Total)} so'm`);
-  lines.push("2-bosqich (2–3 oydan so'ng, narx aniqlashtiriladi):");
+  lines.push(`  ${translate('remaining.implants.factura.stage1Total')}: ${formatSom(snapshot.stage1Total)} ${som}`);
+  lines.push(translate('remaining.implants.factura.stage2Line'));
   (snapshot.stage2 || []).forEach((line) => {
     if (!line) return;
-    lines.push(`  - ${line.label}: ${formatSom(line.unitPrice)} × ${line.qty} = ${formatSom(line.total)} so'm`);
+    lines.push(`  - ${line.label}: ${formatSom(line.unitPrice)} × ${line.qty} = ${formatSom(line.total)} ${som}`);
   });
-  lines.push(`  Jami 2-bosqich: ${formatSom(snapshot.stage2Total)} so'm`);
-  lines.push(`Umumiy: ${formatSom(snapshot.grandTotal ?? ((Number(snapshot.stage1Total) || 0) + (Number(snapshot.stage2Total) || 0)))} so'm`);
-  lines.push("Eslatma: 1-bosqichdagi hisob 3 oy amal qiladi; 2-bosqich narxi implantatsiyadan so'ng 2–3 oy o'tib ish boshlanayotganda maslahatlashib aniqlanadi.");
+  lines.push(`  ${translate('remaining.implants.factura.stage2Total')}: ${formatSom(snapshot.stage2Total)} ${som}`);
+  lines.push(`${translate('implants.wizard.factura.overall')}: ${formatSom(snapshot.grandTotal ?? ((Number(snapshot.stage1Total) || 0) + (Number(snapshot.stage2Total) || 0)))} ${som}`);
+  lines.push(translate('remaining.implants.factura.textNote'));
   lines.push(FAKTURA_TEXT_END);
   return lines.join('\n');
 }

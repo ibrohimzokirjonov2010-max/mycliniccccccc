@@ -1,3 +1,5 @@
+import { translate } from './appTranslate.js';
+
 /** Production clinic CRM login. Doctors open this page with the issued username and password. */
 export const PRODUCTION_CLINIC_LOGIN_URL = 'https://evrodent.uz/login';
 
@@ -48,9 +50,9 @@ export function clinicStaffLoginUrl(locationLike) {
 export function doctorCredentialsClipboardText({ clinicId, username, password, loginUrl } = {}) {
   const url = String(loginUrl || clinicStaffLoginUrl()).trim() || PRODUCTION_CLINIC_LOGIN_URL;
   return [
-    `Kirish havolasi: ${url}`,
-    `Klinika ID: ${String(clinicId || '').trim()}`,
-    `Login: ${String(username || '').trim()}`,
-    `Parol: ${String(password || '').trim()}`,
+    translate('remaining.lib.loginLink', { url }),
+    translate('remaining.lib.clinicIdLine', { id: String(clinicId || '').trim() }),
+    translate('remaining.lib.loginLine', { username: String(username || '').trim() }),
+    translate('remaining.lib.passwordLine', { password: String(password || '').trim() }),
   ].join('\n');
 }

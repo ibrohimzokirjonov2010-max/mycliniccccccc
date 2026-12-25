@@ -8,12 +8,14 @@ import { base44 } from '@/api/base44Client';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatCurrency } from '@/lib/utils';
 import { tashkentToday } from '@/lib/clinicTime';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Professional Mobile Dashboard
  * Native app style with cards and smooth animations
  */
 export default function MobileDashboard() {
+  const { t } = useTranslation();
   const [stats, setStats] = useState({
     patients: 0,
     appointments: 0,
@@ -131,8 +133,8 @@ export default function MobileDashboard() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-6"
         >
-          <h1 className="text-2xl font-bold text-gray-800">Salom! 👋</h1>
-          <p className="text-gray-500 text-sm">Bugun klinikada nimalar bo'lyapti?</p>
+          <h1 className="text-2xl font-bold text-gray-800">{t('remaining.dashboard.hello')}</h1>
+          <p className="text-gray-500 text-sm">{t('remaining.dashboard.clinicToday')}</p>
         </motion.div>
 
         {/* Stats Grid */}
@@ -148,28 +150,28 @@ export default function MobileDashboard() {
             <>
               <StatCard
                 icon={Users}
-                label="Bemorlar"
+                label={t('navigation.patients')}
                 value={stats.patients}
                 color="#3b82f6"
                 delay={0}
               />
               <StatCard
                 icon={Calendar}
-                label="Kalendar"
+                label={t('appointments.calendar')}
                 value={stats.appointments}
                 color="#f59e0b"
                 delay={0.1}
               />
               <StatCard
                 icon={DollarSign}
-                label="Bugun"
+                label={t('common.today')}
                 value={formatCurrency(stats.revenue)}
                 color="#10b981"
                 delay={0.2}
               />
               <StatCard
                 icon={TrendingUp}
-                label="Bugungi navbat"
+                label={t('navigation.chairsideToday')}
                 value={stats.appointments}
                 color="#8b5cf6"
                 delay={0.3}
@@ -186,9 +188,9 @@ export default function MobileDashboard() {
           className="mt-6"
         >
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-gray-800">Bugun navbatlar</h2>
+            <h2 className="font-bold text-gray-800">{t('remaining.dashboard.todayQueueShort')}</h2>
             <button className="text-teal-600 text-sm font-medium flex items-center gap-1">
-              Barchasi
+              {t('common.all')}
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -214,7 +216,7 @@ export default function MobileDashboard() {
           ) : (
             <div className="bg-white rounded-xl p-8 text-center">
               <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-500">Bugun navbatlar yo'q</p>
+              <p className="text-gray-500">{t('remaining.dashboard.noQueueToday')}</p>
             </div>
           )}
         </motion.div>
@@ -226,15 +228,15 @@ export default function MobileDashboard() {
           transition={{ delay: 0.6 }}
           className="mt-6"
         >
-          <h2 className="font-bold text-gray-800 mb-4">Tezkor amallar</h2>
+          <h2 className="font-bold text-gray-800 mb-4">{t('dashboard.quickActions')}</h2>
           <div className="grid grid-cols-3 gap-3">
             {[
-              { icon: Users, label: 'Bemor', color: '#3b82f6', path: '/patients/new' },
-              { icon: Calendar, label: 'Navbat', color: '#f59e0b', path: '/appointments/new' },
-              { icon: Phone, label: 'Qo\'ng\'iroq', color: '#10b981', path: '/leads/new' },
+              { icon: Users, label: t('remaining.dashboard.patientShort'), color: '#3b82f6', path: '/patients/new' },
+              { icon: Calendar, label: t('remaining.dashboard.queueShort'), color: '#f59e0b', path: '/appointments/new' },
+              { icon: Phone, label: t('common.call'), color: '#10b981', path: '/leads/new' },
             ].map((action, index) => (
               <motion.button
-                key={action.label}
+                key={action.path}
                 whileTap={{ scale: 0.95 }}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}

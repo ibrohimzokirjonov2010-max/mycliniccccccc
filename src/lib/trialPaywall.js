@@ -1,4 +1,6 @@
-export const PAYWALL_HEADING = 'Sizning 14 kunlik vaqtingiz tugadi. Davom ettirish uchun quyidagi tariflardan birini tanlang';
+import { translate } from './appTranslate.js';
+
+export const PAYWALL_HEADING = translate('remaining.lib.paywallHeading');
 
 export const PAYWALL_PLANS = [
   { id: 'basic', name: 'Basic', monthly: 99000 },

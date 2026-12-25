@@ -8,7 +8,9 @@
  * Past-time checks use Asia/Tashkent wall clock, matching the rest of CRM.
  */
 
-export const PAST_TIME_WARNING = "Bu vaqt o'tib ketgan, boshqa vaqtni tanlang";
+import { translate } from './appTranslate.js';
+
+export const PAST_TIME_WARNING = translate('appointments.timePassed');
 export const MANUAL_TIME_STEP_MINUTES = 10;
 export const TASHKENT_TZ = 'Asia/Tashkent';
 

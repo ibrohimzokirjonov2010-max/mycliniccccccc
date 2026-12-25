@@ -26,6 +26,7 @@ export function normServiceName(value) {
 }
 
 export function jawLabel(jaw) {
+  // i18n-allow: seed catalog value
   return jaw === 'lower' ? "Pastki jag'" : "Tepa jag'";
 }
 
@@ -36,6 +37,7 @@ export function jawFamilyTitle(family) {
 }
 
 export function jawServiceName(family, jaw) {
+  // i18n-allow: seed catalog value
   return `${jawFamilyTitle(family)} — ${jaw === 'lower' ? "pastki jag'" : "tepa jag'"}`;
 }
 
@@ -48,7 +50,9 @@ export function isJawStorageKey(value) {
 }
 
 export function toothSlotLabel(toothId) {
+  // i18n-allow: seed catalog value
   if (toothId === JAW_UPPER_KEY) return "Tepa jag'";
+  // i18n-allow: seed catalog value
   if (toothId === JAW_LOWER_KEY) return "Pastki jag'";
   return '';
 }

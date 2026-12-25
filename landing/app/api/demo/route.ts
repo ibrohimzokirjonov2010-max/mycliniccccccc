@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "So'rov noto'g'ri." }, { status: 400 });
+    return NextResponse.json({ error: "errBadRequest" }, { status: 400 });
   }
   try {
     const lead = await saveDemoLead({
@@ -24,6 +24,6 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof BillingError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.error(error);
-    return NextResponse.json({ error: "So'rov saqlanmadi." }, { status: 500 });
+    return NextResponse.json({ error: "errDemoSaveFailed" }, { status: 500 });
   }
 }

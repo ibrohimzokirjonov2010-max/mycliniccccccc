@@ -27,10 +27,10 @@ function ExcelNotesView({
       id: row.id,
       category,
       text: row.content || row.text || '',
-      author: row.author || (language === 'ru' ? 'Врач' : language === 'en' ? 'Doctor' : 'Shifokor'),
+      author: row.author || t('common.doctor'),
       date: row.created_date || row.created_at || row.date || '',
     };
-  }, [language]);
+  }, [t]);
 
   const loadNotes = useCallback(async () => {
     if (!patientId) return;
@@ -65,7 +65,7 @@ function ExcelNotesView({
 
   const handleAddNote = async () => {
     if (!newNoteText.trim()) {
-      toast.error(language === 'ru' ? "Введите текст заметки" : "Iltimos, eslatma matnini kiriting");
+      toast.error(t('patientProfile.excelNotes.needText'));
       return;
     }
     setSavingNote(true);
@@ -76,11 +76,11 @@ function ExcelNotesView({
         type: newNoteCategory || 'general',
       });
       setNewNoteText('');
-      toast.success(language === 'ru' ? "Заметка добавлена" : "Eslatma qo'shildi");
+      toast.success(t('patientProfile.excelNotes.added'));
       await loadNotes();
     } catch (error) {
       console.error('Failed to add note:', error);
-      toast.error(language === 'ru' ? "Не удалось сохранить" : "Eslatma saqlanmadi");
+      toast.error(t('patientProfile.excelNotes.saveFailed'));
     } finally {
       setSavingNote(false);
     }
@@ -90,10 +90,10 @@ function ExcelNotesView({
     try {
       await base44.entities.Note.delete(id);
       setNotesList((prev) => prev.filter((note) => note.id !== id));
-      toast.success(language === 'ru' ? "Заметка удалена" : "Eslatma o'chirildi");
+      toast.success(t('patientProfile.excelNotes.deleted'));
     } catch (error) {
       console.error('Failed to delete note:', error);
-      toast.error(language === 'ru' ? "Не удалось удалить" : "Eslatma o'chmadi");
+      toast.error(t('patientProfile.excelNotes.deleteFailed'));
     }
   };
 
@@ -107,10 +107,10 @@ function ExcelNotesView({
       readOnly: true,
       category: 'general',
       text,
-      author: language === 'ru' ? 'При регистрации' : language === 'en' ? 'At registration' : "Ro'yxatga olishda",
+      author: t('patientProfile.excelNotes.atRegistration'),
       date: patient?.created_date || patient?.created_at || '',
     };
-  }, [patient?.comment, patient?.created_date, patient?.created_at, language]);
+  }, [patient?.comment, patient?.created_date, patient?.created_at, t]);
 
   const filteredNotes = useMemo(() => {
     let list = registrationNote && !notesList.some((n) => n.text === registrationNote.text)
@@ -133,17 +133,17 @@ function ExcelNotesView({
 
   const getCategoryInfo = (cat) => {
     if (cat === 'warning') return {
-      label: language === 'ru' ? 'Предупреждение' : language === 'en' ? 'Warning' : 'Ogohlantirish',
+      label: t('patientProfile.categoryWarning'),
       icon: <AlertTriangle className="w-3 h-3" />,
       cls: 'bg-rose-50 text-rose-700 border-rose-200'
     };
     if (cat === 'clinical') return {
-      label: language === 'ru' ? 'Klinik' : language === 'en' ? 'Clinical' : 'Klinik',
+      label: t('patientProfile.categoryClinical'),
       icon: <Activity className="w-3 h-3" />,
       cls: 'bg-blue-50 text-blue-700 border-blue-200'
     };
     return {
-      label: language === 'ru' ? 'Общая' : language === 'en' ? 'General' : 'Umumiy',
+      label: t('patientProfile.categoryGeneral'),
       icon: <FileText className="w-3 h-3" />,
       cls: 'bg-slate-100 text-slate-700 border-slate-200'
     };
@@ -160,7 +160,7 @@ function ExcelNotesView({
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder={language === 'ru' ? "Поиск заметки..." : language === 'en' ? "Search note..." : "Eslatma qidirish..."}
+            placeholder={t('patientProfile.excelNotes.search')}
             className="w-full pl-9 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1499AD]/30 focus:border-[#1499AD] transition-all"
           />
           {search && (
@@ -172,23 +172,23 @@ function ExcelNotesView({
       {/* ── ADD NOTE FORM ── */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 space-y-2.5">
         <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-          + {language === 'ru' ? 'Новая заметка' : language === 'en' ? 'New Note' : 'Yangi eslatma'}
+          + {t('patientProfile.excelNotes.newNote')}
         </p>
         <select
           value={newNoteCategory}
           onChange={e => setNewNoteCategory(e.target.value)}
           className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#1499AD]/30 focus:border-[#1499AD] transition-all"
         >
-          <option value="clinical">🔬 {language === 'ru' ? 'Клинический диагноз / План' : language === 'en' ? 'Clinical Diagnosis / Plan' : 'Klinik Tashxis / Reja'}</option>
-          <option value="warning">⚠️ {language === 'ru' ? 'Предупреждение' : language === 'en' ? 'Warning' : 'Diqqat / Ogohlantirish'}</option>
-          <option value="general">📝 {language === 'ru' ? 'Общая заметка' : language === 'en' ? 'General Note' : 'Umumiy Eslatma'}</option>
+          <option value="clinical">🔬 {t('patientProfile.excelNotes.clinicalOption')}</option>
+          <option value="warning">⚠️ {t('patientProfile.excelNotes.warningOption')}</option>
+          <option value="general">📝 {t('patientProfile.excelNotes.generalOption')}</option>
         </select>
         <textarea
           value={newNoteText}
           onChange={e => setNewNoteText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAddNote(); } }}
           rows={2}
-          placeholder={language === 'ru' ? "Напишите заметку (Enter для сохранения)..." : language === 'en' ? "Write a note (Enter to save)..." : "Eslatma yozing (Enter bosing)..."}
+          placeholder={t('patientProfile.excelNotes.placeholder')}
           className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium resize-none focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1499AD]/30 focus:border-[#1499AD] transition-all"
         />
         <button
@@ -198,7 +198,7 @@ function ExcelNotesView({
           className="w-full flex items-center justify-center gap-2 py-2.5 bg-slate-900 hover:bg-slate-700 text-white rounded-xl text-sm font-black transition-all active:scale-95 disabled:opacity-60"
         >
           <Plus className="w-4 h-4" />
-          {language === 'ru' ? 'Добавить' : language === 'en' ? 'Add Note' : 'Kiritish'}
+          {t('common.add')}
         </button>
       </div>
 
@@ -208,7 +208,7 @@ function ExcelNotesView({
           <div className="bg-white rounded-2xl border border-slate-100 py-12 text-center flex flex-col items-center gap-3">
             <FileText className="w-9 h-9 text-slate-200" />
             <p className="text-slate-400 text-sm font-semibold">
-              {language === 'ru' ? 'Заметки не найдены' : language === 'en' ? 'No notes found' : 'Eslatmalar topilmadi'}
+              {t('patientProfile.excelNotes.notFound')}
             </p>
           </div>
         ) : (

@@ -1,7 +1,13 @@
 import { resolveClinicPlan } from '../lib/planAccess.js';
 import { isCanceledSubscription, CANCEL_MARK_KEYS } from '../lib/subscriptionCancel.js';
+import { translate } from '../i18n/translate.js';
 
 /** Billing helpers for the Super Admin control room. Pure functions, no React. */
+
+function billingT(key, params, fallback) {
+  const value = translate(key, params);
+  return value === key && fallback ? fallback : value;
+}
 
 export const LEDGER_STORAGE_KEY = 'system_payment_ledger';
 
@@ -12,7 +18,7 @@ export const LANDING_TARIFFS = [
   { id: 'basic', name: 'Basic', priceUzs: 99000, crmPlan: 'basic' },
   { id: 'pro', name: 'Pro', priceUzs: 189000, crmPlan: 'pro' },
   { id: 'premium', name: 'Premium', priceUzs: 349000, crmPlan: 'premium' },
-  { id: 'trial', name: 'Sinov', priceUzs: 0, crmPlan: 'basic' },
+  { id: 'trial', get name() { return billingT('remaining.superAdmin.trial', undefined, 'Sinov'); }, priceUzs: 0, crmPlan: 'basic' }, // i18n-allow: uz fallback until remaining keys merge
 ];
 
 const HISTORICAL_FEES = {
@@ -28,7 +34,7 @@ export const PLAN_CATALOG = {
     landing: ['Basic'],
     catalogPrice: LEGACY_FEES.basic,
     landingPrices: LANDING_TARIFFS.filter((plan) => plan.crmPlan === 'basic' && plan.id !== 'trial'),
-    summary: 'Yakka shifokor yoki kichik kabinet. Oylik 99 000 so\'m. Yillik to\'lov 10 oy.',
+    get summary() { return billingT('remaining.superAdmin.planBasicSummary', undefined, 'Yakka shifokor yoki kichik kabinet. Oylik 99 000 so\'m. Yillik to\'lov 10 oy.'); }, // i18n-allow: uz fallback until remaining keys merge
   },
   pro: {
     id: 'pro',
@@ -36,7 +42,7 @@ export const PLAN_CATALOG = {
     landing: ['Pro'],
     catalogPrice: LEGACY_FEES.pro,
     landingPrices: LANDING_TARIFFS.filter((plan) => plan.crmPlan === 'pro'),
-    summary: '2–5 kreslolik klinika. Oylik 189 000 so\'m. Implant, xodim, ombor va hisobot shu tarifda.',
+    get summary() { return billingT('remaining.superAdmin.planProSummary', undefined, '2–5 kreslolik klinika. Oylik 189 000 so\'m. Implant, xodim, ombor va hisobot shu tarifda.'); }, // i18n-allow: uz fallback until remaining keys merge
   },
   premium: {
     id: 'premium',
@@ -44,44 +50,52 @@ export const PLAN_CATALOG = {
     landing: ['Premium'],
     catalogPrice: LEGACY_FEES.premium,
     landingPrices: LANDING_TARIFFS.filter((plan) => plan.crmPlan === 'premium'),
-    summary: 'Katta klinika va filiallar. Oylik 349 000 so\'m. Dasturiy qism PRO bilan bir xil.',
+    get summary() { return billingT('remaining.superAdmin.planPremiumSummary', undefined, 'Katta klinika va filiallar. Oylik 349 000 so\'m. Dasturiy qism PRO bilan bir xil.'); }, // i18n-allow: uz fallback until remaining keys merge
   },
 };
 
-export const PLAN_MAPPING_NOTE =
-  'BASIC 99 000, PRO 189 000, PREMIUM 349 000 so\'m / oy. Yillik to\'lov 10 oy (2 oy bepul). 14 kunlik sinov tanlangan tarifda ochiladi. Eski 990 000 / 1 990 000 / 3 490 000 summalar tarixiy to\'lov sifatida qoladi.';
+export function getPlanMappingNote() {
+  // i18n-allow: uz fallback until remaining keys merge
+  return billingT('remaining.superAdmin.planMappingNote', undefined, 'BASIC 99 000, PRO 189 000, PREMIUM 349 000 so\'m / oy. Yillik to\'lov 10 oy (2 oy bepul). 14 kunlik sinov tanlangan tarifda ochiladi. Eski 990 000 / 1 990 000 / 3 490 000 summalar tarixiy to\'lov sifatida qoladi.');
+}
+
+export const PLAN_MAPPING_NOTE = {
+  toString() { return getPlanMappingNote(); },
+  valueOf() { return getPlanMappingNote(); },
+  [Symbol.toPrimitive]() { return getPlanMappingNote(); },
+};
 
 export const METHOD_LABELS = {
-  manual: 'Qo\'lda',
+  get manual() { return billingT('remaining.superAdmin.methodManual', undefined, 'Qo\'lda'); }, // i18n-allow: uz fallback until remaining keys merge
   payme: 'Payme',
   click: 'Click',
   mock: 'Mock',
-  trial: 'Sinov',
+  get trial() { return billingT('remaining.superAdmin.trial', undefined, 'Sinov'); }, // i18n-allow: uz fallback until remaining keys merge
 };
 
 export const WEBHOOK_LABELS = {
-  not_required: 'Shart emas',
-  not_configured: 'Sozlanmagan',
-  waiting: 'Kutilmoqda',
-  received: 'Qabul qilindi',
-  failed: 'Xato',
+  get not_required() { return billingT('remaining.superAdmin.webhookNotRequired', undefined, 'Shart emas'); }, // i18n-allow: uz fallback until remaining keys merge
+  get not_configured() { return billingT('remaining.superAdmin.webhookNotConfigured', undefined, 'Sozlanmagan'); }, // i18n-allow: uz fallback until remaining keys merge
+  get waiting() { return billingT('remaining.superAdmin.webhookWaiting', undefined, 'Kutilmoqda'); }, // i18n-allow: uz fallback until remaining keys merge
+  get received() { return billingT('remaining.superAdmin.webhookReceived', undefined, 'Qabul qilindi'); }, // i18n-allow: uz fallback until remaining keys merge
+  get failed() { return billingT('remaining.superAdmin.webhookFailed', undefined, 'Xato'); }, // i18n-allow: uz fallback until remaining keys merge
 };
 
 export const SOURCE_LABELS = {
-  manual: 'Qo\'lda',
+  get manual() { return billingT('remaining.superAdmin.methodManual', undefined, 'Qo\'lda'); }, // i18n-allow: uz fallback until remaining keys merge
   landing: 'Landing',
   telegram: 'Telegram',
-  referral: 'Tavsiya',
-  other: 'Boshqa',
+  get referral() { return billingT('remaining.superAdmin.sourceReferral', undefined, 'Tavsiya'); }, // i18n-allow: uz fallback until remaining keys merge
+  get other() { return billingT('common.other'); },
 };
 
 export const LIFECYCLE_META = {
-  trialing: { key: 'trialing', label: 'Sinov', badge: 'trial' },
-  active: { key: 'active', label: 'Faol', badge: 'active' },
-  expiring: { key: 'expiring', label: 'Tugayapti', badge: 'expiring' },
-  past_due: { key: 'past_due', label: 'Qarzdor', badge: 'past_due' },
-  expired: { key: 'expired', label: 'Tugagan', badge: 'expired' },
-  canceled: { key: 'canceled', label: 'Bekor qilingan', badge: 'canceled' },
+  get trialing() { return { key: 'trialing', label: billingT('remaining.superAdmin.lifeTrial', undefined, 'Sinov'), badge: 'trial' }; }, // i18n-allow: uz fallback until remaining keys merge
+  get active() { return { key: 'active', label: billingT('remaining.superAdmin.lifeActive', undefined, 'Faol'), badge: 'active' }; }, // i18n-allow: uz fallback until remaining keys merge
+  get expiring() { return { key: 'expiring', label: billingT('remaining.superAdmin.lifeExpiring', undefined, 'Tugayapti'), badge: 'expiring' }; }, // i18n-allow: uz fallback until remaining keys merge
+  get past_due() { return { key: 'past_due', label: billingT('remaining.superAdmin.lifePastDue', undefined, 'Qarzdor'), badge: 'past_due' }; }, // i18n-allow: uz fallback until remaining keys merge
+  get expired() { return { key: 'expired', label: billingT('remaining.superAdmin.lifeExpired', undefined, 'Tugagan'), badge: 'expired' }; }, // i18n-allow: uz fallback until remaining keys merge
+  get canceled() { return { key: 'canceled', label: billingT('remaining.superAdmin.lifeCanceled', undefined, 'Bekor qilingan'), badge: 'canceled' }; }, // i18n-allow: uz fallback until remaining keys merge
 };
 
 const DAY_MS = 86400000;
@@ -118,7 +132,7 @@ export function formatMoney(value) {
 }
 
 export function catalogPlanKey(plan) {
-  if (plan === 'premium' || plan === 'klinika') return 'premium';
+  if (plan === 'premium' || plan === 'klinika') return 'premium'; // i18n-allow: stored plan id
   if (plan === 'basic' || plan === 'start') return 'basic';
   return 'pro';
 }
@@ -170,7 +184,7 @@ export function isMrrExcludedClinic(clinic) {
 
 export function feeBadge(clinic) {
   const fee = Number(clinic?.monthly_fee);
-  if (!Number.isFinite(fee) || fee <= 0) return 'Bepul/Ichki';
+  if (!Number.isFinite(fee) || fee <= 0) return billingT('remaining.superAdmin.freeInternal', undefined, 'Bepul/Ichki'); // i18n-allow: uz fallback until remaining keys merge
   return '';
 }
 
@@ -269,7 +283,7 @@ export function subscriptionPaymentsToLedger(payments, clinics = []) {
       amountUzs: Number(row.amount || 0),
       method,
       status: row.status || 'paid',
-      period_label: row.months ? `+${row.months} oy` : (row.note || '—'),
+      period_label: row.months ? billingT('remaining.superAdmin.periodMonths', { months: row.months }, `+${row.months} oy`) : (row.note || '—'), // i18n-allow: uz fallback until remaining keys merge
       webhook_status: method === 'manual' ? 'not_required' : '',
       note: row.note || '',
       created_at: row.created_at || row.paid_at || date,
@@ -298,7 +312,7 @@ export function daysBetween(from, to) {
 export function getTimeRemaining(expiryDateStr, now = new Date()) {
   if (!expiryDateStr) {
     return {
-      text: 'Muddatsiz',
+      text: billingT('remaining.superAdmin.unlimited', undefined, 'Muddatsiz'), // i18n-allow: uz fallback until remaining keys merge
       color: 'text-slate-500',
       bg: 'bg-slate-500/10 border-slate-500/20',
       isUrgent: false,
@@ -308,7 +322,7 @@ export function getTimeRemaining(expiryDateStr, now = new Date()) {
   const expiry = parseDay(expiryDateStr);
   if (!expiry) {
     return {
-      text: 'Noma\'lum',
+      text: billingT('common.unknown'),
       color: 'text-slate-500',
       bg: 'bg-slate-500/10 border-slate-500/20',
       isUrgent: false,
@@ -318,24 +332,26 @@ export function getTimeRemaining(expiryDateStr, now = new Date()) {
   const diffDays = daysBetween(now, expiry);
 
   if (diffDays < 0) {
-    return { text: 'Muddati tugagan', color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/30', isUrgent: true, days: diffDays };
+    return { text: billingT('remaining.superAdmin.expired', undefined, 'Muddati tugagan'), color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/30', isUrgent: true, days: diffDays }; // i18n-allow: uz fallback until remaining keys merge
   }
   if (diffDays === 0) {
-    return { text: 'Bugun tugaydi', color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', isUrgent: true, days: 0 };
+    return { text: billingT('remaining.superAdmin.expiresToday', undefined, 'Bugun tugaydi'), color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', isUrgent: true, days: 0 }; // i18n-allow: uz fallback until remaining keys merge
   }
   if (diffDays <= 7) {
-    return { text: `${diffDays} kun qoldi`, color: 'text-amber-300', bg: 'bg-amber-500/10 border-amber-500/20', isUrgent: true, days: diffDays };
+    return { text: billingT('remaining.superAdmin.daysLeft', { days: diffDays }, `${diffDays} kun qoldi`), color: 'text-amber-300', bg: 'bg-amber-500/10 border-amber-500/20', isUrgent: true, days: diffDays }; // i18n-allow: uz fallback until remaining keys merge
   }
   if (diffDays <= 15) {
-    return { text: `${diffDays} kun qoldi`, color: 'text-teal-300', bg: 'bg-teal-500/10 border-teal-500/20', isUrgent: false, days: diffDays };
+    return { text: billingT('remaining.superAdmin.daysLeft', { days: diffDays }, `${diffDays} kun qoldi`), color: 'text-teal-300', bg: 'bg-teal-500/10 border-teal-500/20', isUrgent: false, days: diffDays }; // i18n-allow: uz fallback until remaining keys merge
   }
   if (diffDays <= 30) {
-    return { text: `${diffDays} kun qoldi`, color: 'text-teal-300', bg: 'bg-teal-500/10 border-teal-500/20', isUrgent: false, days: diffDays };
+    return { text: billingT('remaining.superAdmin.daysLeft', { days: diffDays }, `${diffDays} kun qoldi`), color: 'text-teal-300', bg: 'bg-teal-500/10 border-teal-500/20', isUrgent: false, days: diffDays }; // i18n-allow: uz fallback until remaining keys merge
   }
   const months = Math.floor(diffDays / 30);
   const remainingDays = diffDays % 30;
   return {
-    text: `${months} oy${remainingDays > 0 ? ` ${remainingDays} k` : ''}`,
+    text: remainingDays > 0
+      ? billingT('remaining.superAdmin.monthsDaysLeft', { months, days: remainingDays }, `${months} oy ${remainingDays} k`) // i18n-allow: uz fallback until remaining keys merge
+      : billingT('remaining.superAdmin.monthsLeft', { months }, `${months} oy`), // i18n-allow: uz fallback until remaining keys merge
     color: 'text-emerald-400',
     bg: 'bg-emerald-500/10 border-emerald-500/20',
     isUrgent: false,
@@ -381,7 +397,7 @@ export function resolveLifecycle(clinic, now = new Date()) {
   if (markedTrial && (trialStillOpen || !trialEnd)) {
     const trialDays = trialEnd ? daysBetween(today, trialEnd) : days;
     if (trialDays !== null && trialDays >= 0 && trialDays <= 7) {
-      return { ...LIFECYCLE_META.expiring, label: 'Sinov tugayapti', trial: true, days: trialDays };
+      return { ...LIFECYCLE_META.expiring, label: billingT('remaining.superAdmin.lifeTrialExpiring', undefined, 'Sinov tugayapti'), trial: true, days: trialDays }; // i18n-allow: uz fallback until remaining keys merge
     }
     return { ...LIFECYCLE_META.trialing, trial: true, days: trialDays ?? days };
   }
@@ -400,7 +416,7 @@ export function resolveLifecycle(clinic, now = new Date()) {
   }
 
   if (clinic?.status && clinic.status !== 'Active') {
-    return { ...LIFECYCLE_META.expired, label: 'Nofaol', days };
+    return { ...LIFECYCLE_META.expired, label: billingT('remaining.superAdmin.lifeInactive', undefined, 'Nofaol'), days }; // i18n-allow: uz fallback until remaining keys merge
   }
 
   return { ...LIFECYCLE_META.active, days };
@@ -453,9 +469,9 @@ export function buildPaymentEntry({ clinic, amount, method, periodDays, status =
     subscriptionStatus: status === 'paid' ? 'active' : status,
     orderId: null,
     period_days: days,
-    period_label: days > 0 ? `+${days} kun` : '—',
+    period_label: days > 0 ? billingT('remaining.superAdmin.periodDays', { days }, `+${days} kun`) : '—', // i18n-allow: uz fallback until remaining keys merge
     webhook_status: webhook,
-    note: note || (days > 0 ? `Obuna +${days} kun` : 'To\'lov qabul qilindi'),
+    note: note || (days > 0 ? billingT('remaining.superAdmin.noteSubscriptionDays', { days }, `Obuna +${days} kun`) : billingT('remaining.superAdmin.paymentAccepted', undefined, 'To\'lov qabul qilindi')), // i18n-allow: uz fallback until remaining keys merge
     created_at: now.toISOString(),
   };
 }
@@ -581,7 +597,7 @@ export function normalizeClinicBilling(form, now = new Date()) {
   }
 
   next.monthly_fee = Number(next.monthly_fee || 0);
-  next.plan = next.plan === 'premium' || next.plan === 'klinika'
+  next.plan = next.plan === 'premium' || next.plan === 'klinika' // i18n-allow: stored plan id
     ? 'premium'
     : (next.plan === 'basic' || next.plan === 'start' ? 'basic' : 'pro');
   next.tariff = next.plan;

@@ -2,6 +2,7 @@ import { Children, isValidElement, useLayoutEffect, useState } from 'react';
 import { ArrowLeft, BarChart3, Building2, CalendarDays, Check, ClipboardList, Eye, EyeOff, Lock, Phone, Stethoscope, Users } from 'lucide-react';
 import lockup from './brand/lockup-light.svg';
 import mark from './brand/mark-light.svg';
+import { useTranslation } from '@/i18n/LanguageContext';
 import './ev3.css';
 import './ev3-mockup.css';
 
@@ -24,6 +25,7 @@ function ChairArt() {
 }
 
 export function Stage({ children }) {
+  const { t } = useTranslation();
   useLayoutEffect(() => {
     const stage = document.querySelector('.ev3-stage');
     if (stage) stage.scrollTop = 0;
@@ -37,18 +39,18 @@ export function Stage({ children }) {
           <img
             className="ev3-brand-art"
             src="/brand/auth-panel.jpg"
-            alt="EvroDent CRM. Stomatologik klinikalar uchun to‘liq boshqaruv tizimi."
+            alt={t('remaining.signup.brandAlt')}
           />
         </picture>
-        <h2 className="ev3-brand-lead">Stomatologik klinikalar uchun to‘liq boshqaruv tizimi</h2>
+        <h2 className="ev3-brand-lead">{t('remaining.signup.brandLead')}</h2>
         <div className="ev3-brand-rest" aria-hidden="true">
           <img className="ev3-brand-logo ev3-brand-logo-dark" src="/brand/lockup-on-dark.svg" alt="" />
-          <p className="ev3-brand-copy">Klinika, bemorlar, qabul, davolash, moliya va jamoangizni bitta dasturda boshqaring.</p>
+          <p className="ev3-brand-copy">{t('remaining.signup.brandCopy')}</p>
           <ul className="ev3-brand-list">
-            <li><CalendarDays size={18} /> Qabul va jadval</li>
-            <li><Users size={18} /> Bemorlar bazasi (CRM)</li>
-            <li><ClipboardList size={18} /> Davolash rejalari</li>
-            <li><BarChart3 size={18} /> Hisobotlar va tahlil</li>
+            <li><CalendarDays size={18} /> {t('remaining.signup.brandAppt')}</li>
+            <li><Users size={18} /> {t('remaining.signup.brandPatients')}</li>
+            <li><ClipboardList size={18} /> {t('remaining.signup.brandPlans')}</li>
+            <li><BarChart3 size={18} /> {t('remaining.signup.brandReports')}</li>
           </ul>
           <ChairArt />
         </div>
@@ -59,6 +61,7 @@ export function Stage({ children }) {
 }
 
 export function Screen({ title, subtitle, onBack, showMark = false, layout, dock = false, children }) {
+  const { t } = useTranslation();
   const items = Children.toArray(children);
   const foot = items.filter(isFoot);
   const body = items.filter((child) => !isFoot(child));
@@ -68,7 +71,7 @@ export function Screen({ title, subtitle, onBack, showMark = false, layout, dock
       <div className="ev3-card">
         <div className="ev3-top">
           {onBack ? (
-            <button type="button" className="ev3-back" aria-label="Ortga" onClick={onBack}>
+            <button type="button" className="ev3-back" aria-label={t('remaining.signup.backAria')} onClick={onBack}>
               <ArrowLeft size={22} />
             </button>
           ) : null}
@@ -125,7 +128,8 @@ export function TextInput({ icon, type = 'text', value, onChange, placeholder, a
   );
 }
 
-export function PasswordInput({ value, onChange, placeholder = 'Parolingiz', name = 'password', bad }) {
+export function PasswordInput({ value, onChange, placeholder, name = 'password', bad }) {
+  const { t } = useTranslation();
   const [shown, setShown] = useState(false);
   return (
     <TextInput
@@ -133,12 +137,12 @@ export function PasswordInput({ value, onChange, placeholder = 'Parolingiz', nam
       type={shown ? 'text' : 'password'}
       value={value}
       onChange={onChange}
-      placeholder={placeholder}
+      placeholder={placeholder || t('remaining.signup.passwordPhDefault')}
       autoComplete="current-password"
       bad={bad}
       icon={<Lock size={18} color="#5b6577" />}
       suffix={(
-        <button type="button" className="ev3-eye" aria-label={shown ? 'Parolni yashirish' : 'Parolni ko‘rsatish'} onClick={() => setShown((v) => !v)}>
+        <button type="button" className="ev3-eye" aria-label={shown ? t('remaining.signup.hidePassword') : t('remaining.signup.showPassword')} onClick={() => setShown((v) => !v)}>
           {shown ? <EyeOff size={20} /> : <Eye size={20} />}
         </button>
       )}
@@ -172,9 +176,10 @@ export function Primary({ children, disabled, onClick, type = 'button' }) {
 }
 
 export function Help() {
+  const { t } = useTranslation();
   return (
     <a className="ev3-help" href="https://t.me/dentist_shaxin" target="_blank" rel="noreferrer">
-      Savol bormi? <b>Yordam</b>
+      {t('remaining.signup.helpPrompt')} <b>{t('remaining.signup.helpCta')}</b>
     </a>
   );
 }

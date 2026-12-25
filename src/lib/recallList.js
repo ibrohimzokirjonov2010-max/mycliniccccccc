@@ -1,8 +1,9 @@
 import { canonicalPhone } from './phoneNumber.js';
 import { clinicParts, parseClinicValue, tashkentToday } from './clinicTime.js';
+import { translate } from './appTranslate.js';
 
 const DONE = new Set([
-  'completed', 'bajarildi', 'yakunlangan', 'cancelled', 'canceled', 'bekor', 'bekor qilingan',
+  'completed', 'bajarildi', 'yakunlangan', 'cancelled', 'canceled', 'bekor', 'bekor qilingan', // i18n-allow: stored status alias
 ]);
 
 export function recallDateKey(value, today = tashkentToday()) {
@@ -66,7 +67,7 @@ export function recallPatientOptions(patients, doctor) {
     if (doctor?.id && !patientBelongsToDoctor(patient, doctor)) continue;
     seen.add(id);
     const phone = patient?.phone ? canonicalPhone(patient.phone) : '';
-    const name = String(patient.full_name || patient.name || '').trim() || 'Bemor';
+    const name = String(patient.full_name || patient.name || '').trim() || translate('remaining.telegram.defaultPatient');
     rows.push({
       ...patient,
       id,

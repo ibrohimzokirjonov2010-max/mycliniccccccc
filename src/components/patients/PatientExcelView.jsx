@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from '@/i18n/LanguageContext';
 import { APPOINTMENT_STATUS_BADGE_CLASS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { Search, Printer, 
   ArrowUpDown, ArrowUp, ArrowDown, CreditCard, 
@@ -30,6 +31,7 @@ export default function PatientExcelView({
   onOpenPayModal,
   onOpenPlanInvoice,
 }) {
+  const { t, language } = useTranslation();
   // Search & Filter state
   const [search, setSearch] = useState('');
   const [activeSection, setActiveSection] = useState('all'); // 'all' | 'treatments' | 'payments' | 'appointments' | 'teeth' | 'passport' | 'card043'
@@ -182,25 +184,25 @@ export default function PatientExcelView({
   const filteredTeethMatrix = useMemo(() => {
     const list = toothFdiList.map(fdi => {
       const code = toothStatusMap[fdi] || 'N';
-      let loc = "Jag'";
+      let loc = t('patientProfile.excel.jaw');
       const num = Number(fdi);
-      if (num >= 11 && num <= 18) loc = "Yuqori O'ng Jag'";
-      else if (num >= 21 && num <= 28) loc = "Yuqori Chap Jag'";
-      else if (num >= 31 && num <= 38) loc = "Pastki Chap Jag'";
-      else if (num >= 41 && num <= 48) loc = "Pastki O'ng Jag'";
+      if (num >= 11 && num <= 18) loc = t('patientProfile.excel.jawUR');
+      else if (num >= 21 && num <= 28) loc = t('patientProfile.excel.jawUL');
+      else if (num >= 31 && num <= 38) loc = t('patientProfile.excel.jawLL');
+      else if (num >= 41 && num <= 48) loc = t('patientProfile.excel.jawLR');
 
       const statusNames = {
-        'N': "Sog'lom / Me'yor",
-        'H': "Sog'lom",
-        'C': "Kariyes (Karies)",
-        'P': "Pulpit",
-        'Pt': "Periodontit",
-        'R': "Ildiz qoldig'i",
-        'A': "Tish yo'q / Olingan",
-        'F': "Plomba qilingan",
-        'K': "Sun'iy Toj (Koronka)",
-        'V': "Vinir",
-        'I': "Implantat",
+        'N': t('patientProfile.excel.statusN'),
+        'H': t('odontogram.statuses.healthy'),
+        'C': t('patientProfile.excel.statusC'),
+        'P': t('odontogram.statuses.pulpit'),
+        'Pt': t('odontogram.statuses.periodontit'),
+        'R': t('patientProfile.excel.statusR'),
+        'A': t('patientProfile.excel.statusA'),
+        'F': t('patientProfile.excel.statusF'),
+        'K': t('patientProfile.excel.statusK'),
+        'V': t('odontogram.statuses.veneer'),
+        'I': t('odontogram.statuses.implant'),
       };
 
       const statusColors = {
@@ -236,7 +238,7 @@ export default function PatientExcelView({
       );
     }
     return list;
-  }, [toothStatusMap, search]);
+  }, [toothStatusMap, search, t]);
 
   const handleExport = () => {
     try {
@@ -251,10 +253,10 @@ export default function PatientExcelView({
         totalDebt,
         toothRecords
       });
-      toast.success("Bemor profili to'liq Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('patientProfile.excel.exportOk'));
     } catch (err) {
       console.error(err);
-      toast.error("Excel eksportda xatolik yuz berdi");
+      toast.error(t('patientProfile.excel.exportError'));
     }
   };
 
@@ -277,7 +279,7 @@ export default function PatientExcelView({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder="Jadvallar bo'yicha qidiruv (muolaja, to'lov, qabul, shifokor, tish #)..."
+              placeholder={t('patientProfile.excel.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -295,13 +297,13 @@ export default function PatientExcelView({
           {/* Section Selector Pills */}
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
             {[
-              { id: 'all', label: "📊 Barchasi" },
-              { id: 'treatments', label: "📋 Davolash", count: plans.length },
-              { id: 'payments', label: "💳 To'lovlar", count: payments.length },
-              { id: 'appointments', label: "📅 Qabullar", count: appointments.length },
-              { id: 'teeth', label: "🦷 Tish Formulasi", count: 32 },
-              { id: 'passport', label: "👤 Pasport" },
-              { id: 'card043', label: "📝 043/u" },
+              { id: 'all', label: t('patientProfile.excel.tabAll') },
+              { id: 'treatments', label: t('patientProfile.excel.tabTreatments'), count: plans.length },
+              { id: 'payments', label: t('patientProfile.excel.tabPayments'), count: payments.length },
+              { id: 'appointments', label: t('patientProfile.excel.tabAppointments'), count: appointments.length },
+              { id: 'teeth', label: t('patientProfile.excel.tabTeeth'), count: 32 },
+              { id: 'passport', label: t('patientProfile.excel.tabPassport') },
+              { id: 'card043', label: t('patientProfile.excel.tabCard043') },
             ].map(tab => {
               const isActive = activeSection === tab.id;
               return (
@@ -335,7 +337,7 @@ export default function PatientExcelView({
             <button
               onClick={handlePrint}
               className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors cursor-pointer"
-              title="Sahifani chop etish"
+              title={t('patientProfile.excel.printPage')}
             >
               <Printer className="w-4 h-4" />
             </button>
@@ -346,15 +348,15 @@ export default function PatientExcelView({
       {/* ─── 2. EXECUTIVE FINANCIAL & CLINICAL KPI GRID ────────────────────── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">Jami Muolajalar</span>
+          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">{t('patientProfile.excel.totalTreatments')}</span>
           <div className="text-lg font-black font-mono text-slate-900 tabular-nums">
             {formatCurrency(totalPlansPrice)}
           </div>
-          <p className="text-[9.5px] font-bold text-slate-400 mt-1">{plans.length} ta rejalashtirilgan ishlar</p>
+          <p className="text-[9.5px] font-bold text-slate-400 mt-1">{t('patientProfile.excel.plannedWorks', { count: plans.length })}</p>
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 block mb-0.5">To'langan Summa</span>
+          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 block mb-0.5">{t('common.paidAmount')}</span>
           <div className="text-lg font-black font-mono text-emerald-700 tabular-nums">
             {formatCurrency(totalPaid)}
           </div>
@@ -371,31 +373,31 @@ export default function PatientExcelView({
           totalDebt > 0 ? "bg-amber-50/50 border-amber-200/80" : "bg-white border-slate-200/90"
         )}>
           <span className={cn("text-[10px] font-black uppercase tracking-wider block mb-0.5", totalDebt > 0 ? "text-amber-800" : "text-slate-400")}>
-            Qoldiq Qarzdorlik
+            {t('patientProfile.excel.remainingDebt')}
           </span>
           <div className={cn("text-lg font-black font-mono tabular-nums", totalDebt > 0 ? "text-amber-950" : "text-slate-900")}>
             {formatCurrency(totalDebt)}
           </div>
           <p className={cn("text-[9.5px] font-bold mt-1", totalDebt > 0 ? "text-amber-700 font-bold" : "text-slate-400")}>
-            {totalDebt > 0 ? "⚠️ Qarzdorlik mavjud" : "✅ To'liq to'langan"}
+            {totalDebt > 0 ? t('patientProfile.excel.debtExists') : t('patientTreatments.details.fullyPaid')}
           </p>
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-blue-600 block mb-0.5">Qabullar Holati</span>
+          <span className="text-[10px] font-black uppercase tracking-wider text-blue-600 block mb-0.5">{t('patientProfile.excel.apptStatus')}</span>
           <div className="text-lg font-black font-mono text-blue-700 tabular-nums">
-            {completedAppts} <span className="text-xs font-bold text-slate-400">/ {appointments.length} ta</span>
+            {completedAppts} <span className="text-xs font-bold text-slate-400">/ {appointments.length} {t('common.count')}</span>
           </div>
-          <p className="text-[9.5px] font-bold text-slate-400 mt-1">Bajarilgan uchrashuvlar</p>
+          <p className="text-[9.5px] font-bold text-slate-400 mt-1">{t('patientProfile.excel.completedAppts')}</p>
         </div>
 
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] font-black uppercase tracking-wider text-purple-600 block mb-0.5">Tish Holati (Formula)</span>
+          <span className="text-[10px] font-black uppercase tracking-wider text-purple-600 block mb-0.5">{t('patientProfile.excel.toothStatus')}</span>
           <div className="text-lg font-black font-mono text-purple-700 tabular-nums">
-            {toothStats.healthy} <span className="text-xs font-bold text-slate-400">/ 32 sog'lom</span>
+            {toothStats.healthy} <span className="text-xs font-bold text-slate-400">{t('patientProfile.excel.healthyOf32')}</span>
           </div>
           <p className="text-[9.5px] font-bold text-purple-600 mt-1">
-            {toothStats.caries} karies • {toothStats.filled} plomba • {toothStats.crown} toj
+            {t('patientProfile.excel.toothStatsLine', { caries: toothStats.caries, filled: toothStats.filled, crown: toothStats.crown })}
           </p>
         </div>
       </div>
@@ -408,21 +410,21 @@ export default function PatientExcelView({
           <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <User className="w-4 h-4 text-[#1499AD]" />
-              1. Bemor Shaxsiy & Pasport Ma'lumotlari Jadvali
+              {t('patientProfile.excel.passportTitle')}
             </h3>
-            <span className="text-[10px] font-bold text-slate-400 uppercase font-mono">BEMOR_KARTA_ID: #{patient.id}</span>
+            <span className="text-[10px] font-bold text-slate-400 uppercase font-mono">{t('patientProfile.excel.cardId', { id: patient.id })}</span>
           </div>
           <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {[
-              { label: "F.I.SH. (To'liq ism)", val: patient.full_name, icon: "👤", bold: true },
-              { label: "Telefon raqami", val: formatPhone(patient.phone), icon: "📞", mono: true },
-              { label: "Tug'ilgan sana / Yoshi", val: `${patient.birth_date || '—'} (${patient.birth_date ? new Date().getFullYear() - new Date(patient.birth_date).getFullYear() : '—'} yosh)`, icon: "🎂" },
-              { label: "Jinsi", val: patientGenderLabel(patient.gender, 'uz') || '—', icon: "⚧" },
-              { label: "Yashash manzili", val: patient.address || '—', icon: "📍" },
-              { label: "Bemor Statusi", val: patient.status || 'Faol', icon: "🏷️", badge: true },
-              { label: "Biriktirilgan shifokor", val: doctors.find(d => d.id === patient.main_treatment_provider)?.name || patient.main_treatment_provider || 'Belgilanmagan', icon: "👨‍⚕️" },
-              { label: "Ro'yxatdan o'tgan sana", val: formatTableDate(patient.created_date), icon: "📅" },
-              { label: "Telegram Bot holati", val: patient.telegram_chat_id ? '✅ Ulangan' : '⚠️ Ulanmagan', icon: "🤖" },
+              { label: t('patientProfile.excel.fullName'), val: patient.full_name, icon: "👤", bold: true },
+              { label: t('patientProfile.excel.phone'), val: formatPhone(patient.phone), icon: "📞", mono: true },
+              { label: t('patientProfile.excel.birthAge'), val: `${patient.birth_date || '—'} (${patient.birth_date ? t('common.yearsOld', { age: new Date().getFullYear() - new Date(patient.birth_date).getFullYear() }) : '—'})`, icon: "🎂" },
+              { label: t('patientProfile.patientInfoCard.gender'), val: patientGenderLabel(patient.gender, language) || '—', icon: "⚧" },
+              { label: t('patientProfile.excel.address'), val: patient.address || '—', icon: "📍" },
+              { label: t('patientProfile.excel.patientStatus'), val: patient.status || t('common.active'), icon: "🏷️", badge: true },
+              { label: t('patientProfile.excel.assignedDoctor'), val: doctors.find(d => d.id === patient.main_treatment_provider)?.name || patient.main_treatment_provider || t('patientProfile.excel.unassigned'), icon: "👨‍⚕️" },
+              { label: t('patientProfile.excel.registered'), val: formatTableDate(patient.created_date), icon: "📅" },
+              { label: t('patientProfile.excel.telegramStatus'), val: patient.telegram_chat_id ? t('patientProfile.excel.linked') : t('patientProfile.excel.unlinked'), icon: "🤖" },
             ].map(item => (
               <div key={item.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start gap-2.5">
                 <span className="text-base">{item.icon}</span>
@@ -448,10 +450,10 @@ export default function PatientExcelView({
           <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-purple-600" />
-              2. Davolash Rejalari & Xizmatlar Reyestri Jadvali ({filteredTreatments.length})
+              {t('patientProfile.excel.plansTitle', { count: filteredTreatments.length })}
             </h3>
             <span className="text-[10px] font-black text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md uppercase">
-              Jami: {formatCurrency(filteredTreatments.reduce((sum, p) => sum + (Number(p.total_price) || 0), 0))}
+              {t('implants.wizard.total')} {formatCurrency(filteredTreatments.reduce((sum, p) => sum + (Number(p.total_price) || 0), 0))}
             </span>
           </div>
 
@@ -460,10 +462,10 @@ export default function PatientExcelView({
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-black uppercase tracking-wider">
                   <th className={cn(thPadding, "w-10 text-center")}>№</th>
-                  <th className={thPadding}>Reja / Muolaja Nomi</th>
-                  <th className={thPadding}>Tishlar</th>
-                  <th className={thPadding}>Xizmatlar Soni</th>
-                  <th className={thPadding}>Mas'ul Shifokor</th>
+                  <th className={thPadding}>{t('patientProfile.excel.planName')}</th>
+                  <th className={thPadding}>{t('common.teeth')}</th>
+                  <th className={thPadding}>{t('patientProfile.excel.serviceCount')}</th>
+                  <th className={thPadding}>{t('patientProfile.installments.responsibleDoctor')}</th>
                   <th 
                     onClick={() => {
                       if (treatmentSortField === 'price') setTreatmentSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
@@ -472,7 +474,7 @@ export default function PatientExcelView({
                     className={cn(thPadding, "text-right cursor-pointer hover:bg-slate-200/80 transition-colors select-none")}
                   >
                     <div className="flex items-center justify-end gap-1">
-                      <span>Qiymati (UZS)</span>
+                      <span>{t('patientProfile.excel.priceUzs')}</span>
                       {treatmentSortField === 'price' ? (
                         treatmentSortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : <ArrowUpDown className="w-3 h-3 opacity-40" />}
@@ -486,21 +488,21 @@ export default function PatientExcelView({
                     className={cn(thPadding, "cursor-pointer hover:bg-slate-200/80 transition-colors select-none")}
                   >
                     <div className="flex items-center gap-1">
-                      <span>Holati</span>
+                      <span>{t('common.status')}</span>
                       {treatmentSortField === 'status' ? (
                         treatmentSortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : <ArrowUpDown className="w-3 h-3 opacity-40" />}
                     </div>
                   </th>
-                  <th className={cn(thPadding, "text-right")}>Yaratilgan Sana</th>
-                  <th className={cn(thPadding, "w-20 text-center")}>Amallar</th>
+                  <th className={cn(thPadding, "text-right")}>{t('patientTreatments.details.createdDate')}</th>
+                  <th className={cn(thPadding, "w-20 text-center")}>{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredTreatments.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="p-8 text-center text-slate-400 font-medium text-xs">
-                      Davolash rejalari topilmadi
+                      {t('patientProfile.excel.noPlans')}
                     </td>
                   </tr>
                 ) : (
@@ -511,20 +513,22 @@ export default function PatientExcelView({
                     const toothBadge = p.tooth_number ? `#${p.tooth_number}` : (p.tooth_numbers ? p.tooth_numbers.join(', ') : null);
 
                     const statusStyle = 
+                      // i18n-allow: stored clinical status
                       p.status === 'completed' || p.status === 'bajarildi' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                       p.status === 'in_progress' || p.status === 'jarayonda' ? "bg-amber-50 text-amber-700 border-amber-200" :
                       "bg-blue-50 text-blue-700 border-blue-200";
 
                     const statusLabel = 
-                      p.status === 'completed' || p.status === 'bajarildi' ? "Bajarildi" :
-                      p.status === 'in_progress' || p.status === 'jarayonda' ? "Jarayonda" :
-                      "Rejalashtirilgan";
+                      // i18n-allow: stored clinical status
+                      p.status === 'completed' || p.status === 'bajarildi' ? t('common.completed') :
+                      p.status === 'in_progress' || p.status === 'jarayonda' ? t('patientProfile.statusInProgress') :
+                      t('patientProfile.planFilters.planned');
 
                     return (
                       <tr key={p.id || idx} className="hover:bg-slate-50/80 transition-colors font-medium text-slate-700">
                         <td className={cn(tablePadding, "text-center font-bold text-slate-400 font-mono")}>{idx + 1}</td>
                         <td className={cn(tablePadding, "font-bold text-slate-900")}>
-                          <div className="truncate max-w-xs">{displayServiceName(p.name || 'Davolash rejasi')}</div>
+                          <div className="truncate max-w-xs">{displayServiceName(p.name || t('patientProfile.treatmentPlanSingular'))}</div>
                         </td>
                         <td className={tablePadding}>
                           {toothBadge ? (
@@ -532,11 +536,11 @@ export default function PatientExcelView({
                               {toothBadge}
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-[11px]">Umumiy</span>
+                            <span className="text-slate-400 text-[11px]">{t('common.general')}</span>
                           )}
                         </td>
                         <td className={tablePadding}>
-                          <span className="font-bold text-slate-600">{sCount} ta xizmat</span>
+                          <span className="font-bold text-slate-600">{t('patients.wizard.servicesCount', { count: sCount })}</span>
                         </td>
                         <td className={tablePadding}>
                           <span className="text-slate-700 font-semibold">{docName}</span>
@@ -557,7 +561,7 @@ export default function PatientExcelView({
                             <button
                               onClick={() => onOpenPlanInvoice(p)}
                               className="p-1.5 hover:bg-slate-200 text-slate-600 rounded-lg transition-colors cursor-pointer"
-                              title="Hisob-fakturani ko'rish"
+                              title={t('patientProfile.excel.viewInvoice')}
                             >
                               <FileText className="w-3.5 h-3.5 text-[#1499AD]" />
                             </button>
@@ -579,18 +583,18 @@ export default function PatientExcelView({
           <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-emerald-600" />
-              3. To'lovlar & Tranzaksiyalar Reyestri Jadvali ({filteredPayments.length})
+              {t('patientProfile.excel.paymentsTitle', { count: filteredPayments.length })}
             </h3>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md uppercase">
-                To'langan: {formatCurrency(totalPaid)}
+                {t('patientProfile.excel.paidColon', { amount: formatCurrency(totalPaid) })}
               </span>
               {onOpenPayModal && (
                 <button
                   onClick={onOpenPayModal}
                   className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer"
                 >
-                  + To'lov
+                  {t('patientProfile.excel.addPay')}
                 </button>
               )}
             </div>
@@ -609,14 +613,14 @@ export default function PatientExcelView({
                     className={cn(thPadding, "cursor-pointer hover:bg-slate-200/80 transition-colors select-none")}
                   >
                     <div className="flex items-center gap-1">
-                      <span>Sana & Vaqt</span>
+                      <span>{t('common.dateTime')}</span>
                       {paymentSortField === 'date' ? (
                         paymentSortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : <ArrowUpDown className="w-3 h-3 opacity-40" />}
                     </div>
                   </th>
-                  <th className={thPadding}>Turi</th>
-                  <th className={thPadding}>To'lov Usuli</th>
+                  <th className={thPadding}>{t('common.type')}</th>
+                  <th className={thPadding}>{t('payments.method')}</th>
                   <th 
                     onClick={() => {
                       if (paymentSortField === 'amount') setPaymentSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
@@ -625,21 +629,21 @@ export default function PatientExcelView({
                     className={cn(thPadding, "text-right cursor-pointer hover:bg-slate-200/80 transition-colors select-none")}
                   >
                     <div className="flex items-center justify-end gap-1">
-                      <span>Summa (UZS)</span>
+                      <span>{t('patientProfile.excel.amountUzs')}</span>
                       {paymentSortField === 'amount' ? (
                         paymentSortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                       ) : <ArrowUpDown className="w-3 h-3 opacity-40" />}
                     </div>
                   </th>
-                  <th className={thPadding}>Kategoriya / Izoh</th>
-                  <th className={thPadding}>Kassir / Shifokor</th>
+                  <th className={thPadding}>{t('patientPayments.categoryPurpose')}</th>
+                  <th className={thPadding}>{t('patientProfile.excel.cashierDoctor')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredPayments.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-8 text-center text-slate-400 font-medium text-xs">
-                      To'lovlar tarixi mavjud emas
+                      {t('patientProfile.excel.noPaymentHistory')}
                     </td>
                   </tr>
                 ) : (
@@ -658,15 +662,15 @@ export default function PatientExcelView({
                       "bg-purple-50 text-purple-700 border-purple-200";
 
                     const typeLabel = 
-                      isIncome ? "Kirim (To'lov)" :
-                      isExpense ? "Chiqim" :
-                      isRefund ? "Qaytarish" :
-                      "Chegirma";
+                      isIncome ? t('patientProfile.excel.incomePay') :
+                      isExpense ? t('patientPayments.expense') :
+                      isRefund ? t('patientProfile.excel.refund') :
+                      t('patientProfile.discount');
 
                     const methodLabel = formatPatientPayMethod(pm.method || pm.payment_method);
 
                     const doc = doctors.find(d => d.id === pm.doctor_id);
-                    const docName = doc?.name || pm.doctor_name || 'Kassa';
+                    const docName = doc?.name || pm.doctor_name || t('patientProfile.excel.cashier');
 
                     return (
                       <tr key={pm.id || idx} className="hover:bg-slate-50/80 transition-colors font-medium text-slate-700">
@@ -707,14 +711,14 @@ export default function PatientExcelView({
           <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <Calendar className="w-4 h-4 text-blue-600" />
-              4. Qabullar & Tashriflar Tarixi Jadvali ({filteredAppointments.length})
+              {t('patientProfile.excel.apptsTitle', { count: filteredAppointments.length })}
             </h3>
             {onOpenApptModal && (
               <button
                 onClick={onOpenApptModal}
                 className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer"
               >
-                + Yangi Qabul
+                {t('patientProfile.excel.newAppt')}
               </button>
             )}
           </div>
@@ -729,35 +733,35 @@ export default function PatientExcelView({
                     className={cn(thPadding, "cursor-pointer hover:bg-slate-200/80 transition-colors select-none")}
                   >
                     <div className="flex items-center gap-1">
-                      <span>Sana</span>
+                      <span>{t('common.date')}</span>
                       {apptSortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />}
                     </div>
                   </th>
-                  <th className={thPadding}>Vaqt</th>
-                  <th className={thPadding}>Xizmat / Muolaja</th>
-                  <th className={thPadding}>Mas'ul Shifokor</th>
-                  <th className={thPadding}>Holati</th>
-                  <th className={cn(thPadding, "text-right")}>Tasdiq</th>
+                  <th className={thPadding}>{t('common.time')}</th>
+                  <th className={thPadding}>{t('patientProfile.excel.serviceTreatment')}</th>
+                  <th className={thPadding}>{t('patientProfile.installments.responsibleDoctor')}</th>
+                  <th className={thPadding}>{t('common.status')}</th>
+                  <th className={cn(thPadding, "text-right")}>{t('appointments.confirmation')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredAppointments.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-8 text-center text-slate-400 font-medium text-xs">
-                      Qabullar tarixi mavjud emas
+                      {t('patientProfile.excel.noApptHistory')}
                     </td>
                   </tr>
                 ) : (
                   filteredAppointments.map((ap, idx) => {
                     const dateStr = formatTableDate(ap.date || ap.appointment_date);
                     const timeStr = ap.time || ap.start_time || '09:00';
-                    const serviceStr = ap.service_name || ap.service || ap.title || 'Qabul';
+                    const serviceStr = ap.service_name || ap.service || ap.title || t('patientProfile.addApptBtn');
                     const doc = doctors.find(d => d.id === ap.doctor_id || d.id === ap.doctor);
-                    const docName = doc?.name || ap.doctor || 'Shifokor';
+                    const docName = doc?.name || ap.doctor || t('common.doctor');
 
                     const statusStyle = APPOINTMENT_STATUS_BADGE_CLASS[normalizeAppointmentStatus(ap.status)];
 
-                    const statusLabel = appointmentStatusLabel(ap.status);
+                    const statusLabel = appointmentStatusLabel(ap.status, language);
 
                     return (
                       <tr key={ap.id || idx} className="hover:bg-slate-50/80 transition-colors font-medium text-slate-700">
@@ -780,7 +784,7 @@ export default function PatientExcelView({
                           </span>
                         </td>
                         <td className={cn(tablePadding, "text-right text-[11px] text-slate-500 font-medium")}>
-                          {ap.confirmation_status ? `Tasdiqlandi` : 'Oddiy'}
+                          {ap.confirmation_status ? t('patientProfile.excel.confirmed') : t('patientProfile.excel.regular')}
                         </td>
                       </tr>
                     );
@@ -798,10 +802,10 @@ export default function PatientExcelView({
           <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <Activity className="w-4 h-4 text-purple-600" />
-              5. Tish Formulasi & Tashxislar Matritsasi Excel Jadvali (32 FDI)
+              {t('patientProfile.excel.teethTitle')}
             </h3>
             <span className="text-[10px] font-bold text-slate-500 font-mono">
-              FDI STANDARTI: 18-28 (Yuqori) / 48-38 (Pastki)
+              {t('patientProfile.excel.fdiStandard')}
             </span>
           </div>
 
@@ -810,10 +814,10 @@ export default function PatientExcelView({
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-black uppercase tracking-wider">
                   <th className={cn(thPadding, "w-16 text-center")}>FDI №</th>
-                  <th className={thPadding}>Jag' & Joylashuv</th>
-                  <th className={thPadding}>Holat / Tashxis</th>
-                  <th className={thPadding}>Holat KODI</th>
-                  <th className={cn(thPadding, "text-right")}>Muolaja Tavsifi</th>
+                  <th className={thPadding}>{t('patientProfile.excel.jawLocation')}</th>
+                  <th className={thPadding}>{t('patientProfile.excel.statusDiagnosis')}</th>
+                  <th className={thPadding}>{t('patientProfile.excel.statusCode')}</th>
+                  <th className={cn(thPadding, "text-right")}>{t('patientProfile.excel.treatmentDesc')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -836,7 +840,7 @@ export default function PatientExcelView({
                       [{item.code}]
                     </td>
                     <td className={cn(tablePadding, "text-right text-xs text-slate-500")}>
-                      {item.code === 'N' || item.code === 'H' ? "Me'yorda" : "Tibbiy nazorat / Muolaja"}
+                      {item.code === 'N' || item.code === 'H' ? t('patientProfile.excel.normal') : t('patientProfile.excel.needsCare')}
                     </td>
                   </tr>
                 ))}
@@ -852,9 +856,9 @@ export default function PatientExcelView({
           <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              6. Shakl 043/u Tibbiy Kundalik Qaydlari Jadvali
+              {t('patientProfile.excel.card043Title')}
             </h3>
-            <span className="text-[10px] font-bold text-slate-400 font-mono">DAVOLASH KUNDALIGI</span>
+            <span className="text-[10px] font-bold text-slate-400 font-mono">{t('patientProfile.excel.treatmentDiary')}</span>
           </div>
 
           <div className="overflow-x-auto">
@@ -862,16 +866,16 @@ export default function PatientExcelView({
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-black uppercase tracking-wider">
                   <th className={cn(thPadding, "w-10 text-center")}>№</th>
-                  <th className={cn(thPadding, "w-32")}>Sana</th>
-                  <th className={cn(thPadding, "w-48")}>Shifokor</th>
-                  <th className={thPadding}>Tashxis & Muolaja Bayoni</th>
+                  <th className={cn(thPadding, "w-32")}>{t('common.date')}</th>
+                  <th className={cn(thPadding, "w-48")}>{t('common.doctor')}</th>
+                  <th className={thPadding}>{t('patientProfile.excel.diagnosisLog')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(card043Data?.historyLogs || []).length === 0 ? (
                   <tr>
                     <td colSpan={4} className="p-8 text-center text-slate-400 font-medium text-xs">
-                      Shakl 043/u bo'yicha kundalik yozuvlari mavjud emas
+                      {t('patientProfile.excel.noCard043')}
                     </td>
                   </tr>
                 ) : (
@@ -879,7 +883,7 @@ export default function PatientExcelView({
                     <tr key={log.id || idx} className="hover:bg-slate-50/80 transition-colors font-medium text-slate-700">
                       <td className={cn(tablePadding, "text-center font-bold text-slate-400 font-mono")}>{idx + 1}</td>
                       <td className={cn(tablePadding, "font-mono font-bold text-slate-800 text-[11px]")}>{log.date || '—'}</td>
-                      <td className={cn(tablePadding, "font-bold text-slate-800")}>{log.doctor || 'Shifokor'}</td>
+                      <td className={cn(tablePadding, "font-bold text-slate-800")}>{log.doctor || t('common.doctor')}</td>
                       <td className={cn(tablePadding, "text-slate-600 leading-relaxed")}>{log.content || '—'}</td>
                     </tr>
                   ))
@@ -897,13 +901,13 @@ export default function PatientExcelView({
           <span className="font-bold text-slate-300">EXCEL SPREADSHEET EHR ENGINE</span>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-bold text-slate-300 flex-wrap">
-          <span>REJALAR: <strong className="text-white">{plans.length}</strong></span>
+          <span>{t('patientProfile.excel.footerPlans')} <strong className="text-white">{plans.length}</strong></span>
           <span className="text-slate-600">•</span>
-          <span>TO'LOVLAR: <strong className="text-emerald-400">{payments.length}</strong></span>
+          <span>{t('patientProfile.excel.footerPayments')} <strong className="text-emerald-400">{payments.length}</strong></span>
           <span className="text-slate-600">•</span>
-          <span>QABULLAR: <strong className="text-blue-400">{appointments.length}</strong></span>
+          <span>{t('patientProfile.excel.footerAppts')} <strong className="text-blue-400">{appointments.length}</strong></span>
           <span className="text-slate-600">•</span>
-          <span>BALANS: <strong className={totalDebt > 0 ? "text-rose-400" : "text-emerald-400"}>{formatCurrency(totalDebt)}</strong></span>
+          <span>{t('patientProfile.excel.footerBalance')} <strong className={totalDebt > 0 ? "text-rose-400" : "text-emerald-400"}>{formatCurrency(totalDebt)}</strong></span>
         </div>
       </div>
     </div>

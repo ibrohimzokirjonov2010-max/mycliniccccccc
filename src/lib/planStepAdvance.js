@@ -1,4 +1,5 @@
 import { base44 } from '@/api/base44Client';
+import { translate } from './appTranslate.js';
 
 const DONE = new Set(['completed', 'bajarildi', 'done']);
 
@@ -8,7 +9,7 @@ const DONE = new Set(['completed', 'bajarildi', 'done']);
  * Never downgrades a finished plan and never touches amounts.
  */
 export async function setPlanStepInProgress(plan, serviceIndex) {
-  if (!plan?.id) throw new Error('Reja topilmadi');
+  if (!plan?.id) throw new Error(translate('remaining.lib.planNotFound'));
   const payload = {};
   if (Array.isArray(plan.services) && plan.services.length && plan.services[serviceIndex]) {
     const services = plan.services.map((service) => ({ ...service }));

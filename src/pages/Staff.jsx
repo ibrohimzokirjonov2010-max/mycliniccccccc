@@ -21,6 +21,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from '@/components/ui/dialog';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { translate } from '@/i18n/translate';
 import { HeaderAction } from '@/components/layout/PageHeader';
 import { toast } from 'sonner';
 import { useFeature } from '@/hooks/useFeature';
@@ -48,12 +49,6 @@ import {
 
 const DAY_MS = 86400000;
 
-function tx(language, uz, ru, en) {
-  if (language === 'ru') return ru;
-  if (language === 'en') return en;
-  return uz;
-}
-
 function currentClinicId() {
   try {
     return localStorage.getItem('current_clinic_id') || 'default_clinic';
@@ -64,11 +59,12 @@ function currentClinicId() {
 
 async function copyStaffValue(value, label) {
   const copied = await copyTextSafe(value);
-  if (copied) toast.success(`${label} nusxalandi`);
-  else toast.error("Nusxalab bo'lmadi. Ma'lumotni qo'lda ko'chirib oling.");
+  if (copied) toast.success(translate('settings.credentials.copied', { label }));
+  else toast.error(translate('staff.copyFailedManual'));
 }
 
 function StaffLoginInfo({ language, clinicId }) {
+  const { t } = useTranslation();
   const loginUrl = clinicStaffLoginUrl();
   const id = String(clinicId || currentClinicId());
   const row = (label, value, testid) => (
@@ -81,7 +77,7 @@ function StaffLoginInfo({ language, clinicId }) {
           className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"
         >
           <Copy className="h-3.5 w-3.5" />
-          {tx(language, 'Nusxa', 'Копия', 'Copy')}
+          {t('staff.mergeText1')}
         </button>
       </div>
       <div className="break-all rounded-lg border border-slate-100 bg-white px-2.5 py-1.5 font-mono text-[12px] font-bold leading-snug text-slate-800">
@@ -95,10 +91,10 @@ function StaffLoginInfo({ language, clinicId }) {
       className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2.5"
     >
       <p className="text-[12px] font-semibold leading-snug text-slate-600">
-        {tx(language, "Shifokor shu havola, Klinika ID, login va parol bilan kiradi.", 'Врач входит по этой ссылке, ID клиники, логину и паролю.', 'The doctor signs in with this link, clinic ID, login, and password.')}
+        {t('staff.mergeText2')}
       </p>
-      {row(tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL'), loginUrl, 'staff-login-url')}
-      {row(tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID'), id, 'staff-clinic-id')}
+      {row(t('staff.crmLoginUrl'), loginUrl, 'staff-login-url')}
+      {row(t('settings.integration.status.clinicId'), id, 'staff-clinic-id')}
     </div>
   );
 }
@@ -185,6 +181,7 @@ function DayTimeline({ appointments, nowMinutes }) {
 }
 
 function WeekChips({ flags, todayJs, onToggle }) {
+  const { t } = useTranslation();
   return (
     <div className="flex gap-1">
       {WEEK_LABELS.map((d) => {
@@ -203,8 +200,8 @@ function WeekChips({ flags, todayJs, onToggle }) {
             key={d.js}
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggle(d.js); }}
-            title={on ? `${d.short}: ish kuni — bosib dam olish kuni qiling` : `${d.short}: dam olish kuni — bosib ish kuni qiling`}
-            aria-label={`${d.short}: ${on ? 'ish kuni' : 'dam olish kuni'}`}
+            title={on ? t('staff.dayOnToggle', { day: d.short }) : t('staff.dayOffToggle', { day: d.short })}
+            aria-label={`${d.short}: ${on ? t('staff.workDay') : t('staff.dayOff')}`}
             aria-pressed={on}
             className={cls}
           >
@@ -486,7 +483,7 @@ export default function Staff() {
   const openCreate = (e) => {
     if (!hasStaffAccess) {
       e?.preventDefault?.();
-      toast.error("Yangi xodim qo'shish uchun PRO ta'rifiga o'ting!");
+      toast.error(t('staff.proRequired'));
       return false;
     }
     return true;
@@ -617,7 +614,7 @@ export default function Staff() {
     const label = PAGE_ACCESS.find((p) => p.key === pageKey)?.label || pageKey;
     const verified = await persistStaffFields(card, { page_access }, (fresh) => readPageAccess(fresh)[pageKey] === next);
     if (verified) toast.success(`${card.name}: ${label} — ${next ? 'ruxsat berildi' : 'yopildi'}`);
-    else toast.warning(`${card.name}: ${label} faqat shu qurilmada saqlandi (bazada users.notes ustuni yo'q)`);
+    else toast.warning(t('staff.savedLocalNotes', { name: card.name, label }));
   };
 
   // Du–Ya tugmalari: ish kunini almashtirish va saqlash
@@ -647,16 +644,16 @@ export default function Staff() {
         return WEEK_LABELS.every((d) => isScheduledOn(stored, d.js) === isScheduledOn(wh, d.js));
       };
       const verified = await persistStaffFields(card, { workingHours: wh }, sameDays);
-      const msg = `${card.name}: ${label} — ${nextOn ? 'ish kuni' : 'dam olish kuni'}`;
+      const msg = t('staff.dayToggleSaved', { name: card.name, day: label, state: nextOn ? t('staff.workDay') : t('staff.dayOff') });
       if (verified) {
         notifyScheduleSaved();
         toast.success(msg);
       }
-      else toast.warning(`${msg} (faqat shu qurilmada saqlandi — bazada users.notes ustuni yo'q)`);
+      else toast.warning(t('staff.savedLocalNotesDash', { message: msg }));
     } catch (error) {
       console.error('Toggle working day error:', error);
       setUsers((prev) => prev.map((u) => (String(u.id) === String(card.id) ? { ...u, workingHours: prevWh } : u)));
-      toast.error("Ish kunini saqlashda xatolik yuz berdi");
+      toast.error(t('staff.workDaySaveError'));
     }
   };
 
@@ -691,13 +688,13 @@ export default function Staff() {
       };
       if (editStaffForm.password && editStaffForm.password.trim()) {
         if (editStaffForm.password.trim().length < 8) {
-          toast.error(t('settings.staff.errorMinPassword') || "Parol kamida 8 ta belgidan iborat bo'lishi kerak!");
+          toast.error(t('settings.staff.errorMinPassword'));
           return;
         }
         updatedData.password = editStaffForm.password.trim();
       }
       await base44.auth.updateUser(editingStaff.id, updatedData);
-      toast.success(t('settings.staff.doctorUpdated') || "Xodim ma'lumotlari muvaffaqiyatli yangilandi!");
+      toast.success(t('settings.staff.doctorUpdated'));
       setIsEditModalOpen(false);
       setEditingStaff(null);
       loadData();
@@ -726,18 +723,18 @@ export default function Staff() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Xodimlar_${today}.csv`;
+    link.download = `Xodimlar_${today}.csv`; // i18n-allow: exported file name
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    toast.success('Xodimlar ro\'yxati yuklab olindi');
+    toast.success(t('staff.csvDownloaded'));
   };
 
   const callUser = (user) => {
     const phone = String(user.phone || '').trim();
     if (!phone) {
-      toast.error(tx(language, 'Telefon raqami kiritilmagan', 'Телефон не указан', 'No phone number'));
+      toast.error(t('staff.mergeText5'));
       return;
     }
     followLink(`tel:${phone}`);
@@ -754,7 +751,7 @@ export default function Staff() {
       followLink(`sms:${phone}`);
       return;
     }
-    toast.error(tx(language, 'Telegram yoki telefon topilmadi', 'Нет Telegram или телефона', 'No Telegram or phone'));
+    toast.error(t('staff.mergeText6'));
   };
 
   const openDetail = (id, tab = 'general') => {
@@ -764,26 +761,26 @@ export default function Staff() {
 
   const presenceLabel = (kind, lang = language) => {
     const labels = {
-      on: tx(lang, 'Faol', 'Активен', 'Active'),
-      busy: tx(lang, 'Qabulda', 'На приёме', 'In visit'),
-      off: tx(lang, 'Ishda emas', 'Не на смене', 'Off today'),
-      inactive: tx(lang, 'Nofaol', 'Неактивен', 'Inactive'),
+      on: translate('staff.presenceOn'),
+      busy: translate('staff.presenceBusy'),
+      off: translate('staff.presenceOff'),
+      inactive: translate('staff.presenceInactive'),
     };
     return labels[kind] || labels.on;
   };
 
   const roleTabs = [
-    { id: 'all', label: tx(language, 'Hammasi', 'Все', 'All'), count: counts.all },
-    { id: 'doctor', label: tx(language, 'Shifokorlar', 'Врачи', 'Doctors'), count: counts.doctor },
-    { id: 'admin', label: tx(language, 'Adminlar', 'Админы', 'Admins'), count: counts.admin },
-    { id: 'receptionist', label: tx(language, 'Qabulxona', 'Регистратура', 'Reception'), count: counts.receptionist },
+    { id: 'all', label: t('staff.mergeText7'), count: counts.all },
+    { id: 'doctor', label: t('staff.mergeText8'), count: counts.doctor },
+    { id: 'admin', label: t('staff.mergeText9'), count: counts.admin },
+    { id: 'receptionist', label: t('staff.mergeText10'), count: counts.receptionist },
   ];
 
   const splitTotal = Math.max(1, doctorCount + adminCount + receptionCount);
   const anySchedule = cards.some((c) => c.scheduleKnown);
   const workingHint = anySchedule
-    ? tx(language, 'jadval bo\'yicha', 'по графику', 'from schedule')
-    : tx(language, 'bugungi qabul bo\'yicha', 'по сегодняшним приёмам', 'from today\'s visits');
+    ? t('staff.mergeText11')
+    : t('staff.mergeText12');
 
   const setViewMode = (mode) => {
     setView(mode);
@@ -796,19 +793,19 @@ export default function Staff() {
         <div className="min-w-0">
           <h1 className="flex min-w-0 items-center gap-2 text-[22px] font-extrabold tracking-tight text-slate-900 sm:text-2xl">
             {!phone && <Users className="h-5 w-5 shrink-0 text-emerald-600" />}
-            <span className="truncate">{phone ? tx(language, 'Xodimlar', 'Сотрудники', 'Staff') : (t('staff.title') || 'Xodimlar va Shifokorlar')}</span>
+            <span className="truncate">{phone ? t('staff.mergeText13') : t('staff.title')}</span>
           </h1>
           <p className="mt-0.5 truncate text-xs text-slate-500">
             {phone
-              ? tx(language, 'Klinika jamoasi va kirish huquqlari', 'Команда клиники и доступы', 'Clinic team and access')
-              : (t('staff.subtitle') || 'Klinika jamoasi, ish jadvali, komissiya va kirish huquqlari')}
+              ? t('staff.mergeText14')
+              : t('staff.subtitle')}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {phone && (
             <HeaderAction
               icon={UserPlus}
-              ariaLabel={tx(language, 'Yangi xodim', 'Новый сотрудник', 'New staff')}
+              ariaLabel={t('staff.mergeText15')}
               onClick={() => { if (openCreate()) setIsModalOpen(true); }}
             />
           )}
@@ -840,7 +837,7 @@ export default function Staff() {
                 <button key={tab.id} type="button" onClick={() => setRoleFilter(tab.id)}
                   className={cn('min-h-[44px] px-1 rounded-xl border text-[13px] font-semibold whitespace-nowrap truncate',
                     roleFilter === tab.id ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-slate-600 border-slate-200')}>
-                  {tab.id === 'all' ? tx(language, 'Barchasi', 'Все', 'All') : tab.id === 'admin' ? tx(language, 'Administrator', 'Админ', 'Admin') : tab.label} ({tab.count})
+                  {tab.id === 'all' ? t('staff.mergeText16') : tab.id === 'admin' ? t('staff.mergeText17') : tab.label} ({tab.count})
                 </button>
               ))}
             </div>
@@ -848,7 +845,7 @@ export default function Staff() {
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder={tx(language, 'Ism, login yoki telefon orqali qidirish…', 'Имя, логин или телефон…', 'Name, login or phone…')}
+                  placeholder={t('staff.mergeText18')}
                   className="w-full h-12 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-[14px] outline-none focus:border-[#1499AD]" />
               </div>
               <button type="button" aria-label="Filtr" onClick={() => setShowMobileFilters((v) => !v)} className={cn('w-12 h-12 rounded-xl border grid place-items-center', showMobileFilters ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600')}>
@@ -857,8 +854,8 @@ export default function Staff() {
             </div>
             {showMobileFilters && (
               <div className="grid grid-cols-2 gap-2">
-                <FilterSelect label={tx(language, 'Holat', 'Статус', 'Status')} value={statusFilter} onChange={setStatusFilter} options={statusOptions(language)} />
-                <FilterSelect label={tx(language, 'Saralash', 'Сортировка', 'Sort')} value={sortKey} onChange={setSortKey} options={sortOptions(language)} />
+                <FilterSelect label={t('staff.mergeText19')} value={statusFilter} onChange={setStatusFilter} options={statusOptions(language)} />
+                <FilterSelect label={t('staff.mergeText20')} value={sortKey} onChange={setSortKey} options={sortOptions(language)} />
               </div>
             )}
           </div>
@@ -868,7 +865,7 @@ export default function Staff() {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
             <article className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Jami xodimlar', 'Всего сотрудников', 'Total staff')}</span>
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t('staff.mergeText21')}</span>
                 <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 grid place-items-center"><Users className="w-4 h-4" /></span>
               </div>
               <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{cards.length}</div>
@@ -878,14 +875,14 @@ export default function Staff() {
                 {receptionCount > 0 && <i className="block h-full bg-violet-500" style={{ width: `${(receptionCount / splitTotal) * 100}%` }} />}
               </div>
               <div className="text-[11.5px] text-slate-500 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-blue-500" />{doctorCount} {tx(language, 'shifokor', 'врач', 'doctors')}</span>
-                <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-amber-500" />{adminCount} {tx(language, 'administrator', 'админ', 'admin')}</span>
-                {receptionCount > 0 && <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-violet-500" />{receptionCount} {tx(language, 'registratura', 'регистратура', 'reception')}</span>}
+                <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-blue-500" />{doctorCount} {t('staff.mergeText22')}</span>
+                <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-amber-500" />{adminCount} {t('staff.mergeText23')}</span>
+                {receptionCount > 0 && <span className="inline-flex items-center gap-1"><i className="w-1.5 h-1.5 rounded-full bg-violet-500" />{receptionCount} {t('staff.mergeText24')}</span>}
               </div>
             </article>
             <article className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Bugun ishda', 'Сегодня на смене', 'On duty today')}</span>
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t('staff.mergeText25')}</span>
                 <span className="w-8 h-8 rounded-lg bg-teal-50 text-[#1499AD] grid place-items-center"><UserCheck className="w-4 h-4" /></span>
               </div>
               <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{loading ? <span className="inline-block h-7 w-16 rounded bg-slate-200 animate-pulse" /> : <>{workingToday.length} <small className="text-sm text-slate-400 font-bold">/ {cards.length}</small></>}</div>
@@ -895,24 +892,24 @@ export default function Staff() {
                     <Avatar key={c.id} user={c.user} size={24} className="ring-2 ring-white -ml-1.5 first:ml-0" />
                   ))}
                 </div>
-                <span className="truncate">{busyCount ? `${busyCount} ${tx(language, 'tasi qabulda', 'на приёме', 'in a visit')}` : workingHint}</span>
+                <span className="truncate">{busyCount ? `${busyCount} ${t('staff.mergeText26')}` : workingHint}</span>
               </div>
             </article>
             <article className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Bugungi qabullar', 'Приёмы сегодня', 'Visits today')}</span>
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t('staff.mergeText27')}</span>
                 <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 grid place-items-center"><Calendar className="w-4 h-4" /></span>
               </div>
               <div className="text-[26px] font-extrabold tracking-tight mt-2 leading-none">{loading ? <span className="inline-block h-7 w-10 rounded bg-slate-200 animate-pulse" /> : todayAppointments.length}</div>
-              <p className="text-[11.5px] text-slate-500 mt-2">{todayDone} {tx(language, 'yakunlandi', 'завершено', 'completed')} · {Math.max(0, todayAppointments.length - todayDone)} {tx(language, 'kutilmoqda', 'ожидается', 'waiting')}</p>
+              <p className="text-[11.5px] text-slate-500 mt-2">{todayDone} {t('staff.mergeText28')} · {Math.max(0, todayAppointments.length - todayDone)} {t('staff.mergeText29')}</p>
             </article>
             <article className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Shifokorlar ulushi (komissiya)', 'Доля врачей', 'Doctors\' share')}</span>
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t('staff.mergeText30')}</span>
                 <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 grid place-items-center"><Percent className="w-4 h-4" /></span>
               </div>
               <div className="text-[22px] font-extrabold tracking-tight mt-2 leading-none break-all">{loading ? <span className="inline-block h-7 w-24 rounded bg-slate-200 animate-pulse" /> : fmtMoney(totalShare)}</div>
-              <p className="text-[11.5px] text-slate-500 mt-2 leading-snug">{fmtMoney(totalIncome)} {tx(language, 'tushumdan hisoblangan', 'от выручки', 'of revenue')}</p>
+              <p className="text-[11.5px] text-slate-500 mt-2 leading-snug">{fmtMoney(totalIncome)} {t('staff.mergeText31')}</p>
             </article>
           </div>
 
@@ -935,13 +932,13 @@ export default function Staff() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={tx(language, 'Ism, login yoki telefon…', 'Имя, логин или телефон…', 'Name, login or phone…')}
+                placeholder={t('staff.mergeText32')}
                 className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-[#1499AD]"
               />
             </div>
             <div className="flex-1" />
-            <FilterSelect label={tx(language, 'Holat', 'Статус', 'Status')} value={statusFilter} onChange={setStatusFilter} options={statusOptions(language)} />
-            <FilterSelect label={tx(language, 'Saralash', 'Сортировка', 'Sort')} value={sortKey} onChange={setSortKey} options={sortOptions(language)} />
+            <FilterSelect label={t('staff.mergeText33')} value={statusFilter} onChange={setStatusFilter} options={statusOptions(language)} />
+            <FilterSelect label={t('staff.mergeText34')} value={sortKey} onChange={setSortKey} options={sortOptions(language)} />
             <div className="flex bg-slate-100/80 p-1 rounded-xl border border-slate-200/80">
               <button type="button" onClick={() => setViewMode('grid')} className={cn('h-7 w-8 rounded-lg grid place-items-center', view === 'grid' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-400')} aria-label="Grid">
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -1002,19 +999,19 @@ export default function Staff() {
         <section className="mt-5 pb-28" data-testid="staff-settings">
           <div className="flex items-start justify-between gap-3 mb-3">
             <div>
-              <h2 className="text-[22px] font-extrabold text-slate-900">{tx(language, 'Sozlamalar', 'Настройки', 'Settings')}</h2>
-              <p className="text-[13px] text-slate-500">{tx(language, 'Tizim sozlamalari va boshqaruv', 'Системные настройки', 'System settings')}</p>
+              <h2 className="text-[22px] font-extrabold text-slate-900">{t('staff.mergeText35')}</h2>
+              <p className="text-[13px] text-slate-500">{t('staff.mergeText36')}</p>
             </div>
-            <button type="button" onClick={() => logout?.()} className="min-h-[44px] px-2 text-rose-600 text-[14px] font-semibold inline-flex items-center gap-1.5"><LogOut className="w-5 h-5" />{tx(language, 'Chiqish', 'Выход', 'Log out')}</button>
+            <button type="button" onClick={() => logout?.()} className="min-h-[44px] px-2 text-rose-600 text-[14px] font-semibold inline-flex items-center gap-1.5"><LogOut className="w-5 h-5" />{t('staff.mergeText37')}</button>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {[
-              [SettingsIcon, 'bg-blue-50 text-blue-600', tx(language, 'Klinika sozlamalari', 'Настройки клиники', 'Clinic settings'), tx(language, "Umumiy ma'lumotlar", 'Общие данные', 'General info'), '/settings'],
-              [ShieldCheck, 'bg-indigo-50 text-indigo-600', tx(language, 'Kirish huquqlari', 'Права доступа', 'Access rights'), tx(language, 'Rollar va ruxsatlar', 'Роли и права', 'Roles & permissions'), '/settings'],
-              [CreditCard, 'bg-emerald-50 text-emerald-600', tx(language, "Tarif va to'lov", 'Тариф и оплата', 'Plan & billing'), tx(language, 'Obuna va limitlar', 'Подписка', 'Subscription'), '/settings'],
-              [Users, 'bg-blue-50 text-blue-600', tx(language, "Bo'limlar", 'Отделы', 'Departments'), tx(language, 'Xizmat turlari', 'Виды услуг', 'Service types'), '/services'],
-              [Database, 'bg-violet-50 text-violet-600', tx(language, "Ma'lumotlar zaxirasi", 'Резервная копия', 'Data backup'), 'Import / Export', '/settings'],
-              [Bell, 'bg-amber-50 text-amber-600', tx(language, 'Bildirishnomalar', 'Уведомления', 'Notifications'), 'Telegram, SMS', '/sms-settings'],
+              [SettingsIcon, 'bg-blue-50 text-blue-600', t('staff.mergeText38'), t('staff.mergeText39'), '/settings'],
+              [ShieldCheck, 'bg-indigo-50 text-indigo-600', t('staff.mergeText40'), t('staff.mergeText41'), '/settings'],
+              [CreditCard, 'bg-emerald-50 text-emerald-600', t('staff.mergeText42'), t('staff.mergeText43'), '/settings'],
+              [Users, 'bg-blue-50 text-blue-600', t('staff.mergeText44'), t('staff.mergeText45'), '/services'],
+              [Database, 'bg-violet-50 text-violet-600', t('staff.mergeText46'), 'Import / Export', '/settings'],
+              [Bell, 'bg-amber-50 text-amber-600', t('staff.mergeText47'), 'Telegram, SMS', '/sms-settings'],
             ].map(([Icon, tone, title, sub, to]) => (
               <button key={title} type="button" onClick={() => navigate(to)} className="min-h-[64px] bg-white border border-slate-200/80 rounded-2xl px-3 py-2.5 flex items-center gap-2.5 text-left min-w-0">
                 <span className={cn('w-10 h-10 rounded-xl grid place-items-center shrink-0', tone)}><Icon className="w-5 h-5" /></span>
@@ -1090,8 +1087,8 @@ export default function Staff() {
           <div className="flex items-center gap-3">
             <span className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 grid place-items-center shrink-0"><UserPlus className="w-7 h-7" /></span>
             <div className="flex-1 min-w-0">
-              <DialogTitle className="text-[20px] font-extrabold text-slate-900">{tx(language, 'Yangi xodim', 'Новый сотрудник', 'New staff')}</DialogTitle>
-              <DialogDescription className="text-[13px] text-slate-500">{tx(language, "Xodim ma'lumotlarini kiriting", 'Введите данные сотрудника', 'Enter staff details')}</DialogDescription>
+              <DialogTitle className="text-[20px] font-extrabold text-slate-900">{t('staff.mergeText48')}</DialogTitle>
+              <DialogDescription className="text-[13px] text-slate-500">{t('staff.mergeText49')}</DialogDescription>
             </div>
             <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Yopish" className="w-11 h-11 rounded-full bg-slate-100 text-slate-600 grid place-items-center shrink-0"><X className="w-5 h-5" /></button>
           </div>
@@ -1126,7 +1123,7 @@ export default function Staff() {
       <DialogContent className="sm:max-w-[425px] rounded-3xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-black tracking-tight">{t('staff.addNew')}</DialogTitle>
-          <DialogDescription className="sr-only">{tx(language, "Yangi xodim ma'lumotlari, CRM kirish havolasi va Klinika ID", 'Данные нового сотрудника, ссылка CRM и ID клиники', 'New staff details, CRM login URL, and clinic ID')}</DialogDescription>
+          <DialogDescription className="sr-only">{t('staff.mergeText50')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleAddStaff} className="space-y-4 py-4">
           <StaffLoginInfo language={language} clinicId={currentClinicId()} />
@@ -1190,15 +1187,15 @@ export default function Staff() {
           </div>
           <DialogHeader>
             <DialogTitle className="text-2xl font-black text-slate-900">{t('staff.addSuccess')}</DialogTitle>
-            <DialogDescription className="sr-only">{tx(language, 'Yangi xodim kirish havolasi, Klinika ID, login va parol', 'Ссылка входа, ID клиники, логин и пароль нового сотрудника', 'New staff login URL, clinic ID, username, and password')}</DialogDescription>
+            <DialogDescription className="sr-only">{t('staff.mergeText51')}</DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4 text-left">
             <p className="text-sm text-slate-500 text-center">
               <strong className="text-slate-800">{credentialsModal?.name}</strong> {t('staff.addSuccessDetail')}. {t('staff.credentialsHint')}
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3">
-              <CredRow label={tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL')} value={clinicStaffLoginUrl()} />
-              <CredRow label="Klinika ID" value={credentialsModal?.clinicId} />
+              <CredRow label={t('staff.crmLoginUrl')} value={clinicStaffLoginUrl()} />
+              <CredRow label={t('settings.integration.status.clinicId')} value={credentialsModal?.clinicId} />
               <CredRow label={t('staff.username')} value={credentialsModal?.username} />
               <CredRow label={t('staff.password')} value={credentialsModal?.password} />
             </div>
@@ -1214,8 +1211,8 @@ export default function Staff() {
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
         <DialogContent className="sm:max-w-[450px] rounded-3xl p-6">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black tracking-tight">{t('settings.staff.editDoctor') || "Xodim ma'lumotlarini tahrirlash"}</DialogTitle>
-            <DialogDescription className="sr-only">{tx(language, "Xodim ma'lumotlarini tahrirlash oynasi", 'Окно редактирования сотрудника', 'Edit staff details')}</DialogDescription>
+            <DialogTitle className="text-xl font-black tracking-tight">{t('settings.staff.editDoctor')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('staff.mergeText53')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleUpdateStaff} className="space-y-4 py-2">
             <div className="space-y-1.5">
@@ -1239,7 +1236,7 @@ export default function Staff() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-600">{t('staff.password')}</Label>
-                <PasswordInput autoComplete="new-password" placeholder="Bo'sh qoldirilsa o'zgarmaydi" value={editStaffForm.password} onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })} className="rounded-xl h-11" />
+                <PasswordInput autoComplete="new-password" placeholder={t('staff.passwordUnchanged')} value={editStaffForm.password} onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })} className="rounded-xl h-11" />
                 <p className="text-[10px] text-slate-400">{t('staff.passwordHint')}</p>
               </div>
             </div>
@@ -1258,7 +1255,7 @@ export default function Staff() {
               </div>
             </div>
             <DialogFooter className="pt-2 flex gap-2">
-              <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)} className="h-11 rounded-xl">{t('common.cancel') || 'Bekor qilish'}</Button>
+              <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)} className="h-11 rounded-xl">{t('common.cancel')}</Button>
               <Button type="submit" className="h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">{t('common.save') || 'Saqlash'}</Button>
             </DialogFooter>
           </form>
@@ -1300,24 +1297,25 @@ function MiniStat({ label, value, hint }) {
 
 function statusOptions(language) {
   return [
-    { value: 'all', label: tx(language, 'Barchasi', 'Все', 'All') },
-    { value: 'active', label: tx(language, 'Faol', 'Активные', 'Active') },
-    { value: 'busy', label: tx(language, 'Qabulda', 'На приёме', 'In visit') },
-    { value: 'off', label: tx(language, 'Ishda emas', 'Не на смене', 'Off') },
-    { value: 'inactive', label: tx(language, 'Nofaol', 'Неактивные', 'Inactive') },
+    { value: 'all', label: translate('staff.mergeText54') },
+    { value: 'active', label: translate('staff.mergeText55') },
+    { value: 'busy', label: translate('staff.mergeText56') },
+    { value: 'off', label: translate('staff.mergeText57') },
+    { value: 'inactive', label: translate('staff.mergeText58') },
   ];
 }
 
 function sortOptions(language) {
   return [
-    { value: 'revenue', label: tx(language, 'Tushum', 'Выручка', 'Revenue') },
-    { value: 'name', label: tx(language, 'Ism', 'Имя', 'Name') },
-    { value: 'appointments', label: tx(language, 'Qabullar', 'Приёмы', 'Visits') },
-    { value: 'commission', label: tx(language, 'Komissiya', 'Комиссия', 'Commission') },
+    { value: 'revenue', label: translate('staff.mergeText59') },
+    { value: 'name', label: translate('staff.mergeText60') },
+    { value: 'appointments', label: translate('staff.mergeText61') },
+    { value: 'commission', label: translate('staff.mergeText62') },
   ];
 }
 
 function PhoneStaffRow({ card, rank, language, presenceLabel, onOpen }) {
+  const { t } = useTranslation();
   const inactive = card.inactive || card.presence === 'inactive';
   return (
     <article className="bg-white border border-slate-200/80 rounded-2xl p-3 flex items-start gap-3 min-w-0" data-testid="staff-row">
@@ -1328,22 +1326,23 @@ function PhoneStaffRow({ card, rank, language, presenceLabel, onOpen }) {
         <div className="flex flex-wrap gap-1.5 mt-1.5">
           <RoleBadge role={card.role} language={language} />
           {card.specialty && card.role !== 'admin' && <span className="px-2 py-0.5 rounded-md text-[12px] font-medium bg-slate-100 text-slate-600">{card.specialty}</span>}
-          {card.role === 'admin' && <span className="px-2 py-0.5 rounded-md text-[12px] font-medium bg-slate-100 text-slate-600">{tx(language, 'Boshqaruv', 'Управление', 'Management')}</span>}
-          {rank && card.role !== 'admin' && <span className="px-2 py-0.5 rounded-md text-[12px] font-bold bg-amber-100 text-amber-800">№{rank} {tx(language, 'tushum', 'выручка', 'revenue')}</span>}
+          {card.role === 'admin' && <span className="px-2 py-0.5 rounded-md text-[12px] font-medium bg-slate-100 text-slate-600">{t('staff.mergeText63')}</span>}
+          {rank && card.role !== 'admin' && <span className="px-2 py-0.5 rounded-md text-[12px] font-bold bg-amber-100 text-amber-800">№{rank} {t('staff.mergeText64')}</span>}
         </div>
       </button>
       <div className="flex items-center gap-2 shrink-0">
         <span className={cn('inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap', inactive ? 'text-slate-400' : 'text-emerald-600')}>
           <span className={cn('w-2 h-2 rounded-full', inactive ? 'bg-slate-300' : 'bg-emerald-500')} />
-          {inactive ? tx(language, 'Nofaol', 'Неактивен', 'Inactive') : tx(language, 'Faol', 'Активен', 'Active')}
+          {inactive ? t('staff.mergeText65') : t('staff.mergeText66')}
         </span>
-        <button type="button" onClick={onOpen} aria-label={tx(language, 'Batafsil', 'Подробнее', 'Details')} className="w-11 h-11 rounded-xl border border-slate-200 grid place-items-center text-slate-600"><MoreHorizontal className="w-5 h-5" /></button>
+        <button type="button" onClick={onOpen} aria-label={t('staff.mergeText67')} className="w-11 h-11 rounded-xl border border-slate-200 grid place-items-center text-slate-600"><MoreHorizontal className="w-5 h-5" /></button>
       </div>
     </article>
   );
 }
 
 function StaffCard({ card, phone, compact, lead, selected, language, presenceLabel, todayJs, nowMinutes, onOpen, onEdit, onCall, onMessage, onSchedule, onPerms, onToggleDay, onOpenAppointments, onOpenPatients }) {
+  const { t } = useTranslation();
   const isAdmin = card.role === 'admin';
   return (
     <article className={cn('bg-white border rounded-2xl p-4 flex flex-col gap-3 min-w-0 shadow-sm', selected ? 'border-[#1499AD] ring-2 ring-[#1499AD]/20' : 'border-slate-200/80')}>
@@ -1358,7 +1357,7 @@ function StaffCard({ card, phone, compact, lead, selected, language, presenceLab
               {card.specialty && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{card.specialty}</span>}
               {lead && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-b from-amber-100 to-amber-200 text-amber-900 inline-flex items-center gap-1">
-                  <Award className="w-3 h-3" /> №1 {tx(language, 'tushum', 'выручка', 'revenue')}
+                  <Award className="w-3 h-3" /> №1 {t('staff.mergeText68')}
                 </span>
               )}
             </div>
@@ -1371,28 +1370,28 @@ function StaffCard({ card, phone, compact, lead, selected, language, presenceLab
         <div className="flex flex-wrap gap-1.5">
           <RoleBadge role={card.role} language={language} />
           {card.specialty && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">{card.specialty}</span>}
-          {lead && <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900">№1 {tx(language, 'tushum', 'выручка', 'revenue')}</span>}
+          {lead && <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900">№1 {t('staff.mergeText69')}</span>}
         </div>
       )}
 
       {isAdmin ? (
         <div className="bg-amber-50 border border-amber-100 rounded-xl p-2.5 text-[11.5px] text-amber-900 flex gap-2">
           <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
-          <div><b>{tx(language, "To'liq kirish huquqi", 'Полный доступ', 'Full access')}</b> — {tx(language, "barcha bo'limlar, xodimlar va moliya.", 'все разделы, сотрудники и финансы.', 'every section, staff and finance.')}</div>
+          <div><b>{t('staff.mergeText70')}</b> — {t('staff.mergeText71')}</div>
         </div>
       ) : card.presence === 'off' ? (
         <div className="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
-          <div className="text-[11.5px] text-slate-500 mb-2"><b className="text-slate-800">{tx(language, 'Bugun ishda emas', 'Сегодня не на смене', 'Off today')}</b></div>
+          <div className="text-[11.5px] text-slate-500 mb-2"><b className="text-slate-800">{t('staff.mergeText72')}</b></div>
           <div className="h-2.5 rounded-md bg-[repeating-linear-gradient(135deg,#F1F5F9_0_6px,#E9EEF4_6px_12px)]" />
         </div>
       ) : (
         <div className="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
           <div className="flex justify-between text-[11.5px] text-slate-500 mb-2 gap-2">
-            <span>{tx(language, 'Bugun', 'Сегодня', 'Today')}: <b className="text-slate-800">{card.todayAppts.length} {tx(language, 'ta qabul', 'приём', 'visits')}</b></span>
+            <span>{t('staff.mergeText73')}: <b className="text-slate-800">{card.todayAppts.length} {t('staff.mergeText74')}</b></span>
             <span className="truncate">
               {card.nextAppt
-                ? <>{tx(language, 'keyingisi', 'след.', 'next')} <b className="text-slate-800">{card.nextAppt.time || '—'}</b></>
-                : (card.todayAppts.length ? tx(language, 'navbat tugadi', 'очередь завершена', 'queue finished') : tx(language, 'qabul yo\'q', 'нет приёма', 'no visit'))}
+                ? <>{t('staff.mergeText75')} <b className="text-slate-800">{card.nextAppt.time || '—'}</b></>
+                : (card.todayAppts.length ? t('staff.mergeText76') : t('staff.mergeText77'))}
             </span>
           </div>
           <DayTimeline appointments={card.todayAppts} nowMinutes={nowMinutes} />
@@ -1400,18 +1399,18 @@ function StaffCard({ card, phone, compact, lead, selected, language, presenceLab
       )}
 
       <div className="grid grid-cols-4 border border-slate-100 rounded-xl overflow-hidden">
-        <Metric onClick={onOpenAppointments} label={tx(language, 'Qabul', 'Приём', 'Visits')} value={card.appointments} />
-        <Metric label={tx(language, 'Bajarilgan', 'Готово', 'Done')} value={<>{card.completed} <small className="text-[11px] text-slate-400 font-semibold">/ {card.completion}%</small></>} />
-        <Metric onClick={onOpenPatients} label={tx(language, 'Bemor', 'Пациенты', 'Patients')} value={card.patients} />
-        <Metric label={tx(language, 'Tushum', 'Выручка', 'Revenue')} value={fmtCompact(card.revenue)} />
+        <Metric onClick={onOpenAppointments} label={t('staff.mergeText78')} value={card.appointments} />
+        <Metric label={t('staff.mergeText79')} value={<>{card.completed} <small className="text-[11px] text-slate-400 font-semibold">/ {card.completion}%</small></>} />
+        <Metric onClick={onOpenPatients} label={t('staff.mergeText80')} value={card.patients} />
+        <Metric label={t('staff.mergeText81')} value={fmtCompact(card.revenue)} />
       </div>
 
       {!isAdmin && (
         <div className="flex items-center gap-2 text-xs text-slate-500">
-          <span>{tx(language, 'Komissiya', 'Комиссия', 'Commission')}</span>
+          <span>{t('staff.mergeText82')}</span>
           <b className="text-emerald-700">{card.commission}%</b>
           <div className="flex-1 h-1.5 rounded bg-slate-100 overflow-hidden"><i className="block h-full bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, card.commission))}%` }} /></div>
-          <span>{tx(language, 'ulush', 'доля', 'share')} <b className="text-slate-800">{fmtCompact(card.share)}</b></span>
+          <span>{t('staff.mergeText83')} <b className="text-slate-800">{fmtCompact(card.share)}</b></span>
         </div>
       )}
 
@@ -1419,20 +1418,20 @@ function StaffCard({ card, phone, compact, lead, selected, language, presenceLab
 
       {phone ? (
         <div className="grid grid-cols-4 gap-1.5">
-          <IconAction label={tx(language, "Qo'ng'iroq", 'Звонок', 'Call')} onClick={onCall}><Phone className="w-4 h-4" /></IconAction>
-          <IconAction label={tx(language, 'Xabar', 'Сообщение', 'Message')} onClick={onMessage}><Send className="w-4 h-4" /></IconAction>
-          <IconAction label={tx(language, 'Jadval', 'График', 'Schedule')} onClick={onSchedule}><Calendar className="w-4 h-4" /></IconAction>
-          <IconAction label={tx(language, 'Batafsil', 'Подробнее', 'Details')} onClick={onOpen}><ChevronRight className="w-4 h-4" /></IconAction>
+          <IconAction label={t('staff.mergeText84')} onClick={onCall}><Phone className="w-4 h-4" /></IconAction>
+          <IconAction label={t('staff.mergeText85')} onClick={onMessage}><Send className="w-4 h-4" /></IconAction>
+          <IconAction label={t('staff.mergeText86')} onClick={onSchedule}><Calendar className="w-4 h-4" /></IconAction>
+          <IconAction label={t('staff.mergeText87')} onClick={onOpen}><ChevronRight className="w-4 h-4" /></IconAction>
         </div>
       ) : (
         <div className={cn('flex items-center gap-1.5 border-t border-slate-100 pt-3', compact && 'pt-1 border-0')}>
-          <RoundIcon title={tx(language, "Qo'ng'iroq", 'Звонок', 'Call')} onClick={onCall}><Phone className="w-3.5 h-3.5" /></RoundIcon>
-          <RoundIcon title={tx(language, 'Xabar', 'Сообщение', 'Message')} onClick={onMessage}><Send className="w-3.5 h-3.5" /></RoundIcon>
-          <RoundIcon title={tx(language, 'Jadval', 'График', 'Schedule')} onClick={onSchedule}><Calendar className="w-3.5 h-3.5" /></RoundIcon>
-          <RoundIcon title={tx(language, 'Huquqlar', 'Права', 'Access')} onClick={onPerms}><Shield className="w-3.5 h-3.5" /></RoundIcon>
-          <RoundIcon title={tx(language, 'Tahrirlash', 'Изменить', 'Edit')} onClick={onEdit}><Pencil className="w-3.5 h-3.5" /></RoundIcon>
+          <RoundIcon title={t('staff.mergeText88')} onClick={onCall}><Phone className="w-3.5 h-3.5" /></RoundIcon>
+          <RoundIcon title={t('staff.mergeText89')} onClick={onMessage}><Send className="w-3.5 h-3.5" /></RoundIcon>
+          <RoundIcon title={t('staff.mergeText90')} onClick={onSchedule}><Calendar className="w-3.5 h-3.5" /></RoundIcon>
+          <RoundIcon title={t('staff.mergeText91')} onClick={onPerms}><Shield className="w-3.5 h-3.5" /></RoundIcon>
+          <RoundIcon title={t('staff.mergeText92')} onClick={onEdit}><Pencil className="w-3.5 h-3.5" /></RoundIcon>
           <button type="button" onClick={onOpen} className="ml-auto text-[12.5px] font-semibold text-teal-700 inline-flex items-center gap-0.5">
-            {tx(language, 'Batafsil', 'Подробнее', 'Details')} <ChevronRight className="w-4 h-4" />
+            {t('staff.mergeText93')} <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -1489,6 +1488,7 @@ function IconAction({ onClick, children, label }) {
 }
 
 function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, weekStart, presenceLabel, onClose, onEdit, onDelete, onCall, onMessage, onSchedule, onPerms, onToggleAccess, onOpenAppointments, onOpenPatients, users, payments, appointments, plans, secret, canSeeStaffPasswords }) {
+  const { t } = useTranslation();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [revealedPassword, setRevealedPassword] = useState('');
   const [stepUpToken, setStepUpToken] = useState('');
@@ -1507,7 +1507,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
       setOwnerPassword('');
       return result.data.step_up_token;
     }
-    toast.error(tx(language, "Joriy parol noto'g'ri", 'Неверный текущий пароль', 'Current password is incorrect'));
+    toast.error(t('staff.mergeText94'));
     return '';
   };
 
@@ -1550,16 +1550,16 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
     const key = isoDate(date);
     const rawHours = scheduleHoursLabel(card.user.workingHours, d.js);
     const off = card.dayFlags?.[d.js] === false || rawHours === 'dam';
-    const hours = off ? 'dam' : rawHours;
+    const hours = off ? t('staff.offHours') : rawHours;
     return { ...d, date, key, count: card.weekCounts[key] || 0, hours, off, isToday: d.js === todayJs };
   });
 
   const tabs = [
-    ['general', tx(language, 'Umumiy', 'Общее', 'Overview')],
-    ['schedule', tx(language, 'Jadval', 'График', 'Schedule')],
-    ['finance', tx(language, 'Moliya', 'Финансы', 'Finance')],
-    ['access', tx(language, 'Huquqlar', 'Права', 'Access')],
-    ['login', tx(language, 'Kirish', 'Вход', 'Login')],
+    ['general', t('staff.mergeText95')],
+    ['schedule', t('staff.mergeText96')],
+    ['finance', t('staff.mergeText97')],
+    ['access', t('staff.mergeText98')],
+    ['login', t('staff.mergeText99')],
   ];
 
   const drawer = (
@@ -1585,10 +1585,10 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
             </div>
           </div>
           <div className="grid grid-cols-4 gap-2 mt-4">
-            <QaButton onClick={onCall} icon={<Phone className="w-4 h-4" />} label={tx(language, "Qo'ng'iroq", 'Звонок', 'Call')} />
-            <QaButton onClick={onMessage} icon={<Send className="w-4 h-4" />} label={tx(language, 'Xabar', 'Сообщение', 'Message')} />
-            <QaButton onClick={onSchedule} icon={<Calendar className="w-4 h-4" />} label={tx(language, 'Jadval', 'График', 'Schedule')} />
-            <QaButton onClick={onEdit} icon={<Pencil className="w-4 h-4" />} label={tx(language, 'Tahrirlash', 'Изменить', 'Edit')} primary />
+            <QaButton onClick={onCall} icon={<Phone className="w-4 h-4" />} label={t('staff.mergeText100')} />
+            <QaButton onClick={onMessage} icon={<Send className="w-4 h-4" />} label={t('staff.mergeText101')} />
+            <QaButton onClick={onSchedule} icon={<Calendar className="w-4 h-4" />} label={t('staff.mergeText102')} />
+            <QaButton onClick={onEdit} icon={<Pencil className="w-4 h-4" />} label={t('staff.mergeText103')} primary />
           </div>
         </div>
         <div className="flex gap-4 px-4 border-b border-slate-100 overflow-x-auto no-scrollbar">
@@ -1602,26 +1602,26 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
           {(tab === 'general' || tab === 'finance') && (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <Kpi onClick={onOpenAppointments} label={tx(language, 'Qabullar', 'Приёмы', 'Visits')} value={<>{card.appointments} <small className="text-[11px] text-slate-400 font-semibold">{tx(language, 'ta', 'шт', '')}</small></>} />
-                <Kpi label={tx(language, 'Bajarilgan', 'Выполнено', 'Completed')} value={<>{card.completed} <small className="text-[11px] text-slate-400 font-semibold">· {card.completion}%</small></>} />
-                <Kpi onClick={onOpenPatients} label={tx(language, 'Bemorlar soni', 'Пациенты', 'Patients')} value={<>{card.patients} <small className="text-[11px] text-slate-400 font-semibold">{tx(language, 'ta', 'чел', '')}</small></>} />
-                <Kpi label={tx(language, "O'rtacha chek", 'Средний чек', 'Avg. check')} value={card.avgCheck ? fmtMoney(card.avgCheck) : '—'} />
+                <Kpi onClick={onOpenAppointments} label={t('staff.mergeText104')} value={<>{card.appointments} <small className="text-[11px] text-slate-400 font-semibold">{t('staff.mergeText105')}</small></>} />
+                <Kpi label={t('staff.mergeText106')} value={<>{card.completed} <small className="text-[11px] text-slate-400 font-semibold">· {card.completion}%</small></>} />
+                <Kpi onClick={onOpenPatients} label={t('staff.mergeText107')} value={<>{card.patients} <small className="text-[11px] text-slate-400 font-semibold">{t('staff.mergeText108')}</small></>} />
+                <Kpi label={t('staff.mergeText109')} value={card.avgCheck ? fmtMoney(card.avgCheck) : '—'} />
               </div>
               <div>
                 <div className="flex justify-between text-[12.5px] font-bold mb-2">
-                  <span>{tx(language, 'Tushum taqsimoti', 'Распределение выручки', 'Revenue split')}</span>
-                  <span className="text-[11px] text-slate-400 font-semibold">{tx(language, 'Foizli', 'Процент', 'Rate')} · {card.commission}%</span>
+                  <span>{t('staff.mergeText110')}</span>
+                  <span className="text-[11px] text-slate-400 font-semibold">{t('staff.mergeText111')} · {card.commission}%</span>
                 </div>
                 {card.revenue > 0 ? (
                   <>
                     <div className="flex h-7 rounded-lg overflow-hidden text-[11px] font-bold text-white">
-                      <div className="bg-[#1499AD] flex items-center px-2 min-w-0 truncate" style={{ width: `${Math.max(clinicPct, 8)}%` }}>{tx(language, 'Klinika', 'Клиника', 'Clinic')} {fmtCompact(clinicAmount)}</div>
-                      {doctorPct > 0 && <div className="bg-emerald-600 flex items-center px-2 min-w-0 truncate" style={{ width: `${Math.max(doctorPct, 8)}%` }}>{tx(language, 'Shifokor', 'Врач', 'Doctor')} {fmtCompact(card.share)}</div>}
+                      <div className="bg-[#1499AD] flex items-center px-2 min-w-0 truncate" style={{ width: `${Math.max(clinicPct, 8)}%` }}>{t('staff.mergeText112')} {fmtCompact(clinicAmount)}</div>
+                      {doctorPct > 0 && <div className="bg-emerald-600 flex items-center px-2 min-w-0 truncate" style={{ width: `${Math.max(doctorPct, 8)}%` }}>{t('staff.mergeText113')} {fmtCompact(card.share)}</div>}
                     </div>
-                    <p className="text-[11.5px] text-slate-500 mt-1.5">{tx(language, 'Umumiy tushum', 'Общая выручка', 'Total')}: <b className="text-slate-800">{fmtMoney(card.revenue)}</b>{clinicPct != null && <> · {tx(language, 'klinika ulushi', 'доля клиники', 'clinic share')} {clinicPct}%</>}</p>
+                    <p className="text-[11.5px] text-slate-500 mt-1.5">{t('staff.mergeText114')}: <b className="text-slate-800">{fmtMoney(card.revenue)}</b>{clinicPct != null && <> · {t('staff.mergeText115')} {clinicPct}%</>}</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-400 bg-slate-50 rounded-xl px-3 py-3">{tx(language, 'Bu xodimga bog\'langan tushum yo\'q.', 'Нет выручки, привязанной к сотруднику.', 'No revenue linked to this person.')}</p>
+                  <p className="text-xs text-slate-400 bg-slate-50 rounded-xl px-3 py-3">{t('staff.mergeText116')}</p>
                 )}
               </div>
             </>
@@ -1630,8 +1630,8 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
           {(tab === 'general' || tab === 'schedule') && (
             <div>
               <div className="flex justify-between items-center text-[12.5px] font-bold mb-2">
-                <span>{tx(language, 'Bu hafta', 'Эта неделя', 'This week')} <em className="not-italic text-[9px] font-extrabold tracking-wider text-violet-600 bg-violet-50 px-1.5 py-0.5 rounded ml-1">YANGI</em></span>
-                <button type="button" onClick={onSchedule} className="text-[11.5px] font-semibold text-teal-700 inline-flex items-center gap-0.5">{tx(language, 'Jadvalni ochish', 'Открыть график', 'Open schedule')}<ChevronRight className="w-3.5 h-3.5" /></button>
+                <span>{t('staff.mergeText117')} <em className="not-italic text-[9px] font-extrabold tracking-wider text-violet-600 bg-violet-50 px-1.5 py-0.5 rounded ml-1">YANGI</em></span>
+                <button type="button" onClick={onSchedule} className="text-[11.5px] font-semibold text-teal-700 inline-flex items-center gap-0.5">{t('staff.mergeText118')}<ChevronRight className="w-3.5 h-3.5" /></button>
               </div>
               <div className="grid grid-cols-7 gap-1">
                 {weekDays.map((d) => {
@@ -1643,7 +1643,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                       key={d.key}
                       onClick={() => setDayKey((cur) => (cur === d.key ? null : d.key))}
                       aria-pressed={active}
-                      title={`${d.short} ${d.date.getDate()} — ${active ? tx(language, 'yopish', 'закрыть', 'close') : tx(language, "shu kun ma'lumoti", 'данные за день', 'day details')}`}
+                      title={`${d.short} ${d.date.getDate()} — ${active ? t('staff.mergeText119') : t('staff.mergeText120')}`}
                       className={cn(
                         'border rounded-lg py-1.5 text-center min-w-0 cursor-pointer active:scale-[0.97] transition-all',
                         active ? 'bg-[#0C1222] border-[#0C1222] text-white ring-2 ring-[#1499AD]/40'
@@ -1664,15 +1664,15 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                 <DayDetails dayKey={dayKey} data={dayData} language={language} onClose={() => setDayKey(null)} />
               )}
               {!card.scheduleKnown && (
-                <p className="text-[11px] text-slate-400 mt-2">{tx(language, 'Ish soatlari sozlamalarda kiritilmagan. Kunlar qabullar bo\'yicha.', 'Часы работы не заданы. Дни отмечены по приёмам.', 'Working hours are not set. Days reflect recorded visits.')}</p>
+                <p className="text-[11px] text-slate-400 mt-2">{t('staff.mergeText121')}</p>
               )}
             </div>
           )}
 
           {tab === 'general' && (
             <div>
-              <div className="text-[12.5px] font-bold mb-1">{tx(language, 'Bugungi qabullar', 'Приёмы сегодня', 'Today\'s visits')}</div>
-              {card.todayAppts.length === 0 && <p className="text-xs text-slate-400 py-2">{tx(language, 'Bugun qabul yozuvi yo\'q.', 'На сегодня записей нет.', 'No visits today.')}</p>}
+              <div className="text-[12.5px] font-bold mb-1">{t('staff.mergeText122')}</div>
+              {card.todayAppts.length === 0 && <p className="text-xs text-slate-400 py-2">{t('staff.mergeText123')}</p>}
               {card.todayAppts.map((a) => {
                 const done = isCompletedStatus(a.status);
                 const live = isInProgressStatus(a.status) || (!done && !isCancelledStatus(a.status) && timeToMinutes(a.time) != null && nowMinutes >= timeToMinutes(a.time) && nowMinutes < timeToMinutes(a.time) + (Number(a.duration) || 30));
@@ -1680,12 +1680,12 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                   <div key={a.id || `${a.time}-${a.patient_name}`} className="flex items-center gap-2.5 py-1.5 border-b border-dashed border-slate-100 last:border-0">
                     <span className="w-11 text-xs font-bold tabular-nums">{a.time || '—'}</span>
                     <div className="flex-1 min-w-0">
-                      <b className="block text-[12.5px] font-semibold truncate">{a.patient_name || tx(language, 'Bemor', 'Пациент', 'Patient')}</b>
+                      <b className="block text-[12.5px] font-semibold truncate">{a.patient_name || t('staff.mergeText124')}</b>
                       <span className="text-[11px] text-slate-400 truncate block">{[a.service_name, a.tooth_number ? `${a.tooth_number}-tish` : ''].filter(Boolean).join(' · ') || '—'}</span>
                     </div>
                     <span className={cn('text-[11px] font-semibold inline-flex items-center gap-1', done ? 'text-emerald-600' : live ? 'text-teal-700' : 'text-slate-500')}>
                       <i className={cn('w-1.5 h-1.5 rounded-full', done ? 'bg-emerald-500' : live ? 'bg-[#1499AD]' : 'bg-slate-300')} />
-                      {done ? tx(language, 'Bajarildi', 'Готово', 'Done') : live ? tx(language, 'Qabulda', 'На приёме', 'Live') : (a.status || tx(language, 'Reja', 'План', 'Planned'))}
+                      {done ? t('staff.mergeText125') : live ? t('staff.mergeText126') : (a.status || t('staff.mergeText127'))}
                     </span>
                   </div>
                 );
@@ -1696,8 +1696,8 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
           {(tab === 'general' || tab === 'access') && (
             <div>
               <div className="flex justify-between text-[12.5px] font-bold mb-2">
-                <span>{tx(language, 'Kirish huquqlari', 'Права доступа', 'Access')} <em className="not-italic text-[9px] font-extrabold tracking-wider text-violet-600 bg-violet-50 px-1.5 py-0.5 rounded ml-1">YANGI</em></span>
-                <span className="text-[11.5px] font-semibold text-slate-400">{tx(language, 'Lavozim andozasi', 'Шаблон роли', 'Role template')}: {roleLabel(card.role, language)}</span>
+                <span>{t('staff.mergeText128')} <em className="not-italic text-[9px] font-extrabold tracking-wider text-violet-600 bg-violet-50 px-1.5 py-0.5 rounded ml-1">YANGI</em></span>
+                <span className="text-[11.5px] font-semibold text-slate-400">{t('staff.mergeText129')}: {roleLabel(card.role, language)}</span>
               </div>
               <div className="grid grid-cols-2 gap-x-4">
                 {access.map(([name, on, key]) => (
@@ -1712,9 +1712,9 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">{isAdminRole ? tx(language, 'Administratorda barcha sahifalar doim ochiq.', 'У администратора всегда открыты все страницы.', 'Administrators always have every page.') : tx(language, 'O\'zgartirilgan huquq saqlanadi: o\'chirilgan sahifa menyudan yashiriladi va havola orqali ham ochilmaydi.', 'Изменённое право сохраняется: выключенная страница скрыта из меню и недоступна по ссылке.', 'A changed permission is saved: a page switched off is hidden from the menu and blocked by URL.')}</p>
+              <p className="text-[11px] text-slate-400 mt-1">{isAdminRole ? t('staff.mergeText130') : t('staff.mergeText131')}</p>
               <button type="button" onClick={onPerms} className="mt-2 h-9 px-3 rounded-xl bg-[#0C1222] text-white text-xs font-bold">
-                {tx(language, 'Lavozimni o\'zgartirish', 'Изменить роль', 'Change role')}
+                {t('staff.mergeText132')}
               </button>
             </div>
           )}
@@ -1723,29 +1723,32 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
             <div className="space-y-2 text-sm">
               <div className="rounded-xl border border-slate-100 p-3 min-w-0">
                 <div className="mb-0.5 flex items-center justify-between gap-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL')}</span>
-                  <button type="button" onClick={() => copyStaffValue(clinicStaffLoginUrl(), tx(language, 'CRM kirish havolasi', 'Ссылка для входа в CRM', 'CRM login URL'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                  <span className="text-[10px] uppercase font-bold text-slate-400">{t('staff.crmLoginUrl')}</span>
+                  <button type="button" onClick={() => copyStaffValue(clinicStaffLoginUrl(), t('staff.crmLoginUrl'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{t('staff.mergeText135')}</button>
                 </div>
                 <div className="break-all font-mono font-bold">{clinicStaffLoginUrl()}</div>
               </div>
               <div className="rounded-xl border border-slate-100 p-3 min-w-0">
                 <div className="mb-0.5 flex items-center justify-between gap-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID')}</span>
-                  <button type="button" onClick={() => copyStaffValue(currentClinicId(), tx(language, 'Klinika ID', 'ID клиники', 'Clinic ID'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                  <span className="text-[10px] uppercase font-bold text-slate-400">{t('settings.integration.status.clinicId')}</span>
+                  <button type="button" onClick={() => copyStaffValue(currentClinicId(), t('settings.integration.status.clinicId'))} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{t('staff.mergeText138')}</button>
                 </div>
                 <div className="break-all font-mono font-bold">{currentClinicId()}</div>
               </div>
               <div className="rounded-xl border border-slate-100 p-3">
                 <div className="mb-0.5 flex items-center justify-between gap-2">
                   <span className="text-[10px] uppercase font-bold text-slate-400">Login</span>
-                  <button type="button" onClick={() => copyStaffValue(card.username, 'Login')} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}</button>
+                  <button type="button" onClick={() => copyStaffValue(card.username, 'Login')} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"><Copy className="h-3.5 w-3.5" />{t('staff.mergeText139')}</button>
                 </div>
                 <div className="font-mono font-bold">@{card.username || '—'}</div>
               </div>
               {canSeeStaffPasswords && (
                 <div className="rounded-xl border border-slate-100 p-3" data-testid="staff-login-password">
+                  <p className="mb-2 text-[11px] font-semibold leading-snug text-slate-500" data-testid="staff-password-availability-hint">
+                    {t('settings.credentials.passwordAvailabilityHint')}
+                  </p>
                   <div className="mb-0.5 flex items-center justify-between gap-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Parol', 'Пароль', 'Password')}</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400">{t('staff.mergeText140')}</span>
                     <div className="flex items-center gap-1">
                       {secret?.canReveal !== false && secret?.hasRecoverablePassword ? (
                         <button
@@ -1761,7 +1764,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                           }}
                           className="text-[11px] font-bold text-slate-600"
                         >
-                          {passwordVisible ? tx(language, 'Yashirish', 'Скрыть', 'Hide') : tx(language, "Ko'rsatish", 'Показать', 'Show')}
+                          {passwordVisible ? t('staff.mergeText141') : t('staff.mergeText142')}
                         </button>
                       ) : null}
                       {secret?.canReveal !== false && secret?.hasRecoverablePassword ? (
@@ -1769,11 +1772,11 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                           type="button"
                           onClick={async () => {
                             const next = await revealStaffPassword();
-                            if (next) await copyStaffValue(next, tx(language, 'Parol', 'Пароль', 'Password'));
+                            if (next) await copyStaffValue(next, t('staff.mergeText143'));
                           }}
                           className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600"
                         >
-                          <Copy className="h-3.5 w-3.5" />{tx(language, 'Nusxa', 'Копия', 'Copy')}
+                          <Copy className="h-3.5 w-3.5" />{t('staff.mergeText144')}
                         </button>
                       ) : null}
                     </div>
@@ -1788,7 +1791,7 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                             type="password"
                             value={ownerPassword}
                             onChange={(e) => setOwnerPassword(e.target.value)}
-                            placeholder={tx(language, 'Joriy parol', 'Текущий пароль', 'Current password')}
+                            placeholder={t('staff.mergeText145')}
                             className="h-10 w-full rounded-xl border border-slate-200 px-3 text-[13px] font-bold"
                           />
                         </div>
@@ -1796,23 +1799,23 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
                       <div className="font-mono font-bold">{passwordVisible && revealedPassword ? revealedPassword : '••••••••'}</div>
                     </>
                   ) : (
-                    <p className="text-[12px] font-semibold text-amber-700">{tx(language, "Parol ko'rsatilmaydi — yangilang", 'Пароль не отображается — обновите', 'Password is hidden — update it')}</p>
+                    <p className="text-[12px] font-semibold text-amber-700">{t('staff.mergeText146')}</p>
                   )}
                 </div>
               )}
-              <div className="rounded-xl border border-slate-100 p-3"><span className="text-[10px] uppercase font-bold text-slate-400">{tx(language, 'Telefon', 'Телефон', 'Phone')}</span><div className="font-bold">{card.phone || '—'}</div></div>
+              <div className="rounded-xl border border-slate-100 p-3"><span className="text-[10px] uppercase font-bold text-slate-400">{t('staff.mergeText147')}</span><div className="font-bold">{card.phone || '—'}</div></div>
               {!canSeeStaffPasswords && (
-                <p className="text-[11px] text-slate-400">{tx(language, 'Parol ko\'rsatilmaydi. Yangilash uchun pastdagi tugmadan foydalaning.', 'Пароль скрыт. Обновите его кнопкой ниже.', 'The password is hidden. Use the button below to change it.')}</p>
+                <p className="text-[11px] text-slate-400">{t('staff.mergeText148')}</p>
               )}
             </div>
           )}
         </div>
         <div className="border-t border-slate-200 p-3 flex gap-2 bg-white">
-          <button type="button" onClick={onEdit} className="h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold inline-flex items-center gap-1.5"><KeyRound className="w-4 h-4" />{phone ? tx(language, 'Parol', 'Пароль', 'Password') : tx(language, 'Parolni yangilash', 'Сменить пароль', 'Reset password')}</button>
+          <button type="button" onClick={onEdit} className="h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold inline-flex items-center gap-1.5"><KeyRound className="w-4 h-4" />{phone ? t('staff.mergeText149') : t('staff.mergeText150')}</button>
           <button type="button" onClick={onDelete} className="w-11 h-11 rounded-xl border border-rose-100 text-rose-600 grid place-items-center"><Trash2 className="w-4 h-4" /></button>
-          {!phone && <button type="button" onClick={onClose} className="ml-auto h-11 px-4 rounded-xl border border-slate-200 text-sm font-semibold">{tx(language, 'Yopish', 'Закрыть', 'Close')}</button>}
+          {!phone && <button type="button" onClick={onClose} className="ml-auto h-11 px-4 rounded-xl border border-slate-200 text-sm font-semibold">{t('staff.mergeText151')}</button>}
           <button type="button" onClick={onEdit} className={cn('h-11 px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5', phone && 'flex-1')}>
-            <Pencil className="w-4 h-4" />{tx(language, 'Tahrirlash', 'Изменить', 'Edit')}
+            <Pencil className="w-4 h-4" />{t('staff.mergeText152')}
           </button>
         </div>
       </aside>
@@ -1823,40 +1826,41 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
 }
 
 function DayDetails({ dayKey, data, language, onClose }) {
+  const { t } = useTranslation();
   const th = 'px-1.5 py-1 text-left text-[9.5px] font-extrabold uppercase tracking-wide text-slate-500 bg-slate-100 border border-slate-200';
   const td = 'px-1.5 py-1 border border-slate-200 align-top leading-tight break-words';
   const kindCls = { done: 'text-emerald-600', live: 'text-teal-700', plan: 'text-slate-500' };
   const dotCls = { done: 'bg-emerald-500', live: 'bg-[#1499AD]', plan: 'bg-slate-300' };
   return (
-    <section className="mt-2.5 rounded-lg border border-slate-300 overflow-hidden bg-white" aria-label={tx(language, "Kun ma'lumoti", 'Данные за день', 'Day details')}>
+    <section className="mt-2.5 rounded-lg border border-slate-300 overflow-hidden bg-white" aria-label={t('staff.mergeText153')}>
       <header className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[#0C1222] text-white">
         <b className="text-[12px] font-extrabold truncate">{formatClinicDateWithWeekday(dayKey, language)}</b>
-        <button type="button" onClick={onClose} aria-label={tx(language, 'Yopish', 'Закрыть', 'Close')} className="w-5 h-5 grid place-items-center rounded text-slate-300 hover:text-white"><X className="w-3.5 h-3.5" /></button>
+        <button type="button" onClick={onClose} aria-label={t('staff.mergeText154')} className="w-5 h-5 grid place-items-center rounded text-slate-300 hover:text-white"><X className="w-3.5 h-3.5" /></button>
       </header>
       <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
         <div className="px-2.5 py-1.5">
-          <span className="block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Bemorlar', 'Пациенты', 'Patients')}</span>
+          <span className="block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">{t('staff.mergeText155')}</span>
           <b className="text-[14px] font-extrabold tabular-nums">{data.patients}</b>
         </div>
         <div className="px-2.5 py-1.5 border-l border-slate-200">
-          <span className="block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">{tx(language, 'Tushum', 'Выручка', 'Revenue')}</span>
+          <span className="block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">{t('staff.mergeText156')}</span>
           <b className="text-[14px] font-extrabold tabular-nums">{fmtMoney(data.income)}</b>
         </div>
       </div>
       <div className="p-2 space-y-2.5">
         <div>
-          <div className="text-[11px] font-bold text-slate-700 mb-1">{tx(language, "Bemorlar ro'yxati", 'Список пациентов', 'Patients')} <span className="text-slate-400 font-semibold">({data.appointments.length})</span></div>
+          <div className="text-[11px] font-bold text-slate-700 mb-1">{t('staff.mergeText157')} <span className="text-slate-400 font-semibold">({data.appointments.length})</span></div>
           {data.appointments.length === 0 ? (
-            <p className="text-[11.5px] text-slate-400 py-1">{tx(language, "Bu kunda qabul yo'q.", 'В этот день приёмов нет.', 'No visits on this day.')}</p>
+            <p className="text-[11.5px] text-slate-400 py-1">{t('staff.mergeText158')}</p>
           ) : (
             <table className="w-full table-fixed border-collapse text-[11.5px]">
               <colgroup><col style={{ width: 42 }} /><col /><col /><col style={{ width: 78 }} /></colgroup>
               <thead>
                 <tr>
-                  <th className={th}>{tx(language, 'Vaqt', 'Время', 'Time')}</th>
-                  <th className={th}>{tx(language, 'Bemor', 'Пациент', 'Patient')}</th>
-                  <th className={th}>{tx(language, 'Xizmat', 'Услуга', 'Service')}</th>
-                  <th className={th}>{tx(language, 'Holat', 'Статус', 'Status')}</th>
+                  <th className={th}>{t('staff.mergeText159')}</th>
+                  <th className={th}>{t('staff.mergeText160')}</th>
+                  <th className={th}>{t('staff.mergeText161')}</th>
+                  <th className={th}>{t('staff.mergeText162')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1878,17 +1882,17 @@ function DayDetails({ dayKey, data, language, onClose }) {
           )}
         </div>
         <div>
-          <div className="text-[11px] font-bold text-slate-700 mb-1">{tx(language, "To'lovlar", 'Платежи', 'Payments')} <span className="text-slate-400 font-semibold">({data.payments.length})</span></div>
+          <div className="text-[11px] font-bold text-slate-700 mb-1">{t('staff.mergeText163')} <span className="text-slate-400 font-semibold">({data.payments.length})</span></div>
           {data.payments.length === 0 ? (
-            <p className="text-[11.5px] text-slate-400 py-1">{tx(language, "Bu kuni to'lov yo'q.", 'В этот день платежей нет.', 'No payments on this day.')}</p>
+            <p className="text-[11.5px] text-slate-400 py-1">{t('staff.mergeText164')}</p>
           ) : (
             <table className="w-full table-fixed border-collapse text-[11.5px]">
               <colgroup><col style={{ width: '34%' }} /><col style={{ width: 96 }} /><col /></colgroup>
               <thead>
                 <tr>
-                  <th className={th}>{tx(language, 'Bemor', 'Пациент', 'Patient')}</th>
-                  <th className={cn(th, 'text-right')}>{tx(language, "To'lov", 'Сумма', 'Paid')}</th>
-                  <th className={th}>{tx(language, 'Qaysi xizmat uchun', 'За какую услугу', 'Paid for')}</th>
+                  <th className={th}>{t('staff.mergeText165')}</th>
+                  <th className={cn(th, 'text-right')}>{t('staff.mergeText166')}</th>
+                  <th className={th}>{t('staff.mergeText167')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1899,7 +1903,7 @@ function DayDetails({ dayKey, data, language, onClose }) {
                       {r.time && <span className="block text-[10px] font-medium text-slate-400 tabular-nums">{r.time}</span>}
                     </td>
                     <td className={cn(td, 'text-right font-bold tabular-nums text-emerald-700')}>{fmtMoney(r.amount)}</td>
-                    <td className={td} title={r.approx ? tx(language, "Taxminiy: to'lov yozuvida xizmat saqlanmagan", 'Примерно: в платеже услуга не сохранена', 'Approximate: the payment has no saved service') : undefined}>
+                    <td className={td} title={r.approx ? t('staff.mergeText168') : undefined}>
                       {r.service ? <>{r.approx && <span className="text-slate-400">≈ </span>}{r.service}</> : '—'}
                     </td>
                   </tr>
@@ -1907,7 +1911,7 @@ function DayDetails({ dayKey, data, language, onClose }) {
               </tbody>
               <tfoot>
                 <tr>
-                  <td className={cn(td, 'bg-slate-50 font-extrabold')}>{tx(language, 'Jami', 'Итого', 'Total')}</td>
+                  <td className={cn(td, 'bg-slate-50 font-extrabold')}>{t('staff.mergeText169')}</td>
                   <td className={cn(td, 'bg-slate-50 text-right font-extrabold tabular-nums')}>{fmtMoney(data.income)}</td>
                   <td className={cn(td, 'bg-slate-50')} />
                 </tr>

@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import { activateInDb, BillingError, revokeLicenseInDb } from "../billing";
 import { paymeConfigured } from "./config";
 import { paymeTimedOut, readStore, updateStore, type Database, type PaymeTransaction } from "../store";
+import { landingT } from "../i18n";
 
 const PAYME_TIMEOUT_REASON = 4;
 
@@ -11,8 +12,8 @@ type Rpc = {
   params?: Record<string, unknown>;
 };
 
-function message(uz: string, ru: string, en: string) {
-  return { uz, ru, en };
+function message(uzKey: string, ru: string, en: string) {
+  return { uz: landingT("uz", uzKey), ru, en };
 }
 
 function error(id: Rpc["id"], code: number, msg: { uz: string; ru: string; en: string }, data?: string) {
@@ -69,10 +70,10 @@ export async function handlePaymeRpc(body: unknown, authorization: string | null
   const rpc = (body ?? {}) as Rpc;
   const id = rpc.id ?? null;
   if (!rpc || typeof body !== "object") {
-    return error(id, -32700, message("JSON xato", "Ошибка JSON", "Parse error"));
+    return error(id, -32700, message("paymeJsonError", "Ошибка JSON", "Parse error"));
   }
   if (!paymeConfigured() || !authorized(authorization)) {
-    return error(id, -32504, message("Avtorizatsiya xatosi", "Ошибка авторизации", "Authorization error"));
+    return error(id, -32504, message("paymeAuthError", "Ошибка авторизации", "Authorization error"));
   }
 
   const params = rpc.params ?? {};
@@ -91,14 +92,14 @@ export async function handlePaymeRpc(body: unknown, authorization: string | null
       case "GetStatement":
         return await getStatement(id, params);
       default:
-        return error(id, -32601, message("Metod topilmadi", "Метод не найден", "Method not found"));
+        return error(id, -32601, message("paymeMethodNotFound", "Метод не найден", "Method not found"));
     }
   } catch (caught) {
     if (caught instanceof BillingError && caught.code === "already_paid") {
-      return error(id, -31060, message("To'lov amalga oshirilgan", "Оплата выполнена", "Already paid"));
+      return error(id, -31060, message("paymeAlreadyPaid", "Оплата выполнена", "Already paid"));
     }
     console.error("Payme handler failed", caught);
-    return error(id, -32400, message("Tizim xatosi", "Системная ошибка", "System error"));
+    return error(id, -32400, message("paymeSystemError", "Системная ошибка", "System error"));
   }
 }
 
@@ -116,14 +117,14 @@ async function createTransaction(id: Rpc["id"], params: Record<string, unknown>)
   const amount = Number(params.amount);
   const orderId = accountOrderId(params);
   if (!paymeId || !Number.isFinite(time)) {
-    return error(id, -31008, message("Operatsiyani bajarib bo'lmaydi", "Невозможно выполнить операцию", "Can't perform operation"));
+    return error(id, -31008, message("paymeCannotPerform", "Невозможно выполнить операцию", "Can't perform operation"));
   }
 
   return updateStore((db) => {
     const existing = db.payme[paymeId];
     if (existing) {
       if (existing.amountTiyin !== amount || existing.orderId !== orderId) {
-        return error(id, -31008, message("Operatsiyani bajarib bo'lmaydi", "Невозможно выполнить операцию", "Can't perform operation"));
+        return error(id, -31008, message("paymeCannotPerform", "Невозможно выполнить операцию", "Can't perform operation"));
       }
       return ok(id, {
         create_time: existing.createTime,
@@ -142,7 +143,7 @@ async function createTransaction(id: Rpc["id"], params: Record<string, unknown>)
         pending.cancelTime = Date.now();
         pending.reason = PAYME_TIMEOUT_REASON;
       } else {
-        return error(id, -31008, message("Kutilayotgan to'lov bor", "Есть ожидающая транзакция", "Pending transaction exists"));
+        return error(id, -31008, message("paymePendingExists", "Есть ожидающая транзакция", "Pending transaction exists"));
       }
     }
 
@@ -168,16 +169,16 @@ async function performTransaction(id: Rpc["id"], params: Record<string, unknown>
   try {
     return await updateStore((db) => {
       const txn = db.payme[paymeId];
-      if (!txn) return error(id, -31003, message("Tranzaksiya topilmadi", "Транзакция не найдена", "Transaction not found"));
+      if (!txn) return error(id, -31003, message("paymeTxnNotFound", "Транзакция не найдена", "Transaction not found"));
       if (txn.state === 2) return ok(id, { transaction: txn.merchantTxId, perform_time: txn.performTime, state: 2 });
       if (txn.state < 0) {
-        return error(id, -31008, message("Operatsiyani bajarib bo'lmaydi", "Невозможно выполнить операцию", "Can't perform operation"));
+        return error(id, -31008, message("paymeCannotPerform", "Невозможно выполнить операцию", "Can't perform operation"));
       }
       if (paymeTimedOut(txn)) {
         txn.state = -1;
         txn.cancelTime = Date.now();
         txn.reason = PAYME_TIMEOUT_REASON;
-        return error(id, -31008, message("To'lov muddati o'tgan", "Время транзакции истекло", "Transaction timed out"));
+        return error(id, -31008, message("paymeTimedOut", "Время транзакции истекло", "Transaction timed out"));
       }
       activateInDb(db, { orderId: txn.orderId, provider: "payme", providerTransactionId: paymeId });
       txn.state = 2;
@@ -186,7 +187,7 @@ async function performTransaction(id: Rpc["id"], params: Record<string, unknown>
     });
   } catch (caught) {
     if (caught instanceof BillingError && caught.code === "already_paid") {
-      return error(id, -31060, message("To'lov amalga oshirilgan", "Оплата выполнена", "Already paid"));
+      return error(id, -31060, message("paymeAlreadyPaid", "Оплата выполнена", "Already paid"));
     }
     throw caught;
   }
@@ -197,7 +198,7 @@ async function cancelTransaction(id: Rpc["id"], params: Record<string, unknown>)
   const reason = Number(params.reason ?? 10);
   return updateStore((db) => {
     const txn = db.payme[paymeId];
-    if (!txn) return error(id, -31003, message("Tranzaksiya topilmadi", "Транзакция не найдена", "Transaction not found"));
+    if (!txn) return error(id, -31003, message("paymeTxnNotFound", "Транзакция не найдена", "Transaction not found"));
     if (txn.state < 0) return ok(id, { transaction: txn.merchantTxId, cancel_time: txn.cancelTime, state: txn.state });
     if (txn.state === 2) revokeLicenseInDb(db, txn.orderId);
     txn.state = txn.state === 2 ? -2 : -1;
@@ -211,7 +212,7 @@ async function checkTransaction(id: Rpc["id"], params: Record<string, unknown>) 
   const paymeId = String(params.id ?? "");
   const db = await readStore();
   const txn = db.payme[paymeId];
-  if (!txn) return error(id, -31003, message("Tranzaksiya topilmadi", "Транзакция не найдена", "Transaction not found"));
+  if (!txn) return error(id, -31003, message("paymeTxnNotFound", "Транзакция не найдена", "Transaction not found"));
   return ok(id, txnResult(txn));
 }
 
@@ -239,16 +240,16 @@ async function orderGate(orderId: string, amountTiyin: number) {
 function orderGateSync(db: Database, orderId: string, amountTiyin: number) {
   const order = db.orders[orderId];
   if (!order) {
-    return { code: -31050, message: message("Buyurtma topilmadi", "Заказ не найден", "Order not found") };
+    return { code: -31050, message: message("paymeOrderNotFound", "Заказ не найден", "Order not found") };
   }
   if (order.amountUzs * 100 !== amountTiyin) {
-    return { code: -31001, message: message("Noto'g'ri summa", "Недопустимая сумма", "Invalid amount") };
+    return { code: -31001, message: message("paymeInvalidAmount", "Недопустимая сумма", "Invalid amount") };
   }
   if (order.status === "active") {
-    return { code: -31060, message: message("To'lov amalga oshirilgan", "Оплата выполнена", "Already paid") };
+    return { code: -31060, message: message("paymeAlreadyPaid", "Оплата выполнена", "Already paid") };
   }
   if (order.status === "cancelled") {
-    return { code: -31008, message: message("Buyurtma bekor qilingan", "Заказ отменен", "Order cancelled") };
+    return { code: -31008, message: message("paymeOrderCancelled", "Заказ отменен", "Order cancelled") };
   }
   return null;
 }

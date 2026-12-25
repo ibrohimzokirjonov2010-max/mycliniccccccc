@@ -11,7 +11,7 @@ const ownerScreen = screen.slice(screen.indexOf('export function OwnerScreen'), 
 const ownerFlow = flow.slice(flow.indexOf("screen === 'owner'"), flow.indexOf("screen === 'doctor'"));
 
 test('owner signup shows a primary Ro\'yxatdan o\'tish submit on the form itself', () => {
-  assert.match(ownerScreen, /<Primary type="submit" disabled=\{busy\}>\{busy \? 'Tekshirilmoqda…' : "Ro'yxatdan o'tish"\}<\/Primary>/);
+  assert.match(ownerScreen, /<Primary type="submit" disabled=\{busy\}>\{busy \? t\('signup\.checking'\) : t\('signup\.register'\)\}<\/Primary>/);
   assert.equal(ownerScreen.includes('14 kun bepul boshlash'), false);
   assert.equal(ownerScreen.includes('ev3-dock'), false);
   assert.match(ownerScreen, /googleMode \? null/);
@@ -19,7 +19,7 @@ test('owner signup shows a primary Ro\'yxatdan o\'tish submit on the form itself
 
 test('Google owner completion hides the duplicate Google button', () => {
   const googleBlock = ownerScreen.slice(ownerScreen.indexOf('googleMode ? null : ('));
-  assert.match(ownerScreen, /\{googleMode \? null : \(\s*<>\s*<div className="ev3-or">yoki<\/div>/);
+  assert.match(ownerScreen, /\{googleMode \? null : \(\s*<>\s*<div className="ev3-or">\{t\('signup\.or'\)\}<\/div>/);
   assert.match(googleBlock, /GoogleFace/);
   assert.match(flow, /googleMode=\{!!googleProof\}/);
 });

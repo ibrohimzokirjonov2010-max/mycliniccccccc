@@ -23,17 +23,17 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { HeaderAction } from '@/components/layout/PageHeader';
 
 const RECALL_TYPES = [
-  { value: 'checkup', label: 'Tekshiruv', icon: <Stethoscope className="w-5 h-5" />, color: 'bg-blue-500', lightColor: 'bg-blue-50 text-blue-600' },
-  { value: 'cleaning', label: 'Tozalash', icon: <Sparkles className="w-5 h-5" />, color: 'bg-emerald-500', lightColor: 'bg-emerald-50 text-emerald-600' },
-  { value: 'treatment', label: 'Davolash', icon: <Activity className="w-5 h-5" />, color: 'bg-amber-500', lightColor: 'bg-amber-50 text-amber-600' },
-  { value: 'followup', label: 'Kuzatuv', icon: <Heart className="w-5 h-5" />, color: 'bg-rose-500', lightColor: 'bg-rose-50 text-rose-600' },
+  { value: 'checkup', labelKey: 'remaining.recall.typeCheckup', icon: <Stethoscope className="w-5 h-5" />, color: 'bg-blue-500', lightColor: 'bg-blue-50 text-blue-600' },
+  { value: 'cleaning', labelKey: 'remaining.recall.typeCleaning', icon: <Sparkles className="w-5 h-5" />, color: 'bg-emerald-500', lightColor: 'bg-emerald-50 text-emerald-600' },
+  { value: 'treatment', labelKey: 'remaining.recall.typeTreatment', icon: <Activity className="w-5 h-5" />, color: 'bg-amber-500', lightColor: 'bg-amber-50 text-amber-600' },
+  { value: 'followup', labelKey: 'remaining.recall.typeFollowup', icon: <Heart className="w-5 h-5" />, color: 'bg-rose-500', lightColor: 'bg-rose-50 text-rose-600' },
 ];
 
 const STATUS_CONFIG = {
-  'pending': { color: 'bg-amber-50 text-amber-700 border-amber-100', label: 'Kutilmoqda' },
-  'sent': { color: 'bg-blue-50 text-blue-700 border-blue-100', label: 'Yuborildi' },
-  'completed': { color: 'bg-emerald-50 text-emerald-700 border-emerald-100', label: 'Bajarildi' },
-  'failed': { color: 'bg-rose-50 text-rose-700 border-rose-100', label: 'Xato' },
+  'pending': { color: 'bg-amber-50 text-amber-700 border-amber-100', labelKey: 'common.pending' },
+  'sent': { color: 'bg-blue-50 text-blue-700 border-blue-100', labelKey: 'remaining.recall.statusSent' },
+  'completed': { color: 'bg-emerald-50 text-emerald-700 border-emerald-100', labelKey: 'common.completed' },
+  'failed': { color: 'bg-rose-50 text-rose-700 border-rose-100', labelKey: 'remaining.recall.statusFailed' },
 };
 
 export default function MobileRecall() {
@@ -84,24 +84,24 @@ export default function MobileRecall() {
       setPatients(patientsData || []);
     } catch (err) {
       console.error('Recall load error:', err);
-      toast.error("Ma'lumotlarni yuklashda xatolik");
+      toast.error(t('remaining.recall.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [isDoctor, user]);
+  }, [isDoctor, user, t]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
   const handleAddRecall = async () => {
     if (!newRecall.patient_id || !newRecall.recall_date) {
-      toast.error('Bemor va sanani tanlang');
+      toast.error(t('remaining.recall.selectPatientAndDate'));
       return;
     }
     
     try {
       const recallEntity = base44.entities.Recall;
       if (!recallEntity) {
-        throw new Error("Recall tizimi API bilan ulanmagan");
+        throw new Error(t('remaining.recall.apiDisconnected'));
       }
 
       const patient = patients.find(p => p.id === newRecall.patient_id);
@@ -109,10 +109,10 @@ export default function MobileRecall() {
       
       const payload = {
         patient_id: newRecall.patient_id,
-        patient_name: patient?.full_name || 'Noma`lum bemor',
+        patient_name: patient?.full_name || t('chairside.unknownPatient'),
         patient_phone: patient?.phone || '',
         type: newRecall.type,
-        type_label: recallType?.label || '',
+        type_label: recallType ? t(recallType.labelKey) : '',
         recall_date: newRecall.recall_date,
         notes: newRecall.notes,
         status: 'pending',
@@ -124,13 +124,13 @@ export default function MobileRecall() {
       const result = await recallEntity.create(payload);
       
       if (result) {
-        toast.success("Eslatma muvaffaqiyatli saqlandi");
+        toast.success(t('remaining.recall.saved'));
         setShowAddForm(false);
         setNewRecall({ patient_id: '', type: 'checkup', recall_date: '', notes: '' });
         await loadData();
       }
     } catch (err) {
-      toast.error(`Xatolik: ${err.message || 'Saqlab bo\'lmadi'}`);
+      toast.error(t('remaining.recall.saveFailed', { message: err.message || t('remaining.recall.couldNotSave') }));
     }
   };
 
@@ -155,7 +155,7 @@ export default function MobileRecall() {
         status: 'completed',
         completed_date: new Date().toISOString()
       });
-      toast.success("Bajarildi");
+      toast.success(t('common.completed'));
       loadData();
     } catch (err) {
       console.error('Complete error:', err);
@@ -188,18 +188,18 @@ export default function MobileRecall() {
                   <Bell className="h-5 w-5" />
                </span>
                <div className="min-w-0">
-                  <h1 className="truncate text-[22px] font-black leading-none tracking-tight text-slate-900">Eslatmalar</h1>
+                  <h1 className="truncate text-[22px] font-black leading-none tracking-tight text-slate-900">{t('remaining.recall.mobileTitle')}</h1>
                   <div className="mt-1.5 flex min-w-0 items-center gap-1.5">
                      <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                     <span className="truncate text-[13px] font-semibold leading-none text-slate-500">Bemorlar bilan qayta aloqa</span>
+                     <span className="truncate text-[13px] font-semibold leading-none text-slate-500">{t('remaining.recall.mobileSubtitle')}</span>
                   </div>
                </div>
             </div>
             <HeaderAction
               onClick={() => setShowAddForm(!showAddForm)}
               icon={showAddForm ? X : Plus}
-              label={showAddForm ? 'Yopish' : undefined}
-              ariaLabel={showAddForm ? 'Yopish' : (t('recall.newRecall') || 'Yangi qayta chaqirish')}
+              label={showAddForm ? t('common.close') : undefined}
+              ariaLabel={showAddForm ? t('common.close') : t('recall.newRecall')}
               className={showAddForm ? 'bg-rose-500 shadow-rose-500/20 hover:bg-rose-600' : undefined}
             />
          </div>
@@ -211,13 +211,13 @@ export default function MobileRecall() {
                      <CalendarDays className="absolute -right-3 top-4 w-20 h-20 text-white/[0.07]" strokeWidth={1.5} />
                      <span className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center mb-2"><CalendarDays className="w-5 h-5" /></span>
                      <p className="text-[24px] font-black text-white tracking-tight leading-none mb-1">{pendingCount}</p>
-                     <p className="text-[13px] font-bold text-white/60 uppercase tracking-wide">Kutilmoqda</p>
+                     <p className="text-[13px] font-bold text-white/60 uppercase tracking-wide">{t('common.pending')}</p>
                   </div>
                   <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 shadow-sm relative overflow-hidden min-h-[104px]">
                      <CalendarDays className="absolute -right-3 top-4 w-20 h-20 text-emerald-500/10" strokeWidth={1.5} />
                      <span className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2"><CalendarCheck className="w-5 h-5" /></span>
                      <p className="text-[24px] font-black text-emerald-800 tracking-tight leading-none mb-1">{todayCount}</p>
-                     <p className="text-[13px] font-bold text-emerald-700 uppercase tracking-wide">Bugun</p>
+                     <p className="text-[13px] font-bold text-emerald-700 uppercase tracking-wide">{t('common.today')}</p>
                   </div>
                </div>
 
@@ -226,7 +226,7 @@ export default function MobileRecall() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-slate-900 transition-colors" />
                   <input 
                     type="text"
-                    placeholder="Bemor yoki turini izlash..."
+                    placeholder={t('remaining.recall.mobileSearch')}
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     className="w-full h-12 pl-11 pr-4 rounded-xl bg-white border border-slate-200 text-[14px] font-medium text-slate-850 placeholder:text-slate-400 transition-all outline-none"
@@ -234,7 +234,7 @@ export default function MobileRecall() {
                </div>
                <button
                  type="button"
-                 aria-label="Filtr"
+                 aria-label={t('common.filter')}
                  onClick={() => setStatusFilter(statusFilter === 'all' ? 'pending' : statusFilter === 'pending' ? 'sent' : 'all')}
                  className="w-12 h-12 shrink-0 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600"
                >
@@ -243,9 +243,9 @@ export default function MobileRecall() {
                </div>
                <div className="flex gap-2 overflow-x-auto no-scrollbar">
                  {[
-                   { k: 'all', label: 'Barchasi', count: null },
-                   { k: 'pending', label: 'Kutilmoqda', count: pendingCount },
-                   { k: 'sent', label: 'Yuborildi', count: sentCount },
+                   { k: 'all', label: t('common.all'), count: null },
+                   { k: 'pending', label: t('common.pending'), count: pendingCount },
+                   { k: 'sent', label: t('remaining.recall.statusSent'), count: sentCount },
                  ].map(f => (
                    <button
                      key={f.k}
@@ -264,7 +264,7 @@ export default function MobileRecall() {
          ) : (
             <div className="flex items-center gap-2">
                <div className="w-1 h-6 bg-slate-900 rounded-full" />
-               <h2 className="text-lg font-black text-slate-800 tracking-tight">Eslatma yaratish</h2>
+               <h2 className="text-lg font-black text-slate-800 tracking-tight">{t('remaining.recall.createTitle')}</h2>
             </div>
          )}
       </div>
@@ -281,7 +281,7 @@ export default function MobileRecall() {
                 >
                   <div className="bg-white rounded-xl p-5 shadow border border-slate-100 space-y-4">
                      <div className="space-y-1.5 relative z-20">
-                        <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Bemorni tanlang</Label>
+                        <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">{t('remaining.recall.selectPatient')}</Label>
                         <PatientSelect 
                           patients={patients}
                           value={newRecall.patient_id}
@@ -291,7 +291,7 @@ export default function MobileRecall() {
                      </div>
 
                      <div className="space-y-2 relative z-10">
-                        <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Eslatma turi</Label>
+                        <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">{t('remaining.recall.reminderType')}</Label>
                         <div className="grid grid-cols-2 gap-2">
                            {RECALL_TYPES.map(type => (
                               <button
@@ -308,7 +308,7 @@ export default function MobileRecall() {
                                  }`}>
                                     {type.icon}
                                  </div>
-                                 <span className="text-[10px] font-bold uppercase tracking-wider">{type.label}</span>
+                                 <span className="text-[10px] font-bold uppercase tracking-wider">{t(type.labelKey)}</span>
                               </button>
                            ))}
                         </div>
@@ -317,7 +317,7 @@ export default function MobileRecall() {
                      <div className="space-y-3">
                         {/* Boshlang'ich sana */}
                         <div>
-                           <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Boshlang'ich sana</Label>
+                           <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">{t('remaining.recall.startDate')}</Label>
                            <ClinicDateField
                              value={newRecall.start_date || getTodayStr()}
                              onChange={e => {
@@ -330,12 +330,12 @@ export default function MobileRecall() {
                              }}
                              className="h-10 rounded-xl bg-slate-50 border-none font-semibold text-slate-800 text-sm mt-1"
                            />
-                           <span className="text-[9px] text-slate-400 font-semibold ml-1">Avtomatik bugungi sana</span>
+                           <span className="text-[9px] text-slate-400 font-semibold ml-1">{t('remaining.recall.autoToday')}</span>
                         </div>
 
                         {/* Avtomatik davr tezkor tanlash */}
                         <div>
-                           <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Avtomatik davr</Label>
+                           <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">{t('recall.modal.rule')}</Label>
                            <div className="grid grid-cols-4 gap-1.5 mt-1 mb-2">
                               {[1, 3, 6, 12].map(m => (
                                 <button
@@ -349,7 +349,7 @@ export default function MobileRecall() {
                                   }}
                                   className="h-8 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider hover:bg-[#1499AD]/10 hover:text-[#1499AD] active:scale-95 transition-all border-none cursor-pointer"
                                 >
-                                  {m === 12 ? '1 Yil' : `${m} Oy`}
+                                  {m === 12 ? t('remaining.recall.oneYear') : t('remaining.recall.nMonths', { count: m })}
                                 </button>
                               ))}
                            </div>
@@ -358,8 +358,8 @@ export default function MobileRecall() {
                         {/* Eslatma (Recall) sanasi */}
                         <div>
                            <div className="flex items-center justify-between ml-1">
-                              <Label className="text-[9px] font-bold text-slate-700 uppercase tracking-wider">Eslatma (Recall) sanasi</Label>
-                              <span className="text-[9px] font-bold text-[#1499AD]">Kalendardan o'zgartirish mumkin</span>
+                              <Label className="text-[9px] font-bold text-slate-700 uppercase tracking-wider">{t('remaining.recall.recallDate')}</Label>
+                              <span className="text-[9px] font-bold text-[#1499AD]">{t('remaining.recall.calendarHint')}</span>
                            </div>
                            <ClinicDateField
                              value={newRecall.recall_date}
@@ -369,9 +369,9 @@ export default function MobileRecall() {
                         </div>
 
                         <div>
-                           <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Izoh</Label>
+                           <Label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">{t('common.notes')}</Label>
                            <Input 
-                             placeholder="Qo'shimcha..."
+                             placeholder={t('remaining.recall.notesPlaceholder')}
                              value={newRecall.notes}
                              onChange={e => setNewRecall({...newRecall, notes: e.target.value})}
                              className="h-10 rounded-xl bg-slate-50 border-none font-semibold text-slate-800 text-sm mt-1"
@@ -383,7 +383,7 @@ export default function MobileRecall() {
                         className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs uppercase tracking-wider shadow active:scale-[0.97] transition-all border-none"
                         onClick={handleAddRecall}
                      >
-                        YARATISH
+                        {t('common.create')}
                      </Button>
                   </div>
                 </motion.div>
@@ -396,8 +396,8 @@ export default function MobileRecall() {
                          <div className="w-16 h-16 bg-slate-100 rounded-xl rotate-45 flex items-center justify-center mb-8 overflow-hidden relative group">
                             <Bell className="w-7 h-7 text-slate-350 -rotate-45" />
                          </div>
-                         <h3 className="text-base font-bold text-slate-900 mb-1.5">Eslatmalar yo'q</h3>
-                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider max-w-[200px]">Hozircha hech qanday eslatma rejalashtirilmagan</p>
+                         <h3 className="text-base font-bold text-slate-900 mb-1.5">{t('remaining.recall.emptyTitle')}</h3>
+                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider max-w-[200px]">{t('remaining.recall.emptyDesc')}</p>
                       </div>
                    ) : (
                       filteredRecalls.map((recall, index) => {
@@ -422,16 +422,16 @@ export default function MobileRecall() {
                                            {recall.patient_name}
                                            <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
                                         </h3>
-                                        <p className="text-[13px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">{typeConfig.label}</p>
+                                        <p className="text-[13px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">{t(typeConfig.labelKey)}</p>
                                      </div>
                                   </div>
                                   <div className="flex items-center gap-1 shrink-0">
                                   <div className={`px-3 py-1 rounded-full text-[12px] font-black uppercase tracking-wide border ${status.color}`}>
-                                     {status.label}
+                                     {t(status.labelKey)}
                                   </div>
                                   <button
                                     type="button"
-                                    aria-label="Bemor profili"
+                                    aria-label={t('noShow.patientProfile')}
                                     onClick={() => recall.patient_id && navigate(`/patients/${recall.patient_id}`)}
                                     className="w-8 h-11 -mr-2 flex items-center justify-center text-slate-500"
                                   >
@@ -457,13 +457,13 @@ export default function MobileRecall() {
                                     onClick={() => handleSendNotification(recall, 'call')}
                                     className="h-12 bg-emerald-50 text-emerald-700 rounded-xl flex items-center justify-center gap-2 font-black text-[13px] uppercase tracking-wider transition-all active:scale-[0.98] border-none cursor-pointer"
                                   >
-                                     <Phone className="w-4.5 h-4.5" /> QO'NG'IROQ
+                                     <Phone className="w-4.5 h-4.5" /> {t('common.call')}
                                   </button>
                                   <button 
                                     onClick={() => handleComplete(recall.id)}
                                     className="h-12 bg-slate-900 text-white rounded-xl flex items-center justify-center gap-2 font-black text-[13px] uppercase tracking-wider transition-all active:scale-[0.98] border-none cursor-pointer"
                                   >
-                                     <CheckCircle2 className="w-4.5 h-4.5 text-emerald-400" /> BAJARILDI
+                                     <CheckCircle2 className="w-4.5 h-4.5 text-emerald-400" /> {t('common.completed')}
                                   </button>
                                 </div>
 

@@ -13,6 +13,8 @@ import {
 import DentalArchFdi from './DentalArchFdi';
 import { implantRecordFdis, toImplantFdi } from '@/lib/fdiNotation';
 import { implantStatusLabelIfKnown } from '@/lib/implantStatus';
+import { useTranslation } from '@/i18n/LanguageContext';
+import { translate } from '@/i18n/translate';
 
 export { DentalArchFdi };
 
@@ -66,6 +68,7 @@ export function ImplantSwitcher({
   onSelect,
   language = 'uz',
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-3">
       <div className="space-y-3">
@@ -77,7 +80,7 @@ export function ImplantSwitcher({
             : getToothFdiList(imp);
           const fdi = rawFdis[0] || toothIdToFdi(imp.tooth_number) || toothIdToFdi(imp.tooth_id) || '—';
           const display = normalizeLifecycleStatus(imp.lifecycle_status || imp.status);
-          const short = SHORT_STATUS_LABEL[display] || display || (language === 'ru' ? 'Установлен' : 'Joylandi');
+          const short = SHORT_STATUS_LABEL[display] || display || t('implants.status.placed');
           const selected = imp.id === selectedId;
           const brand = (imp.firma === 'Boshqa' ? imp.firma_custom : imp.firma) || imp.brend || '—';
           
@@ -177,6 +180,7 @@ function formatTimelineDate(raw) {
 
 /** Large clinical passport specs card matching reference screenshot */
 export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
+  const { t } = useTranslation();
   const diameter = implant?.diameter != null && String(implant.diameter).trim() !== '' ? String(implant.diameter).trim() : null;
   const length = implant?.length != null && String(implant.length).trim() !== '' ? String(implant.length).trim() : null;
   const sizeText = formatImplantSize(diameter, length, { withUnits: true });
@@ -210,7 +214,7 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
             <ImplantIcon className="w-4 h-4" />
           </div>
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-            {language === 'ru' ? 'Клинический паспорт' : 'Klinik Pasport'}
+            {t('remaining.implants.passport.title')}
           </h3>
         </div>
 
@@ -229,12 +233,12 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
         {/* Dense label/value rows on phone; 2-col cards from sm+ */}
         <div className="sm:hidden divide-y divide-slate-100 rounded-xl border border-slate-100 overflow-hidden">
           {[
-            { key: 'lot_number', label: 'LOT / Seria', value: implant?.lot_number || '', placeholder: 'masalan: L24091' },
-            { key: 'torque', label: 'Torque (Ncm)', value: implant?.torque || '', placeholder: 'masalan: 35' },
-            { key: 'isq', label: 'ISQ', value: implant?.isq || '', placeholder: 'masalan: 70' },
-            { key: 'bone', label: 'Suyak turi', value: boneVal, readOnly: true },
-            { key: 'doctor', label: 'Jarroh', value: doctorVal, readOnly: true },
-            { key: 'date', label: 'Joylash sanasi', value: dateVal, readOnly: true },
+            { key: 'lot_number', label: t('implants.lotSerialNumber'), value: implant?.lot_number || '', placeholder: t('remaining.implants.passport.lotPlaceholder') },
+            { key: 'torque', label: 'Torque (Ncm)', value: implant?.torque || '', placeholder: t('remaining.implants.passport.torquePlaceholder') },
+            { key: 'isq', label: 'ISQ', value: implant?.isq || '', placeholder: t('remaining.implants.passport.isqPlaceholder') },
+            { key: 'bone', label: t('implants.boneType'), value: boneVal, readOnly: true },
+            { key: 'doctor', label: t('remaining.implants.passport.surgeon'), value: doctorVal, readOnly: true },
+            { key: 'date', label: t('remaining.implants.passport.placementDate'), value: dateVal, readOnly: true },
           ].map((row) => (
             <div key={row.key} className="flex items-center justify-between gap-3 min-h-[44px] px-3 py-2 bg-white">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">{row.label}</span>
@@ -260,13 +264,13 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {language === 'ru' ? 'LOT / Серия' : 'LOT / Seria'}
+                {t('implants.lotSerialNumber')}
               </div>
               {onSaveField ? (
                 <input
                   data-testid="passport-lot"
                   defaultValue={implant?.lot_number || ''}
-                  placeholder="masalan: L24091"
+                  placeholder={t('remaining.implants.passport.lotPlaceholder')}
                   onBlur={(e) => onSaveField('lot_number', e.target.value.trim())}
                   className="mt-0.5 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm font-black font-mono text-[#14b8a6] placeholder:font-medium placeholder:italic placeholder:text-slate-400 outline-none focus:border-[#14b8a6]"
                 />
@@ -288,7 +292,7 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
                   data-testid="passport-torque"
                   defaultValue={implant?.torque || ''}
                   inputMode="decimal"
-                  placeholder="masalan: 35"
+                  placeholder={t('remaining.implants.passport.torquePlaceholder')}
                   onBlur={(e) => onSaveField('torque', e.target.value.trim())}
                   className="mt-0.5 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm font-black text-slate-900 placeholder:font-medium placeholder:italic placeholder:text-slate-400 outline-none focus:border-[#14b8a6]"
                 />
@@ -310,7 +314,7 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
                   data-testid="passport-isq"
                   defaultValue={implant?.isq || ''}
                   inputMode="decimal"
-                  placeholder="masalan: 70"
+                  placeholder={t('remaining.implants.passport.isqPlaceholder')}
                   onBlur={(e) => onSaveField('isq', e.target.value.trim())}
                   className="mt-0.5 h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm font-black text-slate-900 placeholder:font-medium placeholder:italic placeholder:text-slate-400 outline-none focus:border-[#14b8a6]"
                 />
@@ -327,7 +331,7 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {language === 'ru' ? 'Тип кости' : 'Suyak turi'}
+                {t('implants.boneType')}
               </div>
               <div className="text-sm font-black text-slate-900 truncate">{boneVal}</div>
             </div>
@@ -340,7 +344,7 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {language === 'ru' ? 'Хирург' : 'Jarroh'}
+                {t('remaining.implants.passport.surgeon')}
               </div>
               <div className="text-sm font-black text-slate-900 break-words">{doctorVal}</div>
             </div>
@@ -353,7 +357,7 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {language === 'ru' ? 'Дата установки' : 'Joylash sanasi'}
+                {t('remaining.implants.passport.placementDate')}
               </div>
               <div className="text-sm font-black text-slate-900 truncate">{dateVal}</div>
             </div>
@@ -368,7 +372,7 @@ export function PassportSpecsCard({ implant, language = 'uz', onSaveField }) {
         </div>
         <div className="min-w-0">
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            {language === 'ru' ? 'Протокол нагрузки' : 'Loading protokoli'}
+            {t('remaining.implants.passport.loadingProtocol')}
           </div>
           <span className="inline-flex mt-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-teal-50 text-[#0f766e] border border-teal-200">
             {protocolVal}
@@ -408,7 +412,7 @@ export function buildClinicalHistoryItems(implant, language = 'uz') {
         title: implantStatusLabelIfKnown(it.status || it.title, language)
           || it.title
           || it.status
-          || (language === 'ru' ? 'Клиническая запись' : 'Klinik qayd'),
+          || translate('remaining.implants.passport.clinicalNote', undefined, language),
         detail: it.note || it.detail || '',
         toothFdi: it.tooth_fdi || it.tooth_number || null,
       };
@@ -419,16 +423,16 @@ export function buildClinicalHistoryItems(implant, language = 'uz') {
     const parts = [];
     if (implant.torque) parts.push(`Torque: ${implant.torque}${String(implant.torque).includes('Ncm') ? '' : ' Ncm'}`);
     if (implant.isq) parts.push(`ISQ: ${implant.isq}`);
-    if (implant.doctor) parts.push(language === 'ru' ? `Хирург: ${implant.doctor}` : `Jarroh: ${implant.doctor}`);
+    if (implant.doctor) parts.push(translate('remaining.implants.passport.surgeonName', { name: implant.doctor }, language));
     const parsed = parseTimelineDate(implant.placement_date);
     entries.push({
       id: 'seed-placement',
       date: formatTimelineDate(implant.placement_date),
       sortKey: parsed ? parsed.getTime() : 0,
-      title: language === 'ru' ? 'Имплант установлен' : "Implant joylandi",
+      title: translate('remaining.implants.passport.placedTitle', undefined, language),
       detail: parts.length > 0
         ? parts.join(' | ')
-        : (language === 'ru' ? 'Имплант успешно установлен' : 'Implant muvaffaqiyatli joylandi'),
+        : translate('remaining.implants.passport.placedOk', undefined, language),
       toothFdi: null,
     });
   }
@@ -444,6 +448,7 @@ export function buildClinicalHistoryItems(implant, language = 'uz') {
 
 /** Vertical Clinical Stages Timeline — driven by real timeline field */
 export function ClinicalTimeline({ implant, language = 'uz', onAddMilestone }) {
+  const { t } = useTranslation();
   const historyItems = buildClinicalHistoryItems(implant, language);
 
   const displayStatus = normalizeLifecycleStatus(implant?.lifecycle_status || implant?.status);
@@ -457,7 +462,7 @@ export function ClinicalTimeline({ implant, language = 'uz', onAddMilestone }) {
             <Clock className="w-4 h-4" />
           </div>
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 truncate">
-            {language === 'ru' ? 'История клинических этапов' : 'Klinik Bosqichlar Tarixi'}
+            {t('remaining.implants.passport.historyTitle')}
           </h3>
         </div>
 
@@ -465,7 +470,7 @@ export function ClinicalTimeline({ implant, language = 'uz', onAddMilestone }) {
           {isCompleted && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-teal-50 text-[#0f766e] border border-teal-200">
               <Check className="w-3 h-3" />
-              {language === 'ru' ? 'Завершено' : 'Yakunlandi'}
+              {t('implants.status.completed')}
             </span>
           )}
           {onAddMilestone && (
@@ -475,7 +480,7 @@ export function ClinicalTimeline({ implant, language = 'uz', onAddMilestone }) {
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-teal-50 text-teal-800 hover:bg-teal-100/80 transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-[#14b8a6]" />
-              <span className="hidden sm:inline">{language === 'ru' ? 'Этап' : "Qo'shish"}</span>
+              <span className="hidden sm:inline">{t('common.add')}</span>
             </button>
           )}
         </div>
@@ -483,7 +488,7 @@ export function ClinicalTimeline({ implant, language = 'uz', onAddMilestone }) {
 
       {historyItems.length === 0 ? (
         <div className="text-xs font-medium text-slate-400 py-4 text-center">
-          {language === 'ru' ? 'История этапов пока пуста' : "Klinik bosqichlar tarixi hozircha bo'sh"}
+          {t('remaining.implants.passport.historyEmpty')}
         </div>
       ) : (
         <div className="relative pl-6 space-y-5 flex-1 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-[#14b8a6]">
@@ -517,7 +522,7 @@ export function ClinicalTimeline({ implant, language = 'uz', onAddMilestone }) {
         <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-[#14b8a6] text-white shadow-sm">
             <Check className="w-3.5 h-3.5" />
-            {language === 'ru' ? 'Завершено' : 'Yakunlandi'}
+            {t('implants.status.completed')}
           </span>
         </div>
       )}
@@ -571,6 +576,7 @@ export function StageMediaRail({
   onUpload,
   uploadingSlot = null,
 }) {
+  const { t } = useTranslation();
   const inputRefs = useRef({});
   const [localPreview, setLocalPreview] = useState({});
 
@@ -616,7 +622,7 @@ export function StageMediaRail({
           <Camera className="w-4 h-4" />
         </div>
         <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-          {language === 'ru' ? 'Снимки этапов' : 'Bosqich Rasm va Yozuvlar'}
+          {t('remaining.implants.passport.stageMedia')}
         </h3>
       </div>
 
@@ -646,7 +652,7 @@ export function StageMediaRail({
                   disabled={isUploading}
                   onClick={() => onZoom?.(slot.url)}
                   className="absolute inset-0 cursor-pointer"
-                  title={language === 'ru' ? 'Увеличить' : 'Kattalashtirish'}
+                  title={t('remaining.implants.passport.zoom')}
                 >
                   <img src={slot.url} alt={slot.uz} className="w-full h-full object-cover" />
                 </button>
@@ -661,7 +667,7 @@ export function StageMediaRail({
                     {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
                   </div>
                   <span className="text-[9px] font-bold text-slate-400 px-2 text-center">
-                    {language === 'ru' ? 'Загрузить фото' : 'Rasm yuklash'}
+                    {t('remaining.implants.passport.uploadPhoto')}
                   </span>
                 </button>
               )}
@@ -672,7 +678,7 @@ export function StageMediaRail({
                 type="button"
                 disabled={isUploading}
                 onClick={() => triggerPicker(slot.key)}
-                title={language === 'ru' ? (slot.url ? 'Заменить фото' : 'Загрузить фото') : (slot.url ? 'Rasmni almashtirish' : 'Rasm yuklash')}
+                title={slot.url ? t('remaining.implants.passport.replacePhoto') : t('remaining.implants.passport.uploadPhoto')}
                 className="absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-lg bg-[#14b8a6] text-white flex items-center justify-center shadow-sm opacity-90 hover:opacity-100 hover:bg-teal-600 cursor-pointer disabled:opacity-60"
               >
                 {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
@@ -685,7 +691,7 @@ export function StageMediaRail({
       <div className="mt-4 rounded-xl border border-dashed border-teal-300/80 bg-teal-50/30 px-3 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 min-w-0">
           <FileText className="w-3.5 h-3.5 text-[#14b8a6] shrink-0" />
-          <span className="break-words">{language === 'ru' ? 'Счёт-фактура' : 'Hisob-faktura'}</span>
+          <span className="break-words">{t('remaining.implants.passport.invoice')}</span>
         </div>
         <button
           type="button"
@@ -694,7 +700,7 @@ export function StageMediaRail({
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-black bg-[#14b8a6] text-white hover:bg-teal-600 cursor-pointer shrink-0 shadow-sm"
         >
           <Download className="w-3 h-3" />
-          {language === 'ru' ? 'Печать' : 'Chop etish'}
+          {t('common.print')}
         </button>
       </div>
     </div>
@@ -719,6 +725,7 @@ export function LinkedServicesCard({
   onEdit,
   onEditPrimary,
 }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 h-full flex flex-col">
       <div className="flex items-center justify-between gap-2 mb-4">
@@ -727,7 +734,7 @@ export function LinkedServicesCard({
             <Hash className="w-4 h-4" />
           </div>
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 truncate">
-            {language === 'ru' ? 'Услуги (связанные)' : "Xizmatlar (Bog'langan)"}
+            {t('remaining.implants.passport.linkedServices')}
           </h3>
         </div>
         {onAdd && (
@@ -737,7 +744,7 @@ export function LinkedServicesCard({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black text-[#14b8a6] hover:bg-teal-50 transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            {language === 'ru' ? 'Добавить' : "Qo'shish"}
+            {t('common.add')}
           </button>
         )}
       </div>
@@ -747,18 +754,18 @@ export function LinkedServicesCard({
         <table className="w-full text-left text-xs border-collapse border border-slate-200" data-testid="implant-services-grid">
           <thead>
             <tr className="bg-slate-50 text-slate-400">
-              <th className="px-2 py-2 font-bold border border-slate-200">{language === 'ru' ? 'Услуга' : 'Xizmat'}</th>
-              <th className="px-2 py-2 font-bold border border-slate-200 whitespace-nowrap">{language === 'ru' ? 'Зуб' : 'Tish'}</th>
-              <th className="px-2 py-2 font-bold border border-slate-200 whitespace-nowrap">{language === 'ru' ? 'Дата' : 'Sana'}</th>
-              <th className="px-2 py-2 font-bold border border-slate-200 text-right whitespace-nowrap">{language === 'ru' ? 'Цена' : 'Narx'}</th>
-              <th className="px-2 py-2 font-bold border border-slate-200 w-px" aria-label={language === 'ru' ? 'Действие' : 'Amal'} />
+              <th className="px-2 py-2 font-bold border border-slate-200">{t('remaining.implants.passport.service')}</th>
+              <th className="px-2 py-2 font-bold border border-slate-200 whitespace-nowrap">{t('implants.tooth')}</th>
+              <th className="px-2 py-2 font-bold border border-slate-200 whitespace-nowrap">{t('common.date')}</th>
+              <th className="px-2 py-2 font-bold border border-slate-200 text-right whitespace-nowrap">{t('implants.wizard.priceLabel')}</th>
+              <th className="px-2 py-2 font-bold border border-slate-200 w-px" aria-label={t('remaining.implants.passport.action')} />
             </tr>
           </thead>
           <tbody>
             {services.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-6 text-center text-slate-400 font-medium border border-slate-200">
-                  {language === 'ru' ? 'Нет связанных услуг' : "Bog'langan xizmatlar yo'q"}
+                  {t('remaining.implants.passport.noLinked')}
                 </td>
               </tr>
             ) : services.map((svc, idx) => (
@@ -768,13 +775,13 @@ export function LinkedServicesCard({
                   {svc.tooth_number ? (
                     <span className="text-[10px] font-mono font-bold text-slate-400">#{svc.tooth_number}</span>
                   ) : (
-                    <span className="text-[10px] font-bold text-slate-400">{language === 'ru' ? 'Общая' : 'Umumiy'}</span>
+                    <span className="text-[10px] font-bold text-slate-400">{t('remaining.implants.passport.general')}</span>
                   )}
                 </td>
                 <td className="px-2 py-2 align-top border border-slate-200 font-mono text-slate-500 whitespace-nowrap">{serviceDateLabel(svc.date)}</td>
                 <td className="px-2 py-2 align-top border border-slate-200 text-right whitespace-nowrap">
                   <span className="font-mono font-black text-slate-800">
-                    {formatMoneyDigits((Number(svc.price) || 0))} <span className="text-[10px] font-bold text-slate-400">so&apos;m</span>
+                    {formatMoneyDigits((Number(svc.price) || 0))} <span className="text-[10px] font-bold text-slate-400">{t('common.currency')}</span>
                   </span>
                 </td>
                 <td className="px-2 py-2 align-top border border-slate-200 whitespace-nowrap">
@@ -785,7 +792,7 @@ export function LinkedServicesCard({
                         onClick={() => (onEdit ? onEdit(svc) : onEditPrimary())}
                         className="text-[10px] font-bold text-[#14b8a6] hover:underline cursor-pointer"
                       >
-                        {language === 'ru' ? 'Редактировать' : 'Tahrirlash'}
+                        {t('common.edit')}
                       </button>
                     ) : null}
                     {!svc.is_primary && svc.deletable !== false && onDelete ? (
@@ -793,7 +800,7 @@ export function LinkedServicesCard({
                         type="button"
                         onClick={() => onDelete(svc.id)}
                         className="text-slate-300 hover:text-rose-600 cursor-pointer text-sm leading-none"
-                        title={language === 'ru' ? 'Удалить' : "O'chirish"}
+                        title={t('common.delete')}
                       >
                         ×
                       </button>
@@ -808,9 +815,9 @@ export function LinkedServicesCard({
 
       <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
         <div className="flex items-end justify-between gap-3">
-          <span className="text-[11px] font-bold text-slate-500">Jami (barcha tishlar)</span>
+          <span className="text-[11px] font-bold text-slate-500">{t('remaining.implants.passport.totalAllTeeth')}</span>
           <span data-testid="implant-services-total" className="text-xl sm:text-2xl font-black font-mono text-[#14b8a6] leading-none whitespace-nowrap">
-            {formatMoneyDigits(caseTotal != null ? caseTotal : total)} <span className="text-sm font-bold">so&apos;m</span>
+            {formatMoneyDigits(caseTotal != null ? caseTotal : total)} <span className="text-sm font-bold">{t('common.currency')}</span>
           </span>
         </div>
       </div>

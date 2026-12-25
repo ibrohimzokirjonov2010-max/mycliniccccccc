@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { motion, useSpring, useTransform } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Native pull-to-refresh.
@@ -9,6 +10,7 @@ import { Loader2 } from 'lucide-react';
  * Only the indicator moves; page content stays in normal flow so it always paints.
  */
 export default function PullToRefresh({ onRefresh, children }) {
+  const { t } = useTranslation();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pullProgress, setPullProgress] = useState(0);
   const rootRef = useRef(null);
@@ -105,10 +107,10 @@ export default function PullToRefresh({ onRefresh, children }) {
           </motion.div>
           <span className="mt-0.5 text-[10px] font-semibold text-slate-400">
             {isRefreshing
-              ? 'Yangilanmoqda...'
+              ? t('common.refreshing')
               : pullProgress > 50
-                ? 'Yangilash uchun qo\'yib yuboring'
-                : 'Yangilash uchun torting'}
+                ? t('common.releaseToRefresh')
+                : t('common.pullToRefresh')}
           </span>
         </div>
       </motion.div>

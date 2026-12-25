@@ -131,7 +131,7 @@ function ReceiptPaperMobile({ t, clinicInfo, patientName, patientPhone, dateLabe
           <p className="text-[13px] font-bold text-slate-900 leading-normal wrap-words">{dateLabel} {timeLabel}</p>
         </div>
         <div className="min-w-0">
-          <p className="text-[10.5px] text-slate-500 leading-normal">Bemor:</p>
+          <p className="text-[10.5px] text-slate-500 leading-normal">{t('receipt.patient')}:</p>
           <p className="text-[13px] font-bold text-slate-900 wrap-words leading-normal">{patientName}</p>
           {patientPhone ? <p className="text-[11.5px] text-slate-500 leading-normal wrap-words">{patientPhone}</p> : null}
         </div>
@@ -146,7 +146,7 @@ function ReceiptPaperMobile({ t, clinicInfo, patientName, patientPhone, dateLabe
       </div>
       <div className="px-3 pt-3">
         <table className="w-full text-left text-[12px]">
-          <thead><tr className="bg-slate-50 text-slate-600"><th className="py-2 pl-2 w-6 font-semibold">#</th><th className="py-2 font-semibold">Xizmat nomi</th><th className="py-2 font-semibold">Tish</th><th className="py-2 pr-2 font-semibold text-right">Narxi</th></tr></thead>
+          <thead><tr className="bg-slate-50 text-slate-600"><th className="py-2 pl-2 w-6 font-semibold">#</th><th className="py-2 font-semibold">{t('patients.wizard.excel.serviceName')}</th><th className="py-2 font-semibold">{t('receipt.tooth')}</th><th className="py-2 pr-2 font-semibold text-right">{t('receipt.price')}</th></tr></thead>
           <tbody>
             {rows.map((row, i) => (
               <tr key={row.key} className="border-b border-slate-100">
@@ -160,12 +160,12 @@ function ReceiptPaperMobile({ t, clinicInfo, patientName, patientPhone, dateLabe
         </table>
       </div>
       <div className="px-4 pt-3 space-y-1.5 text-[12.5px] leading-normal">
-        <div className="flex justify-between gap-3"><span className="text-slate-600">{t('patients.wizard.services')} jami:</span><span className="font-bold text-slate-900 tabular-nums" data-testid="receipt-services-total">{formatCurrency(servicesTotal || 0)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-slate-600">{t('patients.wizard.excel.servicesTotal')}:</span><span className="font-bold text-slate-900 tabular-nums" data-testid="receipt-services-total">{formatCurrency(servicesTotal || 0)}</span></div>
         <div className="flex justify-between gap-3"><span className="text-slate-600">{t('patients.wizard.discount')}{discountPercent > 0 ? ` (${discountPercent}%)` : ''}:</span><span className="font-bold text-slate-900 tabular-nums" data-testid="receipt-discount">{discountAmount > 0 ? `-${formatCurrency(discountAmount)}` : formatCurrency(0)}</span></div>
-        <div className="flex justify-between gap-3"><span className="text-slate-600">To'langan:</span><span className="font-bold text-slate-900 tabular-nums">{formatCurrency(advanceTotal || 0)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-slate-600">{t('common.paid')}:</span><span className="font-bold text-slate-900 tabular-nums">{formatCurrency(advanceTotal || 0)}</span></div>
       </div>
       <div className="mx-3 mt-3 rounded-xl bg-emerald-50 px-3 py-3 flex items-center justify-between gap-3 receipt-total-bar-mobile">
-        <span className="text-[13px] font-bold text-slate-900 leading-normal">Jami to'lov (qarz):</span>
+        <span className="text-[13px] font-bold text-slate-900 leading-normal">{t('patients.wizard.excel.dueTotal')}:</span>
         <span className="text-[18px] font-extrabold text-emerald-700 tabular-nums leading-normal" data-testid="receipt-due">{formatCurrency(dueTotal || 0)}</span>
       </div>
       <div className="px-3 pt-4 pb-1 grid grid-cols-2 gap-2.5 border-t border-dashed border-slate-200 mt-4">
@@ -174,7 +174,7 @@ function ReceiptPaperMobile({ t, clinicInfo, patientName, patientPhone, dateLabe
       </div>
       <div className="m-3 rounded-xl bg-blue-50 px-3 py-2.5 text-[11px] text-slate-600 flex gap-2 leading-normal">
         <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">i</span>
-        <span>Ushbu hujjat elektron shaklda yaratildi.<br />{dateLabel} {timeLabel}{clinicInfo?.name ? `, ${clinicInfo.name}` : ''}</span>
+        <span>{t('patients.wizard.excel.electronicDoc')}<br />{dateLabel} {timeLabel}{clinicInfo?.name ? `, ${clinicInfo.name}` : ''}</span>
       </div>
     </div>
   );
@@ -231,7 +231,7 @@ function ReceiptPaper({
           </div>
           <div className="min-w-0">
             <p className="text-[10px] text-slate-400 font-semibold uppercase leading-normal">
-              {t('patients.appointmentDate') && t('patients.appointmentDate') !== 'patients.appointmentDate' ? t('patients.appointmentDate') : t('appointments.date')}
+              {t('patients.appointmentDate')}
             </p>
             <p className="text-[13px] font-bold text-slate-800 leading-normal wrap-words mt-0.5">{dateLabel} {timeLabel}</p>
           </div>
@@ -241,7 +241,7 @@ function ReceiptPaper({
           </div>
           <div className="min-w-0">
             <p className="text-[10px] text-slate-400 font-semibold uppercase leading-normal">
-              {t('patients.treatmentType') && t('patients.treatmentType') !== 'patients.treatmentType' ? t('patients.treatmentType') : t('patients.wizard.treatmentPlan')}
+              {t('patients.treatmentType')}
             </p>
             <p className="text-[13px] font-bold text-slate-800 wrap-words leading-normal mt-0.5" data-testid="invoice-treatment-type">{treatmentName}</p>
           </div>

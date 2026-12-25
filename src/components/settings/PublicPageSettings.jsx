@@ -51,23 +51,23 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
         <div className="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <h4 className="font-bold text-slate-900 text-xs">{t('settings.publicPage.livePreview') || "Jonli ko'rinish"}</h4>
+            <h4 className="font-bold text-slate-900 text-xs">{t('settings.publicPage.livePreview')}</h4>
           </div>
 
           <div className="flex bg-white border border-slate-300 rounded-lg p-0.5">
             <button 
               onClick={() => setPreviewMode('mobile')}
               className={`px-2 py-1 rounded text-xs font-bold transition-all flex items-center gap-1 ${previewMode === 'mobile' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
-              title="Mobil ko'rinish"
+              title={t('settings.publicPage.mobilePreview')}
             >
-              <Smartphone className="w-3.5 h-3.5" /> Mobil
+              <Smartphone className="w-3.5 h-3.5" /> {t('settings.publicPage.mobile')}
             </button>
             <button 
               onClick={() => setPreviewMode('desktop')}
               className={`px-2 py-1 rounded text-xs font-bold transition-all flex items-center gap-1 ${previewMode === 'desktop' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
-              title="Desktop ko'rinish"
+              title={t('settings.publicPage.desktopPreview')}
             >
-              <Monitor className="w-3.5 h-3.5" /> Desktop
+              <Monitor className="w-3.5 h-3.5" /> {t('settings.publicPage.desktop')}
             </button>
           </div>
         </div>
@@ -86,9 +86,9 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
                     clinicName?.[0]?.toUpperCase() || 'C'
                   )}
                 </div>
-                <h4 className="font-black text-base tracking-tight">{clinicName || 'Klinika Nomi'}</h4>
+                <h4 className="font-black text-base tracking-tight">{clinicName || t('settings.publicPage.clinicNameFallback')}</h4>
                 <p className="text-[11px] text-white/80 mt-1 flex items-center justify-center gap-1">
-                  <MapPin className="w-3 h-3" /> {address || t('settings.publicPage.defaultAddress') || 'Manzil...'}
+                  <MapPin className="w-3 h-3" /> {address || t('settings.publicPage.defaultAddress')}
                 </p>
               </div>
 
@@ -97,9 +97,9 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
                 
                 {/* About Card */}
                 <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs space-y-1">
-                  <h5 className="font-black text-[9px] text-slate-400 uppercase tracking-wider">{t('settings.publicPage.aboutClinic') || "Klinika haqida"}</h5>
+                  <h5 className="font-black text-[9px] text-slate-400 uppercase tracking-wider">{t('settings.publicPage.aboutClinic')}</h5>
                   <p className="text-[11px] text-slate-600 leading-relaxed">
-                    {description || t('settings.publicPage.defaultDesc') || "Sizning klinikangiz haqida ajoyib tavsif bu yerda paydo bo'ladi..."}
+                    {description || t('settings.publicPage.defaultDesc')}
                   </p>
                 </div>
 
@@ -108,7 +108,7 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
                   <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-2.5">
                     <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
                     <div>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">{t('settings.publicPage.workingHours') || "Ish vaqti"}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">{t('settings.publicPage.workingHours')}</p>
                       <p className="text-[11px] font-bold text-slate-800">{workingHours || displayPublicWorkingHours({}) || formatClinicHoursLabel(9, 18)}</p>
                     </div>
                   </div>
@@ -116,15 +116,15 @@ const LivePreviewPanel = memo(function LivePreviewPanel({
                   <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-2.5">
                     <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
                     <div>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">{t('settings.publicPage.address') || "Manzil"}</p>
-                      <p className="text-[11px] font-bold text-slate-800 leading-tight">{address || 'Klinika manzili...'}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">{t('settings.publicPage.address')}</p>
+                      <p className="text-[11px] font-bold text-slate-800 leading-tight">{address || t('settings.publicPage.defaultAddress')}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Online Appointment CTA */}
                 <Button className="w-full h-10 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs shadow-sm">
-                  {t('settings.publicPage.onlineAppointment') || "ONLINE YOZILISH"}
+                  {t('settings.publicPage.onlineAppointment')}
                 </Button>
 
                 {/* Social Icons */}
@@ -184,41 +184,18 @@ export default function PublicPageSettings() {
   }, []);
 
   const handleGenerateAIDescription = useCallback(() => {
-    const rawName = clinicName?.trim() || clinic?.name?.trim() || 'Klinikamiz';
+    const rawName = clinicName?.trim() || clinic?.name?.trim() || t('settings.publicPage.ourClinic');
     setGeneratingAI(true);
     
     setTimeout(() => {
       // 1. Dynamic Openings tailored to clinic name
-      const intros = [
-        `«${rawName}» — zamonaviy stomatologik innovatsiyalar va yuqori sifat maskani.`,
-        `«${rawName}» klinikasiga xush kelibsiz!`,
-        `«${rawName}» — sog'lom tishlar va mukammal tabassum markazi.`,
-        `«${rawName}» stomatologiyasi — ilg'or texnologiyalar va og'riqsiz muolajalar maskani.`,
-        `«${rawName}» — siz va oilangiz a'zolari uchun ishonchli stomatologik yordam.`,
-        `«${rawName}» — estetik stomatologiya, implantologiya va zamonaviy ortodontiya markazi.`,
-        `«${rawName}» zamonaviy stomatologik klinikasida har bir bemorga alohida e'tibor qaratiladi.`,
-        `«${rawName}» — qulay muhit, yuqori sifat va zamonaviy raqamli stomatologiya uyg'unligi.`
-      ];
+      const intros = [1,2,3,4,5,6,7,8].map((n) => t(`settings.publicPage.ai.intro${n}`, { name: rawName }));
 
       // 2. Core Treatments & Advantages
-      const cores = [
-        `Bizda tishlarni og'riqsiz davolash, zamonaviy implantatsiya va professional tozalash xizmatlari ko'rsatiladi.`,
-        `Ilg'or uskunalar yordamida kariesni davolash, breketlar, elaynerlar va estetik restavratsiya amalga oshiriladi.`,
-        `Eng so'nggi raqamli diagnostika, premium tish implantlari va mukammal viniyrlar xizmatingizda.`,
-        `Tishlarni xavfsiz oqartirish, ildiz kanallarini aniq davolash va protezlash eng yuqori standartlarda bajariladi.`,
-        `Jahon andozalaridagi uskunalar va tajribali mutaxassislar orqali barcha turdagi tish muolajalari taqdim etiladi.`,
-        `Bemorlarimiz uchun og'riqsiz anesteziya, karies profilaktikasi va zamonaviy estetik xizmatlar mavjud.`
-      ];
+      const cores = [1,2,3,4,5,6].map((n) => t(`settings.publicPage.ai.core${n}`));
 
       // 3. Patient Trust & Guarantees
-      const outros = [
-        `100% sterillik, samimiy xizmat va uzoq yillik kafolat!`,
-        `Sizning sog'lom va chiroyli tabassumingiz — bizning eng oliy maqsadimiz.`,
-        `Har bir muolaja qulay, tez va to'liq ishonchli tarzda o'tadi.`,
-        `Tajribali shifokorlarimizga o'z tabassumingizni bemalol ishonishingiz mumkin.`,
-        `Klinikamizda shinam muhit va har bir bemorga individual yondashuv kafolatlanadi.`,
-        `Biz bilan tabassumingiz yanada yorqin va jozibali bo'ladi!`
-      ];
+      const outros = [1,2,3,4,5,6].map((n) => t(`settings.publicPage.ai.outro${n}`));
 
       const intro = intros[(aiVariantIndex + Math.floor(Math.random() * 2)) % intros.length];
       const core = cores[(aiVariantIndex * 2 + Math.floor(Math.random() * 2)) % cores.length];
@@ -229,9 +206,9 @@ export default function PublicPageSettings() {
       setDescription(generatedText);
       setAiVariantIndex(prev => prev + 1);
       setGeneratingAI(false);
-      toast.success("✨ Yangi, o'ziga xos AI tavsifi yaratildi!");
+      toast.success(t('settings.publicPage.aiCreated'));
     }, 280);
-  }, [clinicName, clinic?.name, aiVariantIndex]);
+  }, [clinicName, clinic?.name, aiVariantIndex, t]);
 
   const handleClinicNameChange = useCallback((newName) => {
     clinicNameTouchedRef.current = true;
@@ -299,12 +276,12 @@ export default function PublicPageSettings() {
         .then(() => {
           setClinic(c => ({ ...(c || {}), is_public: nextState }));
           if (refreshClinic) refreshClinic();
-          toast.success(nextState ? "Sahifa holati: Faol (Ochiq) ga o'zgartirildi" : "Sahifa holati: Nofaol (Yopiq) qilindi");
+          toast.success(nextState ? t('settings.publicPage.statusPublished') : t('settings.publicPage.statusUnpublished'));
         })
         .catch(e => console.warn('Auto-save publish state error:', e));
       return nextState;
     });
-  }, [clinic?.id, refreshClinic]);
+  }, [clinic?.id, refreshClinic, t]);
 
   const handleLogoUpload = useCallback((e) => {
     const file = e.target.files?.[0];
@@ -312,20 +289,20 @@ export default function PublicPageSettings() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setClinicLogo(reader.result);
-        toast.success("Logotip tanlandi (Saqlashni bosing)");
+        toast.success(t('settings.publicPage.logoSelected'));
       };
       reader.readAsDataURL(file);
     }
-  }, []);
+  }, [t]);
 
   const handleSave = useCallback(async () => {
-    const finalSlug = (slug || clinicName || clinic?.name || 'klinika')
+    const finalSlug = (slug || clinicName || clinic?.name || 'klinika' /* i18n-allow: stored slug token */)
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, '')
       .replace(/\s+/g, '-');
 
     if (!finalSlug) {
-      toast.error(t('settings.publicPage.errorSlug') || 'Iltimos, avval havola manzilini kiriting');
+      toast.error(t('settings.publicPage.errorSlugFull'));
       return;
     }
     
@@ -335,12 +312,12 @@ export default function PublicPageSettings() {
       const clinicId = clinic?.id || localStorage.getItem('current_clinic_id') || 'default_clinic';
       if (!legacyHoursText) {
         if (!workingDays.length) {
-          toast.error(t('settings.publicPage.needOneDay', 'Kamida bitta ish kunini tanlang'));
+          toast.error(t('settings.publicPage.needOneDay'));
           setSaving(false);
           return;
         }
         if (!isValidPublicHours({ days: workingDays, open: openTime, close: closeTime })) {
-          toast.error(t('settings.publicPage.closeAfterOpen', 'Yopilish vaqti ochilish vaqtidan keyin bo\'lishi kerak'));
+          toast.error(t('settings.publicPage.closeAfterOpen'));
           setSaving(false);
           return;
         }
@@ -372,10 +349,10 @@ export default function PublicPageSettings() {
       if (!legacyHoursText) setLegacyHoursText('');
       setClinic(prev => ({ ...(prev || {}), ...updatePayload }));
       if (refreshClinic) await refreshClinic();
-      toast.success("Klinika ma'lumotlari va sahifa sozlamalari muvaffaqiyatli saqlandi!");
+      toast.success(t('settings.publicPage.savedAll'));
     } catch (err) {
       console.error('Save error:', err);
-      toast.error(t('settings.publicPage.errorSave') || 'Saqlashda xatolik yuz berdi');
+      toast.error(t('settings.publicPage.errorSave'));
     } finally {
       setSaving(false);
     }
@@ -386,7 +363,7 @@ export default function PublicPageSettings() {
     const link = publicPageUrl(slug);
     navigator.clipboard.writeText(link);
     setCopied(true);
-    toast.success(t('settings.publicPage.linkCopied') || 'Havola nusxalandi');
+    toast.success(t('settings.publicPage.linkCopied'));
     setTimeout(() => setCopied(false), 2000);
   }, [slug, t]);
 
@@ -410,19 +387,19 @@ export default function PublicPageSettings() {
                 <Table className="w-4 h-4" />
               </div>
               <h3 className="font-bold text-slate-900 text-sm">
-                {t('settings.publicPage.title') || "Klinika sahifasi sozlamalari"}
+                {t('settings.publicPage.title')}
               </h3>
             </div>
 
             {/* Publication Status Switch */}
             <div className="flex items-center gap-2">
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${isPublished ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
-                {isPublished ? '● Faol (Ochiq)' : '○ Nofaol (Yopiq)'}
+                {isPublished ? `● ${t('settings.publicPage.statusActive')}` : `○ ${t('settings.publicPage.statusInactive')}`}
               </span>
               <Switch
                 checked={isPublished}
                 onCheckedChange={() => handleTogglePublished()}
-                aria-label="Sahifani faollashtirish / o'chirish"
+                aria-label={t('settings.publicPage.toggleAria')}
               />
             </div>
           </div>
@@ -430,8 +407,8 @@ export default function PublicPageSettings() {
           {/* Column Headers */}
           <div className="grid grid-cols-12 bg-slate-50/80 border-b border-slate-300 text-[10px] font-black uppercase tracking-wider text-slate-500 font-mono">
             <div className="col-span-1 py-1.5 px-2 border-r border-slate-200 text-center">#</div>
-            <div className="col-span-4 py-1.5 px-3 border-r border-slate-200">Parametr</div>
-            <div className="col-span-7 py-1.5 px-3">Qiymat / Sozlama</div>
+            <div className="col-span-4 py-1.5 px-3 border-r border-slate-200">{t('settings.parameter')}</div>
+            <div className="col-span-7 py-1.5 px-3">{t('settings.publicPage.valueSetting')}</div>
           </div>
 
           {/* Cells Body */}
@@ -444,14 +421,14 @@ export default function PublicPageSettings() {
               </div>
               <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="font-bold text-slate-800">Klinika nomi</span>
+                <span className="font-bold text-slate-800">{t('settings.clinicName')}</span>
               </div>
               <div className="col-span-7 p-2">
                 <Input 
                   type="text"
                   value={clinicName}
                   onChange={(e) => handleClinicNameChange(e.target.value)}
-                  placeholder="Masalan: Smile Dental"
+                  placeholder="Smile Dental"
                   className="h-9 text-xs font-bold border-slate-200 rounded-lg focus:border-indigo-500"
                 />
               </div>
@@ -465,8 +442,8 @@ export default function PublicPageSettings() {
               <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                 <ImagePlus className="w-4 h-4 text-indigo-600 shrink-0" />
                 <div>
-                  <span className="font-bold text-slate-800 block">Klinika logotipi</span>
-                  <span className="text-[10px] text-slate-400 font-normal">PNG yoki JPG</span>
+                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.clinicLogo')}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t('settings.logoHint')}</span>
                 </div>
               </div>
               <div className="col-span-7 p-2 flex items-center gap-3">
@@ -480,7 +457,7 @@ export default function PublicPageSettings() {
                 <Button variant="outline" size="sm" className="h-8 rounded-lg px-3 bg-white border-slate-300 font-bold text-xs text-slate-700" asChild>
                   <label htmlFor="public-logo-upload" className="cursor-pointer flex items-center gap-1.5">
                     <ImagePlus className="w-3.5 h-3.5 text-indigo-600" />
-                    Logotip yuklash
+                    {t('settings.publicPage.uploadLogo')}
                   </label>
                 </Button>
                 {clinicLogo && (
@@ -492,7 +469,7 @@ export default function PublicPageSettings() {
                       type="button" 
                       onClick={() => setClinicLogo(null)}
                       className="text-rose-500 hover:text-rose-700 p-1 rounded"
-                      title="Logotipni olib tashlash"
+                      title={t('settings.publicPage.removeLogo')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -508,7 +485,7 @@ export default function PublicPageSettings() {
               </div>
               <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                 <Globe className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span className="font-bold text-slate-800">{t('settings.publicPage.linkAddress') || "Havola (Slug)"}</span>
+                <span className="font-bold text-slate-800">{t('settings.publicPage.linkAddress')}</span>
               </div>
               <div className="col-span-7 p-2 flex items-center">
                 <div className="flex items-center w-full border border-slate-200 rounded-lg overflow-hidden bg-white focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
@@ -519,7 +496,7 @@ export default function PublicPageSettings() {
                     type="text"
                     value={slug}
                     onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                    placeholder="klinika-nomi"
+                    placeholder={t('settings.publicPage.slugPlaceholder')}
                     className="w-full px-2.5 py-1.5 font-mono font-bold text-slate-900 text-xs focus:outline-none bg-transparent"
                   />
                 </div>
@@ -534,28 +511,28 @@ export default function PublicPageSettings() {
               <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-start gap-2 pt-3">
                 <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.description') || "Klinika tavsifi"}</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Sahifada ko'rinadi</span>
+                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.description')}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t('settings.publicPage.shownOnPage')}</span>
                 </div>
               </div>
               <div className="col-span-7 p-2.5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-400">Tavsif matni:</span>
+                  <span className="text-[10px] font-bold text-slate-400">{t('settings.publicPage.descriptionText')}</span>
                   <button
                     type="button"
                     onClick={handleGenerateAIDescription}
                     disabled={generatingAI}
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white font-bold text-[11px] shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer"
-                    title="Sun'iy intellekt yordamida klinika tavsifini professional generatsiya qilish"
+                    title={t('settings.publicPage.aiTitle')}
                   >
                     <Sparkles className={`w-3.5 h-3.5 ${generatingAI ? 'animate-spin' : ''}`} />
-                    {generatingAI ? "AI yaratmoqda..." : "✨ AI bilan avtomatik yaratish"}
+                    {generatingAI ? t('settings.publicPage.aiGenerating') : t('settings.publicPage.aiGenerate')}
                   </button>
                 </div>
                 <Textarea 
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t('settings.publicPage.descriptionPlaceholder') || "Klinikangiz va xizmatlaringiz haqida qisqacha ma'lumot..."}
+                  placeholder={t('settings.publicPage.descriptionPlaceholder')}
                   className="min-h-[85px] text-xs font-normal border-slate-200 rounded-lg focus:border-indigo-500 p-2.5 resize-none leading-relaxed"
                 />
               </div>
@@ -569,15 +546,15 @@ export default function PublicPageSettings() {
               <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-start gap-2 pt-3">
                 <MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.address') || "Manzil"}</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Klinika joylashuvi</span>
+                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.address')}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t('settings.publicPage.clinicLocation')}</span>
                 </div>
               </div>
               <div className="col-span-7 p-2.5 space-y-2">
                 <Input 
                   value={address}
                   onChange={(e) => handleAddressChange(e.target.value)}
-                  placeholder={t('settings.publicPage.addressPlaceholder') || "Toshkent sh., Yunusobod tumani, 12-mavze..."}
+                  placeholder={t('settings.publicPage.addressPlaceholder')}
                   className="h-9 text-xs border-slate-200 rounded-lg focus:border-indigo-500"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -585,10 +562,10 @@ export default function PublicPageSettings() {
                     type="button"
                     onClick={() => setIsMapModalOpen(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs transition-all cursor-pointer"
-                    title="Interaktiv xaritadan klinika joyini tanlash va belgilash"
+                    title={t('settings.publicPage.pickOnMapTitle')}
                   >
                     <MapPin className="w-3.5 h-3.5" />
-                    📍 Xaritadan joyni tanlash
+                    {t('settings.publicPage.pickOnMap')}
                   </button>
 
                   {socialLinks.yandexMap && (
@@ -598,7 +575,7 @@ export default function PublicPageSettings() {
                       rel="noreferrer"
                       className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1"
                     >
-                      <ExternalLink className="w-3 h-3" /> Xaritada tekshirish
+                      <ExternalLink className="w-3 h-3" /> {t('settings.publicPage.checkOnMap')}
                     </a>
                   )}
                 </div>
@@ -613,8 +590,8 @@ export default function PublicPageSettings() {
               <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-start gap-2 pt-3">
                 <Clock className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.workingHours') || "Ish vaqti"}</span>
-                  <span className="text-[10px] text-slate-400 font-normal">{t('settings.publicPage.workingHoursHint', 'Kunlar va ochilish / yopilish')}</span>
+                  <span className="font-bold text-slate-800 block">{t('settings.publicPage.workingHours')}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t('settings.publicPage.workingHoursHint')}</span>
                 </div>
               </div>
               <div className="col-span-7 p-2.5">
@@ -648,7 +625,7 @@ export default function PublicPageSettings() {
                 <Input 
                   value={socialLinks.instagram}
                   onChange={(e) => { const v = e.target.value; setSocialLinks(s => ({ ...s, instagram: v })); }}
-                  placeholder="@klinika_nomi"
+                  placeholder={t('settings.publicPage.instagramPlaceholder')}
                   className="h-9 text-xs border-slate-200 rounded-lg focus:border-indigo-500 font-mono"
                 />
               </div>
@@ -667,7 +644,7 @@ export default function PublicPageSettings() {
                 <Input 
                   value={socialLinks.telegram}
                   onChange={(e) => { const v = e.target.value; setSocialLinks(s => ({ ...s, telegram: v })); }}
-                  placeholder="@klinika_bot yoki @username"
+                  placeholder={t('settings.publicPage.telegramPlaceholder')}
                   className="h-9 text-xs border-slate-200 rounded-lg focus:border-indigo-500 font-mono"
                 />
               </div>
@@ -680,7 +657,7 @@ export default function PublicPageSettings() {
               </div>
               <div className="col-span-4 p-3 border-r border-slate-200 bg-slate-50/40 flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-amber-600 shrink-0" />
-                <span className="font-bold text-slate-800">Yandex Xarita</span>
+                <span className="font-bold text-slate-800">{t('settings.publicPage.yandexMap')}</span>
               </div>
               <div className="col-span-7 p-2 flex items-center gap-2">
                 <Input 
@@ -693,10 +670,10 @@ export default function PublicPageSettings() {
                   type="button"
                   onClick={() => setIsMapModalOpen(true)}
                   className="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors"
-                  title="Xaritadan tanlash"
+                  title={t('settings.publicPage.pickOnMapShort')}
                 >
                   <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                  Xaritada tanlash
+                  {t('settings.publicPage.pickOnMapShort')}
                 </button>
               </div>
             </div>
@@ -712,7 +689,7 @@ export default function PublicPageSettings() {
                 className="h-9 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-xs px-5 shadow-sm flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                {saving ? (t('settings.publicPage.saving') || 'Saqlanmoqda...') : (t('settings.publicPage.save') || 'Saqlash')}
+                {saving ? t('settings.publicPage.saving') : t('settings.publicPage.save')}
               </Button>
             </div>
 
@@ -724,7 +701,7 @@ export default function PublicPageSettings() {
                 className="h-9 px-3 rounded-lg font-bold text-xs border-slate-300 bg-white hover:bg-slate-100 text-slate-700"
               >
                 <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                {t('settings.publicPage.open') || "Ochish"}
+                {t('settings.publicPage.open')}
               </Button>
               <Button 
                 variant="outline"
@@ -733,7 +710,7 @@ export default function PublicPageSettings() {
                 className="h-9 px-3 rounded-lg font-bold text-xs border-slate-300 bg-white hover:bg-slate-100 text-slate-700"
               >
                 {copied ? <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1.5" />}
-                {copied ? 'Nusxalandi!' : (t('settings.publicPage.copy') || "Nusxalash")}
+                {copied ? t('settings.publicPage.copied') : t('settings.publicPage.copy')}
               </Button>
             </div>
           </div>
@@ -745,7 +722,7 @@ export default function PublicPageSettings() {
           <div className="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex items-center justify-between">
             <h4 className="font-bold text-slate-900 text-xs flex items-center gap-2">
               <Download className="w-4 h-4 text-indigo-600" />
-              {t('settings.publicPage.qrCode') || "Klinika QR Kodi (Stol va bannerlar uchun)"}
+              {t('settings.publicPage.qrTitle')}
             </h4>
             <Button 
               size="sm" 
@@ -753,7 +730,7 @@ export default function PublicPageSettings() {
               className="h-7 text-xs font-bold text-slate-700 bg-white border-slate-300"
               onClick={() => window.open(qrImageUrl, '_blank')}
             >
-              <Download className="w-3.5 h-3.5 mr-1" /> {t('settings.publicPage.download') || "Yuklab olish"}
+              <Download className="w-3.5 h-3.5 mr-1" /> {t('settings.publicPage.download')}
             </Button>
           </div>
 
@@ -766,12 +743,12 @@ export default function PublicPageSettings() {
               )}
             </div>
             <div className="space-y-1 text-xs">
-              <p className="font-bold text-slate-800">{t('settings.publicPage.lobbyPlacement') || "Klinika foyesiga qo'ying"}</p>
+              <p className="font-bold text-slate-800">{t('settings.publicPage.lobbyPlacement')}</p>
               <p className="text-slate-500 leading-relaxed text-[11px]">
-                {t('settings.publicPage.qrDesc') || "Bemorlar QR kodni skanerlash orqali klinikangiz haqida ma'lumot olishadi va online yozilishadi."}
+                {t('settings.publicPage.qrDesc')}
               </p>
               <p className="font-mono text-[10px] text-indigo-600 font-bold">
-                {publicPageUrl(slug || 'klinika')}
+                {publicPageUrl(slug || 'klinika') /* i18n-allow: stored slug token */}
               </p>
             </div>
           </div>

@@ -29,6 +29,7 @@ import { BRANCH_SCOPED_ENTITIES, PATIENT_BRANCH_ENTITIES, branchIdForWrite, bran
 import { sqlOrderColumn } from '@/lib/listOrder';
 import { preferClinicAddress } from '@/lib/clinicAddress';
 import { stripPackedPhoto } from '@/lib/techNotesPhoto';
+import { translate } from '@/lib/appTranslate.js';
 import { prepareEntityDateWrites } from '@/lib/clinicDate';
 import { seedableServices } from '@/lib/serviceSeed';
 import { normalizeAppointmentStatus } from '@/lib/appointmentStatus';
@@ -68,7 +69,7 @@ const SERVER_GATED_FEATURES = new Set([
 const enforceFeature = (feature) => {
   const clinicPlan = readClinicPlan();
   if (!planAllows(clinicPlan, feature)) {
-    throw { code: 403, message: "Bu moduldan foydalanish uchun yuqoriroq ta'rifga o'ting!" };
+    throw { code: 403, message: translate('remaining.api.planUpgradeRequired') };
   }
 };
 
@@ -1069,13 +1070,13 @@ class HybridEntityLoader {
       const { status, data } = await crmAuthApi('save-staff', { auth: true, body: { user: encoded } });
       if (status !== 200 || !data?.ok) {
         const known = {
-          weak_password: "Parol kamida 8 ta belgidan iborat bo'lishi kerak",
-          username_taken: 'Bu login band',
-          forbidden: "Xodim qo'shish uchun ruxsat yo'q",
-          unauthorized: 'Sessiya tugagan. Qayta kiring',
-          plan_required: "Shifokor hisobi uchun PRO tarif kerak",
+          weak_password: translate('remaining.api.passwordMin'),
+          username_taken: translate('staff.usernameTaken'),
+          forbidden: translate('remaining.api.staffAddForbidden'),
+          unauthorized: translate('remaining.api.sessionExpired'),
+          plan_required: translate('remaining.api.doctorPlanRequired'),
         };
-        throw new Error(known[data?.error] || 'Xodim saqlanmadi');
+        throw new Error(known[data?.error] || translate('remaining.api.staffSaveFailed'));
       }
       return sanitizeUser(this._decodeNotes(data.user || encoded));
     }
@@ -1097,7 +1098,7 @@ class HybridEntityLoader {
     if (this.entityName === 'Payment') incoming = sanitizePaymentWrite(incoming);
     if (this.entityName === 'Case') {
       if (!this.useSupabase) {
-        throw new Error('Keys serverga saqlanmadi. Server ulanmagan.');
+        throw new Error(translate('remaining.api.caseSaveNoServer'));
       }
       const clinicId = incoming.clinic_id || this._getClinicId();
       const saved = await createCaseOnServer({ ...incoming, clinic_id: clinicId }, clinicId);
@@ -1176,9 +1177,9 @@ class HybridEntityLoader {
         'planned': 'Planned',
         'in_progress': 'In Progress',
         'in_treatment': 'In Treatment',
-        'Rejalashtirilgan': 'Planned', 
-        'Jarayonda': 'In Progress', 
-        'Yakunlangan': 'Completed' 
+        'Rejalashtirilgan': 'Planned', // i18n-allow: stored clinical status alias
+        'Jarayonda': 'In Progress', // i18n-allow: stored clinical status alias
+        'Yakunlangan': 'Completed' // i18n-allow: stored clinical status alias
       };
       cleanPayload.status = statusMap[cleanPayload.status] || (typeof cleanPayload.status === 'string' ? cleanPayload.status.charAt(0).toUpperCase() + cleanPayload.status.slice(1) : cleanPayload.status);
     }
@@ -1310,13 +1311,13 @@ class HybridEntityLoader {
       });
       if (status !== 200 || !data?.ok) {
         const known = {
-          weak_password: "Parol kamida 8 ta belgidan iborat bo'lishi kerak",
-          forbidden: "Bu parolni o'zgartirish uchun ruxsat yo'q",
-          unauthorized: 'Sessiya tugagan. Qayta kiring',
-          current_password_required: 'Joriy parolni kiriting',
-          bad_password: "Joriy parol noto'g'ri",
+          weak_password: translate('remaining.api.passwordMin'),
+          forbidden: translate('remaining.api.passwordChangeForbidden'),
+          unauthorized: translate('remaining.api.sessionExpired'),
+          current_password_required: translate('remaining.api.currentPasswordRequired'),
+          bad_password: translate('remaining.api.badCurrentPassword'),
         };
-        throw new Error(known[data?.error] || 'Parol saqlanmadi');
+        throw new Error(known[data?.error] || translate('remaining.api.passwordSaveFailed'));
       }
     }
     RequestCache.invalidate(this.entityName);
@@ -1391,7 +1392,7 @@ class HybridEntityLoader {
             .single();
 
           if (!techPreReadOk(existingRecord, preReadError)) {
-            const err = new Error("mavjud yozuv o'qilmadi");
+            const err = new Error("mavjud yozuv o'qilmadi"); // i18n-allow: raw schedule read error token
             err.code = preReadError?.code || 'preread_failed';
             throw err;
           }
@@ -1424,7 +1425,7 @@ class HybridEntityLoader {
           if (preserveError?.code === 'preread_failed' || /mavjud yozuv/.test(String(preserveError?.message || ''))) {
             throw preserveError;
           }
-          const err = new Error("mavjud yozuv o'qilmadi");
+          const err = new Error("mavjud yozuv o'qilmadi"); // i18n-allow: raw schedule read error token
           err.code = 'preread_failed';
           throw err;
         }
@@ -1499,7 +1500,7 @@ class HybridEntityLoader {
     RequestCache.invalidate(this.entityName);
     if (this.entityName === 'Case') {
       if (!this.useSupabase) {
-        throw new Error("Keys serverdan o'chirilmadi. Server ulanmagan.");
+        throw new Error(translate('remaining.api.caseDeleteNoServer'));
       }
       await deleteCaseOnServer(id);
       RequestCache.invalidate('Xray');
@@ -1519,7 +1520,7 @@ class HybridEntityLoader {
         if (error) {
           console.error(`Supabase delete failed for ${this.entityName}:`, error);
           if (error.code === '23503') {
-             throw new Error("Bog'langan ma'lumotlar borligi sababli o'chirish mumkin emas (masalan: bemorlar uchrashuvi yoki to'lovlar).");
+             throw new Error(translate('remaining.api.deleteLinkedBlocked'));
           }
           // If table does not exist, just delete locally
           if (error.code === '42P01' || error.code === 'PGRST205' || error.code === '404') {
@@ -1537,7 +1538,12 @@ class HybridEntityLoader {
     } catch (error) {
       if (error?.code === 402) throw error;
       console.error(`Error deleting ${this.entityName}:`, error);
-      if (error.code === '23503' || (error.message && error.message.includes('Bog\'langan'))) {
+      if (error.code === '23503' || (error.message && (
+        error.message.includes('Bog\'langan') // i18n-allow: raw database error token
+        || error.message.includes('Bog‘langan') // i18n-allow: raw database error token
+        || error.message === translate('remaining.api.deleteLinkedBlocked')
+        || error.message.includes(translate('remaining.api.deleteLinkedBlocked'))
+      ))) {
         throw error;
       }
       const result = this._localStorageDelete(id);
@@ -1804,57 +1810,57 @@ const DEFAULT_USERS = [];
 
 export const DEFAULT_SERVICES_DATA = [
   // TERAPIYA (ENDO + PLOMBA)
-  { name: 'Kanal davolash (1 kanal)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 150000, duration: 45, is_active: true },
-  { name: 'Kanal davolash (3 kanal)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 400000, duration: 60, is_active: true },
-  { name: 'Fotopolimer plomba (estetik)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 250000, duration: 40, is_active: true },
-  { name: 'Karies davolash (oddiy)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 200000, duration: 30, is_active: true },
-  { name: 'Pulpotomiya', category: 'TERAPIYA (ENDO + PLOMBA)', price: 450000, duration: 60, is_active: true },
-  { name: 'Shtif qo’yish', category: 'TERAPIYA (ENDO + PLOMBA)', price: 200000, duration: 30, is_active: true },
-  { name: 'Rentgen (RVG)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 30000, duration: 10, is_active: true },
+  { name: 'Kanal davolash (1 kanal)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 150000, duration: 45, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Kanal davolash (3 kanal)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 400000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Fotopolimer plomba (estetik)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 250000, duration: 40, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Karies davolash (oddiy)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 200000, duration: 30, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Pulpotomiya', category: 'TERAPIYA (ENDO + PLOMBA)', price: 450000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Shtif qo’yish', category: 'TERAPIYA (ENDO + PLOMBA)', price: 200000, duration: 30, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Rentgen (RVG)', category: 'TERAPIYA (ENDO + PLOMBA)', price: 30000, duration: 10, is_active: true }, // i18n-allow: seed catalog value
   
   // RESTAVRATSIYA
-  { name: 'Badiiy restavratsiya (1 ta tish)', category: 'RESTAVRATSIYA', price: 450000, duration: 60, is_active: true },
-  { name: 'Tish anatomiyasini tiklash', category: 'RESTAVRATSIYA', price: 500000, duration: 60, is_active: true },
+  { name: 'Badiiy restavratsiya (1 ta tish)', category: 'RESTAVRATSIYA', price: 450000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Tish anatomiyasini tiklash', category: 'RESTAVRATSIYA', price: 500000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
 
   // ORTOPEDIYA
-  { name: 'Metallokeramika koronka', category: 'ORTOPEDIYA', price: 800000, duration: 60, is_active: true },
-  { name: 'Sirkoniy koronka', category: 'ORTOPEDIYA', price: 1800000, duration: 60, is_active: true },
-  { name: 'Vinir (keramika)', category: 'ORTOPEDIYA', price: 2500000, duration: 90, is_active: true },
-  { name: 'olinadigan protez', category: 'ORTOPEDIYA', price: 1200000, duration: 45, is_active: true },
-  { name: "Protez — tepa jag'", category: 'ORTOPEDIYA', price: 1200000, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Protez — pastki jag'", category: 'ORTOPEDIYA', price: 1200000, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Babochka protez — tepa jag'", category: 'ORTOPEDIYA', price: 0, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Babochka protez — pastki jag'", category: 'ORTOPEDIYA', price: 0, duration: 60, is_active: true, requires_tooth: false },
+  { name: 'Metallokeramika koronka', category: 'ORTOPEDIYA', price: 800000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Sirkoniy koronka', category: 'ORTOPEDIYA', price: 1800000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Vinir (keramika)', category: 'ORTOPEDIYA', price: 2500000, duration: 90, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'olinadigan protez', category: 'ORTOPEDIYA', price: 1200000, duration: 45, is_active: true }, // i18n-allow: seed catalog value
+  { name: "Protez — tepa jag'", category: 'ORTOPEDIYA', price: 1200000, duration: 60, is_active: true, requires_tooth: false }, // i18n-allow: seed catalog value
+  { name: "Protez — pastki jag'", category: 'ORTOPEDIYA', price: 1200000, duration: 60, is_active: true, requires_tooth: false }, // i18n-allow: seed catalog value
+  { name: "Babochka protez — tepa jag'", category: 'ORTOPEDIYA', price: 0, duration: 60, is_active: true, requires_tooth: false }, // i18n-allow: seed catalog value
+  { name: "Babochka protez — pastki jag'", category: 'ORTOPEDIYA', price: 0, duration: 60, is_active: true, requires_tooth: false }, // i18n-allow: seed catalog value
 
   // XIRURGIYA
-  { name: 'Tish olish (oddiy)', category: 'XIRURGIYA', price: 150000, duration: 20, is_active: true },
-  { name: 'Donolik tishini olish', category: 'XIRURGIYA', price: 600000, duration: 45, is_active: true },
-  { name: 'Implantat o\'rnatish', category: 'XIRURGIYA', price: 4000000, duration: 60, is_active: true },
-  { name: 'Anesteziya', category: 'XIRURGIYA', price: 30000, duration: 10, is_active: true },
+  { name: 'Tish olish (oddiy)', category: 'XIRURGIYA', price: 150000, duration: 20, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Donolik tishini olish', category: 'XIRURGIYA', price: 600000, duration: 45, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Implantat o\'rnatish', category: 'XIRURGIYA', price: 4000000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Anesteziya', category: 'XIRURGIYA', price: 30000, duration: 10, is_active: true }, // i18n-allow: seed catalog value
 
   // ORTODONTIYA
-  { name: 'Metall breket tizimi', category: 'ORTODONTIYA', price: 5000000, duration: 60, is_active: true },
-  { name: 'Keramik breket tizimi', category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true },
-  { name: "Breket — tepa jag'", category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true, requires_tooth: false },
-  { name: "Breket — pastki jag'", category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true, requires_tooth: false },
-  { name: 'Reteyner o\'rnatish', category: 'ORTODONTIYA', price: 400000, duration: 30, is_active: true },
+  { name: 'Metall breket tizimi', category: 'ORTODONTIYA', price: 5000000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Keramik breket tizimi', category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: "Breket — tepa jag'", category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true, requires_tooth: false }, // i18n-allow: seed catalog value
+  { name: "Breket — pastki jag'", category: 'ORTODONTIYA', price: 7000000, duration: 60, is_active: true, requires_tooth: false }, // i18n-allow: seed catalog value
+  { name: 'Reteyner o\'rnatish', category: 'ORTODONTIYA', price: 400000, duration: 30, is_active: true }, // i18n-allow: seed catalog value
 
   // GIGIENA VA PROFILAKTIKA
-  { name: 'Tish tozalash (Air Flow)', category: 'GIGIENA VA PROFILAKTIKA', price: 200000, duration: 30, is_active: true },
-  { name: 'Ultratovushli tozalash (Skaler)', category: 'GIGIENA VA PROFILAKTIKA', price: 180000, duration: 30, is_active: true },
-  { name: 'Ftorlash va profilaktika', category: 'GIGIENA VA PROFILAKTIKA', price: 100000, duration: 20, is_active: true },
+  { name: 'Tish tozalash (Air Flow)', category: 'GIGIENA VA PROFILAKTIKA', price: 200000, duration: 30, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Ultratovushli tozalash (Skaler)', category: 'GIGIENA VA PROFILAKTIKA', price: 180000, duration: 30, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Ftorlash va profilaktika', category: 'GIGIENA VA PROFILAKTIKA', price: 100000, duration: 20, is_active: true }, // i18n-allow: seed catalog value
 
   // ESTETIK STOMATOLOGIYA
-  { name: 'Tishlarni oqartirish (Bleaching)', category: 'ESTETIK STOMATOLOGIYA', price: 1200000, duration: 60, is_active: true },
-  { name: 'E-Max Vinir', category: 'ESTETIK STOMATOLOGIYA', price: 2200000, duration: 60, is_active: true },
+  { name: 'Tishlarni oqartirish (Bleaching)', category: 'ESTETIK STOMATOLOGIYA', price: 1200000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'E-Max Vinir', category: 'ESTETIK STOMATOLOGIYA', price: 2200000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
 
   // BOLALAR STOMATOLOGIYASI
-  { name: 'Bolalar tishini davolash', category: 'BOLALAR STOMATOLOGIYASI', price: 150000, duration: 30, is_active: true },
-  { name: 'Sut tishini olish', category: 'BOLALAR STOMATOLOGIYASI', price: 80000, duration: 15, is_active: true },
+  { name: 'Bolalar tishini davolash', category: 'BOLALAR STOMATOLOGIYASI', price: 150000, duration: 30, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Sut tishini olish', category: 'BOLALAR STOMATOLOGIYASI', price: 80000, duration: 15, is_active: true }, // i18n-allow: seed catalog value
 
   // IMPLANTATSIYA
-  { name: 'Implantat (Janubiy Koreya)', category: 'IMPLANTATSIYA', price: 3500000, duration: 60, is_active: true },
-  { name: 'Sinus lifting', category: 'IMPLANTATSIYA', price: 2000000, duration: 60, is_active: true }
+  { name: 'Implantat (Janubiy Koreya)', category: 'IMPLANTATSIYA', price: 3500000, duration: 60, is_active: true }, // i18n-allow: seed catalog value
+  { name: 'Sinus lifting', category: 'IMPLANTATSIYA', price: 2000000, duration: 60, is_active: true } // i18n-allow: seed catalog value
 ];
 
 // Initialize system if empty
@@ -1972,14 +1978,14 @@ const initializeSystem = () => {
               if (appt.service_name) {
                 const oldSName = appt.service_name;
                 let newSName = oldSName
-                  .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash")
-                  .replace(/Aqil Tish olish3/gi, "Aql tishini olish")
-                  .replace(/Siyomniy protez/gi, "olinadigan protez")
-                  .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish")
-                  .replace(/Otdelka/gi, "Tishlarni oqartirish")
+                  .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash") // i18n-allow: seed catalog value
+                  .replace(/Aqil Tish olish3/gi, "Aql tishini olish") // i18n-allow: seed catalog value
+                  .replace(/Siyomniy protez/gi, "olinadigan protez") // i18n-allow: seed catalog value
+                  .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
+                  .replace(/Otdelka/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
                   .replace(/Briketlar/g, "Breketlar")
                   .replace(/briketlar/g, "breketlar")
-                  .replace(/Kostny blok/gi, "Suyak bloki")
+                  .replace(/Kostny blok/gi, "Suyak bloki") // i18n-allow: seed catalog value
                   .replace(/Yatratildi/gi, "Yaratildi");
                 if (newSName !== oldSName) {
                   appt.service_name = newSName;
@@ -2015,14 +2021,14 @@ const initializeSystem = () => {
                   if (subSvc && subSvc.name) {
                     const oldSubName = subSvc.name;
                     let newSubName = oldSubName
-                      .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash")
-                      .replace(/Aqil Tish olish3/gi, "Aql tishini olish")
-                      .replace(/Siyomniy protez/gi, "olinadigan protez")
-                      .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish")
-                      .replace(/Otdelka/gi, "Tishlarni oqartirish")
+                      .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash") // i18n-allow: seed catalog value
+                      .replace(/Aqil Tish olish3/gi, "Aql tishini olish") // i18n-allow: seed catalog value
+                      .replace(/Siyomniy protez/gi, "olinadigan protez") // i18n-allow: seed catalog value
+                      .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
+                      .replace(/Otdelka/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
                       .replace(/Briketlar/g, "Breketlar")
                       .replace(/briketlar/g, "breketlar")
-                      .replace(/Kostny blok/gi, "Suyak bloki")
+                      .replace(/Kostny blok/gi, "Suyak bloki") // i18n-allow: seed catalog value
                       .replace(/Yatratildi/gi, "Yaratildi");
                     if (newSubName !== oldSubName) {
                       subSvc.name = newSubName;
@@ -2045,13 +2051,13 @@ const initializeSystem = () => {
               const catUpper = s.category.toUpperCase().trim();
               let newCat = s.category;
 
-              if (catUpper === 'THERAPY' || catUpper === 'TERAPIYA( ENDO +PLOMBA)') newCat = 'TERAPIYA (ENDO + PLOMBA)';
+              if (catUpper === 'THERAPY' || catUpper === 'TERAPIYA( ENDO +PLOMBA)') newCat = 'TERAPIYA (ENDO + PLOMBA)'; // i18n-allow: seed catalog value
               else if (catUpper === 'SURGERY') newCat = 'XIRURGIYA';
-              else if (catUpper === 'HYGIENE') newCat = 'GIGIENA VA PROFILAKTIKA';
+              else if (catUpper === 'HYGIENE') newCat = 'GIGIENA VA PROFILAKTIKA'; // i18n-allow: seed catalog value
               else if (catUpper === 'IMPLANTOLOGY') newCat = 'IMPLANTATSIYA';
               else if (catUpper === 'ORTHOPEDICS') newCat = 'ORTOPEDIYA';
-              else if (catUpper === 'ESTHETICS') newCat = 'ESTETIK STOMATOLOGIYA';
-              else if (catUpper === 'PEDIATRICS') newCat = 'BOLALAR STOMATOLOGIYASI';
+              else if (catUpper === 'ESTHETICS') newCat = 'ESTETIK STOMATOLOGIYA'; // i18n-allow: seed catalog value
+              else if (catUpper === 'PEDIATRICS') newCat = 'BOLALAR STOMATOLOGIYASI'; // i18n-allow: seed catalog value
 
               if (newCat !== s.category) {
                 s.category = newCat;
@@ -2087,14 +2093,14 @@ const initializeSystem = () => {
             if (item.name && !key.includes('_Patient') && !key.includes('_TreatmentPlan')) {
               const oldName = item.name;
               let newName = oldName
-                .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash")
-                .replace(/Aqil Tish olish3/gi, "Aql tishini olish")
-                .replace(/Siyomniy protez/gi, "olinadigan protez")
-                .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish")
-                .replace(/Otdelka/gi, "Tishlarni oqartirish")
+                .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash") // i18n-allow: seed catalog value
+                .replace(/Aqil Tish olish3/gi, "Aql tishini olish") // i18n-allow: seed catalog value
+                .replace(/Siyomniy protez/gi, "olinadigan protez") // i18n-allow: seed catalog value
+                .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
+                .replace(/Otdelka/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
                 .replace(/Briketlar/g, "Breketlar")
                 .replace(/briketlar/g, "breketlar")
-                .replace(/Kostny blok/gi, "Suyak bloki")
+                .replace(/Kostny blok/gi, "Suyak bloki") // i18n-allow: seed catalog value
                 .replace(/Yatratildi/gi, "Yaratildi");
               if (newName !== oldName) {
                 item.name = newName;
@@ -2105,14 +2111,14 @@ const initializeSystem = () => {
             if (item.notes) {
               const oldNotes = item.notes;
               let newNotes = oldNotes
-                .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash")
-                .replace(/Aqil Tish olish3/gi, "Aql tishini olish")
-                .replace(/Siyomniy protez/gi, "olinadigan protez")
-                .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish")
-                .replace(/Otdelka/gi, "Tishlarni oqartirish")
+                .replace(/1 ildizli tihsalr/gi, "1 ildizli tishni davolash") // i18n-allow: seed catalog value
+                .replace(/Aqil Tish olish3/gi, "Aql tishini olish") // i18n-allow: seed catalog value
+                .replace(/Siyomniy protez/gi, "olinadigan protez") // i18n-allow: seed catalog value
+                .replace(/Otdelka \(otbelivanie\)/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
+                .replace(/Otdelka/gi, "Tishlarni oqartirish") // i18n-allow: seed catalog value
                 .replace(/Briketlar/g, "Breketlar")
                 .replace(/briketlar/g, "breketlar")
-                .replace(/Kostny blok/gi, "Suyak bloki")
+                .replace(/Kostny blok/gi, "Suyak bloki") // i18n-allow: seed catalog value
                 .replace(/Yatratildi/gi, "Yaratildi");
               if (newNotes !== oldNotes) {
                 item.notes = newNotes;
@@ -2390,7 +2396,7 @@ export const base44 = {
             admin: { id: adminData.id, username: adminData.username, password: adminData.password, name: adminData.name, full_name: adminData.full_name },
           },
         });
-        if (srv.status === 409) throw new Error('Ushbu Klinika ID band!');
+        if (srv.status === 409) throw new Error(translate('remaining.api.clinicIdTaken'));
         if (srv.status === 200 && srv.data?.ok) {
           const { password: _pw, ...safeDraft } = draft;
           try {
@@ -2401,13 +2407,13 @@ export const base44 = {
           return safeDraft;
         }
         const known = {
-          weak_password: "Parol kamida 8 ta belgidan iborat bo'lishi kerak",
-          invalid_payload: "Klinika ma'lumotlari to'liq emas",
+          weak_password: translate('remaining.api.passwordMin'),
+          invalid_payload: translate('remaining.api.clinicIncomplete'),
         };
-        throw new Error(known[srv.data?.error] || 'Klinika serverda yaratilmadi. Qayta urinib ko\'ring.');
+        throw new Error(known[srv.data?.error] || translate('remaining.api.clinicCreateFailed'));
       }
 
-      throw new Error('Server ulanmagan. Klinika yaratilmadi.');
+      throw new Error(translate('remaining.api.clinicCreateNoServer'));
     },
 
 
@@ -2426,7 +2432,7 @@ export const base44 = {
       const clinicId = String(id || '').trim();
       const key = clinicId.toLowerCase();
       if (!clinicId || key === 'default_clinic' || key === 'ava-dent') {
-        throw new Error('Bu klinikani o\'chirib bo\'lmaydi');
+        throw new Error(translate('remaining.api.clinicDeleteForbidden'));
       }
 
       const tables = [
@@ -2447,7 +2453,7 @@ export const base44 = {
 
       const removedClinic = await supabase.from('clinics').delete().eq('id', clinicId).select('id');
       if (removedClinic.error || !removedClinic.data?.length) {
-        throw new Error(removedClinic.error?.message || 'Klinika bazadan o\'chirilmadi');
+        throw new Error(removedClinic.error?.message || translate('remaining.api.clinicDeleteFailed'));
       }
 
       const { data: staff } = await supabase.from('users').select('id').eq('clinic_id', clinicId);
@@ -2801,13 +2807,13 @@ export const base44 = {
         if (srv.data.billing_only && srv.data.billing_token) {
           const { acceptServerLogin } = await import('@/lib/acceptServerLogin');
           const accepted = await acceptServerLogin(srv.data);
-          if (!accepted.success) return { success: false, error: 'Sessiya ochilmadi. Qayta urinib ko\'ring.' };
+          if (!accepted.success) return { success: false, error: translate('remaining.api.sessionFailed') };
           return { success: true, user: accepted.user, billing_only: true };
         }
         const sessionOk = await applyServerSession(srv.data.session);
         if (!sessionOk) {
           await clearServerSession();
-          return { success: false, error: 'Sessiya ochilmadi. Qayta urinib ko\'ring.' };
+          return { success: false, error: translate('remaining.api.sessionFailed') };
         }
         localStorage.setItem('crm_auth_mode', 'server');
         user = srv.data.user;
@@ -2818,30 +2824,30 @@ export const base44 = {
         if (srv.data.billing_only) localStorage.setItem('crm_billing_only', '1');
         else localStorage.removeItem('crm_billing_only');
       } else if (srv.status === 401 || srv.status === 400) {
-        return { success: false, error: 'Klinika ID, login yoki parol noto\'g\'ri' };
+        return { success: false, error: translate('remaining.api.loginInvalid') };
       } else if (srv.status === 404 && srv.data?.error === 'clinic_not_found') {
         if (['1', 'true', 'yes'].includes(String(import.meta.env.VITE_SIGNUP_V3 || '').toLowerCase())) {
-          return { success: false, error: 'Klinika ID, login yoki parol noto\'g\'ri' };
+          return { success: false, error: translate('remaining.api.loginInvalid') };
         }
-        return { success: false, error: 'Klinika topilmadi' };
+        return { success: false, error: translate('login.clinicNotFound') };
       } else if (srv.status === 403 && srv.data?.error === 'clinic_inactive') {
-        return { success: false, error: 'Klinika faol emas. Admin bilan bog\'laning!' };
+        return { success: false, error: translate('remaining.api.clinicInactive') };
       } else if (srv.status === 402) {
-        return { success: false, error: 'Klinika uchun to\'lov muddati tugagan. Iltimos, to\'lovni amalga oshiring!' };
+        return { success: false, error: translate('remaining.api.clinicPaymentExpired') };
       } else {
-        return { success: false, error: 'Server bilan aloqa uzildi. Qayta urinib ko\'ring.' };
+        return { success: false, error: translate('remaining.api.serverUnreachable') };
       }
       
       if (!clinic) {
-        return { success: false, error: 'Klinika topilmadi' };
+        return { success: false, error: translate('login.clinicNotFound') };
       }
       
       if (clinic.status !== 'Active') {
-        return { success: false, error: 'Klinika faol emas. Admin bilan bog\'laning!' };
+        return { success: false, error: translate('remaining.api.clinicInactive') };
       }
 
       if (isClinicExpired(clinic.expires_at) && String(clinic.subscription_status || '') !== 'trialing') {
-        return { success: false, error: 'Klinika uchun to\'lov muddati tugagan. Iltimos, to\'lovni amalga oshiring!' };
+        return { success: false, error: translate('remaining.api.clinicPaymentExpired') };
       }
       
       localStorage.removeItem('auth_token');

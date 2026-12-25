@@ -1,9 +1,9 @@
 /** New treatment plan wizard: step flow, tooth tap, and chart chrome. */
 
 export const PLAN_WIZARD_STEPS = [
-  { id: 1, key: 'patient', label: 'Bemor' },
-  { id: 2, key: 'services', label: 'Xizmatlar' },
-  { id: 3, key: 'finish', label: 'Yakunlash' },
+  { id: 1, key: 'patient', labelKey: 'patients.wizard.patient' },
+  { id: 2, key: 'services', labelKey: 'patients.wizard.services' },
+  { id: 3, key: 'finish', labelKey: 'common.finish' },
 ];
 
 export const PLAN_ODONTOGRAM_CHROME = {

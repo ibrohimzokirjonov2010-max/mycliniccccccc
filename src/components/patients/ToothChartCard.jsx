@@ -10,7 +10,8 @@ import { toast } from 'sonner';
 import { SurfaceDiagram } from '@/components/patients/ToothSurfaceOverlay';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { cn, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
+import { cn, currencySuffix, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
 import { clinicianDisplayName, isTreatingClinician } from '@/lib/treatingDoctor';
 import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight, internalIdToFdi } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, matchIllustrationKind } from '@/utils/toothIllustration';
@@ -28,7 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { syncPatientBalance } from '@/lib/treatmentDelete';
 import { isCompletedVisitStatus } from '@/lib/clinicTime';
-import { findCatalogService, parsePriceInput, PRICE_MISSING_LABEL } from '@/lib/quickAddPricing';
+import { findCatalogService, parsePriceInput } from '@/lib/quickAddPricing';
 import JawChoice from '@/components/patients/JawChoice';
 import {
   buildJawPlanLines,
@@ -49,27 +50,27 @@ const CHILD_UPPER = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65];
 const CHILD_LOWER = [85, 84, 83, 82, 81, 71, 72, 73, 74, 75];
 
 const LEGEND = [
-  { id: 'caries', label: 'Karies', color: '#E11D48' },
-  { id: 'plomba', label: 'Plomba', color: '#2563EB' },
-  { id: 'endo', label: 'Endo (kanal)', color: '#7C3AED' },
-  { id: 'sirkon', label: 'Toj / sirkoniy', color: '#CA8A04' },
-  { id: 'implant', label: 'Implant', color: '#64748B' },
-  { id: 'missing', label: 'Olib tashlangan', color: '#94A3B8' },
-  { id: 'breket', label: 'Breket', color: '#DB2777' },
-  { id: 'protez', label: 'Protez', color: '#0F766E' },
-  { id: 'babochka', label: 'Kapalak protez', color: '#C2410C' },
+  { id: 'caries', color: '#E11D48' },
+  { id: 'plomba', color: '#2563EB' },
+  { id: 'endo', color: '#7C3AED' },
+  { id: 'sirkon', color: '#CA8A04' },
+  { id: 'implant', color: '#64748B' },
+  { id: 'missing', color: '#94A3B8' },
+  { id: 'breket', color: '#DB2777' },
+  { id: 'protez', color: '#0F766E' },
+  { id: 'babochka', color: '#C2410C' },
 ];
 
 const QUICK = [
-  { id: 'caries', label: 'Karies', service: 'Karies' },
-  { id: 'plomba', label: 'Plomba', service: 'Plomba' },
-  { id: 'endo', label: 'Endo', service: 'Kanal davolash' },
-  { id: 'sirkon', label: 'Toj / sirkoniy', service: 'Sirkon toj' },
-  { id: 'implant', label: 'Implant', service: 'Implant' },
-  { id: 'missing', label: 'Olib tashlash', service: 'Tish olish' },
-  { id: 'breket', label: 'Breket', service: 'Breket', jaw: 'breket' },
-  { id: 'protez', label: 'Protez', service: 'Protez', jaw: 'protez' },
-  { id: 'babochka', label: 'Kapalak protez', service: 'Babochka protez', jaw: 'babochka' },
+  { id: 'caries', service: 'Karies' }, // i18n-allow: stored clinical status
+  { id: 'plomba', service: 'Plomba' },
+  { id: 'endo', service: 'Kanal davolash' }, // i18n-allow: stored clinical status
+  { id: 'sirkon', service: 'Sirkon toj' },
+  { id: 'implant', service: 'Implant' },
+  { id: 'missing', service: 'Tish olish' },
+  { id: 'breket', service: 'Breket', jaw: 'breket' },
+  { id: 'protez', service: 'Protez', jaw: 'protez' },
+  { id: 'babochka', service: 'Babochka protez', jaw: 'babochka' },
 ];
 
 function ToothGlyph({ className }) {
@@ -80,15 +81,21 @@ function ToothGlyph({ className }) {
   );
 }
 
+// i18n-allow: stored clinical status
 const GROUP_PRICE_LABEL = { bridge: 'Ko‘prik (protez)', same: 'Plomba', implant: 'Implant' };
 const GROUP_PRICE_KIND = { bridge: 'sirkon', same: 'plomba', implant: 'implant' };
 
 const KIND_COLOR = Object.fromEntries(LEGEND.map((k) => [k.id, k.color]));
 
-const TOOTH_NAME = {
-  1: 'markaziy kurak', 2: 'yon kurak', 3: 'qoziq tish',
-  4: 'birinchi kichik oziq', 5: 'ikkinchi kichik oziq',
-  6: 'birinchi katta oziq', 7: 'ikkinchi katta oziq', 8: 'aql tishi',
+const TOOTH_NAME_KEYS = {
+  1: 'toothChart.names.centralIncisor',
+  2: 'toothChart.names.lateralIncisor',
+  3: 'toothChart.names.canine',
+  4: 'toothChart.names.firstPremolar',
+  5: 'toothChart.names.secondPremolar',
+  6: 'toothChart.names.firstMolar',
+  7: 'toothChart.names.secondMolar',
+  8: 'toothChart.names.wisdom',
 };
 
 function legendOf(kind) {
@@ -101,6 +108,7 @@ function legendOf(kind) {
 
 function isDoneStatus(status) {
   const s = String(status || '').toLowerCase().trim();
+  // i18n-allow: stored clinical status
   return s === 'completed' || s === 'bajarildi' || s === 'bajarilgan' || s === 'paid' || s === 'done' || s === 'yakunlangan' || s === 'yakunlandi';
 }
 
@@ -209,16 +217,16 @@ function money(n) {
   return formatCurrency(v);
 }
 
-function toothTitle(fdi) {
+function toothTitle(fdi, t) {
   const n = Number(fdi);
   const pos = n % 10;
   const q = Math.floor(n / 10);
-  const jaw = q === 1 || q === 2 || q === 5 || q === 6 ? 'yuqori' : 'pastki';
-  const side = q === 1 || q === 4 || q === 5 || q === 8 ? 'o‘ng' : 'chap';
-  const raw = TOOTH_NAME[pos] || 'tish';
+  const jaw = q === 1 || q === 2 || q === 5 || q === 6 ? t('toothChart.upperShort') : t('toothChart.lowerShort');
+  const side = q === 1 || q === 4 || q === 5 || q === 8 ? t('toothChart.rightShort') : t('toothChart.leftShort');
+  const raw = t(TOOTH_NAME_KEYS[pos] || 'toothChart.toothWord');
   const named = raw.charAt(0).toUpperCase() + raw.slice(1);
-  const title = /tish$/i.test(named) ? named : `${named} tish`;
-  return `${title} · ${jaw} ${side}`;
+  const title = /tish$/i.test(named) || named.toLowerCase() === t('toothChart.toothWord') ? named : t('toothChart.namedTooth', { name: named });
+  return t('toothChart.toothTitle', { name: title, jaw, side });
 }
 
 function withSurfaceNote(notes, surfaces) {
@@ -228,6 +236,7 @@ function withSurfaceNote(notes, surfaces) {
     .replace(/\.\s*\./g, '.')
     .trim()
     .replace(/[.\s]+$/, '');
+  // i18n-allow: stored clinical status
   const tag = surfaces.length ? `Yuza: ${surfaces.join(', ')}` : '';
   return [base, tag].filter(Boolean).join('. ');
 }
@@ -276,13 +285,13 @@ function dentitionForAge(age) {
   return age < 12 ? 'child' : 'adult';
 }
 
-function dentitionHint(age) {
+function dentitionHint(age, t) {
   if (age == null) return '';
-  if (age < 12) return `Yoshiga ko‘ra: sut tishlari (${age} yosh)`;
-  return `Yoshiga ko‘ra: doimiy tishlar (${age} yosh)`;
+  if (age < 12) return t('toothChart.agePrimary', { age });
+  return t('toothChart.agePermanent', { age });
 }
 
-function collectEntries(plans, implants, toothRecords) {
+function collectEntries(plans, implants, toothRecords, t, language) {
   const byTooth = {};
   const add = (fdiRaw, entry) => {
     String(fdiRaw || '').split(/[,·]/).forEach((part) => {
@@ -305,7 +314,7 @@ function collectEntries(plans, implants, toothRecords) {
         kind,
         illustration: illustration || kind,
         done: serviceIsDone(svc, plan),
-        name: displayServiceName(svc.service_name || svc.name || plan.name || kind || 'Yozuv'),
+        name: displayServiceName(svc.service_name || svc.name || plan.name || kind || t('toothChart.recordFallback')),
         price: Number(svc.price || svc.cost || 0),
         doctor: formatDoctorName(plan.doctor_name || ''),
         date: svc.completion_date || plan.updated_date || plan.updated_at || plan.created_date || plan.date,
@@ -335,8 +344,8 @@ function collectEntries(plans, implants, toothRecords) {
       illustration: 'implant',
       done: statusCode === 'completed',
       statusCode,
-      statusLabel: implantStatusLabel(statusCode),
-      name: 'Implant',
+      statusLabel: implantStatusLabel(statusCode, language),
+      name: t('toothChart.legend.implant'),
       price: 0,
       doctor: formatDoctorName(imp.doctor || imp.doctor_name || ''),
       date: imp.placement_date || imp.created_date,
@@ -358,7 +367,7 @@ function collectEntries(plans, implants, toothRecords) {
       finding,
       recordId: rec.id,
       done: finding ? false : (isDoneStatus(rec.status) || !/reja|plan/i.test(String(rec.status || ''))),
-      name: displayServiceName(rec.treatment || rec.condition || rec.notes || kind || 'Yozuv'),
+      name: displayServiceName(rec.treatment || rec.condition || rec.notes || kind || t('toothChart.recordFallback')),
       price: finding ? 0 : Number(rec.price || 0),
       doctor: formatDoctorName(rec.doctor || ''),
       date: rec.updated_date || rec.created_date,
@@ -404,6 +413,7 @@ export default function ToothChartCard({
   sideRailId = '',
 }) {
   const { user } = useAuth();
+  const { t, language } = useTranslation();
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   const [wideDesktop, setWideDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
   const ageYears = patientAgeYears(patient);
@@ -489,8 +499,8 @@ export default function ToothChartCard({
 
   const pricedPlans = useMemo(() => withOncePricing(plans), [plans]);
   const byTooth = useMemo(
-    () => collectEntries(pricedPlans, implants, toothRecords),
-    [pricedPlans, implants, toothRecords],
+    () => collectEntries(pricedPlans, implants, toothRecords, t, language),
+    [pricedPlans, implants, toothRecords, t, language],
   );
 
   const upper = dentition === 'child' ? CHILD_UPPER : ADULT_UPPER;
@@ -563,7 +573,7 @@ export default function ToothChartCard({
       price: e.price,
       open: !e.done,
       doctor: formatDoctorName(e.doctor || ''),
-      status: e.statusLabel || (e.done ? 'bajarildi' : 'reja'),
+      status: e.statusLabel || (e.done ? t('toothChart.statusDone') : t('toothChart.statusPlan')),
       dateLabel: fmtDate(e.date),
       date: e.date || '',
     }));
@@ -577,16 +587,16 @@ export default function ToothChartCard({
       rows.push({
         id: `pay-${p.id}`,
         color: '#0F172A',
-        title: p.category || p.service_name || p.type || "To'lov",
+        title: p.category || p.service_name || p.type || t('toothChart.payment'),
         price: p.amount,
         doctor: formatDoctorName(p.doctor_name || ''),
-        status: p.type || "to'lov",
+        status: p.type || t('toothChart.paymentLower'),
         dateLabel: fmtDate(p.date),
         date: p.date || '',
       });
     });
     return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  }, [active, byTooth, payments]);
+  }, [active, byTooth, payments, t]);
 
   const toothXrays = useMemo(() => (
     xrays.filter((x) => String(x.tooth_number || '') === String(active))
@@ -641,6 +651,7 @@ export default function ToothChartCard({
 
   const saveFinding = async (fdi, serviceName, kindHint) => {
     const tooth = String(fdi);
+    // i18n-allow: stored clinical status
     const surfaceNote = surfaces.length && tooth === String(active) ? `Yuza: ${surfaces.join(', ')}` : '';
     const existing = (toothRecords || []).find((row) => (
       String(row.tooth_number) === tooth
@@ -668,14 +679,14 @@ export default function ToothChartCard({
       for (const fdi of teeth) {
         await saveFinding(fdi, serviceName, kindHint);
       }
-      toast.success('Tish holati saqlandi');
+      toast.success(t('toothChart.statusSaved'));
       setNoteOpen(false);
       setNoteText('');
       setJawPrompt(null);
       if (onReload) await onReload();
     } catch (err) {
       console.error(err);
-      toast.error('Tish holati saqlanmadi');
+      toast.error(t('toothChart.statusSaveFailed'));
     } finally {
       setBusy(false);
     }
@@ -687,7 +698,7 @@ export default function ToothChartCard({
     try {
     const doc = doctorFields();
     if (!doc.doctor_id) {
-      toast.error('Shifokor tanlanmagan');
+      toast.error(t('toothChart.noDoctor'));
       return;
     }
     const rows = (lines || []).map((row) => ({
@@ -702,7 +713,8 @@ export default function ToothChartCard({
       if (label && !toothLabel.includes(label)) toothLabel.push(label);
     });
     const serviceNames = [...new Set(rows.map((row) => String(row.service_name || '').trim()).filter(Boolean))];
-    const shownNames = serviceNames.slice(0, 2).join(', ') + (serviceNames.length > 2 ? ` +${serviceNames.length - 2} ta` : '');
+    const shownNames = serviceNames.slice(0, 2).join(', ') + (serviceNames.length > 2 ? ` ${t('toothChart.moreServices', { count: serviceNames.length - 2 })}` : '');
+    // i18n-allow: stored clinical status
     const planName = [shownNames || 'Davolash rejasi', toothLabel.length ? `· ${toothLabel.join(', ')}` : ''].filter(Boolean).join(' ');
     const planTotal = Number(total) || 0;
     const draftError = planDraftError(rows, planTotal);
@@ -714,9 +726,9 @@ export default function ToothChartCard({
     const hasSavedPlan = (plans || []).some((existing) => isPlanLocked(existing));
     if (hasSavedPlan && !opts.skipLock) {
       setConfirmAsk({
-        title: 'Yangi reja',
+        title: t('toothChart.newPlan'),
         body: PLAN_LOCKED_ADD_PROMPT,
-        confirmLabel: 'Yangi reja yaratish',
+        confirmLabel: t('toothChart.createNewPlan'),
         onConfirm: () => appendLinesToActivePlan(lines, total, { ...opts, skipLock: true }),
       });
       return;
@@ -736,6 +748,7 @@ export default function ToothChartCard({
         total_price: planTotal,
         discount_percent: 0,
         discount_amount: 0,
+        // i18n-allow: stored clinical status
         notes: `Davolash rejasi: ${toothLabel.join(', ')}`,
         installment_plan: null,
       });
@@ -745,6 +758,7 @@ export default function ToothChartCard({
           patient_name: patient.full_name || '',
           doctor_id: doc.doctor_id,
           type: 'Debt',
+          // i18n-allow: stored clinical status
           category: `Reja: ${toothLabel.join(', ')}`,
           amount: planTotal,
           method: '—',
@@ -759,14 +773,14 @@ export default function ToothChartCard({
       if (opts.removeRecordId) {
         try { await base44.entities.ToothRecord.delete(opts.removeRecordId); } catch (err) { console.error(err); }
       }
-      toast.success(opts.completed ? `Bajarildi: «${plan?.name || planName}»` : `Yangi reja yaratildi: «${plan?.name || planName}»`);
+      toast.success(opts.completed ? t('toothChart.planCompletedToast', { name: plan?.name || planName }) : t('toothChart.planCreated', { name: plan?.name || planName }));
       setNoteOpen(false);
       setNoteText('');
       setJawPrompt(null);
       if (onReload) await onReload();
     } catch (err) {
       console.error(err);
-      toast.error('Yangi reja yaratib bo‘lmadi');
+      toast.error(t('toothChart.planCreateFailed'));
     } finally {
       setBusy(false);
     }
@@ -782,7 +796,7 @@ export default function ToothChartCard({
       .filter(([line]) => !(Number(line.price) > 0));
     if (missing.length && !opts.allowZero) {
       setPriceAsk({
-        title: `${PRICE_MISSING_LABEL}: narxni kiriting`,
+        title: t('toothChart.priceMissingEnter', { label: t('toothChart.priceUnset') }),
         items: missing.map(([line, index]) => ({
           key: String(index),
           label: [line.service_name, line.tooth_number].filter(Boolean).join(' · '),
@@ -815,10 +829,10 @@ export default function ToothChartCard({
     const lineName = found.service?.name || serviceName;
     if (!(price > 0) && !opts.allowZero) {
       setPriceAsk({
-        title: `${PRICE_MISSING_LABEL}: narxni kiriting`,
+        title: t('toothChart.priceMissingEnter', { label: t('toothChart.priceUnset') }),
         items: [{
           key: 'unit',
-          label: `${lineName} · ${teeth.join(', ')}${billing === 'once' ? ' (bir marta)' : teeth.length > 1 ? ' (har bir tish uchun)' : ''}`,
+          label: `${lineName} · ${teeth.join(', ')}${billing === 'once' ? ` ${t('toothChart.onceBilling')}` : teeth.length > 1 ? ` ${t('toothChart.eachToothBilling')}` : ''}`,
         }],
         onSubmit: (values) => addToActivePlan(fdis, serviceName, kindHint, billing, { ...opts, manualPrice: values.unit }),
         onSkip: () => addToActivePlan(fdis, serviceName, kindHint, billing, { ...opts, allowZero: true }),
@@ -826,6 +840,7 @@ export default function ToothChartCard({
       return;
     }
     const charge = toothGroupCharge(price, teeth.length, billing);
+    // i18n-allow: stored clinical status
     const surfaceNote = surfaces.length ? `Yuza: ${surfaces.join(', ')}` : '';
     const lines = teeth.map((fdi, index) => ({
       service_id: found.service?.id || undefined,
@@ -862,7 +877,7 @@ export default function ToothChartCard({
     const price = found.price || manual;
     if (!(price > 0) && !item.allowZero) {
       setPriceAsk({
-        title: `${PRICE_MISSING_LABEL}: narxni kiriting`,
+        title: t('toothChart.priceMissingEnter', { label: t('toothChart.priceUnset') }),
         items: [{ key: 'unit', label: `${item.name} · ${item.fdi}` }],
         onSubmit: (values) => completeFinding({ ...item, manualPrice: values.unit }),
         onSkip: () => completeFinding({ ...item, allowZero: true }),
@@ -885,7 +900,11 @@ export default function ToothChartCard({
   const openJawPrompt = (family, fdi, mode = 'finding') => {
     setJawPrompt({
       family,
-      title: jawFamilyTitle(family),
+      title: family === 'babochka'
+        ? t('toothChart.legend.babochka')
+        : family === 'protez'
+          ? t('toothChart.legend.protez')
+          : t('toothChart.legend.breket'),
       preset: jawFromFdi(fdi),
       mode,
     });
@@ -909,7 +928,7 @@ export default function ToothChartCard({
         await completeFinding(item);
         return;
       }
-      toast.error('Bu yozuvni rejadan yopib bo‘lmaydi');
+      toast.error(t('toothChart.cannotClose'));
       return;
     }
     const plan = (plans || []).find((p) => p.id === item.planId);
@@ -938,11 +957,11 @@ export default function ToothChartCard({
         services,
         status: allDone || services.length === 0 ? 'completed' : plan.status,
       });
-      toast.success('Bajarildi');
+      toast.success(t('common.completed'));
       if (onReload) await onReload();
     } catch (err) {
       console.error(err);
-      toast.error('Yangilab bo‘lmadi');
+      toast.error(t('toothChart.updateFailed'));
     } finally {
       setBusy(false);
     }
@@ -956,16 +975,17 @@ export default function ToothChartCard({
       await base44.entities.Xray.create({
         patient_id: patient.id,
         image_url: dataUrl,
+        // i18n-allow: stored clinical status
         description: `${active}-tish rentgeni`,
         tooth_number: String(active),
         xray_type: 'xray',
         date: tashkentToday(),
       });
-      toast.success('Rentgen yuklandi');
+      toast.success(t('toothChart.xrayUploaded'));
       await loadXrays();
     } catch (err) {
       console.error(err);
-      toast.error('Rentgen yuklanmadi');
+      toast.error(t('toothChart.xrayUploadFailed'));
     } finally {
       setBusy(false);
     }
@@ -973,7 +993,9 @@ export default function ToothChartCard({
 
   const createRecord = async () => {
     if (!patient?.id || !active) return;
+    // i18n-allow: stored clinical status
     const text = noteText.trim() || 'Yangi yozuv';
+    // i18n-allow: stored clinical status
     const surfaceNote = surfaces.length ? `Yuza: ${surfaces.join(', ')}` : '';
     setBusy(true);
     try {
@@ -986,13 +1008,13 @@ export default function ToothChartCard({
         status: 'planned',
         doctor: doctorFields().doctor_name,
       });
-      toast.success('Yozuv qo‘shildi');
+      toast.success(t('toothChart.recordAdded'));
       setNoteOpen(false);
       setNoteText('');
       if (onReload) await onReload();
     } catch (err) {
       console.error(err);
-      toast.error('Yozuv saqlanmadi');
+      toast.error(t('toothChart.recordSaveFailed'));
     } finally {
       setBusy(false);
     }
@@ -1071,7 +1093,7 @@ export default function ToothChartCard({
         <div className="tooth-chart-main min-w-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:p-3">
           <div className="tooth-chart-toolbar">
           <div className="flex flex-wrap items-center gap-2">
-            {!phone && <h3 className="mr-1 text-sm font-extrabold text-slate-900">Tish kartasi</h3>}
+            {!phone && <h3 className="mr-1 text-sm font-extrabold text-slate-900">{t('toothChart.cardTitle')}</h3>}
             <Seg
               testid="dentition-toggle"
               value={dentition}
@@ -1091,13 +1113,13 @@ export default function ToothChartCard({
                 }
               }}
               options={[
-                { id: 'adult', label: 'Doimiy (32)' },
-                { id: 'child', label: 'Sut (20)' },
+                { id: 'adult', label: t('toothChart.adultShort') },
+                { id: 'child', label: t('toothChart.childShort') },
               ]}
             />
-            {!full && dentitionHint(ageYears) && (
+            {!full && dentitionHint(ageYears, t) && (
               <p className="basis-full text-[11px] font-semibold text-slate-500" data-testid="dentition-age-hint">
-                {dentitionHint(ageYears)}
+                {dentitionHint(ageYears, t)}
               </p>
             )}
             {!phone && (
@@ -1106,12 +1128,12 @@ export default function ToothChartCard({
                   value={filter}
                   onChange={setFilter}
                   options={[
-                    { id: 'all', label: 'Hammasi' },
-                    { id: 'plan', label: 'Reja' },
-                    { id: 'done', label: 'Bajarilgan' },
+                    { id: 'all', label: t('toothChart.filterAll') },
+                    { id: 'plan', label: t('toothChart.filterPlan') },
+                    { id: 'done', label: t('toothChart.filterDone') },
                   ]}
                 />
-                <button type="button" onClick={printChart} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600" aria-label="Chop etish">
+                <button type="button" onClick={printChart} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600" aria-label={t('toothChart.print')}>
                   <Printer className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -1120,7 +1142,7 @@ export default function ToothChartCard({
 
           {phone && (
             <div className={cn('mt-2 flex items-center', full && 'tooth-full-tools')} data-testid="chart-more-tools">
-              <button type="button" onClick={printChart} className="compact-hit grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600" aria-label="Chop etish">
+              <button type="button" onClick={printChart} className="compact-hit grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600" aria-label={t('toothChart.print')}>
                 <Printer className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -1132,12 +1154,12 @@ export default function ToothChartCard({
               {LEGEND.map((k) => (
                 <span key={k.id} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border border-solid border-slate-200 bg-white text-slate-600', full ? 'h-8 px-2.5 text-[12px] font-medium' : 'px-2 py-1 text-[11px] font-semibold')}>
                   <i className={cn(full ? 'h-2.5 w-2.5 rounded-full' : 'h-2 w-2 rounded-sm')} style={{ background: k.color }} />
-                  {k.label}
+                  {t(`toothChart.legend.${k.id}`)}
                 </span>
               ))}
             </div>
             {full && (
-              <button type="button" onClick={() => setFullTools((v) => !v)} aria-expanded={fullTools} aria-label="Filtr, chop etish va statistika" data-testid="chart-more-toggle"
+              <button type="button" onClick={() => setFullTools((v) => !v)} aria-expanded={fullTools} aria-label={t('toothChart.moreTools')} data-testid="chart-more-toggle"
                 className="compact-hit grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-blue-600">
                 <ChevronRight className={cn('h-4 w-4 transition-transform', fullTools && 'rotate-90')} />
               </button>
@@ -1163,7 +1185,7 @@ export default function ToothChartCard({
                           archHalf === 'right' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                         )}
                       >
-                        {dentition === 'child' ? 'O‘ng · 55–51' : 'O‘ng · 18–11'}
+                        {dentition === 'child' ? t('toothChart.archRightChild') : t('toothChart.archRightAdult')}
                       </button>
                       <button
                         type="button"
@@ -1179,13 +1201,13 @@ export default function ToothChartCard({
                           archHalf === 'left' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                         )}
                       >
-                        {dentition === 'child' ? 'Chap · 61–65' : 'Chap · 21–28'}
+                        {dentition === 'child' ? t('toothChart.archLeftChild') : t('toothChart.archLeftAdult')}
                       </button>
                     </div>
                     <p className="odonto-scroll-hint">
                       {dentition === 'child'
-                        ? 'Chap yarmi yashirin. «Chap · 61–65» ni bosing yoki suring →'
-                        : 'Chap yarmi yashirin. «Chap · 21–28» ni bosing yoki suring →'}
+                        ? t('toothChart.leftHalfHintChild')
+                        : t('toothChart.leftHalfHintAdult')}
                     </p>
                   </>
                 )}
@@ -1203,8 +1225,8 @@ export default function ToothChartCard({
                 >
                   <div className="odonto-cross">
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-upper">
-                      <span className="odonto-side odonto-side-r">O‘NG</span>
-                      <span className="odonto-side odonto-side-l">CHAP</span>
+                      <span className="odonto-side odonto-side-r">{t('toothChart.right')}</span>
+                      <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                       <div className="odonto-jaw odonto-jaw-upper">
                         {renderHalf(upper.slice(0, splitAt(upper)), true)}
                         <div className="odonto-midline" aria-hidden="true" />
@@ -1213,8 +1235,8 @@ export default function ToothChartCard({
                     </div>
                     <div className="odonto-bite-line" aria-hidden="true" />
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-lower">
-                      <span className="odonto-side odonto-side-r">O‘NG</span>
-                      <span className="odonto-side odonto-side-l">CHAP</span>
+                      <span className="odonto-side odonto-side-r">{t('toothChart.right')}</span>
+                      <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                       <div className="odonto-jaw odonto-jaw-lower">
                         {renderHalf(lower.slice(0, splitAt(lower)), false)}
                         <div className="odonto-midline" aria-hidden="true" />
@@ -1228,17 +1250,17 @@ export default function ToothChartCard({
           {(phone || full || !full || fullTools) && (<>
           {phone && (summary.planned > 0 || summary.done > 0) && (
             <p className="mt-1 px-1 text-[11px] text-slate-500">
-              {summary.planned > 0 && <b className="text-rose-600">{summary.planned} reja</b>}
+              {summary.planned > 0 && <b className="text-rose-600">{t('toothChart.plannedCount', { count: summary.planned })}</b>}
               {summary.planned > 0 && summary.done > 0 ? ' · ' : ''}
-              {summary.done > 0 ? `${summary.done} bajarilgan` : ''}
+              {summary.done > 0 ? t('toothChart.doneCount', { count: summary.done }) : ''}
             </p>
           )}
 
           <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-              <Stat label="Bajarilgan" value={`${summary.done}`} unit="tish" />
-              <Stat label="Reja" value={`${summary.planned}`} unit="tish" accent="#E11D48" />
-              <Stat label="Reja summasi" value={summary.plannedSum > 0 ? formatMoneyAmount(summary.plannedSum) : '0'} unit="so'm" />
-              <Stat label="Oxirgi tashrif" value={summary.lastVisit ? fmtDate(summary.lastVisit) : '—'} />
+              <Stat label={t('toothChart.statDone')} value={`${summary.done}`} unit={t('toothChart.toothUnit')} />
+              <Stat label={t('toothChart.statPlan')} value={`${summary.planned}`} unit={t('toothChart.toothUnit')} accent="#E11D48" />
+              <Stat label={t('toothChart.statPlanSum')} value={summary.plannedSum > 0 ? formatMoneyAmount(summary.plannedSum) : '0'} unit={currencySuffix()} />
+              <Stat label={t('toothChart.statLastVisit')} value={summary.lastVisit ? fmtDate(summary.lastVisit) : '—'} />
             </div>
 
           {plannedItem && (
@@ -1246,22 +1268,22 @@ export default function ToothChartCard({
               <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-[11px] font-extrabold text-white">{plannedItem.fdi}</span>
               <b className="text-xs font-bold text-slate-900">{plannedItem.name}</b>
               <span className="text-[11px] text-slate-500">
-                Reja{plannedItem.doctor ? ` · ${plannedItem.doctor}` : ''}{money(plannedItem.price) ? ` · ${money(plannedItem.price)}` : ''}
+                {t('toothChart.filterPlan')}{plannedItem.doctor ? ` · ${plannedItem.doctor}` : ''}{money(plannedItem.price) ? ` · ${money(plannedItem.price)}` : ''}
               </span>
               {!money(plannedItem.price) && (
-                <span data-testid="price-missing" className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800" title="Katalogda narx yo‘q — narx belgilanmagan">{PRICE_MISSING_LABEL}</span>
+                <span data-testid="price-missing" className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800" title={t('toothChart.noCatalogPrice')}>{t('toothChart.priceUnset')}</span>
               )}
               <span className="ml-auto flex gap-1.5">
-                <button type="button" onClick={() => onBookAppointment && onBookAppointment(plannedItem)} className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700">Qabulga yozish</button>
+                <button type="button" onClick={() => onBookAppointment && onBookAppointment(plannedItem)} className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700">{t('toothChart.bookAppointment')}</button>
                 <button type="button" disabled={busy} onClick={() => markDone(plannedItem)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white disabled:opacity-60">
-                  <Check className="h-3.5 w-3.5" /> Bajarildi
+                  <Check className="h-3.5 w-3.5" /> {t('common.completed')}
                 </button>
               </span>
             </div>
           )}
 
           {!plannedItem && (
-            <p className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs font-semibold text-slate-400">Rejadagi ish yo‘q</p>
+            <p className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs font-semibold text-slate-400">{t('toothChart.noPlanWork')}</p>
           )}
           </>)}
 
@@ -1287,14 +1309,16 @@ export default function ToothChartCard({
             onClose={() => { setActive(null); setSelected([]); }}
             onQuick={quickAdd}
             quickPrice={quickPriceOf}
-            onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')}
+            onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')} // i18n-allow: stored clinical status
             onGroup={() => {
               if (groupAction === 'breket') {
                 openJawPrompt('breket', selected[0], 'plan');
                 return;
               }
               const map = {
+                // i18n-allow: stored clinical status
                 bridge: ["Ko‘prik (protez)", 'sirkon', 'once'],
+                // i18n-allow: stored clinical status
                 same: ['Bir xil davolash', 'plomba', 'each'],
                 implant: ['Implant', 'implant', 'each'],
               };
@@ -1308,7 +1332,7 @@ export default function ToothChartCard({
             onJawClose={() => setJawPrompt(null)}
             onUpload={uploadXray}
             onView={setViewer}
-            onAddToPlan={() => addToActivePlan([active], activeEntry?.name || 'Davolash', activeEntry?.kind || '')}
+            onAddToPlan={() => addToActivePlan([active], activeEntry?.name || t('toothChart.treatment'), activeEntry?.kind || '')}
             onNewRecord={createRecord}
           />
         )}
@@ -1334,14 +1358,16 @@ export default function ToothChartCard({
           onClose={() => { setActive(null); setSelected([]); }}
           onQuick={quickAdd}
             quickPrice={quickPriceOf}
-          onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')}
+          onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')} // i18n-allow: stored clinical status
           onGroup={() => {
             if (groupAction === 'breket') {
               openJawPrompt('breket', selected[0], 'plan');
               return;
             }
             const map = {
+              // i18n-allow: stored clinical status
               bridge: ["Ko‘prik (protez)", 'sirkon', 'once'],
+              // i18n-allow: stored clinical status
               same: ['Bir xil davolash', 'plomba', 'each'],
               implant: ['Implant', 'implant', 'each'],
             };
@@ -1355,7 +1381,7 @@ export default function ToothChartCard({
           onJawClose={() => setJawPrompt(null)}
           onUpload={uploadXray}
           onView={setViewer}
-          onAddToPlan={() => addToActivePlan([active], activeEntry?.name || 'Davolash', activeEntry?.kind || '')}
+          onAddToPlan={() => addToActivePlan([active], activeEntry?.name || t('toothChart.treatment'), activeEntry?.kind || '')}
           onNewRecord={createRecord}
         />,
         railNode,
@@ -1368,7 +1394,7 @@ export default function ToothChartCard({
             type="button"
             data-testid="tooth-sheet-overlay"
             data-app-overlay=""
-            aria-label="Yopish"
+            aria-label={t('common.close')}
             className="app-overlay-fill fixed inset-0 z-[100] bg-slate-900/40"
             onClick={() => { setActive(null); setSelected([]); }}
           />
@@ -1406,15 +1432,18 @@ export default function ToothChartCard({
               onClose={() => { setActive(null); setSelected([]); }}
               onQuick={quickAdd}
               quickPrice={quickPriceOf}
-              onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')}
+              onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')} // i18n-allow: stored clinical status
               onGroup={() => {
                 if (groupAction === 'breket') {
                   openJawPrompt('breket', selected[0], 'plan');
                   return;
                 }
                 const map = {
+                  // i18n-allow: stored clinical status
                   bridge: ["Ko‘prik (protez)", 'sirkon', 'once'],
-                  same: ['Bir xil davolash', 'plomba', 'each'],
+                  // i18n-allow: stored clinical status
+                  // i18n-allow: stored clinical status
+                same: ['Bir xil davolash', 'plomba', 'each'],
                   implant: ['Implant', 'implant', 'each'],
                 };
                 const [name, kind, billing] = map[groupAction];
@@ -1427,7 +1456,7 @@ export default function ToothChartCard({
               onJawClose={() => setJawPrompt(null)}
               onUpload={uploadXray}
               onView={setViewer}
-              onAddToPlan={() => addToActivePlan([active], activeEntry?.name || 'Davolash', activeEntry?.kind || '')}
+              onAddToPlan={() => addToActivePlan([active], activeEntry?.name || t('toothChart.treatment'), activeEntry?.kind || '')}
               onNewRecord={createRecord}
             />
           </div>
@@ -1443,11 +1472,11 @@ export default function ToothChartCard({
       <AlertDialog open={!!confirmAsk} onOpenChange={(open) => { if (!open) setConfirmAsk(null); }}>
         <AlertDialogContent className="max-w-md rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirmAsk?.title || 'Tasdiqlash'}</AlertDialogTitle>
+            <AlertDialogTitle>{confirmAsk?.title || t('toothChart.confirm')}</AlertDialogTitle>
             <AlertDialogDescription>{confirmAsk?.body}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Bekor</AlertDialogCancel>
+            <AlertDialogCancel>{t('recall.bulkActions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const run = confirmAsk?.onConfirm;
@@ -1455,7 +1484,7 @@ export default function ToothChartCard({
                 if (run) run();
               }}
             >
-              {confirmAsk?.confirmLabel || 'Davom etish'}
+              {confirmAsk?.confirmLabel || t('common.continue')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1473,7 +1502,7 @@ export default function ToothChartCard({
           }}
           onClick={() => setViewer(null)}
         >
-          <img src={viewer} alt="Rentgen" className="max-h-[80vh] max-w-full rounded-xl" />
+          <img src={viewer} alt={t('toothChart.xrayAlt')} className="max-h-[80vh] max-w-full rounded-xl" />
         </button>,
         document.body,
       )}
@@ -1482,6 +1511,7 @@ export default function ToothChartCard({
 }
 
 function PriceAskDialog({ ask, onClose }) {
+  const { t } = useTranslation();
   useBackClose(!!ask, onClose);
   const [raw, setRaw] = useState({});
   useEffect(() => { setRaw({}); }, [ask]);
@@ -1512,7 +1542,7 @@ function PriceAskDialog({ ask, onClose }) {
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-4 shadow-2xl">
         <div>
           <b className="block text-sm font-extrabold text-slate-900">{ask.title}</b>
-          <p className="mt-0.5 text-[11px] text-slate-500">Xizmat narxi Xizmatlar katalogida belgilanmagan. Narxni (so‘m) qo‘lda kiriting.</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">{t('toothChart.priceMissingHint')}</p>
         </div>
         {ask.items.map((item, index) => (
           <label key={item.key} className="block">
@@ -1522,15 +1552,15 @@ function PriceAskDialog({ ask, onClose }) {
               inputMode="numeric"
               value={parsed[item.key] > 0 ? parsed[item.key].toLocaleString('ru-RU') : ''}
               onChange={(e) => setRaw((prev) => ({ ...prev, [item.key]: e.target.value }))}
-              placeholder="Narx, so‘m"
+              placeholder={t('toothChart.priceLabel')}
               className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm font-bold tabular-nums"
             />
           </label>
         ))}
         <div className="flex flex-wrap justify-end gap-1.5">
-          <button type="button" onClick={onClose} className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600">Bekor</button>
-          <button type="button" onClick={skip} className="h-8 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">Narxsiz qo‘shish</button>
-          <button type="submit" disabled={!ready} className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50">Qo‘shish</button>
+          <button type="button" onClick={onClose} className="h-8 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600">{t('common.cancel')}</button>
+          <button type="button" onClick={skip} className="h-8 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">{t('toothChart.addWithoutPrice')}</button>
+          <button type="submit" disabled={!ready} className="h-8 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white disabled:opacity-50">{t('common.add')}</button>
         </div>
       </form>
     </div>
@@ -1579,10 +1609,11 @@ function toothStatusColor(entry, active, picked) {
 }
 
 function ToothCell({ fdi, isUpper, entry, active, picked, dim, onClick }) {
+  const { t } = useTranslation();
   const color = toothStatusColor(entry, active, picked);
   const src = getToothIllustrationSrc(fdi, entry?.illustration && entry.illustration !== 'missing' ? entry.illustration : (entry?.kind === 'missing' ? 'missing' : 'healthy'));
   const crownDown = fdiCrownDown(fdi);
-  const label = `${fdi}-tish`;
+  const label = t('toothChart.toothN', { n: fdi });
   return (
     <button
       type="button"
@@ -1630,6 +1661,7 @@ function ToothCell({ fdi, isUpper, entry, active, picked, dim, onClick }) {
 }
 
 function SidePanel(props) {
+  const { t } = useTranslation();
   const {
     sheet, embedded, active, activeEntry, multi, selected, groupAction, setGroupAction,
     surfaces, toggleSurface, history, toothXrays, busy, noteOpen, noteText,
@@ -1640,14 +1672,14 @@ function SidePanel(props) {
   } = props;
   const doctorSelect = (cls) => (onDoctor && (doctorOptions || []).length > 0 ? (
     <label className={cn('flex items-center gap-2', cls)}>
-      <span className="shrink-0 font-bold text-slate-500">Shifokor</span>
+      <span className="shrink-0 font-bold text-slate-500">{t('toothChart.doctor')}</span>
       <select
         data-testid="tooth-doctor-select"
         value={doctorId || ''}
         onChange={(e) => onDoctor(e.target.value)}
         className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2 font-semibold text-slate-900"
       >
-        {!doctorId && <option value="">Shifokorni tanlang</option>}
+        {!doctorId && <option value="">{t('toothChart.selectDoctor')}</option>}
         {(doctorOptions || []).map((d) => (
           <option key={d.id} value={d.id}>{clinicianDisplayName(d) || d.id}</option>
         ))}
@@ -1660,11 +1692,11 @@ function SidePanel(props) {
   const groupCharge = toothGroupCharge(unitPrice, selected.length, toothGroupBilling(groupAction));
   const historyRows = showAllHistory ? history : history.slice(0, 3);
   const statusLabel = activeEntry
-    ? (LEGEND.find((k) => k.id === activeEntry.kind)?.label || activeEntry.name)
+    ? (activeEntry.kind ? t(`toothChart.legend.${activeEntry.kind}`) : activeEntry.name)
     : '';
   if (sheet && active && !group) {
     const statusText = activeEntry
-      ? (activeEntry.kind === 'implant' ? (activeEntry.statusLabel || 'Rejalashtirilgan') : `${statusLabel} · ${activeEntry.done ? 'bajarildi' : 'reja'}`)
+      ? (activeEntry.kind === 'implant' ? (activeEntry.statusLabel || t('odontogram.statuses.planned')) : `${statusLabel} · ${activeEntry.done ? t('toothChart.statusDone') : t('toothChart.statusPlan')}`)
       : '';
     const activeQuick = activeEntry ? (QUICK.find((q) => q.id === activeEntry.kind)?.id) : null;
     const sectionTitle = 'flex items-center gap-2 text-[15px] font-extrabold text-slate-900';
@@ -1685,12 +1717,12 @@ function SidePanel(props) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
-                <h4 className="rounded-xl bg-emerald-50 px-3 py-1 text-xl font-extrabold text-slate-900">{active}-tish</h4>
-                <button type="button" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white" aria-label="Yopish">
+                <h4 className="rounded-xl bg-emerald-50 px-3 py-1 text-xl font-extrabold text-slate-900">{t('toothChart.toothN', { n: active })}</h4>
+                <button type="button" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white" aria-label={t('common.close')}>
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <p className="mt-1.5 text-[13px] leading-snug text-slate-500">{toothTitle(active)}</p>
+              <p className="mt-1.5 text-[13px] leading-snug text-slate-500">{toothTitle(active, t)}</p>
               {activeEntry && (
                 <span data-testid="tooth-status-label" className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-bold text-white" style={{ background: KIND_COLOR[activeEntry.kind] || '#64748B' }}>
                   <ToothGlyph className="h-4 w-4" /> {statusText}
@@ -1722,41 +1754,41 @@ function SidePanel(props) {
               />
             )}
             <section>
-              <div className={cn(sectionTitle, 'mb-2.5')}><LayoutGrid className="h-5 w-5 text-blue-600" /> Tezkor qo‘shish</div>
+              <div className={cn(sectionTitle, 'mb-2.5')}><LayoutGrid className="h-5 w-5 text-blue-600" /> {t('toothChart.quickAdd')}</div>
               <div className="grid grid-cols-3 gap-2">
                 {QUICK.map((item) => {
                   const price = quickPrice ? quickPrice(item) : 0;
                   return (
                     <button key={item.id} type="button" disabled={busy} onClick={() => onQuick(item)} className={cn('flex min-h-[60px] min-w-0 items-center rounded-2xl border px-3 py-2 text-left disabled:opacity-50', activeQuick === item.id ? 'border-violet-300 bg-violet-50' : 'border-slate-200 bg-white')}>
                       <span className="min-w-0">
-                        <b className="block text-[13px] font-bold leading-tight text-slate-900">{item.label}</b>
+                        <b className="block text-[13px] font-bold leading-tight text-slate-900">{t(`toothChart.legend.${item.id === 'missing' ? 'extract' : item.id}`)}</b>
                         {quickPrice && (price > 0
-                          ? <span className="block whitespace-nowrap text-[13px] tabular-nums leading-tight tracking-tight text-slate-500" title={`${formatMoneyAmount(price)} so‘m`}>{formatMoneyAmount(price)}</span>
-                          : <span data-testid="price-missing" title="Katalogda narx yo‘q — qo‘shishda narxni kiritasiz" className="block text-[13px] font-semibold leading-tight text-orange-500">narx yo‘q</span>)}
+                          ? <span className="block whitespace-nowrap text-[13px] tabular-nums leading-tight tracking-tight text-slate-500" title={`${formatMoneyAmount(price)} ${t('common.currency')}`}>{formatMoneyAmount(price)}</span>
+                          : <span data-testid="price-missing" title={t('toothChart.enterPriceOnAdd')} className="block text-[13px] font-semibold leading-tight text-orange-500">{t('toothChart.noPrice')}</span>)}
                       </span>
                     </button>
                   );
                 })}
                 <button type="button" onClick={() => setNoteOpen(true)} className="col-span-3 flex min-h-[60px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left">
                   <span className="min-w-0">
-                    <b className="block text-[13px] font-bold text-slate-900">Izoh</b>
-                    <span className="block text-[13px] text-slate-500">Tish bo‘yicha eslatma qo‘shish</span>
+                    <b className="block text-[13px] font-bold text-slate-900">{t('common.notes')}</b>
+                    <span className="block text-[13px] text-slate-500">{t('toothChart.addToothNote')}</span>
                   </span>
                 </button>
               </div>
               {noteOpen && (
                 <div className="mt-2 flex gap-2">
-                  <input value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Izoh" className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-[14px]" />
-                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-11 rounded-xl bg-slate-900 px-4 text-[13px] font-bold text-white disabled:opacity-50">Saqlash</button>
+                  <input value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder={t('common.notes')} className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-[14px]" />
+                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-11 rounded-xl bg-slate-900 px-4 text-[13px] font-bold text-white disabled:opacity-50">{t('common.save')}</button>
                 </div>
               )}
             </section>
             <section className="border-t border-slate-100 pt-4">
               <div className="mb-2.5 flex items-center justify-between gap-2">
-                <div className={sectionTitle}><Clock className="h-5 w-5 text-blue-600" /> Tish tarixi</div>
+                <div className={sectionTitle}><Clock className="h-5 w-5 text-blue-600" /> {t('patientProfile.mobile.toothHistoryTitle')}</div>
                 {history.length > 0 && (
                   <button type="button" onClick={() => setShowAllHistory((v) => !v)} className="inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-blue-600">
-                    Hammasi ({history.length}) <ChevronRight className="h-4 w-4" />
+                    {t('toothChart.showAll', { count: history.length })} <ChevronRight className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -1764,8 +1796,8 @@ function SidePanel(props) {
                 <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 px-3 py-4">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-slate-400"><FileText className="h-5 w-5" /></span>
                   <span className="min-w-0">
-                    <b className="block text-[13px] font-semibold text-slate-500">Bu tishda yozuv yo‘q</b>
-                    <span className="block text-[13px] text-slate-400">Muolajalar, izohlar va rentgenlar shu yerda ko‘rinadi.</span>
+                    <b className="block text-[13px] font-semibold text-slate-500">{t('toothChart.noRecords')}</b>
+                    <span className="block text-[13px] text-slate-400">{t('toothChart.recordsHint')}</span>
                   </span>
                 </div>
               ) : (
@@ -1779,7 +1811,7 @@ function SidePanel(props) {
                             <b className="min-w-0 text-[14px] font-bold text-slate-900">{row.title}</b>
                             {money(row.price)
                               ? <span className="shrink-0 text-[14px] font-bold tabular-nums text-slate-900">{money(row.price)}</span>
-                              : row.open && <span data-testid="price-missing" className="shrink-0 rounded bg-amber-50 px-1.5 text-[13px] font-bold text-amber-700" title="Katalogda narx yo‘q — narx belgilanmagan">{PRICE_MISSING_LABEL}</span>}
+                              : row.open && <span data-testid="price-missing" className="shrink-0 rounded bg-amber-50 px-1.5 text-[13px] font-bold text-amber-700" title={t('toothChart.noCatalogPrice')}>{t('toothChart.priceUnset')}</span>}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-slate-500">
                             <span>{[row.dateLabel, row.doctor].filter(Boolean).join(' · ')}</span>
@@ -1789,7 +1821,7 @@ function SidePanel(props) {
                       </div>
                       {row.note && (
                         <div className="mt-2 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-[13px] text-slate-500">
-                          <FileText className="mt-0.5 h-4 w-4 shrink-0" /> <span>Izoh: {row.note}</span>
+                          <FileText className="mt-0.5 h-4 w-4 shrink-0" /> <span>{t('toothChart.notePrefix', { note: row.note })}</span>
                         </div>
                       )}
                     </div>
@@ -1799,9 +1831,9 @@ function SidePanel(props) {
             </section>
             <section className="border-t border-slate-100 pt-4">
               <div className="mb-2.5 flex items-center justify-between">
-                <div className={sectionTitle}><ImageIcon className="h-5 w-5 text-blue-600" /> Rentgen / RVG</div>
+                <div className={sectionTitle}><ImageIcon className="h-5 w-5 text-blue-600" /> {t('toothChart.xraySection')}</div>
                 <label className="inline-flex min-h-11 cursor-pointer items-center text-[13px] font-bold text-blue-600">
-                  + Yuklash
+                  + {t('settings.clinic.upload')}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                 </label>
               </div>
@@ -1809,8 +1841,8 @@ function SidePanel(props) {
                 <label data-testid="xray-empty" className="flex min-h-[72px] cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-slate-300 px-3 py-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600"><CloudUpload className="h-5 w-5" /></span>
                   <span className="min-w-0 flex-1">
-                    <b className="block text-[14px] font-bold text-slate-900">Rasm yuklash</b>
-                    <span className="block text-[13px] text-slate-500">Rentgen yoki intraoral rasm qo‘shing</span>
+                    <b className="block text-[14px] font-bold text-slate-900">{t('common.uploadPhoto')}</b>
+                    <span className="block text-[13px] text-slate-500">{t('toothChart.uploadHint')}</span>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
@@ -1818,7 +1850,7 @@ function SidePanel(props) {
               ) : (
                 <div className="flex gap-2 overflow-x-auto">
                   <label className="flex h-[72px] w-[104px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-slate-300 text-[13px] text-slate-700">
-                    <CloudUpload className="h-5 w-5 text-blue-600" /> Rasm yuklash
+                    <CloudUpload className="h-5 w-5 text-blue-600" /> {t('common.uploadPhoto')}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                   </label>
                   {toothXrays.map((x) => (
@@ -1834,10 +1866,10 @@ function SidePanel(props) {
         {doctorSelect('border-t border-slate-100 px-4 pt-3 text-[13px] [&_select]:h-11 [&_select]:text-[14px]')}
         <div className="tooth-sheet-actions flex gap-3 border-t border-slate-100 bg-white px-4 py-3">
           <button type="button" disabled={busy} onClick={onAddToPlan} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 text-[14px] font-bold text-white disabled:opacity-60">
-            <Calendar className="h-5 w-5" /> Rejaga qo‘shish
+            <Calendar className="h-5 w-5" /> {t('toothChart.addToPlan')}
           </button>
           <button type="button" disabled={busy} onClick={onNewRecord} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 disabled:opacity-60">
-            <Plus className="h-5 w-5" /> Yangi yozuv
+            <Plus className="h-5 w-5" /> {t('patientProfile.mobile.newEntry')}
           </button>
         </div>
       </aside>
@@ -1857,23 +1889,23 @@ function SidePanel(props) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h4 className="text-sm font-extrabold text-slate-900">
-              {group ? `Guruh amali · ${selected.length} ta tish` : active ? `${active}-tish` : 'Tish kartasi'}
+              {group ? t('toothChart.groupAction', { count: selected.length }) : active ? t('toothChart.toothN', { n: active }) : t('toothChart.cardTitle')}
             </h4>
             {(active || group) && (
-              <button type="button" onClick={onClose} className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200" aria-label="Yopish">
+              <button type="button" onClick={onClose} className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200" aria-label={t('common.close')}>
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
           <p className="text-[11px] leading-snug text-slate-500">
-            {group ? selected.join(' · ') : active ? toothTitle(active) : 'Tishni tanlang'}
+            {group ? selected.join(' · ') : active ? toothTitle(active, t) : t('patientProfile.mobile.selectTooth')}
           </p>
           {activeEntry && !group && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <span data-testid="tooth-status-label" className="rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white" style={{ background: KIND_COLOR[activeEntry.kind] || '#64748B' }}>
                 {activeEntry.kind === 'implant'
-                  ? (activeEntry.statusLabel || 'Rejalashtirilgan')
-                  : `${statusLabel} · ${activeEntry.done ? 'bajarildi' : 'reja'}`}
+                  ? (activeEntry.statusLabel || t('odontogram.statuses.planned'))
+                  : `${statusLabel} · ${activeEntry.done ? t('toothChart.statusDone') : t('toothChart.statusPlan')}`}
               </span>
             </div>
           )}
@@ -1905,15 +1937,15 @@ function SidePanel(props) {
           />
         )}
         {!active && !group && (
-          <p className="rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center text-xs font-semibold text-slate-400">Tishni tanlang</p>
+          <p className="rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center text-xs font-semibold text-slate-400">{t('patientProfile.mobile.selectTooth')}</p>
         )}
         {group && (
           <div className="space-y-1.5">
             {[
-              ['breket', '#DB2777', 'Breket', "Butun jag' — bir marta"],
-              ['bridge', '#CA8A04', "Ko‘prik (protez)", 'Tayanch va oraliq tishlar'],
-              ['same', '#2563EB', 'Bir xil davolash', 'Bitta reja, har bir tishga'],
-              ['implant', '#64748B', 'Implantlar seriyasi', 'Har bir tishga implant'],
+              ['breket', '#DB2777', t('toothChart.legend.breket'), t('toothChart.wholeJawOnce')],
+              ['bridge', '#CA8A04', t('toothChart.bridge'), t('toothChart.bridgeHint')],
+              ['same', '#2563EB', t('toothChart.sameTreatment'), t('toothChart.sameHint')],
+              ['implant', '#64748B', t('toothChart.implantSeries'), t('toothChart.implantSeriesHint')],
             ].map(([id, color, title, sub]) => (
               <button key={id} type="button" onClick={() => setGroupAction(id)} className="flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left" style={{ borderColor: groupAction === id ? color : '#E2E8F0' }}>
                 <i className="h-3 w-3 rounded" style={{ background: color }} />
@@ -1926,19 +1958,19 @@ function SidePanel(props) {
             ))}
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               <div className="rounded-lg border border-slate-100 px-2 py-1.5">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Shifokor</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">{t('toothChart.doctor')}</div>
                 <div className="truncate text-xs font-bold">{doctorName || '—'}</div>
               </div>
               <div className="rounded-lg border border-slate-100 px-2 py-1.5">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Holat</div>
-                <div className="text-xs font-bold">Reja</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">{t('toothChart.status')}</div>
+                <div className="text-xs font-bold">{t('toothChart.filterPlan')}</div>
               </div>
               <div className="rounded-lg border border-slate-100 px-2 py-1.5">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Narx</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">{t('toothChart.priceLabel')}</div>
                 <div className="text-xs font-bold">{groupCharge.total > 0 ? (groupCharge.billing === 'once' ? money(unitPrice) : `${selected.length} × ${unitPrice.toLocaleString('uz-UZ')}`) : '—'}</div>
               </div>
               <div className="rounded-lg border border-slate-100 px-2 py-1.5">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Jami</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">{t('toothChart.total')}</div>
                 <div className="text-xs font-bold">{groupCharge.total > 0 ? money(groupCharge.total) : '—'}</div>
               </div>
             </div>
@@ -1947,40 +1979,40 @@ function SidePanel(props) {
         {active && !group && (
           <>
             <div>
-              <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Tezkor qo‘shish</div>
+              <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">{t('toothChart.quickAdd')}</div>
               <div className="grid grid-cols-4 gap-1.5">
                 {QUICK.map((item) => (
                   <button key={item.id} type="button" disabled={busy} onClick={() => onQuick(item)} className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 px-0.5 py-1 text-center text-[9px] font-bold leading-tight text-slate-700 disabled:opacity-50">
                     <i className="h-2.5 w-2.5 rounded-sm" style={{ background: KIND_COLOR[item.id] }} />
-                    {item.label}
+                    {t(`toothChart.legend.${item.id === 'missing' ? 'extract' : item.id}`)}
                     {quickPrice && (quickPrice(item) > 0
                       ? <span className="text-[11px] font-semibold tabular-nums text-slate-500">{formatMoneyAmount(quickPrice(item))}</span>
-                      : <span data-testid="price-missing" title="Katalogda narx yo‘q — qo‘shishda narxni kiritasiz" className="text-[11px] font-bold text-amber-600">narx yo‘q</span>)}
+                      : <span data-testid="price-missing" title={t('toothChart.enterPriceOnAdd')} className="text-[11px] font-bold text-amber-600">{t('toothChart.noPrice')}</span>)}
                   </button>
                 ))}
                 <button type="button" onClick={() => setNoteOpen(true)} className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 px-0.5 py-1 text-center text-[9px] font-bold leading-tight text-slate-700">
                   <i className="h-2.5 w-2.5 rounded-sm bg-slate-900" />
-                  Izoh
+                  {t('common.notes')}
                 </button>
               </div>
               {noteOpen && (
                 <div className="mt-2 flex gap-1.5">
-                  <input value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Izoh" className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-xs" />
-                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-8 rounded-lg bg-slate-900 px-2 text-xs font-bold text-white disabled:opacity-50">Saqlash</button>
+                  <input value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder={t('common.notes')} className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-xs" />
+                  <button type="button" disabled={busy || !noteText.trim()} onClick={onNote} className="h-8 rounded-lg bg-slate-900 px-2 text-xs font-bold text-white disabled:opacity-50">{t('common.save')}</button>
                 </div>
               )}
             </div>
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                <span>Tish tarixi</span>
+                <span>{t('patientProfile.mobile.toothHistoryTitle')}</span>
                 {history.length > 0 && (
                   <button type="button" onClick={() => setShowAllHistory((v) => !v)} className="font-bold normal-case tracking-normal text-sky-600">
-                    Hammasi ({history.length})
+                    {t('toothChart.showAll', { count: history.length })}
                   </button>
                 )}
               </div>
               {history.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">Bu tishda yozuv yo‘q</p>
+                <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">{t('toothChart.noRecords')}</p>
               ) : (
                 <div className="space-y-2">
                   {historyRows.map((row) => (
@@ -1989,7 +2021,7 @@ function SidePanel(props) {
                         <b className="text-xs font-bold text-slate-900">{row.title}</b>
                         {money(row.price)
                           ? <span className="shrink-0 text-[11px] font-bold tabular-nums">{money(row.price)}</span>
-                          : row.open && <span data-testid="price-missing" className="shrink-0 rounded bg-amber-50 px-1 text-[10px] font-bold text-amber-700" title="Katalogda narx yo‘q — narx belgilanmagan">{PRICE_MISSING_LABEL}</span>}
+                          : row.open && <span data-testid="price-missing" className="shrink-0 rounded bg-amber-50 px-1 text-[10px] font-bold text-amber-700" title={t('toothChart.noCatalogPrice')}>{t('toothChart.priceUnset')}</span>}
                       </div>
                       <div className="text-[11px] text-slate-500">
                         {[row.dateLabel, row.doctor, row.status].filter(Boolean).join(' · ')}
@@ -2001,16 +2033,16 @@ function SidePanel(props) {
             </div>
             <div>
               <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                <span>Rentgen / RVG</span>
+                <span>{t('toothChart.xraySection')}</span>
                 <label className="cursor-pointer font-bold normal-case tracking-normal text-sky-600">
-                  + Yuklash
+                  + {t('settings.clinic.upload')}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                 </label>
               </div>
               {toothXrays.length === 0 ? (
                 <div data-testid="xray-empty" className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center">
-                  <p className="text-xs font-bold text-slate-600">Hali rentgen yoki RVG yo‘q</p>
-                  <p className="mt-1 text-[11px] text-slate-400">Rasm qo‘shish uchun Yuklash tugmasidan foydalaning.</p>
+                  <p className="text-xs font-bold text-slate-600">{t('toothChart.noXray')}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">{t('toothChart.uploadToAdd')}</p>
                 </div>
               ) : (
                 <div className="flex gap-2 overflow-x-auto">
@@ -2028,9 +2060,9 @@ function SidePanel(props) {
       </div>
       {group && (
         <div className="flex gap-2 border-t border-slate-100 bg-white p-3">
-          <button type="button" onClick={onClose} className="h-9 flex-1 rounded-xl border border-slate-200 text-xs font-bold">Bekor qilish</button>
+          <button type="button" onClick={onClose} className="h-9 flex-1 rounded-xl border border-slate-200 text-xs font-bold">{t('common.cancel')}</button>
           <button type="button" disabled={busy} onClick={onGroup} className="inline-flex h-9 flex-[1.4] items-center justify-center gap-1 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-60">
-            <Plus className="h-3.5 w-3.5" /> Rejaga qo‘shish ({selected.length})
+            <Plus className="h-3.5 w-3.5" /> {t('toothChart.addToPlanCount', { count: selected.length })}
           </button>
         </div>
       )}
@@ -2038,10 +2070,10 @@ function SidePanel(props) {
       {active && !group && (
         <div className="tooth-sheet-actions flex gap-2 border-t border-slate-100 bg-white px-4 py-3">
           <button type="button" disabled={busy} onClick={onAddToPlan} className="h-9 flex-1 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-60">
-            Rejaga qo‘shish
+            {t('toothChart.addToPlan')}
           </button>
           <button type="button" disabled={busy} onClick={onNewRecord} className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 disabled:opacity-60">
-            <Plus className="h-3.5 w-3.5" /> Yangi yozuv
+            <Plus className="h-3.5 w-3.5" /> {t('patientProfile.mobile.newEntry')}
           </button>
         </div>
       )}

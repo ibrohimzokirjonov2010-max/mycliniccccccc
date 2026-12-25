@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { LandingI18nProvider } from "@/components/i18n-provider";
+import { landingT } from "@/lib/i18n";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -12,24 +14,23 @@ const sans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: {
-    default: "EvroDent — stomatolog klinikasi uchun bemor, implant va to'lov tizimi",
+    default: landingT("uz", "metaTitle"),
     template: "%s · EvroDent",
   },
-  description:
-    "Stomatologiya klinikasi uchun operatsion tizim: bemor kartasi, navbat, implant, to'lov va hisobot. 14 kunlik bepul sinov, keyin Payme yoki Click.",
+  description: landingT("uz", "metaDescription"),
   keywords: [
-    "stomatolog CRM",
-    "klinika CRM",
-    "implant moduli",
-    "bemor navbat",
-    "stomatologiya dasturi",
+    landingT("uz", "metaKeywordCrm"),
+    landingT("uz", "metaKeywordClinic"),
+    landingT("uz", "metaKeywordImplant"),
+    landingT("uz", "metaKeywordQueue"),
+    landingT("uz", "metaKeywordApp"),
     "Payme",
     "Click",
     "EvroDent",
   ],
   openGraph: {
-    title: "EvroDent — klinika chalkashligi tugadi",
-    description: "Bemor, implant, to'lov va navbat bitta stomatolog CRM da.",
+    title: landingT("uz", "metaOgTitle"),
+    description: landingT("uz", "metaOgDescription"),
     locale: "uz_UZ",
     type: "website",
   },
@@ -38,7 +39,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="uz" className={sans.variable}>
-      <body className={`${sans.className} antialiased`}>{children}</body>
+      <body className={`${sans.className} antialiased`}>
+        <LandingI18nProvider>{children}</LandingI18nProvider>
+      </body>
     </html>
   );
 }

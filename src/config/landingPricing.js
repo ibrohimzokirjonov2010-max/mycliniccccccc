@@ -7,6 +7,7 @@
  * Narxni o'zgartirish kerak bo'lsa — faqat shu faylni tahrirlang.
  */
 import { supportContacts } from '@/lib/clinicExpiry';
+import { translate } from '@/i18n/translate';
 
 const support = supportContacts();
 
@@ -24,13 +25,20 @@ export const TRIAL_DAYS = 14;
 export const ANNUAL_PAID_MONTHS = 10;
 export const ANNUAL_FREE_MONTHS = 2;
 
+function feature(icon, key) {
+  return {
+    icon,
+    get text() { return translate(key); },
+  };
+}
+
 export const PRICING_HEADER = {
-  titleLead: 'Klinikangiz uchun',
-  titleAccent: "to'g'ri tarif",
-  trialBadge: `${TRIAL_DAYS} kunlik bepul sinov`,
-  annualBadge: `Yillik to'lovda ${ANNUAL_FREE_MONTHS} oy bepul`,
-  cta: "Bepul sinab ko'ring",
-  currency: "so'm / oyiga",
+  get titleLead() { return translate('remaining.register.pricingLead'); },
+  get titleAccent() { return translate('remaining.register.pricingAccent'); },
+  get trialBadge() { return translate('remaining.register.pricingTrial', { days: TRIAL_DAYS }); },
+  get annualBadge() { return translate('remaining.register.pricingAnnual', { months: ANNUAL_FREE_MONTHS }); },
+  get cta() { return translate('remaining.register.pricingCta'); },
+  get currency() { return translate('remaining.register.pricingCurrency'); },
 };
 
 /** icon — lucide-react nomi (PricingSection.jsx ichidagi ICONS xaritasi). */
@@ -38,48 +46,48 @@ export const LANDING_PLANS = [
   {
     id: 'basic',
     name: 'Basic',
-    tagline: 'Yakka shifokor yoki kichik kabinet uchun.',
+    get tagline() { return translate('remaining.register.basicTagline'); },
     priceUzs: 99000,
     popular: false,
     featuresIntro: null,
     features: [
-      { icon: 'calendar', text: 'Bugungi navbat va uchrashuvlar kalendari' },
-      { icon: 'users', text: 'Bemorlar bazasi va FDI tish kartasi (sut tishlari avtomatik)' },
-      { icon: 'history', text: 'Tish tarixi, rentgen/RVG yuklash, rozilik shakllari' },
-      { icon: 'clipboard', text: 'Davolash rejalari va bosqichlari' },
-      { icon: 'wallet', text: "To'lovlar (naqd, karta, o'tkazma) va qarzlar nazorati" },
-      { icon: 'tags', text: "Xizmatlar narxlari ro'yxati" },
-      { icon: 'phone', text: 'Telefonda to\'liq ishlaydi' },
+      feature('calendar', 'remaining.register.basicF1'),
+      feature('users', 'remaining.register.basicF2'),
+      feature('history', 'remaining.register.basicF3'),
+      feature('clipboard', 'remaining.register.basicF4'),
+      feature('wallet', 'remaining.register.basicF5'),
+      feature('tags', 'remaining.register.basicF6'),
+      feature('phone', 'remaining.register.basicF7'),
     ],
   },
   {
     id: 'pro',
     name: 'Pro',
-    tagline: '2–5 stomatologik kreslolik klinikalar uchun.',
+    get tagline() { return translate('remaining.register.proTagline'); },
     priceUzs: 189000,
     popular: true,
-    featuresIntro: "Basic'dagi hamma narsa",
+    get featuresIntro() { return translate('remaining.register.basicAll'); },
     features: [
-      { icon: 'implant', text: 'Implantlar bo\'limi va PDF implant pasporti' },
-      { icon: 'staff', text: 'Xodimlar, ish haqi va xarajatlar hisobi' },
-      { icon: 'package', text: 'Ombor va hisobotlar' },
-      { icon: 'leads', text: 'Lidlar, kelmay qolgan bemorlar va davolanishni kuzatish' },
-      { icon: 'target', text: "Marketing va \"Mening keyslarim\" (portfolio)" },
-      { icon: 'key', text: 'Shifokor uchun alohida cheklangan kirish' },
+      feature('implant', 'remaining.register.proF1'),
+      feature('staff', 'remaining.register.proF2'),
+      feature('package', 'remaining.register.proF3'),
+      feature('leads', 'remaining.register.proF4'),
+      feature('target', 'remaining.register.proF5'),
+      feature('key', 'remaining.register.proF6'),
     ],
   },
   {
     id: 'premium',
     name: 'Premium',
-    tagline: 'Katta klinikalar va filiallar uchun.',
+    get tagline() { return translate('remaining.register.premiumTagline'); },
     priceUzs: 349000,
     popular: false,
-    featuresIntro: "Pro'dagi hamma narsa",
+    get featuresIntro() { return translate('remaining.register.proAll'); },
     features: [
-      { icon: 'headset', text: "Shaxsiy menejer va ustuvor qo'llab-quvvatlash" },
-      { icon: 'transfer', text: "Eski tizimdan ma'lumotni bepul ko'chirish" },
-      { icon: 'training', text: "Xodimlarni joyida o'qitish" },
-      { icon: 'sliders', text: 'Klinikaga moslashtirish' },
+      feature('headset', 'remaining.register.premiumF1'),
+      feature('transfer', 'remaining.register.premiumF2'),
+      feature('training', 'remaining.register.premiumF3'),
+      feature('sliders', 'remaining.register.premiumF4'),
     ],
   },
 ];
@@ -101,7 +109,10 @@ export function registerPath(planId) {
 
 /** "Sotib olish": Telegram orqali (oldindan yozilgan matn bilan). */
 export function buyUrl(plan) {
-  const text = `Salom! EvroDent ${plan.name} tarifini (${formatSoom(plan.priceUzs).replace(/\u00A0/g, ' ')} so'm/oy) sotib olmoqchiman.`;
+  const text = translate('remaining.register.buyTelegram', {
+    plan: plan.name,
+    price: formatSoom(plan.priceUzs).replace(/\u00A0/g, ' '),
+  });
   const sep = LANDING_CONTACT.telegramUrl.includes('?') ? '&' : '?';
   return `${LANDING_CONTACT.telegramUrl}${sep}text=${encodeURIComponent(text)}`;
 }

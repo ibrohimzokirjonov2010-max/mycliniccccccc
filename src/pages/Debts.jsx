@@ -27,13 +27,54 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
 
-const formatMoney = (val) => Number(val || 0).toLocaleString('ru-RU') + " so'm";
+const DEFAULT_PLAN_NAME = 'Davolash rejasi'; // i18n-allow: stored default plan name
+
+function displayPlanName(name, t) {
+  const raw = String(name || '').trim();
+  if (!raw || raw === DEFAULT_PLAN_NAME) return t('treatmentPlan.planSuffix');
+  return name;
+}
+
+function displayPlanStatus(status, t) {
+  const value = String(status || '').trim();
+  if (!value || value === 'Rejalashtirilgan' || value === 'Planned' || value === 'Scheduled') { // i18n-allow: stored plan status
+    return t('status.planned');
+  }
+  if (value === 'Yakunlangan' || value === 'Completed') { // i18n-allow: stored plan status
+    return t('treatmentPlan.completedShort');
+  }
+  if (value === 'Jarayonda' || value === 'In Progress' || value === 'InProgress') { // i18n-allow: stored plan status
+    return t('treatmentPlan.inProgressShort');
+  }
+  return status;
+}
+
+function displayPaymentType(type, t) {
+  const value = String(type || '');
+  if (value === 'Income' || value === 'income') return t('debts.incomePayment');
+  if (value === 'Expense' || value === 'expense') return t('payments.types.Expense');
+  if (value === 'Refund' || value === 'refund') return t('payments.types.Refund');
+  if (value === 'Discount' || value === 'discount') return t('payments.types.Discount');
+  if (value === 'Debt' || value === 'debt') return t('payments.types.Debt');
+  return type;
+}
+
+function displayPayMethod(method, t) {
+  if (!method) return t('payments.methods.Cash');
+  const raw = String(method);
+  if (raw === 'Cash' || raw === 'Naqd') return t('payments.methods.Cash'); // i18n-allow: stored payment method
+  if (raw === 'Card') return t('payments.methods.Card');
+  if (raw === 'Transfer') return t('payments.methods.Transfer');
+  if (raw.toLowerCase() === 'click') return t('payments.methods.Click');
+  if (raw.toLowerCase() === 'payme') return t('payments.methods.Payme');
+  return method;
+}
 
 /**
  * Debts Page - Professional Excel Spreadsheet View
  */
 export default function Debts() {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const { user, isDoctor } = useAuth();
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -107,7 +148,7 @@ export default function Debts() {
         })));
       } catch (err) {
         console.error(err);
-        toast.error(t('common.error') || "Xatolik yuz berdi");
+        toast.error(t('common.error'));
       } finally {
         setLoading(false);
       }
@@ -205,23 +246,23 @@ export default function Debts() {
 
   const handleCall = (phone) => {
     if (phone) window.location.href = `tel:${phone}`;
-    else toast.error("Telefon raqami kiritilmagan");
+    else toast.error(t('debts.phoneRequired'));
   };
 
   const handleCopy = (text, id) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
-    toast.success("Nusxalandi!");
+    toast.success(t('debts.copied'));
     setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handleSendReminder = async (patient) => {
     if (!patient.telegram_chat_id) {
-      toast.error("Bemor Telegramga ulanmagan. Birinchi bo'lib uni botga ulang.");
+      toast.error(t('debts.telegramNotLinked'));
       return;
     }
 
-    const tId = toast.loading("Xabarnoma yuborilmoqda...");
+    const tId = toast.loading(t('debts.reminderSending'));
     try {
       const clinics = await base44.clinic.getAll();
       const clinic = clinics.find(c => c.id === patient.clinic_id);
@@ -230,21 +271,21 @@ export default function Debts() {
       const config = botConfigs.find(bc => bc.clinic_id === patient.clinic_id && bc.isActive);
 
       if (!config?.botToken) {
-        throw new Error("Telegram bot sozlanmagan");
+        throw new Error(t('debts.botNotConfigured'));
       }
 
-      const debt = formatMoney(patient.real_debt);
-      const message = 
-        `📢 <b>HURMATLI MIJOZ, ASSALOMU ALAYKUM!</b>\n\n` +
-        `<b>${clinic?.name || 'Klinikamiz'}</b> dan moliyaviy eslatma.\n\n` +
-        `Sizning joriy qarzdorligingiz: <b>${debt}</b>\n\n` +
-        `Iltimos, to'lovni amalga oshirishni unutmang. Biz sizga xizmat ko'rsatishdan mamnunmiz! 🦷✨`;
+      const debt = formatCurrency(patient.real_debt);
+      const message = t('debts.telegramReminder', {
+        name: patient.full_name || '',
+        amount: debt,
+        clinic: clinic?.name || t('debts.clinicFallback'),
+      });
 
       await sendTelegramMessage(config.botToken, patient.telegram_chat_id, message);
-      toast.success("Eslatma muvaffaqiyatli yuborildi!", { id: tId });
+      toast.success(t('debts.reminderSent'), { id: tId });
     } catch (err) {
       console.error(err);
-      toast.error("Xatolik: " + err.message, { id: tId });
+      toast.error(t('debts.errorWithMessage', { message: err.message }), { id: tId });
     }
   };
 
@@ -319,7 +360,7 @@ export default function Debts() {
         const notesLower = (pay.notes || '').toLowerCase();
         const pType = (pay.type || '').toLowerCase();
         const isInternalNote = (pType === 'debt' || pType === 'discount') && 
-          (pay.plan_id || notesLower.includes('linked to plan') || notesLower.includes('reja:') || notesLower.includes('avtomatik chegirma'));
+          (pay.plan_id || notesLower.includes('linked to plan') || notesLower.includes('reja:') || notesLower.includes('avtomatik chegirma')); // i18n-allow: stored notes match
         return !isInternalNote;
       }).sort((a, b) => {
         const ta = a.created_date || a.created_at || a.date || '';
@@ -368,7 +409,7 @@ export default function Debts() {
       });
     } catch (err) {
       console.error('Error fetching patient debt details:', err);
-      toast.error("Ma'lumotlarni yuklashda xatolik yuz berdi");
+      toast.error(t('debts.detailLoadError'));
     } finally {
       setLoadingDetail(false);
     }
@@ -383,7 +424,7 @@ export default function Debts() {
         prefillPatientName: patient.full_name,
         prefillAmount: patient.real_debt || patient.total_debt || 0,
         prefillDoctor: patient.main_treatment_provider || '',
-        prefillCategory: "Qarzdorlik to'lovi"
+        prefillCategory: "Qarzdorlik to'lovi" // i18n-allow: stored payment category
       }
     });
   };
@@ -394,23 +435,24 @@ export default function Debts() {
   const exportCSV = useCallback(() => {
     try {
       if (!sortedPatients || sortedPatients.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('debts.exportEmpty'));
         return;
       }
+      const currency = t('common.currency');
       const headers = [
         "№",
-        "Bemor (F.I.Sh)",
-        "Telefon Raqami",
-        "Qarz Miqdori (UZS)",
-        "To'langan Summa (UZS)",
-        "To'lov Ulushi (%)",
-        "Aloqa Holati (Telegram)",
-        "Oxirgi Amal Sanasi"
+        t('debts.patientCol'),
+        t('debts.csvPhone'),
+        t('debts.csvDebt', { currency }),
+        t('debts.csvPaid', { currency }),
+        t('debts.csvShare'),
+        t('debts.csvContact'),
+        t('debts.csvLastAction')
       ];
       const rows = sortedPatients.map((p, idx) => {
         const share = Math.round((p.real_paid / (p.real_debt + p.real_paid)) * 100 || 0);
-        const tg = p.telegram_chat_id ? (language === 'ru' ? 'Telegram активен' : 'Telegram faol') : (language === 'ru' ? 'Нет Telegram' : "Telegram yo'q");
-        const dateStr = p.last_update ? new Date(p.last_update).toLocaleDateString('uz-UZ') : '—';
+        const tg = p.telegram_chat_id ? t('debts.telegramActive') : t('debts.telegramNone');
+        const dateStr = p.last_update ? new Date(p.last_update).toLocaleDateString(t('common.locale')) : '—';
 
         return [
           idx + 1,
@@ -429,17 +471,17 @@ export default function Debts() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Qarzdorliklar_${tashkentToday()}.csv`);
+      link.setAttribute("download", t('debts.csvFilename', { date: tashkentToday() }));
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Qarzdorliklar Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('debts.exportDone'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('debts.exportError'));
     }
-  }, [sortedPatients]);
+  }, [sortedPatients, t]);
 
   return (
     <div className="space-y-3.5 pb-4">
@@ -447,13 +489,13 @@ export default function Debts() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('debts.title') || "Qarzlar"}</h1>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">{t('debts.title')}</h1>
             <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-              {language === 'ru' ? `• КОНТРОЛЬ ДЕБИТОРОВ: ${patients.length} ПАЦИЕНТОВ` : language === 'en' ? `• DEBTOR CONTROL: ${patients.length} PATIENTS` : `• Debitorlar Nazorati ${patients.length} Bemorlar`}
+              {t('debts.badgeDebtorControl', { count: patients.length })}
             </span>
           </div>
           <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
-            {t('debts.subtitle') || (language === 'ru' ? 'Все пациенты-должники, доли оплаты и контроль финансового баланса' : 'Barcha qarzdor bemorlar, to\'lov ulushlari va moliyaviy balans nazorati')}
+            {t('debts.subtitle')}
           </p>
         </div>
 
@@ -465,7 +507,7 @@ export default function Debts() {
             className="bg-slate-900 hover:bg-slate-800 text-white gap-1.5 border-none rounded-xl h-9.5 px-4 font-black text-xs shadow-md transition-all active:scale-95"
           >
             <CreditCard className="w-4 h-4 text-emerald-400" />
-            <span>{language === 'ru' ? 'Раздел платежей' : language === 'en' ? 'Payments Section' : 'To\'lovlar Bo\'limi'}</span>
+            <span>{t('debts.paymentsSection')}</span>
           </Button>
         </div>
       </div>
@@ -474,40 +516,40 @@ export default function Debts() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { 
-            label: language === 'ru' ? "ОБЩАЯ ЗАДОЛЖЕННОСТЬ" : language === 'en' ? "TOTAL DEBT" : "UMUMIY QARZDORLIK", 
+            label: t('debts.totalDebt'), 
             value: totalDebt, 
             icon: AlertCircle, 
             color: "text-rose-600", 
             bg: "bg-rose-50 border-rose-100", 
             isCurrency: true, 
-            countText: language === 'ru' ? "К выплате в клинику" : language === 'en' ? "Due to clinic" : "Klinikaga to'lanishi kerak" 
+            countText: t('debts.totalDebtSub')
           },
           { 
-            label: language === 'ru' ? "ПАЦИЕНТЫ С ДОЛГОМ" : language === 'en' ? "DEBTOR PATIENTS" : "QARZDOR BEMORLAR", 
+            label: t('debts.debtorPatients'), 
             value: patients.length, 
             icon: User, 
             color: "text-blue-600", 
             bg: "bg-blue-50 border-blue-100", 
             isCurrency: false, 
-            countText: language === 'ru' ? "Количество активных дебиторов" : language === 'en' ? "Active debtors count" : "Qarzdor bemorlar soni" 
+            countText: t('debts.debtorPatientsSub')
           },
           { 
-            label: language === 'ru' ? "КРУПНЫЕ ДОЛЖНИКИ (>5M)" : language === 'en' ? "LARGE DEBTORS (>5M)" : "YIRIK QARZDORLAR (>5M)", 
+            label: t('debts.largeDebtors'), 
             value: largeDebtsCount, 
             icon: TrendingDown, 
             color: "text-amber-600", 
             bg: "bg-amber-50 border-amber-100", 
             isCurrency: false, 
-            countText: language === 'ru' ? "Долги, требующие внимания" : language === 'en' ? "High priority debts" : "Diqqat talab qarzlar" 
+            countText: t('debts.largeDebtorsSub')
           },
           { 
-            label: language === 'ru' ? "ВСЕГО ОПЛАЧЕНО" : language === 'en' ? "TOTAL PAID SHARE" : "JAMI TO'LANGAN ULUSH", 
+            label: t('debts.totalPaidShare'), 
             value: totalPaid, 
             icon: Wallet, 
             color: "text-emerald-600", 
             bg: "bg-emerald-50 border-emerald-100", 
             isCurrency: true, 
-            countText: language === 'ru' ? "Сумма, оплаченная этими пациентами" : language === 'en' ? "Total amount paid by debtors" : "Ushbu bemorlar to'lagan summa" 
+            countText: t('debts.totalPaidShareSub')
           },
         ].map((s, i) => (
           <motion.div 
@@ -525,7 +567,7 @@ export default function Debts() {
                 {loading ? <span className="inline-block h-6 w-24 rounded bg-slate-200 animate-pulse" /> : s.isCurrency ? (
                   <span>{formatCurrency(Number(s.value))}</span>
                 ) : (
-                  <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'nafar'}</span></span>
+                  <span>{s.value} <span className="text-xs font-bold text-slate-400">{t('debts.peopleUnit')}</span></span>
                 )}
               </div>
               <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
@@ -547,7 +589,7 @@ export default function Debts() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={t('debts.searchPlaceholder') || (language === 'ru' ? "Поиск по имени пациента, номеру телефона или врачу..." : "Bemor ismi, telefon raqami yoki shifokor bo'yicha qidiruv...")}
+              placeholder={t('debts.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -565,11 +607,11 @@ export default function Debts() {
           {/* Filter Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
-              { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: patients.length },
-              { id: 'large', label: language === 'ru' ? "> 5 млн UZS" : "5 mln so'mdan ortiq", count: largeDebtsCount },
-              { id: 'medium', label: language === 'ru' ? "1 - 5 млн UZS" : "1–5 mln so'm", count: mediumDebtsCount },
-              { id: 'small', label: language === 'ru' ? "< 1 млн UZS" : "1 mln so'mdan kam", count: smallDebtsCount },
-              { id: 'telegram', label: language === 'ru' ? "Есть Telegram" : language === 'en' ? "Has Telegram" : "Telegram bor", count: telegramConnectedCount },
+              { id: 'all', label: t('debts.all'), count: patients.length },
+              { id: 'large', label: t('debts.filterLarge', { currency: t('common.currency') }), count: largeDebtsCount },
+              { id: 'medium', label: t('debts.filterMedium', { currency: t('common.currency') }), count: mediumDebtsCount },
+              { id: 'small', label: t('debts.filterSmall', { currency: t('common.currency') }), count: smallDebtsCount },
+              { id: 'telegram', label: t('debts.hasTelegram'), count: telegramConnectedCount },
             ].map(tab => {
               const isActive = activeFilterTab === tab.id;
               return (
@@ -599,7 +641,6 @@ export default function Debts() {
       </div>
 
       {/* ─── Main Excel Spreadsheet Data Grid Table ──────────────────── */}
-      {/* Columns: № | BEMOR (F.I.SH) | QARZ MIQDORI | TO'LANGAN SUMMA | TO'LOV ULUSHI (%) | ALOQA HOLATI | AMALLAR */}
       <motion.div 
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -626,13 +667,12 @@ export default function Debts() {
                   №
                 </th>
 
-                {/* BEMOR (F.I.SH) */}
                 <th 
                   onClick={() => handleSort('patient')}
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[200px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('debts.patientCol') || (language === 'ru' ? 'Пациент (Ф.И.О)' : 'Bemor (F.I.Sh)')}</span>
+                    <span>{t('debts.patientCol')}</span>
                     {sortField === 'patient' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -641,14 +681,13 @@ export default function Debts() {
                   </div>
                 </th>
 
-                {/* QARZ MIQDORI */}
                 <th 
                   onClick={() => handleSort('debt')}
                   className="w-48 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-amber-50/40 select-none whitespace-nowrap"
-                  title="Qarz miqdori bo'yicha saralash"
+                  title={t('debts.sortByDebt')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-amber-900 font-mono">
-                    <span>{t('debts.debtCol') || (language === 'ru' ? 'Сумма долга' : 'Qarz Miqdori')}</span>
+                    <span>{t('debts.debtCol')}</span>
                     {sortField === 'debt' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-600" /> : <ArrowDown className="w-3 h-3 text-amber-600" />
                     ) : (
@@ -657,14 +696,13 @@ export default function Debts() {
                   </div>
                 </th>
 
-                {/* TO'LANGAN SUMMA */}
                 <th 
                   onClick={() => handleSort('paid')}
                   className="w-44 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/40 select-none whitespace-nowrap"
-                  title="To'langan summa bo'yicha saralash"
+                  title={t('debts.sortByPaid')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-emerald-700 font-mono">
-                    <span>{t('debts.paidCol') || (language === 'ru' ? 'Оплачено' : 'To\'langan')}</span>
+                    <span>{t('debts.paidCol')}</span>
                     {sortField === 'paid' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-600" /> : <ArrowDown className="w-3 h-3 text-emerald-600" />
                     ) : (
@@ -673,13 +711,12 @@ export default function Debts() {
                   </div>
                 </th>
 
-                {/* TO'LOV ULUSHI */}
                 <th 
                   onClick={() => handleSort('share')}
                   className="w-44 px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                 >
                   <div className="flex items-center justify-between gap-1.5 text-slate-700 font-mono">
-                    <span>{t('debts.shareCol') || (language === 'ru' ? 'Доля оплаты' : 'To\'lov Ulushi')}</span>
+                    <span>{t('debts.shareCol')}</span>
                     {sortField === 'share' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -688,14 +725,12 @@ export default function Debts() {
                   </div>
                 </th>
 
-                {/* ALOQA HOLATI */}
                 <th className="w-36 px-3 py-2.5 text-center border-r border-slate-200 select-none whitespace-nowrap">
-                  {t('debts.contactCol') || (language === 'ru' ? 'Статус связи' : 'Aloqa Holati')}
+                  {t('debts.contactCol')}
                 </th>
 
-                {/* Actions */}
                 <th className="w-40 px-2 py-2.5 text-center text-slate-500 whitespace-nowrap select-none">
-                  {t('common.actions') || "Amallar"}
+                  {t('common.actions')}
                 </th>
 
               </tr>
@@ -730,7 +765,6 @@ export default function Debts() {
                         {idx + 1}
                       </td>
 
-                      {/* BEMOR (F.I.SH) Cell */}
                       <td className={`border-r border-slate-200/70 ${isCompact ? 'py-1.5 px-3' : 'py-2.5 px-3.5'}`}>
                         <div className="flex items-center gap-2 min-w-0">
                           <div className={cn(
@@ -750,12 +784,12 @@ export default function Debts() {
                               {p.full_name}
                             </span>
                             <div className="flex items-center gap-1 text-[10px] font-mono text-slate-400">
-                              <span>{p.phone ? formatPhone(p.phone) : (language === 'ru' ? 'Нет телефона' : 'Telefon yo\'q')}</span>
+                              <span>{p.phone ? formatPhone(p.phone) : t('noShow.noPhone')}</span>
                               {p.phone && (
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); handleCopy(p.phone, p.id); }}
                                   className="text-slate-350 hover:text-slate-900 p-0.5"
-                                  title="Raqamni nusxalash"
+                                  title={t('patients.copyPhone')}
                                 >
                                   {copiedId === p.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-2.5 h-2.5" />}
                                 </button>
@@ -765,30 +799,27 @@ export default function Debts() {
                         </div>
                       </td>
 
-                      {/* QARZ MIQDORI Cell */}
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap bg-amber-50/20 ${isCompact ? 'py-1.5 px-3' : 'py-2.5 px-3.5'}`}>
                         <span className={cn(
                           "font-mono font-black text-xs tabular-nums",
                           isLargeDebt ? "text-amber-950 font-extrabold" : "text-slate-900"
                         )}>
                           {formatMoneyDigits(p.real_debt || 0)}
-                          <span className="text-[9.5px] font-semibold text-amber-700 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-amber-700 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
-                      {/* TO'LANGAN SUMMA Cell */}
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap bg-emerald-50/20 ${isCompact ? 'py-1.5 px-3' : 'py-2.5 px-3.5'}`}>
                         <span className="font-mono font-bold text-emerald-600 text-xs tabular-nums">
                           {formatMoneyDigits(p.real_paid || 0)}
-                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
-                      {/* TO'LOV ULUSHI Cell */}
                       <td className={`border-r border-slate-200/70 ${isCompact ? 'py-1.5 px-3' : 'py-2.5 px-3.5'}`}>
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[10.5px] font-mono">
-                            <span className="text-slate-500 font-semibold">{language === 'ru' ? 'Оплачено:' : 'Yopildi:'}</span>
+                            <span className="text-slate-500 font-semibold">{t('debts.shareClosed')}</span>
                             <span className={cn(
                               "font-bold",
                               share === 0 ? "text-rose-600 font-black" : (share >= 75 ? "text-emerald-700 font-black" : "text-slate-800")
@@ -815,27 +846,25 @@ export default function Debts() {
                         </div>
                       </td>
 
-                      {/* ALOQA HOLATI Cell */}
                       <td className={`text-center border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-2' : 'py-2.5 px-2.5'}`}>
                         {p.telegram_chat_id ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 border border-blue-100 text-[10px] font-bold text-blue-600">
                             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                            Telegram faol
+                            {t('debts.telegramActive')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-semibold text-slate-400">
-                            {language === 'ru' ? 'Нет Telegram' : 'Telegram yo\'q'}
+                            {t('debts.telegramNone')}
                           </span>
                         )}
                       </td>
 
-                      {/* Actions Cell */}
                       <td className={`text-center whitespace-nowrap ${isCompact ? 'py-1 px-1.5' : 'py-2 px-2'}`} onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1">
                           <button 
                             onClick={() => handlePayDebt(p)}
                             className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all cursor-pointer"
-                            title={language === 'ru' ? 'Принять платёж' : "To'lov qabul qilish"}
+                            title={t('debts.payTooltip')}
                           >
                             <CreditCard className="w-3.5 h-3.5" />
                           </button>
@@ -844,7 +873,7 @@ export default function Debts() {
                             <button 
                               onClick={() => handleCall(p.phone)}
                               className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 transition-all cursor-pointer"
-                              title={language === 'ru' ? 'Позвонить' : "Qo'ng'iroq qilish"}
+                              title={t('patients.callPatient')}
                             >
                               <Phone className="w-3.5 h-3.5" />
                             </button>
@@ -853,7 +882,7 @@ export default function Debts() {
                           <button 
                             onClick={() => handleSendReminder(p)}
                             className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-all cursor-pointer"
-                            title={language === 'ru' ? 'Отправить напоминание в Telegram' : "Telegram orqali eslatma yuborish"}
+                            title={t('debts.sendReminderTooltip')}
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
                           </button>
@@ -861,7 +890,7 @@ export default function Debts() {
                           <button 
                             onClick={() => openPatientDebtDetail(p)}
                             className="p-1.5 rounded-lg text-slate-500 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all cursor-pointer"
-                            title={language === 'ru' ? 'План лечения и детали долга' : "Davolash rejasi va qarz tafsilotlari"}
+                            title={t('debts.detailTooltip')}
                           >
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
@@ -879,14 +908,14 @@ export default function Debts() {
                         <Wallet className="w-6 h-6" />
                       </div>
                       <p className="text-sm font-bold text-slate-500">
-                        {search ? `"${search}" bo'yicha qarzdor bemor topilmadi` : "Ayni damda qarzdor bemorlar mavjud emas"}
+                        {search ? t('debts.emptySearch', { query: search }) : t('debts.emptyList')}
                       </p>
                       {(search || activeFilterTab !== 'all') && (
                         <button
                           onClick={() => { setSearch(''); setActiveFilterTab('all'); }}
                           className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                         >
-                          Filtrlarni tozalash
+                          {t('debts.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -915,7 +944,7 @@ export default function Debts() {
                   <Receipt className="w-3.5 h-3.5" />
                 </div>
                 <p className="text-[10px] font-black text-[#1499AD] uppercase tracking-wider">
-                  {language === 'ru' ? 'ПЛАНЫ ЛЕЧЕНИЯ И ДЕТАЛИ ЗАДОЛЖЕННОСТИ' : 'Davolash Rejalari & Qarz Tafsilotlari'}
+                  {t('debts.detailEyebrow')}
                 </p>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
@@ -923,16 +952,16 @@ export default function Debts() {
               </h2>
               <div className="flex flex-wrap items-center gap-2 mt-2.5">
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
-                  {language === 'ru' ? 'Остаток долга: ' : 'Qolgan qarz: '}{formatMoney(patientDetailData?.currentDebt ?? selectedDebtPatient.real_debt)}
+                  {t('debts.remainingDebtPrefix')} {formatCurrency(patientDetailData?.currentDebt ?? selectedDebtPatient.real_debt)}
                 </span>
                 {patientDetailData?.totalPaid > 0 && (
                   <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-                    {language === 'ru' ? 'Оплачено: ' : 'To\'langan: '}{formatMoney(patientDetailData.totalPaid)}
+                    {t('debts.paidPrefix')} {formatCurrency(patientDetailData.totalPaid)}
                   </span>
                 )}
                 {detailPlans.length > 0 && (
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200/80">
-                    <Receipt className="w-3.5 h-3.5 text-[#1499AD]" /> {detailPlans.length} {language === 'ru' ? 'планов' : 'ta reja'}
+                    <Receipt className="w-3.5 h-3.5 text-[#1499AD]" /> {t('debts.plansCount', { count: detailPlans.length })}
                   </span>
                 )}
               </div>
@@ -943,87 +972,84 @@ export default function Debts() {
               {loadingDetail ? (
                 <div className="py-16 text-center space-y-3">
                   <div className="w-8 h-8 border-3 border-[#1499AD] border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{language === 'ru' ? 'Загрузка планов лечения...' : 'Davolash rejalari yuklanmoqda...'}</p>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('debts.loadingPlans')}</p>
                 </div>
               ) : (
                 <>
-                  {/* Bemor va Shifokor Karti */}
                   <div className="rounded-[1.5rem] border border-slate-200 overflow-hidden">
                     <div className="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                       <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-[0.18em] flex items-center gap-2">
                         <User className="w-3.5 h-3.5 text-[#1499AD]" />
-                        {language === 'ru' ? 'Информация о пациенте и враче' : 'Bemor va shifokor ma\'lumotlari'}
+                        {t('payments.patientAndDoctorInfo')}
                       </h3>
                       {selectedDebtPatient.telegram_chat_id ? (
                         <span className="text-[9px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
-                          Telegram faol ✓
+                          {t('debts.telegramActiveCheck')}
                         </span>
                       ) : (
                         <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-                          Telegram yo'q
+                          {t('debts.telegramNone')}
                         </span>
                       )}
                     </div>
                     <div className="divide-y divide-slate-100">
                       <div className="grid grid-cols-[110px_1fr] gap-3 px-4 sm:px-5 py-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('debts.table.patient') || "Bemor"}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('debts.table.patient')}</span>
                         <div className="min-w-0">
                           <p className="text-[13px] sm:text-[14px] font-[900] text-slate-900 break-words">{selectedDebtPatient.full_name}</p>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                             <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
                               <Phone className="w-3 h-3 text-emerald-500" />
-                              {selectedDebtPatient.phone ? formatPhone(selectedDebtPatient.phone) : 'Telefon kiritilmagan'}
+                              {selectedDebtPatient.phone ? formatPhone(selectedDebtPatient.phone) : t('debts.noPhone')}
                             </span>
                           </div>
                         </div>
                       </div>
                       <div className="grid grid-cols-[110px_1fr] gap-3 px-4 sm:px-5 py-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{language === 'ru' ? 'Врач' : 'Shifokor'}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('common.doctor')}</span>
                         <p className="text-[13px] sm:text-[14px] font-[900] text-slate-800 break-words flex items-center gap-1.5">
                           <Stethoscope className="w-3.5 h-3.5 text-blue-500" />
-                          {patientDetailData?.doctor?.name || patientDetailData?.doctor?.full_name || selectedDebtPatient.main_treatment_provider || (language === 'ru' ? 'Не назначен' : 'Biriktirilmagan')}
+                          {patientDetailData?.doctor?.name || patientDetailData?.doctor?.full_name || selectedDebtPatient.main_treatment_provider || t('payments.unassigned')}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Moliyaviy Xulosa */}
                   {patientDetailData && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
-                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block mb-1">{language === 'ru' ? 'Стоимость планов' : 'Rejalar qiymati'}</span>
+                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block mb-1">{t('debts.plansValue')}</span>
                         <span className="text-xs sm:text-sm font-black text-slate-800 font-mono block">
-                          {formatMoney(patientDetailData.originalPrice || patientDetailData.finalPlanTotal)}
+                          {formatCurrency(patientDetailData.originalPrice || patientDetailData.finalPlanTotal)}
                         </span>
                       </div>
                       <div className="bg-purple-50 border border-purple-100 rounded-2xl p-3 text-center">
-                        <span className="text-[9px] font-black text-purple-500 uppercase tracking-wider block mb-1">{language === 'ru' ? 'Скидка' : 'Chegirma'}</span>
+                        <span className="text-[9px] font-black text-purple-500 uppercase tracking-wider block mb-1">{t('status.discount')}</span>
                         <span className="text-xs sm:text-sm font-black text-purple-700 font-mono block">
-                          {patientDetailData.totalDiscount > 0 ? `-${formatMoney(patientDetailData.totalDiscount)} (${patientDetailData.discountPercent}%)` : "—"}
+                          {patientDetailData.totalDiscount > 0 ? `-${formatCurrency(patientDetailData.totalDiscount)} (${patientDetailData.discountPercent}%)` : "—"}
                         </span>
                       </div>
                       <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 text-center">
-                        <span className="text-[9px] font-black text-emerald-600 uppercase tracking-wider block mb-1">To'langan</span>
+                        <span className="text-[9px] font-black text-emerald-600 uppercase tracking-wider block mb-1">{t('common.paid')}</span>
                         <span className="text-xs sm:text-sm font-black text-emerald-700 font-mono block">
-                          {formatMoney(patientDetailData.totalPaid)}
+                          {formatCurrency(patientDetailData.totalPaid)}
                         </span>
                       </div>
                       <div className="bg-rose-50 border border-rose-100 rounded-2xl p-3 text-center">
-                        <span className="text-[9px] font-black text-rose-500 uppercase tracking-wider block mb-1">{language === 'ru' ? 'Остаток долга' : 'Qolgan Qarz'}</span>
+                        <span className="text-[9px] font-black text-rose-500 uppercase tracking-wider block mb-1">{t('payments.remainingDebt')}</span>
                         <span className="text-xs sm:text-sm font-black text-rose-700 font-mono block">
-                          {formatMoney(patientDetailData.currentDebt)}
+                          {formatCurrency(patientDetailData.currentDebt)}
                         </span>
                       </div>
                     </div>
                   )}
 
-                  {/* Davolash Rejalari Ro'yxati */}
                   {detailPlans.length > 0 && (
                     <div className="rounded-[1.5rem] border border-slate-200 overflow-hidden">
                       <div className="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                         <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-[0.18em] flex items-center gap-2">
                           <Receipt className="w-3.5 h-3.5 text-[#1499AD]" />
-                          {language === 'ru' ? 'Планы лечения' : 'Davolash Rejalari'} ({detailPlans.length})
+                          {t('treatmentPlan.title')} ({detailPlans.length})
                         </h3>
                       </div>
                       <div className="divide-y divide-slate-100">
@@ -1032,21 +1058,21 @@ export default function Debts() {
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <h4 className="text-sm font-black text-slate-900">{language === 'ru' ? (plan.name || '').replace(/Davolash rejasi/gi, 'План лечения') : plan.name}</h4>
+                                  <h4 className="text-sm font-black text-slate-900">{displayPlanName(plan.name, t)}</h4>
                                   <span className={cn(
                                     "text-[9px] font-black uppercase px-2 py-0.5 rounded-full border",
-                                    plan.status === 'Yakunlangan' || plan.status === 'Completed'
+                                    plan.status === 'Yakunlangan' || plan.status === 'Completed' // i18n-allow: stored plan status
                                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                      : plan.status === 'Jarayonda' || plan.status === 'In Progress'
+                                      : plan.status === 'Jarayonda' || plan.status === 'In Progress' // i18n-allow: stored plan status
                                       ? "bg-amber-50 text-amber-700 border-amber-200"
                                       : "bg-blue-50 text-blue-700 border-blue-200"
                                   )}>
-                                    {plan.status || 'Rejalashtirilgan'}
+                                    {displayPlanStatus(plan.status, t)}
                                   </span>
                                 </div>
                                 {plan.tooth_number && (
                                   <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                                    {language === 'ru' ? 'Зубы: ' : 'Tishlar: '}<span className="font-mono font-bold text-slate-600">#{plan.tooth_number}</span>
+                                    {t('treatmentPlan.table.teeth')}: <span className="font-mono font-bold text-slate-600">#{plan.tooth_number}</span>
                                   </p>
                                 )}
                               </div>
@@ -1061,12 +1087,11 @@ export default function Debts() {
                                   className="h-8 px-3 rounded-xl border-slate-200 text-xs font-bold gap-1 text-slate-700"
                                 >
                                   <FileText className="w-3.5 h-3.5 text-[#1499AD]" />
-                                  {language === 'ru' ? 'Квитанция' : 'Kvitansiya'}
+                                  {t('patientProfile.receiptAction')}
                                 </Button>
                               </div>
                             </div>
 
-                            {/* Excel Jadvali Ko'rinishidagi Xizmatlar Ro'yxati */}
                             {Array.isArray(plan.services) && plan.services.length > 0 && (
                               <div className="mt-3 rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
                                 <table className="w-full text-left text-xs border-collapse">
@@ -1074,19 +1099,19 @@ export default function Debts() {
                                     <tr className="bg-slate-100/90 border-b border-slate-200 text-[10px] font-black text-slate-600 uppercase tracking-wider select-none">
                                       <th className="w-10 px-2.5 py-2 text-center border-r border-slate-200 font-mono">№</th>
                                       <th className="px-3.5 py-2 border-r border-slate-200">
-                                        {language === 'ru' ? 'Услуга / Процедура' : language === 'en' ? 'Service / Procedure' : 'Xizmat / Muolaja'}
+                                        {t('debts.serviceProcedure')}
                                       </th>
                                       <th className="w-28 px-3 py-2 text-center border-r border-slate-200">
-                                        {language === 'ru' ? 'Статус' : language === 'en' ? 'Status' : 'Holat'}
+                                        {t('treatmentPlan.status')}
                                       </th>
                                       <th className="w-36 px-3.5 py-2 text-right">
-                                        {language === 'ru' ? 'Стоимость' : language === 'en' ? 'Price' : 'Narxi'}
+                                        {t('common.price')}
                                       </th>
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-slate-200/80 bg-white">
                                     {plan.services.map((srv, sIdx) => {
-                                      const isCompleted = !!(srv.completed || srv.status === 'completed' || srv.status === 'Yakunlangan');
+                                      const isCompleted = !!(srv.completed || srv.status === 'completed' || srv.status === 'Yakunlangan'); // i18n-allow: stored service status
                                       return (
                                         <tr 
                                           key={sIdx}
@@ -1099,7 +1124,7 @@ export default function Debts() {
                                           </td>
                                           <td className="px-3.5 py-2 border-r border-slate-200/80">
                                             <div className="font-bold text-slate-900 text-xs">
-                                              {srv.service_name || srv.name || (language === 'ru' ? `Услуга #${sIdx + 1}` : `Xizmat #${sIdx + 1}`)}
+                                              {srv.service_name || srv.name || t('debts.serviceN', { n: sIdx + 1 })}
                                             </div>
                                             {srv.notes && (
                                               <div className="text-[10px] text-slate-400 font-normal mt-0.5">
@@ -1115,8 +1140,8 @@ export default function Debts() {
                                                 : "bg-blue-50 text-blue-700 border border-blue-200"
                                             )}>
                                               {isCompleted 
-                                                ? (language === 'ru' ? 'Выполнено' : 'Bajarildi') 
-                                                : (language === 'ru' ? 'Запланировано' : 'Rejalashtirilgan')}
+                                                ? t('common.completed')
+                                                : t('status.planned')}
                                             </span>
                                           </td>
                                           <td className="px-3.5 py-2 text-right font-mono font-black text-slate-900 text-xs">
@@ -1142,7 +1167,7 @@ export default function Debts() {
                                           {effectiveDiscountAmt > 0 && (
                                             <tr className="bg-slate-50 border-t border-slate-200 font-bold text-xs text-slate-500">
                                               <td colSpan={3} className="px-3.5 py-1.5 text-right border-r border-slate-200 uppercase text-[9px] tracking-wider">
-                                                {language === 'ru' ? 'Сумма без скидки:' : language === 'en' ? 'Original total:' : 'Chegirmasiz summa:'}
+                                                {t('debts.originalTotal')}
                                               </td>
                                               <td className="px-3.5 py-1.5 text-right font-mono line-through text-[11px] text-slate-400">
                                                 {formatCurrency(servicesTotal)}
@@ -1152,7 +1177,7 @@ export default function Debts() {
                                           {effectiveDiscountAmt > 0 && (
                                             <tr className="bg-rose-50/40 border-t border-slate-200 font-bold text-xs text-rose-700">
                                               <td colSpan={3} className="px-3.5 py-1.5 text-right border-r border-slate-200 uppercase text-[9px] tracking-wider">
-                                                {language === 'ru' ? 'Скидка:' : language === 'en' ? 'Discount:' : 'Chegirma:'} {effectiveDiscountPct > 0 ? `(${effectiveDiscountPct}%)` : ''}
+                                                {t('debts.discountColon')} {effectiveDiscountPct > 0 ? `(${effectiveDiscountPct}%)` : ''}
                                               </td>
                                               <td className="px-3.5 py-1.5 text-right font-mono text-[11px]">
                                                 -{formatCurrency(effectiveDiscountAmt)}
@@ -1162,8 +1187,8 @@ export default function Debts() {
                                           <tr className="bg-slate-100/90 border-t border-slate-200 font-black text-xs">
                                             <td colSpan={3} className="px-3.5 py-2 text-right border-r border-slate-200 text-slate-600 uppercase text-[10px] tracking-wider">
                                               {effectiveDiscountAmt > 0 
-                                                ? (language === 'ru' ? 'Итого со скидкой:' : language === 'en' ? 'Total (with discount):' : 'Jami (chegirma bilan):') 
-                                                : (language === 'ru' ? 'Итого по услугам:' : language === 'en' ? 'Total services sum:' : 'Jami xizmatlar summasi:')
+                                                ? t('debts.totalWithDiscount')
+                                                : t('debts.totalServices')
                                               }
                                             </td>
                                             <td className="px-3.5 py-2 text-right font-mono text-emerald-700 text-xs">
@@ -1183,7 +1208,6 @@ export default function Debts() {
                     </div>
                   )}
 
-                  {/* To'lov Tarixi Switcher */}
                   <div className="border border-slate-200 rounded-[1.5rem] overflow-hidden">
                     <button
                       type="button"
@@ -1192,10 +1216,10 @@ export default function Debts() {
                     >
                       <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
                         <Wallet className="w-3.5 h-3.5 text-emerald-600" />
-                        {language === 'ru' ? 'История платежей пациента' : 'Bemorning to\'lovlar tarixi'} ({detailHistory.length})
+                        {t('debts.patientPaymentHistory')} ({detailHistory.length})
                       </span>
                       <span className="text-xs font-bold text-blue-600">
-                        {showDetailHistory ? (language === 'ru' ? "Скрыть ▲" : "Yashirish ▲") : (language === 'ru' ? "Показать ▼" : "Ko'rsatish ▼")}
+                        {showDetailHistory ? t('debts.hideHistory') : t('debts.showHistory')}
                       </span>
                     </button>
 
@@ -1206,10 +1230,10 @@ export default function Debts() {
                             <div key={h.id || idx} className="py-2.5 flex items-center justify-between text-xs font-mono">
                               <div>
                                 <span className="font-bold text-slate-800 font-sans block">
-                                  {h.type === 'Income' ? 'Kirim to\'lov' : h.type}
+                                  {displayPaymentType(h.type, t)}
                                 </span>
                                 <span className="text-[10px] text-slate-400">
-                                  {h.date ? formatClinicDate(h.date) : '—'} • {h.payment_method || 'Naqd'}
+                                  {h.date ? formatClinicDate(h.date) : '—'} • {displayPayMethod(h.payment_method, t)}
                                 </span>
                               </div>
                               <span className="font-black text-emerald-600 text-sm">
@@ -1218,7 +1242,7 @@ export default function Debts() {
                             </div>
                           ))
                         ) : (
-                          <p className="text-xs text-slate-400 py-4 text-center">To'lovlar tarixi mavjud emas</p>
+                          <p className="text-xs text-slate-400 py-4 text-center">{t('debts.noPaymentHistory')}</p>
                         )}
                       </div>
                     )}
@@ -1238,7 +1262,7 @@ export default function Debts() {
                 }}
                 className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
               >
-                {language === 'ru' ? 'Перейти в профиль пациента →' : "Bemor profiliga o'tish →"}
+                {t('debts.goToProfile')}
               </button>
 
               <div className="flex items-center gap-2">
@@ -1251,14 +1275,14 @@ export default function Debts() {
                   className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs gap-1.5 shadow-md"
                 >
                   <CreditCard className="w-3.5 h-3.5" />
-                  <span>{language === 'ru' ? 'Погасить долг' : 'Qarzni To\'lash'}</span>
+                  <span>{t('debts.settleDebt')}</span>
                 </Button>
 
                 <Button
                   onClick={() => setSelectedDebtPatient(null)}
                   className="h-9 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer"
                 >
-                  {language === 'ru' ? 'Закрыть' : 'Yopish'}
+                  {t('common.close')}
                 </Button>
               </div>
             </div>

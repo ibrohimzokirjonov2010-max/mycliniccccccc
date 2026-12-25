@@ -2,18 +2,37 @@
 // user.page_access = { patients?: boolean, ... }. A missing key keeps the legacy role behaviour,
 // false hides the page and blocks its URL, true shows it (also for the admin-only pages).
 
+import { translate } from './appTranslate.js';
+
+const PAGE_LABEL_KEYS = {
+  patients: 'settings.access.patients',
+  debts: 'settings.access.debts',
+  inventory: 'settings.access.inventory',
+  payments: 'settings.access.payments',
+  appointments: 'settings.access.appointments',
+  reports: 'settings.access.reports',
+  expenses: 'settings.access.expenses',
+  staff: 'settings.access.staff',
+};
+
 export const PAGE_ACCESS = [
-  { key: 'patients', label: 'Bemorlar', path: '/patients' },
-  { key: 'debts', label: 'Qarzlar', path: '/debts' },
-  { key: 'inventory', label: 'Ombor', path: '/inventory' },
-  { key: 'payments', label: "To'lovlar", path: '/payments' },
-  { key: 'appointments', label: 'Qabullar', path: '/appointments' },
-  { key: 'reports', label: 'Hisobotlar', path: '/reports' },
-  { key: 'expenses', label: 'Xarajatlar', path: '/expenses' },
-  { key: 'staff', label: 'Xodimlar', path: '/staff' },
+  { key: 'patients', path: '/patients', get label() { return translate(PAGE_LABEL_KEYS.patients); } },
+  { key: 'debts', path: '/debts', get label() { return translate(PAGE_LABEL_KEYS.debts); } },
+  { key: 'inventory', path: '/inventory', get label() { return translate(PAGE_LABEL_KEYS.inventory); } },
+  { key: 'payments', path: '/payments', get label() { return translate(PAGE_LABEL_KEYS.payments); } },
+  { key: 'appointments', path: '/appointments', get label() { return translate(PAGE_LABEL_KEYS.appointments); } },
+  { key: 'reports', path: '/reports', get label() { return translate(PAGE_LABEL_KEYS.reports); } },
+  { key: 'expenses', path: '/expenses', get label() { return translate(PAGE_LABEL_KEYS.expenses); } },
+  { key: 'staff', path: '/staff', get label() { return translate(PAGE_LABEL_KEYS.staff); } },
 ];
 
-export const PAGE_KEY_BY_LABEL = Object.fromEntries(PAGE_ACCESS.map((p) => [p.label, p.key]));
+export const PAGE_KEY_BY_LABEL = new Proxy({}, {
+  get(_target, prop) {
+    if (typeof prop !== 'string') return undefined;
+    const hit = PAGE_ACCESS.find((page) => page.label === prop || page.key === prop);
+    return hit ? hit.key : undefined;
+  },
+});
 
 export function readPageAccess(user) {
   let raw = user?.page_access;

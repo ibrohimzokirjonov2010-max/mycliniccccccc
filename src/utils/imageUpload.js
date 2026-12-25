@@ -2,6 +2,7 @@
  * Image Upload Utility
  * Handles image uploads and converts to base64 for storage
  */
+import { translate } from '../lib/appTranslate.js';
 
 /**
  * Convert file to base64 string
@@ -33,7 +34,7 @@ export const validateImage = (file, options = {}) => {
   if (!allowedTypes.includes(file.type)) {
     return {
       valid: false,
-      error: `Noto'g'ri fayl formati. Faqat ${allowedTypes.map(t => t.split('/')[1].toUpperCase()).join(', ')} qabul qilinadi.`
+      error: translate('remaining.lib.invalidImageType', { types: allowedTypes.map(t => t.split('/')[1].toUpperCase()).join(', ') })
     };
   }
 
@@ -42,7 +43,7 @@ export const validateImage = (file, options = {}) => {
   if (file.size > maxSizeBytes) {
     return {
       valid: false,
-      error: `Fayl juda katta. Maksimal hajm: ${maxSizeMB}MB`
+      error: translate('remaining.lib.imageTooLarge', { size: maxSizeMB })
     };
   }
 
@@ -138,7 +139,7 @@ export const uploadImage = async (file, options = {}) => {
     return { 
       success: false, 
       data: null, 
-      error: 'Rasm yuklashda xatolik yuz berdi' 
+      error: translate('settings.photoUploadError') 
     };
   }
 };

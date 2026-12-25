@@ -118,7 +118,7 @@ export function seedPrimaryBranch(clinic) {
   const row = normalizeBranch({
     id: `primary-${clinic.id || 'clinic'}`,
     clinic_id: clinic.id,
-    name: clinic.name || 'Asosiy filial',
+    name: clinic.name || 'Asosiy filial', // i18n-allow: stored default branch name
     address: clinic.address || '',
     phone: clinic.phone || '',
     is_primary: true,

@@ -48,14 +48,14 @@ export const PRESET_EXTRA_SERVICES = [
 
   // 4. Suyak & Regeneratsiya
   { id: 'bone_graft', name: 'Sun\'iy suyak ekish (Bone graft)', defaultPrice: 1200000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
-  { id: 'membrane', name: 'Membrana qo\'yish', defaultPrice: 800000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
+  { id: 'membrane', name: 'Membrana qo\'yish', defaultPrice: 800000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' }, // i18n-allow: seed catalog value
   { id: 'prf', name: 'PRF / A-PRF (Plazmolifting)', defaultPrice: 300000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
-  { id: 'nkr', name: 'NKR qo\'yish (GBR)', defaultPrice: 1000000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
-  { id: 'sst', name: 'SST ko\'chirish (Soft Tissue Graft)', defaultPrice: 800000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
+  { id: 'nkr', name: 'NKR qo\'yish (GBR)', defaultPrice: 1000000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' }, // i18n-allow: seed catalog value
+  { id: 'sst', name: 'SST ko\'chirish (Soft Tissue Graft)', defaultPrice: 800000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' }, // i18n-allow: seed catalog value
   { id: 'gingivoplasty', name: 'Gingivoplastika', defaultPrice: 400000, category: 'Regeneratsiya', icon: BoneGraftIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
 ];
 
-const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa'];
+const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa']; // i18n-allow: stored catalog category ids
 
 // FDI tooth numbering layout
 const FDI_TEETH = [
@@ -70,10 +70,10 @@ export default function ExtraServiceModal({
   serviceItem = null, // If editing an existing service/implant record
   onSaved
 }) {
-  const { language } = useTranslation();
+  const { t } = useTranslation();
   const today = tashkentToday();
 
-  const [selectedCategory, setSelectedCategory] = useState('Barchasi');
+  const [selectedCategory, setSelectedCategory] = useState('Barchasi'); // i18n-allow: stored catalog category id
   const [searchPreset, setSearchPreset] = useState('');
   const [newPatientOpen, setNewPatientOpen] = useState(false);
   const [localPatients, setLocalPatients] = useState(patients);
@@ -143,7 +143,7 @@ export default function ExtraServiceModal({
         return String(t);
       });
 
-      const svcName = serviceItem.service_name || serviceItem.hizmat_turi || 'Qo\'shimcha xizmat';
+      const svcName = serviceItem.service_name || serviceItem.hizmat_turi || t('remaining.implants.extra.defaultName');
       const isPreset = PRESET_EXTRA_SERVICES.some(p => p.name.toLowerCase() === svcName.toLowerCase());
 
       setFormData({
@@ -151,7 +151,7 @@ export default function ExtraServiceModal({
         patient_id: serviceItem.patient_id || '',
         patient_name: serviceItem.patient_name || '',
         patient_phone: serviceItem.patient_phone || '',
-        service_name: isPreset ? svcName : 'Boshqa',
+        service_name: isPreset ? svcName : 'Boshqa', // i18n-allow: stored catalog category id
         custom_service_name: isPreset ? '' : svcName,
         price: Number(serviceItem.price || serviceItem.narxi) || 0,
         tooth_numbers: fdiTeeth,
@@ -212,27 +212,27 @@ export default function ExtraServiceModal({
 
   const filteredPresets = useMemo(() => {
     return PRESET_EXTRA_SERVICES.filter(p => {
-      if (selectedCategory !== 'Barchasi' && p.category !== selectedCategory) return false;
+      if (selectedCategory !== 'Barchasi' && p.category !== selectedCategory) return false; // i18n-allow: stored catalog category id
       if (searchPreset && !p.name.toLowerCase().includes(searchPreset.toLowerCase())) return false;
       return true;
     });
   }, [selectedCategory, searchPreset]);
 
-  const finalServiceName = formData.service_name === 'Boshqa'
-    ? (formData.custom_service_name.trim() || 'Qo\'shimcha xizmat')
+  const finalServiceName = formData.service_name === 'Boshqa' // i18n-allow: stored catalog category id
+    ? (formData.custom_service_name.trim() || t('remaining.implants.extra.defaultName'))
     : formData.service_name;
 
   const handleSave = async () => {
     if (!formData.patient_name) {
-      toast.warning("Iltimos, avval bemorni tanlang!");
+      toast.warning(t('implants.wizard.needPatient'));
       return;
     }
     if (!formData.doctor) {
-      toast.warning("Iltimos, mas'ul shifokorni tanlang!");
+      toast.warning(t('implants.wizard.needDoctor'));
       return;
     }
     if (!finalServiceName) {
-      toast.warning("Xizmat nomini kiriting!");
+      toast.warning(t('remaining.implants.extra.needName'));
       return;
     }
 
@@ -263,7 +263,7 @@ export default function ExtraServiceModal({
           {
             date: now,
             status: "completed",
-            note: `${finalServiceName} (${numPrice.toLocaleString()} so'm) xizmati kiritildi`,
+            note: t('remaining.implants.extra.timelineNote', { name: finalServiceName, price: numPrice.toLocaleString(), currency: t('common.currency') }),
             user: formData.doctor || 'Dr.'
           }
         ]
@@ -272,10 +272,10 @@ export default function ExtraServiceModal({
       let savedRecord = null;
       if (serviceItem?.id) {
         savedRecord = await base44.entities.Implant.update(serviceItem.id, payload);
-        toast.success("Qo'shimcha xizmat muvaffaqiyatli tahrirlandi!");
+        toast.success(t('remaining.implants.extra.updated'));
       } else {
         savedRecord = await base44.entities.Implant.create(payload);
-        toast.success("Yangi qo'shimcha xizmat muvaffaqiyatli saqlandi!");
+        toast.success(t('remaining.implants.extra.saved'));
       }
 
       // Xizmat narxi bemorning "Implantlar" rejasiga va qarziga yoziladi (reja bo'lmasa yaratiladi).
@@ -288,19 +288,19 @@ export default function ExtraServiceModal({
             { patient: patientRow || { full_name: payload.patient_name } },
           );
           if (planResult.action === 'created' || planResult.action === 'updated') {
-            toast.success(`Bemor rejasi/qarzi yangilandi: «${planResult.plan?.name || 'Implantlar'}»`);
+            toast.success(t('remaining.implants.extra.planUpdated', { name: planResult.plan?.name || t('implants.title') }));
           }
         }
       } catch (planErr) {
         console.error('Extra service plan sync failed:', planErr);
-        toast.error("Xizmat saqlandi, lekin bemor rejasi/qarzi yangilanmadi. Qayta saqlab ko'ring.");
+        toast.error(t('remaining.implants.extra.planSyncFailed'));
       }
 
       onSaved?.();
       onClose();
     } catch (err) {
       console.error('Failed to save extra service:', err);
-      toast.error("Xizmatni saqlashda xatolik: " + err.message);
+      toast.error(t('remaining.implants.extra.saveError', { error: err.message }));
     } finally {
       setSaving(false);
     }
@@ -321,10 +321,10 @@ export default function ExtraServiceModal({
                 </div>
                 <div>
                   <DialogTitle className="text-base font-black text-white uppercase tracking-tight">
-                    {serviceItem ? "Qo'shimcha xizmatni tahrirlash" : "Yangi qo'shimcha xizmat qo'shish"}
+                    {serviceItem ? t('remaining.implants.extra.editTitle') : t('remaining.implants.extra.addTitle')}
                   </DialogTitle>
                   <DialogDescription className="text-[10px] font-bold text-indigo-200 mt-0.5">
-                    Karonka, Abatment, Sinus-lifting, Suyak ekish va boshqa xizmatlar ro'yxati
+                    {t('remaining.implants.extra.addSubtitle')}
                   </DialogDescription>
                 </div>
               </div>
@@ -345,7 +345,7 @@ export default function ExtraServiceModal({
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <User className="w-4 h-4 text-indigo-600" /> 1. Bemor ma'lumotlari *
+                  <User className="w-4 h-4 text-indigo-600" /> {t('remaining.implants.extra.patientSection')}
                 </Label>
                 {formData.patient_name && (
                   <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
@@ -368,10 +368,10 @@ export default function ExtraServiceModal({
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3.5">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Tag className="w-4 h-4 text-indigo-600" /> 2. Qo'shimcha Xizmat Turi & Narxi *
+                  <Tag className="w-4 h-4 text-indigo-600" /> {t('remaining.implants.extra.typePriceSection')}
                 </Label>
                 <span className="text-[11px] font-black font-mono text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
-                  {(Number(formData.price) || 0).toLocaleString()} SO'M
+                  {(Number(formData.price) || 0).toLocaleString()} {t('remaining.implants.currencyUpper')}
                 </span>
               </div>
 
@@ -390,7 +390,7 @@ export default function ExtraServiceModal({
                           : "bg-white text-slate-600 hover:bg-slate-200/60 border border-slate-200/70"
                       )}
                     >
-                      {cat}
+                      {t(`remaining.implants.extra.cat.${cat}`, cat)}
                     </button>
                   ))}
                 </div>
@@ -398,10 +398,10 @@ export default function ExtraServiceModal({
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedCategory('Boshqa');
+                    setSelectedCategory('Boshqa'); // i18n-allow: stored catalog category id
                     setFormData(prev => ({
                       ...prev,
-                      service_name: 'Boshqa',
+                      service_name: 'Boshqa', // i18n-allow: stored catalog category id
                       custom_service_name: '',
                       price: 0
                     }));
@@ -409,12 +409,12 @@ export default function ExtraServiceModal({
                   className="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 font-black text-[10px] border border-purple-200 flex items-center gap-1 transition-all cursor-pointer shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Yangi xizmat yozish</span>
+                  <span>{t('remaining.implants.extra.writeNew')}</span>
                 </button>
               </div>
 
               {/* Preset Services Grid */}
-              {selectedCategory !== 'Boshqa' && (
+              {selectedCategory !== 'Boshqa' && ( // i18n-allow: stored catalog category id
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
                   {filteredPresets.map(preset => {
                     const isSelected = formData.service_name === preset.name;
@@ -432,12 +432,12 @@ export default function ExtraServiceModal({
                       >
                         <div className="flex items-start justify-between gap-1 mb-1">
                           <span className={cn("text-[11px] font-black leading-tight truncate", isSelected ? "text-indigo-900" : "text-slate-800")}>
-                            {preset.name}
+                            {t(`implants.services.${preset.id}`, preset.name)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-[10px]">
                           <span className="font-mono font-bold text-slate-400">
-                            {preset.defaultPrice.toLocaleString()} so'm
+                            {preset.defaultPrice.toLocaleString()} {t('common.currency')}
                           </span>
                           {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 stroke-[3]" />}
                         </div>
@@ -448,19 +448,19 @@ export default function ExtraServiceModal({
               )}
 
               {/* Custom Service Name (If Boshqa or Custom Selected) */}
-              {(selectedCategory === 'Boshqa' || formData.service_name === 'Boshqa') && (
+              {(selectedCategory === 'Boshqa' || formData.service_name === 'Boshqa') && ( // i18n-allow: stored catalog category id
                 <div className="space-y-1.5 pt-1 bg-purple-50/50 p-3 rounded-xl border border-purple-200">
                   <Label className="text-[11px] font-black text-purple-900 uppercase tracking-wider flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                    O'zingiz istagan xizmat nomini kiriting:
+                    {t('remaining.implants.extra.customNameLabel')}
                   </Label>
                   <Input
-                    placeholder="Masalan: 3 ta tishga ko'prik, Individual shina, Lazer bilan ishlov..."
+                    placeholder={t('remaining.implants.extra.customNamePlaceholder')}
                     value={formData.custom_service_name}
                     onChange={e => {
                       setFormData(prev => ({
                         ...prev,
-                        service_name: 'Boshqa',
+                        service_name: 'Boshqa', // i18n-allow: stored catalog category id
                         custom_service_name: e.target.value
                       }));
                     }}
@@ -474,12 +474,12 @@ export default function ExtraServiceModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <Label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block mb-1">
-                    Xizmat Nomi:
+                    {t('remaining.implants.extra.serviceName')}
                   </Label>
                   <Input
                     value={finalServiceName}
                     onChange={e => setFormData(prev => ({ ...prev, service_name: e.target.value, custom_service_name: e.target.value }))}
-                    placeholder="Xizmat nomini yozing..."
+                    placeholder={t('remaining.implants.extra.serviceNamePlaceholder')}
                     className="bg-white border-slate-200 h-10 rounded-xl font-black text-slate-900 text-xs"
                   />
                 </div>
@@ -487,7 +487,7 @@ export default function ExtraServiceModal({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <Label className="text-[10px] font-black text-emerald-800 uppercase tracking-wider block">
-                      Xizmat Narxi (so'm) *
+                      {t('remaining.implants.extra.priceSom')}
                     </Label>
                     <span className="text-[10px] font-mono font-black text-emerald-700">
                       {(Number(formData.price) || 0).toLocaleString()} UZS
@@ -503,7 +503,7 @@ export default function ExtraServiceModal({
                       placeholder="1500000"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-emerald-600">
-                      SO'M
+                      {t('remaining.implants.currencyUpper')}
                     </span>
                   </div>
                 </div>
@@ -511,7 +511,7 @@ export default function ExtraServiceModal({
 
               {/* Quick Price Adjust Presets */}
               <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                <span className="text-[9.5px] font-bold text-slate-400 mr-1">Tezkor narxlar:</span>
+                <span className="text-[9.5px] font-bold text-slate-400 mr-1">{t('remaining.implants.extra.quickPrices')}</span>
                 {[100000, 300000, 500000, 800000, 1200000, 1500000, 2000000, 2500000].map(amt => (
                   <button
                     key={amt}
@@ -534,7 +534,7 @@ export default function ExtraServiceModal({
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-2.5">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Tooth className="w-4 h-4 text-indigo-600" /> 3. Tish Raqami (FDI)
+                  <Tooth className="w-4 h-4 text-indigo-600" /> {t('remaining.implants.extra.toothSection')}
                 </Label>
                 {formData.tooth_numbers.length > 0 && (
                   <div className="flex items-center gap-1 flex-wrap">
@@ -548,7 +548,7 @@ export default function ExtraServiceModal({
                       onClick={() => setFormData(prev => ({ ...prev, tooth_numbers: [] }))}
                       className="text-[10px] text-rose-500 font-bold ml-1 hover:underline cursor-pointer"
                     >
-                      Tozalash
+                      {t('common.clear')}
                     </button>
                   </div>
                 )}
@@ -584,7 +584,7 @@ export default function ExtraServiceModal({
               {/* Sana */}
               <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-1.5">
                 <Label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">
-                  Bajarilgan sana *
+                  {t('remaining.implants.extra.doneDate')}
                 </Label>
                 <ClinicDateField
                   value={formData.placement_date}
@@ -596,14 +596,14 @@ export default function ExtraServiceModal({
               {/* Shifokor */}
               <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-1.5">
                 <Label className="text-[10px] font-black text-slate-600 uppercase tracking-wider block">
-                  Mas'ul Shifokor *
+                  {t('remaining.implants.extra.doctorRequired')}
                 </Label>
                 <Select
                   value={formData.doctor}
                   onValueChange={v => setFormData(prev => ({ ...prev, doctor: v }))}
                 >
                   <SelectTrigger className="bg-white border-slate-200 h-10 rounded-xl font-bold text-xs">
-                    <SelectValue placeholder="Shifokorni tanlang..." />
+                    <SelectValue placeholder={t('implants.wizard.selectDoctor')} />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl font-bold text-xs">
                     {doctors.map(d => {
@@ -622,10 +622,10 @@ export default function ExtraServiceModal({
             {/* Izoh */}
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-1.5">
               <Label className="text-[10px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1">
-                <FileText className="w-3.5 h-3.5 text-slate-400" /> Qo'shimcha ma'lumotlar / Izoh:
+                <FileText className="w-3.5 h-3.5 text-slate-400" /> {t('remaining.implants.extra.notesLabel')}
               </Label>
               <Input
-                placeholder="Xizmat haqida qo'shimcha ma'lumotlar, material turi yoki laboratoriya izohi..."
+                placeholder={t('remaining.implants.extra.notesPlaceholder')}
                 value={formData.notes}
                 onChange={e => setFormData(prev => ({ ...prev, notes: e.target.value }))}
                 className="bg-white border-slate-200 h-10 rounded-xl text-xs font-bold"
@@ -641,7 +641,7 @@ export default function ExtraServiceModal({
               onClick={onClose}
               className="h-10 px-5 rounded-xl border-slate-300 font-bold text-slate-600 cursor-pointer"
             >
-              Bekor qilish
+              {t('common.cancel')}
             </Button>
 
             <Button
@@ -650,7 +650,7 @@ export default function ExtraServiceModal({
               className="h-10 px-7 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs gap-2 shadow-md shadow-indigo-600/20 active:scale-95 cursor-pointer"
             >
               <Check className="w-4 h-4 stroke-[3]" />
-              <span>{saving ? "Saqlanmoqda..." : (serviceItem ? "O'zgarishlarni saqlash" : "Xizmatni saqlash")}</span>
+              <span>{saving ? t('common.saving') : (serviceItem ? t('remaining.implants.extra.saveChanges') : t('remaining.implants.extra.saveService'))}</span>
             </Button>
           </div>
         </DialogContent>

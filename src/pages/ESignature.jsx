@@ -44,6 +44,8 @@ import {
   Undo,
   RefreshCw
 } from 'lucide-react';
+import { useTranslation } from '@/i18n/LanguageContext';
+import { translate } from '@/i18n/translate';
 
 /**
  * @typedef {Object} SignatureData
@@ -78,8 +80,9 @@ const FORM_TEMPLATES = [
   {
     id: 'treatment-consent',
     type: 'treatment',
-    title: 'Davolash rozilik formasi',
-    description: 'Tibbiy davolash uchun umumiy rozilik',
+    titleKey: 'remaining.esign.treatmentTitle',
+    descriptionKey: 'remaining.esign.treatmentDesc',
+    // i18n-allow: official legal body
     content: `Men, {patientName}, {clinicName} klinikasida tibbiy xizmatlarni olishga roziman.
 
 Menga quyidagi davolash turlari taklif etildi:
@@ -100,8 +103,9 @@ Men o'zim va/yoki vakillarim tomonidan taqdim etilgan ma'lumotlar to'g'ri ekanli
   {
     id: 'privacy-consent',
     type: 'privacy',
-    title: 'Maxfiylik siyosati roziligi',
-    description: 'Shaxsiy ma\'lumotlarni qayta ishlashga rozilik',
+    titleKey: 'remaining.esign.privacyTitle',
+    descriptionKey: 'remaining.esign.privacyDesc',
+    // i18n-allow: official legal body
     content: `Men, {patientName}, {clinicName} klinikasiga shaxsiy ma'lumotlarimni qayta ishlashga rozilik beraman.
 
 Qayta ishlash maqsadlari:
@@ -126,8 +130,9 @@ Men o'z roziligimni istalgan vaqtda bekor qilish huquqiga egaligimni bilaman.`,
   {
     id: 'financial-agreement',
     type: 'financial',
-    title: 'Moliyaviy shartnoma',
-    description: 'Davolash xarajatlari va to\'lov shartlari',
+    titleKey: 'remaining.esign.financialTitle',
+    descriptionKey: 'remaining.esign.financialDesc',
+    // i18n-allow: official legal body
     content: `Men, {patientName}, {clinicName} klinikasida ko'rsatilgan tibbiy xizmatlar uchun to'lov majburiyatlarini tasdiqlayman.
 
 Davolash narxi: {treatmentCost}
@@ -147,8 +152,9 @@ Men moliyaviy majburiyatlarimni to'liq tushundim va roziman.`,
   {
     id: 'anesthesia-consent',
     type: 'anesthesia',
-    title: 'Narkoz rozilik formasi',
-    description: 'Anesteziya va sedatsiya uchun rozilik',
+    titleKey: 'remaining.esign.anesthesiaTitle',
+    descriptionKey: 'remaining.esign.anesthesiaDesc',
+    // i18n-allow: official legal body
     content: `Men, {patientName}, {clinicName} klinikasida anesteziya/sedatsiya olishga roziman.
 
 Menga quyidagi ma'lumotlar berildi:
@@ -172,8 +178,9 @@ Men anesteziya xavf-xatarlarini tushundim va rozilik beraman.`,
   {
     id: 'photo-consent',
     type: 'photo',
-    title: 'Surat olish roziligi',
-    description: 'Tibbiy va ta\'lim maqsadlarida surat olish',
+    titleKey: 'remaining.esign.photoTitle',
+    descriptionKey: 'remaining.esign.photoDesc',
+    // i18n-allow: official legal body
     content: `Men, {patientName}, {clinicName} klinikasiga quyidagi maqsadlarda suratlarimni olish va ishlatishga rozilik beraman:
 
 Ruxsat etilgan maqsadlar:
@@ -322,7 +329,9 @@ const useSignaturePad = (width = 600, height = 200) => {
  * @param {Function} props.onSignatureChange - Callback when signature changes
  * @param {string} props.label - Label text
  */
-const SignaturePad = React.memo(({ onSignatureChange, label = 'Imzo' }) => {
+const SignaturePad = React.memo(({ onSignatureChange, label }) => {
+  const { t } = useTranslation();
+  const resolvedLabel = label || t('remaining.esign.signature');
   const { canvasRef, hasSignature, startDrawing, draw, stopDrawing, clear, undo, toDataURL } = 
     useSignaturePad(600, 200);
 
@@ -332,7 +341,7 @@ const SignaturePad = React.memo(({ onSignatureChange, label = 'Imzo' }) => {
 
   return (
     <div className="space-y-3">
-      <Label className="text-base font-medium">{label}</Label>
+      <Label className="text-base font-medium">{resolvedLabel}</Label>
       <div className="relative">
         <canvas
           ref={canvasRef}
@@ -349,7 +358,7 @@ const SignaturePad = React.memo(({ onSignatureChange, label = 'Imzo' }) => {
         />
         {!hasSignature && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span className="text-gray-400 text-sm">Bu yerga imzo qo'ying</span>
+            <span className="text-gray-400 text-sm">{t('remaining.esign.signHere')}</span>
           </div>
         )}
       </div>
@@ -362,7 +371,7 @@ const SignaturePad = React.memo(({ onSignatureChange, label = 'Imzo' }) => {
           disabled={!hasSignature}
         >
           <Undo className="w-4 h-4 mr-1" />
-          Orqaga
+          {t('common.back')}
         </Button>
         <Button
           type="button"
@@ -372,7 +381,7 @@ const SignaturePad = React.memo(({ onSignatureChange, label = 'Imzo' }) => {
           disabled={!hasSignature}
         >
           <X className="w-4 h-4 mr-1" />
-          Tozalash
+          {t('common.clear')}
         </Button>
       </div>
     </div>
@@ -387,6 +396,7 @@ SignaturePad.displayName = 'SignaturePad';
  * @param {Object} props.formData - Form field values
  */
 const FormPreview = React.memo(({ template, formData }) => {
+  const { t } = useTranslation();
   const renderedContent = useMemo(() => {
     let content = template.content;
     Object.entries(formData).forEach(([key, value]) => {
@@ -399,8 +409,8 @@ const FormPreview = React.memo(({ template, formData }) => {
   return (
     <div className="bg-white p-8 rounded-lg border shadow-sm">
       <div className="text-center mb-6">
-        <h2 className="text-xl font-bold text-gray-900">{template.title}</h2>
-        <p className="text-sm text-gray-500 mt-1">{template.description}</p>
+        <h2 className="text-xl font-bold text-gray-900">{t(template.titleKey)}</h2>
+        <p className="text-sm text-gray-500 mt-1">{t(template.descriptionKey)}</p>
       </div>
       <Separator className="my-4" />
       <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
@@ -409,15 +419,15 @@ const FormPreview = React.memo(({ template, formData }) => {
       <Separator className="my-6" />
       <div className="grid grid-cols-2 gap-8 mt-8">
         <div>
-          <p className="text-xs text-gray-500 mb-2">Bemor imzosi:</p>
+          <p className="text-xs text-gray-500 mb-2">{t('remaining.esign.patientSignature')}:</p>
           <div className="h-16 border-b border-gray-400" />
-          <p className="text-xs text-gray-500 mt-1">Sana: _______________</p>
+          <p className="text-xs text-gray-500 mt-1">{t('common.date')}: _______________</p>
         </div>
         {template.requiresWitness && (
           <div>
-            <p className="text-xs text-gray-500 mb-2">Guvoh imzosi:</p>
+            <p className="text-xs text-gray-500 mb-2">{t('remaining.esign.witnessSignature')}:</p>
             <div className="h-16 border-b border-gray-400" />
-            <p className="text-xs text-gray-500 mt-1">Sana: _______________</p>
+            <p className="text-xs text-gray-500 mt-1">{t('common.date')}: _______________</p>
           </div>
         )}
       </div>
@@ -431,6 +441,7 @@ FormPreview.displayName = 'FormPreview';
  * @returns {JSX.Element}
  */
 export default function ESignature() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -471,14 +482,14 @@ export default function ESignature() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['signatures'] });
-      toast.success('Imzo saqlandi', {
-        description: 'Elektron imzo muvaffaqiyatli saqlandi'
+      toast.success(t('remaining.esign.saved'), {
+        description: t('remaining.esign.savedDesc')
       });
       resetForm();
     },
     onError: (error) => {
-      toast.error('Xatolik', {
-        description: error.message || 'Imzoni saqlashda xatolik yuz berdi'
+      toast.error(t('common.error'), {
+        description: error.message || t('remaining.esign.saveError')
       });
     }
   });
@@ -495,8 +506,8 @@ export default function ESignature() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['signatures'] });
-      toast.success('Imzo bekor qilindi', {
-        description: 'Elektron imzo muvaffaqiyatli bekor qilindi'
+      toast.success(t('remaining.esign.revoked'), {
+        description: t('remaining.esign.revokedDesc')
       });
     }
   });
@@ -544,33 +555,33 @@ export default function ESignature() {
    */
   const validateForm = useCallback(() => {
     if (!selectedTemplate) {
-      toast.error('Xatolik', { description: 'Forma turini tanlang' });
+      toast.error(t('common.error'), { description: t('remaining.esign.selectForm') });
       return false;
     }
     if (!selectedPatient) {
-      toast.error('Xatolik', { description: 'Bemorni tanlang' });
+      toast.error(t('common.error'), { description: t('remaining.esign.selectPatient') });
       return false;
     }
     if (!signatureData) {
-      toast.error('Xatolik', { description: 'Imzo qo\'ying' });
+      toast.error(t('common.error'), { description: t('remaining.esign.needSignature') });
       return false;
     }
 
     const missingFields = selectedTemplate.requiredFields.filter(field => !formData[field]);
     if (missingFields.length > 0) {
-      toast.error('Xatolik', { 
-        description: `Quyidagi maydonlarni to'ldiring: ${missingFields.join(', ')}` 
+      toast.error(t('common.error'), { 
+        description: t('remaining.esign.fillFields', { fields: missingFields.join(', ') })
       });
       return false;
     }
 
     if (selectedTemplate.requiresWitness && !witnessSignature) {
-      toast.error('Xatolik', { description: 'Guvoh imzosi talab qilinadi' });
+      toast.error(t('common.error'), { description: t('remaining.esign.witnessRequired') });
       return false;
     }
 
     return true;
-  }, [selectedTemplate, selectedPatient, signatureData, formData, witnessSignature]);
+  }, [selectedTemplate, selectedPatient, signatureData, formData, witnessSignature, t]);
 
   /**
    * Handle form submission
@@ -582,7 +593,7 @@ export default function ESignature() {
       patientId: selectedPatient.id,
       patientName: formData.patientName,
       formType: selectedTemplate.type,
-      formTitle: selectedTemplate.title,
+      formTitle: t(selectedTemplate.titleKey),
       signatureData,
       witnessSignature: selectedTemplate.requiresWitness ? witnessSignature : null,
       ipAddress: window.location.hostname,
@@ -594,7 +605,7 @@ export default function ESignature() {
     };
 
     createSignature.mutate(signatureRecord);
-  }, [validateForm, selectedPatient, formData, selectedTemplate, signatureData, witnessSignature, user, createSignature]);
+  }, [validateForm, selectedPatient, formData, selectedTemplate, signatureData, witnessSignature, user, createSignature, t]);
 
   /**
    * Generate PDF from signature record
@@ -607,7 +618,7 @@ export default function ESignature() {
     // Create printable window
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      toast({ title: 'Xatolik', description: 'Print oynasini ochib bo\'lmadi', variant: 'destructive' });
+      toast({ title: t('common.error'), description: t('remaining.esign.printBlocked'), variant: 'destructive' });
       return;
     }
 
@@ -620,7 +631,7 @@ export default function ESignature() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${template.title}</title>
+        <title>${translate(template.titleKey)}</title>
         <style>
           body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; }
           .header { text-align: center; margin-bottom: 30px; }
@@ -635,35 +646,35 @@ export default function ESignature() {
       </head>
       <body>
         <div class="header">
-          <div class="title">${template.title}</div>
+          <div class="title">${translate(template.titleKey)}</div>
           <div>Dental Pro Clinic</div>
         </div>
         <div class="content">${content}</div>
         <div class="signatures">
           <div class="signature-box">
-            <div>Bemor imzosi:</div>
+            <div>${translate('remaining.esign.patientSignature')}:</div>
             <img src="${signature.signatureData}" class="signature-img" alt="Signature" />
             <div>${formatDate(signature.signedAt)}</div>
           </div>
           ${signature.witnessSignature ? `
           <div class="signature-box">
-            <div>Guvoh imzosi:</div>
+            <div>${translate('remaining.esign.witnessSignature')}:</div>
             <img src="${signature.witnessSignature}" class="signature-img" alt="Witness" />
           </div>
           ` : ''}
         </div>
         <div class="footer">
-          <p>Imzo ID: <span class="id-code">${signature.id}</span></p>
-          <p>IP manzil: ${signature.ipAddress}</p>
-          <p>Sana: ${formatDate(signature.signedAt)}</p>
-          <p>Bu hujjat elektron tarzda imzolandi va qonuniy kuchga ega.</p>
+          <p>${translate('remaining.esign.signatureId')}: <span class="id-code">${signature.id}</span></p>
+          <p>${translate('remaining.esign.ipAddress')}: ${signature.ipAddress}</p>
+          <p>${translate('common.date')}: ${formatDate(signature.signedAt)}</p>
+          <p>${translate('remaining.esign.legalFooter')}</p>
         </div>
       </body>
       </html>
     `);
     printWindow.document.close();
     printWindow.print();
-  }, []);
+  }, [t]);
 
   // Filter signatures
   const filteredSignatures = useMemo(() => {
@@ -691,9 +702,9 @@ export default function ESignature() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Elektron Imzo</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('remaining.esign.title')}</h1>
           <p className="text-muted-foreground mt-1">
-            Bemorlar rozilik formalarini elektron tarzda imzolash
+            {t('remaining.esign.subtitle')}
           </p>
         </div>
       </div>
@@ -704,7 +715,7 @@ export default function ESignature() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Jami imzolar</p>
+                <p className="text-sm text-muted-foreground">{t('remaining.esign.total')}</p>
                 <p className="text-2xl font-bold">{stats.total}</p>
               </div>
               <FileSignature className="w-8 h-8 text-blue-500" />
@@ -715,7 +726,7 @@ export default function ESignature() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Faol</p>
+                <p className="text-sm text-muted-foreground">{t('common.active')}</p>
                 <p className="text-2xl font-bold">{stats.active}</p>
               </div>
               <CheckCircle className="w-8 h-8 text-green-500" />
@@ -726,7 +737,7 @@ export default function ESignature() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Bekor qilingan</p>
+                <p className="text-sm text-muted-foreground">{t('status.cancelled')}</p>
                 <p className="text-2xl font-bold">{stats.revoked}</p>
               </div>
               <X className="w-8 h-8 text-red-500" />
@@ -737,7 +748,7 @@ export default function ESignature() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Bugun</p>
+                <p className="text-sm text-muted-foreground">{t('common.today')}</p>
                 <p className="text-2xl font-bold">{stats.today}</p>
               </div>
               <Calendar className="w-8 h-8 text-purple-500" />
@@ -750,11 +761,11 @@ export default function ESignature() {
         <TabsList>
           <TabsTrigger value="new">
             <Pen className="w-4 h-4 mr-2" />
-            Yangi imzo
+            {t('remaining.esign.newSignature')}
           </TabsTrigger>
           <TabsTrigger value="history">
             <FileText className="w-4 h-4 mr-2" />
-            Imzolar tarixi
+            {t('remaining.esign.history')}
           </TabsTrigger>
         </TabsList>
 
@@ -766,7 +777,7 @@ export default function ESignature() {
               {/* Template Selection */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Forma turini tanlang</CardTitle>
+                  <CardTitle>{t('remaining.esign.selectForm')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-3">
@@ -780,10 +791,10 @@ export default function ESignature() {
                             : 'hover:bg-gray-50'
                         }`}
                       >
-                        <div className="font-medium">{template.title}</div>
-                        <div className="text-sm text-gray-500">{template.description}</div>
+                        <div className="font-medium">{t(template.titleKey)}</div>
+                        <div className="text-sm text-gray-500">{t(template.descriptionKey)}</div>
                         {template.requiresWitness && (
-                          <Badge variant="secondary" className="mt-2">Guvoh talab etiladi</Badge>
+                          <Badge variant="secondary" className="mt-2">{t('remaining.esign.witnessNeeded')}</Badge>
                         )}
                       </button>
                     ))}
@@ -794,12 +805,12 @@ export default function ESignature() {
               {/* Patient Selection */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Bemorni tanlang</CardTitle>
+                  <CardTitle>{t('remaining.esign.selectPatient')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <Select value={selectedPatient?.id} onValueChange={handlePatientSelect}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Bemorni tanlang" />
+                      <SelectValue placeholder={t('remaining.esign.selectPatient')} />
                     </SelectTrigger>
                     <SelectContent>
                       {patients.map(patient => (
@@ -813,18 +824,18 @@ export default function ESignature() {
                   {selectedTemplate?.requiredFields.map(field => (
                     <div key={field}>
                       <Label>
-                        {field === 'patientName' && 'F.I.Sh.'}
-                        {field === 'patientPhone' && 'Telefon'}
-                        {field === 'patientAddress' && 'Manzil'}
-                        {field === 'treatmentCost' && 'Davolash narxi'}
-                        {field === 'paymentMethod' && 'To\'lov usuli'}
-                        {field === 'emergencyContact' && 'Favqulodda kontakt'}
-                        {field === 'emergencyPhone' && 'Favqulodda telefon'}
+                        {field === 'patientName' && t('remaining.esign.fullName')}
+                        {field === 'patientPhone' && t('common.phone')}
+                        {field === 'patientAddress' && t('common.address')}
+                        {field === 'treatmentCost' && t('remaining.esign.treatmentCost')}
+                        {field === 'paymentMethod' && t('remaining.esign.paymentMethod')}
+                        {field === 'emergencyContact' && t('remaining.esign.emergencyContact')}
+                        {field === 'emergencyPhone' && t('remaining.esign.emergencyPhone')}
                       </Label>
                       <Input
                         value={formData[field] || ''}
                         onChange={(e) => handleFieldChange(field, e.target.value)}
-                        placeholder="Kiriting..."
+                        placeholder={t('remaining.esign.enterPlaceholder')}
                       />
                     </div>
                   ))}
@@ -834,16 +845,16 @@ export default function ESignature() {
               {/* Signature Pads */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Imzo</CardTitle>
+                  <CardTitle>{t('remaining.esign.signature')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <SignaturePad
-                    label="Bemor imzosi"
+                    label={t('remaining.esign.patientSignature')}
                     onSignatureChange={setSignatureData}
                   />
                   {selectedTemplate?.requiresWitness && (
                     <SignaturePad
-                      label="Guvoh imzosi"
+                      label={t('remaining.esign.witnessSignature')}
                       onSignatureChange={setWitnessSignature}
                     />
                   )}
@@ -861,7 +872,7 @@ export default function ESignature() {
                 ) : (
                   <Save className="w-4 h-4 mr-2" />
                 )}
-                Imzoni saqlash
+                {t('remaining.esign.saveSignature')}
               </Button>
             </div>
 
@@ -869,8 +880,8 @@ export default function ESignature() {
             <div>
               <Card className="sticky top-6">
                 <CardHeader>
-                  <CardTitle>Forma ko'rinishi</CardTitle>
-                  <CardDescription>Imzolanadigan forma shakli</CardDescription>
+                  <CardTitle>{t('remaining.esign.formPreview')}</CardTitle>
+                  <CardDescription>{t('remaining.esign.formPreviewHint')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ScrollArea className="h-[600px]">
@@ -879,7 +890,7 @@ export default function ESignature() {
                     ) : (
                       <div className="text-center py-12 text-gray-400">
                         <FileText className="w-12 h-12 mx-auto mb-4" />
-                        <p>Forma turini tanlang</p>
+                        <p>{t('remaining.esign.selectForm')}</p>
                       </div>
                     )}
                   </ScrollArea>
@@ -898,7 +909,7 @@ export default function ESignature() {
                 <div className="flex-1 relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input
-                    placeholder="Bemor yoki forma nomi bo'yicha qidirish..."
+                    placeholder={t('remaining.esign.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10"
@@ -907,12 +918,12 @@ export default function ESignature() {
                 <Select value={filterType} onValueChange={setFilterType}>
                   <SelectTrigger className="w-48">
                     <Filter className="w-4 h-4 mr-2" />
-                    <SelectValue placeholder="Barcha turlar" />
+                    <SelectValue placeholder={t('remaining.esign.allTypes')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Barcha turlar</SelectItem>
-                    {FORM_TEMPLATES.map(t => (
-                      <SelectItem key={t.type} value={t.type}>{t.title}</SelectItem>
+                    <SelectItem value="all">{t('remaining.esign.allTypes')}</SelectItem>
+                    {FORM_TEMPLATES.map(tmpl => (
+                      <SelectItem key={tmpl.type} value={tmpl.type}>{t(tmpl.titleKey)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -935,7 +946,7 @@ export default function ESignature() {
                         <p className="text-sm text-gray-500">{signature.patientName}</p>
                         <div className="flex items-center gap-2 mt-1">
                           <Badge variant={signature.status === 'active' ? 'default' : 'secondary'}>
-                            {signature.status === 'active' ? 'Faol' : 'Bekor qilingan'}
+                            {signature.status === 'active' ? t('common.active') : t('status.cancelled')}
                           </Badge>
                           <span className="text-xs text-gray-400">
                             {formatDate(signature.signedAt)}
@@ -962,7 +973,7 @@ export default function ESignature() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => revokeSignature.mutate({ id: signature.id, reason: 'Bemor so\'rovi' })}
+                          onClick={() => revokeSignature.mutate({ id: signature.id, reason: t('remaining.esign.patientRequest') })}
                           disabled={revokeSignature.isPending}
                         >
                           <Trash2 className="w-4 h-4 text-red-500" />
@@ -976,7 +987,7 @@ export default function ESignature() {
             {filteredSignatures.length === 0 && (
               <div className="text-center py-12 text-gray-400">
                 <FileText className="w-12 h-12 mx-auto mb-4" />
-                <p>Imzolar topilmadi</p>
+                <p>{t('remaining.esign.noneFound')}</p>
               </div>
             )}
           </div>
@@ -1002,20 +1013,20 @@ export default function ESignature() {
                 />
               </div>
               <div className="text-sm space-y-2">
-                <p><strong>Imzo ID:</strong> {viewSignature.id}</p>
-                <p><strong>IP manzil:</strong> {viewSignature.ipAddress}</p>
-                <p><strong>Status:</strong> {viewSignature.status === 'active' ? 'Faol' : 'Bekor qilingan'}</p>
+                <p><strong>{t('remaining.esign.signatureId')}:</strong> {viewSignature.id}</p>
+                <p><strong>{t('remaining.esign.ipAddress')}:</strong> {viewSignature.ipAddress}</p>
+                <p><strong>{t('remaining.esign.status')}:</strong> {viewSignature.status === 'active' ? t('common.active') : t('status.cancelled')}</p>
                 {viewSignature.revokedAt && (
-                  <p><strong>Bekor qilingan:</strong> {formatDate(viewSignature.revokedAt)}</p>
+                  <p><strong>{t('status.cancelled')}:</strong> {formatDate(viewSignature.revokedAt)}</p>
                 )}
               </div>
               <div className="flex gap-2">
                 <Button onClick={() => generatePDF(viewSignature)} className="flex-1">
                   <Printer className="w-4 h-4 mr-2" />
-                  Chop etish
+                  {t('common.print')}
                 </Button>
                 <Button variant="outline" onClick={() => setViewSignature(null)}>
-                  Yopish
+                  {t('common.close')}
                 </Button>
               </div>
             </div>

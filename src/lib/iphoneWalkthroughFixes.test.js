@@ -22,16 +22,16 @@ test('patient tooth service sheet stays below the iPhone status bar and above th
   assert.match(css, /\[data-testid="tooth-sheet"\]/);
   assert.match(css, /max-height:\s*calc\(var\(--app-vvh, 100lvh\) - var\(--app-safe-top\) - var\(--tooth-sheet-bottom\) - 8px\)/);
   assert.match(css, /--tooth-sheet-bottom,\s*0px/);
-  assert.match(chart, /aria-label="Yopish"/);
-  assert.match(chart, /\{active\}-tish/);
+  assert.match(chart, /aria-label=\{t\('common\.close'\)\}/);
+  assert.match(chart, /\$\{active\}-tish rentgeni/);
 });
 
 test('Staff add modal, credentials, and Kirish tab show the CRM login URL and clinic ID', () => {
   const staff = read('../pages/Staff.jsx');
   assert.match(staff, /clinicStaffLoginUrl/);
   assert.match(staff, /data-testid="staff-login-info"/);
-  assert.match(staff, /CRM kirish havolasi/);
-  assert.match(staff, /Klinika ID/);
+  assert.match(staff, /staff\.crmLoginUrl/);
+  assert.match(staff, /settings\.integration\.status\.clinicId/);
   assert.match(staff, /staff-login-url/);
   assert.match(staff, /staff-clinic-id/);
   assert.match(staff, /readPhoneMaskChange\(newStaff\.phone/);
@@ -42,17 +42,17 @@ test('Staff add modal, credentials, and Kirish tab show the CRM login URL and cl
   assert.doesNotMatch(staff, /phone: e\.target\.value/);
   const credentials = staff.slice(staff.indexOf('function renderCredentials'), staff.indexOf('function renderEditForm'));
   assert.match(credentials, /clinicStaffLoginUrl\(\)/);
-  assert.match(credentials, /Klinika ID/);
+  assert.match(credentials, /settings\.integration\.status\.clinicId/);
   const loginTab = staff.slice(staff.indexOf("tab === 'login'"));
-  assert.match(loginTab, /CRM kirish havolasi/);
-  assert.match(loginTab, /Klinika ID/);
+  assert.match(loginTab, /staff\.crmLoginUrl|StaffLoginInfo/);
+  assert.match(loginTab, /settings\.integration\.status\.clinicId|StaffLoginInfo/);
   assert.match(loginTab, /Login/);
 });
 
 test('past appointment times keep the inline warning and skip the duplicate toast on selection', () => {
   const modal = read('../components/appointments/AppointmentModal.jsx');
   assert.match(modal, /data-testid="appointment-past-warning"/);
-  assert.match(modal, /Bu vaqt o'tib ketgan, boshqa vaqtni tanlang/);
+  assert.match(modal, /appointments\.timePassed/);
   const slotClick = modal.slice(modal.indexOf('if (isPastSlot && !keepHistorical)'), modal.indexOf('if (offSchedule && !isClinicManager(user))'));
   assert.match(slotClick, /setBusyInfo/);
   assert.doesNotMatch(slotClick, /toast\.warning/);
@@ -81,8 +81,8 @@ test('appointment, invoice, plan detail, and staff dialogs include DialogDescrip
 
   assert.match(appointment, /DialogDescription/);
   assert.match(invoice, /DialogDescription/);
-  assert.match(invoice, /Hisob-faktura/);
-  assert.match(plans, /Reja Tafsiloti/);
+  assert.match(invoice, /receipt\.invoice/);
+  assert.match(plans, /treatmentPlan\.planDetailsTitle/);
   assert.match(plans, /<DialogDescription/);
   const staffDialogs = staff.match(/<DialogTitle/g) || [];
   const staffDescriptions = staff.match(/<DialogDescription/g) || [];

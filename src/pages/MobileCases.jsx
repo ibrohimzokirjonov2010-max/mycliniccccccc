@@ -23,7 +23,8 @@ export default function MobileCases() {
   const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
 
   const [searchQuery, setSearchQuery] = useRestorableState('searchQuery', "");
-  const [activeTag, setActiveTag] = useState("Barchasi");
+  const ALL_TAG = 'Barchasi'; // i18n-allow: stored catalog value
+  const [activeTag, setActiveTag] = useState(ALL_TAG);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const navigate = useNavigate();
@@ -82,7 +83,7 @@ export default function MobileCases() {
         } catch (e) {
           console.warn("Cases fetch error:", e);
           setCases([]);
-          toast.error(e?.message || "Keyslar serverdan yuklanmadi");
+          toast.error(e?.message || t('remaining.cases.mobileLoadFailed'));
         }
 
         // Fetch Categories
@@ -96,7 +97,7 @@ export default function MobileCases() {
         }
 
       } catch (err) {
-        console.error("Ma'lumotlarni yuklashda xatolik:", err);
+        console.error(t('remaining.cases.loadError'), err);
       } finally {
         setIsLoading(false);
       }
@@ -105,27 +106,27 @@ export default function MobileCases() {
   }, [clinicId, isDoctor, user?.id, user?.name]);
 
   const handleDeleteCase = async (caseId) => {
-    if (!window.confirm("Haqiqatan ham ushbu klinik keysni o'chirmoqchimisiz?")) return;
+    if (!window.confirm(t('remaining.cases.mobileDeleteConfirm'))) return;
     try {
       await base44.entities.Case.delete(caseId);
       await mediaStorage.deleteCaseMedia(caseId);
       setCases(prev => prev.filter(c => c.id !== caseId));
       setSelectedCase(null);
-      toast.success("Keys muvaffaqiyatli o'chirildi!");
+      toast.success(t('remaining.cases.mobileDeleted'));
     } catch (err) {
       console.error("Delete error:", err);
-      toast.error(err.message || "O'chirishda xatolik");
+      toast.error(err.message || t('remaining.cases.deleteError'));
     }
   };
 
-  const ALL_TAGS = ["Barchasi", ...new Set([...cases.flatMap(c => c.tags), ...customTags])];
+  const ALL_TAGS = [ALL_TAG, ...new Set([...cases.flatMap(c => c.tags), ...customTags])];
 
   const handleAddTag = async (tagName) => {
     if (!tagName || !tagName.trim()) return;
     const trimmed = tagName.trim();
     
     if (ALL_TAGS.includes(trimmed)) {
-      toast.error("Ushbu kategoriya allaqachon mavjud");
+      toast.error(t('remaining.cases.categoryExists'));
       return;
     }
 
@@ -138,10 +139,10 @@ export default function MobileCases() {
         setCustomTags([...customTags, trimmed]);
         setActiveTag(trimmed);
         setIsTagModalOpen(false);
-        toast.success(`"${trimmed}" doimiy saqlandi`);
+        toast.success(t('remaining.cases.categorySavedShort', { name: trimmed }));
       }
     } catch (e) {
-      console.warn("Bazaga saqlab bo'mladi (vaqtinchalik saqlanadi):", e.message);
+      console.warn(t('remaining.cases.categoryTempSaveShort'), e.message);
       setCustomTags([...customTags, trimmed]);
       setActiveTag(trimmed);
       setIsTagModalOpen(false);
@@ -154,7 +155,7 @@ export default function MobileCases() {
     const matchesSearch = name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           String(c.description || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
                           tags.join("").toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesTag = activeTag === "Barchasi" || tags.includes(activeTag);
+    const matchesTag = activeTag === ALL_TAG || tags.includes(activeTag);
     return matchesSearch && matchesTag;
   });
 
@@ -168,13 +169,13 @@ export default function MobileCases() {
           actions={(
             <HeaderAction
               onClick={() => setIsModalOpen(true)}
-              ariaLabel={t('cases.addNewCase') || "Yangi keys qo'shish"}
+              ariaLabel={t('remaining.cases.addNew')}
             />
           )}
         >
           <div className="min-w-0">
-            <h1 className="truncate text-[22px] font-extrabold tracking-tight text-slate-900">Davolash natijalari</h1>
-            <p className="truncate text-[14px] font-medium text-[#1499AD]/80">Oldin/keyin rasmlari va bemor ishlari</p>
+            <h1 className="truncate text-[22px] font-extrabold tracking-tight text-slate-900">{t('remaining.cases.mobileTitle')}</h1>
+            <p className="truncate text-[14px] font-medium text-[#1499AD]/80">{t('remaining.cases.mobileSubtitle')}</p>
           </div>
         </PageHeader>
 
@@ -183,7 +184,7 @@ export default function MobileCases() {
           <Input 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Keyslarni izlash..."
+            placeholder={t('remaining.cases.mobileSearch')}
             className="w-full bg-slate-100 border-none pl-10 h-12 rounded-2xl text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1499AD]/20"
           />
         </div>
@@ -195,7 +196,7 @@ export default function MobileCases() {
           <Info className="w-4 h-4" />
         </div>
         <p className="text-[13px] font-semibold text-slate-600 tracking-tight leading-snug">
-          Rasm hajmi 2 MB dan oshmasin
+          {t('remaining.cases.imageSizeLimit')}
         </p>
       </div>
 
@@ -212,7 +213,7 @@ export default function MobileCases() {
                     : 'text-slate-500 bg-white border border-slate-100'
                 }`}
               >
-                {tag}
+                {tag === ALL_TAG ? t('cases.all') : tag}
               </button>
             ))}
             <button
@@ -220,7 +221,7 @@ export default function MobileCases() {
               className="shrink-0 h-12 px-5 rounded-xl text-[13px] font-black uppercase tracking-wider whitespace-nowrap bg-white border border-dashed border-[#1499AD] text-[#1499AD] flex items-center gap-1 active:scale-95 transition-transform"
             >
               <Sparkles className="w-4 h-4" />
-              <span>Qo'shish</span>
+              <span>{t('common.add')}</span>
             </button>
          </div>
       </div>
@@ -229,7 +230,7 @@ export default function MobileCases() {
       {isLoading ? (
          <div className="flex flex-col items-center justify-center py-20 gap-3">
             <div className="w-10 h-10 border-4 border-[#1499AD]/20 border-t-[#1499AD] rounded-full animate-spin" />
-            <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Bazadan yuklanmoqda...</p>
+            <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">{t('cases.loadingData')}</p>
          </div>
       ) : (
       <div className="px-4 space-y-4 mt-2">
@@ -269,8 +270,8 @@ export default function MobileCases() {
                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 flex gap-2 text-[#1499AD]/60"><i className="block w-0.5 h-3 bg-current rounded -rotate-45" /><i className="block w-0.5 h-3.5 bg-current rounded" /><i className="block w-0.5 h-3 bg-current rounded rotate-45" /></span>
                  <ImageIcon className="w-14 h-14 text-[#1499AD]/70" />
                </div>
-               <p className="font-bold text-[16px] text-slate-900">Keyslar topilmadi</p>
-               <p className="text-[14px] text-slate-500 mt-1 max-w-[290px]">Hozircha hech qanday klinik keys mavjud emas. Yangi keys qo'shib, o'z ishlaringizni saqlang.</p>
+               <p className="font-bold text-[16px] text-slate-900">{t('remaining.cases.mobileNoneFound')}</p>
+               <p className="text-[14px] text-slate-500 mt-1 max-w-[290px]">{t('remaining.cases.mobileEmptyHint')}</p>
              </div>
           )}
         </AnimatePresence>
@@ -293,11 +294,11 @@ export default function MobileCases() {
       <MobileUploadModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
-        existingTags={ALL_TAGS.filter(t => t !== "Barchasi")}
+        existingTags={ALL_TAGS.filter(tag => tag !== ALL_TAG)}
         patients={dbPatients}
         doctors={dbDoctors.map(d => d.name || d.full_name)}
         onSave={async (newCase) => {
-          const loadingToast = toast.loading("Keys saqlanmoqda...");
+          const loadingToast = toast.loading(t('remaining.cases.mobileSaving'));
           try {
              let finalImages = { ...newCase.images };
 
@@ -323,14 +324,14 @@ export default function MobileCases() {
                 await mediaStorage.saveCaseMedia(enriched.id, enriched.images);
 
                 setCases(prev => [enriched, ...prev.filter(c => c.id !== enriched.id)]);
-                toast.success("Keys muvaffaqiyatli saqlandi!", { id: loadingToast });
+                toast.success(t('remaining.cases.mobileSaved'), { id: loadingToast });
                 setIsModalOpen(false);
              } else {
-                toast.error("Keys serverga saqlanmadi", { id: loadingToast });
+                toast.error(t('remaining.cases.mobileSaveFailed'), { id: loadingToast });
              }
           } catch (e) {
              console.error(e);
-             toast.error(e.message || "Keys serverga saqlanmadi", { id: loadingToast });
+             toast.error(e.message || t('remaining.cases.mobileSaveFailed'), { id: loadingToast });
           }
         }} 
       />
@@ -383,6 +384,7 @@ const compressImage = (base64Str, maxWidth = 1200, quality = 0.7) => {
 /* -------------------------------------------------------------------------- */
 function AddTagModalMobile({ isOpen, onClose, onAdd }) {
   useBackClose(isOpen, onClose);
+  const { t } = useTranslation();
   const [tagName, setTagName] = useState("");
 
   if (!isOpen) return null;
@@ -397,21 +399,21 @@ function AddTagModalMobile({ isOpen, onClose, onAdd }) {
       >
         <div className="w-12 h-1.5 bg-slate-100 rounded-full mx-auto mb-8" />
         
-        <h3 className="text-xl font-black text-slate-900 mb-2 uppercase tracking-tight">Yangi Kategoriya</h3>
-        <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-8">Guruhlash uchun nom kiriting</p>
+        <h3 className="text-xl font-black text-slate-900 mb-2 uppercase tracking-tight">{t('cases.newCategory')}</h3>
+        <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-8">{t('remaining.cases.groupNameHint')}</p>
 
         <div className="space-y-6">
           <Input 
              autoFocus
              value={tagName}
              onChange={e => setTagName(e.target.value)}
-             placeholder="Masalan: Implant, Breket..."
+             placeholder={t('remaining.cases.mobileCategoryPlaceholder')}
              className="h-16 rounded-[1.5rem] bg-slate-50 border-slate-100 px-6 text-base"
           />
           
           <div className="flex gap-3 pb-4">
-            <button onClick={onClose} className="flex-1 h-14 rounded-2xl font-black text-[10px] text-slate-400 uppercase tracking-widest bg-slate-50">Bekor</button>
-            <button onClick={() => onAdd(tagName)} className="flex-1 h-14 rounded-2xl bg-[#1499AD] text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-[#1499AD]/20">Qo'shish</button>
+            <button onClick={onClose} className="flex-1 h-14 rounded-2xl font-black text-[10px] text-slate-400 uppercase tracking-widest bg-slate-50">{t('remaining.cases.cancelShort')}</button>
+            <button onClick={() => onAdd(tagName)} className="flex-1 h-14 rounded-2xl bg-[#1499AD] text-white font-black text-[10px] uppercase tracking-widest shadow-lg shadow-[#1499AD]/20">{t('common.add')}</button>
           </div>
         </div>
       </motion.div>
@@ -425,6 +427,7 @@ function AddTagModalMobile({ isOpen, onClose, onAdd }) {
 /*                        MOBILE BEFORE/AFTER VIEWER                          */
 /* -------------------------------------------------------------------------- */
 function MobileCaseViewer({ data, onClose, onDelete }) {
+  const { t } = useTranslation();
   useBackClose(true, onClose);
   const [sliderPos, setSliderPos] = useState(50);
   const [isDrawingMode, setIsDrawingMode] = useState(false);
@@ -595,25 +598,25 @@ function MobileCaseViewer({ data, onClose, onDelete }) {
              onTouchEnd={stopDrawing}
           />
 
-          <div className="absolute top-3 left-3 bg-black/60 px-2 py-1 rounded text-white text-[10px] font-black uppercase tracking-widest pointer-events-none">Oldin</div>
-          <div className="absolute top-3 right-3 bg-[#1499AD] px-2 py-1 rounded text-white text-[10px] font-black uppercase tracking-widest pointer-events-none">Keyin</div>
+          <div className="absolute top-3 left-3 bg-black/60 px-2 py-1 rounded text-white text-[10px] font-black uppercase tracking-widest pointer-events-none">{t('cases.detail.before')}</div>
+          <div className="absolute top-3 right-3 bg-[#1499AD] px-2 py-1 rounded text-white text-[10px] font-black uppercase tracking-widest pointer-events-none">{t('cases.detail.after')}</div>
         </div>
 
         {/* DETAILS */}
         <div className="p-6 bg-white flex-1 pb-16">
            {isDrawingMode && (
               <div className="mb-4 bg-[#1499AD]/10 border border-[#1499AD]/20 p-3 rounded-xl text-[#1499AD] text-xs font-bold text-center animate-pulse">
-                Hozirda chizish rejimidasiz.
+                {t('remaining.cases.drawingNow')}
               </div>
            )}
            <div className="flex flex-wrap gap-2 mb-4">
-              {data.tags.map(t => (
-                <span key={t} className="px-3 py-1.5 bg-slate-100 rounded-lg text-[10px] font-black text-slate-500 uppercase tracking-widest">{t}</span>
+              {data.tags.map(tag => (
+                <span key={tag} className="px-3 py-1.5 bg-slate-100 rounded-lg text-[10px] font-black text-slate-500 uppercase tracking-widest">{tag}</span>
               ))}
            </div>
            
-           <h4 className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-2 ml-1">Tavsif va Izoh</h4>
-           <p className="text-slate-600 text-sm leading-relaxed mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">{data.description || "Izoh kiritilmagan"}</p>
+           <h4 className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-2 ml-1">{t('cases.detail.description')}</h4>
+           <p className="text-slate-600 text-sm leading-relaxed mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">{data.description || t('remaining.cases.noNote')}</p>
 
            <div className="flex items-center justify-between border-t border-slate-100 pt-5">
               <div className="flex items-center gap-3">
@@ -623,7 +626,7 @@ function MobileCaseViewer({ data, onClose, onDelete }) {
                    <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">{data.date}</span>
                 </div>
               </div>
-              <div className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-lg text-[9px] font-black uppercase tracking-widest">Natija</div>
+              <div className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-lg text-[9px] font-black uppercase tracking-widest">{t('cases.detail.result')}</div>
            </div>
 
            {onDelete && (
@@ -633,7 +636,7 @@ function MobileCaseViewer({ data, onClose, onDelete }) {
                  className="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 border border-rose-200"
                >
                  <Trash2 className="w-4 h-4" />
-                 <span>Keysni o'chirish</span>
+                 <span>{t('remaining.cases.deleteCase')}</span>
                </button>
              </div>
            )}
@@ -683,16 +686,16 @@ function MobileUploadModal({ isOpen, onClose, onSave, existingTags = [], patient
 
   const handleSave = () => {
     if(!selectedPatient || !afterImg) {
-      alert("Iltimos bemorni tanlang va kamida 'Keyin' rasmini yuklang");
+      alert(t('remaining.cases.mobileSaveAlert'));
       return;
     }
     
     onSave({
-      doctor: selectedDoctor || "Noma'lum",
+      doctor: selectedDoctor || t('common.unknown'),
       patientname: selectedPatient.full_name || selectedPatient.name,
       patient_id: selectedPatient.id,
       date: tashkentToday(),
-      tags: selectedTags.length > 0 ? selectedTags : ["Yangi"],
+      tags: selectedTags.length > 0 ? selectedTags : [t('common.newBadge')],
       images: {
         before: beforeImg || afterImg,
         after: afterImg
@@ -737,41 +740,41 @@ function MobileUploadModal({ isOpen, onClose, onSave, existingTags = [], patient
         <>
           <span className="relative text-[#1499AD]"><ImageIcon className="w-9 h-9" /><Plus className="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-[#1499AD] text-white p-0.5" /></span>
           <span className="text-[14px] font-bold text-[#1499AD]">{title}</span>
-          <span className="text-[13px] text-slate-500">Rasm tanlang yoki kameradan oling</span>
+          <span className="text-[13px] text-slate-500">{t('remaining.cases.pickOrCamera')}</span>
         </>
       )}
     </label>
   );
-  const countPill = (img) => <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-500">{img ? 1 : 0} ta rasm</span>;
+  const countPill = (img) => <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-500">{t('remaining.cases.photoCount', { count: img ? 1 : 0 })}</span>;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="app-modal-fullscreen w-screen max-w-none h-[var(--app-vvh,100lvh)] max-h-[var(--app-vvh,100lvh)] p-0 border-none rounded-none bg-white outline-none overflow-hidden flex flex-col !left-0 !top-0 !translate-x-0 !translate-y-0 [&>button]:hidden" aria-describedby={undefined} data-testid="case-add-sheet">
         <div className="modal-header-safe shrink-0 px-4 pt-4 pb-2 text-center relative">
-          <button onClick={onClose} aria-label="Yopish" className="absolute right-3 top-[calc(var(--app-safe-top)+12px)] w-11 h-11 rounded-full bg-slate-100 text-slate-600 grid place-items-center"><X className="w-5 h-5" /></button>
-          <DialogTitle className="text-[22px] font-extrabold text-slate-900">Yangi klinik keys</DialogTitle>
-          <p className="text-[14px] font-medium text-slate-400">Natijani qo'shish va bo'lishish</p>
+          <button onClick={onClose} aria-label={t('common.close')} className="absolute right-3 top-[calc(var(--app-safe-top)+12px)] w-11 h-11 rounded-full bg-slate-100 text-slate-600 grid place-items-center"><X className="w-5 h-5" /></button>
+          <DialogTitle className="text-[22px] font-extrabold text-slate-900">{t('remaining.cases.mobileUploadTitle')}</DialogTitle>
+          <p className="text-[14px] font-medium text-slate-400">{t('remaining.cases.mobileUploadSubtitle')}</p>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-5 no-scrollbar">
           <div className="relative">
-            <Lbl icon={UserRound}>Bemor tanlash</Lbl>
+            <Lbl icon={UserRound}>{t('remaining.cases.selectPatientShort')}</Lbl>
             {selectedPatient ? (
               <div className="flex items-center justify-between bg-emerald-50 border border-emerald-100 p-3 rounded-2xl">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-11 h-11 bg-emerald-500 text-white rounded-full flex items-center justify-center font-bold text-[15px] shrink-0">{(selectedPatient.full_name || selectedPatient.name || '?')[0]}</div>
                   <div className="min-w-0">
                     <div className="text-slate-900 font-bold text-[14px] truncate">{selectedPatient.full_name || selectedPatient.name}</div>
-                    <div className="text-emerald-700 text-[13px]">{selectedPatient.phone || "Telefon kiritilmagan"}</div>
+                    <div className="text-emerald-700 text-[13px]">{selectedPatient.phone || t('remaining.cases.phoneMissing')}</div>
                   </div>
                 </div>
-                <button onClick={() => setSelectedPatient(null)} aria-label="Bekor" className="w-11 h-11 grid place-items-center text-slate-500 bg-white rounded-xl border border-slate-100"><X className="w-4 h-4" /></button>
+                <button onClick={() => setSelectedPatient(null)} aria-label={t('remaining.cases.cancelShort')} className="w-11 h-11 grid place-items-center text-slate-500 bg-white rounded-xl border border-slate-100"><X className="w-4 h-4" /></button>
               </div>
             ) : (
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input value={patientSearch} onChange={e => { setPatientSearch(e.target.value); setShowPatientDropdown(true); }} onFocus={() => setShowPatientDropdown(true)}
-                  placeholder="Ism yoki telefon orqali qidiring..." className="bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 h-12 pl-11 rounded-xl text-[14px] focus:ring-0 focus:border-[#1499AD]" />
+                  placeholder={t('remaining.cases.searchNameOrPhone')} className="bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 h-12 pl-11 rounded-xl text-[14px] focus:ring-0 focus:border-[#1499AD]" />
                 {showPatientDropdown && (
                   <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-100 rounded-xl shadow-2xl max-h-56 overflow-y-auto no-scrollbar z-20">
                     {filteredPatients.length > 0 ? filteredPatients.map(p => (
@@ -779,7 +782,7 @@ function MobileUploadModal({ isOpen, onClose, onSave, existingTags = [], patient
                         <div className="flex flex-col"><span className="text-slate-900 text-[14px] font-semibold">{p.full_name || p.name}</span><span className="text-slate-400 text-[13px]">{p.phone || "—"}</span></div>
                         <ChevronRight className="w-4 h-4 text-slate-300" />
                       </div>
-                    )) : <div className="p-6 text-slate-400 text-[13px] text-center font-semibold">Bemor topilmadi...</div>}
+                    )) : <div className="p-6 text-slate-400 text-[13px] text-center font-semibold">{t('cases.upload.noPatientsFound')}</div>}
                   </div>
                 )}
               </div>
@@ -787,49 +790,49 @@ function MobileUploadModal({ isOpen, onClose, onSave, existingTags = [], patient
           </div>
 
           <div>
-            <Lbl icon={Stethoscope}>Davolovchi shifokor</Lbl>
+            <Lbl icon={Stethoscope}>{t('cases.upload.doctor')}</Lbl>
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
               {doctors.length > 0 ? doctors.map(doc => (
                 <button key={doc} onClick={() => setSelectedDoctor(doc)}
                   className={`shrink-0 h-11 px-4 rounded-xl text-[13px] font-semibold whitespace-nowrap border ${selectedDoctor === doc ? 'bg-[#1499AD] border-[#1499AD] text-white' : 'bg-white border-slate-200 text-slate-600'}`}>{doc}</button>
-              )) : <span className="text-slate-500 text-[13px] italic">Shifokorlar mavjud emas</span>}
+              )) : <span className="text-slate-500 text-[13px] italic">{t('remaining.cases.noDoctors')}</span>}
             </div>
           </div>
 
           <div>
-            <Lbl icon={LayoutGrid}>Kategoriya</Lbl>
+            <Lbl icon={LayoutGrid}>{t('common.category')}</Lbl>
             <div className="flex flex-wrap gap-2">
               {existingTags.length > 0 ? existingTags.map(tag => (
                 <button key={tag} onClick={() => toggleTag(tag)}
                   className={`h-11 px-4 rounded-xl text-[13px] font-semibold border ${selectedTags.includes(tag) ? 'bg-slate-900 border-slate-900 text-white' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>{tag}</button>
-              )) : <span className="text-slate-400 text-[13px] italic">Kategoriyalar mavjud emas — "Qo'shish" tugmasi orqali yarating</span>}
+              )) : <span className="text-slate-400 text-[13px] italic">{t('remaining.cases.noCategories')}</span>}
             </div>
           </div>
 
           <div>
-            <Lbl icon={Camera} right={countPill(beforeImg)}>Oldin rasmlari</Lbl>
-            <UploadTile img={beforeImg} type="before" title="Oldin rasmlarni yuklash" />
+            <Lbl icon={Camera} right={countPill(beforeImg)}>{t('remaining.cases.beforePhotos')}</Lbl>
+            <UploadTile img={beforeImg} type="before" title={t('remaining.cases.uploadBefore')} />
           </div>
           <div>
-            <Lbl icon={Camera} right={countPill(afterImg)}>Keyin rasmlari</Lbl>
-            <UploadTile img={afterImg} type="after" title="Keyin rasmlarni yuklash" />
+            <Lbl icon={Camera} right={countPill(afterImg)}>{t('remaining.cases.afterPhotos')}</Lbl>
+            <UploadTile img={afterImg} type="after" title={t('remaining.cases.uploadAfter')} />
           </div>
 
           <div>
-            <Lbl icon={AlignLeft}>Tavsif</Lbl>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Keys haqida qisqacha tavsif yozing..."
+            <Lbl icon={AlignLeft}>{t('common.description')}</Lbl>
+            <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder={t('remaining.cases.mobileNotePlaceholder')}
               className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-slate-900 placeholder:text-slate-400 min-h-[96px] outline-none focus:border-[#1499AD] text-[14px] leading-relaxed resize-none" />
           </div>
 
           <div className="flex items-start gap-3 rounded-xl border border-[#1499AD]/20 bg-[#1499AD]/[0.06] p-3">
             <Info className="w-5 h-5 text-[#1499AD] shrink-0 mt-0.5" />
-            <div><p className="text-[13px] font-bold text-[#0f6b78] uppercase">Maslahat</p><p className="text-[13px] text-slate-600">Sifatli rasmlar va batafsil tavsif keysning samaradorligini oshiradi.</p></div>
+            <div><p className="text-[13px] font-bold text-[#0f6b78] uppercase">{t('remaining.cases.tip')}</p><p className="text-[13px] text-slate-600">{t('remaining.cases.tipBody')}</p></div>
           </div>
         </div>
 
         <div className="px-4 pt-3 bg-white border-t border-slate-100 grid grid-cols-2 gap-3 shrink-0" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
-          <button onClick={onClose} className="h-12 rounded-xl border border-slate-200 font-semibold text-[15px] text-slate-700 bg-white">Bekor qilish</button>
-          <button onClick={handleSave} className="h-12 rounded-xl bg-[#1499AD] text-white font-bold text-[15px]">Qo'shish</button>
+          <button onClick={onClose} className="h-12 rounded-xl border border-slate-200 font-semibold text-[15px] text-slate-700 bg-white">{t('common.cancel')}</button>
+          <button onClick={handleSave} className="h-12 rounded-xl bg-[#1499AD] text-white font-bold text-[15px]">{t('common.add')}</button>
         </div>
       </DialogContent>
     </Dialog>

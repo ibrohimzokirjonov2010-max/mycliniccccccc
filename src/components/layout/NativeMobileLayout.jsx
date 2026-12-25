@@ -86,21 +86,21 @@ const InlineLoader = memo(() => (
 
 const MENU_ITEMS_GEN = (t) => [
   // Clinical primary (stomatologist-first)
-  { path: '/chairside', label: t('navigation.chairsideToday') || "Bugungi navbat", icon: CalendarClock, color: 'text-teal-600', bg: 'bg-teal-50', section: 'clinical' },
+  { path: '/chairside', label: t('navigation.chairsideToday'), icon: CalendarClock, color: 'text-teal-600', bg: 'bg-teal-50', section: 'clinical' },
   { path: '/patients', label: t('navigation.patients'), icon: Users, color: 'text-blue-600', bg: 'bg-blue-50', section: 'clinical' },
   { path: '/appointments', label: t('navigation.appointments'), icon: Calendar, color: 'text-amber-600', bg: 'bg-amber-50', section: 'clinical' },
   { path: '/treatment-plans', label: t('navigation.treatmentPlans'), icon: ClipboardList, color: 'text-sky-600', bg: 'bg-sky-50', section: 'clinical' },
   { path: '/implants', label: t('navigation.implants'), icon: ImplantIcon, color: 'text-teal-600', bg: 'bg-teal-50', section: 'clinical' },
-  { path: '/payments', label: t('navigation.payments') || "To'lovlar", icon: Wallet, color: 'text-emerald-600', bg: 'bg-emerald-50', section: 'clinical' },
-  { path: '/debts', label: t('navigation.debts') || "Qarzlar", icon: Wallet, color: 'text-rose-700', bg: 'bg-rose-50', section: 'clinical' },
+  { path: '/payments', label: t('navigation.payments'), icon: Wallet, color: 'text-emerald-600', bg: 'bg-emerald-50', section: 'clinical' },
+  { path: '/debts', label: t('navigation.debts'), icon: Wallet, color: 'text-rose-700', bg: 'bg-rose-50', section: 'clinical' },
   // Admin / secondary
   { path: '/', label: t('navigation.dashboard'), icon: Home, color: 'text-slate-600', bg: 'bg-slate-50', section: 'admin' },
   { path: '/leads', label: t('navigation.leads'), icon: UserPlus, color: 'text-rose-600', bg: 'bg-rose-50', section: 'admin' },
-  { path: '/cases', label: t('navigation.cases') || "Mening Keyslarim", icon: Camera, color: 'text-emerald-500', bg: 'bg-emerald-50', section: 'admin' },
+  { path: '/cases', label: t('navigation.cases'), icon: Camera, color: 'text-emerald-500', bg: 'bg-emerald-50', section: 'admin' },
   { path: '/treatment-tracking', label: t('navigation.treatmentTracking'), icon: Activity, color: 'text-green-600', bg: 'bg-green-50', section: 'admin' },
   { path: '/expenses', label: t('navigation.expenses'), icon: TrendingDown, color: 'text-red-600', bg: 'bg-red-50', section: 'admin' },
   { path: '/payroll', label: t('navigation.payroll'), icon: Wallet, color: 'text-purple-600', bg: 'bg-purple-50', section: 'admin' },
-  { path: '/staff', label: t('navigation.staff') || 'Xodimlar', icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50', section: 'admin' },
+  { path: '/staff', label: t('navigation.staff'), icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50', section: 'admin' },
   { path: '/services', label: t('navigation.services'), icon: Stethoscope, color: 'text-indigo-600', bg: 'bg-indigo-50', section: 'admin' },
   { path: '/inventory', label: t('navigation.inventory'), icon: Package, color: 'text-orange-600', bg: 'bg-orange-50', section: 'admin' },
   { path: '/technicians', label: t('navigation.technicians'), icon: Wrench, color: 'text-indigo-700', bg: 'bg-indigo-50', section: 'admin' },
@@ -117,9 +117,9 @@ const MENU_ITEMS_GEN = (t) => [
  * Native Mobile Layout - Professional iOS/Android style
  */
 const DRAWER_GROUPS = [
-  { id: 'main', label: 'Asosiy' },
-  { id: 'finance', label: 'Moliya' },
-  { id: 'admin', label: 'Boshqaruv' },
+  { id: 'main', labelKey: 'common.main' },
+  { id: 'finance', labelKey: 'common.finance' },
+  { id: 'admin', labelKey: 'navigation.manage' },
 ];
 const DRAWER_FINANCE = ['/payments', '/debts', '/expenses', '/payroll'];
 const drawerGroupOf = (item) => (DRAWER_FINANCE.includes(item.path) ? 'finance' : item.section === 'admin' ? 'admin' : 'main');
@@ -133,7 +133,7 @@ export default function NativeMobileLayout({ children }) {
   const { clinicName } = useClinic();
   const plan = useClinicPlan();
   const { t } = useTranslation();
-  const [currentClinic, setCurrentClinic] = useState({ name: 'Klinika', logo: null });
+  const [currentClinic, setCurrentClinic] = useState({ name: '', logo: null });
   const [showMenu, setShowMenu] = useState(false);
   useEffect(() => { if (showMenu) toast.dismiss('implant-incomplete-notification'); }, [showMenu]);
   const [showQuickActions, setShowQuickActions] = useState(false);
@@ -158,7 +158,7 @@ export default function NativeMobileLayout({ children }) {
   useScrollRestoration(() => contentRef.current);
   const showBack = !['/', '/chairside', '/admin/dashboard', '/doctor/dashboard', '/patients', '/appointments', '/payments'].includes(location.pathname);
   const handleLogout = () => {
-    if (!window.confirm('Chiqishni tasdiqlaysizmi?')) return;
+    if (!window.confirm(t('common.logoutConfirm'))) return;
     logout();
     setShowMenu(false);
     navigate('/login');
@@ -246,7 +246,7 @@ export default function NativeMobileLayout({ children }) {
   }, [isDoctor, user, t, plan]);
 
   const tabs = useMemo(() => [
-    { path: '/', icon: Home, label: 'Bosh sahifa', color: '#1499AD', match: ['/', '/admin/dashboard', '/doctor/dashboard'] },
+    { path: '/', icon: Home, label: t('navigation.dockHome'), color: '#1499AD', match: ['/', '/admin/dashboard', '/doctor/dashboard'] },
     { path: '/patients', icon: Users, label: t('navigation.patients'), color: '#1499AD' },
     { path: '/appointments', icon: Calendar, label: t('appointments.calendar'), color: '#1499AD' },
     { path: '/payments', icon: Wallet, label: t('navigation.payments'), color: '#1499AD' },
@@ -313,7 +313,7 @@ export default function NativeMobileLayout({ children }) {
             <motion.button 
               whileTap={{ scale: 0.9 }}
               onClick={() => setShowMenu(true)}
-              aria-label="Menyu"
+              aria-label={t('common.menu')}
               className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-900 shadow-md shadow-slate-900/20 text-white"
             >
               <Menu className="w-[18px] h-[18px]" />
@@ -375,7 +375,7 @@ export default function NativeMobileLayout({ children }) {
       {/* iOS 26+ Liquid Glass floating dock */}
       <nav
         className="mobile-liquid-dock-wrap no-print"
-        aria-label="Asosiy menyu"
+        aria-label={t('common.mainMenu')}
         data-testid="mobile-liquid-dock"
       >
         <div className="mobile-liquid-dock">
@@ -547,14 +547,14 @@ export default function NativeMobileLayout({ children }) {
                   </div>
                   <div className="min-w-0">
                     <p className="text-[15px] font-extrabold text-[#0b1f44] whitespace-normal break-words leading-tight">{displayUserName(user, 'User')}</p>
-                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.08em] leading-tight mt-0.5">{user?.role === 'doctor' ? 'Yakka doktor' : 'Administrator'}</p>
+                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.08em] leading-tight mt-0.5">{user?.role === 'doctor' ? t('navigation.soloDoctor') : t('staff.roles.admin')}</p>
                     <p className="text-[12px] font-semibold text-slate-600 truncate mt-1 leading-tight">{clinicName}</p>
-                    <p className="text-[11px] text-slate-400 leading-tight mt-0.5">Stomatologiya tizimi</p>
+                    <p className="text-[11px] text-slate-400 leading-tight mt-0.5">{t('navigation.systemName')}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowMenu(false)}
-                  aria-label="Yopish"
+                  aria-label={t('common.close')}
                   className="w-11 h-11 rounded-2xl bg-white border border-slate-200 text-slate-400 shadow-sm active:scale-90 transition-transform cursor-pointer shrink-0 flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
@@ -571,15 +571,15 @@ export default function NativeMobileLayout({ children }) {
                   <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-gradient-to-br from-amber-400 to-orange-500">
                     <Zap className="w-[18px] h-[18px] text-white" />
                   </div>
-                  <span className="flex-1 text-left text-[14px] font-bold tracking-tight truncate text-[#1e2a44]">Tezkor</span>
-                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">Yangi</span>
+                  <span className="flex-1 text-left text-[14px] font-bold tracking-tight truncate text-[#1e2a44]">{t('navigation.quick')}</span>
+                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[#1499AD] text-white shrink-0">{t('common.newBadge')}</span>
                 </button>
                 {DRAWER_GROUPS.map((group, gi) => {
                   const items = filteredMenuItems.filter((it) => drawerGroupOf(it) === group.id);
                   if (!items.length) return null;
                   return (
                     <div key={group.id} className={gi > 0 ? 'mt-3 pt-3 border-t border-slate-100' : ''}>
-                      <p className="px-1 pb-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-400">{group.label}</p>
+                      <p className="px-1 pb-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-400">{t(group.labelKey)}</p>
                       <div className="space-y-1.5">
                         {items.map((item) => {
                           const Icon = item.icon;
@@ -599,7 +599,7 @@ export default function NativeMobileLayout({ children }) {
                                 {item.label}
                               </span>
                               {item.locked ? (
-                                <Lock className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} aria-label="Yopiq" />
+                                <Lock className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} aria-label={t('common.locked')} />
                               ) : (
                                 <ChevronRight className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                               )}
@@ -622,7 +622,7 @@ export default function NativeMobileLayout({ children }) {
                       <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center shrink-0">
                         <LogOut className="w-5 h-5" />
                       </div>
-                      <span className="font-bold text-[15px]">Chiqish</span>
+                      <span className="font-bold text-[15px]">{t('settings.logout')}</span>
                     </div>
                     <ChevronRight className="w-4 h-4 opacity-60" />
                   </button>

@@ -12,12 +12,12 @@ test('mobile treatment plans keep Filtr beside Yangi and status chips on one row
   assert.ok(chipsStart > headerStart, 'status chips follow the header');
 
   const header = source.slice(headerStart, chipsStart);
-  assert.match(header, /aria-label="Filtr"/);
-  assert.match(header, /<HeaderAction ariaLabel="Yangi reja"/);
+  assert.match(header, /aria-label=\{t\('common\.filter'\)\}/);
+  assert.match(header, /<HeaderAction ariaLabel=\{t\('treatmentPlan\.addNew'\)\}/);
   assert.match(header, /flex shrink-0 items-center gap-1/);
   assert.match(header, /whitespace-nowrap text-\[22px\]/);
   assert.match(header, /max-\[379px\]:sr-only/);
-  assert.doesNotMatch(header, /<div className="mb-3">\s*<button type="button" aria-label="Filtr"/);
+  assert.doesNotMatch(header, /<div className="mb-3">\s*<button type="button" aria-label=\{t\('common\.filter'\)\}/);
 
   const chips = source.slice(chipsStart, source.indexOf('{/* Treatment Plans List */}'));
   assert.match(chips, /data-testid="treatment-plan-status-chips"/);
@@ -26,10 +26,10 @@ test('mobile treatment plans keep Filtr beside Yangi and status chips on one row
   assert.match(chips, /no-scrollbar/);
   assert.match(chips, /shrink-0 whitespace-nowrap/);
   assert.doesNotMatch(chips, /flex-wrap/);
-  assert.match(chips, /Barchasi/);
-  assert.match(chips, /Rejalangan/);
-  assert.match(chips, /Jarayonda/);
-  assert.match(chips, /Yakunlangan/);
+  assert.match(chips, /t\('common\.all'\)/);
+  assert.match(chips, /t\('treatmentPlan\.plannedShort'\)/);
+  assert.match(chips, /t\('treatmentPlan\.inProgressShort'\)/);
+  assert.match(chips, /t\('treatmentPlan\.completedShort'\)/);
 });
 
 test('mobile treatment plan cards wrap long surnames on a full-width name row', () => {
@@ -66,9 +66,9 @@ test('mobile treatment plan KPI labels fit inside 360px cards', () => {
   assert.match(header, /w-5 h-5 rounded-full/);
   assert.match(header, /text-\[10px\] font-bold text-slate-500 uppercase leading-tight tracking-tight/);
   assert.match(header, /whitespace-nowrap tabular-nums/);
-  assert.match(header, /Jarayonda/);
-  assert.match(header, /Jami rejalar/);
-  assert.match(header, /Jami smeta/);
+  assert.match(header, /t\('treatmentPlan\.inProgressShort'\)/);
+  assert.match(header, /t\('treatmentPlan\.totalPlans'\)/);
+  assert.match(header, /t\('treatmentPlan\.totalEstimate'\)/);
   assert.doesNotMatch(header, /w-8 h-8 rounded-full/);
   assert.doesNotMatch(header, /text-\[11px\] font-bold text-slate-500 uppercase/);
 });

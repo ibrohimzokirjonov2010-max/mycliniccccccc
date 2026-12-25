@@ -25,7 +25,7 @@ export default function ClinicalChartSection({ patient, selectedTooth = null, on
     const diagnosisText = diagnosis.trim();
     const prescriptionText = prescription.trim();
     if (!diagnosisText && !prescriptionText) {
-      toast.error(t('clinical.needText', 'Tashxis yoki retsept yozing'));
+      toast.error(t('clinical.needText'));
       return;
     }
     if (!patient?.id) return;
@@ -44,10 +44,10 @@ export default function ClinicalChartSection({ patient, selectedTooth = null, on
       setDiagnosis('');
       setPrescription('');
       onUpdated?.(updated || { ...patient, notes });
-      toast.success(t('clinical.saved', 'Tashxis va retsept saqlandi'));
+      toast.success(t('clinical.saved'));
     } catch (error) {
       console.error(error);
-      toast.error(t('clinical.saveError', 'Saqlashda xatolik'));
+      toast.error(t('clinical.saveError'));
     } finally {
       setSaving(false);
     }
@@ -56,11 +56,11 @@ export default function ClinicalChartSection({ patient, selectedTooth = null, on
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid="clinical-chart">
       <div>
-        <h3 className="text-sm font-black text-slate-900">{t('clinical.title', 'Tashxis va retsept')}</h3>
-        <p className="text-xs font-medium text-slate-500">{t('clinical.hint', 'Yozuv bemor kartasida saqlanadi va qayta ochilganda ko‘rinadi.')}</p>
+        <h3 className="text-sm font-black text-slate-900">{t('clinical.title')}</h3>
+        <p className="text-xs font-medium text-slate-500">{t('clinical.hint')}</p>
       </div>
       <label className="block space-y-1">
-        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{t('clinical.diagnosis', 'Tashxis')}</span>
+        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{t('clinical.diagnosis')}</span>
         <textarea
           value={diagnosis}
           onChange={(event) => setDiagnosis(event.target.value)}
@@ -69,7 +69,7 @@ export default function ClinicalChartSection({ patient, selectedTooth = null, on
         />
       </label>
       <label className="block space-y-1">
-        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{t('clinical.prescription', 'Retsept')}</span>
+        <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{t('clinical.prescription')}</span>
         <textarea
           value={prescription}
           onChange={(event) => setPrescription(event.target.value)}
@@ -84,10 +84,10 @@ export default function ClinicalChartSection({ patient, selectedTooth = null, on
         className="inline-flex h-9 items-center gap-2 rounded-xl bg-teal-600 px-3 text-xs font-black text-white disabled:opacity-60"
       >
         {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-        {t('clinical.save', 'Saqlash')}
+        {t('clinical.save')}
       </button>
       {entries.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">{t('clinical.empty', 'Hali tashxis yoki retsept yo‘q')}</p>
+        <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">{t('clinical.empty')}</p>
       ) : (
         <ul className="space-y-2">
           {entries.map((entry) => (

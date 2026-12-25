@@ -6,10 +6,12 @@ import { Check, X } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { getOrSeedImplantBrands, calculateBrandStockStats } from './ImplantBrandsModal';
 import { ImplantIcon } from '@/components/ui/Icons';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const BONE_TYPES = ['D1', 'D2', 'D3', 'D4'];
 
 export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, onSave, existingData }) {
+  const { t } = useTranslation();
   const [brands, setBrands] = useState([]);
   const [implants, setImplants] = useState([]);
   const [loadingBrands, setLoadingBrands] = useState(false);
@@ -96,7 +98,7 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
     let finalService = form.service_name === 'Boshqa' ? (form.service_custom?.trim() || 'Xizmat') : (form.service_name || 'Implant');
 
     if (form.firma === 'Boshqa' && !finalCustom) {
-      alert('Iltimos, firma / brend nomini kiriting!');
+      alert(t('remaining.implants.toothModal.needBrand'));
       return;
     }
 
@@ -149,9 +151,9 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
               </div>
               <div>
                 <DialogTitle className="text-[15px] font-black text-white uppercase leading-none tracking-tight">
-                  Tish {fdiNumber}
+                  {t('remaining.implants.toothModal.tooth', { n: fdiNumber })}
                 </DialogTitle>
-                <DialogDescription className="text-[9px] font-bold text-white/70 uppercase tracking-widest mt-0.5">Implant ma'lumotlari</DialogDescription>
+                <DialogDescription className="text-[9px] font-bold text-white/70 uppercase tracking-widest mt-0.5">{t('remaining.implants.toothModal.info')}</DialogDescription>
               </div>
             </div>
             <button
@@ -170,7 +172,7 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
           <div>
             <div className="flex items-center justify-between ml-1 mb-1.5">
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.1em] block">
-                Implant Firmasi *
+                {t('remaining.implants.toothModal.firma')}
               </label>
               {form.firma && form.firma !== 'Boshqa' && (
                 (() => {
@@ -184,7 +186,7 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
                           ? 'bg-amber-100 text-amber-800' 
                           : 'bg-emerald-100 text-emerald-800'
                     }`}>
-                      {curr.remaining_stock} ta qoldi
+                      {t('implants.stockLeft', { count: curr.remaining_stock })}
                     </span>
                   );
                 })()
@@ -203,7 +205,7 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
               }}
             >
               <SelectTrigger className="bg-white border-slate-200 h-11 rounded-xl shadow-sm font-bold text-sm focus:ring-emerald-400">
-                <SelectValue placeholder="Implant firmasini tanlang" />
+                <SelectValue placeholder={t('remaining.implants.toothModal.chooseFirma')} />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-slate-200 shadow-xl max-h-64">
                 {form.firma && form.firma !== 'Boshqa' && !brandsWithStats.some(b => b.name?.toLowerCase() === form.firma?.toLowerCase()) && (
@@ -222,13 +224,13 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
                             ? 'bg-amber-100 text-amber-700' 
                             : 'bg-emerald-50 text-emerald-700'
                       }`}>
-                        {b.remaining_stock > 0 ? `${b.remaining_stock} ta qoldi` : 'Tugagan! (0 ta)'}
+                        {b.remaining_stock > 0 ? t('implants.stockLeft', { count: b.remaining_stock }) : t('remaining.implants.toothModal.outOfStock')}
                       </span>
                     </div>
                   </SelectItem>
                 ))}
                 <SelectItem value="Boshqa" className="font-bold text-indigo-600 cursor-pointer py-2.5 border-t border-slate-100">
-                  + Yangi brend / Boshqa firma...
+                  {t('remaining.implants.toothModal.newBrand')}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -237,7 +239,7 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
               <div className="mt-2.5 space-y-2 bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200 animate-in fade-in slide-in-from-top-1 duration-200">
                 <div>
                   <label className="text-emerald-800 text-[9px] font-black uppercase tracking-wider block mb-1">
-                    ✍️ Yangi Brend / Firma nomini kiriting *
+                    {t('remaining.implants.toothModal.enterBrand')}
                   </label>
                   <Input
                     autoFocus
@@ -251,13 +253,13 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
                         brend: prev.brend && prev.brend !== prev.firma_custom ? prev.brend : val
                       }));
                     }}
-                    placeholder="Masalan: Dentium, Megagen, Bredent, Neodent..."
+                    placeholder={t('remaining.implants.toothModal.brandExample')}
                   />
                 </div>
 
                 <div>
                   <label className="text-emerald-800 text-[9px] font-black uppercase tracking-wider block mb-1">
-                    📦 Boshlang'ich Zaxira Soni (dona)
+                    {t('remaining.implants.toothModal.initialStock')}
                   </label>
                   <Input
                     type="number"
@@ -275,20 +277,20 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
           {/* Brend */}
           <div>
             <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.1em] ml-1 mb-1.5 block">
-              Brend / Model (ixtiyoriy)
+              {t('remaining.implants.toothModal.brandModel')}
             </label>
             <Input
               className="bg-white border-slate-200 h-10 rounded-xl font-medium text-sm focus-visible:ring-emerald-400"
               value={form.brend}
               onChange={e => set('brend', e.target.value)}
-              placeholder={form.firma === 'Boshqa' ? "Masalan: SuperLine, AnyRidge..." : "Masalan: Replace CC, TSIII, SLA..."}
+              placeholder={form.firma === 'Boshqa' ? t('remaining.implants.toothModal.modelExampleOther') : t('remaining.implants.toothModal.modelExample')}
             />
           </div>
 
           {/* Diametr & Uzunlik */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="bg-emerald-50 border border-emerald-100 p-3 rounded-[1.25rem] space-y-1.5">
-              <label className="text-[9px] font-black text-emerald-700 uppercase tracking-wider block">Diametr *</label>
+              <label className="text-[9px] font-black text-emerald-700 uppercase tracking-wider block">{t('implants.diameter')} *</label>
               <div className="relative">
                 <Input
                   type="number" step="0.1"
@@ -301,7 +303,7 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
               </div>
             </div>
             <div className="bg-teal-50 border border-teal-100 p-3 rounded-[1.25rem] space-y-1.5">
-              <label className="text-[9px] font-black text-teal-700 uppercase tracking-wider block">Uzunlik *</label>
+              <label className="text-[9px] font-black text-teal-700 uppercase tracking-wider block">{t('implants.length')} *</label>
               <div className="relative">
                 <Input
                   type="number" step="0.1"
@@ -327,7 +329,7 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
               />
             </div>
             <div>
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.1em] ml-1 mb-1.5 block">Suyak turi</label>
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.1em] ml-1 mb-1.5 block">{t('implants.boneType')}</label>
               <Select value={form.bone_type} onValueChange={v => set('bone_type', v)}>
                 <SelectTrigger className="bg-white border-slate-200 h-10 rounded-xl font-bold text-sm">
                   <SelectValue />
@@ -370,12 +372,12 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
 
           {/* Notes */}
           <div>
-            <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.1em] ml-1 mb-1.5 block">Qo'shimcha izoh (ixtiyoriy)</label>
+            <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.1em] ml-1 mb-1.5 block">{t('remaining.implants.toothModal.notes')}</label>
             <textarea
               className="w-full bg-white border border-slate-200 rounded-[1.25rem] p-3 text-sm font-medium text-slate-700 placeholder:text-slate-300 min-h-[70px] resize-none outline-none focus:border-emerald-400 transition-colors"
               value={form.notes}
               onChange={e => set('notes', e.target.value)}
-              placeholder="Muolaja haqida qisqacha..."
+              placeholder={t('remaining.implants.toothModal.notesPlaceholder')}
             />
           </div>
         </div>
@@ -386,14 +388,14 @@ export default function ToothImplantModal({ open, onClose, toothId, fdiNumber, o
             onClick={onClose}
             className="flex-1 h-10 rounded-xl border border-slate-200 font-bold text-xs uppercase tracking-wider text-slate-500 bg-white cursor-pointer transition-colors hover:bg-slate-50"
           >
-            Bekor
+            {t('common.cancel')}
           </button>
           <button
             onClick={handleSave}
             disabled={!isValid}
             className="flex-1 h-10 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black uppercase tracking-wider text-xs shadow-md border-none transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 flex items-center justify-center gap-1.5"
           >
-            <Check className="w-3.5 h-3.5 stroke-[3]" /> Saqlash
+            <Check className="w-3.5 h-3.5 stroke-[3]" /> {t('common.save')}
           </button>
         </div>
       </DialogContent>

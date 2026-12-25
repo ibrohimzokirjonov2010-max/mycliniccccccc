@@ -1,10 +1,30 @@
 import { applyRememberPreference } from './sessionPersist.js';
+import { translate } from '../i18n/translate.js';
 
 /** Landing → CRM `#handoff=` login. The token is read once, then wiped from the URL. */
 
-export const HANDOFF_DISABLED = 'Avtomatik kirish yoqilmagan. Klinika ID va login bilan kiring.';
-export const HANDOFF_FAILED = 'Sessiya ochilmadi. Klinika ID va login bilan kiring.';
-export const HANDOFF_EXPIRED = "Klinika uchun to'lov muddati tugagan. Iltimos, to'lovni amalga oshiring!";
+export function handoffDisabledMessage() {
+  return translate('remaining.register.handoffDisabled');
+}
+export function handoffFailedMessage() {
+  return translate('remaining.register.handoffFailed');
+}
+export function handoffExpiredMessage() {
+  return translate('remaining.register.handoffExpired');
+}
+
+export const HANDOFF_DISABLED = {
+  toString() { return handoffDisabledMessage(); },
+  valueOf() { return handoffDisabledMessage(); },
+};
+export const HANDOFF_FAILED = {
+  toString() { return handoffFailedMessage(); },
+  valueOf() { return handoffFailedMessage(); },
+};
+export const HANDOFF_EXPIRED = {
+  toString() { return handoffExpiredMessage(); },
+  valueOf() { return handoffExpiredMessage(); },
+};
 
 const SESSION_KEYS = [
   'auth_token', 'is_authenticated', 'user_id', 'user_name', 'user_role',
@@ -111,14 +131,14 @@ export async function redeemLandingHandoff({
   resolveClinicPlan,
   storage,
 } = {}) {
-  if (!token || !from) return { ok: false, error: HANDOFF_FAILED };
+  if (!token || !from) return { ok: false, error: handoffFailedMessage() };
   if (!landingHandoffAllowed(from, landingUrl)) {
-    return { ok: false, error: HANDOFF_DISABLED };
+    return { ok: false, error: handoffDisabledMessage() };
   }
 
   const viaServer = await crmAuthApi('handoff', { method: 'POST', body: { token } });
   if (!(viaServer?.status === 200 && viaServer.data?.user && (viaServer.data?.session || viaServer.data?.billing_token))) {
-    return { ok: false, error: HANDOFF_FAILED };
+    return { ok: false, error: handoffFailedMessage() };
   }
 
   const store = memoryStore(storage);
@@ -126,10 +146,10 @@ export async function redeemLandingHandoff({
 
   if (viaServer.data.billing_only && viaServer.data.billing_token) {
     const accepted = await acceptServerLogin(viaServer.data);
-    if (!accepted?.success) return { ok: false, error: HANDOFF_FAILED };
+    if (!accepted?.success) return { ok: false, error: handoffFailedMessage() };
   } else {
     const sessionOk = await applyServerSession(viaServer.data.session);
-    if (!sessionOk) return { ok: false, error: HANDOFF_FAILED };
+    if (!sessionOk) return { ok: false, error: handoffFailedMessage() };
   }
 
   const user = viaServer.data.user;
@@ -144,7 +164,7 @@ export async function redeemLandingHandoff({
 
   if (clinic && clinicAccessClosed?.(clinic) && String(clinic.subscription_status || '') !== 'trialing') {
     clearSession(store);
-    return { ok: false, error: HANDOFF_EXPIRED };
+    return { ok: false, error: handoffExpiredMessage() };
   }
 
   const clinicPlan = clinic

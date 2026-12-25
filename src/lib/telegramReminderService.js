@@ -15,6 +15,7 @@ import { displayBrandName } from '@/lib/brand';
 import { serverAccessToken, CLINIC_PUBLIC_COLUMNS } from '@/api/supabaseClient';
 import { selectWithoutMissingColumn } from '@/api/missingColumn';
 import { supabaseUserHeaders } from '@/lib/supabaseUserHeaders';
+import { translate } from '@/lib/appTranslate.js';
 
 // Telegram bot token endi FAQAT serverda (api/agent.js ?action=telegram-*). Brauzerda token yo'q.
 const TG_PROXY = '/api/agent';
@@ -107,25 +108,25 @@ function buildStartWelcomeMessage(firstName, clinicInfo) {
   const clinicName = displayBrandName(clinicInfo?.name || clinicInfo?.clinic_name || '');
   const phone = clinicInfo?.phone || clinicInfo?.contact_phone || '';
   const address = clinicInfo?.address || clinicInfo?.location || '';
-  const workHours = clinicInfo?.work_hours || 'Du–Sha: 09:00–18:00';
+  const workHours = clinicInfo?.work_hours || translate('remaining.telegram.defaultHours');
   const website = clinicInfo?.website || '';
 
-  let msg = `🦷 <b>Assalomu alaykum${name}!</b>\n\n`;
-  msg += `Siz <b>${clinicName}</b> klinikasining Telegram botiga ulangansiz.\n\n`;
+  let msg = translate('remaining.telegram.welcome', { name });
+  msg += translate('remaining.telegram.connected', { clinic: clinicName });
   msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `🏥 <b>Klinika haqida:</b>\n`;
-  if (address) msg += `📍 Manzil: ${address}\n`;
-  if (phone) msg += `📞 Telefon: ${phone}\n`;
-  if (workHours) msg += `🕐 Ish vaqti: ${workHours}\n`;
-  if (website) msg += `🌐 Sayt: ${website}\n`;
+  msg += `${translate('remaining.telegram.aboutClinic')}`;
+  if (address) msg += translate('remaining.telegram.addressLine', { address });
+  if (phone) msg += translate('remaining.telegram.phoneLine', { phone });
+  if (workHours) msg += translate('remaining.telegram.hoursLine', { hours: workHours });
+  if (website) msg += translate('remaining.telegram.websiteLine', { website });
   msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-  msg += `📲 <b>Bu bot orqali siz quyidagilarni olasiz:</b>\n\n`;
-  msg += `⏰ <b>2 soat oldin eslatma</b> — qabul vaqtidan 2 soat oldin avtomatik xabar keladi\n\n`;
-  msg += `🌅 <b>Ertalabki eslatma</b> — bugungi qabulingiz haqida 07:00 da xabar\n\n`;
-  msg += `✅ <b>Tasdiqlash</b> — qabul vaqtini tasdiqlash yoki o'zgartirish imkoniyati\n\n`;
+  msg += `${translate('remaining.telegram.botFeatures')}`;
+  msg += `${translate('remaining.telegram.featureTwoHour')}`;
+  msg += `${translate('remaining.telegram.featureMorning')}`;
+  msg += `${translate('remaining.telegram.featureConfirm')}`;
   msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `✨ Sizning ma'lumotlaringiz <b>klinika tizimiga bog'liq</b> — shifokoringiz sizni tizimga qo'shganida eslatmalar avtomatik yoqiladi.\n\n`;
-  msg += `Sog'lig'ingiz mustahkam bo'lsin! 🙏`;
+  msg += `${translate('remaining.telegram.linkedNote')}`;
+  msg += translate('remaining.telegram.healthWish');
 
   return msg;
 }
@@ -357,22 +358,12 @@ function formatDateUz(dateStr) {
     const [year, month, day] = cleanDate.split('-').map(Number);
     if (!year || !month || !day) return dateStr;
 
-    const months = [
-      'yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun',
-      'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'
-    ];
-
     const d = new Date(year, month - 1, day);
-    const dayOfWeek = d.getDay(); // 0: Yakshanba, 1: Dushanba...
+    const dayOfWeek = d.getDay(); // 0: Sunday, 1: Monday...
+    const monthName = translate(`remaining.telegram.month${month}`) || '';
+    const weekdayName = translate(`remaining.telegram.weekday${dayOfWeek}`) || '';
 
-    const weekdays = [
-      'yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'
-    ];
-
-    const monthName = months[month - 1] || '';
-    const weekdayName = weekdays[dayOfWeek] || '';
-
-    return `${day}-${monthName}, ${weekdayName}`;
+    return translate('remaining.telegram.dateFormat', { day, month: monthName, weekday: weekdayName });
   } catch (e) {
     console.error('formatDateUz error:', e);
     return dateStr;
@@ -385,19 +376,19 @@ function formatDateUz(dateStr) {
 function build2HourReminderText(appointment, clinicName) {
   const date = appointment.date || '';
   const time = appointment.time || '';
-  const doctor = appointment.doctor_name || 'Shifokor';
-  const patient = appointment.patient_name || 'Bemor';
+  const doctor = appointment.doctor_name || translate('remaining.telegram.defaultDoctor');
+  const patient = appointment.patient_name || translate('remaining.telegram.defaultPatient');
 
   const dateUz = formatDateUz(date);
 
   return (
-    `⏰ <b>QABUL ESLATMASI — 2 SOAT QOLDI!</b>\n\n` +
-    `Assalomu alaykum, <b>${patient}</b>!\n\n` +
-    `📅 <b>Sana:</b> ${dateUz}\n` +
-    `🕐 <b>Vaqt:</b> ${time}\n` +
-    `👨‍⚕️ <b>Shifokor:</b> ${doctor}\n` +
-    `🏥 <b>Klinika:</b> ${clinicName || "Dental Klinika"}\n\n` +
-    `Qabulingizni tasdiqlaysizmi?`
+    translate('remaining.telegram.twoHourTitle') +
+    translate('remaining.telegram.helloPatient', { patient }) +
+    translate('remaining.telegram.dateLine', { date: dateUz }) +
+    translate('remaining.telegram.timeLine', { time }) +
+    translate('remaining.telegram.doctorLine', { doctor }) +
+    translate('remaining.telegram.clinicLine', { clinic: clinicName || translate('remaining.telegram.defaultClinic') }) +
+    translate('remaining.telegram.confirmAsk')
   );
 }
 
@@ -407,21 +398,21 @@ function build2HourReminderText(appointment, clinicName) {
 function buildMorningReminderText(appointment, clinicName) {
   const date = appointment.date || '';
   const time = appointment.time || '';
-  const doctor = appointment.doctor_name || 'Shifokor';
-  const patient = appointment.patient_name || 'Bemor';
+  const doctor = appointment.doctor_name || translate('remaining.telegram.defaultDoctor');
+  const patient = appointment.patient_name || translate('remaining.telegram.defaultPatient');
 
   const dateUz = formatDateUz(date);
 
   return (
-    `🌅 <b>ERTALABKI ESLATMA — BUGUN QABULINGIZ BOR!</b>\n\n` +
-    `Assalomu alaykum, <b>${patient}</b>!\n\n` +
-    `Bugun sizning qabulingiz bor:\n\n` +
-    `📅 <b>Sana:</b> ${dateUz}\n` +
-    `🕐 <b>Vaqt:</b> ${time}\n` +
-    `👨‍⚕️ <b>Shifokor:</b> ${doctor}\n` +
-    `🏥 <b>Klinika:</b> ${clinicName || "Dental Klinika"}\n\n` +
-    `⚠️ Iltimos, o'z vaqtida keling.\n` +
-    `Savollar bo'lsa klinikaga qo'ng'iroq qiling. 📞`
+    translate('remaining.telegram.morningTitle') +
+    translate('remaining.telegram.helloPatient', { patient }) +
+    translate('remaining.telegram.morningHasVisit') +
+    translate('remaining.telegram.dateLine', { date: dateUz }) +
+    translate('remaining.telegram.timeLine', { time }) +
+    translate('remaining.telegram.doctorLine', { doctor }) +
+    translate('remaining.telegram.clinicLine', { clinic: clinicName || translate('remaining.telegram.defaultClinic') }) +
+    translate('remaining.telegram.comeOnTime') +
+    translate('remaining.telegram.callClinic')
   );
 }
 
@@ -431,29 +422,29 @@ function buildMorningReminderText(appointment, clinicName) {
 function buildTestReminderText(appointment, clinicName, now) {
   const time = appointment?.time || '--:--';
   const date = appointment?.date || '';
-  const doctor = appointment?.doctor_name || 'Shifokor';
-  const patient = appointment?.patient_name || 'Bemor';
+  const doctor = appointment?.doctor_name || translate('remaining.telegram.defaultDoctor');
+  const patient = appointment?.patient_name || translate('remaining.telegram.defaultPatient');
 
   const dateUz = formatDateUz(date);
 
   if (!date) {
     return (
-      `🧪 <b>TEST ESLATMA</b>\n\n` +
-      `Assalomu alaykum, <b>${patient}</b>!\n\n` +
-      `Bu Telegram eslatma tizimining test xabari.\n` +
-      `✅ Agar siz bu xabarni ko'rsangiz — bot eslatma tizimi ishlayapti!\n\n` +
-      `⏰ Toshkent vaqti: <b>${now}</b>`
+      translate('remaining.telegram.testTitle') +
+      translate('remaining.telegram.helloPatient', { patient }) +
+      translate('remaining.telegram.testBody') +
+      translate('remaining.telegram.testWorking') +
+      translate('remaining.telegram.tashkentTime', { now })
     );
   }
 
   return (
-    `🧪 <b>[TEST] QABUL ESLATMASI</b>\n\n` +
-    `Assalomu alaykum, <b>${patient}</b>!\n\n` +
-    `📅 <b>Sana:</b> ${dateUz}\n` +
-    `🕐 <b>Vaqt:</b> ${time}\n` +
-    `👨‍⚕️ <b>Shifokor:</b> ${doctor}\n` +
-    `🏥 <b>Klinika:</b> ${clinicName || "Dental Klinika"}\n\n` +
-    `Bu test xabari — haqiqiy eslatma qabul vaqtida avtomatik boradi. 🦷`
+    translate('remaining.telegram.testVisitTitle') +
+    translate('remaining.telegram.helloPatient', { patient }) +
+    translate('remaining.telegram.dateLine', { date: dateUz }) +
+    translate('remaining.telegram.timeLine', { time }) +
+    translate('remaining.telegram.doctorLine', { doctor }) +
+    translate('remaining.telegram.clinicLine', { clinic: clinicName || translate('remaining.telegram.defaultClinic') }) +
+    translate('remaining.telegram.testVisitNote')
   );
 }
 
@@ -493,14 +484,14 @@ export async function check2HourReminders(clinicId) {
       }
 
       // Klinika nomini olish
-      const clinicName = patient?.clinic_name || app.clinic_name || 'Dental Klinika';
+      const clinicName = patient?.clinic_name || app.clinic_name || translate('remaining.telegram.defaultClinic');
 
       // Xabar yuborish
       const text = build2HourReminderText(app, clinicName);
       const replyMarkup = {
         inline_keyboard: [
-          [{ text: '✅ Ha, albatta boraman', callback_data: `appt:confirm:${app.id}` }],
-          [{ text: '❌ Yo\'q, bugun bora olmayman', callback_data: `appt:decline:${app.id}` }],
+          [{ text: translate('remaining.telegram.btnConfirm'), callback_data: `appt:confirm:${app.id}` }],
+          [{ text: translate('remaining.telegram.btnDecline'), callback_data: `appt:decline:${app.id}` }],
         ],
       };
 
@@ -554,7 +545,7 @@ export async function checkMorningReminders(clinicId) {
         continue;
       }
 
-      const clinicName = patient?.clinic_name || app.clinic_name || 'Dental Klinika';
+      const clinicName = patient?.clinic_name || app.clinic_name || translate('remaining.telegram.defaultClinic');
       const text = buildMorningReminderText(app, clinicName);
       const sent = await sendTelegramMessage(chatId, text);
 
@@ -573,16 +564,16 @@ export async function checkMorningReminders(clinicId) {
  * PatientProfile'dagi "Test qilish" tugmasidan chaqiriladi.
  */
 export async function sendTestReminderForPatient(patientId) {
-  if (!patientId) return { success: false, message: 'patientId kerak.' };
+  if (!patientId) return { success: false, message: translate('remaining.telegram.patientIdRequired') };
 
   const patient = await fetchPatientById(patientId);
-  if (!patient) return { success: false, message: 'Bemor topilmadi.' };
+  if (!patient) return { success: false, message: translate('patientProfile.mobile.patientNotFound') };
 
   const chatId = getPatientTelegramChatId(patient);
   if (!chatId) {
     return {
       success: false,
-      message: `"${patient.full_name}" bemori Telegram botiga ulanmagan. Bemorga bot havolasini yuboring.`,
+      message: translate('remaining.telegram.patientNotLinked', { name: patient.full_name }),
     };
   }
 
@@ -616,19 +607,19 @@ export async function sendTestReminderForPatient(patientId) {
     };
   }
 
-  const clinicName = patient?.clinic_name || 'Dental Klinika';
+  const clinicName = patient?.clinic_name || translate('remaining.telegram.defaultClinic');
   
   // Real 2-soatlik eslatma matni formatini ishlatamiz
   const text = (
-    `🧪 <b>[TEST REJIM]</b>\n\n` +
+    translate('remaining.telegram.testMode') +
     build2HourReminderText(app, clinicName)
   );
   
   // Doim tasdiqlash tugmalari bilan yuboramiz
   const replyMarkup = {
     inline_keyboard: [
-      [{ text: '✅ Ha, albatta boraman', callback_data: `appt:confirm:${app.id}` }],
-      [{ text: '❌ Yo\'q, bugun bora olmayman', callback_data: `appt:decline:${app.id}` }],
+      [{ text: translate('remaining.telegram.btnConfirm'), callback_data: `appt:confirm:${app.id}` }],
+      [{ text: translate('remaining.telegram.btnDecline'), callback_data: `appt:decline:${app.id}` }],
     ],
   };
 
@@ -637,8 +628,8 @@ export async function sendTestReminderForPatient(patientId) {
     return {
       success: true,
       message: isMock
-        ? `✅ Tugmali test eslatma yuborildi (Haqiqiy qabul bo'lmagani uchun test uchrashuv shakllantirildi).`
-        : `✅ Tasdiqlash tugmali eslatma yuborildi (${app.date} ${app.time} qabuli uchun).`,
+        ? translate('remaining.telegram.testSentMock')
+        : translate('remaining.telegram.testSentReal', { date: app.date, time: app.time }),
       chat_id: chatId,
       patient_name: patient.full_name,
     };
@@ -646,6 +637,6 @@ export async function sendTestReminderForPatient(patientId) {
 
   return {
     success: false,
-    message: `Xabar yuborishda xatolik. Chat ID: ${chatId}`,
+    message: translate('remaining.telegram.sendFailed', { chatId }),
   };
 }

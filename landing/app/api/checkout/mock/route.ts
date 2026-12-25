@@ -12,13 +12,13 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "So'rov noto'g'ri." }, { status: 400 });
+    return NextResponse.json({ error: "errBadRequest" }, { status: 400 });
   }
   const orderId = body.orderId?.trim() ?? "";
   const order = orderId ? await getOrder(orderId) : null;
-  if (!order) return NextResponse.json({ error: "Buyurtma topilmadi." }, { status: 404 });
+  if (!order) return NextResponse.json({ error: "errOrderNotFound" }, { status: 404 });
   if ((order.provider === "payme" || order.provider === "click") && providerLive(order.provider)) {
-    return NextResponse.json({ error: "Haqiqiy to'lov yoqilgan. Demo to'lov yopiq." }, { status: 403 });
+    return NextResponse.json({ error: "errDemoClosed" }, { status: 403 });
   }
 
   try {
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({
       ok: true,
-      redirect: `/tolov/muvaffaqiyat?order=${order.id}&token=${encodeURIComponent(token)}`,
+      redirect: "/tolov/muvaffaqiyat" + `?order=${order.id}&token=${encodeURIComponent(token)}`,
     });
   } catch (error) {
     if (error instanceof BillingError) {
@@ -52,6 +52,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status });
     }
     console.error(error);
-    return NextResponse.json({ error: "Tarif ochilmadi." }, { status: 500 });
+    return NextResponse.json({ error: "errPlanOpenFailed" }, { status: 500 });
   }
 }

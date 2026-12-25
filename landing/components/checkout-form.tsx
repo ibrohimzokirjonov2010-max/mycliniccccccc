@@ -5,10 +5,12 @@ import { formatUzs, getTariff } from "@/config/tariffs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLandingI18n } from "@/components/i18n-provider";
 
 type Mode = "form" | "mock" | "live";
 
 export function CheckoutForm({ planId }: { planId: string }) {
+  const { t, te } = useLandingI18n();
   const plan = getTariff(planId);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -19,7 +21,7 @@ export function CheckoutForm({ planId }: { planId: string }) {
   const [mockOrder, setMockOrder] = useState<{ orderId: string; provider: "payme" | "click" } | null>(null);
   const [mode, setMode] = useState<Mode>("form");
 
-  if (!plan) return <p>Tarif topilmadi.</p>;
+  if (!plan) return <p>{t("planMissing")}</p>;
   const selected = plan;
 
   async function start(provider: "payme" | "click") {
@@ -33,7 +35,7 @@ export function CheckoutForm({ planId }: { planId: string }) {
       });
       const data = (await response.json()) as { error?: string; mode?: string; paymentUrl?: string; orderId?: string };
       if (!response.ok) {
-        setError(data.error || "Buyurtma yaratilmadi.");
+        setError(te(data.error, "orderCreateFailed"));
         return;
       }
       if (data.mode === "live" && data.paymentUrl) {
@@ -44,7 +46,7 @@ export function CheckoutForm({ planId }: { planId: string }) {
       setMockOrder({ orderId: data.orderId || "", provider });
       setMode("mock");
     } catch {
-      setError("Tarmoq xatosi. Qayta urinib ko'ring.");
+      setError(t("networkError"));
     } finally {
       setPending(null);
     }
@@ -62,12 +64,12 @@ export function CheckoutForm({ planId }: { planId: string }) {
       });
       const data = (await response.json()) as { error?: string; redirect?: string };
       if (!response.ok || !data.redirect) {
-        setError(data.error || "Tarif ochilmadi.");
+        setError(te(data.error, "planOpenFailed"));
         return;
       }
       window.location.assign(data.redirect);
     } catch {
-      setError("Tarmoq xatosi. Qayta urinib ko'ring.");
+      setError(t("networkError"));
     } finally {
       setPending(null);
     }
@@ -80,32 +82,32 @@ export function CheckoutForm({ planId }: { planId: string }) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="rounded-2xl border border-line bg-[#0c121c] px-4 py-3">
-        <p className="text-sm text-mute">{selected.name} tarifi</p>
-        <p className="font-display text-3xl text-teal-ink">{formatUzs(selected.priceUzs)} <span className="font-body text-base text-mute">so&apos;m/oy</span></p>
+        <p className="text-sm text-mute">{t("planTariff", { plan: selected.name })}</p>
+        <p className="font-display text-3xl text-teal-ink">{formatUzs(selected.priceUzs)} <span className="font-body text-base text-mute">{t("somMonth")}</span></p>
       </div>
       {mode === "mock" && mockOrder ? (
         <div className="space-y-3 rounded-2xl border border-teal/30 bg-teal-soft/60 p-4">
-          <p className="font-semibold">Demo to&apos;lov</p>
+          <p className="font-semibold">{t("demoPay")}</p>
           <p className="text-sm leading-relaxed text-ink/80">
-            {mockOrder.provider === "payme" ? "Payme" : "Click"} merchant kaliti yo&apos;q. Demo to&apos;lov haqiqiy pul yechmaydi va shu tarifni webhookdagi kabi ochadi.
+            {t("demoPayHint", { provider: mockOrder.provider === "payme" ? "Payme" : "Click" })}
           </p>
           <Button type="button" className="w-full" disabled={pending !== null} onClick={confirmMock}>
-            {pending === "mock" ? "Ochilmoqda..." : "Demo to'lovni tasdiqlash"}
+            {pending === "mock" ? t("opening") : t("confirmDemoPay")}
           </Button>
         </div>
       ) : (
         <>
           <div className="space-y-1.5">
-            <Label htmlFor="buyer-name">Ism</Label>
+            <Label htmlFor="buyer-name">{t("nameLabel")}</Label>
             <Input id="buyer-name" name="name" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} placeholder="Akmal Karimov" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="buyer-phone">Telefon</Label>
+            <Label htmlFor="buyer-phone">{t("phoneLabel")}</Label>
             <Input id="buyer-phone" name="phone" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+998 90 123 45 67" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="buyer-clinic">Klinika</Label>
-            <Input id="buyer-clinic" name="clinic" autoComplete="organization" value={clinic} onChange={(event) => setClinic(event.target.value)} placeholder="Klinika nomi" />
+            <Label htmlFor="buyer-clinic">{t("clinicLabel")}</Label>
+            <Input id="buyer-clinic" name="clinic" autoComplete="organization" value={clinic} onChange={(event) => setClinic(event.target.value)} placeholder={t("clinicNameLabel")} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="buyer-email">Email</Label>

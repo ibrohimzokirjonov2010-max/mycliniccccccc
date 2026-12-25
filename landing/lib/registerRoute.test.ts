@@ -53,7 +53,7 @@ describe("POST /api/auth/register", { concurrency: 1 }, () => {
     const again = await POST(jsonRequest(payload));
     const data = await again.json() as { error?: string };
     assert.equal(again.status, 409);
-    assert.match(String(data.error), /allaqachon/);
+    assert.match(String(data.error), /errIdentityTaken/);
   });
 
   test("CRM bridge uses the app auth URL and maps a CRM outage to 502", async () => {
@@ -74,7 +74,7 @@ describe("POST /api/auth/register", { concurrency: 1 }, () => {
     }));
     const data = await response.json() as { error?: string };
     assert.equal(response.status, 502);
-    assert.match(String(data.error), /CRM ga yozilmadi/);
+    assert.match(String(data.error), /errCrmWriteFailed/);
     assert.equal(urls.some((url) => url.startsWith("https://app-shahobidin-4.vercel.app/api/auth?action=signup-session")), true);
     assert.equal(urls.some((url) => url.includes("/rest/v1/")), false);
   });

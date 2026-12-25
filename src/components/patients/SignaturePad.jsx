@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
  */
 export default function SignaturePad({ label, value = '', onChange, hint }) {
   const { t } = useTranslation();
-  const hintText = hint || t('consent.hint', 'Shu yerga imzo chizing');
+  const hintText = hint || t('consent.hint');
   const canvasRef = useRef(null);
   const drawing = useRef(false);
 
@@ -78,7 +78,7 @@ export default function SignaturePad({ label, value = '', onChange, hint }) {
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">{label}</span>
         <button type="button" onClick={clear} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">
-          {t('consent.clear', 'Tozalash')}
+          {t('consent.clear')}
         </button>
       </div>
       <canvas

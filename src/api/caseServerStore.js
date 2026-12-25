@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { assertServerFeature } from '@/lib/clinicPlan';
 import { tashkentToday } from '@/lib/clinicTime';
+import { translate } from '../lib/appTranslate.js';
 
 /** Rentgen rows use xray_type "xray". Clinic cases reuse that table because it already accepts server writes. */
 export const CLINIC_CASE_TYPE = 'clinic_case';
@@ -93,7 +94,9 @@ export async function listServerCases(clinicId) {
 
   const [xrayRes, caseRes] = await Promise.all([xrayQuery, casesQuery]);
   if (xrayRes.error) {
-    throw new Error(`Keyslar serverdan yuklanmadi. ${xrayRes.error.message || ''}`.trim());
+    throw new Error(xrayRes.error.message
+      ? translate('remaining.api.casesLoadFailedDetail', { detail: xrayRes.error.message })
+      : translate('remaining.api.casesLoadFailed'));
   }
   if (caseRes.error) {
     const code = caseRes.error.code || '';
@@ -124,7 +127,7 @@ export async function createCaseOnServer(payload, clinicId) {
   const created = new Date().toISOString();
 
   if (!images.after) {
-    throw new Error("Keys serverga saqlanmadi. Keyin rasmi yo'q.");
+    throw new Error(translate('remaining.api.caseAfterPhotoMissing'));
   }
 
   // Live `cases` has no notes / consent_given columns. Send only columns that exist.
@@ -171,23 +174,27 @@ export async function createCaseOnServer(payload, clinicId) {
   };
   const saved = await supabase.from('xrays').insert([xrayRow]).select().single();
   if (saved.error || !saved.data?.id) {
-    throw new Error(`Keys serverga saqlanmadi. ${saved.error?.message || 'Server javob bermadi.'}`);
+    throw new Error(translate('remaining.api.caseSaveFailedDetail', {
+      detail: saved.error?.message || translate('remaining.api.serverNoResponse'),
+    }));
   }
   return caseFromXray(saved.data);
 }
 
 export async function deleteCaseOnServer(id) {
   await assertServerFeature('cases');
-  if (!id) throw new Error("Keys serverdan o'chirilmadi.");
+  if (!id) throw new Error(translate('remaining.api.caseDeleteFailed'));
   const xrayDel = await supabase.from('xrays').delete().eq('id', id).select('id');
   const caseDel = await supabase.from('cases').delete().eq('id', id).select('id');
   const removed = (xrayDel.data?.length || 0) + (caseDel.data?.length || 0);
   if (removed > 0) return { id };
   if (xrayDel.error && caseDel.error) {
-    throw new Error(`Keys serverdan o'chirilmadi. ${xrayDel.error.message || caseDel.error.message}`);
+    throw new Error(translate('remaining.api.caseDeleteFailedDetail', {
+      detail: xrayDel.error.message || caseDel.error.message,
+    }));
   }
   if (xrayDel.error) {
-    throw new Error(`Keys serverdan o'chirilmadi. ${xrayDel.error.message}`);
+    throw new Error(translate('remaining.api.caseDeleteFailedDetail', { detail: xrayDel.error.message }));
   }
   return { id };
 }

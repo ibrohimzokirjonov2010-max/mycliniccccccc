@@ -1,11 +1,12 @@
 import { cn } from '@/lib/utils';
 
+// i18n-allow: stored clinical status
 export const COMMON_ALLERGIES = ['Lidokain', 'Penitsillin', 'Lateks', 'Aspirin', 'Yod', 'Sulfanilamid'];
 
 const tokens = (value) => String(value || '').split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
 
 /**
- * Quick-pick chips for the free-text "Muhim ma'lumot (Allergiya...)" field.
+ * Quick-pick chips for the free-text important-info field.
  * Clicking a chip only appends / removes that word in the same text — the text itself stays free
  * and is never rewritten into keywords.
  */
@@ -38,6 +39,7 @@ export default function AllergyChips({ value, onChange, disabled = false, classN
               on ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
             )}
           >
+            {/* i18n-allow: stored clinical status */}
             {on ? '✓ ' : '+ '}{name}
           </button>
         );

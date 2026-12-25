@@ -1,3 +1,5 @@
+import { translate } from './appTranslate.js';
+
 /** Pure helpers for the mobile audit so node tests can cover them. */
 
 export function wizardCloseNeedsConfirm({ saved = false, step = 1, fullName = '', phone = '', address = '' } = {}) {
@@ -7,11 +9,11 @@ export function wizardCloseNeedsConfirm({ saved = false, step = 1, fullName = ''
 
 export function patientStepFieldErrors({ lastName = '', firstName = '', phoneDigits = '', gender = '', doctorId = '' } = {}) {
   const errors = {};
-  if (!String(lastName || '').trim()) errors.last_name = 'Familiyani kiriting';
-  if (!String(firstName || '').trim()) errors.first_name = 'Ismni kiriting';
-  if (String(phoneDigits || '').replace(/\D/g, '').length < 9) errors.phone = 'Telefon raqamini to‘liq kiriting';
-  if (!String(gender || '').trim()) errors.gender = 'Jinsni tanlang';
-  if (!String(doctorId || '').trim()) errors.doctor = 'Shifokorni tanlang';
+  if (!String(lastName || '').trim()) errors.last_name = translate('patients.wizard.errorLastNameRequired');
+  if (!String(firstName || '').trim()) errors.first_name = translate('login.googleNameError');
+  if (String(phoneDigits || '').replace(/\D/g, '').length < 9) errors.phone = translate('remaining.lib.phoneIncomplete');
+  if (!String(gender || '').trim()) errors.gender = translate('remaining.lib.genderRequired');
+  if (!String(doctorId || '').trim()) errors.doctor = translate('payments.doctorPlaceholder');
   return errors;
 }
 

@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import { RegisterWithPlan } from "@/components/auth-forms";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { landingT } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "Ro'yxatdan o'tish — 14 kunlik bepul sinov",
-  description: "EvroDent uchun 14 kunlik bepul sinov. Ism, parol va klinika yoki shifokor nomi.",
+  title: landingT("uz", "metaRegisterTitle"),
+  description: landingT("uz", "metaRegisterDescription"),
   alternates: { canonical: "/royxatdan-otish" },
 };
 

@@ -13,11 +13,11 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "So'rov noto'g'ri." }, { status: 400 });
+    return NextResponse.json({ error: "errBadRequest" }, { status: 400 });
   }
 
   const provider = body.provider === "click" ? "click" : body.provider === "payme" ? "payme" : null;
-  if (!provider) return NextResponse.json({ error: "To'lov usulini tanlang." }, { status: 400 });
+  if (!provider) return NextResponse.json({ error: "errPickProvider" }, { status: 400 });
 
   try {
     const order = await createOrder({
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       clinic: body.clinic ?? "",
       provider,
     });
-    const returnUrl = `${requestOrigin(request)}/tolov/kutilmoqda?order=${order.id}`;
+    const returnUrl = `${requestOrigin(request)}` + "/tolov/kutilmoqda" + `?order=${order.id}`;
     if (!providerLive(provider)) {
       return NextResponse.json({
         orderId: order.id,
@@ -51,6 +51,6 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof BillingError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.error(error);
-    return NextResponse.json({ error: "Buyurtma yaratilmadi." }, { status: 500 });
+    return NextResponse.json({ error: "errOrderCreateFailed" }, { status: 500 });
   }
 }

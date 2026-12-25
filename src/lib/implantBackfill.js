@@ -1,4 +1,5 @@
 // Owner preview of implant → treatment-plan backfill. This module does not write.
+import { translate } from '../i18n/translate.js';
 import { implantPriceBasis } from '../components/implants/implantFactura.js';
 import { isTestRecord } from './testRecords.js';
 import {
@@ -21,17 +22,22 @@ import {
 export const BACKFILL_PLAN_LIMIT = 3000;
 export const LOCKED_BACKFILL_PATIENT = 'patient-y2ii8ynf2';
 
-export const BACKFILL_SKIP_LABELS = {
-  already_linked: "Allaqachon rejaga bog'langan",
-  billed_elsewhere: 'Boshqa rejada hisoblangan',
-  zero_price: 'Narxi 0',
-  locked_patient: 'Qulflangan bemor',
-  dismissed: 'Hisobga yozilmasin',
-  incomplete: "Ma'lumoti to'liq emas",
-  failure: 'Muvaffaqiyatsiz',
-  duplicate_tooth: 'Bu tish boshqa yozuvda bor',
-  needs_review: 'Tekshirish kerak',
+export const BACKFILL_SKIP_KEYS = {
+  already_linked: 'remaining.implants.backfill.skip.alreadyLinked',
+  billed_elsewhere: 'remaining.implants.backfill.skip.billedElsewhere',
+  zero_price: 'remaining.implants.backfill.skip.zeroPrice',
+  locked_patient: 'remaining.implants.backfill.skip.lockedPatient',
+  dismissed: 'remaining.implants.backfill.skip.dismissed',
+  incomplete: 'remaining.implants.backfill.skip.incomplete',
+  failure: 'remaining.implants.backfill.skip.failure',
+  duplicate_tooth: 'remaining.implants.backfill.skip.duplicateTooth',
+  needs_review: 'remaining.implants.backfill.skip.needsReview',
 };
+
+export function backfillSkipLabel(reason) {
+  const key = BACKFILL_SKIP_KEYS[reason];
+  return key ? translate(key) : String(reason || '');
+}
 
 const num = (value) => Number(value) || 0;
 
@@ -58,10 +64,10 @@ export function assessPlanList(plans, { limit = BACKFILL_PLAN_LIMIT, error = nul
 
 export function backfillErrorText(error) {
   if (error === 'truncated') {
-    return "Davolash rejalari to'liq yuklanmadi (3000 tadan oshgan bo'lishi mumkin). Hech narsa yaratilmadi.";
+    return translate('remaining.implants.backfill.errorTruncated');
   }
-  if (error === 'forbidden') return "Bu amal faqat egasi yoki administrator uchun.";
-  return "Davolash rejalarini yuklab bo'lmadi. Hech narsa yaratilmadi.";
+  if (error === 'forbidden') return translate('remaining.implants.backfill.errorForbidden');
+  return translate('remaining.implants.backfill.errorLoad');
 }
 
 function clonePlans(plans) {

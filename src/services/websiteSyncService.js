@@ -1,4 +1,5 @@
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
+import { translate } from '@/lib/appTranslate.js';
 
 /**
  * Dental Clinic Website Sync Service
@@ -83,9 +84,9 @@ export async function blockWebsiteSlot(appointmentData) {
     time,
     doctor_id: appointmentData.doctor_id || undefined,
     doctor_name: appointmentData.doctor_name || undefined,
-    patient_name: appointmentData.patient_name || appointmentData.name || 'CRM Bemor',
+    patient_name: appointmentData.patient_name || appointmentData.name || translate('remaining.lib.crmPatient'),
     patient_phone: appointmentData.patient_phone || appointmentData.phone || undefined,
-    service_title: appointmentData.service || appointmentData.service_name || appointmentData.service_title || 'CRM Qabul',
+    service_title: appointmentData.service || appointmentData.service_name || appointmentData.service_title || translate('remaining.lib.crmVisit'),
     slot_key: appointmentData.slot_key || undefined,
   };
 
@@ -104,14 +105,14 @@ export async function blockWebsiteSlot(appointmentData) {
     const data = await res.json().catch(() => null);
 
     if (res.ok && data?.success) {
-      console.log(`[WebsiteSync] ✅ Vaqt saytda band qilindi: ${date} ${time}`);
+      console.log(`[WebsiteSync] Slot blocked on website: ${date} ${time}`);
       return { success: true, slot: data.slot || data.record, message: data.message };
     } else {
-      console.warn(`[WebsiteSync] ⚠️ Sayt javob bermadi yoki xato:`, data?.error || res.statusText);
+      console.warn(`[WebsiteSync] Website did not respond or returned an error:`, data?.error || res.statusText);
       return { success: false, error: data?.error || `HTTP ${res.status}: ${res.statusText}` };
     }
   } catch (err) {
-    console.warn(`[WebsiteSync] ❌ Sayt bilan bog'lanishda xatolik:`, err.message);
+    console.warn(`[WebsiteSync] Website connection error:`, err.message);
     return { success: false, error: err.message };
   }
 }
@@ -149,14 +150,14 @@ export async function unblockWebsiteSlot(appointmentData) {
     const data = await res.json().catch(() => null);
 
     if (res.ok && data?.success) {
-      console.log(`[WebsiteSync] 🔓 Vaqt saytda qayta bo'shatildi: ${date} ${time}`);
+      console.log(`[WebsiteSync] Slot released on website: ${date} ${time}`);
       return { success: true, message: data.message };
     } else {
-      console.warn(`[WebsiteSync] ⚠️ Bo'shatishda xato:`, data?.error || res.statusText);
+      console.warn(`[WebsiteSync] Slot release error:`, data?.error || res.statusText);
       return { success: false, error: data?.error || `HTTP ${res.status}: ${res.statusText}` };
     }
   } catch (err) {
-    console.warn(`[WebsiteSync] ❌ Sayt bilan bog'lanishda xatolik:`, err.message);
+    console.warn(`[WebsiteSync] Website connection error:`, err.message);
     return { success: false, error: err.message };
   }
 }

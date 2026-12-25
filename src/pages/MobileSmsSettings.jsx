@@ -8,6 +8,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { messagingUrl, readMessagingEnv } from '@/lib/messagingBackend';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const STORAGE_KEY = 'sms_settings_v1';
 
@@ -88,6 +89,7 @@ function TimeRow({ label, value, onChange }) {
 }
 
 export default function MobileSmsSettings() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
@@ -122,10 +124,10 @@ export default function MobileSmsSettings() {
       } catch { /* backend bo'lmasa ham saqlanadi */ }
 
       setSaved(true);
-      toast.success('SMS sozlamalari saqlandi! ✅');
+      toast.success(t('remaining.sms.saved'));
       setTimeout(() => setSaved(false), 3000);
     } catch {
-      toast.error('Saqlashda xato yuz berdi');
+      toast.error(t('remaining.sms.saveError'));
     } finally {
       setIsSaving(false);
     }
@@ -141,7 +143,7 @@ export default function MobileSmsSettings() {
         >
           <ChevronLeft className="w-5 h-5 text-slate-600" />
         </button>
-        <h1 className="text-[17px] font-black text-slate-800 tracking-tight">Sms Sozlamalari</h1>
+        <h1 className="text-[17px] font-black text-slate-800 tracking-tight">{t('remaining.sms.title')}</h1>
         <div className="w-9" />
       </div>
 
@@ -157,10 +159,10 @@ export default function MobileSmsSettings() {
             </div>
             <div className="flex-1 pr-2">
               <p className="text-[13px] font-black text-slate-800">
-                Klinika uchun SMS funksiyasini yoqish{' '}
+                {t('remaining.sms.enableClinic')}{' '}
                 <span className="text-red-500">*</span>
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Sms bildirishnoma</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">{t('remaining.sms.notification')}</p>
             </div>
             <div onClick={(e) => e.stopPropagation()}>
               <Switch
@@ -179,61 +181,61 @@ export default function MobileSmsSettings() {
             transition={{ duration: 0.3 }}
           >
             {/* ── Navbat yaratilgan vaqtda ── */}
-            <SectionLabel text="NAVBAT YARATILGAN VAQTDA" />
+            <SectionLabel text={t('remaining.sms.sectionCreated')} />
             <ToggleRow
               icon={Zap}
               iconBg="bg-purple-100"
               iconColor="text-purple-600"
-              title="Elektron navbatga bemor qo'shilgandan so'ng, SMS xabari darhol avtomatik tarzda yuboriladi."
-              subtitle="Navbat yaratilgan vaqtda"
+              title={t('remaining.sms.createdTitle')}
+              subtitle={t('remaining.sms.createdSubtitle')}
               checked={settings.on_appointment_created}
               onChange={v => update('on_appointment_created', v)}
             />
 
             {/* ── Bemor keladigan kun ── */}
-            <SectionLabel text="BEMOR KELADIGAN KUN SMS JO'NATISH" />
+            <SectionLabel text={t('remaining.sms.sectionDay')} />
             <ToggleRow
               icon={Clock}
               iconBg="bg-blue-50"
               iconColor="text-blue-500"
-              title="Bemor kelishi belgilangan kun va soatda (masalan, 08:30 yoki 09:00) SMS xabari avtomatik tarzda yuboriladi."
-              subtitle="Bemor keladigan kun sms jo'natish"
+              title={t('remaining.sms.dayTitle')}
+              subtitle={t('remaining.sms.daySubtitle')}
               checked={settings.on_appointment_day}
               onChange={v => update('on_appointment_day', v)}
             >
               <TimeRow
-                label="Yuborish vaqti"
+                label={t('remaining.sms.sendTime')}
                 value={settings.on_appointment_day_time}
                 onChange={v => update('on_appointment_day_time', v)}
               />
             </ToggleRow>
 
             {/* ── 1 kun oldin ── */}
-            <SectionLabel text="NAVBATDAN BIR KUN OLDIN YUBORISH" />
+            <SectionLabel text={t('remaining.sms.sectionDayBefore')} />
             <ToggleRow
               icon={Calendar}
               iconBg="bg-orange-50"
               iconColor="text-orange-400"
-              title="Kun oldin eslatma"
-              subtitle="Bemor kelishidan bir kun oldin avtomatik xabar"
+              title={t('remaining.sms.dayBeforeTitle')}
+              subtitle={t('remaining.sms.dayBeforeSubtitle')}
               checked={settings.on_day_before}
               onChange={v => update('on_day_before', v)}
             >
               <TimeRow
-                label="Yuborish vaqti"
+                label={t('remaining.sms.sendTime')}
                 value={settings.on_day_before_time}
                 onChange={v => update('on_day_before_time', v)}
               />
             </ToggleRow>
 
             {/* ── Boshqa bildirishnomalar ── */}
-            <SectionLabel text="BOSHQA BILDIRISHNOMALAR" />
+            <SectionLabel text={t('remaining.sms.sectionOther')} />
             <ToggleRow
               icon={Gift}
               iconBg="bg-pink-50"
               iconColor="text-pink-500"
-              title="Bemor tug'ilgan kuni avtomatik tarzda tabrik SMS yuboriladi."
-              subtitle="Tug'ilgan kunga tabriklash"
+              title={t('remaining.sms.birthdayTitle')}
+              subtitle={t('remaining.sms.birthdaySubtitle')}
               checked={settings.birthday_greetings}
               onChange={v => update('birthday_greetings', v)}
             />
@@ -241,8 +243,8 @@ export default function MobileSmsSettings() {
               icon={RefreshCw}
               iconBg="bg-teal-50"
               iconColor="text-teal-500"
-              title="Bemorni qayta ko'rikka chaqirish uchun eslatma SMS xabari avtomatik yuboriladi."
-              subtitle="Qayta ko'rik uchun xabar yuborish"
+              title={t('remaining.sms.recallTitle')}
+              subtitle={t('remaining.sms.recallSubtitle')}
               checked={settings.recall_reminder}
               onChange={v => update('recall_reminder', v)}
             />
@@ -250,8 +252,8 @@ export default function MobileSmsSettings() {
               icon={CreditCard}
               iconBg="bg-red-50"
               iconColor="text-red-400"
-              title="Qarzdor bemorlar to'lovni eslatuvchi SMS xabari avtomatik tarzda jo'natiladi."
-              subtitle="Qarzdor bemorlarga xabar jo'natish"
+              title={t('remaining.sms.debtTitle')}
+              subtitle={t('remaining.sms.debtSubtitle')}
               checked={settings.debt_reminder}
               onChange={v => update('debt_reminder', v)}
             />
@@ -261,10 +263,9 @@ export default function MobileSmsSettings() {
               <div className="flex items-start gap-3">
                 <AlertCircle className="w-4 h-4 text-purple-500 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[12px] font-bold text-purple-700">Eskiz.com orqali yuboriladi</p>
+                  <p className="text-[12px] font-bold text-purple-700">{t('remaining.sms.eskizTitle')}</p>
                   <p className="text-[11px] text-purple-500 mt-0.5 leading-relaxed">
-                    SMS xabarlar O'zbekiston raqamlariga Eskiz.com servisi orqali yuboriladi.
-                    API sozlamalari backend .env faylida (ESKIZ_EMAIL, ESKIZ_PASSWORD).
+                    {t('remaining.sms.eskizBody')}
                   </p>
                 </div>
               </div>
@@ -288,9 +289,9 @@ export default function MobileSmsSettings() {
           {isSaving ? (
             <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
           ) : saved ? (
-            <><CheckCircle2 className="w-5 h-5" /> Saqlandi!</>
+            <><CheckCircle2 className="w-5 h-5" /> {t('remaining.sms.savedShort')}</>
           ) : (
-            <><Save className="w-4 h-4" /> Saqlamoq</>
+            <><Save className="w-4 h-4" /> {t('common.save')}</>
           )}
         </motion.button>
       </div>

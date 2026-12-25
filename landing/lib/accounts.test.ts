@@ -28,10 +28,10 @@ describe("trial registration", { concurrency: 1 }, () => {
   });
 
   test("requires a clinic name, a phone, and a password", () => {
-    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parol1234", phone: "901112233" }), /Klinika nomini/);
-    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parol1234", clinic: "Smile" }), /Telefon/);
-    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "short", clinic: "Smile", phone: "901112233" }), /8 ta/);
-    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parolsiz", clinic: "Smile", phone: "901112233" }), /8 ta/);
+    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parol1234", phone: "901112233" }), /errClinicRequired/);
+    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parol1234", clinic: "Smile" }), /errPhoneRequired/);
+    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "short", clinic: "Smile", phone: "901112233" }), /errPasswordWeak/);
+    assert.throws(() => parseRegistration({ name: "Akmal Karimov", password: "parolsiz", clinic: "Smile", phone: "901112233" }), /errPasswordWeak/);
   });
 
   test("register starts a cardless 14-day Pro trial immediately", async () => {
@@ -77,7 +77,7 @@ describe("trial registration", { concurrency: 1 }, () => {
         { name: "Dilnoza Rahimova", clinic: "Smile Dental", phone: "901112233", password: "parol1234" },
         request(),
       ),
-      /allaqachon/,
+      /errIdentityTaken/,
     );
   });
 
@@ -182,7 +182,7 @@ describe("trial registration", { concurrency: 1 }, () => {
         ),
         (error: unknown) => {
           assert.equal((error as { status?: number }).status, 502);
-          assert.match(String((error as Error).message), /CRM ga yozilmadi/);
+          assert.match(String((error as Error).message), /errCrmWriteFailed/);
           return true;
         },
       );

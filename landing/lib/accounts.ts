@@ -113,12 +113,12 @@ export function parseRegistration(input: RegisterInput) {
   const phone = phoneRaw ? normalizePhone(phoneRaw) : "";
   const email = emailRaw ? normalizeEmail(emailRaw) : "";
 
-  if (!name) throw new AuthError("Ismingizni to'liq kiriting.", 400);
-  if (!password) throw new AuthError("Parol kamida 8 ta belgi va 1 ta raqamdan iborat bo'lsin.", 400);
-  if (!clinicRaw || !clinic) throw new AuthError("Klinika nomini kiriting.", 400);
-  if (doctorRaw && !doctor) throw new AuthError("Shifokor ismini to'g'ri kiriting.", 400);
-  if (!phoneRaw || !phone) throw new AuthError("Telefon raqamini +998 bilan kiriting.", 400);
-  if (emailRaw && !email) throw new AuthError("Email manzilini to'g'ri kiriting.", 400);
+  if (!name) throw new AuthError("errNameRequired", 400);
+  if (!password) throw new AuthError("errPasswordWeak", 400);
+  if (!clinicRaw || !clinic) throw new AuthError("errClinicRequired", 400);
+  if (doctorRaw && !doctor) throw new AuthError("errDoctorName", 400);
+  if (!phoneRaw || !phone) throw new AuthError("errPhoneRequired", 400);
+  if (emailRaw && !email) throw new AuthError("errEmailInvalid", 400);
 
   const doctorName = doctor || name;
   let clinicName = clinic;
@@ -126,7 +126,7 @@ export function parseRegistration(input: RegisterInput) {
     try {
       clinicName = clinicNameFor(doctorName);
     } catch {
-      throw new AuthError("Klinika nomini kiriting.", 400);
+      throw new AuthError("errClinicRequired", 400);
     }
   }
   const plan = canonicalPlanId(String(input.plan || "")) || "pro";
@@ -138,10 +138,10 @@ function accountFromSubscription(sub: Subscription): Account {
   const expiredTrial = sub.subscriptionStatus === "trialing" && Date.parse(sub.expiresAt) <= Date.now();
   const open = (sub.accessUnlocked && Date.parse(sub.expiresAt) > Date.now() && sub.subscriptionStatus !== "pending") || expiredTrial;
   const lockReason = sub.subscriptionStatus === "pending"
-    ? "Hisob ochilgan. Avval 14 kunlik sinovni boshlang yoki to'lovni tasdiqlang."
+    ? "errAccountPending"
     : sub.paymentMethod === "trial" || sub.planId === "trial"
-      ? "14 kunlik sinov muddati tugagan. Tarifni sotib oling."
-      : "Kirish muddati tugagan. Tarifni yangilang.";
+      ? "errTrialExpired"
+      : "errAccessExpired";
   return {
     clinicId: sub.id,
     userId: sub.crmUserId || `user-${sub.id}`,
@@ -231,7 +231,7 @@ async function findRemote(identifier: string, fetchImpl: FetchLike): Promise<Acc
     if (!user.clinic_id || !user.username || !user.password) return [];
     const clinic = byId.get(user.clinic_id);
     let open = false;
-    let lockReason = "Klinika topilmadi.";
+    let lockReason = "errClinicNotFound";
     if (clinic) {
       const active = String(clinic.status || "").toLowerCase() === "active";
       let expired = false;
@@ -251,8 +251,8 @@ async function findRemote(identifier: string, fetchImpl: FetchLike): Promise<Acc
         }
       }
       open = active && (!expired || trial);
-      if (!active) lockReason = "Klinika faol emas.";
-      else if (expired && !trial) lockReason = "Sinov yoki to'lov muddati tugagan.";
+      if (!active) lockReason = "errClinicInactive";
+      else if (expired && !trial) lockReason = "errTrialOrPayExpired";
     }
     return [
       {
@@ -387,7 +387,7 @@ function resultFor(account: Account, handoffUrl: string, message: string): AuthR
 }
 
 function chooseResult(account: Account, resumeToken: string, cycle: BillingCycle): AuthResult {
-  const base = resultFor(account, "", "Klinika ochildi. Sinov yoki to'lovni tanlang.");
+  const base = resultFor(account, "", "msgClinicOpened");
   return {
     ...base,
     step: "choose",
@@ -407,7 +407,7 @@ async function persistAccess(sub: Subscription | null, fetchImpl: FetchLike) {
       await publishStagedTrial(sub, fetchImpl);
     } catch (error) {
       console.error("CRM ingest failed", error);
-      throw new AuthError("Klinika CRM ga yozilmadi. Qayta urinib ko'ring.", 502);
+      throw new AuthError("errCrmWriteFailed", 502);
     }
     return;
   }
@@ -420,12 +420,12 @@ function crmRegisterEnabled() {
 export async function registerAccount(input: RegisterInput, request: Request, fetchImpl: FetchLike = fetch): Promise<AuthResult> {
   const fields = parseRegistration(input);
   const passwordHash = await hashPassword(fields.password);
-  if (!isPasswordHash(passwordHash)) throw new AuthError("Parol saqlanmadi.", 500);
+  if (!isPasswordHash(passwordHash)) throw new AuthError("errPasswordSaveFailed", 500);
 
   const leadId = randomBytes(8).toString("hex");
   const existing = await readStore();
   if (identityTaken(Object.values(existing.subscriptions), fields.phone, fields.email)) {
-    throw new AuthError("Bu telefon yoki email allaqachon ro'yxatdan o'tgan. Kirishdan foydalaning.", 409);
+    throw new AuthError("errIdentityTaken", 409);
   }
   const taken = new Set(Object.values(existing.subscriptions).map((sub) => (sub.username || "").toLowerCase()).filter(Boolean));
   let username = uniqueUsername(taken, crmUsername(fields.email, fields.phone, leadId), leadId);
@@ -448,7 +448,7 @@ export async function registerAccount(input: RegisterInput, request: Request, fe
     } catch (error) {
       if (error instanceof CrmRegisterError) throw new AuthError(error.message, error.status);
       console.error("CRM register failed");
-      throw new AuthError("Klinika CRM ga yozilmadi. Qayta urinib ko'ring.", 502);
+      throw new AuthError("errCrmWriteFailed", 502);
     }
   }
 
@@ -456,7 +456,7 @@ export async function registerAccount(input: RegisterInput, request: Request, fe
   try {
     saved = await updateStore((db) => {
       if (!clinicId && identityTaken(Object.values(db.subscriptions), fields.phone, fields.email)) {
-        throw new AuthError("Bu telefon yoki email allaqachon ro'yxatdan o'tgan. Kirishdan foydalaning.", 409);
+        throw new AuthError("errIdentityTaken", 409);
       }
       const lead: DemoLead = {
         id: leadId,
@@ -524,7 +524,7 @@ export async function registerAccount(input: RegisterInput, request: Request, fe
 
   const account = accountFromSubscription(saved);
   const handoff = issueHandoff(account, requestOrigin(request));
-  return { ...resultFor(account, handoff.url, "14 kunlik bepul Pro sinov ochildi"), step: "crm", plan: "pro", cycle: "month" };
+  return { ...resultFor(account, handoff.url, "msgTrialProOpened"), step: "crm", plan: "pro", cycle: "month" };
 }
 
 function openTrial(sub: Subscription) {
@@ -544,7 +544,7 @@ function openTrial(sub: Subscription) {
 
 export async function startTrial(token: string, request: Request, fetchImpl: FetchLike = fetch): Promise<AuthResult> {
   const claims = redeemResume(token);
-  if (!claims) throw new AuthError("Sessiya tugagan. Qayta ro'yxatdan o'ting.", 401);
+  if (!claims) throw new AuthError("errSessionExpired", 401);
   const saved = await updateStore((db) => {
     const sub = db.subscriptions[claims.clinicId];
     if (!sub) return null;
@@ -571,7 +571,7 @@ export async function startTrial(token: string, request: Request, fetchImpl: Fet
         period_ends_at: expires.slice(0, 10),
       },
     }, fetchImpl);
-    if (written.missing) throw new AuthError("Klinika topilmadi.", 404);
+    if (written.missing) throw new AuthError("errClinicNotFound", 404);
   }
   const account = saved
     ? accountFromSubscription(saved)
@@ -587,7 +587,7 @@ export async function startTrial(token: string, request: Request, fetchImpl: Fet
       cycle: claims.cycle,
     };
   const handoff = issueHandoff(account, requestOrigin(request));
-  return { ...resultFor(account, handoff.url, "14 kunlik bepul sinov ochildi"), step: "crm", plan: claims.plan, cycle: claims.cycle };
+  return { ...resultFor(account, handoff.url, "msgTrialOpened"), step: "crm", plan: claims.plan, cycle: claims.cycle };
 }
 
 export async function startPayment(
@@ -597,7 +597,7 @@ export async function startPayment(
   fetchImpl: FetchLike = fetch,
 ): Promise<AuthResult> {
   const claims = redeemResume(token);
-  if (!claims) throw new AuthError("Sessiya tugagan. Qayta ro'yxatdan o'ting.", 401);
+  if (!claims) throw new AuthError("errSessionExpired", 401);
   const amount = chargeAmount(claims.plan, claims.cycle);
   const planName = getTariff(claims.plan)?.name || claims.plan;
   const orderId = randomBytes(16).toString("hex");
@@ -647,11 +647,11 @@ export async function startPayment(
       pending_order: pending,
     },
   }, fetchImpl);
-  if (!saved && written.missing) throw new AuthError("Klinika topilmadi.", 404);
+  if (!saved && written.missing) throw new AuthError("errClinicNotFound", 404);
 
   const provider = providerInput === "click" ? "click" : providerInput === "payme" ? "payme" : null;
   if (provider && providerLive(provider)) {
-    const returnUrl = `${requestOrigin(request)}/royxatdan-otish?resume=${encodeURIComponent(token)}`;
+    const returnUrl = `${requestOrigin(request)}` + "/royxatdan-otish" + `?resume=${encodeURIComponent(token)}`;
     const paymentUrl = provider === "payme"
       ? paymeCheckoutUrl(orderId, amount, returnUrl)
       : clickCheckoutUrl(orderId, amount, returnUrl);
@@ -671,7 +671,7 @@ export async function startPayment(
         open: false,
         expiresAt: "",
         lockReason: "",
-      }, "", "To'lov oynasi ochildi"),
+      }, "", "msgPayWindow"),
       step: "payment",
       resumeToken: token,
       plan: claims.plan,
@@ -699,7 +699,7 @@ export async function startPayment(
       open: false,
       expiresAt: "",
       lockReason: "",
-    }, "", "To'lov kutilmoqda"),
+    }, "", "msgPayPending"),
     step: "payment",
     pending: true,
     resumeToken: token,
@@ -715,7 +715,7 @@ export async function startPayment(
 
 export async function sessionStatus(token: string, request: Request, fetchImpl: FetchLike = fetch): Promise<AuthResult> {
   const claims = redeemResume(token);
-  if (!claims) throw new AuthError("Sessiya tugagan. Qayta ro'yxatdan o'ting.", 401);
+  if (!claims) throw new AuthError("errSessionExpired", 401);
   const db = await readStore();
   const local = db.subscriptions[claims.clinicId];
   const remote = await readCrmClinic(claims.clinicId, fetchImpl);
@@ -745,7 +745,7 @@ export async function sessionStatus(token: string, request: Request, fetchImpl: 
         open: false,
         expiresAt: local?.expiresAt || "",
         lockReason: "",
-      }, "", "To'lov kutilmoqda"),
+      }, "", "msgPayPending"),
       step: "payment",
       pending: true,
       plan: claims.plan,
@@ -772,14 +772,14 @@ export async function sessionStatus(token: string, request: Request, fetchImpl: 
     lockReason: "",
   };
   const handoff = issueHandoff(account, requestOrigin(request));
-  return { ...resultFor(account, handoff.url, "CRM ochildi"), step: "crm", pending: false, plan: account.plan, cycle: claims.cycle };
+  return { ...resultFor(account, handoff.url, "msgCrmOpened"), step: "crm", pending: false, plan: account.plan, cycle: claims.cycle };
 }
 
 export async function loginAccount(identifier: string, password: string, request: Request, fetchImpl: FetchLike = fetch): Promise<AuthResult> {
   const ident = identifier.trim();
   const secret = password.trim();
-  if (!ident || !secret) throw new AuthError("Login va parolni kiriting.", 400);
-  if (secret.length > 72) throw new AuthError("Login yoki parol noto'g'ri.", 401);
+  if (!ident || !secret) throw new AuthError("errLoginRequired", 400);
+  if (secret.length > 72) throw new AuthError("errLoginInvalid", 401);
 
   const remote = await findRemote(ident, fetchImpl);
   const pool = remote.length ? remote : await findLocal(ident);
@@ -791,10 +791,10 @@ export async function loginAccount(identifier: string, password: string, request
       continue;
     }
     const handoff = issueHandoff(account, requestOrigin(request));
-    return resultFor(account, handoff.url, "Hisob topildi");
+    return resultFor(account, handoff.url, "msgAccountFound");
   }
   if (locked) throw new AuthError(locked, 403);
-  throw new AuthError("Login yoki parol noto'g'ri.", 401);
+  throw new AuthError("errLoginInvalid", 401);
 }
 
 export function handoffPayload(row: HandoffClaims) {

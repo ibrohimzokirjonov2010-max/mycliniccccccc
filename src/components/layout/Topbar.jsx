@@ -70,7 +70,7 @@ export default function Topbar({ onMenuClick, sidebarCollapsed }) {
    * Handle user logout
    */
   const handleLogout = useCallback(() => {
-    if (!window.confirm('Chiqishni tasdiqlaysizmi?')) return;
+    if (!window.confirm(t('common.logoutConfirm'))) return;
     if (logout) {
       logout();
     } else {
@@ -79,7 +79,7 @@ export default function Topbar({ onMenuClick, sidebarCollapsed }) {
       base44.clinic.logout();
       navigate('/login');
     }
-  }, [navigate, logout]);
+  }, [navigate, logout, t]);
 
   /**
    * Navigate to settings page

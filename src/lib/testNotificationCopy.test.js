@@ -42,8 +42,9 @@ test('settings test notification uses EvroDent title and short reminder body', (
 test('real appointment reminder titles stay appointment copy, not Test', () => {
   const appointment = read('../components/notifications/AppointmentAlerter.jsx');
   const globalAlerter = read('../components/notifications/GlobalAlerter.jsx');
-  assert.match(appointment, /Qabul yaqinlashmoqda!/);
-  assert.match(globalAlerter, /Qabul yaqinlashmoqda!/);
+  assert.match(appointment, /Qabul yaqinlashmoqda!|remaining\.ui\.apptSoonTitle/);
+  assert.match(globalAlerter, /Qabul yaqinlashmoqda!|remaining\.ui\.apptSoonTitle/);
+  assert.match(lookupTranslation(uz, 'remaining.ui.apptSoonTitle'), /Qabul yaqinlashmoqda!/);
   assert.doesNotMatch(appointment, /Test Bildirishnoma/);
   assert.doesNotMatch(globalAlerter, /Test Bildirishnoma/);
 });

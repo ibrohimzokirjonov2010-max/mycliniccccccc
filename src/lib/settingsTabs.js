@@ -1,4 +1,5 @@
 /** Settings tabs. Logout is a footer action, never a tab. */
+import { translate } from '../i18n/translate.js';
 
 export const SETTINGS_TAB_ORDER = [
   'general',
@@ -12,17 +13,22 @@ export const SETTINGS_TAB_ORDER = [
   'language',
 ];
 
-export const SETTINGS_TAB_LABELS = {
-  general: "Klinika ma'lumotlari va ish vaqti",
-  profile: 'Profil va xavfsizlik',
-  staff: 'Xodimlar va kirish huquqlari',
-  'public-page': 'Klinika sahifasi',
-  notifications: 'Bildirishnomalar va SMS',
-  'website-integration': "Sayt bilan bog'lash",
-  branches: 'Filiallar',
-  obuna: 'Obuna va tariflar',
-  language: 'Til sozlamalari',
+export const SETTINGS_TAB_LABEL_KEYS = {
+  general: 'settings.tabs.clinicSettings',
+  profile: 'settings.tabs.myProfile',
+  staff: 'settings.tabs.staff',
+  'public-page': 'settings.tabs.publicPage',
+  notifications: 'settings.tabs.notifications',
+  'website-integration': 'settings.tabs.websiteIntegration',
+  branches: 'settings.tabs.branches',
+  obuna: 'settings.tabs.subscription',
+  language: 'settings.tabs.language',
 };
+
+export function settingsTabLabel(id, language) {
+  const key = SETTINGS_TAB_LABEL_KEYS[id];
+  return key ? translate(key, undefined, language) : id;
+}
 
 /** First visible settings tab. Admins land on clinic info; everyone else on profile. */
 export function firstSettingsTab(isAdmin) {

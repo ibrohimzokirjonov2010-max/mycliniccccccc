@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const order = await getOrder(id);
-  if (!order) return NextResponse.json({ error: "Buyurtma topilmadi." }, { status: 404 });
+  if (!order) return NextResponse.json({ error: "errOrderNotFound" }, { status: 404 });
   const license = order.licenseId ? await getLicense(order.licenseId) : null;
   const token =
     license && license.status === "active"

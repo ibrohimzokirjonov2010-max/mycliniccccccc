@@ -2,11 +2,12 @@ import { base44 } from '@/api/base44Client';
 import { syncPatientBalance } from '@/lib/treatmentDelete';
 import { clinicianDisplayName } from '@/lib/treatingDoctor';
 import { tashkentToday } from '@/lib/clinicTime';
+import { translate } from './appTranslate.js';
 
 const PLAN_ID_RE = /\[\[plan_id:([^\]]+)\]\]/;
 
 export function isCancelledPlanStatus(status) {
-  return ['cancelled', 'canceled', 'otkaz', 'отказ', 'bekor'].includes(
+  return ['cancelled', 'canceled', 'otkaz', 'отказ', 'bekor'].includes( // i18n-allow: stored status alias
     String(status || '').trim().toLowerCase(),
   );
 }
@@ -59,7 +60,7 @@ export async function createPlanFromAppointmentServices({
     : names.join(', ');
   const displayCategory = teethUsed.length
     ? `${serviceNames} (#${teethUsed.join(', ')})`
-    : serviceNames || 'Uchrashuv rejasi';
+    : serviceNames || translate('remaining.lib.appointmentPlan');
   const planTotal = rows.reduce((sum, r) => sum + (Number(r.price) || 0) * (Number(r.quantity) || 1), 0);
   const today = dateIso || new Date().toISOString();
   const docLabel = doctorName || clinicianDisplayName(doctor) || '';
@@ -76,13 +77,13 @@ export async function createPlanFromAppointmentServices({
     discount_amount: 0,
     discount_percent: 0,
     paid_amount: 0,
-    notes: 'Uchrashuv orqali yaratilgan',
+    notes: translate('remaining.lib.createdFromAppointment'),
     start_date: today,
     tooth_number: teethUsed.join(', '),
     services: rows,
     installment_plan: null,
   });
-  if (!plan?.id || plan?.error) throw new Error(plan?.error || 'Reja yaratilmadi');
+  if (!plan?.id || plan?.error) throw new Error(plan?.error || translate('remaining.lib.planCreateFailed'));
 
   // Qarz faqat Keldi (Waiting → In Progress) da yoziladi.
   // Aks holda Planned reja ham qarzdorlikka tushib, Kelmadi dan keyin chalkashib qolardi.
@@ -138,7 +139,7 @@ async function ensureDebtForPlan(appointment, planId) {
     patient_name: appointment.patient_name || plan?.patient_name || '',
     doctor_id: appointment.doctor_id || plan?.doctor_id || '',
     type: 'Debt',
-    category: plan?.name || plan?.title || 'Uchrashuv rejasi',
+    category: plan?.name || plan?.title || translate('remaining.lib.appointmentPlan'),
     amount,
     method: '—',
     date: tashkentToday(),

@@ -41,7 +41,7 @@ test('SignupV3Flow stores the role and RoleScreen reflects it', () => {
   assert.match(screen, /selected=\{role === 'owner'\}/);
   assert.match(screen, /selected=\{role === 'staff'\}/);
   assert.match(screen, /<Primary disabled=\{!role\} onClick=\{onNext\}>/);
-  assert.match(screen, /Davom etish/);
+  assert.match(screen, /signup\.continue/);
   assert.match(screen, /GOOGLE_ROLE_HINT/);
   assert.match(screen, /roleNudge/);
   assert.match(screen, /scrollIntoView/);

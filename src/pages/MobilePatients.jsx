@@ -13,6 +13,7 @@ import PullToRefresh from '@/components/ui/PullToRefresh';
 import { formatPatientListDebt } from '@/lib/patientListDebt';
 import NewPatientFlow from '@/components/patients/NewPatientFlow';
 import { runSeeder } from '@/utils/seedData';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Mobile-optimized Patients List
@@ -20,6 +21,7 @@ import { runSeeder } from '@/utils/seedData';
  */
 export default function MobilePatients() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,7 +98,7 @@ export default function MobilePatients() {
                 </p>
               </div>
               <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${getStatusColor(patient.status)} whitespace-nowrap`}>
-                {patient.status || 'New'}
+                {patient.status === 'Active' ? t('patients.statusActive') : patient.status === 'Inactive' ? t('status.inactive') : patient.status === 'Waiting' ? t('common.pending') : t('patients.statusNew')}
               </span>
             </div>
           </div>
@@ -110,7 +112,7 @@ export default function MobilePatients() {
               className="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-xl bg-gradient-to-br from-green-500 to-green-600 text-white font-semibold text-xs active:scale-95 transition-all shadow-md hover:shadow-lg min-h-[60px]"
             >
               <Phone className="w-5 h-5" />
-              <span>Qo'ng'iroq</span>
+              <span>{t('patients.call')}</span>
             </button>
             
             <button
@@ -135,7 +137,7 @@ export default function MobilePatients() {
               className="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-semibold text-xs active:scale-95 transition-all shadow-md hover:shadow-lg min-h-[60px]"
             >
               <QrCode className="w-5 h-5" />
-              <span>Botga ulash</span>
+              <span>{t('patients.connectBot')}</span>
             </button>
             
             <button
@@ -146,7 +148,7 @@ export default function MobilePatients() {
               className="flex flex-col items-center justify-center gap-1 py-1.5 px-2 rounded-xl bg-gray-100 text-gray-700 font-semibold text-[10px] active:scale-95 transition-all min-h-[40px] mt-2 col-span-3"
             >
               <Edit2 className="w-4 h-4" />
-              <span>Bemor kartasini ochish</span>
+              <span>{t('patients.openCard')}</span>
             </button>
           </div>
           
@@ -193,15 +195,15 @@ export default function MobilePatients() {
           <div className="p-4">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h1 className="text-xl font-bold text-gray-800">Bemorlar</h1>
-                <p className="text-sm text-gray-500">{patients.length} ta bemor</p>
+                <h1 className="text-xl font-bold text-gray-800">{t('patients.title')}</h1>
+                <p className="text-sm text-gray-500">{t('patients.countLabel', { count: patients.length })}</p>
               </div>
               <Button 
                 onClick={() => setShowFlow(true)}
                 className="bg-teal-500 hover:bg-teal-600 rounded-full px-4 h-10"
               >
                 <Plus className="w-4 h-4 mr-1" />
-                Yangi
+                {t('patients.new')}
               </Button>
             </div>
             
@@ -209,7 +211,7 @@ export default function MobilePatients() {
               <Search className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 type="text"
-                placeholder="Bemor qidirish..."
+                placeholder={t('patients.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 h-11 bg-gray-50 border-gray-200 rounded-xl text-sm"
@@ -218,10 +220,10 @@ export default function MobilePatients() {
 
             <div className="flex gap-2 overflow-x-auto no-scrollbar pt-3">
               {[
-                { id: 'all', label: 'Barchasi' },
-                { id: 'Active', label: 'Faol' },
-                { id: 'New', label: 'Yangi' },
-                { id: 'Inactive', label: 'Nofaol' }
+                { id: 'all', label: t('patients.allPatients') },
+                { id: 'Active', label: t('patients.active') },
+                { id: 'New', label: t('patients.new') },
+                { id: 'Inactive', label: t('status.inactive') }
               ].map(filter => (
                 <button
                   key={filter.id}
@@ -257,15 +259,15 @@ export default function MobilePatients() {
               <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <User className="w-10 h-10 text-gray-400" />
               </div>
-              <p className="text-gray-500 font-medium">Bemor topilmadi</p>
-              <p className="text-sm text-gray-400 mt-1 mb-4">Test ma'lumotlarini yuklash uchun tugmani bosing</p>
+              <p className="text-gray-500 font-medium">{t('patientProfile.mobile.patientNotFound')}</p>
+              <p className="text-sm text-gray-400 mt-1 mb-4">{t('patients.loadTestHint')}</p>
               <Button 
                 onClick={runSeeder}
                 variant="outline"
                 className="gap-2"
               >
                 <Database className="w-4 h-4" />
-                Test ma'lumotlarni yuklash
+                {t('patients.loadTestData')}
               </Button>
             </div>
           )}

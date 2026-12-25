@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { translate } from '@/i18n/translate';
 
 // Yangi reja yaratishda tishlarga biriktirilgan xizmatlarni odontogrammada ko'rsatish uchun
 // yordamchi funksiyalar va overlay. Faqat ko'rinish (UI) - saqlash payload'iga tegmaydi.
@@ -13,13 +14,17 @@ export const CATEGORY_DOT_COLORS = {
 };
 
 export const CATEGORY_DOT_LABELS = {
-  terapiya: 'Terapiya',
-  xirurgiya: 'Xirurgiya',
-  ortopediya: 'Ortopediya',
-  ortodontiya: 'Ortodontiya',
-  implant: 'Implantatsiya',
-  default: 'Boshqa',
+  terapiya: 'treatmentPlan.markers.therapy',
+  xirurgiya: 'treatmentPlan.markers.surgery',
+  ortopediya: 'treatmentPlan.markers.ortho',
+  ortodontiya: 'treatmentPlan.markers.orthodontics',
+  implant: 'treatmentPlan.markers.implant',
+  default: 'treatmentPlan.markers.other',
 };
+
+export function categoryLabelOf(key) {
+  return translate(CATEGORY_DOT_LABELS[key] || CATEGORY_DOT_LABELS.default);
+}
 
 export function categoryKeyOf(category, name = '') {
   const text = `${category || ''} ${name || ''}`.toLowerCase();
@@ -49,7 +54,7 @@ export function buildToothPlanMarkers(toothData, isJawKey = () => false) {
     const byCategory = new Map();
     const names = [];
     list.forEach((svc) => {
-      const name = svc.service_name || svc.name || 'Xizmat';
+      const name = svc.service_name || svc.name || translate('treatmentPlan.markers.service');
       names.push(name);
       const key = categoryKeyOf(svc.category, name);
       byCategory.set(key, (byCategory.get(key) || 0) + 1);
@@ -60,7 +65,7 @@ export function buildToothPlanMarkers(toothData, isJawKey = () => false) {
         key,
         count,
         color: CATEGORY_DOT_COLORS[key] || CATEGORY_DOT_COLORS.default,
-        label: CATEGORY_DOT_LABELS[key] || CATEGORY_DOT_LABELS.default,
+        label: categoryLabelOf(key),
       }));
     markers[toothId] = { count: list.length, names, color: categories[0].color, categories };
   });
@@ -68,8 +73,8 @@ export function buildToothPlanMarkers(toothData, isJawKey = () => false) {
 }
 
 export function markerTitle(fdi, marker) {
-  if (!marker) return `${fdi}-tish: xizmat biriktirilmagan`;
-  return `${fdi}-tish · ${marker.count} ta xizmat:\n${marker.names.map((n) => `• ${n}`).join('\n')}`;
+  if (!marker) return translate('treatmentPlan.markers.unassigned', { fdi });
+  return translate('treatmentPlan.markers.assigned', { fdi, count: marker.count, names: marker.names.map((n) => `• ${n}`).join('\n') });
 }
 
 /** Kichik doira-badge (soni bilan). Mobil tugmalarda ham ishlatiladi. */

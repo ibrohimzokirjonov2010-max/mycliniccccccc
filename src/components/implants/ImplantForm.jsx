@@ -90,12 +90,12 @@ export const EXTRA_SERVICES = [
   { id: 'sinus_closed', label: 'Yopiq sinus-lifting', defaultPrice: 600000, category: 'Sinus' },
   { id: 'open_sinus', label: 'Ochiq sinus-lifting', defaultPrice: 800000, category: 'Jarrohlik' },
   { id: 'closed_sinus', label: 'Yopiq sinus-lifting', defaultPrice: 600000, category: 'Jarrohlik' },
-  { id: 'sst_transplant', label: 'SST ko\'chirish', defaultPrice: 800000, category: 'Transplant' },
+  { id: 'sst_transplant', label: 'SST ko\'chirish', defaultPrice: 800000, category: 'Transplant' }, // i18n-allow: seed catalog value
   { id: 'piezosurgery', label: 'Piezosurgery', defaultPrice: 400000, category: 'Xirurgiya' },
   { id: 'bone_graft', label: 'Bone graft', defaultPrice: 300000, category: 'Graft' },
-  { id: 'membrane', label: 'Membrana qo\'yish', defaultPrice: 800000, category: 'Graft' },
+  { id: 'membrane', label: 'Membrana qo\'yish', defaultPrice: 800000, category: 'Graft' }, // i18n-allow: seed catalog value
   { id: 'prf', label: 'PRF', defaultPrice: 150000, category: 'Graft' },
-  { id: 'nkr', label: 'NKR qo\'yish', defaultPrice: 1000000, category: 'Graft' },
+  { id: 'nkr', label: 'NKR qo\'yish', defaultPrice: 1000000, category: 'Graft' }, // i18n-allow: seed catalog value
   { id: 'extraction', label: 'Atravmatik tish olish', defaultPrice: 250000, category: 'Xirurgiya' },
   { id: 'gingivoplasty', label: 'Gingivoplastika', defaultPrice: 400000, category: 'Soft Tissue' },
   { id: 'explantation', label: 'Implantni olib tashlash', defaultPrice: 500000, category: 'Xirurgiya' },
@@ -105,7 +105,7 @@ export const EXTRA_SERVICES = [
 function findExtractionService(rows) {
   const list = (rows || []).filter((row) => {
     const name = String(row?.name || row?.service_name || '');
-    return /tish\s*olish|tishni\s*olish|ekstraks|extraction|sug['ʻ’`]?urish/i.test(name) && !/implant/i.test(name);
+    return /tish\s*olish|tishni\s*olish|ekstraks|extraction|sug(?:\u0027|\u02BB|\u2019|\u2018|\u0060)?urish/i.test(name) && !/implant/i.test(name);
   });
   if (!list.length) return null;
   const exact = list.find((row) => /^\s*(tish olish|ekstraksiya|tishni olish)\s*$/i.test(String(row.name || '')));
@@ -231,17 +231,17 @@ function omitEmptySizeFields(data) {
 }
 
 const SIZE_ISSUE_COPY = {
-  missing: ['needSize', 'Diametr va uzunlikni kiriting (mm)'],
-  'need-diameter': ['needDiameter', 'Diametrni kiriting (Ø, mm)'],
-  'need-length': ['needLength', 'Uzunlikni kiriting (L, mm)'],
-  'bad-diameter': ['badDiameter', "Diametr 1.5–8 mm bo'lsin"],
-  'bad-length': ['badLength', "Uzunlik 4–30 mm bo'lsin"],
+  missing: 'needSize',
+  'need-diameter': 'needDiameter',
+  'need-length': 'needLength',
+  'bad-diameter': 'badDiameter',
+  'bad-length': 'badLength',
 };
 
 function sizeIssueText(issue, fdi, tw) {
-  const pair = SIZE_ISSUE_COPY[issue];
-  if (!pair) return '';
-  const text = tw(pair[0], pair[1]);
+  const key = SIZE_ISSUE_COPY[issue];
+  if (!key) return '';
+  const text = tw(key);
   return fdi ? `#${fdi}: ${text}` : text;
 }
 
@@ -281,8 +281,24 @@ export default function ImplantForm({
   const { user } = useAuth();
   const { clinicNameRaw } = useClinic();
   const today = getToday();
-  const tw = (key, fallback) => t(`implants.wizard.${key}`, fallback);
-  const tf = (key, fallback) => t(`implants.wizard.factura.${key}`, fallback);
+  const tw = (key, params) => {
+    const remaining = {
+      wizardDescription: 'remaining.implants.wizard.wizardDescription',
+      extractToothConfirm: 'remaining.implants.wizard.extractToothConfirm',
+      extractPayConfirm: 'remaining.implants.wizard.extractPayConfirm',
+      extractServiceName: 'remaining.implants.wizard.extractServiceName',
+      extractPriceAria: 'remaining.implants.wizard.extractPriceAria',
+      extractFree: 'remaining.implants.wizard.extractFree',
+      extractPaid: 'remaining.implants.wizard.extractPaid',
+      needDoctorDept: 'remaining.implants.form.needDoctorDept',
+    };
+    if (key === 'extractNo') return t('common.no');
+    if (key === 'extractYes') return t('common.yes');
+    if (key === 'extractPrice') return t('common.price');
+    if (remaining[key]) return t(remaining[key], params);
+    return t(`implants.wizard.${key}`, params);
+  };
+  const tf = (key, params) => t(`implants.wizard.factura.${key}`, params);
 
   const [form, setForm] = useState({
     patient_id: '',
@@ -823,7 +839,7 @@ export default function ImplantForm({
   const extractPriceInputRef = useRef(null);
   useEffect(() => { if (!open) setExtractPrompt(null); }, [open]);
   useEffect(() => { if (!extractPrompt) setExtractPriceDraft(null); }, [extractPrompt]);
-  // "To'lov olamizmi?" bosqichi ochilganda narx maydoni darhol tahrirga tayyor (fokus + belgilangan).
+  // Payment prompt focuses the price field as soon as that step opens.
   const extractStage = extractPrompt?.stage;
   useEffect(() => {
     if (extractStage !== 2) return undefined;
@@ -932,13 +948,13 @@ export default function ImplantForm({
     : (extractionService?.price > 0
       ? extractionService.price
       : (Number((extraServicesList || []).find((s) => normalizeServiceId(s.id) === 'extraction')?.defaultPrice) || 0));
-  // '' = foydalanuvchi maydonni tozalagan (hali raqam yozmagan).
+  // Empty string means the user cleared the field and has not typed a number yet.
   const extractPriceValue = extractPriceDraft != null ? extractPriceDraft : extractionDefaultPrice;
   const extractPriceValid = extractPriceValue !== '' && Number(extractPriceValue) > 0;
 
   const resolveExtractPrompt = useCallback((mode) => {
     const id = extractPrompt?.fdi;
-    if (mode === 'paid' && !(Number(extractPriceValue) > 0)) return; // narxsiz "Ha" yo'q
+    if (mode === 'paid' && !(Number(extractPriceValue) > 0)) return;
     setExtractPrompt(null);
     if (!id) return;
     focusTooth(id);
@@ -1038,17 +1054,17 @@ export default function ImplantForm({
 
   const handleSave = async () => {
     if (!form.patient_name) {
-      setFormError(tw('needPatient', 'Iltimos, avval bemorni tanlang!'));
+      setFormError(tw('needPatient'));
       setStep(1);
       return;
     }
     if (!form.doctor || !form.doctor.trim()) {
-      setFormError(tw('needDoctor', "Iltimos, mas'ul shifokorni tanlang! Shifokor bo'limi to'ldirilmagan."));
+      setFormError(tw('needDoctorDept'));
       setStep(1);
       return;
     }
     if (!form.tooth_numbers || form.tooth_numbers.length === 0) {
-      setFormError(tw('needTeeth', "Iltimos, implant o'rnatiladigan tish(lar)ni belgilang!"));
+      setFormError(tw('needTeeth'));
       setStep(1);
       return;
     }
@@ -1239,12 +1255,12 @@ export default function ImplantForm({
           );
           setPlanOptOut(savedId, false);
           if (planResult.action === 'created') {
-            toast.success(`«${planResult.plan?.name || planName}» rejasi yaratildi: ${formatCurrency(Number(planResult.total))} qarz`);
+            toast.success(t('remaining.implants.form.planCreated', { name: planResult.plan?.name || planName, amount: formatCurrency(Number(planResult.total)) }));
           }
         }
       } catch (planErr) {
         console.error('Implant plan sync failed:', planErr);
-        toast.error("Implant saqlandi, lekin bemor rejasi/qarzi yangilanmadi. Implantni qayta saqlab ko'ring.");
+        toast.error(t('remaining.implants.form.planSyncFailed'));
       }
 
       // Extraction was agreed in the wizard (paid or free) -> mark the tooth as extracted in the chart.
@@ -1254,7 +1270,7 @@ export default function ImplantForm({
             chartToothTokens(rec.tooth_number).includes(fdi)
             && matchIllustrationKind(`${rec.condition || ''} ${rec.treatment || ''} ${rec.notes || ''}`) === 'missing'
           ));
-          const doctorNote = form.doctor ? ` Shifokor: ${form.doctor}.` : '';
+          const doctorNote = form.doctor ? ` ${t('common.doctor')}: ${form.doctor}.` : '';
           await Promise.all(fdiNumbers.map((fdi) => {
             const mode = cleanedToothMap[fdi]?.extraction;
             if (!mode || absentAlready(fdi)) return null;
@@ -1263,8 +1279,8 @@ export default function ImplantForm({
               clinic_id: user?.clinic_id || localStorage.getItem('current_clinic_id') || 'default_clinic',
               tooth_number: fdi,
               condition: 'Missing tooth',
-              treatment: 'Tish olingan',
-              notes: `Implant uchun tish olindi${mode === 'free' ? " (to'lovsiz)" : ''}.${doctorNote}`,
+              treatment: 'Tish olingan', // i18n-allow: stored clinical chart value
+              notes: `Implant uchun tish olindi${mode === 'free' ? " (to'lovsiz)" : ''}.${doctorNote}`, // i18n-allow: stored clinical chart value
             });
           }));
         }
@@ -1278,7 +1294,7 @@ export default function ImplantForm({
     } catch (error) {
       console.error('Save failed:', error);
       const detail = String(error?.message || '').replace(/^Supabase DB Error \([^)]+\):\s*/, '');
-      setFormError(tw('saveFailed', "Saqlashda xatolik yuz berdi. Implant bazaga yozilmadi.") + (detail ? ` (${detail})` : ''));
+      setFormError(tw('saveFailed') + (detail ? ` (${detail})` : ''));
     } finally {
       setSaving(false);
     }
@@ -1308,7 +1324,7 @@ export default function ImplantForm({
   const resolvedFirma = primaryTooth.firma || form.firma || '';
   const resolvedCustom = primaryTooth.firma_custom || form.firma_custom || '';
   const brandLabel = resolvedFirma
-    ? (resolvedFirma === 'Boshqa' ? (resolvedCustom || tw('other', 'Boshqa')) : resolvedFirma)
+    ? (resolvedFirma === 'Boshqa' ? (resolvedCustom || tw('other')) : resolvedFirma)
     : '';
   const brandChosen = Boolean(resolvedFirma && (resolvedFirma !== 'Boshqa' || resolvedCustom));
   const facturaHasTotal = (doc) => (Number(doc?.grandTotal) || 0) > 0;
@@ -1494,15 +1510,15 @@ export default function ImplantForm({
 
   const goNextFrom1 = () => {
     if (!form.patient_name) {
-      setFormError(tw('needPatient', 'Iltimos, avval bemorni tanlang!'));
+      setFormError(tw('needPatient'));
       return;
     }
     if (!form.doctor || !String(form.doctor).trim()) {
-      setFormError(tw('needDoctor', "Iltimos, mas'ul shifokorni tanlang! Shifokor bo'limi to'ldirilmagan."));
+      setFormError(tw('needDoctorDept'));
       return;
     }
     if (!selectedFdis.length) {
-      setFormError(tw('needTeeth', "Iltimos, implant o'rnatiladigan tishni tanlang!"));
+      setFormError(tw('needTeeth'));
       return;
     }
     const sizeProblem = firstToothSizeIssue(selectedFdis, toothDataMap, { strict: true });
@@ -1527,9 +1543,9 @@ export default function ImplantForm({
 
   const renderStepper = () => {
     const steps = [
-      { n: 1, label: tw('stepPatient', 'Bemor'), short: tw('stepPatientShort', 'Bemor') },
-      { n: 2, label: tw('stepServices', 'Xizmatlar'), short: tw('stepServicesShort', 'Xizmat') },
-      { n: 3, label: tw('stepImplants', 'Implantlar'), short: tw('stepImplantsShort', 'Implant') },
+      { n: 1, label: tw('stepPatient'), short: tw('stepPatientShort') },
+      { n: 2, label: tw('stepServices'), short: tw('stepServicesShort') },
+      { n: 3, label: tw('stepImplants'), short: tw('stepImplantsShort') },
     ];
     return (
       <div className="implant-wizard-stepper">
@@ -1577,11 +1593,11 @@ export default function ImplantForm({
   const renderSelectedStack = (testId) => (
     <div className="implant-wizard-selected-live" data-testid={testId} data-stack="down">
       <p className="implant-wizard-selected-live-title">
-        {tw('selectedTeeth', 'Tanlangan tishlar')}
+        {tw('selectedTeeth')}
         {selectedFdis.length > 0 ? ` (${selectedFdis.length})` : ''}
       </p>
       {selectedFdis.length === 0 ? (
-        <p className="implant-wizard-selected-live-empty">{tw('selectedTeethEmpty', 'Hali tish tanlanmagan')}</p>
+        <p className="implant-wizard-selected-live-empty">{tw('selectedTeethEmpty')}</p>
       ) : (
         <ol className="implant-wizard-selected-live-list">
           {selectedFdis.map((fdi, index) => {
@@ -1624,7 +1640,7 @@ export default function ImplantForm({
       <aside className="implant-wizard-step1-patient w-full lg:w-[220px] shrink-0 bg-white rounded-xl border border-[#e5e7eb] p-3 sm:p-4 flex flex-col gap-3 relative z-20">
         <div className="implant-wizard-step1-pcard md:contents">
         <div className="implant-wizard-step1-heading">
-          <h3 className="text-[15px] font-bold text-[#111827] flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><UserRound className="w-5 h-5" /></span><span className="md:hidden">{tw('stepPatient', 'Bemor')} <span className="text-rose-500">*</span></span><span className="hidden md:inline">{tw('stepPatient', 'Bemor')}</span></h3>
+          <h3 className="text-[15px] font-bold text-[#111827] flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><UserRound className="w-5 h-5" /></span><span className="md:hidden">{tw('stepPatient')} <span className="text-rose-500">*</span></span><span className="hidden md:inline">{tw('stepPatient')}</span></h3>
           <div className="mt-1 h-[3px] w-10 rounded-full bg-[#0d9488] hidden md:block" />
         </div>
         <div className="implant-wizard-step1-search">
@@ -1633,7 +1649,7 @@ export default function ImplantForm({
             value={form.patient_id}
             initialName={form.patient_name}
             onChange={handlePatientSelect}
-            placeholder={tw('searchPatient', 'Bemor qidirish...')}
+            placeholder={tw('searchPatient')}
             inputClassName="bg-white border-[#e5e7eb] h-10 rounded-[10px] text-sm"
           />
         </div>
@@ -1642,7 +1658,7 @@ export default function ImplantForm({
           onClick={() => setNewPatientOpen(true)}
           className="implant-wizard-new-patient h-11 rounded-[10px] border border-[#e5e7eb] bg-white text-[#0d9488] text-sm font-semibold hover:bg-[#f0fdfa] flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> {tw('newPatient', 'Yangi bemor')}
+          <Plus className="w-4 h-4" /> {tw('newPatient')}
         </button>
         </div>
         {renderSelectedStack('implant-wizard-selected-teeth')}
@@ -1650,17 +1666,17 @@ export default function ImplantForm({
           <div className="implant-wizard-patient-implants" data-testid="implant-wizard-patient-implants">
             <p className="implant-wizard-patient-implants-title">
               <span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center shrink-0"><Tooth className="w-5 h-5" /></span>
-              {tw('existingImplants', 'Mavjud implantlar')}
+              {tw('existingImplants')}
               {patientImplantsStatus === 'ready' ? ` (${patientImplants.length})` : ''}
             </p>
             {patientImplantsStatus === 'loading' && (
-              <p className="implant-wizard-patient-implants-empty">{tw('implantsLoading', 'Yuklanmoqda...')}</p>
+              <p className="implant-wizard-patient-implants-empty">{tw('implantsLoading')}</p>
             )}
             {patientImplantsStatus === 'error' && (
-              <p className="implant-wizard-patient-implants-empty">{tw('implantsLoadError', "Implantlarni yuklab bo'lmadi")}</p>
+              <p className="implant-wizard-patient-implants-empty">{tw('implantsLoadError')}</p>
             )}
             {patientImplantsStatus === 'ready' && patientImplants.length === 0 && (
-              <p className="implant-wizard-patient-implants-empty"><Plus className="w-4 h-4 md:hidden" />{tw('noImplants', "Bu bemorda implant yo'q")}</p>
+              <p className="implant-wizard-patient-implants-empty"><Plus className="w-4 h-4 md:hidden" />{tw('noImplants')}</p>
             )}
             {patientImplantsStatus === 'ready' && patientImplants.length > 0 && (
               <ul className="implant-wizard-patient-implants-list">
@@ -1671,12 +1687,12 @@ export default function ImplantForm({
                   return (
                     <li key={row.id || `${teeth.join('-')}-${when}`} className="implant-wizard-patient-implant">
                       <span className="implant-wizard-patient-implant-teeth">
-                        {teeth.length ? teeth.map((n) => `#${n}`).join(' ') : tw('implantUnit', 'implant')}
+                        {teeth.length ? teeth.map((n) => `#${n}`).join(' ') : tw('implantUnit')}
                       </span>
                       <span className="implant-wizard-patient-implant-brand">{patientImplantBrand(row)}</span>
                       <span className="implant-wizard-patient-implant-meta">
                         {when}
-                        {price != null && price !== '' ? ` · ${formatSom(price)} so'm` : ''}
+                        {price != null && price !== '' ? ` · ${formatSom(price)} ${t('common.currency')}` : ''}
                       </span>
                     </li>
                   );
@@ -1691,19 +1707,19 @@ export default function ImplantForm({
         <section className={cardClass}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="min-w-0">
-              <h3 className="implant-wizard-date-label text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><CalendarDays className="w-5 h-5" /></span>{tw('placementDate', "O'rnatilgan sana")}<span className="md:hidden text-rose-500">*</span></h3>
+              <h3 className="implant-wizard-date-label text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><CalendarDays className="w-5 h-5" /></span>{tw('placementDate')}<span className="md:hidden text-rose-500">*</span></h3>
               <div className="max-w-[240px] max-md:max-w-none">
                 <DateField value={form.placement_date} onChange={handleDateChange} />
               </div>
             </div>
             <div className="min-w-0" data-testid="implant-wizard-doctor">
-              <h3 className="implant-wizard-date-label text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><UserRound className="w-5 h-5" /></span>{tw('responsibleDoctor', "Mas'ul shifokor")}<span className="md:hidden text-rose-500">*</span></h3>
+              <h3 className="implant-wizard-date-label text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><UserRound className="w-5 h-5" /></span>{tw('responsibleDoctor')}<span className="md:hidden text-rose-500">*</span></h3>
               <Select
                 value={form.doctor || undefined}
                 onValueChange={(v) => { setField('doctor', v); setFormError(''); }}
               >
                 <SelectTrigger className={cn(fieldInput, 'max-w-[240px] max-md:max-w-none w-full')}>
-                  <SelectValue placeholder={tw('selectDoctor', 'Shifokorni tanlang...')} />
+                  <SelectValue placeholder={tw('selectDoctor')} />
                 </SelectTrigger>
                 <SelectContent className="z-[220] rounded-xl">
                   {doctors.map((d) => {
@@ -1722,13 +1738,13 @@ export default function ImplantForm({
         </section>
 
         <section className={cn(cardClass, 'flex-1 implant-wizard-arch-card min-w-0')}>
-          <h3 className="text-[15px] font-bold text-[#111827] mb-1 flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><Tooth className="w-5 h-5" /></span>{tw('selectTeeth', 'Tishlarni belgilang')}<span className="md:hidden text-rose-500">*</span></h3>
+          <h3 className="text-[15px] font-bold text-[#111827] mb-1 flex items-center gap-2"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center"><Tooth className="w-5 h-5" /></span>{tw('selectTeeth')}<span className="md:hidden text-rose-500">*</span></h3>
           <ImplantWizardArch
             selectedFdis={selectedFdis}
             activeFdi={activeFdi}
             toothStatuses={chartStatuses}
             onToggle={requestPickTooth}
-            scrollHint={tw('scrollHint', '← Yon tomonga suring →')}
+            scrollHint={tw('scrollHint')}
           />
           {activeFdi ? (
             <ImplantWizardToothEntry
@@ -1741,7 +1757,7 @@ export default function ImplantForm({
               tw={tw}
             />
           ) : (
-            <p className="implant-wizard-tooth-hint">{tw('toothEntryHint', "Tishni bosing — brend, narx, diametr va uzunlik shu yerda ochiladi")}</p>
+            <p className="implant-wizard-tooth-hint">{tw('toothEntryHint')}</p>
           )}
           <div className="implant-wizard-arch-meta flex items-center justify-start pt-1">
             <button
@@ -1749,7 +1765,7 @@ export default function ImplantForm({
               onClick={() => { setField('tooth_numbers', []); setToothDataMap({}); setActiveFdi(null); setFormError(''); setPromptSizes(false); }}
               className="h-8 max-md:h-11 max-md:px-4 max-md:text-[14px] max-md:font-semibold max-md:inline-flex max-md:items-center max-md:gap-1.5 px-3 rounded-[10px] border border-[#e5e7eb] bg-white text-sm text-[#6b7280] hover:bg-gray-50 cursor-pointer"
             >
-              <Trash2 className="w-4 h-4 md:hidden" />{tw('clear', 'Tozalash')}
+              <Trash2 className="w-4 h-4 md:hidden" />{tw('clear')}
             </button>
           </div>
         </section>
@@ -1795,26 +1811,26 @@ export default function ImplantForm({
           onClick={openFactura}
         >
           <span className="implant-wizard-factura-teaser-copy">
-            <span className="implant-wizard-factura-kicker">{tf('kicker', 'FAKTURA')}</span>
-            <strong>{tf('title', 'Faktura / davolash rejasi')}</strong>
+            <span className="implant-wizard-factura-kicker">{tf('kicker')}</span>
+            <strong>{tf('title')}</strong>
             <span>
-              {facturaDoc.patient_name || tw('noPatient', 'Bemor tanlanmagan')}
+              {facturaDoc.patient_name || tw('noPatient')}
               {(brandSummary || brandLabel) ? ` · ${brandSummary || brandLabel}` : ''}
-              {selectedFdis.length ? ` · ${selectedFdis.length} ${tw('implantUnit', 'implant')}` : ''}
+              {selectedFdis.length ? ` · ${selectedFdis.length} ${tw('implantUnit')}` : ''}
               {facturaDoc.date ? ` · ${toDMY(facturaDoc.date)}` : ''}
             </span>
             {brandChosen || facturaHasTotal(facturaDoc) ? (
               <span className="implant-wizard-factura-teaser-stages">
-                1-bosqich {formatSom(facturaDoc.stage1Total)} · 2-bosqich {formatSom(facturaDoc.stage2Total)}
+                {t('remaining.implants.form.stageTotals', { stage1: formatSom(facturaDoc.stage1Total), stage2: formatSom(facturaDoc.stage2Total) })}
               </span>
             ) : null}
           </span>
           <span className="implant-wizard-factura-teaser-meta">
             <strong>
               {brandChosen || facturaHasTotal(facturaDoc) ? formatSom(facturaDoc.grandTotal) : '—'}
-              <span> so&apos;m</span>
+              <span> {t('common.currency')}</span>
             </strong>
-            <em><Printer className="w-4 h-4 md:hidden" />{tw('getInvoice', 'Faktura olish')}</em>
+            <em><Printer className="w-4 h-4 md:hidden" />{tw('getInvoice')}</em>
           </span>
         </button>
       </div>
@@ -1822,7 +1838,7 @@ export default function ImplantForm({
       {/* implant-plan-auto-v1: "Davolash rejasi va qarz" section removed; price always goes to the "Implantlar" plan/debt. */}
 
       <section className={cardClass}>
-        <h3 className="text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2.5"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center shrink-0"><CalendarDays className="w-5 h-5" /></span>{tw('dateStatus', 'Sana va holat')}</h3>
+        <h3 className="text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2.5"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center shrink-0"><CalendarDays className="w-5 h-5" /></span>{tw('dateStatus')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <DateField value={form.placement_date} onChange={handleDateChange} />
           <div className="relative">
@@ -1842,7 +1858,7 @@ export default function ImplantForm({
       </section>
 
       <section className={cardClass}>
-        <h3 className="text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2.5"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center shrink-0"><Bell className="w-5 h-5" /></span>{tw('followUp', 'Nazorat eslatmasi')}</h3>
+        <h3 className="text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2.5"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center shrink-0"><Bell className="w-5 h-5" /></span>{tw('followUp')}</h3>
         <div className="grid grid-cols-1 max-md:grid-cols-4 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {REMINDER_OPTIONS.map((opt) => (
             <button
@@ -1869,7 +1885,7 @@ export default function ImplantForm({
                 : 'bg-white border-[#e5e7eb] text-[#6b7280] hover:border-[#cbd5e1]'
             )}
           >
-            {tw('custom', 'Boshqa')}
+            {tw('custom')}
           </button>
         </div>
         <div className="mt-2">
@@ -1884,19 +1900,19 @@ export default function ImplantForm({
       </section>
 
       <section className={cardClass}>
-        <h3 className="text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2.5"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center shrink-0"><Paperclip className="w-5 h-5" /></span>{tw('docs', 'Hujjatlar')}</h3>
+        <h3 className="text-[15px] font-bold text-[#111827] mb-3 flex items-center gap-2.5"><span className="md:hidden w-10 h-10 rounded-xl bg-teal-50 text-[#0d9488] inline-flex items-center justify-center shrink-0"><Paperclip className="w-5 h-5" /></span>{tw('docs')}</h3>
         <div className="grid grid-cols-1 max-md:grid-cols-2 sm:grid-cols-2 gap-2.5 mb-2.5 implant-wizard-docs">
           <label className="flex items-center justify-center h-11 rounded-[10px] border border-dashed border-[#d1d5db] text-sm text-[#6b7280] cursor-pointer hover:border-[#0d9488] hover:text-[#0d9488] hover:bg-[#f0fdfa] transition-colors">
             <input type="file" className="hidden" onChange={handlePassportUpload} />
             <FileText className="w-4 h-4 mr-1.5" />
-            <span>{tw('passport', 'Pasport')}{uploading ? '…' : ''}</span>
-            <small className="md:hidden">Rasm yoki PDF yuklash</small>
+            <span>{tw('passport')}{uploading ? '…' : ''}</span>
+            <small className="md:hidden">{t('remaining.implants.form.uploadPhotoPdf')}</small>
           </label>
           <label className="flex items-center justify-center h-11 rounded-[10px] border border-dashed border-[#d1d5db] text-sm text-[#6b7280] cursor-pointer hover:border-[#0d9488] hover:text-[#0d9488] hover:bg-[#f0fdfa] transition-colors">
             <input type="file" className="hidden" multiple onChange={handleXrayUpload} />
             <ImageIcon className="w-4 h-4 mr-1.5" />
-            <span>{tw('xray', 'Rentgen')}</span>
-            <small className="md:hidden">Rasm yoki PDF yuklash</small>
+            <span>{tw('xray')}</span>
+            <small className="md:hidden">{t('remaining.implants.form.uploadPhotoPdf')}</small>
           </label>
         </div>
         {form.passport_url && (
@@ -1922,7 +1938,7 @@ export default function ImplantForm({
         <input
           value={form.notes || ''}
           onChange={(e) => setField('notes', e.target.value)}
-          placeholder={isPhoneWizard ? 'Izoh (ixtiyoriy)...' : tw('notes', 'Izoh')}
+          placeholder={isPhoneWizard ? t('remaining.implants.form.notesOptional') : tw('notes')}
           className="implant-wizard-notes w-full h-10 rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-sm outline-none focus:border-[#0d9488]"
         />
       </section>
@@ -1933,7 +1949,7 @@ export default function ImplantForm({
     if (step === 1) {
       return (
         <p className="implant-wizard-footer-line" data-testid="implant-wizard-footer">
-          <strong>{selectedFdis.length} {tw('toothShort', 'tish')}</strong>
+          <strong>{selectedFdis.length} {tw('toothShort')}</strong>
           {brandLabel ? ` · ${brandLabel}` : ''}
         </p>
       );
@@ -1941,28 +1957,28 @@ export default function ImplantForm({
     if (step === 2) {
       return (
         <p className="implant-wizard-footer-line">
-          {tw('selectedServicesPrefix', 'Tanlangan:')}{' '}
-          <span className="font-semibold text-[#111827]">{form.extra_services?.length || 0} {tw('serviceUnit', 'xizmat')}</span>
+          {tw('selectedServicesPrefix')}{' '}
+          <span className="font-semibold text-[#111827]">{form.extra_services?.length || 0} {tw('serviceUnit')}</span>
           {' · '}
-          {tw('total', 'Jami:')}{' '}
-          <strong>{formatSom(extraTotal)} so&apos;m</strong>
+          {tw('total')}{' '}
+          <strong>{formatSom(extraTotal)} {t('common.currency')}</strong>
         </p>
       );
     }
     return (
       <div className="implant-wizard-footer-total">
-        <span className="implant-wizard-footer-total-label">{tw('total', 'Jami:')}</span>
+        <span className="implant-wizard-footer-total-label">{tw('total')}</span>
         <strong className="implant-wizard-footer-total-amount">
           {brandChosen || facturaHasTotal(facturaDoc) ? formatSom(facturaDoc.grandTotal) : '—'}
-          <span className="implant-wizard-footer-currency"> so&apos;m</span>
+          <span className="implant-wizard-footer-currency"> {t('common.currency')}</span>
         </strong>
       </div>
     );
   };
 
   const badgeText = selectedFdis.length
-    ? tw('teethSelectedBadge', '{n} ta tish tanlandi').replace('{n}', selectedFdis.length)
-    : tw('teethBadge', '{n} ta tish').replace('{n}', selectedFdis.length);
+    ? t('implants.wizard.teethSelectedBadge', { n: selectedFdis.length })
+    : t('implants.wizard.teethBadge', { n: selectedFdis.length });
 
   return (
     <>
@@ -2005,19 +2021,19 @@ export default function ImplantForm({
                 type="button"
                 onClick={() => { setFormError(''); if (step === 1) onClose(); else setStep(step - 1); }}
                 className="implant-wizard-header-back md:hidden"
-                aria-label={tw('back', 'Orqaga')}
+                aria-label={tw('back')}
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="implant-wizard-header-titles min-w-0">
                 <DialogTitle className="text-[15px] font-bold tracking-wide text-white">
-                  {implant ? t('common.edit') : tw('title', 'Yangi implant')}
+                  {implant ? t('common.edit') : tw('title')}
                 </DialogTitle>
                 <DialogDescription className="sr-only">
-                  {tw('wizardDescription', 'Bemor, tishlar va implant fakturasi')}
+                  {tw('wizardDescription')}
                 </DialogDescription>
                 <p className={cn('implant-wizard-header-patient', !form.patient_name && 'is-empty')}>
-                  {form.patient_name || tw('noPatient', 'Bemor tanlanmagan')}
+                  {form.patient_name || tw('noPatient')}
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -2025,7 +2041,7 @@ export default function ImplantForm({
                   'implant-wizard-header-patient-desktop text-sm font-medium tracking-normal hidden sm:inline',
                   !form.patient_name && 'is-empty'
                 )}>
-                  {form.patient_name || tw('noPatient', 'Bemor tanlanmagan')}
+                  {form.patient_name || tw('noPatient')}
                 </span>
                 <span className="implant-wizard-header-badge h-8 px-3 rounded-full bg-white/15 border border-white/25 text-xs font-semibold flex items-center gap-1.5">
                   <Tooth className="w-3.5 h-3.5 shrink-0" />
@@ -2035,7 +2051,7 @@ export default function ImplantForm({
                   type="button"
                   onClick={onClose}
                   className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center border-0 cursor-pointer"
-                  aria-label={t('common.close', 'Yopish')}
+                  aria-label={t('common.close')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2070,7 +2086,7 @@ export default function ImplantForm({
                 aria-hidden={(step === 1 && !isPhoneWizard) || undefined}
                 tabIndex={step === 1 && !isPhoneWizard ? -1 : undefined}
               >
-                <ArrowLeft className="w-4 h-4" /> {tw('back', 'Orqaga')}
+                <ArrowLeft className="w-4 h-4" /> {tw('back')}
               </button>
               {step < 3 ? (
                 <button
@@ -2079,7 +2095,7 @@ export default function ImplantForm({
                   className="implant-wizard-cta"
                   style={{ backgroundColor: '#0d9488', color: '#fff' }}
                 >
-                  {tw('next', 'Keyingisi')} <ArrowRight className="w-4 h-4" />
+                  {tw('next')} <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
                 <>
@@ -2091,7 +2107,7 @@ export default function ImplantForm({
                     onClick={openFactura}
                   >
                     <Printer className="w-4 h-4" />
-                    {tw('getInvoice', 'Faktura olish')}
+                    {tw('getInvoice')}
                   </button>
                   <button
                     type="button"
@@ -2100,7 +2116,7 @@ export default function ImplantForm({
                     className="implant-wizard-cta implant-wizard-save-btn implant-wizard-twin"
                     style={{ backgroundColor: '#0d9488', color: '#fff' }}
                   >
-                    {saving ? t('common.saving') : tw('saveShort', 'Saqlash')}
+                    {saving ? t('common.saving') : tw('saveShort')}
                     <Check className="w-4 h-4" strokeWidth={3} />
                   </button>
                 </>
@@ -2141,12 +2157,12 @@ export default function ImplantForm({
                 {extractPrompt.stage === 1 ? (
                   <>
                     <DialogPrimitive.Title className="implant-wizard-confirm-title">
-                      {tw('extractToothConfirm', "Bu o'rinda bemorning tishi bor. Tishni olib tashlaysizmi?")}
+                      {tw('extractToothConfirm')}
                     </DialogPrimitive.Title>
                     <p className="implant-wizard-confirm-text">#{extractPrompt.fdi}</p>
                     <div className="implant-wizard-confirm-actions">
                       <button type="button" onClick={() => resolveExtractPrompt('none')} data-testid="implant-extract-no">
-                        {tw('extractNo', "Yo'q")}
+                        {tw('extractNo')}
                       </button>
                       <button
                         type="button"
@@ -2154,7 +2170,7 @@ export default function ImplantForm({
                         onClick={() => setExtractPrompt({ fdi: extractPrompt.fdi, stage: 2 })}
                         data-testid="implant-extract-yes"
                       >
-                        {tw('extractYes', 'Ha')}
+                        {tw('extractYes')}
                       </button>
                     </div>
                   </>
@@ -2166,13 +2182,13 @@ export default function ImplantForm({
                     }}
                   >
                     <DialogPrimitive.Title className="implant-wizard-confirm-title">
-                      {tw('extractPayConfirm', "To'lov olamizmi?")}
+                      {tw('extractPayConfirm')}
                     </DialogPrimitive.Title>
                     <p className="implant-wizard-confirm-text">
-                      #{extractPrompt.fdi} — {extractionService?.name || tw('extractServiceName', 'Tish olish')}
+                      #{extractPrompt.fdi} — {extractionService?.name || tw('extractServiceName')}
                     </p>
                     <label className="implant-wizard-confirm-price" data-testid="implant-extract-price">
-                      <span>{tw('extractPrice', 'Narxi')}</span>
+                      <span>{tw('extractPrice')}</span>
                       <span className="implant-wizard-confirm-price-field">
                         <Pencil className="implant-wizard-confirm-price-icon" aria-hidden="true" />
                         <input
@@ -2188,15 +2204,15 @@ export default function ImplantForm({
                             setExtractPriceDraft(digits === '' ? '' : Number(digits));
                           }}
                           onFocus={(e) => e.target.select()}
-                          aria-label={tw('extractPriceAria', 'Tish olish narxi')}
+                          aria-label={tw('extractPriceAria')}
                           data-testid="implant-extract-price-input"
                         />
-                        <em>so&apos;m</em>
+                        <em>{t('common.currency')}</em>
                       </span>
                     </label>
                     <div className="implant-wizard-confirm-actions">
                       <button type="button" onClick={() => resolveExtractPrompt('free')} data-testid="implant-extract-free">
-                        {tw('extractFree', "Yo'q, to'lovsiz")}
+                        {tw('extractFree')}
                       </button>
                       <button
                         type="submit"
@@ -2204,7 +2220,7 @@ export default function ImplantForm({
                         disabled={!extractPriceValid}
                         data-testid="implant-extract-paid"
                       >
-                        {tw('extractPaid', "Ha, to'lov olish")}
+                        {tw('extractPaid')}
                       </button>
                     </div>
                   </form>
@@ -2221,19 +2237,19 @@ export default function ImplantForm({
           className="implant-wizard-confirm-overlay"
           role="alertdialog"
           aria-modal="true"
-          aria-label={tw('removeToothConfirm', 'Tishni olib tashlaysizmi?')}
+          aria-label={tw('removeToothConfirm')}
           data-testid="implant-remove-tooth-confirm"
           style={{ pointerEvents: 'auto' }}
           onClick={() => setPendingRemoveFdi(null)}
         >
           <div className="implant-wizard-confirm" onClick={(e) => e.stopPropagation()}>
-            <p className="implant-wizard-confirm-title">{tw('removeToothConfirm', 'Tishni olib tashlaysizmi?')}</p>
+            <p className="implant-wizard-confirm-title">{tw('removeToothConfirm')}</p>
             <p className="implant-wizard-confirm-text">
-              #{pendingRemoveFdi} — {tw('removeToothConfirmHint', "brend, narx va o'lchamlar o'chiriladi")}
+              #{pendingRemoveFdi} — {tw('removeToothConfirmHint')}
             </p>
             <div className="implant-wizard-confirm-actions">
               <button type="button" autoFocus onClick={() => setPendingRemoveFdi(null)} data-testid="implant-remove-tooth-cancel">
-                {tw('removeToothCancel', 'Bekor qilish')}
+                {tw('removeToothCancel')}
               </button>
               <button
                 type="button"
@@ -2241,7 +2257,7 @@ export default function ImplantForm({
                 data-testid="implant-remove-tooth-yes"
                 onClick={() => { const id = pendingRemoveFdi; setPendingRemoveFdi(null); removeTooth(id); }}
               >
-                {tw('removeToothYes', 'Ha, olib tashlash')}
+                {tw('removeToothYes')}
               </button>
             </div>
           </div>
@@ -2256,7 +2272,7 @@ export default function ImplantForm({
           data-implant-factura-overlay
           role="dialog"
           aria-modal="true"
-          aria-label={tf('title', 'Faktura / davolash rejasi')}
+          aria-label={tf('title')}
           style={{ pointerEvents: 'auto', zIndex: 400 }}
           onClick={() => setFacturaPreviewOpen(false)}
         >
@@ -2276,7 +2292,7 @@ export default function ImplantForm({
                 style={{ pointerEvents: 'auto' }}
                 onClick={() => setFacturaPreviewOpen(false)}
               >
-                {t('common.close', 'Yopish')}
+                {t('common.close')}
               </button>
               <button
                 type="button"
@@ -2286,7 +2302,7 @@ export default function ImplantForm({
                 onClick={() => printImplantFactura()}
               >
                 <Printer className="w-4 h-4" />
-                {tw('printInvoice', 'Chop etish')}
+                {tw('printInvoice')}
               </button>
             </div>
             <ImplantWizardFactura

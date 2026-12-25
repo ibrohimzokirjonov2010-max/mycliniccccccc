@@ -11,12 +11,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Premium SaaS Mobile Leads
  * Modern lead management with conversion tracking
  */
 export default function MobileLeadsV2() {
+  const { t } = useTranslation();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -68,35 +70,35 @@ export default function MobileLeadsV2() {
       border: 'border-blue-200',
       text: 'text-blue-700',
       icon: Star,
-      label: 'Yangi'
+      label: t('leads.status.new')
     },
     'Contacted': { 
       bg: 'bg-amber-50', 
       border: 'border-amber-200',
       text: 'text-amber-700',
       icon: MessageCircle,
-      label: 'Aloqa'
+      label: t('remaining.leads.statusContactShort')
     },
     'Qualified': { 
       bg: 'bg-purple-50', 
       border: 'border-purple-200',
       text: 'text-purple-700',
       icon: Target,
-      label: 'Sifatli'
+      label: t('remaining.leads.statusQualifiedShort')
     },
     'Converted': { 
       bg: 'bg-emerald-50', 
       border: 'border-emerald-200',
       text: 'text-emerald-700',
       icon: CheckCircle2,
-      label: 'Konvert'
+      label: t('remaining.leads.statusConvertedShort')
     },
     'Lost': { 
       bg: 'bg-rose-50', 
       border: 'border-rose-200',
       text: 'text-rose-700',
       icon: XCircle,
-      label: 'Yoqotildi'
+      label: t('remaining.leads.statusLostShort')
     }
   };
 
@@ -148,7 +150,7 @@ export default function MobileLeadsV2() {
       loadLeads();
     } catch (error) {
       console.error('Failed to save lead:', error);
-      alert('Xatolik yuz berdi');
+      alert(t('remaining.leads.genericError'));
     } finally {
       setSaving(false);
     }
@@ -156,14 +158,14 @@ export default function MobileLeadsV2() {
 
   // Handle delete
   const handleDelete = async (id) => {
-    if (!confirm('Leadni o\'chirishni xohlaysizmi?')) return;
+    if (!confirm(t('remaining.leads.confirmDeleteLead'))) return;
     
     try {
       await base44.entities.Lead.delete(id);
       loadLeads();
     } catch (error) {
       console.error('Failed to delete lead:', error);
-      alert('O\'chirishda xatolik');
+      alert(t('patientProfile.mobile.deleteError'));
     }
   };
 
@@ -325,8 +327,8 @@ export default function MobileLeadsV2() {
             {/* Title Row */}
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">Leadlar</h1>
-                <p className="text-sm text-slate-500 mt-0.5">Potensial bemorlar</p>
+                <h1 className="text-2xl font-bold text-slate-900">{t('leads.title')}</h1>
+                <p className="text-sm text-slate-500 mt-0.5">{t('remaining.leads.potentialPatientsAlt')}</p>
               </div>
               
               {/* Primary CTA */}
@@ -339,7 +341,7 @@ export default function MobileLeadsV2() {
                 className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-5 h-11 shadow-lg shadow-slate-200"
               >
                 <Plus className="w-5 h-5 mr-1.5" />
-                Yangi
+                {t('common.newBadge')}
               </Button>
             </div>
 
@@ -347,19 +349,19 @@ export default function MobileLeadsV2() {
             <div className="grid grid-cols-4 gap-2 mb-5">
               <div className="bg-slate-50 rounded-xl p-3 text-center">
                 <p className="text-xl font-bold text-slate-900">{totalLeads}</p>
-                <p className="text-[10px] font-medium text-slate-500 uppercase">Jami</p>
+                <p className="text-[10px] font-medium text-slate-500 uppercase">{t('leads.stats.total')}</p>
               </div>
               <div className="bg-blue-50 rounded-xl p-3 text-center">
                 <p className="text-xl font-bold text-blue-700">{newLeads}</p>
-                <p className="text-[10px] font-medium text-blue-600 uppercase">Yangi</p>
+                <p className="text-[10px] font-medium text-blue-600 uppercase">{t('leads.stats.new')}</p>
               </div>
               <div className="bg-emerald-50 rounded-xl p-3 text-center">
                 <p className="text-xl font-bold text-emerald-700">{convertedLeads}</p>
-                <p className="text-[10px] font-medium text-emerald-600 uppercase">Konvert</p>
+                <p className="text-[10px] font-medium text-emerald-600 uppercase">{t('remaining.leads.statusConvertedShort')}</p>
               </div>
               <div className="bg-purple-50 rounded-xl p-3 text-center">
                 <p className="text-xl font-bold text-purple-700">{conversionRate}%</p>
-                <p className="text-[10px] font-medium text-purple-600 uppercase">Konversiya</p>
+                <p className="text-[10px] font-medium text-purple-600 uppercase">{t('leads.stats.conversion')}</p>
               </div>
             </div>
             
@@ -368,7 +370,7 @@ export default function MobileLeadsV2() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input
                 type="text"
-                placeholder="Ism, telefon yoki email bo'yicha qidirish..."
+                placeholder={t('remaining.leads.searchNamePhoneEmail')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-12 pl-12 pr-4 rounded-xl border-0 bg-slate-100 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:bg-white transition-all"
@@ -378,12 +380,12 @@ export default function MobileLeadsV2() {
             {/* Filter Pills */}
             <div className="flex gap-2 mt-4 overflow-x-auto scrollbar-hide pb-1">
               {[
-                { key: 'all', label: 'Barchasi' },
-                { key: 'New', label: 'Yangi' },
-                { key: 'Contacted', label: 'Aloqa' },
-                { key: 'Qualified', label: 'Sifatli' },
-                { key: 'Converted', label: 'Konvert' },
-                { key: 'Lost', label: 'Yoqotildi' }
+                { key: 'all', label: t('leads.status.all') },
+                { key: 'New', label: t('leads.status.new') },
+                { key: 'Contacted', label: t('remaining.leads.statusContactShort') },
+                { key: 'Qualified', label: t('remaining.leads.statusQualifiedShort') },
+                { key: 'Converted', label: t('remaining.leads.statusConvertedShort') },
+                { key: 'Lost', label: t('remaining.leads.statusLostShort') }
               ].map((filter) => (
                 <button
                   key={filter.key}
@@ -421,8 +423,8 @@ export default function MobileLeadsV2() {
               <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
                 <Users className="w-10 h-10 text-slate-300" />
               </div>
-              <p className="text-slate-600 font-semibold text-lg">Leadlar topilmadi</p>
-              <p className="text-sm text-slate-400 mt-1">Boshqa so'z bilan qidirib ko'ring</p>
+              <p className="text-slate-600 font-semibold text-lg">{t('remaining.leads.leadsNotFound')}</p>
+              <p className="text-sm text-slate-400 mt-1">{t('remaining.leads.tryAnotherSearch')}</p>
             </div>
           )}
         </div>
@@ -435,16 +437,16 @@ export default function MobileLeadsV2() {
           <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-xl font-bold">
-                {editingLead ? 'Leadni tahrirlash' : 'Yangi lead'}
+                {editingLead ? t('leads.editLead') : t('leads.newLead')}
               </DialogTitle>
             </DialogHeader>
             
             <div className="space-y-5 py-4">
               {/* Name */}
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-slate-700">Ism va familiya</Label>
+                <Label className="text-sm font-semibold text-slate-700">{t('remaining.leads.fullName')}</Label>
                 <Input
-                  placeholder="To'liq ism"
+                  placeholder={t('patients.fullNamePlaceholder')}
                   value={formData.full_name}
                   onChange={(e) => setFormData({...formData, full_name: e.target.value})}
                   className="h-12 rounded-xl border-slate-200"
@@ -454,7 +456,7 @@ export default function MobileLeadsV2() {
               {/* Phone & Email */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-700">Telefon</Label>
+                  <Label className="text-sm font-semibold text-slate-700">{t('leads.form.phone')}</Label>
                   <Input
                     placeholder="+998 90 123 45 67"
                     value={formData.phone}
@@ -463,7 +465,7 @@ export default function MobileLeadsV2() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-700">Email</Label>
+                  <Label className="text-sm font-semibold text-slate-700">{t('common.email')}</Label>
                   <Input
                     type="email"
                     placeholder="email@example.com"
@@ -477,7 +479,7 @@ export default function MobileLeadsV2() {
               {/* Source & Status */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-700">Manba</Label>
+                  <Label className="text-sm font-semibold text-slate-700">{t('leads.source')}</Label>
                   <Select 
                     value={formData.source} 
                     onValueChange={(v) => setFormData({...formData, source: v})}
@@ -486,20 +488,20 @@ export default function MobileLeadsV2() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Website">Sayt</SelectItem>
+                      <SelectItem value="Website">{t('remaining.leads.sourceSite')}</SelectItem>
                       <SelectItem value="Instagram">Instagram</SelectItem>
                       <SelectItem value="Telegram">Telegram</SelectItem>
                       <SelectItem value="Facebook">Facebook</SelectItem>
                       <SelectItem value="Google">Google</SelectItem>
-                      <SelectItem value="Referral">Tavsiya</SelectItem>
-                      <SelectItem value="Walk-in">Kirish</SelectItem>
-                      <SelectItem value="Call">Qo'ng'iroq</SelectItem>
-                      <SelectItem value="Other">Boshqa</SelectItem>
+                      <SelectItem value="Referral">{t('remaining.leads.sourceReferral')}</SelectItem>
+                      <SelectItem value="Walk-in">{t('remaining.leads.sourceWalkIn')}</SelectItem>
+                      <SelectItem value="Call">{t('common.call')}</SelectItem>
+                      <SelectItem value="Other">{t('common.other')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-700">Status</Label>
+                  <Label className="text-sm font-semibold text-slate-700">{t('leads.statusLabel')}</Label>
                   <Select 
                     value={formData.status} 
                     onValueChange={(v) => setFormData({...formData, status: v})}
@@ -508,11 +510,11 @@ export default function MobileLeadsV2() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="New">Yangi</SelectItem>
-                      <SelectItem value="Contacted">Aloqa</SelectItem>
-                      <SelectItem value="Qualified">Sifatli</SelectItem>
-                      <SelectItem value="Converted">Konvert</SelectItem>
-                      <SelectItem value="Lost">Yoqotildi</SelectItem>
+                      <SelectItem value="New">{t('leads.status.new')}</SelectItem>
+                      <SelectItem value="Contacted">{t('remaining.leads.statusContactShort')}</SelectItem>
+                      <SelectItem value="Qualified">{t('remaining.leads.statusQualifiedShort')}</SelectItem>
+                      <SelectItem value="Converted">{t('remaining.leads.statusConvertedShort')}</SelectItem>
+                      <SelectItem value="Lost">{t('remaining.leads.statusLostShort')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -520,7 +522,7 @@ export default function MobileLeadsV2() {
 
               {/* Visit Date */}
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-slate-700">Tashrif sanasi</Label>
+                <Label className="text-sm font-semibold text-slate-700">{t('leads.visitDate')}</Label>
                 <Input
                   type="date"
                   value={formData.visit_date}
@@ -531,9 +533,9 @@ export default function MobileLeadsV2() {
 
               {/* Notes */}
               <div className="space-y-2">
-                <Label className="text-sm font-semibold text-slate-700">Izoh</Label>
+                <Label className="text-sm font-semibold text-slate-700">{t('leads.form.notes')}</Label>
                 <Input
-                  placeholder="Qo'shimcha ma'lumot..."
+                  placeholder={t('patientPayments.notesPlaceholder')}
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
                   className="h-12 rounded-xl border-slate-200"
@@ -551,14 +553,14 @@ export default function MobileLeadsV2() {
                   }}
                   className="flex-1 h-12 rounded-xl border-slate-200"
                 >
-                  Bekor
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   onClick={handleSave}
                   disabled={saving}
                   className="flex-1 h-12 rounded-xl bg-slate-900 hover:bg-slate-800"
                 >
-                  {saving ? 'Saqlanmoqda...' : (editingLead ? 'Yangilash' : 'Saqlash')}
+                  {saving ? t('common.saving') : (editingLead ? t('common.update') : t('common.save'))}
                 </Button>
               </div>
             </div>

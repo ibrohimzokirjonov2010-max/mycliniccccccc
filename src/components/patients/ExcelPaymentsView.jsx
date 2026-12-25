@@ -44,6 +44,7 @@ function ExcelPaymentsView({
       const pType = (p.type || 'Income').toLowerCase();
       const notesLower = (p.notes || '').toLowerCase();
       const isLinkedPlanInternal = (pType === 'debt' || pType === 'discount') && 
+        // i18n-allow: stored clinical status
         (p.plan_id || notesLower.includes('linked to plan') || notesLower.includes('reja:') || notesLower.includes('avtomatik chegirma') || notesLower.includes('reja yangilandi'));
       return !isLinkedPlanInternal && pType !== 'debt' && pType !== 'discount';
     });
@@ -115,27 +116,30 @@ function ExcelPaymentsView({
 
   const getMethodBadge = (method) => {
     const m = (method || '').toLowerCase();
+    // i18n-allow: stored clinical status
     if (m.includes('card') || m.includes('karta') || m.includes('humo') || m.includes('uzcard') || m.includes('карт') || m.includes('терминал')) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">
           <CreditCard className="w-3 h-3 text-blue-600 shrink-0" />
-          <span>{language === 'ru' ? 'Банковская карта' : language === 'en' ? 'Card Payment' : 'Plastik karta'}</span>
+          <span>{t('patientProfile.excelPay.card')}</span>
         </span>
       );
     }
+    // i18n-allow: stored clinical status
     if (m.includes('bank') || m.includes('hisob') || m.includes('transfer') || m.includes('перевод')) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-bold text-[10px]">
           <Building className="w-3 h-3 text-purple-600 shrink-0" />
-          <span>{language === 'ru' ? 'Банковский перевод' : language === 'en' ? 'Bank Transfer' : 'Bank o\'tkazmasi'}</span>
+          <span>{t('patientProfile.excelPay.bankTransfer')}</span>
         </span>
       );
     }
+    // i18n-allow: stored clinical status
     if (m.includes('installment') || m.includes('rassrochka') || m.includes('muddatli') || m.includes('рассрочк')) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px]">
           <Clock className="w-3 h-3 text-amber-600 shrink-0" />
-          <span>{language === 'ru' ? 'Рассрочка' : language === 'en' ? 'Installment' : 'Muddatli to\'lov'}</span>
+          <span>{t('patientProfile.excelPay.installment')}</span>
         </span>
       );
     }
@@ -147,11 +151,12 @@ function ExcelPaymentsView({
         </span>
       );
     }
+    // i18n-allow: stored clinical status
     if (!m || m === 'cash' || m.includes('naqd') || m.includes('cash')) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
           <Banknote className="w-3 h-3 text-emerald-600 shrink-0" />
-          <span>{language === 'ru' ? 'Наличные' : language === 'en' ? 'Cash' : 'Naqd pul'}</span>
+          <span>{t('patientProfile.excelPay.cash')}</span>
         </span>
       );
     }
@@ -176,7 +181,7 @@ function ExcelPaymentsView({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('patientProfile.searchPayments') || "Kvitansiya #, shifokor qidirish..."}
+                placeholder={t('patientProfile.searchPayments')}
                 className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a73e8]"
               />
               {search && (
@@ -195,7 +200,7 @@ function ExcelPaymentsView({
                     : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                {t('patientProfile.kassaLedgerTab') || "To'lovlar"} ({realIncomePayments.length})
+                {t('patientProfile.kassaLedgerTab')} ({realIncomePayments.length})
               </button>
               <button
                 onClick={() => setSubTab('plans')}
@@ -206,7 +211,7 @@ function ExcelPaymentsView({
                     : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                {t('patientProfile.invoicesAndDebtTab') || "Hisoblar va qarzlar"} ({enrichedPlans.length})
+                {t('patientProfile.invoicesAndDebtTab')} ({enrichedPlans.length})
               </button>
               <button
                 onClick={() => setSubTab('installments')}
@@ -217,7 +222,7 @@ function ExcelPaymentsView({
                     : "text-slate-600 hover:text-slate-900"
                 )}
               >
-                {t('patientProfile.installmentsTab') || "Bo'lib to'lash"} ({installmentPlans.length})
+                {t('patientProfile.installmentsTab')} ({installmentPlans.length})
               </button>
             </div>
           </div>
@@ -231,7 +236,7 @@ function ExcelPaymentsView({
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-black shadow-2xs transition-all cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ {t('patientProfile.receivePaymentBtn') || "To'lov Qabul Qilish"}</span>
+                <span>+ {t('patientProfile.receivePaymentBtn')}</span>
               </button>
             )}
           </div>
@@ -247,18 +252,18 @@ function ExcelPaymentsView({
               <div className="bg-white rounded-2xl border border-slate-100 py-12 text-center flex flex-col items-center gap-3">
                 <CreditCard className="w-10 h-10 text-slate-200" />
                 <p className="text-slate-400 text-sm font-semibold">
-                  {t('patientProfile.noPaymentsFound') || "To'lovlar topilmadi"}
+                  {t('payments.noPayments')}
                 </p>
                 {onOpenPayModal && (
                   <button onClick={onOpenPayModal} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-black active:scale-95">
-                    <Plus className="w-4 h-4" />To'lov qabul qilish
+                    <Plus className="w-4 h-4" />{t('patientProfile.personalCard.acceptPayment')}
                   </button>
                 )}
               </div>
             ) : filteredPayments.map((p, idx) => {
               const dateStr = formatClinicDateTime(p.date || p.created_date);
               const amount = Number(p.amount || 0);
-              const doctorName = p.doctor_name || patient?.doctor_name || 'Shifokor';
+              const doctorName = p.doctor_name || patient?.doctor_name || t('common.doctor');
               const method = p.payment_method || p.method || 'Cash';
               return (
                 <div
@@ -280,11 +285,11 @@ function ExcelPaymentsView({
                   </div>
                   <div className="grid grid-cols-2 gap-px bg-slate-100 border-t border-slate-100">
                     <div className="bg-white px-3 py-2">
-                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Shifokor</p>
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('common.doctor')}</p>
                       <p className="text-[11px] font-bold text-slate-700 mt-0.5 truncate">{doctorName}</p>
                     </div>
                     <div className="bg-white px-3 py-2">
-                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Izoh</p>
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('common.notes')}</p>
                       <p className="text-[11px] font-semibold text-slate-600 mt-0.5 truncate">{p.notes || '—'}</p>
                     </div>
                   </div>
@@ -305,22 +310,22 @@ function ExcelPaymentsView({
                     onClick={() => toggleSort('date')}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span>{t('common.dateTime') || "Sana & Vaqt"}</span>
+                      <span>{t('common.dateTime')}</span>
                       <ArrowUpDown className="w-3.5 h-3.5 text-slate-600" />
                     </div>
                   </th>
-                  <th className="py-1.5 px-3 border-r border-slate-200">{t('patientProfile.paymentTypeCol') || "To'lov Turi"}</th>
-                  <th className="py-1.5 px-3 border-r border-slate-200">{t('patientProfile.doctorCol') || "Shifokor"}</th>
+                  <th className="py-1.5 px-3 border-r border-slate-200">{t('patientProfile.paymentTypeCol')}</th>
+                  <th className="py-1.5 px-3 border-r border-slate-200">{t('patientProfile.doctorCol')}</th>
                   <th 
                     className="py-1.5 px-3 border-r border-slate-200 text-right cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[130px]"
                     onClick={() => toggleSort('amount')}
                   >
                     <div className="flex items-center justify-end gap-1.5 font-mono">
-                      <span>{t('patientProfile.paidAmountCol') || "To'langan Summa"}</span>
+                      <span>{t('patientProfile.paidAmountCol')}</span>
                       <ArrowUpDown className="w-3.5 h-3.5 text-slate-600" />
                     </div>
                   </th>
-                  <th className="py-1.5 px-3 min-w-[140px]">{t('common.notes') || "Izoh"}</th>
+                  <th className="py-1.5 px-3 min-w-[140px]">{t('common.notes')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -330,17 +335,17 @@ function ExcelPaymentsView({
                       <EmptyState
                         icon={CreditCard}
                         variant="emerald"
-                        title={t('patientProfile.noPaymentsFound') || "Hozircha kassaga to'lov qabul qilinmagan"}
+                        title={t('patientProfile.noPaymentsFound')}
                         description={
                           search
-                            ? "Qidiruv bo'yicha to'lovlar topilmadi. Qidiruv so'zini tekshiring."
+                            ? t('patientProfile.excelPay.searchEmpty')
                             : Number(totalDebt || 0) > 0
-                            ? `Bemorning to'lov kutilayotgan umumiy qarzdorligi mavjud: ${formatCurrency(Number(totalDebt))}`
-                            : "Bemor bo'yicha kassaga hali to'lov kiritilmagan."
+                            ? t('patientProfile.excelPay.pendingDebt', { amount: formatCurrency(Number(totalDebt)) })
+                            : t('patientProfile.excelPay.noneEntered')
                         }
-                        actionText={onOpenPayModal ? "+ To'lov qabul qilish" : undefined}
+                        actionText={onOpenPayModal ? t('patientProfile.excelPay.acceptPlus') : undefined}
                         onAction={onOpenPayModal}
-                        secondaryActionText={search ? "Filtrni tozalash" : undefined}
+                        secondaryActionText={search ? t('patientProfile.excelPay.clearFilter') : undefined}
                         onSecondaryAction={() => setSearch('')}
                       />
                     </td>
@@ -357,7 +362,7 @@ function ExcelPaymentsView({
                           "border-b border-slate-200/70 hover:bg-sky-50 transition-colors cursor-pointer select-none",
                           idx % 2 === 1 ? "bg-slate-50/40" : "bg-white"
                         )}
-                        title="Batafsil ma'lumot va kvitansiyani ko'rish uchun bosing"
+                        title={t('patientProfile.excelPay.rowHint')}
                       >
                         {/* Row Index */}
                         <td className={cn(
@@ -381,7 +386,7 @@ function ExcelPaymentsView({
                         <td className={cn("border-r border-slate-200 font-semibold text-slate-800 text-xs sm:text-sm", density === 'compact' ? 'py-1.5 px-3' : 'py-2.5 px-3.5')}>
                           <div className="flex items-center gap-1.5">
                             <User className="w-4 h-4 text-slate-400 shrink-0" />
-                            <span className="whitespace-nowrap">{formatDoctorName(p.doctor_name || patient?.doctor_name) || (language === 'ru' ? 'Врач' : language === 'en' ? 'Doctor' : 'Shifokor')}</span>
+                            <span className="whitespace-nowrap">{formatDoctorName(p.doctor_name || patient?.doctor_name) || t('common.doctor')}</span>
                           </div>
                         </td>
 
@@ -423,13 +428,13 @@ function ExcelPaymentsView({
               <thead>
                 <tr className="bg-slate-100/90 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wide text-[10px]">
                   <th className="py-2 px-1 border-r border-slate-200 text-center bg-slate-200/60 font-mono">№</th>
-                  <th className="py-2 px-2 border-r border-slate-200">{language === 'ru' ? 'План / Процедура' : language === 'en' ? 'Plan / Treatment Name' : 'Reja / Muolaja'}</th>
-                  <th className="py-2 px-1.5 border-r border-slate-200 font-mono">{t('common.date') || 'Sana'}</th>
-                  <th className="py-2 px-1.5 border-r border-slate-200">{t('patientProfile.doctorCol') || 'Shifokor'}</th>
-                  <th className="py-2 px-1.5 border-r border-slate-200 text-right font-mono">{language === 'ru' ? 'Стоимость' : language === 'en' ? 'Plan Price' : 'Reja narxi'}</th>
-                  <th className="py-2 px-1.5 border-r border-slate-200 text-right font-mono">{t('patientProfile.paidLabel') || "To'langan"}</th>
-                  <th className="py-2 px-1.5 border-r border-slate-200 text-right font-mono">{language === 'ru' ? 'Остаток' : language === 'en' ? 'Remaining' : 'Qoldiq'}</th>
-                  <th className="py-2 px-1 text-center">{t('patientProfile.invoiceCol') || 'Faktura'}</th>
+                  <th className="py-2 px-2 border-r border-slate-200">{t('patientProfile.excelPay.planTreatment')}</th>
+                  <th className="py-2 px-1.5 border-r border-slate-200 font-mono">{t('common.date')}</th>
+                  <th className="py-2 px-1.5 border-r border-slate-200">{t('patientProfile.doctorCol')}</th>
+                  <th className="py-2 px-1.5 border-r border-slate-200 text-right font-mono">{t('patientProfile.excelPay.planPrice')}</th>
+                  <th className="py-2 px-1.5 border-r border-slate-200 text-right font-mono">{t('patientProfile.paidLabel')}</th>
+                  <th className="py-2 px-1.5 border-r border-slate-200 text-right font-mono">{t('payments.colRemaining')}</th>
+                  <th className="py-2 px-1 text-center">{t('patientProfile.invoiceCol')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -437,7 +442,7 @@ function ExcelPaymentsView({
                   <tr>
                     <td colSpan={8} className="py-12 text-center text-slate-400 italic bg-slate-50/50">
                       <FileSpreadsheet className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                      {language === 'ru' ? 'Счета-фактуры планов лечения не найдены.' : language === 'en' ? 'No treatment plan invoices found.' : 'Davolash rejalari hisob-fakturalari topilmadi.'}
+                      {t('patientProfile.excelPay.noPlanInvoices')}
                     </td>
                   </tr>
                 ) : (
@@ -458,7 +463,7 @@ function ExcelPaymentsView({
                           {idx + 1}
                         </td>
                         <td className="border-r border-slate-200 font-bold text-slate-900 text-[11px] py-2 px-2 whitespace-normal break-words">
-                          {plan.name || `Davolash rejasi #${idx + 1}`}
+                          {plan.name || t('patientProfile.excelPay.planFallback', { n: idx + 1 })}
                         </td>
                         <td className="border-r border-slate-200 font-mono font-semibold text-slate-700 text-[11px] py-2 px-1.5 whitespace-nowrap">
                           {formatTableDate(plan.created_date)}
@@ -466,7 +471,7 @@ function ExcelPaymentsView({
                         <td className="border-r border-slate-200 font-semibold text-slate-800 text-[11px] py-2 px-1.5">
                           <div className="flex items-center gap-1 min-w-0">
                             <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span className="truncate">{formatDoctorName(plan.doctor_name || patient?.doctor_name) || (language === 'ru' ? 'Врач' : language === 'en' ? 'Doctor' : 'Shifokor')}</span>
+                            <span className="truncate">{formatDoctorName(plan.doctor_name || patient?.doctor_name) || t('common.doctor')}</span>
                           </div>
                         </td>
                         <td className="border-r border-slate-200 text-right font-mono font-black text-slate-950 text-[11px] tracking-tight py-2 px-1.5 break-words">
@@ -489,7 +494,7 @@ function ExcelPaymentsView({
                           ) : (
                             <span className="inline-flex items-center justify-end gap-1 text-emerald-700 font-bold text-[10px]">
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>{t('patientProfile.paidLabel') || 'To\'langan'}</span>
+                              <span>{t('patientProfile.paidLabel')}</span>
                             </span>
                           )}
                         </td>
@@ -498,7 +503,7 @@ function ExcelPaymentsView({
                             onClick={() => onOpenPlanInvoice && onOpenPlanInvoice(plan)}
                             className="inline-flex items-center justify-center gap-1 px-1.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[10px] font-bold transition-all shadow-2xs cursor-pointer max-w-full"
                           >
-                            <span className="truncate">{t('patientProfile.invoiceBtn') || 'Faktura'}</span>
+                            <span className="truncate">{t('patientProfile.invoiceBtn')}</span>
                           </button>
                         </td>
                       </tr>
@@ -509,7 +514,7 @@ function ExcelPaymentsView({
                   <tr className="border-b border-slate-200/70 bg-slate-50/60">
                     <td className="border-r border-slate-200 text-center text-slate-400 text-xs py-1.5 px-2.5">&Sigma;</td>
                     <td colSpan={3} className="border-r border-slate-200 font-bold text-slate-700 text-[11px] py-2 px-2">
-                      Umumiy to'lov (rejaga biriktirilmagan)
+                      {t('patientProfile.excelPay.unallocated')}
                     </td>
                     <td className="border-r border-slate-200 text-right font-mono text-slate-400 text-[11px] py-2 px-1.5">&mdash;</td>
                     <td className="border-r border-slate-200 text-right font-mono font-black text-emerald-700 text-[11px] py-2 px-1.5">
@@ -530,7 +535,7 @@ function ExcelPaymentsView({
         <div className="space-y-4">
           {installmentPlans.length === 0 ? (
             <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs p-12 text-center text-slate-400 italic">
-              {language === 'ru' ? 'Активные планы рассрочки отсутствуют.' : language === 'en' ? 'No active installment plans found.' : 'Faol muddatli to\'lovlar (rassrochka) rejasi mavjud emas.'}
+              {t('patientProfile.excelPay.noInstallments')}
             </div>
           ) : (
             installmentPlans.map((plan) => {
@@ -543,11 +548,11 @@ function ExcelPaymentsView({
                     <div>
                       <h4 className="text-xs font-black uppercase tracking-wide text-slate-800">{plan.name}</h4>
                       <p className="text-[10px] font-mono text-slate-400 mt-0.5">
-                        {language === 'ru' ? 'Итого: ' : 'Jami: '}{formatCurrency(Number(plan.total_price || 0))} | {inst.months} {language === 'ru' ? 'мес. график' : 'oylik jadval'}
+                        {t('patientProfile.excelPay.totalMonths', { total: formatCurrency(Number(plan.total_price || 0)), months: inst.months })}
                       </p>
                     </div>
                     <div className="text-right font-mono">
-                      <span className="text-[10px] text-slate-400 block font-bold">{language === 'ru' ? 'Ежемесячный платёж' : language === 'en' ? 'Monthly payment' : 'Oylik to\'lov'}</span>
+                      <span className="text-[10px] text-slate-400 block font-bold">{t('odontogram.installmentMonthlyPayment')}</span>
                       <span className="text-xs font-black text-indigo-700">{formatCurrency(Number(inst.monthly_amount || 0))}</span>
                     </div>
                   </div>
@@ -570,9 +575,9 @@ function ExcelPaymentsView({
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-700 text-[11px]">{i + 1}-{language === 'ru' ? 'й месяц' : language === 'en' ? 'month' : 'oy'}</span>
+                            <span className="font-bold text-slate-700 text-[11px]">{t('patientProfile.installments.monthIndex', { month: i + 1 })}</span>
                             <span className={cn("text-[9px] font-bold px-1.5 py-0.2 rounded", isPaid ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-600")}>
-                              {isPaid ? (language === 'ru' ? 'Оплачено' : 'Yopilgan') : (language === 'ru' ? 'Ожидается' : 'Kutilmoqda')}
+                              {isPaid ? t('patientProfile.installments.closed') : t('patientProfile.installments.statusPending')}
                             </span>
                           </div>
 
@@ -587,7 +592,7 @@ function ExcelPaymentsView({
                               onClick={() => onPayInstallment(plan, i)}
                               className="w-full h-6 text-[9.5px] font-black uppercase bg-indigo-600 hover:bg-indigo-700 text-white rounded cursor-pointer"
                             >
-                              Qabul qilish
+                              {t('patientProfile.installments.pay')}
                             </Button>
                           )}
                         </div>

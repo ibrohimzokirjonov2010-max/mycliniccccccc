@@ -4,6 +4,7 @@ import './implantWizard.css';
 import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /** Same adult FDI order as the profile Tish kartasi. */
 const UPPER_FDI = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -33,8 +34,8 @@ function WizardTooth({ fdi, selected, active, onClick, art }) {
       data-chart-status={art?.status || 'healthy'}
       aria-pressed={selected}
       aria-current={active ? 'true' : undefined}
-      aria-label={`${fdi}-tish`}
-      title={`${fdi}-tish`}
+      aria-label={`${fdi}`}
+      title={`${fdi}`}
       className={cn(
         'compact-hit flex w-full min-w-0 max-w-full flex-col border-0 bg-transparent p-0 cursor-pointer',
         crownDown ? 'justify-end' : 'justify-start',
@@ -104,6 +105,7 @@ function splitAt(list) {
  * metrics as Tish kartasi. Selection is an inset ring plus a number badge.
  */
 export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', onToggle, scrollHint, toothStatuses = {} }) {
+  const { t } = useTranslation();
   const phone = useIsMobile(768);
   const selectedSet = new Set((selectedFdis || []).map(String));
   const scrollRef = useRef(null);
@@ -113,7 +115,7 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
     const right = archHalf === 'right';
     const up = right ? UPPER_FDI.slice(0, 8) : UPPER_FDI.slice(8);
     const lo = right ? LOWER_FDI.slice(0, 8) : LOWER_FDI.slice(8);
-    const side = right ? "o'ng" : 'chap';
+    const side = right ? t('remaining.implants.arch.rightShort') : t('remaining.implants.arch.leftShort');
     const Row = ({ list, label, upper }) => (
       <div className="flex items-stretch gap-1.5">
         <div className="w-[58px] shrink-0 rounded-xl bg-emerald-50 text-emerald-800 text-[13px] font-semibold flex items-center justify-center text-center leading-tight px-1">{label}<br />({side})</div>
@@ -137,14 +139,14 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
       <div className="implant-wizard-arch w-full select-none" data-testid="implant-wizard-arch" data-layout="phone-halves">
         <div className="mb-2 grid grid-cols-2 gap-2" data-testid="arch-half-tabs">
           <button type="button" data-testid="arch-half-right" onClick={() => setArchHalf('right')}
-            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>O‘ng tomondagi tishlar (18–11)</button>
+            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>{t('remaining.implants.arch.rightTeeth')}</button>
           <button type="button" data-testid="arch-half-left" onClick={() => setArchHalf('left')}
-            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', !right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>Chap tomondagi tishlar (21–28)</button>
+            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', !right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>{t('remaining.implants.arch.leftTeeth')}</button>
         </div>
-        <p className="text-right text-[13px] font-semibold text-rose-500 mb-2">{right ? 'Chap tomon → yuqoridagi tugma' : '← O‘ng tomon — yuqoridagi tugma'}</p>
+        <p className="text-right text-[13px] font-semibold text-rose-500 mb-2">{right ? t('remaining.implants.arch.leftHint') : t('remaining.implants.arch.rightHint')}</p>
         <div className="rounded-2xl border border-slate-200 p-2 space-y-2">
-          <Row list={up} label="Yuqori" upper />
-          <Row list={lo} label="Pastki" />
+          <Row list={up} label={t('remaining.implants.arch.upper')} upper />
+          <Row list={lo} label={t('remaining.implants.arch.lower')} />
         </div>
       </div>
     );
@@ -173,7 +175,7 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
                     archHalf === 'right' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                   )}
                 >
-                  O‘ng · 18–11
+                  {t('remaining.implants.arch.rightShortRange')}
                 </button>
                 <button
                   type="button"
@@ -189,11 +191,11 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
                     archHalf === 'left' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                   )}
                 >
-                  Chap · 21–28
+                  {t('remaining.implants.arch.leftShortRange')}
                 </button>
               </div>
               <p className="odonto-scroll-hint">
-                {scrollHint || 'Chap yarmi yashirin. «Chap · 21–28» ni bosing yoki suring →'}
+                {scrollHint || t('remaining.implants.arch.scrollHint')}
               </p>
             </>
           )}
@@ -211,8 +213,8 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
           >
             <div className="odonto-cross">
               <div className="odonto-jaw-band">
-                <span className="odonto-side odonto-side-r">O‘NG</span>
-                <span className="odonto-side odonto-side-l">CHAP</span>
+                <span className="odonto-side odonto-side-r">{t('remaining.implants.chart.right')}</span>
+                <span className="odonto-side odonto-side-l">{t('remaining.implants.chart.left')}</span>
                 <div className="odonto-jaw odonto-jaw-upper">
                   <Half fdis={UPPER_FDI.slice(0, splitAt(UPPER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                   <div className="odonto-midline" aria-hidden="true" />
@@ -221,8 +223,8 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
               </div>
               <div className="odonto-bite-line" aria-hidden="true" />
               <div className="odonto-jaw-band">
-                <span className="odonto-side odonto-side-r">O‘NG</span>
-                <span className="odonto-side odonto-side-l">CHAP</span>
+                <span className="odonto-side odonto-side-r">{t('remaining.implants.chart.right')}</span>
+                <span className="odonto-side odonto-side-l">{t('remaining.implants.chart.left')}</span>
                 <div className="odonto-jaw odonto-jaw-lower">
                   <Half fdis={LOWER_FDI.slice(0, splitAt(LOWER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                   <div className="odonto-midline" aria-hidden="true" />

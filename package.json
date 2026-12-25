@@ -10,6 +10,8 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
     "assert:undef": "node scripts/assert-no-undef.mjs",
+    "assert:i18n": "node scripts/assert-no-hardcoded-uzbek.mjs",
+    "assert:i18n-scan": "node scripts/scan-hardcoded-uzbek.mjs",
     "test": "node --test $(find src -name '*.test.js' -print | sort)",
     "preview": "vite preview"
   },

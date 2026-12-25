@@ -10,6 +10,7 @@ import { internalIdToFdi } from '@/lib/fdiNotation';
 import { formatDoctorName } from '@/lib/displayText';
 import { planAllocatedPaid } from '@/lib/treatmentDelete';
 import { displayBrandName } from '@/lib/brand';
+import { translate } from '@/i18n/translate';
 
 const TEAL = '#0d9488';
 const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -41,9 +42,11 @@ const ageOf = (v) => {
 
 export function planStatusLabel(status) {
   const s = String(status || '').toLowerCase();
-  if (s.includes('complete') || s.includes('yakun') || s.includes('bajar')) return { label: 'Yakunlangan', bg: '#dcfce7', fg: '#15803d' };
-  if (s.includes('progress') || s.includes('jarayon')) return { label: 'Jarayonda', bg: '#fef3c7', fg: '#b45309' };
-  return { label: 'Rejalashtirilgan', bg: '#dbeafe', fg: '#1d4ed8' };
+  // i18n-allow: stored status value
+  if (s.includes('complete') || s.includes('yakun') || s.includes('bajar')) return { label: translate('treatmentPlan.completedShort'), bg: '#dcfce7', fg: '#15803d' };
+  // i18n-allow: stored status value
+  if (s.includes('progress') || s.includes('jarayon')) return { label: translate('treatmentPlan.inProgressShort'), bg: '#fef3c7', fg: '#b45309' };
+  return { label: translate('treatmentPlan.stats.planned'), bg: '#dbeafe', fg: '#1d4ed8' };
 }
 
 /** Service / plan tooth value → FDI label ("22", "general" → ''). */
@@ -116,7 +119,7 @@ async function loadClinic() {
   const c = { ...cached, ...(clinic || {}) };
   return {
     name: displayBrandName(c.name),
-    subtitle: c.subtitle || 'Stomatologiya tizimi',
+    subtitle: c.subtitle || translate('navigation.systemName'),
     address: c.address || '',
     phone: fmtPhone(c.phone),
     email: c.email || '',
@@ -170,18 +173,18 @@ function buildHtml(d) {
     const num = `<div style="font-size:9.5px;color:${on ? TEAL : '#475569'};font-weight:${on ? 800 : 500};text-align:center;height:14px">${fdi}</div>`;
     return `<td style="width:28.5px;padding:0;vertical-align:${upper ? 'bottom' : 'top'};${fdi === 21 || fdi === 31 ? 'border-left:1px solid #cbd5e1;' : ''}">${upper ? num + img : img + num}</td>`;
   };
-  const chart = `<table style="border-collapse:collapse"><tr><td style="font-size:11px;color:#334155;width:42px;vertical-align:middle">Yuqori<br/>jag‘</td>${UPPER.map((f) => toothCell(f, true)).join('')}</tr>
+  const chart = `<table style="border-collapse:collapse"><tr><td style="font-size:11px;color:#334155;width:42px;vertical-align:middle">${translate('treatmentPlanPdf.upperJawBreak')}</td>${UPPER.map((f) => toothCell(f, true)).join('')}</tr>
     <tr><td style="height:8px"></td></tr>
-    <tr><td style="font-size:11px;color:#334155;vertical-align:middle">Pastki<br/>jag‘</td>${LOWER.map((f) => toothCell(f, false)).join('')}</tr></table>`;
+    <tr><td style="font-size:11px;color:#334155;vertical-align:middle">${translate('treatmentPlanPdf.lowerJawBreak')}</td>${LOWER.map((f) => toothCell(f, false)).join('')}</tr></table>`;
   const legendItem = (src, t) => `<div style="display:flex;align-items:center;gap:8px;margin:9px 0;font-size:10.5px;color:#334155">${src ? `<img src="${src}" style="height:24px;width:14px;object-fit:contain"/>` : ''}<span>${t}</span></div>`;
-  const legend = `<div style="border-left:1px solid #e2e8f0;padding-left:12px;width:140px"><div style="font-weight:700;font-size:11px;margin-bottom:4px">Belgilar:</div>
-    ${legendItem(d.legend.planned, 'Davolash rejadagi tish')}${legendItem(d.legend.healthy, 'Sog‘lom tish')}${legendItem(d.legend.treated, 'Davolangan tish')}${legendItem(d.legend.problem, 'Muammoli tish')}</div>`;
+  const legend = `<div style="border-left:1px solid #e2e8f0;padding-left:12px;width:140px"><div style="font-weight:700;font-size:11px;margin-bottom:4px">${translate('treatmentPlanPdf.legendTitle')}</div>
+    ${legendItem(d.legend.planned, translate('treatmentPlanPdf.legendPlanned'))}${legendItem(d.legend.healthy, translate('treatmentPlanPdf.legendHealthy'))}${legendItem(d.legend.treated, translate('treatmentPlanPdf.legendTreated'))}${legendItem(d.legend.problem, translate('treatmentPlanPdf.legendProblem'))}</div>`;
 
   const th = (t, align = 'left', w = '') => `<th style="text-align:${align};padding:8px 10px;font-weight:600;color:#334155;${w ? `width:${w};` : ''}border-bottom:1px solid #e2e8f0;background:#f8fafc">${t}</th>`;
   const td = (t, align = 'left') => `<td style="text-align:${align};padding:6px 10px;border-bottom:1px solid #eef2f7;color:#0f172a">${t}</td>`;
   const rows = d.services.length
     ? d.services.map((s, i) => `<tr>${td(i + 1)}${td(esc(s.name))}${td(esc(s.tooth || '—'), 'center')}${td(s.qty, 'center')}${td(money(s.price), 'right')}${td(money(s.sum), 'right')}</tr>`).join('')
-    : `<tr>${td('—')}<td colspan="5" style="padding:8px 10px;color:#94a3b8">Xizmatlar kiritilmagan</td></tr>`;
+    : `<tr>${td('—')}<td colspan="5" style="padding:8px 10px;color:#94a3b8">${translate('treatmentPlanPdf.noServices')}</td></tr>`;
 
   const contact = (icon, text) => text ? `<div style="display:flex;align-items:flex-start;gap:8px;margin:3px 0">${icon}<span>${esc(text)}</span></div>` : '';
   const footItem = (icon, text) => text ? `<div style="display:flex;align-items:center;gap:6px">${icon}<span>${esc(text)}</span></div>` : '';
@@ -193,40 +196,40 @@ function buildHtml(d) {
     <div style="display:flex;align-items:center;gap:10px;padding-right:18px;border-right:1px solid #e2e8f0">${logoSvg()}
       <div><div style="font-size:24px;font-weight:800;color:#0f4c5c;line-height:1">${esc(d.clinic.name)}</div><div style="font-size:9.5px;letter-spacing:1.6px;color:${TEAL};font-weight:700;margin-top:5px;text-transform:uppercase">${esc(d.clinic.subtitle)}</div></div></div>
     <div style="padding-left:18px;font-size:10.5px;color:#334155;flex:1">${contact(ICONS.pin, d.clinic.address)}${contact(ICONS.phone, d.clinic.phone)}${contact(ICONS.mail, d.clinic.email)}</div>
-    <div style="font-family:'Brush Script MT','Segoe Script',cursive;font-style:italic;color:#475569;font-size:19px;transform:rotate(-8deg);text-align:right;line-height:1.15">Sog‘lom tabassum<br/>— baxtli hayot!</div>
+    <div style="font-family:'Brush Script MT','Segoe Script',cursive;font-style:italic;color:#475569;font-size:19px;transform:rotate(-8deg);text-align:right;line-height:1.15">${translate('treatmentPlanPdf.slogan')}</div>
   </div>
 
   <div style="position:relative;display:flex;justify-content:space-between;align-items:center;margin:16px 0 14px">
-    <div><div style="font-size:27px;font-weight:800;letter-spacing:.3px;color:#0b1f33">DAVOLASH REJASI</div><div style="color:#64748b;font-size:12.5px;margin-top:2px">Bemor uchun individual davolash rejasi</div></div>
+    <div><div style="font-size:27px;font-weight:800;letter-spacing:.3px;color:#0b1f33">${translate('treatmentPlanPdf.docTitle')}</div><div style="color:#64748b;font-size:12.5px;margin-top:2px">${translate('treatmentPlanPdf.docSubtitle')}</div></div>
     <div style="background:#eef6f9;border-radius:10px;padding:10px 18px;display:flex;gap:12px;align-items:center"><div style="background:#d5eef0;border-radius:8px;padding:6px">${ICONS.doc}</div>
-      <div><div style="font-weight:700;font-size:12px">Reja raqami: ${esc(d.docNo)}</div><div style="color:#475569;margin-top:3px">Sana: ${esc(d.date)}</div></div></div>
+      <div><div style="font-weight:700;font-size:12px">${translate('treatmentPlanPdf.planNumber')}: ${esc(d.docNo)}</div><div style="color:#475569;margin-top:3px">${translate('common.date')}: ${esc(d.date)}</div></div></div>
   </div>
 
   <div style="display:flex;gap:12px">
-    ${card(ICONS.user, 'BEMOR MA’LUMOTLARI', `<table style="border-collapse:collapse;width:100%">${row(SMALL.user, 'Bemor:', esc(d.patient.name).toUpperCase())}${row(SMALL.phone, 'Telefon:', esc(d.patient.phone || '—'))}${row(SMALL.cal, 'Tug‘ilgan sana:', esc(d.patient.birth || '—'))}${row(SMALL.doctor, 'Shifokor:', esc(d.doctor || '—'), true)}</table>`, 'flex:1')}
-    ${card(ICONS.doc, 'REJA MA’LUMOTLARI', `<table style="border-collapse:collapse;width:100%">${row(SMALL.doc, 'Reja nomi:', esc(d.planName), true)}${row(SMALL.status, 'Holat:', `<span style="background:${st.bg};color:${st.fg};padding:3px 10px;border-radius:999px;font-weight:600;font-size:10.5px">${st.label}</span>`)}${row(SMALL.teeth, 'Tishlar:', esc(d.teeth || '—'))}${row(SMALL.clock, 'Reja tuzilgan sana:', esc(d.created || '—'))}</table>`, 'flex:1')}
+    ${card(ICONS.user, translate('treatmentPlanPdf.patientInfo'), `<table style="border-collapse:collapse;width:100%">${row(SMALL.user, `${translate('receipt.patient')}:`, esc(d.patient.name).toUpperCase())}${row(SMALL.phone, `${translate('common.phone')}:`, esc(d.patient.phone || '—'))}${row(SMALL.cal, `${translate('treatmentPlanPdf.birthDate')}:`, esc(d.patient.birth || '—'))}${row(SMALL.doctor, `${translate('common.doctor')}:`, esc(d.doctor || '—'), true)}</table>`, 'flex:1')}
+    ${card(ICONS.doc, translate('treatmentPlanPdf.planInfo'), `<table style="border-collapse:collapse;width:100%">${row(SMALL.doc, `${translate('treatmentPlan.planName')}:`, esc(d.planName), true)}${row(SMALL.status, `${translate('treatmentPlan.status')}:`, `<span style="background:${st.bg};color:${st.fg};padding:3px 10px;border-radius:999px;font-weight:600;font-size:10.5px">${st.label}</span>`)}${row(SMALL.teeth, `${translate('common.teeth')}:`, esc(d.teeth || '—'))}${row(SMALL.clock, `${translate('treatmentPlanPdf.planCreated')}:`, esc(d.created || '—'))}</table>`, 'flex:1')}
   </div>
 
-  <div style="margin-top:12px">${card(ICONS.tooth, 'DAVOLANADIGAN TISHLAR', `<div style="display:flex;align-items:center;justify-content:space-between">${chart}${legend}</div>`)}</div>
+  <div style="margin-top:12px">${card(ICONS.tooth, translate('treatmentPlanPdf.treatedTeeth'), `<div style="display:flex;align-items:center;justify-content:space-between">${chart}${legend}</div>`)}</div>
 
-  <div style="margin-top:12px">${card(ICONS.toothFill, 'DAVOLASH XIZMATLARI', `<table style="border-collapse:collapse;width:100%;font-size:11px;margin:-2px 0"><tr>${th('№', 'left', '34px')}${th('Xizmat nomi')}${th('Tish', 'center', '70px')}${th('Soni', 'center', '60px')}${th('Narx (UZS)', 'right', '95px')}${th('Summa (UZS)', 'right', '105px')}</tr>${rows}</table>`)}</div>
+  <div style="margin-top:12px">${card(ICONS.toothFill, translate('treatmentPlanPdf.planServices'), `<table style="border-collapse:collapse;width:100%;font-size:11px;margin:-2px 0"><tr>${th('№', 'left', '34px')}${th(translate('treatmentPlanPdf.serviceName'))}${th(translate('treatmentPlan.tooth'), 'center', '70px')}${th(translate('payroll.count'), 'center', '60px')}${th(translate('treatmentPlanPdf.priceUzs'), 'right', '95px')}${th(translate('treatmentPlanPdf.amountUzs'), 'right', '105px')}</tr>${rows}</table>`)}</div>
 
   <div style="display:flex;justify-content:flex-end;margin-top:12px"><div style="width:330px;border-radius:12px;background:#ecfbf8;border:1px solid #cdeee8;overflow:hidden">
-    <div style="padding:10px 14px 4px;display:flex;justify-content:space-between;font-weight:700;color:#0f3b4a"><span>Jami summa:</span><span>${money(d.subtotal)} UZS</span></div>
-    ${d.discount > 0 ? `<div style="padding:4px 14px;display:flex;justify-content:space-between;font-weight:700;color:${TEAL}"><span>Chegirma${d.discountPct ? ` (${d.discountPct}%)` : ''}:</span><span>- ${money(d.discount)} UZS</span></div>` : ''}
-    <div style="margin-top:6px;padding:10px 14px;background:#d3f3ee;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#0f3b4a"><span style="font-size:14px">Yakuniy summa:</span><span style="font-size:18px">${money(d.total)} UZS</span></div></div></div>
+    <div style="padding:10px 14px 4px;display:flex;justify-content:space-between;font-weight:700;color:#0f3b4a"><span>${translate('treatmentPlanPdf.subtotal')}:</span><span>${money(d.subtotal)} UZS</span></div>
+    ${d.discount > 0 ? `<div style="padding:4px 14px;display:flex;justify-content:space-between;font-weight:700;color:${TEAL}"><span>${translate('patients.wizard.discount')}${d.discountPct ? ` (${d.discountPct}%)` : ''}:</span><span>- ${money(d.discount)} UZS</span></div>` : ''}
+    <div style="margin-top:6px;padding:10px 14px;background:#d3f3ee;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#0f3b4a"><span style="font-size:14px">${translate('treatmentPlanPdf.finalTotal')}:</span><span style="font-size:18px">${money(d.total)} UZS</span></div></div></div>
 
   <div style="display:flex;gap:12px;margin-top:12px">
-    <div style="flex:1;border-radius:12px;background:#ecfbf8;padding:12px 16px;display:flex;align-items:center;gap:14px"><div style="background:#d3f3ee;border-radius:8px;padding:6px">${ICONS.user}</div><div><div style="font-weight:600;color:#0f3b4a">To‘langan summa:</div><div style="font-size:15px;font-weight:800;margin-top:3px">${money(d.paid)} UZS</div></div></div>
-    <div style="flex:1;border-radius:12px;background:#fff6eb;padding:12px 16px;display:flex;align-items:center;gap:14px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><div style="font-weight:600;color:#ea8a0c">Qarz (qolgan summa):</div><div style="font-size:15px;font-weight:800;margin-top:3px;color:#ea8a0c">${money(d.remaining)} UZS</div></div></div>
+    <div style="flex:1;border-radius:12px;background:#ecfbf8;padding:12px 16px;display:flex;align-items:center;gap:14px"><div style="background:#d3f3ee;border-radius:8px;padding:6px">${ICONS.user}</div><div><div style="font-weight:600;color:#0f3b4a">${translate('common.paidAmount')}:</div><div style="font-size:15px;font-weight:800;margin-top:3px">${money(d.paid)} UZS</div></div></div>
+    <div style="flex:1;border-radius:12px;background:#fff6eb;padding:12px 16px;display:flex;align-items:center;gap:14px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><div style="font-weight:600;color:#ea8a0c">${translate('treatmentPlanPdf.remainingDebt')}:</div><div style="font-size:15px;font-weight:800;margin-top:3px;color:#ea8a0c">${money(d.remaining)} UZS</div></div></div>
   </div>
 
   <div style="margin-top:12px;border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;display:flex;gap:14px;min-height:46px"><div style="background:#eef6f9;border-radius:8px;padding:6px;height:18px">${ICONS.doc}</div>
-    <div><div style="font-weight:700;margin-bottom:4px">Izohlar</div><div style="color:#334155;line-height:1.55;white-space:pre-wrap">${esc(d.notes || '—')}</div></div></div>
+    <div><div style="font-weight:700;margin-bottom:4px">${translate('treatmentPlan.notes')}</div><div style="color:#334155;line-height:1.55;white-space:pre-wrap">${esc(d.notes || '—')}</div></div></div>
 
   <div style="display:flex;justify-content:space-between;margin:26px 30px 0">
-    <div><div style="display:flex;align-items:flex-end;gap:20px"><b>Shifokor:</b><div style="width:150px;border-bottom:1px solid #64748b"></div></div><div style="margin:8px 0 0 75px;color:#334155">${esc(d.doctor || '')}</div></div>
-    <div><div style="display:flex;align-items:flex-end;gap:20px"><b>Bemor:</b><div style="width:170px;border-bottom:1px solid #64748b"></div></div><div style="margin:8px 0 0 58px;color:#334155">${esc(d.patient.name).toUpperCase()}</div></div>
+    <div><div style="display:flex;align-items:flex-end;gap:20px"><b>${translate('common.doctor')}:</b><div style="width:150px;border-bottom:1px solid #64748b"></div></div><div style="margin:8px 0 0 75px;color:#334155">${esc(d.doctor || '')}</div></div>
+    <div><div style="display:flex;align-items:flex-end;gap:20px"><b>${translate('receipt.patient')}:</b><div style="width:170px;border-bottom:1px solid #64748b"></div></div><div style="margin:8px 0 0 58px;color:#334155">${esc(d.patient.name).toUpperCase()}</div></div>
   </div>
 
   <div style="margin-top:auto;padding-top:18px"></div><div style="border-top:2px solid ${TEAL};padding-top:10px;display:flex;justify-content:space-between;font-size:10px;color:#334155">
@@ -244,7 +247,7 @@ export async function collectPlanPdfData(plan, { patients } = {}) {
   const services = (plan.services || []).map((s) => {
     const qty = Math.max(1, Number(s.quantity || s.qty || s.count) || 1);
     const price = Number(s.price) || 0;
-    return { name: s.service_name || s.name || 'Xizmat', tooth: toothLabel(s.tooth_number || s.tooth), qty, price, sum: price * qty };
+    return { name: s.service_name || s.name || translate('common.service'), tooth: toothLabel(s.tooth_number || s.tooth), qty, price, sum: price * qty };
   });
   const servicesSum = services.reduce((a, s) => a + s.sum, 0);
   const discount = Math.max(0, Number(plan.discount_amount) || 0);
@@ -269,10 +272,10 @@ export async function collectPlanPdfData(plan, { patients } = {}) {
     patient: {
       name: patient.full_name || plan.patient_name || '—',
       phone: fmtPhone(patient.phone || patient.phone_number || ''),
-      birth: birthRaw ? `${fmtDate(birthRaw)}${age != null ? ` (${age} yosh)` : ''}` : '',
+      birth: birthRaw ? `${fmtDate(birthRaw)}${age != null ? ` (${translate('common.yearsOld', { age })})` : ''}` : '',
     },
     doctor: plan.doctor_name ? formatDoctorName(plan.doctor_name) : '',
-    planName: plan.name || 'Davolash rejasi',
+    planName: plan.name || translate('treatmentPlan.planSuffix'),
     status: planStatusLabel(plan.status),
     teeth: plan.tooth_number || [...new Set(services.map((s) => s.tooth).filter(Boolean))].join(', '),
     created: fmtDate(created),
@@ -334,7 +337,7 @@ export async function buildPlanPdf(plan, opts = {}) {
 }
 
 export function planPdfFileName(plan) {
-  return `Reja-${(plan.name || 'plan').replace(/\s+/g, '_')}.pdf`;
+  return `${translate('treatmentPlanPdf.filePrefix')}-${(plan.name || 'plan').replace(/\s+/g, '_')}.pdf`;
 }
 
 export async function downloadPlanPdf(plan, opts = {}) {

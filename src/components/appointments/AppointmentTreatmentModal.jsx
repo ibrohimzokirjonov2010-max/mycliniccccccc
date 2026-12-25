@@ -12,6 +12,7 @@ import {
 import { isPlanLocked, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
 import { toast } from 'sonner';
 import { tashkentToday } from '@/lib/clinicTime';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
   'Endodontiya',
@@ -34,6 +35,7 @@ const DEFAULT_INVENTORY_CATEGORIES = [
  * 2-Bosqich: Ombordagi bo'limlardan sarflangan materiallarni hisobdan chiqarish (Endo, Restavratsiya va h.k.)
  */
 export default function AppointmentTreatmentModal({ open, onClose, appointment, onCompleted }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
@@ -99,7 +101,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
       setServiceCustomPrices(priceMap);
     } catch (error) {
       console.error('Failed to load plans:', error);
-      toast.error('Rejalarni yuklashda xatolik');
+      toast.error(t('remaining.appointments.plansLoadError'));
     } finally {
       setLoading(false);
     }
@@ -339,7 +341,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
               tooth_number: toothNumber,
               condition: derivedCondition || (existingRecord ? existingRecord.condition : null),
               treatment: derivedTreatment || (existingRecord ? existingRecord.treatment : null),
-              notes: existingRecord?.notes || `Qabul yakunlanganda tizim orqali kiritildi (${service.service_name})`,
+              notes: existingRecord?.notes || t('remaining.appointments.toothRecordAutoNote', { service: service.service_name }),
             };
 
             if (existingRecord?.id) {
@@ -371,15 +373,15 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
       }
 
       const msg = totalUsedMaterialsCount > 0 
-        ? `Qabul saqlandi va ${totalUsedMaterialsCount} ta ombor materiali yechildi!`
-        : "Qabul va muolajalar muvaffaqiyatli saqlandi!";
+        ? t('remaining.appointments.visitSavedMaterialsDeducted', { count: totalUsedMaterialsCount })
+        : t('remaining.appointments.visitAndTreatmentsSaved');
       toast.success(msg);
 
       if (onCompleted) onCompleted();
       return true;
     } catch (error) {
       console.error('Failed to finish appointment:', error);
-      toast.error('Saqlashda xatolik yuz berdi');
+      toast.error(t('common.errorSave'));
       return false;
     } finally {
       setSaving(false);
@@ -467,7 +469,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                 await base44.entities.Xray.create({
                   patient_id: appointment.patient_id,
                   image_url: reader.result,
-                  description: `Muolaja jarayoni rentgeni (${uniqueTeeth.length > 0 ? fdiValue + '-tish' : 'Umumiy'})`,
+                  description: t('remaining.appointments.treatmentXrayDesc', { teeth: uniqueTeeth.length > 0 ? t('remaining.appointments.toothSuffix', { teeth: fdiValue }) : t('remaining.appointments.generalXray') }),
                   tooth_number: fdiValue,
                   date: today,
                 });
@@ -479,10 +481,10 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
       });
       
       await Promise.all(uploadPromises);
-      toast.success("Rentgen muvaffaqiyatli yuklandi!");
+      toast.success(t('remaining.appointments.xrayUploaded'));
     } catch (err) {
-      console.error('Rentgen yuklashda xato:', err);
-      toast.error('Xatolik yuz berdi');
+      console.error(t('remaining.appointments.xrayUploadErrorLog'), err);
+      toast.error(t('remaining.appointments.genericError'));
     } finally {
       setUploadingXray(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -498,7 +500,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
           <DialogHeader>
             <div className="flex items-center justify-between">
               <DialogTitle className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <span>Muolajalarni yakunlash</span>
+                <span>{t('remaining.appointments.completeTreatments')}</span>
               </DialogTitle>
               
               {/* Step indicator badge */}
@@ -512,7 +514,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                       : 'text-slate-400 hover:text-slate-700'
                   }`}
                 >
-                  1. Muolaja
+                  {t('remaining.appointments.stepTreatment')}
                 </button>
                 <button
                   type="button"
@@ -523,7 +525,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                       : 'text-slate-400 hover:text-slate-700'
                   }`}
                 >
-                  <span>2. Ombor</span>
+                  <span>{t('remaining.appointments.stepWarehouse')}</span>
                   {totalUsedMaterialsCount > 0 && (
                     <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${step === 2 ? 'bg-white text-emerald-700' : 'bg-emerald-100 text-emerald-700'}`}>
                       {totalUsedMaterialsCount}
@@ -538,11 +540,11 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
             {step === 1 
               ? (
                 <>
-                  <span className="hidden sm:inline">Bajarilgan ishlarni belgilang va kerak bo'lsa doktor narxini kiriting:</span>
-                  <span className="sm:hidden">Bajarilgan ishlarni belgilang:</span>
+                  <span className="hidden sm:inline">{t('remaining.appointments.markCompletedWork')}</span>
+                  <span className="sm:hidden">{t('remaining.appointments.markCompletedWorkShort')}</span>
                 </>
               )
-              : "Ishlatilgan materiallarni tanlang (Endodontiya, Restavratsiya va h.k.):"}
+              : t('remaining.appointments.selectUsedMaterials')}
           </p>
         </div>
 
@@ -551,7 +553,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 gap-3">
               <Loader2 className="w-9 h-9 text-emerald-500 animate-spin" />
-              <p className="text-sm font-bold text-slate-400">Rejalar yuklanmoqda...</p>
+              <p className="text-sm font-bold text-slate-400">{t('remaining.appointments.plansLoading')}</p>
             </div>
           ) : step === 1 ? (
             /* =========================================================
@@ -566,16 +568,16 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                     </div>
                     <div>
                       <p className="text-sm font-bold text-slate-900">
-                        {appointment?.service_name || "Yozilgan qabul muolajasi"}
+                        {appointment?.service_name || t('remaining.appointments.bookedVisitTreatment')}
                       </p>
-                      <p className="text-xs text-slate-400 font-medium">Rejalashtirilgan maxsus reja yo'q</p>
+                      <p className="text-xs text-slate-400 font-medium">{t('remaining.appointments.noSpecialPlan')}</p>
                     </div>
                   </div>
 
                   {/* Doktor narxini kiritish */}
                   <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
                     <label className="text-[11px] font-black uppercase text-slate-500 tracking-wider block">
-                      Muolaja to'lov narxi (Doktor narxi):
+                      {t('remaining.appointments.treatmentDoctorPrice')}
                     </label>
                     <div className="flex items-center gap-2">
                       <Input
@@ -588,7 +590,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                         }}
                         className="h-12 rounded-xl font-mono font-bold text-lg text-slate-900 border-slate-200"
                       />
-                      <span className="text-xs font-black text-slate-400 uppercase tracking-wider">SO'M</span>
+                      <span className="text-xs font-black text-slate-400 uppercase tracking-wider">{t('remaining.appointments.currencySomUpper')}</span>
                     </div>
                   </div>
                 </div>
@@ -598,7 +600,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                     <div key={plan.id} className="space-y-2.5">
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-1 bg-slate-900 text-white text-[10px] font-black rounded-lg uppercase tracking-wider">
-                          Tish #{plan.tooth_number || 'Umumiy'}
+                          {t('remaining.appointments.toothHash', { tooth: plan.tooth_number || t('remaining.appointments.generalXray') })}
                         </span>
                         <span className="text-xs font-bold text-slate-500 truncate">{plan.name}</span>
                       </div>
@@ -642,7 +644,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                               {isSelected && (
                                 <div className="hidden sm:flex items-center justify-between pl-8 pt-1">
                                   <span className="text-[11px] font-bold text-emerald-800">
-                                    Xizmat narxi (so'm):
+                                    {t('remaining.appointments.servicePriceSom')}
                                   </span>
                                   <div className="flex items-center gap-1.5">
                                     {isPlanLocked(plan) && (
@@ -656,7 +658,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                                       onChange={(e) => handleServicePriceChange(service.service_id, e.target.value)}
                                       className="h-8 w-32 rounded-lg bg-white border-emerald-300 text-xs font-mono font-bold text-right text-emerald-900"
                                     />
-                                    <span className="text-[10px] font-bold text-slate-400">so'm</span>
+                                    <span className="text-[10px] font-bold text-slate-400">{t('common.currency')}</span>
                                   </div>
                                 </div>
                               )}
@@ -675,11 +677,11 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   <div className="flex items-center gap-2">
                     <DollarSign className="w-5 h-5 text-emerald-400" />
                     <span className="text-xs font-black uppercase tracking-wider text-slate-300">
-                      Jami to'lov summasi
+                      {t('remaining.appointments.totalPaymentAmount')}
                     </span>
                   </div>
                   <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-mono font-bold">
-                    Doktor ixtiyoriy o'zgartirishi mumkin
+                    {t('remaining.appointments.doctorMayOverride')}
                   </span>
                 </div>
 
@@ -694,7 +696,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                     }}
                     className="h-11 bg-transparent border-0 text-xl sm:text-2xl font-mono font-black text-emerald-400 focus-visible:ring-0 focus-visible:ring-offset-0 px-2"
                   />
-                  <span className="text-xs font-black text-slate-400 pr-2">SO'M</span>
+                  <span className="text-xs font-black text-slate-400 pr-2">{t('remaining.appointments.currencySomUpper')}</span>
                 </div>
               </div>
             </div>
@@ -706,7 +708,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
               {/* Category selector pills */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">
-                  Ombor bo'limini tanlang:
+                  {t('remaining.appointments.selectWarehouseSection')}
                 </label>
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                   <button
@@ -718,7 +720,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    Barchasi ({inventoryItems.length})
+                    {t('common.all')} ({inventoryItems.length})
                   </button>
                   {categoriesList.map(cat => {
                     const count = inventoryItems.filter(i => (i.category || 'Boshqa').toLowerCase() === cat.toLowerCase()).length;
@@ -744,7 +746,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
               <div className="relative">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <Input
-                  placeholder="Material nomini qidirish (plomba, anesteziya, shpris...)..."
+                  placeholder={t('remaining.appointments.materialSearchPlaceholder')}
                   value={inventorySearch}
                   onChange={(e) => setInventorySearch(e.target.value)}
                   className="pl-9 h-11 rounded-xl bg-slate-50 border-slate-200 text-xs font-medium"
@@ -755,12 +757,12 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
               {inventoryLoading ? (
                 <div className="py-12 text-center">
                   <Loader2 className="w-7 h-7 text-emerald-500 animate-spin mx-auto mb-2" />
-                  <p className="text-xs font-bold text-slate-400">Materiallar yuklanmoqda...</p>
+                  <p className="text-xs font-bold text-slate-400">{t('remaining.appointments.materialsLoading')}</p>
                 </div>
               ) : filteredInventoryItems.length === 0 ? (
                 <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                   <Package className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  <p className="text-xs font-bold text-slate-400">Ushbu bo'limda material topilmadi</p>
+                  <p className="text-xs font-bold text-slate-400">{t('remaining.appointments.noMaterialInSection')}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-2.5 max-h-[min(40dvh,320px)] overflow-y-auto pr-1">
@@ -784,12 +786,12 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                           </p>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">
-                              {item.category || 'Ombor'}
+                              {item.category || t('inventory.title')}
                             </span>
                             <span className={`text-[10px] font-bold ${
                               stock <= (item.min_quantity || 5) ? 'text-amber-600' : 'text-slate-500'
                             }`}>
-                              Qoldiq: {stock} {item.unit || 'dona'}
+                              {t('remaining.appointments.stockLeft', { stock, unit: item.unit || t('inventory.defaultUnit') })}
                             </span>
                           </div>
                         </div>
@@ -837,14 +839,14 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                      Sarflanadigan materiallar ({totalUsedMaterialsCount} ta):
+                      {t('remaining.appointments.materialsToConsume', { count: totalUsedMaterialsCount })}
                     </span>
                     <button
                       type="button"
                       onClick={() => setUsedMaterials({})}
                       className="text-[10px] font-bold text-rose-600 hover:underline"
                     >
-                      Tozalash
+                      {t('common.clear')}
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -854,7 +856,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                       if (!qty || !item) return null;
                       return (
                         <span key={itemId} className="text-xs bg-white text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-medium">
-                          {item.name}: <b>{qty} {item.unit || 'dona'}</b>
+                          {item.name}: <b>{qty} {item.unit || t('inventory.defaultUnit')}</b>
                         </span>
                       );
                     })}
@@ -884,7 +886,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                 onClick={() => setStep(2)}
                 className="w-full h-12 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-emerald-200 flex items-center justify-center gap-2"
               >
-                <span>2-bosqich: Ishlatilgan mahsulotlar (Ombor)</span>
+                <span>{t('remaining.appointments.step2UsedProducts')}</span>
                 <ChevronRight className="w-4 h-4" />
               </Button>
 
@@ -896,7 +898,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   className="h-10 rounded-xl border-cyan-200 bg-cyan-50 text-cyan-700 font-bold hover:bg-cyan-100 text-xs flex items-center justify-center gap-1"
                 >
                   {uploadingXray ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Camera className="w-3.5 h-3.5 mr-1" />}
-                  <span>{uploadingXray ? 'Yuklanmoqda...' : 'Rentgen yuklash'}</span>
+                  <span>{uploadingXray ? t('common.loading') : t('remaining.appointments.uploadXray')}</span>
                 </Button>
 
                 {/* To'g'ridan-to'g'ri to'lov (agar ombor mahsulotlari ishlatilmagan bo'lsa) */}
@@ -906,7 +908,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   disabled={saving}
                   className="h-10 rounded-xl border-slate-200 hover:bg-slate-50 font-bold text-slate-700 text-xs truncate"
                 >
-                  {saving ? 'Kuting...' : 'Omborsiz to\'lov'}
+                  {saving ? t('remaining.appointments.pleaseWait') : t('remaining.appointments.payWithoutWarehouse')}
                 </Button>
               </div>
 
@@ -916,14 +918,14 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   onClick={onClose}
                   className="flex-1 h-10 rounded-xl border-slate-200 font-bold text-slate-600 text-xs"
                 >
-                  Bekor
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   onClick={handleFinishAndClose}
                   disabled={saving}
                   className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs"
                 >
-                  Shunchaki yakunlash
+                  {t('remaining.appointments.justFinish')}
                 </Button>
               </div>
             </div>
@@ -936,9 +938,9 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                 className="w-full h-12 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-emerald-200 flex items-center justify-center gap-2"
               >
                 {saving ? (
-                  <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Kuting...</span>
+                  <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {t('remaining.appointments.pleaseWait')}</span>
                 ) : (
-                  `Muolaja va To'lovni yakunlash (${(Number(customTotalAmount) || 0).toLocaleString()} so'm)`
+                  t('remaining.appointments.finishTreatmentAndPay', { amount: (Number(customTotalAmount) || 0).toLocaleString() })
                 )}
               </Button>
 
@@ -949,7 +951,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   className="h-10 rounded-xl border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>1-bosqich: Muolaja</span>
+                  <span>{t('remaining.appointments.step1Treatment')}</span>
                 </Button>
 
                 <Button
@@ -957,7 +959,7 @@ export default function AppointmentTreatmentModal({ open, onClose, appointment, 
                   disabled={saving}
                   className="h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs"
                 >
-                  {saving ? 'Saqlanmoqda...' : 'Faqat qabulni yakunlash'}
+                  {saving ? t('common.saving') : t('remaining.appointments.finishVisitOnly')}
                 </Button>
               </div>
             </div>

@@ -6,6 +6,23 @@
 import { computePatientBalances, ledgerForPatient } from './paymentDebt.js';
 import { uniqueTreatmentPlans } from './treatmentPlanCount.js';
 import { formatClinicMoney } from './currencyLabel.js';
+import { translate } from './appTranslate.js';
+
+function uiLanguage() {
+  try {
+    return (typeof localStorage !== 'undefined' && localStorage.getItem('app_language')) || 'uz';
+  } catch {
+    return 'uz';
+  }
+}
+
+function debtPrefix(language) {
+  return translate('common.debt', undefined, language);
+}
+
+function moneySuffix(language) {
+  return translate('common.currency', undefined, language);
+}
 
 export const PATIENT_LIST_PAGE = 500;
 export const PATIENT_LIST_MAX_ROWS = 20000;
@@ -76,8 +93,8 @@ export function listDebtMatchesDetail(payments, plans, patientId) {
 }
 
 /** 0 qarz bo'sh qator. Aks holda `Qarz: 3 920 000 so'm`. Yaxlit `mln` yo'q. */
-export function formatPatientListDebt(amount) {
+export function formatPatientListDebt(amount, language = uiLanguage()) {
   const value = Math.max(0, Number(amount) || 0);
   if (value <= 0) return '';
-  return `Qarz: ${formatClinicMoney(value)}`;
+  return `${debtPrefix(language)}: ${formatClinicMoney(value, moneySuffix(language), language)}`;
 }

@@ -1,7 +1,8 @@
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { formatClinicMoney, formatMoneyDigits } from './currencyLabel';
+import { currencySuffix, formatClinicMoney, formatMoneyDigits } from './currencyLabel';
 import { canonicalPhone } from './phoneNumber.js';
+import { translate } from './appTranslate.js';
 import {
   formatClinicDate,
   formatClinicDateTime,
@@ -53,7 +54,9 @@ export function formatMoneyAmount(amount) {
  * The separator is a normal space, and there is a space before so'm.
  * A duplicated suffix such as "so'muzs" is collapsed to a single "so'm".
  */
-export function formatCurrency(amount, currency = "so'm") {
+export { currencySuffix };
+
+export function formatCurrency(amount, currency) {
   return formatClinicMoney(amount, currency);
 }
 
@@ -94,51 +97,50 @@ export function formatDateWithWeekday(date, lang = 'uz') {
  */
 export function getServiceStatusLabel(status, lang = 'uz') {
   const s = String(status || '').toLowerCase().trim();
-  if (s === 'completed' || s === 'bajarildi' || s === 'zaversheno' || s === 'bajarilgan' || s === 'done' || s === 'paid') {
-    return lang === 'ru' ? 'Выполнено' : lang === 'en' ? 'Completed' : 'Bajarildi';
+  if (s === 'completed' || s === 'bajarildi' || s === 'zaversheno' || s === 'bajarilgan' || s === 'done' || s === 'paid') { // i18n-allow: stored status alias
+    return translate('common.completed', undefined, lang);
   }
-  if (s === 'in_progress' || s === 'jarayonda' || s === 'v_processe' || s === 'progress') {
-    return lang === 'ru' ? 'В процессе' : lang === 'en' ? 'In Progress' : 'Jarayonda';
+  if (s === 'in_progress' || s === 'jarayonda' || s === 'v_processe' || s === 'progress') { // i18n-allow: stored status alias
+    return translate('dashboard.statusInProgress', undefined, lang);
   }
-  if (s === 'cancelled' || s === 'bekor_qilindi' || s === 'otmeneno') {
-    return lang === 'ru' ? 'Отменено' : lang === 'en' ? 'Cancelled' : 'Bekor qilindi';
+  if (s === 'cancelled' || s === 'bekor_qilindi' || s === 'otmeneno') { // i18n-allow: stored status alias
+    return translate('common.cancelled', undefined, lang);
   }
-  // Default: planned / rejalashtirilgan
-  return lang === 'ru' ? 'Запланировано' : lang === 'en' ? 'Planned' : 'Rejalashtirilgan';
+  return translate('appointments.scheduled', undefined, lang);
 }
 
 /**
  * Format treatment plan name or category
  */
 export function getTreatmentTypeLabel(typeOrCategory, lang = 'uz') {
-  if (!typeOrCategory) return lang === 'en' ? 'Treatment plan' : 'Davolash rejasi';
+  if (!typeOrCategory) return translate('patients.wizard.treatmentPlan', undefined, lang);
   const str = String(typeOrCategory).trim();
   const lower = str.toLowerCase();
-  if (lower === 'treatment' || lower === 'davolash' || lower === 'лечение') {
-    return lang === 'en' ? 'Treatment' : lang === 'ru' ? 'Лечение' : 'Davolash';
+  if (lower === 'treatment' || lower === 'davolash' || lower === 'лечение') { // i18n-allow: stored catalog alias
+    return translate('appointments.actionTreat', undefined, lang);
   }
   if (
     lower === 'treatment plan'
-    || lower === 'davolash rejasi'
+    || lower === 'davolash rejasi' // i18n-allow: stored catalog alias
     || lower === 'план лечения'
     || lower === 'план лечения'
   ) {
-    return lang === 'en' ? 'Treatment plan' : 'Davolash rejasi';
+    return translate('patients.wizard.treatmentPlan', undefined, lang);
   }
-  if (lower === 'consultation' || lower === 'maslahat') {
-    return lang === 'ru' ? 'Консультация' : lang === 'en' ? 'Consultation' : 'Maslahat';
+  if (lower === 'consultation' || lower === 'maslahat') { // i18n-allow: stored catalog alias
+    return translate('appointments.defaultService', undefined, lang);
   }
-  if (lower === 'filling' || lower === 'plomba' || lower === 'plombirovanie') {
-    return lang === 'ru' ? 'Пломбирование' : lang === 'en' ? 'Filling' : 'Plomba';
+  if (lower === 'filling' || lower === 'plomba' || lower === 'plombirovanie') { // i18n-allow: stored catalog alias
+    return translate('toothChart.legend.plomba', undefined, lang);
   }
-  if (lower === 'cleaning' || lower === 'tozalash' || lower === 'chiska') {
-    return lang === 'ru' ? 'Чистка' : lang === 'en' ? 'Cleaning' : 'Tozalash';
+  if (lower === 'cleaning' || lower === 'tozalash' || lower === 'chiska') { // i18n-allow: stored catalog alias
+    return translate('remaining.lib.cleaning', undefined, lang);
   }
-  if (lower === 'implant' || lower === 'implantatsiya') {
-    return lang === 'ru' ? 'Имплантация' : lang === 'en' ? 'Implant' : 'Implantatsiya';
+  if (lower === 'implant' || lower === 'implantatsiya') { // i18n-allow: stored catalog alias
+    return translate('patientTreatments.departments.implant', undefined, lang);
   }
-  if (lower === 'orthodontics' || lower === 'ortodontiya' || lower === 'breket') {
-    return lang === 'ru' ? 'Ортодонтия' : lang === 'en' ? 'Orthodontics' : 'Ortodontiya';
+  if (lower === 'orthodontics' || lower === 'ortodontiya' || lower === 'breket') { // i18n-allow: stored catalog alias
+    return translate('patientTreatments.departments.orthodontics', undefined, lang);
   }
   return str;
 }
@@ -147,26 +149,26 @@ export function getTreatmentTypeLabel(typeOrCategory, lang = 'uz') {
  * Format service category label
  */
 export function getServiceCategoryLabel(category, lang = 'uz') {
-  if (!category) return lang === 'ru' ? 'Терапия / Лечение' : lang === 'en' ? 'Therapy / Treatment' : 'Plomba / Davolash';
+  if (!category) return translate('remaining.lib.fillingTreatment', undefined, lang);
   const str = String(category).trim();
   const lower = str.toLowerCase();
-  if (lower === 'filling' || lower === 'plomba') {
-    return lang === 'ru' ? 'Пломба / Лечение' : lang === 'en' ? 'Filling / Treatment' : 'Plomba / Davolash';
+  if (lower === 'filling' || lower === 'plomba') { // i18n-allow: stored catalog alias
+    return translate('remaining.lib.fillingTreatment', undefined, lang);
   }
-  if (lower === 'cleaning' || lower === 'tozalash' || lower === 'chiska') {
-    return lang === 'ru' ? 'Чистка / Гигиена' : lang === 'en' ? 'Cleaning / Hygiene' : 'Tozalash / Gigiyena';
+  if (lower === 'cleaning' || lower === 'tozalash' || lower === 'chiska') { // i18n-allow: stored catalog alias
+    return translate('remaining.lib.cleaningHygiene', undefined, lang);
   }
-  if (lower === 'terapiya' || lower === 'therapy') {
-    return lang === 'ru' ? 'Терапия' : lang === 'en' ? 'Therapy' : 'Terapiya';
+  if (lower === 'terapiya' || lower === 'therapy') { // i18n-allow: stored catalog alias
+    return translate('remaining.lib.therapy', undefined, lang);
   }
-  if (lower === 'implant' || lower === 'implantologiya') {
-    return lang === 'ru' ? 'Имплантология' : lang === 'en' ? 'Implantology' : 'Implantologiya';
+  if (lower === 'implant' || lower === 'implantologiya') { // i18n-allow: stored catalog alias
+    return translate('remaining.lib.implantology', undefined, lang);
   }
-  if (lower === 'ortodontiya' || lower === 'orthodontics') {
-    return lang === 'ru' ? 'Ортодонтия' : lang === 'en' ? 'Orthodontics' : 'Ortodontiya';
+  if (lower === 'ortodontiya' || lower === 'orthodontics') { // i18n-allow: stored catalog alias
+    return translate('patientTreatments.departments.orthodontics', undefined, lang);
   }
-  if (lower === 'protez' || lower === 'prosthetics' || lower === 'ortopediya') {
-    return lang === 'ru' ? 'Ортопедия / Протезирование' : lang === 'en' ? 'Prosthetics' : 'Ortopediya / Protez';
+  if (lower === 'protez' || lower === 'prosthetics' || lower === 'ortopediya') { // i18n-allow: stored catalog alias
+    return translate('remaining.lib.prosthetics', undefined, lang);
   }
   return str;
 }
@@ -378,11 +380,11 @@ export default cn;
 export function isDemoName(name) {
   return /^demo(\s|$)/i.test(String(name || '').trim());
 }
-export function displayUserName(user, fallback = 'Foydalanuvchi') {
+export function displayUserName(user, fallback = translate('remaining.lib.userFallback')) {
   const n = String(user?.full_name || user?.name || '').trim();
   if (n && !isDemoName(n)) return n;
   const role = String(user?.role || '').toLowerCase();
-  if (role === 'admin' || role === 'owner') return 'Administrator';
-  if (role === 'doctor') return 'Shifokor';
+  if (role === 'admin' || role === 'owner') return translate('staff.roles.admin');
+  if (role === 'doctor') return translate('common.doctor');
   return fallback;
 }

@@ -134,11 +134,11 @@ export function StaffTableCredentialHeader() {
   const [confirming, setConfirming] = useState(false);
   if (!access?.allowed) return null;
 
-  const copyLabel = t('settings.credentials.copy', 'Nusxa');
-  const copiedText = t('settings.credentials.copied', '{label} nusxalandi');
-  const failedText = t('settings.credentials.copyFailed', "Nusxalab bo'lmadi");
-  const clinicLabel = t('settings.credentials.clinicId', 'Klinika ID');
-  const loginLinkLabel = t('settings.credentials.loginLink', 'Kirish havolasi');
+  const copyLabel = t('settings.credentials.copy');
+  const copiedText = t('settings.credentials.copied');
+  const failedText = t('settings.credentials.copyFailed');
+  const clinicLabel = t('settings.credentials.clinicId');
+  const loginLinkLabel = t('settings.credentials.loginLink');
   const steppedUp = !!access.stepUpToken;
 
   const confirmOwner = async () => {
@@ -149,7 +149,7 @@ export function StaffTableCredentialHeader() {
         access.applyStepUp(result.data.step_up_token, result.data.expires_at);
         setOwnerPassword('');
       } else {
-        toast.error(t('settings.credentials.stepUpFailed', "Joriy parol noto'g'ri"));
+        toast.error(t('settings.credentials.stepUpFailed'));
       }
     } finally {
       setConfirming(false);
@@ -158,6 +158,9 @@ export function StaffTableCredentialHeader() {
 
   return (
     <div className="mt-2 min-w-0 space-y-2" data-testid="staff-doctors-credential-header">
+      <p className="text-[11px] font-semibold leading-snug text-slate-500" data-testid="staff-password-availability-hint">
+        {t('settings.credentials.passwordAvailabilityHint')}
+      </p>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{clinicLabel}</span>
         <span className="font-mono text-[12px] font-bold text-slate-800" data-testid="staff-doctors-clinic-id">
@@ -186,13 +189,13 @@ export function StaffTableCredentialHeader() {
       {!steppedUp && (
         <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-2.5" data-testid="staff-table-step-up">
           <p className="text-[11px] font-semibold text-slate-600">
-            {t('settings.credentials.stepUpHint', "Xodim parolini ko'rish uchun joriy parolingizni kiriting.")}
+            {t('settings.credentials.stepUpHint')}
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <PasswordInput
               value={ownerPassword}
               onChange={(e) => setOwnerPassword(e.target.value)}
-              placeholder={t('settings.credentials.currentPassword', 'Joriy parol')}
+              placeholder={t('settings.credentials.currentPassword')}
               className="h-9 rounded-lg text-[12px]"
             />
             <Button
@@ -201,12 +204,12 @@ export function StaffTableCredentialHeader() {
               onClick={confirmOwner}
               className="h-9 shrink-0 rounded-lg bg-slate-900 px-3 text-[12px] font-bold text-white"
             >
-              {t('settings.credentials.stepUpConfirm', 'Tasdiqlash')}
+              {t('settings.credentials.stepUpConfirm')}
             </Button>
           </div>
           {access.needStepUp ? (
             <p className="text-[11px] font-semibold text-amber-700">
-              {t('settings.credentials.stepUpHint', "Xodim parolini ko'rish uchun joriy parolingizni kiriting.")}
+              {t('settings.credentials.stepUpHint')}
             </p>
           ) : null}
         </div>
@@ -250,10 +253,10 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
       </span>
     );
   }
-  const copyLabel = t('settings.credentials.copy', 'Nusxa');
-  const copiedText = t('settings.credentials.copied', '{label} nusxalandi');
-  const failedText = t('settings.credentials.copyFailed', "Nusxalab bo'lmadi");
-  const passwordLabel = t('settings.credentials.password', 'Parol');
+  const copyLabel = t('settings.credentials.copy');
+  const copiedText = t('settings.credentials.copied');
+  const failedText = t('settings.credentials.copyFailed');
+  const passwordLabel = t('settings.credentials.password');
 
   const revealPassword = async () => {
     if (!recoverable) return '';
@@ -295,18 +298,18 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
 
   const saveReset = async () => {
     if (nextPassword.trim().length < 8) {
-      toast.error(t('settings.staff.errorMinPassword', "Parol kamida 8 ta belgidan iborat bo'lishi kerak!"));
+      toast.error(t('settings.staff.errorMinPassword'));
       return;
     }
     setSaving(true);
     try {
       await base44.entities.User.update(userId, { password: nextPassword.trim() });
-      toast.success(t('settings.credentials.passwordUpdated', 'Parol yangilandi'));
+      toast.success(t('settings.credentials.passwordUpdated'));
       setNextPassword('');
       setResetOpen(false);
       access.reload();
     } catch (error) {
-      toast.error(error?.message || t('settings.credentials.passwordUpdateFailed', 'Parol saqlanmadi'));
+      toast.error(error?.message || t('settings.credentials.passwordUpdateFailed'));
     } finally {
       setSaving(false);
     }
@@ -321,14 +324,14 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
             onClick={() => setResetOpen(true)}
             className="text-[11px] font-bold text-amber-700 underline-offset-2 hover:underline"
           >
-            {t('settings.credentials.resetPassword', 'Parolni yangilash')}
+            {t('settings.credentials.resetPassword')}
           </button>
         ) : (
           <div className="flex min-w-[9rem] flex-col gap-1.5">
             <PasswordInput
               value={nextPassword}
               onChange={(e) => setNextPassword(e.target.value)}
-              placeholder={t('settings.credentials.newPassword', 'Yangi parol')}
+              placeholder={t('settings.credentials.newPassword')}
               className="h-8 rounded-lg text-[12px]"
             />
             <Button
@@ -337,7 +340,7 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
               onClick={saveReset}
               className="h-8 rounded-lg bg-slate-900 px-2 text-[11px] font-bold text-white"
             >
-              {t('settings.credentials.resetPassword', 'Parolni yangilash')}
+              {t('settings.credentials.resetPassword')}
             </Button>
           </div>
         )}
@@ -353,7 +356,7 @@ export function StaffTablePasswordCell({ userId, compact = false }) {
       <button
         type="button"
         onClick={togglePassword}
-        aria-label={revealed ? t('settings.credentials.hidePassword', 'Parolni yashirish') : t('settings.credentials.showPassword', "Parolni ko'rsatish")}
+        aria-label={revealed ? t('settings.credentials.hidePassword') : t('settings.credentials.showPassword')}
         data-testid="staff-table-password-eye"
         className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600"
       >

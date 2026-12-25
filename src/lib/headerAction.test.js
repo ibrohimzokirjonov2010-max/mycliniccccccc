@@ -24,17 +24,17 @@ test('calendar, patients, payments, services and inventory use the shared header
     ['../pages/Appointments.jsx', 'appointments.addNew'],
     ['../pages/MobilePatientsV2.jsx', 'patients.addNew'],
     ['../pages/Patients.jsx', 'patients.addNew'],
-    ['../pages/MobilePaymentsV2.jsx', "To'lov qo'shish"],
+    ['../pages/MobilePaymentsV2.jsx', 'payments.addPayment'],
     ['../pages/Payments.jsx', 'payments.addNew'],
-    ['../pages/MobileServicesV2.jsx', "Xizmat qo'shish"],
+    ['../pages/MobileServicesV2.jsx', 'services.mobile.addService'],
     ['../pages/Services.jsx', 'services.newService'],
-    ['../pages/MobileInventoryV2.jsx', 'Yangi material'],
+    ['../pages/MobileInventoryV2.jsx', 'inventory.addNew'],
     ['../pages/Inventory.jsx', 'inventory.addNew'],
-    ['../pages/MobileExpenses.jsx', "Xarajat qo'shish"],
+    ['../pages/MobileExpenses.jsx', 'expenses.add'],
     ['../pages/Expenses.jsx', 'expenses.add'],
     ['../pages/Staff.jsx', 'staff.addNew'],
-    ['../pages/MobileImplants.jsx', "Yangi implant qo'shish"],
-    ['../pages/Implants.jsx', "Yangi implant qo'shish"],
+    ['../pages/MobileImplants.jsx', 'implants.addNew'],
+    ['../pages/Implants.jsx', 'implants.desktop.add'],
   ];
   for (const [file, label] of pages) {
     const source = read(file);

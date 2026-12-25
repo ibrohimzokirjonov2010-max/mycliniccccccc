@@ -4,10 +4,10 @@ export const LEAD_STATUS_ORDER = ['new', 'contacted', 'qualified', 'converted', 
 
 const ALIASES = {
   new: ['new', 'yangi'],
-  contacted: ['contacted', "bog'lanildi", 'boglanildi', "bog'langan"],
+  contacted: ['contacted', "bog'lanildi", 'boglanildi', "bog'langan"], // i18n-allow: stored status alias
   qualified: ['qualified', 'interested', 'qiziqqan'],
-  converted: ['converted', 'bemor', 'bemorga aylandi', 'patient'],
-  lost: ['lost', 'rad etildi', 'rad etilgan', "yo'qotildi", 'yoqotildi', 'rejected', 'declined'],
+  converted: ['converted', 'bemor', 'bemorga aylandi', 'patient'], // i18n-allow: stored status alias
+  lost: ['lost', 'rad etildi', 'rad etilgan', "yo'qotildi", 'yoqotildi', 'rejected', 'declined'], // i18n-allow: stored status alias
 };
 
 export function canonicalLeadStatus(status) {

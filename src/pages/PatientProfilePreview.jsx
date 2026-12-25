@@ -6,7 +6,7 @@ import PatientProfile from '@/pages/PatientProfile';
 const CLINIC_ID = 'qa_profile_clinic';
 const PATIENT_ID = 'patient-odilov-murod';
 
-function seedPreviewStore(fullName = 'Odilov Murod') {
+function seedPreviewStore(fullName = 'Odilov Murod') { // i18n-allow: preview seed data
   if (typeof localStorage === 'undefined') return;
   const user = {
     id: 'user-qa-admin',
@@ -18,27 +18,27 @@ function seedPreviewStore(fullName = 'Odilov Murod') {
   const patient = {
     id: PATIENT_ID,
     clinic_id: CLINIC_ID,
-    full_name: fullName,
+    full_name: fullName, // i18n-allow: preview seed data
     phone: '+998901112233',
     gender: 'male',
     birth_date: '1994-03-12',
     blood_group: 'A+',
-    notes: 'Nazorat eslatmasi',
+    notes: 'Nazorat eslatmasi', // i18n-allow: preview seed data
   };
   const plan = {
     id: 'plan-odilov-1',
     clinic_id: CLINIC_ID,
     patient_id: PATIENT_ID,
-    patient_name: fullName,
-    name: 'Plomba · 16, 26',
+    patient_name: fullName, // i18n-allow: preview seed data
+    name: 'Plomba · 16, 26', // i18n-allow: preview seed data
     status: 'in_progress',
     total_price: 2400000,
     created_date: '2026-12-20T10:00:00.000Z',
     services: [
-      { service_name: 'Plomba', tooth_number: '16', price: 400000, status: 'completed', completed: true },
-      { service_name: 'Karies', tooth_number: '26', price: 200000, status: 'planned' },
-      { service_name: 'Kanal davolash', tooth_number: '36', price: 800000, status: 'completed', completed: true },
-      { service_name: 'Sirkon toj', tooth_number: '11', price: 1000000, status: 'planned' },
+      { service_name: 'Plomba', tooth_number: '16', price: 400000, status: 'completed', completed: true }, // i18n-allow: preview seed data
+      { service_name: 'Karies', tooth_number: '26', price: 200000, status: 'planned' }, // i18n-allow: preview seed data
+      { service_name: 'Kanal davolash', tooth_number: '36', price: 800000, status: 'completed', completed: true }, // i18n-allow: preview seed data
+      { service_name: 'Sirkon toj', tooth_number: '11', price: 1000000, status: 'planned' }, // i18n-allow: preview seed data
     ],
   };
   localStorage.setItem('clinic_id', CLINIC_ID);
@@ -57,9 +57,9 @@ function seedPreviewStore(fullName = 'Odilov Murod') {
       clinic_id: CLINIC_ID,
       patient_id: PATIENT_ID,
       tooth_number: '46',
-      treatment: 'Plomba',
-      condition: 'Plomba',
-      notes: 'Plomba',
+      treatment: 'Plomba', // i18n-allow: preview seed data
+      condition: 'Plomba', // i18n-allow: preview seed data
+      notes: 'Plomba', // i18n-allow: preview seed data
       created_date: '2026-12-18T10:00:00.000Z',
     },
   ]));
@@ -75,7 +75,7 @@ export default function PatientProfilePreview() {
   const requestedName = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('name')
     : '';
-  seedPreviewStore(requestedName || 'Odilov Murod');
+  seedPreviewStore(requestedName || 'Odilov Murod'); // i18n-allow: preview seed data
   const isMobile = useIsMobile(1024);
   if (!isMobile) return <PatientProfile />;
   return (

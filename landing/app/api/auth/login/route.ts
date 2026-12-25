@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "So'rov noto'g'ri." }, { status: 400, headers });
+    return NextResponse.json({ error: "errBadRequest" }, { status: 400, headers });
   }
   try {
     const result = await loginAccount(body.identifier ?? "", body.password ?? "", request);
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AuthError) return NextResponse.json({ error: error.message }, { status: error.status, headers });
     console.error(error);
-    return NextResponse.json({ error: "Kirish amalga oshmadi." }, { status: 500, headers });
+    return NextResponse.json({ error: "errLoginFailed" }, { status: 500, headers });
   }
 }
 

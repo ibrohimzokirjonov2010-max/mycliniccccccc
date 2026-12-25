@@ -3,6 +3,7 @@ import { shouldAbandonSession } from '@/lib/authSession';
 import { clinicIdFromAccessToken } from '@/lib/authSession';
 import { assertClinicNotExpired } from '@/lib/clinicExpiry';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
+import { translate } from '@/i18n/translate';
 import {
   PLAN_FEATURES,
   decodeClinicExtras,
@@ -28,39 +29,59 @@ export {
 
 export const CLINIC_SESSION_EVENT = 'shifo:clinic-session';
 
-export const FEATURE_LABELS = {
-  patients: 'Bemorlar',
-  appointments: 'Uchrashuvlar',
-  payments: "To'lovlar",
-  recalls: 'Qayta chaqirish',
-  leads: 'Lidlar',
-  settings: 'Sozlamalar',
-  expenses: 'Xarajatlar',
-  payroll: 'Ish haqi',
-  services: 'Xizmatlar',
-  inventory: 'Ombor',
-  reports: 'Hisobotlar',
-  treatment_plans: 'Davolash rejalari',
-  no_show: 'Kelmaganlar',
-  treatment_tracking: 'Davolash kuzatuvi',
-  debts: 'Qarzlar',
-  technicians: 'Laboratoriya',
-  staff: 'Xodimlar',
-  implants: 'Implantlar',
-  marketing: 'Marketing',
-  cases: 'Davolash natijalari',
-  doctor_accounts: 'Shifokor hisobi',
-  branches: 'Filiallar',
+const FEATURE_LABEL_KEYS = {
+  patients: 'navigation.patients',
+  appointments: 'navigation.appointments',
+  payments: 'navigation.payments',
+  recalls: 'navigation.recalls',
+  leads: 'navigation.leads',
+  settings: 'navigation.settings',
+  expenses: 'navigation.expenses',
+  payroll: 'navigation.payroll',
+  services: 'navigation.services',
+  inventory: 'navigation.inventory',
+  reports: 'navigation.reports',
+  treatment_plans: 'navigation.treatmentPlans',
+  no_show: 'navigation.noShow',
+  treatment_tracking: 'navigation.treatmentTracking',
+  debts: 'navigation.debts',
+  technicians: 'navigation.technicians',
+  staff: 'navigation.staff',
+  implants: 'navigation.implants',
+  marketing: 'navigation.marketing',
+  cases: 'navigation.cases',
+  doctor_accounts: 'remaining.register.doctorAccounts',
+  branches: 'settings.tabs.branches',
 };
 
-export const PRO_EXTRA_LABELS = [
-  'Implantlar va PDF pasport',
-  'Xodimlar, ish haqi, xarajatlar',
-  'Ombor va hisobotlar',
-  'Lidlar, kelmaganlar, kuzatuv',
-  'Marketing va Mening keyslarim',
-  'Shifokor uchun alohida kirish',
+export const FEATURE_LABELS = {};
+for (const feature of Object.keys(FEATURE_LABEL_KEYS)) {
+  Object.defineProperty(FEATURE_LABELS, feature, {
+    enumerable: true,
+    configurable: true,
+    get() { return translate(FEATURE_LABEL_KEYS[feature]); },
+  });
+}
+
+const PRO_EXTRA_KEYS = [
+  'remaining.register.proImplants',
+  'remaining.register.proStaff',
+  'remaining.register.proInventory',
+  'remaining.register.proLeads',
+  'remaining.register.proMarketing',
+  'remaining.register.proDoctorAccess',
 ];
+
+function proExtraLabels() {
+  return PRO_EXTRA_KEYS.map((key) => translate(key));
+}
+
+export const PRO_EXTRA_LABELS = {
+  map(fn, thisArg) { return proExtraLabels().map(fn, thisArg); },
+  forEach(fn, thisArg) { return proExtraLabels().forEach(fn, thisArg); },
+  [Symbol.iterator]() { return proExtraLabels()[Symbol.iterator](); },
+  get length() { return PRO_EXTRA_KEYS.length; },
+};
 
 export const PATH_FEATURES = {
   '/implants': 'implants',
@@ -172,7 +193,7 @@ export async function assertServerFeature(feature) {
   const plan = await fetchServerPlan();
   if (!planAllows(plan, feature)) {
     const needed = planRequiredFor(feature) === 'premium' ? 'PREMIUM' : 'PRO';
-    const error = new Error(`Bu moduldan foydalanish uchun ${needed} ta'rifiga o'ting!`);
+    const error = new Error(translate('remaining.register.upgradePlan', { plan: needed }));
     error.code = 403;
     throw error;
   }

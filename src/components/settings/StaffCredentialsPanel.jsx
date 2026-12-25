@@ -21,8 +21,8 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
   const [password, setPassword] = useState('');
   const [resetting, setResetting] = useState(false);
   const [nextPassword, setNextPassword] = useState('');
-  const copyLabel = t('settings.credentials.copy', 'Nusxa');
-  const failedText = t('settings.credentials.copyFailed', "Nusxalab bo'lmadi");
+  const copyLabel = t('settings.credentials.copy');
+  const failedText = t('settings.credentials.copyFailed');
   const recoverable = !!(member.hasRecoverablePassword || member.recoverable);
   const canReveal = member.canReveal !== false;
 
@@ -69,25 +69,25 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
     await copyValue(
       next
         ? doctorCredentialsClipboardText({ clinicId, username: member.username, password: next, loginUrl })
-        : [`Kirish havolasi: ${loginUrl}`, `Klinika ID: ${clinicId}`, `Login: ${member.username || ''}`].join('\n'),
-      t('settings.credentials.copiedAll', "Kirish ma'lumotlari nusxalandi"),
+        : [`${t('settings.credentials.loginLink')}: ${loginUrl}`, `${t('settings.credentials.clinicId')}: ${clinicId}`, `${t('settings.credentials.login')}: ${member.username || ''}`].join('\n'),
+      t('settings.credentials.copiedAll'),
       failedText,
     );
   };
 
   const saveReset = async () => {
     if (nextPassword.trim().length < 8) {
-      toast.error(t('settings.staff.errorMinPassword', "Parol kamida 8 ta belgidan iborat bo'lishi kerak!"));
+      toast.error(t('settings.staff.errorMinPassword'));
       return;
     }
     setResetting(true);
     try {
       await base44.entities.User.update(member.user_id, { password: nextPassword.trim() });
-      toast.success(t('settings.credentials.passwordUpdated', 'Parol yangilandi'));
+      toast.success(t('settings.credentials.passwordUpdated'));
       setNextPassword('');
       onReset?.();
     } catch (error) {
-      toast.error(error?.message || t('settings.credentials.passwordUpdateFailed', 'Parol saqlanmadi'));
+      toast.error(error?.message || t('settings.credentials.passwordUpdateFailed'));
     } finally {
       setResetting(false);
     }
@@ -112,21 +112,21 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
         ) : null}
       </div>
       <div className="grid gap-1.5 text-[12px]">
-        <div className="flex justify-between gap-2"><span className="text-slate-400">{t('settings.credentials.clinicId', 'Klinika ID')}</span><span className="font-mono font-bold">{clinicId}</span></div>
-        <div className="flex justify-between gap-2"><span className="text-slate-400">{t('settings.credentials.login', 'Login')}</span><span className="font-mono font-bold">{member.username}</span></div>
+        <div className="flex justify-between gap-2"><span className="text-slate-400">{t('settings.credentials.clinicId')}</span><span className="font-mono font-bold">{clinicId}</span></div>
+        <div className="flex justify-between gap-2"><span className="text-slate-400">{t('settings.credentials.login')}</span><span className="font-mono font-bold">{member.username}</span></div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-slate-400">{t('settings.credentials.password', 'Parol')}</span>
+          <span className="text-slate-400">{t('settings.credentials.password')}</span>
           {!canReveal ? (
             <span className="font-mono font-bold tracking-widest text-slate-400">••••••••</span>
           ) : recoverable ? (
             <span className="inline-flex items-center gap-1 font-mono font-bold">
               {revealed && password ? password : '••••••••'}
-              <button type="button" onClick={togglePassword} aria-label={revealed ? t('settings.credentials.hidePassword', 'Parolni yashirish') : t('settings.credentials.showPassword', "Parolni ko'rsatish")} className="text-slate-500">
+              <button type="button" onClick={togglePassword} aria-label={revealed ? t('settings.credentials.hidePassword') : t('settings.credentials.showPassword')} className="text-slate-500">
                 {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
             </span>
           ) : (
-            <span className="text-[11px] font-semibold text-amber-700">{t('settings.credentials.passwordHidden', "Parol ko'rsatilmaydi — yangilang")}</span>
+            <span className="text-[11px] font-semibold text-amber-700">{t('settings.credentials.passwordHidden')}</span>
           )}
         </div>
       </div>
@@ -135,11 +135,11 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
           <PasswordInput
             value={nextPassword}
             onChange={(e) => setNextPassword(e.target.value)}
-            placeholder={t('settings.credentials.newPassword', 'Yangi parol')}
+            placeholder={t('settings.credentials.newPassword')}
             className="h-11 rounded-xl text-[13px]"
           />
           <Button type="button" disabled={resetting} onClick={saveReset} className="h-11 w-full rounded-xl bg-slate-900 text-white text-[12px] font-bold">
-            {t('settings.credentials.resetPassword', 'Parolni yangilash')}
+            {t('settings.credentials.resetPassword')}
           </Button>
         </div>
       )}
@@ -192,7 +192,7 @@ export default function StaffCredentialsPanel() {
         setOwnerPassword('');
         setNeedStepUp(false);
       } else {
-        toast.error(t('settings.credentials.stepUpFailed', "Joriy parol noto'g'ri"));
+        toast.error(t('settings.credentials.stepUpFailed'));
       }
     } finally {
       setConfirming(false);
@@ -208,32 +208,35 @@ export default function StaffCredentialsPanel() {
     <div data-testid="staff-credentials-panel" className="min-w-0 space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 pb-4">
       <div className="flex items-center gap-2">
         <Users className="h-4 w-4 text-indigo-600" />
-        <h4 className="text-[13px] font-bold text-slate-900">{t('settings.credentials.staffTitle', 'Xodimlar kirish ma\'lumotlari')}</h4>
+        <h4 className="text-[13px] font-bold text-slate-900">{t('settings.credentials.staffTitle')}</h4>
       </div>
       <p className="text-[12px] font-semibold leading-snug text-slate-600">
-        {t('settings.credentials.staffHint', "Har bir xodimga havola, Klinika ID, login va parolni yuborishingiz mumkin.")}
+        {t('settings.credentials.staffHint')}
+      </p>
+      <p className="text-[12px] font-semibold leading-snug text-slate-500" data-testid="staff-password-availability-hint">
+        {t('settings.credentials.passwordAvailabilityHint')}
       </p>
       {!steppedUp && (
         <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3" data-testid="staff-credentials-step-up">
-          <p className="text-[12px] font-semibold text-slate-600">{t('settings.credentials.stepUpHint', "Xodim parolini ko'rish uchun joriy parolingizni kiriting.")}</p>
+          <p className="text-[12px] font-semibold text-slate-600">{t('settings.credentials.stepUpHint')}</p>
           <PasswordInput
             value={ownerPassword}
             onChange={(e) => setOwnerPassword(e.target.value)}
-            placeholder={t('settings.credentials.currentPassword', 'Joriy parol')}
+            placeholder={t('settings.credentials.currentPassword')}
             className="h-11 rounded-xl text-[13px]"
           />
           <Button type="button" disabled={confirming || !ownerPassword} onClick={confirmOwner} className="h-11 w-full rounded-xl bg-slate-900 text-white text-[12px] font-bold">
-            {t('settings.credentials.stepUpConfirm', 'Tasdiqlash')}
+            {t('settings.credentials.stepUpConfirm')}
           </Button>
-          {needStepUp ? <p className="text-[11px] font-semibold text-amber-700">{t('settings.credentials.stepUpHint', "Xodim parolini ko'rish uchun joriy parolingizni kiriting.")}</p> : null}
+          {needStepUp ? <p className="text-[11px] font-semibold text-amber-700">{t('settings.credentials.stepUpHint')}</p> : null}
         </div>
       )}
       <div className="rounded-lg border border-slate-100 bg-white px-2.5 py-1.5">
-        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('settings.credentials.loginUrl', 'CRM kirish havolasi')}</div>
+        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('settings.credentials.loginUrl')}</div>
         <div className="break-all font-mono text-[12px] font-bold text-slate-800">{loginUrl}</div>
       </div>
       {staff.length === 0 ? (
-        <p className="text-[12px] text-slate-400">{t('settings.credentials.staffEmpty', "Xodimlar ro'yxati bo'sh")}</p>
+        <p className="text-[12px] text-slate-400">{t('settings.credentials.staffEmpty')}</p>
       ) : staff.map((member) => (
         <StaffCredRow
           key={member.user_id}

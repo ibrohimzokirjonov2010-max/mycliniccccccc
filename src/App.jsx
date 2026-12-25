@@ -8,7 +8,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { SIGNUP_V3_PREVIEW, showSignupV3 } from '@/config/signupV3';
 import SignupV3Flow from '@/signup-v3/SignupV3Flow';
 import SignupV3Preview from '@/signup-v3/SignupV3Preview';
-import { LanguageProvider } from '@/i18n/LanguageContext';
+import { LanguageProvider, useTranslation } from '@/i18n/LanguageContext';
 import { ClinicProvider } from '@/lib/ClinicContext';
 import { motion } from 'framer-motion';
 
@@ -102,6 +102,9 @@ const PatientProfilePreview = import.meta.env.DEV
 const TreatmentPlansPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/TreatmentPlansPreview'))
   : null;
+const I18nMobilePreview = import.meta.env.DEV
+  ? lazy(() => import('./pages/I18nMobilePreview'))
+  : null;
 
 // Yeni Cases Sahifalari
 const Cases               = lazy(() => import('./pages/Cases'));
@@ -113,6 +116,7 @@ const MobileSentMessages  = lazy(() => import('./pages/MobileSentMessages'));
 
 // ─── Page loader (shown while lazy chunk loads) ──────────────────────────────
 const PageLoader = memo(() => {
+  const { t } = useTranslation();
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-white/60 backdrop-blur-md z-[100]">
       <motion.div 
@@ -125,7 +129,7 @@ const PageLoader = memo(() => {
           <div className="absolute inset-0 border-4 border-slate-100 rounded-full" />
           <div className="absolute inset-0 border-4 border-transparent border-t-[#1499AD] rounded-full animate-spin" />
         </div>
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] font-inter">Tizim yuklanmoqda...</p>
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] font-inter">{t('common.loadingSystem')}</p>
       </div>
     </div>
   );
@@ -266,6 +270,12 @@ const AuthenticatedApp = memo(() => {
           )}
           {import.meta.env.DEV && TreatmentPlansPreview && (
             <Route path="/dev/treatment-plans" element={<TreatmentPlansPreview />} />
+          )}
+          {import.meta.env.DEV && I18nMobilePreview && (
+            <Route path="/dev/i18n-mobile" element={<I18nMobilePreview />} />
+          )}
+          {import.meta.env.DEV && I18nMobilePreview && (
+            <Route path="/dev/i18n-mobile/patients/:id" element={<I18nMobilePreview />} />
           )}
 
           {isAuthenticated ? (

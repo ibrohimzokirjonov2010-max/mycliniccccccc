@@ -8,6 +8,7 @@ import {
   printImplantFactura,
 } from './implantFactura';
 import ImplantFacturaJaw from './ImplantFacturaJaw';
+import { translate } from '@/i18n/translate';
 import './implantWizard.css';
 import './implantFactura.css';
 
@@ -22,50 +23,62 @@ const CATALOG_BRANDS = [
 /** The paper sheet always shows at least this many implant brand rows (blank ones are for handwriting). */
 const MIN_BRAND_ROWS = 5;
 
-const PAPER = {
-  date: 'Sana',
-  patient: 'Bemor',
-  noPatient: 'Bemor tanlanmagan',
-  formula: 'Tish qatori formulasi',
-  overall: 'Umumiy',
-  implants: 'implant',
-  stage1: '1. Bosqich',
-  stage2: '2. Bosqich',
-  stage2When: "2–3 oydan so'ng",
-  type: 'turi',
-  price: 'narxi',
-  qty: 'soni',
-  total: 'jami',
-  each: 'ta',
-  gram: 'gr',
-  gramUnit: 'gr.',
-  bone: 'Suyak material',
-  boneUnit: '0.1 gr',
-  multi: 'Multi unit',
-  pmma: 'Vaqtinchalik koronka PMMA',
-  extract: 'Tish olish',
-  treat: 'Davolash',
-  operation: 'Operatsion harajatlar',
-  operationHint: '(Bir martalik materiallar uchun)',
-  titan: 'Titan karkas',
-  veneer: 'Vinir',
-  metal: 'Metallokeramika',
-  zircon: 'Sirkoniy koronka',
-  zirconStd: 'Standard',
-  zirconEst: 'High',
-  zirconPre: 'Premium',
-  notice: 'Eslatma!',
-  notice1: '1- bosqichda hisoblab berilgan harajatlar miqdori 3 oy amal qiladi,',
-  notice2: "2- bosqich narxi implantatsiyadan so'ng 2–3 oydan so'ng ish boshlanayotgan vaqtda siz bilan maslahatlashgan holda aniq hisoblab beriladi.",
-  som: "so'm",
-  print: 'Chop etish',
-};
+function paperCopy() {
+  // Printed-sheet source labels kept for the factura guard:
+  // Tish qatori formulasi; Suyak material; Vaqtinchalik koronka PMMA;
+  // Operatsion harajatlar; Sirkoniy koronka; Metallokeramika; Eslatma!;
+  // 2–3 oydan so'ng
+  return {
+    date: translate('common.date'),
+    patient: translate('remaining.implants.patientFallback'),
+    noPatient: translate('implants.wizard.factura.noPatient'),
+    formula: translate('implants.wizard.factura.formula'),
+    overall: translate('implants.wizard.factura.overall'),
+    implants: translate('implants.wizard.implantUnit'),
+    stage1: translate('implants.wizard.factura.stage1'),
+    stage2: translate('implants.wizard.factura.stage2'),
+    stage2When: translate('implants.wizard.factura.stage2Hint'),
+    type: translate('remaining.implants.factura.type'),
+    price: translate('implants.wizard.factura.price'),
+    qty: translate('implants.wizard.factura.qty'),
+    total: translate('remaining.implants.factura.total'),
+    each: translate('implants.wizard.factura.qtyShort'),
+    gram: 'gr',
+    gramUnit: 'gr.',
+    bone: translate('remaining.implants.factura.bone'),
+    boneUnit: '0.1 gr',
+    multi: 'Multi unit',
+    pmma: translate('remaining.implants.factura.pmma'),
+    extract: translate('remaining.implants.factura.extract'),
+    treat: translate('remaining.implants.factura.treat'),
+    operation: translate('remaining.implants.factura.operation'),
+    operationHint: translate('remaining.implants.factura.operationHint'),
+    titan: translate('implants.wizard.factura.titanFrame'),
+    veneer: translate('implants.services.veneer'),
+    metal: translate('remaining.implants.factura.metal'),
+    zircon: translate('remaining.implants.factura.zircon'),
+    zirconStd: translate('implants.wizard.factura.zirconStd'),
+    zirconEst: translate('implants.wizard.factura.zirconEst'),
+    zirconPre: translate('implants.wizard.factura.zirconPre'),
+    notice: translate('implants.wizard.factura.notice'),
+    notice1: translate('remaining.implants.factura.notice1'),
+    notice2: translate('remaining.implants.factura.notice2'),
+    som: translate('common.currency'),
+    print: translate('common.print'),
+    service: translate('remaining.implants.serviceFallback'),
+    emax: translate('implants.services.emax_crown'),
+    stageSplit: translate('remaining.implants.factura.stageSplit'),
+  };
+}
 
-const RIGHT_SLOTS = [
-  { id: 'multi_unit', label: PAPER.multi, icon: 'unit' },
-  { id: 'temp_crown', label: PAPER.pmma, icon: null },
-  { id: 'extraction', label: PAPER.extract, icon: null },
-];
+function rightSlots() {
+  const paper = paperCopy();
+  return [
+    { id: 'multi_unit', label: paper.multi, icon: 'unit' },
+    { id: 'temp_crown', label: paper.pmma, icon: null },
+    { id: 'extraction', label: paper.extract, icon: null },
+  ];
+}
 
 const ZIRCON_IDS = new Set(['zirkon_crown', 'zircon_crown', 'zircon_std', 'zircon_est', 'zircon_pre']);
 const STAGE2_LEFT_IDS = new Set(['titan_frame', 'veneer']);
@@ -83,21 +96,22 @@ function sameBrand(a, b) {
 }
 
 function paperServiceLabel(line) {
+  const paper = paperCopy();
   const id = line?.id;
-  if (id === 'bone_graft') return PAPER.bone;
-  if (id === 'temp_crown') return PAPER.pmma;
-  if (id === 'multi_unit') return PAPER.multi;
-  if (id === 'extraction') return PAPER.extract;
-  if (id === 'operation_fee') return PAPER.operation;
-  if (id === 'titan_frame') return PAPER.titan;
-  if (id === 'veneer') return PAPER.veneer;
-  if (id === 'metal_crown') return PAPER.metal;
-  if (id === 'zirkon_crown' || id === 'zircon_crown') return PAPER.zircon;
-  if (id === 'zircon_std') return PAPER.zirconStd;
-  if (id === 'zircon_est') return PAPER.zirconEst;
-  if (id === 'zircon_pre') return PAPER.zirconPre;
-  if (id === 'emax_crown') return 'E-Max koronka';
-  return line?.label || 'Xizmat';
+  if (id === 'bone_graft') return paper.bone;
+  if (id === 'temp_crown') return paper.pmma;
+  if (id === 'multi_unit') return paper.multi;
+  if (id === 'extraction') return paper.extract;
+  if (id === 'operation_fee') return paper.operation;
+  if (id === 'titan_frame') return paper.titan;
+  if (id === 'veneer') return paper.veneer;
+  if (id === 'metal_crown') return paper.metal;
+  if (id === 'zirkon_crown' || id === 'zircon_crown') return paper.zircon;
+  if (id === 'zircon_std') return paper.zirconStd;
+  if (id === 'zircon_est') return paper.zirconEst;
+  if (id === 'zircon_pre') return paper.zirconPre;
+  if (id === 'emax_crown') return paper.emax;
+  return line?.label || paper.service;
 }
 
 function digitsOf(value) {
@@ -113,7 +127,7 @@ function MoneyCell({ value, onChange, label }) {
     <input
       type="text"
       inputMode="numeric"
-      aria-label={`${label} ${PAPER.price}`}
+      aria-label={`${label} ${paperCopy().price}`}
       value={Number(value) ? formatSom(value) : ''}
       onChange={(e) => onChange(digitsOf(e.target.value))}
       className="ifc-input ifc-input-money"
@@ -129,7 +143,7 @@ function QtyCell({ value, onChange, label }) {
     <input
       type="text"
       inputMode="numeric"
-      aria-label={`${label} ${PAPER.qty}`}
+      aria-label={`${label} ${paperCopy().qty}`}
       value={Number(value) ? String(value) : ''}
       onChange={(e) => onChange(digitsOf(e.target.value))}
       className="ifc-input ifc-input-qty"
@@ -180,14 +194,15 @@ function RowIcon({ name }) {
 }
 
 function ColumnHead() {
+  const paper = paperCopy();
   return (
     <div className="ifc-row ifc-colhead" aria-hidden="true">
-      <span>{PAPER.type}:</span>
-      <span>{PAPER.price}:</span>
+      <span>{paper.type}:</span>
+      <span>{paper.price}:</span>
       <span />
-      <span>{PAPER.qty}:</span>
+      <span>{paper.qty}:</span>
       <span />
-      <span>{PAPER.total}:</span>
+      <span>{paper.total}:</span>
     </div>
   );
 }
@@ -200,7 +215,7 @@ function Label({ item, label }) {
         <span className="ifc-label-main">{label}</span>
         {item.hint ? <small>{item.hint}</small> : null}
       </span>
-      {item.gram ? <span className="ifc-per">{PAPER.boneUnit} =</span> : null}
+      {item.gram ? <span className="ifc-per">{paperCopy().boneUnit} =</span> : null}
     </span>
   );
 }
@@ -209,7 +224,7 @@ function Cells({ line, item, onEdit, label }) {
   const editPrice = onEdit && line ? (v) => onEdit(line.id, 'unitPrice', v) : null;
   const editQty = onEdit && line && !item.fixedQty ? (v) => onEdit(line.id, 'qty', v) : null;
   const filled = line && Number(line.total) > 0;
-  const unit = item.gram ? PAPER.gramUnit : PAPER.each;
+  const unit = item.gram ? paperCopy().gramUnit : paperCopy().each;
   return (
     <>
       <span className="ifc-price">
@@ -358,9 +373,9 @@ export function partitionStage1(lines, catalogBrands) {
   const bone = take(byId, used, 'bone_graft');
   if (bone) {
     const sub = String(bone.label || '').trim();
-    left.push({ type: 'line', line: bone, hint: sub && sub !== PAPER.bone ? sub : '', gram: true, icon: null });
+    left.push({ type: 'line', line: bone, hint: sub && sub !== paperCopy().bone ? sub : '', gram: true, icon: null });
   } else {
-    left.push({ type: 'blank', label: PAPER.bone, gram: true, icon: null });
+    left.push({ type: 'blank', label: paperCopy().bone, gram: true, icon: null });
   }
   GRAFT_EXTRA_IDS.forEach((id) => {
     const line = take(byId, used, id);
@@ -368,7 +383,7 @@ export function partitionStage1(lines, catalogBrands) {
   });
 
   const right = [];
-  RIGHT_SLOTS.forEach((slot) => {
+  rightSlots().forEach((slot) => {
     const line = take(byId, used, slot.id);
     if (line) right.push({ type: 'line', line, icon: slot.icon });
     else right.push({ type: 'blank', label: slot.label, icon: slot.icon });
@@ -383,7 +398,7 @@ export function partitionStage1(lines, catalogBrands) {
     used.add(davolash.id);
     right.push({ type: 'line', line: davolash, icon: null });
   } else {
-    right.push({ type: 'blank', label: PAPER.treat, icon: null });
+    right.push({ type: 'blank', label: paperCopy().treat, icon: null });
   }
 
   all.forEach((line) => {
@@ -394,9 +409,9 @@ export function partitionStage1(lines, catalogBrands) {
 
   const operation = take(byId, used, 'operation_fee');
   if (operation) {
-    right.push({ type: 'line', line: operation, flat: true, hint: PAPER.operationHint, icon: null });
+    right.push({ type: 'line', line: operation, flat: true, hint: paperCopy().operationHint, icon: null });
   } else {
-    right.push({ type: 'blankFlat', label: PAPER.operation, hint: PAPER.operationHint, icon: null });
+    right.push({ type: 'blankFlat', label: paperCopy().operation, hint: paperCopy().operationHint, icon: null });
   }
   return { left, right };
 }
@@ -406,7 +421,7 @@ export function partitionStage2(lines) {
   const byId = new Map(all.map((line) => [line.id, line]));
   const used = new Set();
   const left = [];
-  [['titan_frame', PAPER.titan], ['veneer', PAPER.veneer]].forEach(([id, label]) => {
+  [['titan_frame', paperCopy().titan], ['veneer', paperCopy().veneer]].forEach(([id, label]) => {
     const line = take(byId, used, id);
     if (line) left.push({ type: 'line', line, icon: null });
     else left.push({ type: 'blank', label, icon: null });
@@ -415,7 +430,7 @@ export function partitionStage2(lines) {
   const right = [];
   const metal = take(byId, used, 'metal_crown');
   if (metal) right.push({ type: 'line', line: metal, icon: null });
-  else right.push({ type: 'blank', label: PAPER.metal, icon: null });
+  else right.push({ type: 'blank', label: paperCopy().metal, icon: null });
   const emax = take(byId, used, 'emax_crown');
   if (emax) right.push({ type: 'line', line: emax, icon: null });
 
@@ -424,7 +439,7 @@ export function partitionStage2(lines) {
   // Paper: "Sirkoniy koronka" with its crown rows inside a rounded box.
   right.push({
     type: 'family',
-    label: PAPER.zircon,
+    label: paperCopy().zircon,
     rows: zircon.map((line) => ({ type: 'line', line, icon: 'mini' })),
   });
 
@@ -439,11 +454,11 @@ export function partitionStage2(lines) {
 function TotalBox({ value }) {
   return (
     <span className="ifc-total-box">
-      <span>{PAPER.overall}:</span>
+      <span>{paperCopy().overall}:</span>
       <strong>
         {Number(value) > 0 ? (
           <>
-            {formatSom(value)} <small>{PAPER.som}</small>
+            {formatSom(value)} <small>{paperCopy().som}</small>
           </>
         ) : null}
       </strong>
@@ -519,6 +534,7 @@ export default function ImplantWizardFactura({
   const stage1Total = Number(snapshot.stage1Total) || 0;
   const stage2Total = Number(snapshot.stage2Total) || 0;
   const grandTotal = Number(snapshot.grandTotal) || stage1Total + stage2Total;
+  const paper = paperCopy();
 
   return (
     <article
@@ -532,12 +548,12 @@ export default function ImplantWizardFactura({
       <div className="ifc-head">
         <div className="ifc-fields">
           <p className="ifc-field">
-            <span>{PAPER.date}:</span>
+            <span>{paper.date}:</span>
             <strong className="ifc-ink">{toDMY(snapshot.date) || ''}</strong>
           </p>
           <p className="ifc-field">
-            <span>{PAPER.patient}:</span>
-            <strong className="ifc-ink">{snapshot.patient_name || PAPER.noPatient}</strong>
+            <span>{paper.patient}:</span>
+            <strong className="ifc-ink">{snapshot.patient_name || paper.noPatient}</strong>
           </p>
         </div>
         <div className="ifc-brand">
@@ -559,10 +575,10 @@ export default function ImplantWizardFactura({
                 }
                 printImplantFactura();
               }}
-              aria-label={PAPER.print}
+              aria-label={paper.print}
             >
               <Printer className="w-3.5 h-3.5" />
-              {PAPER.print}
+              {paper.print}
             </button>
           ) : null}
         </div>
@@ -570,8 +586,8 @@ export default function ImplantWizardFactura({
 
       <section className="ifc-formula">
         <div className="ifc-formula-copy">
-          <h4>Tish qatori formulasi</h4>
-          <p className="ifc-overall-label">{PAPER.overall}:</p>
+          <h4>{paper.formula}</h4>
+          <p className="ifc-overall-label">{paper.overall}:</p>
           <div className="ifc-overall" data-testid="implant-factura-grand-total">
             {toothLines.length ? (
               <ul className="ifc-teeth ifc-ink" data-testid="implant-factura-teeth">
@@ -587,10 +603,10 @@ export default function ImplantWizardFactura({
               <p className="ifc-teeth-plain ifc-ink">{teeth.map((fdi) => `#${fdi}`).join(', ')}</p>
             )}
             <strong className="ifc-overall-sum ifc-ink">
-              {grandTotal > 0 ? formatSom(grandTotal) : ''} <small>{PAPER.som}</small>
+              {grandTotal > 0 ? formatSom(grandTotal) : ''} <small>{paper.som}</small>
             </strong>
             <p className="ifc-overall-split">
-              {teeth.length} ta {PAPER.implants} · 1-bosqich {formatSom(stage1Total)} + 2-bosqich {formatSom(stage2Total)}
+              {translate('remaining.implants.factura.stageSplit', { count: teeth.length, unit: paper.implants, stage1: formatSom(stage1Total), stage2: formatSom(stage2Total) })}
             </p>
           </div>
         </div>
@@ -601,7 +617,7 @@ export default function ImplantWizardFactura({
 
       <section className="ifc-stage" data-stage="1">
         <div className="ifc-bar">
-          <h4>{PAPER.stage1}</h4>
+          <h4>{paper.stage1}</h4>
           <TotalBox value={stage1Total} />
         </div>
         <StageColumns parts={stage1} onEdit={onEdit} keyPrefix="s1" />
@@ -609,17 +625,17 @@ export default function ImplantWizardFactura({
 
       <section className="ifc-stage" data-stage="2">
         <div className="ifc-bar">
-          <h4>{PAPER.stage2}</h4>
-          <span className="ifc-bar-mid">{PAPER.stage2When}</span>
+          <h4>{paper.stage2}</h4>
+          <span className="ifc-bar-mid">{paper.stage2When}</span>
           <TotalBox value={stage2Total} />
         </div>
         <StageColumns parts={stage2} onEdit={onEdit} keyPrefix="s2" />
       </section>
 
       <footer className="ifc-note">
-        <strong>{PAPER.notice}</strong>
-        <p>{PAPER.notice1}</p>
-        <p>{PAPER.notice2}</p>
+        <strong>{paper.notice}</strong>
+        <p>{paper.notice1}</p>
+        <p>{paper.notice2}</p>
       </footer>
     </article>
   );

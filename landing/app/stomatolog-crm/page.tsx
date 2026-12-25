@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { LandingPage } from "@/components/landing-page";
+import { landingT } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "Stomatolog CRM — bemor, implant, navbat va to'lov",
-  description: "EvroDent stomatolog CRM: klinika egasi uchun bemor kartochkasi, implant hisobi, navbat va to'lovlar bir tizimda.",
+  title: landingT("uz", "metaCrmTitle"),
+  description: landingT("uz", "metaCrmDescription"),
   alternates: { canonical: "/stomatolog-crm" },
 };
 

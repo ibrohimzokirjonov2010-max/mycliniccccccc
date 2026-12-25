@@ -110,6 +110,7 @@ test('migration locks employee hour writes and treats midnight as day end', () =
   const calendar = read('../pages/MobileAppointmentsV2.jsx');
   assert.match(settings, /WeeklyScheduleEditor/);
   assert.match(mobile, /WeeklyScheduleEditor/);
+  assert.equal((mobile.match(/settings\.schedule\.ownerSets/g) || []).length, 1);
   assert.match(calendar, /slotsForDoctors/);
   assert.match(calendar, /slotRangeLabel/);
   assert.match(mobile, /unsaved-changes-bar|UnsavedChangesBar/);

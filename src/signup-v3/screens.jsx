@@ -8,12 +8,14 @@ import {
 } from './ui';
 import { gatedPlanBullets, planBulletWindow, togglePlanDetails } from './planBullets';
 import { GOOGLE_ROLE_HINT } from '@/lib/googleGsi';
-import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById } from './validate';
+import { CITIES, PLANS, SPECIALTIES, formatPhone, money, passwordRules, planById, specialtyLabel } from './validate';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 function Steps({ current }) {
-  const steps = ['Kim sifatida?', "Ma'lumotlar", 'Tayyor'];
+  const { t } = useTranslation();
+  const steps = [t('signup.stepRole'), t('signup.stepDetails'), t('signup.stepReady')];
   return (
-    <ol className="ev3-steps3" aria-label="Qadamlar">
+    <ol className="ev3-steps3" aria-label={t('signup.steps')}>
       {steps.map((label, index) => {
         const n = index + 1;
         const state = n === current ? 'on' : n < current ? 'done' : '';
@@ -23,24 +25,24 @@ function Steps({ current }) {
   );
 }
 
-const CANCEL_TEXT = "Karta bog'lanadi. Sinov tugaguncha qo'llab-quvvatlash orqali bekor qilish mumkin.";
-
 function GoogleFace() {
+  const { t } = useTranslation();
   return (
     <>
       <GoogleMark />
-      Google bilan davom etish
+      {t('signup.google')}
     </>
   );
 }
 
 function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
+  const { t } = useTranslation();
   return (
     <div className="ev3-footwrap">
       {hasAccount ? (
-        <AccountLine prompt="Hisobingiz bormi?" action="Kirish" onClick={onLogin} />
+        <AccountLine prompt={t('signup.hasAccount')} action={t('signup.login')} onClick={onLogin} />
       ) : (
-        <AccountLine prompt="Hali hisobingiz yo'qmi?" action="Ro'yxatdan o'tish" onClick={onRegister} />
+        <AccountLine prompt={t('signup.noAccount')} action={t('signup.register')} onClick={onRegister} />
       )}
       <Help onClick={onHelp} />
     </div>
@@ -49,36 +51,38 @@ function Foot({ onLogin, onRegister, onHelp, hasAccount }) {
 Foot.ev3Foot = true;
 
 export function SplashScreen() {
+  const { t } = useTranslation();
   return (
     <Screen title="EvroDent CRM">
-      <p className="ev3-sub">Yuklanmoqda…</p>
+      <p className="ev3-sub">{t('signup.loading')}</p>
     </Screen>
   );
 }
 
 export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegister, onHelp, onTip, onGoogle, onBack, google }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Kirish" subtitle="Hisobingizga kirish uchun ma'lumotlarni kiriting" onBack={onBack}>
+    <Screen title={t('signup.login')} subtitle={t('signup.loginSubtitle')} onBack={onBack}>
       <form className="ev3-body" onSubmit={onSubmit}>
-        <Field label="Klinika ID" required error={error} extra={<Question label="Klinika ID ni administratoringizdan oling" onClick={onTip} />}>
+        <Field label={t('signup.clinicId')} required error={error} extra={<Question label={t('signup.clinicIdHint')} onClick={onTip} />}>
           <TextInput name="clinicId" value={form.clinicId} onChange={(v) => set({ clinicId: v })} placeholder="smile-dent" autoComplete="organization" bad={!!error} icon={<Building2 size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Foydalanuvchi nomi" required>
-          <TextInput name="username" value={form.username} onChange={(v) => set({ username: v })} placeholder="Foydalanuvchi nomingiz" autoComplete="username" icon={<User size={18} color="#5b6577" />} />
+        <Field label={t('signup.username')} required>
+          <TextInput name="username" value={form.username} onChange={(v) => set({ username: v })} placeholder={t('signup.usernamePlaceholder')} autoComplete="username" icon={<User size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Parol" required>
+        <Field label={t('signup.password')} required>
           <PasswordInput value={form.password} onChange={(v) => set({ password: v })} />
         </Field>
         <div className="ev3-row">
           <button type="button" className="ev3-check" onClick={() => set({ remember: !form.remember })}>
             <span className={`ev3-box${form.remember ? ' on' : ''}`}>{form.remember ? <Check size={14} /> : null}</span>
-            Meni eslab qolsin
+            {t('signup.remember')}
           </button>
-          <button type="button" className="ev3-link" onClick={onForgot}>Parolni unutdingizmi?</button>
+          <button type="button" className="ev3-link" onClick={onForgot}>{t('signup.forgot')}</button>
         </div>
-        {form.tip ? <p className="ev3-note">Klinika ID'ni administratoringizdan oling</p> : null}
-        <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : <span className="ev3-btnrow">Kirish <ChevronRight size={18} /></span>}</Primary>
-        <div className="ev3-or">yoki</div>
+        {form.tip ? <p className="ev3-note">{t('signup.clinicIdHint')}</p> : null}
+        <Primary type="submit">{busy ? <span className="ev3-spin" aria-hidden="true" /> : <span className="ev3-btnrow">{t('signup.login')} <ChevronRight size={18} /></span>}</Primary>
+        <div className="ev3-or">{t('signup.or')}</div>
         {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
       </form>
       <Foot onRegister={onRegister} onHelp={onHelp} />
@@ -87,6 +91,7 @@ export function LoginScreen({ form, set, error, busy, onSubmit, onForgot, onRegi
 }
 
 export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, onBack, google, notice, roleNudge = false }) {
+  const { t } = useTranslation();
   const rolesRef = useRef(null);
   useEffect(() => {
     if (!roleNudge) return undefined;
@@ -96,17 +101,17 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
     return undefined;
   }, [roleNudge]);
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="1-qadam: o'zingizga mos rolni tanlang" onBack={onBack} layout="roles">
+    <Screen title={t('signup.register')} subtitle={t('signup.roleTitle')} onBack={onBack} layout="roles">
       <Steps current={1} />
-      <p className="ev3-h2">Kim sifatida ro'yxatdan o'tasiz?</p>
+      <p className="ev3-h2">{t('signup.roleAsk')}</p>
       <div ref={rolesRef} className={`ev3-roles${roleNudge ? ' nudge' : ''}`}>
-        <RoleCard title="Klinika egasi" text="Yangi klinika ochish" selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={18} />} />
-        <RoleCard title="Shifokor yoki xodim" text="Mavjud klinikaga qo'shilish" selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={18} />} />
+        <RoleCard title={t('signup.owner')} text={t('signup.ownerHint')} selected={role === 'owner'} onClick={() => onRole('owner')} icon={<Building2 size={18} />} />
+        <RoleCard title={t('signup.staff')} text={t('signup.staffHint')} selected={role === 'staff'} onClick={() => onRole('staff')} icon={<Stethoscope size={18} />} />
       </div>
-      <div className="ev3-ban"><span className="ev3-ban-ic"><Clock size={18} /></span><div><b>14 kunlik bepul sinov</b><span>Klinika egalari uchun barcha tariflarda</span></div></div>
-      <Primary disabled={!role} onClick={onNext}><span className="ev3-btnrow">Davom etish <ChevronRight size={18} /></span></Primary>
-      {!role ? <p className="ev3-why">Davom etish uchun rolni tanlang</p> : null}
-      <div className="ev3-or">yoki</div>
+      <div className="ev3-ban"><span className="ev3-ban-ic"><Clock size={18} /></span><div><b>{t('signup.trial')}</b><span>{t('signup.trialOwners')}</span></div></div>
+      <Primary disabled={!role} onClick={onNext}><span className="ev3-btnrow">{t('signup.continue')} <ChevronRight size={18} /></span></Primary>
+      {!role ? <p className="ev3-why">{t('signup.pickRole')}</p> : null}
+      <div className="ev3-or">{t('signup.or')}</div>
       {google || (
         <button type="button" className={`ev3-google${!role ? ' dis need-role' : ''}`} onClick={onGoogle}>
           <GoogleFace />
@@ -120,52 +125,53 @@ export function RoleScreen({ role, onRole, onNext, onLogin, onHelp, onGoogle, on
 }
 
 export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHelp, onGoogle, onBack, google, googleMode = false, banner, busy = false }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Klinikangizni tez ulang" onBack={onBack} layout="wide">
+    <Screen title={t('signup.register')} subtitle={t('signup.ownerSubtitle')} onBack={onBack} layout="wide">
       <Steps current={2} />
       <div className="ev3-chips">
-        <div className="ev3-chip">Klinika egasi <button type="button" onClick={onRole}>O'zgartirish</button></div>
-        <span className="ev3-trial"><Clock size={14} /> 14 kun bepul</span>
+        <div className="ev3-chip">{t('signup.owner')} <button type="button" onClick={onRole}>{t('signup.change')}</button></div>
+        <span className="ev3-trial"><Clock size={14} /> {t('signup.trialDays')}</span>
       </div>
       <form className="ev3-body ev3-ownerform" onSubmit={onSubmit}>
         {banner ? <p className="ev3-err" role="alert">{banner}</p> : null}
-        <Field label="Klinika nomi" required error={errors.clinicName}>
-          <TextInput name="clinicName" value={form.clinicName} onChange={(v) => set({ clinicName: v })} placeholder="Klinikangiz nomi" bad={!!errors.clinicName} icon={<Building2 size={18} color="#5b6577" />} />
+        <Field label={t('signup.clinicName')} required error={errors.clinicName}>
+          <TextInput name="clinicName" value={form.clinicName} onChange={(v) => set({ clinicName: v })} placeholder={t('signup.clinicNamePh')} bad={!!errors.clinicName} icon={<Building2 size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Ism familiya" required error={errors.name}>
-          <TextInput name="name" value={form.name} onChange={(v) => set({ name: v })} placeholder="Ism va familiyangiz" bad={!!errors.name} icon={<User size={18} color="#5b6577" />} />
+        <Field label={t('signup.fullName')} required error={errors.name}>
+          <TextInput name="name" value={form.name} onChange={(v) => set({ name: v })} placeholder={t('signup.fullNamePh')} bad={!!errors.name} icon={<User size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Telefon raqami" required error={errors.phone}>
+        <Field label={t('signup.phone')} required error={errors.phone}>
           <PhoneInput value={form.phone} onChange={(v) => set({ phone: formatPhone(v) })} bad={!!errors.phone} />
         </Field>
-        <Field label="Shahar / viloyat" extra={<span style={{ color: '#5b6577', fontWeight: 500 }}>(ixtiyoriy)</span>} error={errors.city}>
+        <Field label={t('signup.city')} extra={<span style={{ color: '#5b6577', fontWeight: 500 }}>{t('signup.optional')}</span>} error={errors.city}>
           <div className="ev3-input">
             <MapPin size={18} color="#5b6577" />
-            <select aria-label="Shahar / viloyat" value={form.city} onChange={(event) => set({ city: event.target.value })}>
-              <option value="">Tanlang</option>
+            <select aria-label={t('signup.city')} value={form.city} onChange={(event) => set({ city: event.target.value })}>
+              <option value="">{t('signup.choose')}</option>
               {CITIES.map((city) => <option key={city} value={city}>{city}</option>)}
             </select>
           </div>
         </Field>
         {googleMode ? null : (
           <div className="ev3-pair">
-            <Field label="Foydalanuvchi nomi" required error={errors.username}>
+            <Field label={t('signup.username')} required error={errors.username}>
               <TextInput name="username" value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="dilshod.k" autoComplete="username" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
             </Field>
-            <Field label="Parol" required error={errors.password}>
-              <PasswordInput name="new-password" value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
+            <Field label={t('signup.password')} required error={errors.password}>
+              <PasswordInput name="new-password" value={form.password} onChange={(v) => set({ password: v })} placeholder={t('signup.passwordPh')} bad={!!errors.password} />
             </Field>
           </div>
         )}
         <button type="button" className="ev3-check" onClick={() => set({ consent: !form.consent })}>
           <span className={`ev3-box${form.consent ? ' on' : ''}`}>{form.consent ? <Check size={14} /> : null}</span>
-          <span>Foydalanish shartlari va Maxfiylik siyosatiga roziman</span>
+          <span>{t('signup.consent')}</span>
         </button>
         {errors.consent ? <p className="ev3-err">{errors.consent}</p> : null}
-        <Primary type="submit" disabled={busy}>{busy ? 'Tekshirilmoqda…' : "Ro'yxatdan o'tish"}</Primary>
+        <Primary type="submit" disabled={busy}>{busy ? t('signup.checking') : t('signup.register')}</Primary>
         {googleMode ? null : (
           <>
-            <div className="ev3-or">yoki</div>
+            <div className="ev3-or">{t('signup.or')}</div>
             {google || <button type="button" className="ev3-google" onClick={onGoogle}><GoogleFace /></button>}
           </>
         )}
@@ -176,20 +182,21 @@ export function OwnerScreen({ form, errors, set, onSubmit, onRole, onLogin, onHe
 }
 
 export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLogin, onHelp, onMissing, onBack }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Ro'yxatdan o'tish" subtitle="Mavjud klinikaga qo'shiling" onBack={onBack} layout="wide" dock>
+    <Screen title={t('signup.register')} subtitle={t('signup.staffSubtitle')} onBack={onBack} layout="wide" dock>
       <Steps current={2} />
-      <div className="ev3-chip"><Stethoscope size={16} /> Shifokor yoki xodim <button type="button" onClick={onRole}>O'zgartirish</button></div>
+      <div className="ev3-chip"><Stethoscope size={16} /> {t('signup.staff')} <button type="button" onClick={onRole}>{t('signup.change')}</button></div>
       <form className="ev3-body" onSubmit={onSubmit}>
         <Field
-          label="Klinika ID"
+          label={t('signup.clinicId')}
           required
-          error={errors.clinicId || (lookup === 'missing' ? 'Bunday Klinika ID topilmadi' : '')}
-          ok={lookup === 'found' ? `Klinika topildi: ${form.clinicName}` : ''}
+          error={errors.clinicId || (lookup === 'missing' ? t('signup.clinicMissing') : '')}
+          ok={lookup === 'found' ? t('signup.clinicFound', { name: form.clinicName }) : ''}
           extra={(
             <>
-              <Question label="Klinika ID ni administratoringizdan so'rang" onClick={() => set({ tip: !form.tip })} />
-              <button type="button" className="ev3-link ev3-inline" onClick={onMissing}>Klinika ID'm yo'q</button>
+              <Question label={t('signup.askAdmin')} onClick={() => set({ tip: !form.tip })} />
+              <button type="button" className="ev3-link ev3-inline" onClick={onMissing}>{t('signup.noClinicId')}</button>
             </>
           )}
         >
@@ -206,40 +213,40 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
         </Field>
         {form.sheet ? (
           <div className="ev3-sheet">
-            Klinika ID'ni klinika administratoringizdan so'rang.
-            <button type="button" className="ev3-link" onClick={onRole}>Klinika ochish</button>
+            {t('signup.askAdminSheet')}
+            <button type="button" className="ev3-link" onClick={onRole}>{t('signup.openClinic')}</button>
           </div>
         ) : null}
-        <Field label="Ism familiya" required error={errors.name}>
-          <TextInput value={form.name} onChange={(v) => set({ name: v })} placeholder="Ism va familiyangiz" bad={!!errors.name} icon={<User size={18} color="#5b6577" />} />
+        <Field label={t('signup.fullName')} required error={errors.name}>
+          <TextInput value={form.name} onChange={(v) => set({ name: v })} placeholder={t('signup.fullNamePh')} bad={!!errors.name} icon={<User size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Telefon raqami" required error={errors.phone}>
+        <Field label={t('signup.phone')} required error={errors.phone}>
           <PhoneInput value={form.phone} onChange={(v) => set({ phone: formatPhone(v) })} bad={!!errors.phone} />
         </Field>
-        <Field label="Mutaxassislik" required error={errors.specialty}>
+        <Field label={t('signup.specialty')} required error={errors.specialty}>
           <div className="ev3-input">
-            <select aria-label="Mutaxassislik" value={form.specialty} onChange={(event) => set({ specialty: event.target.value })}>
-              <option value="">Tanlang</option>
-              {SPECIALTIES.map((item) => <option key={item} value={item}>{item}</option>)}
+            <select aria-label={t('signup.specialty')} value={form.specialty} onChange={(event) => set({ specialty: event.target.value })}>
+              <option value="">{t('signup.choose')}</option>
+              {SPECIALTIES.map((item) => <option key={item} value={item}>{specialtyLabel(item)}</option>)}
             </select>
           </div>
         </Field>
         {form.specialty === 'boshqa' ? (
-          <Field label="Boshqa mutaxassislik" required error={errors.specialtyOther}>
-            <TextInput value={form.specialtyOther} onChange={(v) => set({ specialtyOther: v })} placeholder="Yozing" />
+          <Field label={t('signup.specialtyOther')} required error={errors.specialtyOther}>
+            <TextInput value={form.specialtyOther} onChange={(v) => set({ specialtyOther: v })} placeholder={t('signup.write')} />
           </Field>
         ) : null}
         <div className="ev3-pair">
-          <Field label="Foydalanuvchi nomi" required error={errors.username}>
+          <Field label={t('signup.username')} required error={errors.username}>
             <TextInput value={form.username} onChange={(v) => set({ username: v.toLowerCase() })} placeholder="aziza.r" bad={!!errors.username} icon={<User size={18} color="#5b6577" />} />
           </Field>
-          <Field label="Parol" required error={errors.password}>
-            <PasswordInput value={form.password} onChange={(v) => set({ password: v })} placeholder="8+ belgi" bad={!!errors.password} />
+          <Field label={t('signup.password')} required error={errors.password}>
+            <PasswordInput value={form.password} onChange={(v) => set({ password: v })} placeholder={t('signup.passwordPh')} bad={!!errors.password} />
           </Field>
         </div>
         <div className="ev3-dock">
-          {lookup !== 'found' ? <p className="ev3-why">Klinika topilmaguncha so'rov yuborilmaydi</p> : null}
-          <Primary type="submit" disabled={lookup !== 'found'}>So'rov yuborish</Primary>
+          {lookup !== 'found' ? <p className="ev3-why">{t('signup.waitClinic')}</p> : null}
+          <Primary type="submit" disabled={lookup !== 'found'}>{t('signup.sendRequest')}</Primary>
         </div>
       </form>
       <Foot hasAccount onLogin={onLogin} onHelp={onHelp} />
@@ -248,10 +255,11 @@ export function DoctorScreen({ form, errors, lookup, set, onSubmit, onRole, onLo
 }
 
 export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState({});
   return (
-    <Screen title="Tarifni tanlang" subtitle="Klinikangiz ehtiyojiga mos tarifni tanlang" onBack={onBack} layout="plans" dock>
-      <div className="ev3-ban"><Clock size={18} color="#b54708" /><div><b>14 kunlik bepul sinov</b><span>Bugun pul yechilmaydi. Birinchi to'lov 14 kundan keyin.</span></div></div>
+    <Screen title={t('signup.pickPlan')} subtitle={t('signup.pickPlanHint')} onBack={onBack} layout="plans" dock>
+      <div className="ev3-ban"><Clock size={18} color="#b54708" /><div><b>{t('signup.trial')}</b><span>{t('signup.trialPayHint')}</span></div></div>
       <div className="ev3-plans">
       {PLANS.map((item) => {
         const bullets = gatedPlanBullets(item.id);
@@ -261,15 +269,15 @@ export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
         return (
           <div key={item.id} className={`ev3-plan${plan === item.id ? ' on' : ''}`}>
             <button type="button" className="ev3-plan-hit" aria-pressed={plan === item.id} onClick={() => onPlan(item.id)}>
-              {item.popular ? <span className="ev3-pop">Eng ommabop</span> : null}
+              {item.popular ? <span className="ev3-pop">{t('signup.popular')}</span> : null}
               <span className="ph">
                 <span className="ev3-radio" style={plan === item.id ? { border: '7px solid #1d64f2' } : undefined} />
                 <span><h3>{item.name}</h3><p className="blurb">{item.blurb}</p></span>
-                <span className="price"><b>{money(item.price)}</b><span>so'm/oy</span></span>
+                <span className="price"><b>{money(item.price)}</b><span>{t('signup.perMonth')}</span></span>
               </span>
             </button>
             <ul id={listId}>
-              {item.id !== 'basic' ? <li className="ev3-plan-inherit">{item.id === 'pro' ? "Basic'dagi hammasi" : "Pro'dagi hammasi"}</li> : null}
+              {item.id !== 'basic' ? <li className="ev3-plan-inherit">{item.id === 'pro' ? t('remaining.signup.inheritBasic') : t('remaining.signup.inheritPro')}</li> : null}
               {windowed.shown.map((feature) => <li key={feature}>✓ {feature}</li>)}
             </ul>
             {windowed.canToggle ? (
@@ -280,7 +288,7 @@ export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
                 aria-controls={listId}
                 onClick={(event) => togglePlanDetails(event, item.id, setOpen)}
               >
-                {expanded ? 'Yashirish' : `Barchasini ko'rish (+${windowed.hiddenCount})`}
+                {expanded ? t('signup.hide') : t('signup.showAll', { count: windowed.hiddenCount })}
                 {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </button>
             ) : null}
@@ -288,83 +296,86 @@ export function TariffScreen({ plan, onPlan, onNext, onLater, onBack }) {
         );
       })}
       </div>
-      <div className="ev3-dock"><Primary onClick={onNext}><span className="ev3-btnrow">{planById(plan).name} bilan davom etish <ChevronRight size={18} /></span></Primary></div>
-      <button type="button" className="ev3-link" style={{ alignSelf: 'center' }} onClick={onLater}>Keyinroq tanlash</button>
+      <div className="ev3-dock"><Primary onClick={onNext}><span className="ev3-btnrow">{t('signup.continuePlan', { name: planById(plan).name })} <ChevronRight size={18} /></span></Primary></div>
+      <button type="button" className="ev3-link" style={{ alignSelf: 'center' }} onClick={onLater}>{t('signup.later')}</button>
     </Screen>
   );
 }
 
 function PaySoon({ name, note }) {
+  const { t } = useTranslation();
   return (
     <button type="button" className="ev3-pay soon" disabled>
       <span className="ev3-pay-mark">{name}</span>
       <span><b>{name}</b><span className="sub">{note}</span></span>
-      <em>Tez kunda</em>
+      <em>{t('remaining.signup.comingSoon')}</em>
     </button>
   );
 }
 
 export function OrderScreen({ plan, until, consent, onConsent, onEdit, onNext, onBack, onHelp }) {
+  const { t } = useTranslation();
   const chosen = planById(plan);
   return (
-    <Screen title="To'lovni tasdiqlash" subtitle="Tarif va karta ulashni tekshiring" onBack={onBack} layout="pay" dock>
+    <Screen title={t('remaining.signup.payTitle')} subtitle={t('remaining.signup.paySubtitle')} onBack={onBack} layout="pay" dock>
       <div className="ev3-cardx">
-        <div className="ev3-kv"><b>{chosen.name}</b><button type="button" className="ev3-link" onClick={onEdit}>O'zgartirish</button></div>
+        <div className="ev3-kv"><b>{chosen.name}</b><button type="button" className="ev3-link" onClick={onEdit}>{t('signup.change')}</button></div>
         <p className="ev3-sub" style={{ textAlign: 'left' }}>{chosen.blurb}</p>
-        <div className="ev3-kv"><span>Keyingi to'lov</span><b>{money(chosen.price)} so'm/oy</b></div>
-        <div className="ev3-trialrow"><span>Bepul sinov</span><b>14 kun — {until} gacha</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.nextPayment')}</span><b>{money(chosen.price)} {t('signup.perMonth')}</b></div>
+        <div className="ev3-trialrow"><span>{t('remaining.signup.freeTrial')}</span><b>{t('remaining.signup.trialUntil', { until })}</b></div>
       </div>
-      <p className="ev3-kicker">To'lov usulini tanlang</p>
+      <p className="ev3-kicker">{t('remaining.signup.pickPayMethod')}</p>
       <div className="ev3-pay on">
         <span className="ev3-pay-mark">Click</span>
-        <span><b>Click orqali to'lash</b><span className="sub">Bank kartasi, Humo, Uzcard</span></span>
+        <span><b>{t('remaining.signup.payWithClick')}</b><span className="sub">{t('remaining.signup.clickCards')}</span></span>
         <span className="ev3-radio" />
       </div>
-      <PaySoon name="Payme" note="Bank kartasi bilan" />
-      <PaySoon name="Uzum" note="Uzum hamyoningiz bilan" />
-      <PaySoon name="Paynet" note="To'lov terminali yoki ilova orqali" />
+      <PaySoon name="Payme" note={t('remaining.signup.paymeHint')} />
+      <PaySoon name="Uzum" note={t('remaining.signup.uzumHint')} />
+      <PaySoon name="Paynet" note={t('remaining.signup.paynetHint')} />
       <button type="button" className="ev3-check" onClick={() => onConsent(!consent)}>
         <span className={`ev3-box${consent ? ' on' : ''}`}>{consent ? <Check size={14} /> : null}</span>
-        <span>Foydalanish shartlari, Maxfiylik siyosati va har oylik avtomatik to'lovga roziman</span>
+        <span>{t('remaining.signup.consentAutoPay')}</span>
       </button>
       <div className="ev3-free">
-        <b>Bugun pul yechilmaydi</b>
-        <span>Birinchi to'lov {until} sanada — {money(chosen.price)} so'm.</span>
+        <b>{t('remaining.signup.noChargeToday')}</b>
+        <span>{t('remaining.signup.firstPayOn', { until, amount: money(chosen.price) })}</span>
       </div>
-      <p className="ev3-cancel">{CANCEL_TEXT}</p>
-      <div className="ev3-dock"><Primary disabled={!consent} onClick={onNext}><span className="ev3-btnrow">To'lovni amalga oshirish <ChevronRight size={18} /></span></Primary></div>
-      {!consent ? <p className="ev3-why">Davom etish uchun shartlarga rozilik bildiring</p> : null}
-      <p className="ev3-secure"><Shield size={16} /> Xavfsiz to'lov</p>
+      <p className="ev3-cancel">{t('remaining.signup.cancelBind')}</p>
+      <div className="ev3-dock"><Primary disabled={!consent} onClick={onNext}><span className="ev3-btnrow">{t('remaining.signup.payNow')} <ChevronRight size={18} /></span></Primary></div>
+      {!consent ? <p className="ev3-why">{t('remaining.signup.consentToContinue')}</p> : null}
+      <p className="ev3-secure"><Shield size={16} /> {t('remaining.signup.securePay')}</p>
       <Help onClick={onHelp} />
     </Screen>
   );
 }
 
 export function CardScreen({ form, errors, set, onSubmit, onBack, onHelp, busy, plan = 'pro', until = '' }) {
+  const { t } = useTranslation();
   const chosen = planById(plan);
   return (
-    <Screen title="Kartani ulash" subtitle="Bepul sinovni boshlash uchun kartangizni ulang" onBack={onBack} layout="pay">
-      <p className="ev3-kicker">TARIF</p>
+    <Screen title={t('remaining.signup.connectCard')} subtitle={t('remaining.signup.connectCardHint')} onBack={onBack} layout="pay">
+      <p className="ev3-kicker">{t('remaining.signup.planKicker')}</p>
       <div className="ev3-cardx">
-        <div className="ev3-kv"><span>Tarif</span><b>{chosen.name}</b></div>
-        <div className="ev3-kv"><span>Bepul sinov</span><b>14 kun{until ? ` · ${until} gacha` : ''}</b></div>
-        <div className="ev3-kv"><span>Keyingi to'lov</span><b>{money(chosen.price)} so'm/oy</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.planLabel')}</span><b>{chosen.name}</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.freeTrial')}</span><b>{until ? t('remaining.signup.trialUntilShort', { until }) : t('remaining.signup.trialDaysOnly')}</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.nextPayment')}</span><b>{money(chosen.price)} {t('signup.perMonth')}</b></div>
       </div>
       <form className="ev3-body" onSubmit={onSubmit}>
-        <Field label="Karta raqami" required error={errors.card}>
+        <Field label={t('remaining.signup.cardNumber')} required error={errors.card}>
           <TextInput inputMode="numeric" autoComplete="cc-number" value={form.card} onChange={(v) => set({ card: v })} placeholder="0000 0000 0000 0000" bad={!!errors.card} icon={<CreditCard size={18} color="#5b6577" />} />
         </Field>
-        <Field label="Amal qilish muddati" required error={errors.expiry}>
+        <Field label={t('remaining.signup.expiry')} required error={errors.expiry}>
           <TextInput inputMode="numeric" autoComplete="cc-exp" value={form.expiry} onChange={(v) => set({ expiry: v })} placeholder="OO/YY" bad={!!errors.expiry} />
         </Field>
-        <p className="ev3-sub" style={{ textAlign: 'left' }}>Uzcard / Humo kartasi — Click orqali xavfsiz ulanadi</p>
+        <p className="ev3-sub" style={{ textAlign: 'left' }}>{t('remaining.signup.uzcardHint')}</p>
         <div className="ev3-free">
-          <b>Bugun pul yechilmaydi</b>
-          <span>14 kunlik bepul sinov davomida to'lov olinmaydi. Birinchi to'lov {until || '14 kundan keyin'} sanada — {money(chosen.price)} so'm.</span>
+          <b>{t('remaining.signup.noChargeToday')}</b>
+          <span>{t('remaining.signup.trialNoCharge', { until: until || t('remaining.signup.in14Days'), amount: money(chosen.price) })}</span>
         </div>
-        <p className="ev3-cancel">{CANCEL_TEXT}</p>
-        <Primary type="submit" disabled={busy}><span className="ev3-btn-wrap">Kartani ulash va sinovni boshlash</span></Primary>
-        <p className="ev3-secure"><Shield size={16} /> Xavfsiz to'lov</p>
+        <p className="ev3-cancel">{t('remaining.signup.cancelBind')}</p>
+        <Primary type="submit" disabled={busy}><span className="ev3-btn-wrap">{t('remaining.signup.connectAndStart')}</span></Primary>
+        <p className="ev3-secure"><Shield size={16} /> {t('remaining.signup.securePay')}</p>
       </form>
       <Help onClick={onHelp} />
     </Screen>
@@ -372,11 +383,12 @@ export function CardScreen({ form, errors, set, onSubmit, onBack, onHelp, busy, 
 }
 
 export function SmsScreen({ digits, phoneMask, seconds, error, onDigit, onResend, onSubmit, onBack, onHelp }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="SMS kodni kiriting" onBack={onBack}>
+    <Screen title={t('remaining.signup.enterSms')} onBack={onBack}>
       <div className="ev3-big" style={{ width: 72, height: 72, background: '#e8f6f8', color: '#0e7a8b' }}><Send size={34} /></div>
-      <h2 className="ev3-h2">Tasdiqlash kodi</h2>
-      <p className="ev3-sub">Click {phoneMask || '+998 •• ••• •• 67'} raqamiga kod yubordi</p>
+      <h2 className="ev3-h2">{t('remaining.signup.confirmCode')}</h2>
+      <p className="ev3-sub">{t('remaining.signup.clickSentCode', { phone: phoneMask || '+998 •• ••• •• 67' })}</p>
       <div className="ev3-otp">
         {digits.map((digit, index) => (
           <input
@@ -385,7 +397,7 @@ export function SmsScreen({ digits, phoneMask, seconds, error, onDigit, onResend
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
             maxLength={1}
             value={digit}
-            aria-label={`Kod raqami ${index + 1}`}
+            aria-label={t('remaining.signup.codeDigit', { n: index + 1 })}
             onChange={(event) => onDigit(index, event.target.value)}
           />
         ))}
@@ -394,200 +406,208 @@ export function SmsScreen({ digits, phoneMask, seconds, error, onDigit, onResend
       <div className="ev3-center">
         <button type="button" className="ev3-link" disabled={seconds > 0} onClick={onResend}>
           <Send size={16} />
-          {seconds > 0 ? `Qayta yuborish (0:${String(seconds).padStart(2, '0')})` : 'Qayta yuborish'}
+          {seconds > 0 ? t('remaining.signup.resendIn', { seconds: String(seconds).padStart(2, '0') }) : t('remaining.signup.resend')}
         </button>
       </div>
-      <Primary disabled={digits.join('').length < 6} onClick={onSubmit}>Tasdiqlash</Primary>
+      <Primary disabled={digits.join('').length < 6} onClick={onSubmit}>{t('common.confirm')}</Primary>
       <Help onClick={onHelp} />
     </Screen>
   );
 }
 
 export function TrialScreen({ plan, until, amount, mask, onNext }) {
+  const { t } = useTranslation();
   const chosen = planById(plan);
   return (
-    <Screen title="Bepul sinov">
+    <Screen title={t('remaining.signup.trialStartedTitle')}>
       <div className="ev3-big" style={{ background: '#e8f6f8', color: '#067647' }}><Check size={42} /></div>
-      <h2 className="ev3-h2">Sinov boshlandi</h2>
-      <p className="ev3-sub">Tarif faollashtirildi · karta ulandi</p>
+      <h2 className="ev3-h2">{t('remaining.signup.trialStarted')}</h2>
+      <p className="ev3-sub">{t('remaining.signup.planActivated')}</p>
       <div className="ev3-cardx">
-        <div className="ev3-kv"><span>Tarif</span><b>{chosen.name}</b></div>
-        <div className="ev3-kv"><span>Birinchi yechish sanasi</span><b>{until}</b></div>
-        <div className="ev3-kv"><span>Summa</span><b>{money(amount)} so'm/oy</b></div>
-        <div className="ev3-kv"><span>Ulangan karta</span><b>Click · {mask || '•••• 0000'}</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.planLabel')}</span><b>{chosen.name}</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.firstChargeDate')}</span><b>{until}</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.amount')}</span><b>{money(amount)} {t('signup.perMonth')}</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.linkedCard')}</span><b>Click · {mask || '•••• 0000'}</b></div>
       </div>
-      <Primary onClick={onNext}>Davom etish</Primary>
+      <Primary onClick={onNext}>{t('signup.continue')}</Primary>
     </Screen>
   );
 }
 
 export function CardErrorScreen({ plan, onRetry, onHelp, onLater }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Karta ulash">
+    <Screen title={t('remaining.signup.cardConnectTitle')}>
       <div className="ev3-big" style={{ background: '#feeceb', color: '#d92d20' }}><X size={42} /></div>
-      <h2 className="ev3-h2">Karta ulanmadi</h2>
-      <p className="ev3-sub">Kod noto'g'ri kiritildi yoki bu kartani ulab bo'lmadi. Kodni qayta kiriting yoki boshqa karta bilan urinib ko'ring.</p>
+      <h2 className="ev3-h2">{t('remaining.signup.cardFailed')}</h2>
+      <p className="ev3-sub">{t('remaining.signup.cardFailedHint')}</p>
       <div className="ev3-cardx">
-        <div className="ev3-kv"><span>Tarif</span><b>{planById(plan).name}</b></div>
-        <div className="ev3-kv"><span>Bepul sinov</span><b>Karta ulangach boshlanadi</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.planLabel')}</span><b>{planById(plan).name}</b></div>
+        <div className="ev3-kv"><span>{t('remaining.signup.freeTrial')}</span><b>{t('remaining.signup.trialAfterCard')}</b></div>
       </div>
-      <Primary onClick={onRetry}><span className="ev3-btnrow"><RefreshCw size={18} /> Qayta urinish</span></Primary>
-      <button type="button" className="ev3-outline" onClick={onHelp}><span className="ev3-btnrow">Yordam</span></button>
-      <div className="ev3-center"><button type="button" className="ev3-link" onClick={onLater}>Tarifni keyinroq tanlash</button></div>
+      <Primary onClick={onRetry}><span className="ev3-btnrow"><RefreshCw size={18} /> {t('remaining.signup.retry')}</span></Primary>
+      <button type="button" className="ev3-outline" onClick={onHelp}><span className="ev3-btnrow">{t('remaining.signup.help')}</span></button>
+      <div className="ev3-center"><button type="button" className="ev3-link" onClick={onLater}>{t('remaining.signup.choosePlanLater')}</button></div>
     </Screen>
   );
 }
 
 export function CreatedScreen({ clinicId, onCopy, onShare, onDash, onInvite }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Klinika yaratildi">
+    <Screen title={t('remaining.signup.clinicCreated')}>
       <div className="ev3-big" style={{ width: 72, height: 72, background: '#e8f6f8', color: '#0e7a8b' }}><Check size={36} /></div>
-      <h2 className="ev3-h2">Klinikangiz yaratildi</h2>
-      <p className="ev3-sub">Klinika ID'ni shifokorlaringizga yuboring</p>
+      <h2 className="ev3-h2">{t('remaining.signup.clinicCreatedYours')}</h2>
+      <p className="ev3-sub">{t('remaining.signup.sendIdToDoctors')}</p>
       <div className="ev3-id">
-        <span>Klinika ID</span>
+        <span>{t('signup.clinicId')}</span>
         <strong>{clinicId || '—'}</strong>
         <div className="ev3-actions">
-          <button type="button" onClick={onCopy}><span className="ev3-btnrow"><Copy size={16} /> Nusxalash</span></button>
-          <button type="button" onClick={onShare}><span className="ev3-btnrow"><Share2 size={16} /> Ulashish</span></button>
+          <button type="button" onClick={onCopy}><span className="ev3-btnrow"><Copy size={16} /> {t('remaining.signup.copy')}</span></button>
+          <button type="button" onClick={onShare}><span className="ev3-btnrow"><Share2 size={16} /> {t('remaining.signup.share')}</span></button>
         </div>
       </div>
       <div className="ev3-center">
-        <button type="button" className="ev3-link" onClick={onInvite}><span className="ev3-btnrow"><UserPlus size={16} /> Shifokorlarni taklif qilish</span></button>
+        <button type="button" className="ev3-link" onClick={onInvite}><span className="ev3-btnrow"><UserPlus size={16} /> {t('remaining.signup.inviteDoctors')}</span></button>
       </div>
       <div className="ev3-steps">
-        <div><em>1</em>Shifokor qo'shish<ChevronRight size={18} /></div>
-        <div><em>2</em>Birinchi qabulni yozish<ChevronRight size={18} /></div>
-        <div><em>3</em>Kassani sozlash<ChevronRight size={18} /></div>
+        <div><em>1</em>{t('remaining.signup.addDoctor')}<ChevronRight size={18} /></div>
+        <div><em>2</em>{t('remaining.signup.bookFirstVisit')}<ChevronRight size={18} /></div>
+        <div><em>3</em>{t('remaining.signup.setupCashier')}<ChevronRight size={18} /></div>
       </div>
-      <Primary onClick={onDash}>Boshqaruv paneliga o'tish</Primary>
+      <Primary onClick={onDash}>{t('remaining.signup.goDashboard')}</Primary>
     </Screen>
   );
 }
 
 export function PendingScreen({ clinicId, clinicName, onCheck, onChange, onLogin }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="So'rov yuborildi">
+    <Screen title={t('remaining.signup.requestSent')}>
       <div className="ev3-big" style={{ width: 72, height: 72, background: '#fff4e0', color: '#b54708' }}><Clock size={36} /></div>
-      <h2 className="ev3-h2">So'rov yuborildi</h2>
-      <p className="ev3-sub">Klinika administratori so'rovingizni ko'rib chiqadi</p>
+      <h2 className="ev3-h2">{t('remaining.signup.requestSent')}</h2>
+      <p className="ev3-sub">{t('remaining.signup.adminWillReview')}</p>
       <div className="ev3-cardx" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <span className="ev3-mini"><Building2 size={20} /></span>
-        <span><span className="ev3-sub" style={{ textAlign: 'left', display: 'block' }}>Klinika · {clinicId}</span><b>{clinicName}</b></span>
+        <span><span className="ev3-sub" style={{ textAlign: 'left', display: 'block' }}>{t('remaining.signup.clinicDot', { id: clinicId })}</span><b>{clinicName}</b></span>
       </div>
-      <p className="ev3-sub" style={{ textAlign: 'left' }}>KEYIN NIMA BO'LADI</p>
+      <p className="ev3-sub" style={{ textAlign: 'left' }}>{t('remaining.signup.whatHappensNext')}</p>
       <div className="ev3-steps">
-        <div><em>1</em>Administrator so'rovni tasdiqlaydi</div>
-        <div><em>2</em>Hisobingiz faollashadi</div>
-        <div><em>3</em>Klinika ID, login va parol bilan kirasiz</div>
+        <div><em>1</em>{t('remaining.signup.adminApproves')}</div>
+        <div><em>2</em>{t('remaining.signup.accountActivates')}</div>
+        <div><em>3</em>{t('remaining.signup.loginWithId')}</div>
       </div>
-      <Primary onClick={onCheck}><span className="ev3-btnrow"><RefreshCw size={18} /> Holatni tekshirish</span></Primary>
-      <button type="button" className="ev3-outline" onClick={onChange}>Klinika ID'ni o'zgartirish</button>
-      <div className="ev3-center"><button type="button" className="ev3-link" onClick={onLogin}>Kirish oynasiga</button></div>
+      <Primary onClick={onCheck}><span className="ev3-btnrow"><RefreshCw size={18} /> {t('remaining.signup.checkStatus')}</span></Primary>
+      <button type="button" className="ev3-outline" onClick={onChange}>{t('remaining.signup.changeClinicId')}</button>
+      <div className="ev3-center"><button type="button" className="ev3-link" onClick={onLogin}>{t('remaining.signup.toLogin')}</button></div>
     </Screen>
   );
 }
 
 export function ResetIdentityScreen({ who, setWho, clinicId, username, onClinic, onUser, onNext, onLogin, onHelp, error, onBack }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Parolni tiklash" subtitle="1-qadam: hisobingizni aniqlaymiz" onBack={onBack}>
+    <Screen title={t('remaining.signup.resetTitle')} subtitle={t('remaining.signup.resetStep1')} onBack={onBack}>
       <div className="ev3-big" style={{ width: 72, height: 72, background: '#e8f6f8', color: '#0e7a8b' }}><Lock size={32} /></div>
-      <p className="ev3-sub" style={{ textAlign: 'left', fontWeight: 600, color: '#0c1222' }}>Siz kimsiz?</p>
+      <p className="ev3-sub" style={{ textAlign: 'left', fontWeight: 600, color: '#0c1222' }}>{t('remaining.signup.whoAreYou')}</p>
       <div className="ev3-seg">
-        <button type="button" className={who === 'owner' ? 'on' : ''} onClick={() => setWho('owner')}><span className="ev3-btnrow"><Building2 size={16} /> Klinika egasi</span></button>
-        <button type="button" className={who === 'staff' ? 'on' : ''} onClick={() => setWho('staff')}><span className="ev3-btnrow"><Stethoscope size={16} /> Shifokor/xodim</span></button>
+        <button type="button" className={who === 'owner' ? 'on' : ''} onClick={() => setWho('owner')}><span className="ev3-btnrow"><Building2 size={16} /> {t('signup.owner')}</span></button>
+        <button type="button" className={who === 'staff' ? 'on' : ''} onClick={() => setWho('staff')}><span className="ev3-btnrow"><Stethoscope size={16} /> {t('remaining.signup.staffShort')}</span></button>
       </div>
-      <Field label="Klinika ID" required error={error}>
+      <Field label={t('signup.clinicId')} required error={error}>
         <TextInput value={clinicId} onChange={onClinic} placeholder="smile-dent" icon={<Building2 size={18} color="#5b6577" />} />
       </Field>
-      <Field label="Foydalanuvchi nomi" required>
-        <TextInput value={username} onChange={onUser} placeholder="Foydalanuvchi nomingiz" icon={<User size={18} color="#5b6577" />} />
+      <Field label={t('signup.username')} required>
+        <TextInput value={username} onChange={onUser} placeholder={t('signup.usernamePlaceholder')} icon={<User size={18} color="#5b6577" />} />
       </Field>
-      <Primary onClick={onNext}>Davom etish</Primary>
-      <div className="ev3-note"><Info size={18} color="#0e7a8b" /><span>Shifokor yoki xodim bo'lsangiz, parolni klinika administratori tiklaydi.</span></div>
-      <button type="button" className="ev3-link" onClick={onLogin}>Kirish oynasiga qaytish</button>
+      <Primary onClick={onNext}>{t('signup.continue')}</Primary>
+      <div className="ev3-note"><Info size={18} color="#0e7a8b" /><span>{t('remaining.signup.staffResetNote')}</span></div>
+      <button type="button" className="ev3-link" onClick={onLogin}>{t('remaining.signup.backToLogin')}</button>
       <Help onClick={onHelp} />
     </Screen>
   );
 }
 
 export function ResetStaffScreen({ onLogin, onHelp, onBack, who = 'staff', onWho, clinicId, username }) {
+  const { t } = useTranslation();
   return (
-    <Screen title="Parolni tiklash" subtitle="1-qadam: hisobingizni aniqlaymiz" onBack={onBack}>
-      <p className="ev3-sub" style={{ textAlign: 'left', fontWeight: 600, color: '#0c1222' }}>Siz kimsiz?</p>
+    <Screen title={t('remaining.signup.resetTitle')} subtitle={t('remaining.signup.resetStep1')} onBack={onBack}>
+      <p className="ev3-sub" style={{ textAlign: 'left', fontWeight: 600, color: '#0c1222' }}>{t('remaining.signup.whoAreYou')}</p>
       <div className="ev3-seg">
-        <button type="button" className={who === 'owner' ? 'on' : ''} onClick={() => onWho?.('owner')}><span className="ev3-btnrow"><Building2 size={16} /> Klinika egasi</span></button>
-        <button type="button" className={who === 'staff' ? 'on' : ''} onClick={() => onWho?.('staff')}><span className="ev3-btnrow"><Stethoscope size={16} /> Shifokor/xodim</span></button>
+        <button type="button" className={who === 'owner' ? 'on' : ''} onClick={() => onWho?.('owner')}><span className="ev3-btnrow"><Building2 size={16} /> {t('signup.owner')}</span></button>
+        <button type="button" className={who === 'staff' ? 'on' : ''} onClick={() => onWho?.('staff')}><span className="ev3-btnrow"><Stethoscope size={16} /> {t('remaining.signup.staffShort')}</span></button>
       </div>
       <div className="ev3-big" style={{ width: 72, height: 72, background: '#e8f6f8', color: '#0e7a8b' }}><Users size={32} /></div>
-      <h2 className="ev3-h2">Parolni klinika administratori tiklaydi</h2>
-      <p className="ev3-sub">Klinikangiz administratoriga murojaat qiling. U sizga yangi vaqtinchalik parol beradi.</p>
+      <h2 className="ev3-h2">{t('remaining.signup.staffResetTitle')}</h2>
+      <p className="ev3-sub">{t('remaining.signup.staffResetBody')}</p>
       <div className="ev3-cardx" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <span className="ev3-mini"><Building2 size={20} /></span>
         <span>
-          <span className="ev3-sub" style={{ textAlign: 'left', display: 'block' }}>Klinika ID · {clinicId || '—'}</span>
-          <b>{username || 'foydalanuvchi nomi'}</b>
+          <span className="ev3-sub" style={{ textAlign: 'left', display: 'block' }}>{t('remaining.signup.clinicIdDot', { id: clinicId || '—' })}</span>
+          <b>{username || t('remaining.signup.usernameFallback')}</b>
         </span>
       </div>
-      <div className="ev3-note"><Info size={18} color="#0e7a8b" /><span>Administratorga <b>Klinika ID</b> va <b>foydalanuvchi nomingizni</b> ayting.</span></div>
-      <Primary onClick={onLogin}>Kirish oynasiga qaytish</Primary>
+      <div className="ev3-note"><Info size={18} color="#0e7a8b" /><span>{t('remaining.signup.tellAdmin')}</span></div>
+      <Primary onClick={onLogin}>{t('remaining.signup.backToLogin')}</Primary>
       <Help onClick={onHelp} />
     </Screen>
   );
 }
 
 export function ResetOwnerScreen({ clinicId, username, password, onPassword, onSave, onLogin, onHelp, onBack }) {
+  const { t } = useTranslation();
   const rules = passwordRules(password);
   return (
-    <Screen title="Yangi parol" subtitle="2-qadam: yangi parol o'rnating" onBack={onBack}>
+    <Screen title={t('remaining.signup.newPassword')} subtitle={t('remaining.signup.resetStep2')} onBack={onBack}>
       <div className="ev3-big" style={{ width: 72, height: 72, background: '#e8f6f8', color: '#0e7a8b' }}><Lock size={32} /></div>
       <div className="ev3-cardx" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <span className="ev3-mini"><Building2 size={20} /></span>
         <span>
-          <span className="ev3-sub" style={{ textAlign: 'left', display: 'block' }}>Klinika egasi · {clinicId}</span>
+          <span className="ev3-sub" style={{ textAlign: 'left', display: 'block' }}>{t('remaining.signup.ownerDot', { id: clinicId })}</span>
           <b>{username}</b>
         </span>
       </div>
-      <Field label="Yangi parol" required>
-        <PasswordInput value={password} onChange={onPassword} placeholder="Yangi parol" />
+      <Field label={t('remaining.signup.newPassword')} required>
+        <PasswordInput value={password} onChange={onPassword} placeholder={t('remaining.signup.newPassword')} />
       </Field>
       <div className="ev3-rules">
-        <span className={rules.length ? 'yes' : ''}><i className={`ev3-dot${rules.length ? ' yes' : ''}`}>{rules.length ? <Check size={14} /> : null}</i> Kamida 8 ta belgi</span>
-        <span className={rules.digit ? 'yes' : ''}><i className={`ev3-dot${rules.digit ? ' yes' : ''}`}>{rules.digit ? <Check size={14} /> : null}</i> Kamida 1 ta raqam</span>
+        <span className={rules.length ? 'yes' : ''}><i className={`ev3-dot${rules.length ? ' yes' : ''}`}>{rules.length ? <Check size={14} /> : null}</i> {t('remaining.signup.min8')}</span>
+        <span className={rules.digit ? 'yes' : ''}><i className={`ev3-dot${rules.digit ? ' yes' : ''}`}>{rules.digit ? <Check size={14} /> : null}</i> {t('remaining.signup.minDigit')}</span>
       </div>
-      <Primary disabled={!rules.length || !rules.digit} onClick={onSave}>Parolni saqlash</Primary>
-      <button type="button" className="ev3-link" onClick={onLogin}>Kirish oynasiga qaytish</button>
+      <Primary disabled={!rules.length || !rules.digit} onClick={onSave}>{t('remaining.signup.savePassword')}</Primary>
+      <button type="button" className="ev3-link" onClick={onLogin}>{t('remaining.signup.backToLogin')}</button>
       <Help onClick={onHelp} />
     </Screen>
   );
 }
 
 export function SupportScreen({ topic, message, onTopic, onMessage, onSend, onBack }) {
+  const { t } = useTranslation();
   const ready = topic && message.trim().length >= 10 && message.trim().length <= 1000;
   return (
-    <Screen title="Yordam" subtitle="Savolingizni yozing, javob shu yerda keladi" onBack={onBack}>
-      <Field label="Mavzu" required>
+    <Screen title={t('remaining.signup.helpTitle')} subtitle={t('remaining.signup.helpSubtitle')} onBack={onBack}>
+      <Field label={t('remaining.signup.topic')} required>
         <div className="ev3-input">
           <Headphones size={18} color="#5b6577" />
-          <select aria-label="Mavzu" value={topic} onChange={(event) => onTopic(event.target.value)}>
-            <option value="">Tanlang</option>
-            <option>Kirish / ro'yxatdan o'tish</option>
-            <option>Karta ulash va to'lov</option>
-            <option>Tariflar</option>
-            <option>Boshqa</option>
+          <select aria-label={t('remaining.signup.topic')} value={topic} onChange={(event) => onTopic(event.target.value)}>
+            <option value="">{t('signup.choose')}</option>
+            <option value="login">{t('remaining.signup.topicLogin')}</option>
+            <option value="card">{t('remaining.signup.topicCard')}</option>
+            <option value="plans">{t('remaining.signup.topicPlans')}</option>
+            <option value="other">{t('remaining.signup.topicOther')}</option>
           </select>
         </div>
       </Field>
-      <Field label="Xabar" required>
-        <textarea aria-label="Xabar" value={message} onChange={(event) => onMessage(event.target.value)} placeholder="Savolingizni yoki muammoni yozing…" style={{ minHeight: 120, borderRadius: 12, border: '1px solid #e3e8ef', background: '#f3f5f8', padding: 12, font: '500 15px Inter, system-ui, sans-serif' }} />
+      <Field label={t('remaining.signup.message')} required>
+        <textarea aria-label={t('remaining.signup.message')} value={message} onChange={(event) => onMessage(event.target.value)} placeholder={t('remaining.signup.messagePh')} style={{ minHeight: 120, borderRadius: 12, border: '1px solid #e3e8ef', background: '#f3f5f8', padding: 12, font: '500 15px Inter, system-ui, sans-serif' }} />
       </Field>
-      <Primary disabled={!ready} onClick={onSend}><span className="ev3-btnrow"><Send size={18} /> Yuborish</span></Primary>
-      {!ready ? <p className="ev3-why">Mavzu va xabar (10–1000 belgi) kerak</p> : null}
-      <p className="ev3-kicker">MENING MUROJAATLARIM</p>
-      <div className="ev3-dashed">Hozircha murojaatlar yo'q</div>
+      <Primary disabled={!ready} onClick={onSend}><span className="ev3-btnrow"><Send size={18} /> {t('remaining.signup.send')}</span></Primary>
+      {!ready ? <p className="ev3-why">{t('remaining.signup.needTopicMessage')}</p> : null}
+      <p className="ev3-kicker">{t('remaining.signup.myRequests')}</p>
+      <div className="ev3-dashed">{t('remaining.signup.noRequests')}</div>
       <div className="ev3-grow" />
       <div className="ev3-cardx">
-        <p className="ev3-sub" style={{ textAlign: 'left' }}>ALOQA</p>
+        <p className="ev3-sub" style={{ textAlign: 'left' }}>{t('remaining.signup.contact')}</p>
         <div className="ev3-kv"><span>Email</span><a href="mailto:hello@shifo.uz">hello@shifo.uz</a></div>
         <div className="ev3-kv"><span>Telegram</span><a href="https://t.me/shifocrm" target="_blank" rel="noreferrer">t.me/shifocrm</a></div>
       </div>

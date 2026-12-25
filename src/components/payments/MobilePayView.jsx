@@ -9,6 +9,7 @@ import { cn, formatPhone } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { getPlanPayRows } from '@/lib/paymentPlanServices';
 import { PATIENT_PAY_METHODS } from '@/lib/patientPayMethods';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /*
  * Mobile "To'lov qilish" screen (phone only). Pure presentation: every value and
@@ -89,7 +90,7 @@ export const PAY_METHODS = PATIENT_PAY_METHODS;
 
 export default function MobilePayView({
   open, onClose,
-  title = "To'lov qilish", subtitle = "Bemorning xizmatlari uchun to'lov",
+  title: titleProp, subtitle: subtitleProp,
   patient, patientPicker, onOpenProfile, onOpenPlans, onOpenCard, onOpenHistory, plansCount = 0,
   mode, onModeChange,
   plans = [], payments, doctorsById = {},
@@ -101,6 +102,10 @@ export default function MobilePayView({
   extra, error, onDismissError,
   saving, disabled, onSubmit, submitLabel,
 }) {
+  const { t } = useTranslation();
+  const title = titleProp || t('payments.payTitle');
+  const subtitle = subtitleProp || t('payments.paySubtitle');
+  const currency = t('common.currency');
   const fileRef = useRef(null);
   useEffect(() => { if (open) toast.dismiss('implant-incomplete-notification'); }, [open]);
   const { rows, totalCount, paidCount } = useMemo(() => deriveServices(plans, doctorsById, payments), [plans, doctorsById, payments]);
@@ -112,6 +117,13 @@ export default function MobilePayView({
   const doneCount = paidCount + selectedRows.length;
   const openPlans = planRows || [];
 
+  const methodLabel = (m) => {
+    if (m.value === 'Cash') return t('payments.methods.Cash');
+    if (m.value === 'Card') return t('payments.methods.Card');
+    if (m.labelKey) return t(m.labelKey);
+    return m.value;
+  };
+
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
@@ -120,9 +132,9 @@ export default function MobilePayView({
       <div className="modal-header-safe shrink-0 px-4 pt-[max(10px,var(--app-safe-top))] pb-1 flex items-center justify-between">
         <button type="button" onClick={onClose} data-testid="mobile-pay-back"
           className="h-11 px-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm inline-flex items-center gap-2 text-[15px] font-semibold text-slate-800 active:scale-95">
-          <ArrowLeft className="w-[18px] h-[18px]" /> Orqaga
+          <ArrowLeft className="w-[18px] h-[18px]" /> {t('common.back')}
         </button>
-        <button type="button" onClick={onClose} aria-label="Yopish" className="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 active:scale-95">
+        <button type="button" onClick={onClose} aria-label={t('common.close')} className="w-11 h-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-600 active:scale-95">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -156,13 +168,13 @@ export default function MobilePayView({
               </button>
               <div className="mt-3 flex flex-wrap gap-2 pl-[68px] max-[440px]:pl-0">
                 <button type="button" onClick={onOpenPlans} className="h-9 px-2.5 rounded-xl whitespace-nowrap bg-emerald-50 text-emerald-700 text-[13px] font-semibold inline-flex items-center gap-1.5">
-                  <CalendarDays className="w-4 h-4" /> Rejalar <span className="ml-0.5 min-w-[20px] h-5 px-1 rounded-full bg-emerald-100 text-[11.5px] font-bold inline-flex items-center justify-center">{plansCount}</span>
+                  <CalendarDays className="w-4 h-4" /> {t('payments.plansChip')} <span className="ml-0.5 min-w-[20px] h-5 px-1 rounded-full bg-emerald-100 text-[11.5px] font-bold inline-flex items-center justify-center">{plansCount}</span>
                 </button>
                 <button type="button" onClick={onOpenCard} className="h-9 px-2.5 rounded-xl whitespace-nowrap bg-slate-100 text-slate-700 text-[13px] font-semibold inline-flex items-center gap-1.5">
-                  <Folder className="w-4 h-4" /> Klinik karta
+                  <Folder className="w-4 h-4" /> {t('payments.clinicCard')}
                 </button>
                 <button type="button" onClick={onOpenHistory} className="h-9 px-2.5 rounded-xl whitespace-nowrap bg-slate-100 text-slate-700 text-[13px] font-semibold inline-flex items-center gap-1.5">
-                  <Clock className="w-4 h-4" /> Tarix
+                  <Clock className="w-4 h-4" /> {t('payments.historyChip')}
                 </button>
               </div>
             </>
@@ -174,7 +186,7 @@ export default function MobilePayView({
           <>
             {/* segmented */}
             <div className="mt-3 grid grid-cols-2 rounded-2xl bg-slate-200/70 p-0.5" data-testid="mobile-pay-mode">
-              {[['services', "Xizmatlar bo'yicha"], ['plan', "Reja bo'yicha to'lov"]].map(([k, l]) => (
+              {[['services', t('payments.modeServices')], ['plan', t('payments.modePlan')]].map(([k, l]) => (
                 <button key={k} type="button" onClick={() => onModeChange(k)}
                   className={cn('h-10 rounded-[14px] text-[13.5px] font-semibold transition-colors', mode === k ? 'bg-[#0b1f44] text-white shadow' : 'text-slate-600')}>
                   {l}
@@ -185,18 +197,18 @@ export default function MobilePayView({
             {mode === 'services' ? (
               <>
                 <div className="mt-4 flex items-center justify-between px-1">
-                  <h2 className="text-[16.5px] font-bold text-[#0b1f44]">To'lov qilinadigan xizmatlar</h2>
+                  <h2 className="text-[16.5px] font-bold text-[#0b1f44]">{t('payments.payableServices')}</h2>
                   {rows.length > 0 && (
                     <button type="button" onClick={() => onToggleAll(rows)} className="inline-flex items-center gap-1.5 text-[13px] text-slate-700" data-testid="mobile-pay-select-all">
                       <span className={cn('w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center', allOn ? 'bg-[#14a39a] border-[#14a39a]' : 'border-slate-400 bg-white')}>{allOn && <Check className="w-3 h-3 text-white" strokeWidth={3.5} />}</span>
-                      Barchasini tanlash
+                      {t('payments.selectAll')}
                     </button>
                   )}
                 </div>
                 <div className="mt-2 space-y-2" data-testid="mobile-pay-services">
                   {rows.length === 0 && (
                     <div className="rounded-2xl bg-white border border-slate-200 p-4 text-center text-[13px] text-slate-500">
-                      To'lanmagan xizmatlar yo'q. Summani "Reja bo'yicha to'lov" bo'limida kiriting.
+                      {t('payments.noUnpaidServices')}
                     </div>
                   )}
                   {rows.map((r) => {
@@ -208,9 +220,9 @@ export default function MobilePayView({
                         <SvcIcon name={r.name} category={r.category} />
                         <div className="flex-1 min-w-0">
                           <p className="wrap-words text-[14.5px] font-semibold text-[#0b1f44]">{r.name}{r.tooth && /^\d+$/.test(String(r.tooth)) ? <span className="text-slate-400 font-medium"> · #{r.tooth}</span> : null}</p>
-                          <p className="text-[12px] text-slate-500 truncate">{r.doctor ? `Stomatolog: ${r.doctor}` : r.planName}</p>
+                          <p className="text-[12px] text-slate-500 truncate">{r.doctor ? t('payments.dentistLabel', { name: r.doctor }) : r.planName}</p>
                         </div>
-                        <span className={cn('text-[14.5px] font-bold whitespace-nowrap', on ? 'text-[#14a39a]' : 'text-[#0b1f44]')}>{fmtSum(r.amount)} so'm</span>
+                        <span className={cn('text-[14.5px] font-bold whitespace-nowrap', on ? 'text-[#14a39a]' : 'text-[#0b1f44]')}>{fmtSum(r.amount)} {currency}</span>
                       </button>
                     );
                   })}
@@ -218,30 +230,30 @@ export default function MobilePayView({
               </>
             ) : (
               <div className="mt-3 rounded-[20px] bg-white border border-slate-200 shadow-sm p-3.5" data-testid="mobile-pay-plan-mode">
-                <label className="text-[12px] font-semibold text-slate-500">To'lov summasi</label>
+                <label className="text-[12px] font-semibold text-slate-500">{t('payments.amount')}</label>
                 <div className="mt-1.5 h-14 rounded-2xl border border-slate-200 bg-slate-50 px-4 flex items-center gap-2 focus-within:border-[#14a39a] focus-within:ring-2 focus-within:ring-[#14a39a]/20">
                   <input type="text" inputMode="numeric" data-testid="mobile-pay-amount"
                     value={amt ? fmtSum(amt) : ''}
                     onChange={(e) => onAmountChange(e.target.value.replace(/\D/g, ''))}
                     placeholder="0" className="flex-1 min-w-0 bg-transparent text-[24px] font-extrabold text-[#0b1f44] outline-none placeholder-slate-300" />
-                  <span className="text-[13px] font-semibold text-slate-400">so'm</span>
+                  <span className="text-[13px] font-semibold text-slate-400">{currency}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {debt > 0 && (
                     <button type="button" onClick={() => onAmountChange(String(Math.round(debt)))} data-testid="mobile-pay-full-debt"
                       className="h-8 px-3 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[12.5px] font-semibold">
-                      Butun qarz · {fmtSum(debt)}
+                      {t('payments.wholeDebt', { amount: fmtSum(debt) })}
                     </button>
                   )}
                   {amt > 0 && (
-                    <button type="button" onClick={() => onAmountChange('')} className="h-8 px-3 rounded-full bg-slate-100 text-slate-600 text-[12.5px] font-semibold inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> Tozalash</button>
+                    <button type="button" onClick={() => onAmountChange('')} className="h-8 px-3 rounded-full bg-slate-100 text-slate-600 text-[12.5px] font-semibold inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> {t('common.clear')}</button>
                   )}
                 </div>
                 {planRows == null ? (
-                  <p className="mt-3 text-[12px] font-semibold text-slate-400">Qoldiq hisoblanmoqda</p>
+                  <p className="mt-3 text-[12px] font-semibold text-slate-400">{t('payments.remainingCalculating')}</p>
                 ) : openPlans.length > 0 && (
                   <div className="mt-3 space-y-2">
-                    <p className="text-[12px] font-semibold text-slate-500">Reja (ixtiyoriy)</p>
+                    <p className="text-[12px] font-semibold text-slate-500">{t('payments.planOptional')}</p>
                     {openPlans.map((row) => {
                       const rem = row.remaining;
                       const on = String(selectedPlanId) === String(row.plan.id);
@@ -250,12 +262,12 @@ export default function MobilePayView({
                           className={cn('w-full rounded-2xl border px-3 py-2.5 flex items-start gap-3 text-left', on ? 'border-[#14a39a] bg-teal-50/50' : 'border-slate-200 bg-white')}>
                           <Radio on={on} />
                           <div className="flex-1 min-w-0">
-                            <p className="wrap-words text-[13.5px] font-semibold text-[#0b1f44]">{row.plan.name || 'Davolash rejasi'}</p>
-                            <p className="text-[11.5px] text-slate-500">Qoldiq: {fmtSum(rem)} so'm</p>
+                            <p className="wrap-words text-[13.5px] font-semibold text-[#0b1f44]">{row.plan.name || t('patientProfile.treatmentPlanSingular')}</p>
+                            <p className="text-[11.5px] text-slate-500">{t('payments.planBalance', { amount: `${fmtSum(rem)} ${currency}` })}</p>
                           </div>
                           {on && (
                             <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onAmountChange(String(Math.round(rem))); }}
-                              className="h-7 px-2.5 rounded-full bg-teal-100 text-teal-800 text-[11.5px] font-semibold inline-flex items-center">Reja qoldig'i</span>
+                              className="h-7 px-2.5 rounded-full bg-teal-100 text-teal-800 text-[11.5px] font-semibold inline-flex items-center">{t('payments.planRemaining')}</span>
                           )}
                         </button>
                       );
@@ -271,10 +283,10 @@ export default function MobilePayView({
                 <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0"><CalendarDays className="w-6 h-6 text-emerald-700" /></div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[15px] font-bold text-[#0b1f44]">Davolash rejasi ({doneCount}/{totalCount})</p>
-                    <button type="button" onClick={onOpenPlanDetail} className="text-[13px] font-semibold text-emerald-700 inline-flex items-center whitespace-nowrap">Reja tafsiloti <ChevronRight className="w-4 h-4" /></button>
+                    <p className="text-[15px] font-bold text-[#0b1f44]">{t('payments.planProgress', { done: doneCount, total: totalCount })}</p>
+                    <button type="button" onClick={onOpenPlanDetail} className="text-[13px] font-semibold text-emerald-700 inline-flex items-center whitespace-nowrap">{t('payments.planDetail')} <ChevronRight className="w-4 h-4" /></button>
                   </div>
-                  <p className="text-[11.5px] text-slate-500 mt-0.5">{selectedRows.length} ta xizmat tanlangan · Qolgan: {remainingCount} ta</p>
+                  <p className="text-[11.5px] text-slate-500 mt-0.5">{t('payments.progressSummary', { selected: selectedRows.length, remaining: remainingCount })}</p>
                   <div className="mt-2 flex gap-1">
                     {Array.from({ length: Math.min(totalCount, 12) }).map((_, i) => {
                       const seg = totalCount <= 12 ? i : Math.floor((i * totalCount) / 12);
@@ -289,14 +301,14 @@ export default function MobilePayView({
             <div className="mt-3 rounded-[20px] bg-white border border-slate-200 shadow-sm p-3.5 flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center shrink-0"><Banknote className="w-6 h-6 text-emerald-700" /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-[15px] font-bold text-[#0b1f44]">Jami to'lov</p>
-                <p className="text-[12px] text-slate-500">{mode === 'services' ? `${selectedRows.length} ta xizmat uchun` : (debt > 0 ? `Umumiy qarz: ${fmtSum(debt)} so'm` : "Qarz yo'q")}</p>
+                <p className="text-[15px] font-bold text-[#0b1f44]">{t('payments.totalPay')}</p>
+                <p className="text-[12px] text-slate-500">{mode === 'services' ? t('payments.forServicesCount', { count: selectedRows.length }) : (debt > 0 ? `${t('payments.totalDebtShort')}: ${fmtSum(debt)} ${currency}` : t('payments.noDebt'))}</p>
               </div>
-              <p className="text-[22px] font-extrabold text-[#14a39a] whitespace-nowrap" data-testid="mobile-pay-total">{fmtSum(amt)} so'm</p>
+              <p className="text-[22px] font-extrabold text-[#14a39a] whitespace-nowrap" data-testid="mobile-pay-total">{fmtSum(amt)} {currency}</p>
             </div>
 
             {/* methods */}
-            <h2 className="mt-4 px-1 text-[16.5px] font-bold text-[#0b1f44]">To'lov usulini tanlang</h2>
+            <h2 className="mt-4 px-1 text-[16.5px] font-bold text-[#0b1f44]">{t('payments.chooseMethod')}</h2>
             <div className="mt-2 flex flex-col gap-2" data-testid="mobile-pay-methods">
               {PAY_METHODS.map((m) => {
                 const on = method === m.value;
@@ -315,7 +327,7 @@ export default function MobilePayView({
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold text-slate-800 leading-tight">{m.label}</span>
+                      <span className="block text-[14px] font-semibold text-slate-800 leading-tight">{methodLabel(m)}</span>
                       {m.sub ? <span className="block text-[11px] text-slate-500 leading-tight">{m.sub}</span> : null}
                     </span>
                   </button>
@@ -328,20 +340,20 @@ export default function MobilePayView({
               <div className="mt-3 rounded-[20px] bg-emerald-50/70 border border-emerald-100 p-3.5 flex items-center gap-3" data-testid="mobile-pay-receipt">
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onReceiptPick(f); e.target.value = ''; }} />
                 {receiptUrl ? (
-                  <img src={receiptUrl} alt="Chek" className="w-12 h-12 rounded-xl object-cover border border-emerald-200 shrink-0" />
+                  <img src={receiptUrl} alt={t('payments.receiptAlt')} className="w-12 h-12 rounded-xl object-cover border border-emerald-200 shrink-0" />
                 ) : (
                   <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center shrink-0"><FileText className="w-6 h-6 text-emerald-700" /></div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-[14px] font-bold text-[#0b1f44]">{receiptUrl ? 'Chek biriktirildi ✓' : "To'lov cheki yuklash"}</p>
-                  <p className="text-[11px] text-slate-500 leading-snug">Karta to'lovidan keyin chek rasmini yuklang (ixtiyoriy)</p>
+                  <p className="text-[14px] font-bold text-[#0b1f44]">{receiptUrl ? t('payments.receiptAttachedCheck') : t('payments.uploadReceiptTitle')}</p>
+                  <p className="text-[11px] text-slate-500 leading-snug">{t('payments.receiptCardHint')}</p>
                 </div>
                 {receiptUrl && onReceiptClear ? (
-                  <button type="button" onClick={onReceiptClear} className="h-10 px-3 rounded-xl border border-rose-200 bg-white text-rose-600 text-[12px] font-semibold shrink-0">O'chirish</button>
+                  <button type="button" onClick={onReceiptClear} className="h-10 px-3 rounded-xl border border-rose-200 bg-white text-rose-600 text-[12px] font-semibold shrink-0">{t('common.delete')}</button>
                 ) : (
                   <button type="button" onClick={() => fileRef.current?.click()} disabled={receiptUploading}
                     className="h-11 px-3 rounded-xl border border-dashed border-emerald-500 bg-white text-emerald-800 text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0">
-                    {receiptUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Chek yuklash
+                    {receiptUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {t('payments.uploadReceiptShort')}
                   </button>
                 )}
               </div>
@@ -358,7 +370,7 @@ export default function MobilePayView({
           className="w-full h-14 rounded-2xl text-white text-[16px] font-bold inline-flex items-center justify-center gap-2.5 shadow-lg disabled:opacity-50 active:scale-[0.99]"
           style={{ background: 'linear-gradient(180deg,#17a99f 0%,#0f8f86 100%)' }}>
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-[18px] h-[18px]" />}
-          {submitLabel || `${fmtSum(amt)} so'm to'lash`}
+          {submitLabel || t('payments.payAmountCta', { amount: `${fmtSum(amt)} ${currency}` })}
         </button>
       </div>
     </div>,

@@ -1,6 +1,16 @@
 /** Date-only values for clinic forms. UI shows dd.mm.yyyy; the API stores YYYY-MM-DD. */
+import { translate } from './appTranslate.js';
 
-export const INVALID_CLINIC_DATE_MESSAGE = "Sana noto'g'ri. Masalan: 23.12.2026";
+export function invalidClinicDateMessage() {
+  return translate('remaining.lib.invalidDate');
+}
+
+/** Resolves when read, so a language switch updates the message. */
+export const INVALID_CLINIC_DATE_MESSAGE = {
+  toString() { return invalidClinicDateMessage(); },
+  valueOf() { return invalidClinicDateMessage(); },
+  [Symbol.toPrimitive]() { return invalidClinicDateMessage(); },
+};
 
 const DATE_ONLY_KEYS = new Set([
   'birth_date',
@@ -33,7 +43,7 @@ function pad2(value) {
 }
 
 function invalidDateError(label) {
-  const err = new Error(label ? `${label} noto'g'ri. Masalan: 23.12.2026` : INVALID_CLINIC_DATE_MESSAGE);
+  const err = new Error(label ? translate('remaining.lib.invalidDateLabeled', { label }) : translate('remaining.lib.invalidDate'));
   err.code = 'invalid_date';
   return err;
 }
@@ -83,15 +93,15 @@ export function toDisplayDateOnly(value) {
   return `${day}.${month}.${year}`;
 }
 
-export function clinicDateError(value, { required = false, label = 'Sana' } = {}) {
+export function clinicDateError(value, { required = false, label = translate('common.date') } = {}) {
   if (value == null || String(value).trim() === '') {
-    return required ? `${label}ni kiriting. Masalan: 23.12.2026` : '';
+    return required ? translate('remaining.lib.requiredDateLabeled', { label }) : '';
   }
-  return toIsoDateOnly(value) ? '' : `${label} noto'g'ri. Masalan: 23.12.2026`;
+  return toIsoDateOnly(value) ? '' : translate('remaining.lib.invalidDateLabeled', { label });
 }
 
 /** Empty optional -> null. Invalid dates throw an Uzbek error instead of a Postgres message. */
-export function serializeDateOnly(value, { required = false, label = 'Sana' } = {}) {
+export function serializeDateOnly(value, { required = false, label = translate('common.date') } = {}) {
   const error = clinicDateError(value, { required, label });
   if (error) throw invalidDateError(label);
   return toIsoDateOnly(value);
@@ -101,13 +111,13 @@ export function serializeDateOnly(value, { required = false, label = 'Sana' } = 
 export function serializePatientDateFields(payload) {
   const next = { ...(payload || {}) };
   if (Object.prototype.hasOwnProperty.call(next, 'birth_date')) {
-    next.birth_date = serializeDateOnly(next.birth_date, { label: "Tug'ilgan sana" });
+    next.birth_date = serializeDateOnly(next.birth_date, { label: translate('newPatient.birthDate') });
   }
   if (Object.prototype.hasOwnProperty.call(next, 'registration_date')) {
-    next.registration_date = serializeDateOnly(next.registration_date, { label: "Ro'yxat sanasi" });
+    next.registration_date = serializeDateOnly(next.registration_date, { label: translate('patients.wizard.registrationDate') });
   }
   if (Object.prototype.hasOwnProperty.call(next, 'last_visit')) {
-    next.last_visit = serializeDateOnly(next.last_visit, { label: 'Oxirgi tashrif' });
+    next.last_visit = serializeDateOnly(next.last_visit, { label: translate('patients.lastVisit') });
   }
   return next;
 }
@@ -146,8 +156,8 @@ export function prepareEntityDateWrites(entityName, payload) {
 
 export function patientDatePayload({ birthDate = '', registrationDate = '' } = {}) {
   return {
-    birth_date: serializeDateOnly(birthDate, { label: "Tug'ilgan sana" }),
-    registration_date: serializeDateOnly(registrationDate, { required: true, label: "Ro'yxat sanasi" }),
+    birth_date: serializeDateOnly(birthDate, { label: translate('newPatient.birthDate') }),
+    registration_date: serializeDateOnly(registrationDate, { required: true, label: translate('patients.wizard.registrationDate') }),
   };
 }
 

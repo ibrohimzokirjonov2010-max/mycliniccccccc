@@ -31,12 +31,12 @@ export default function BranchCreateDialog({ open, onOpenChange, onCreate, branc
   };
 
   const messageFor = (code) => {
-    if (code === 'name') return t('settings.branches.nameRequired', 'Filial nomini kiriting');
-    if (code === 'address') return t('settings.branches.addressRequired', 'Manzilni kiriting');
-    if (code === 'phone') return t('settings.branches.phoneInvalid', 'Telefon +998 va 9 ta raqam bo‘lishi kerak');
-    if (code === 'duplicate') return t('settings.branches.duplicate', 'Bu nomli filial allaqachon bor');
-    if (code === 'rejected') return t('settings.branches.rejected', 'Filial qo‘shish uchun Premium tarif va administrator huquqi kerak');
-    return t('common.errorSave', 'Saqlashda xatolik');
+    if (code === 'name') return t('settings.branches.nameRequired');
+    if (code === 'address') return t('settings.branches.addressRequired');
+    if (code === 'phone') return t('settings.branches.phoneInvalid');
+    if (code === 'duplicate') return t('settings.branches.duplicate');
+    if (code === 'rejected') return t('settings.branches.rejected');
+    return t('common.errorSave');
   };
 
   const submit = async (event) => {
@@ -53,8 +53,8 @@ export default function BranchCreateDialog({ open, onOpenChange, onCreate, branc
       setForm(EMPTY);
       onOpenChange(false);
       toast.success(result?.missingTable
-        ? t('settings.branches.savedLocal', 'Filial shu qurilmada saqlandi')
-        : t('settings.branches.saved', 'Filial saqlandi'));
+        ? t('settings.branches.savedLocal')
+        : t('settings.branches.saved'));
     } catch (error) {
       const code = branchSaveErrorCode(error);
       if (code === 'name' || code === 'address' || code === 'phone' || code === 'duplicate') {
@@ -71,37 +71,37 @@ export default function BranchCreateDialog({ open, onOpenChange, onCreate, branc
       <DialogContent className="max-w-md" data-testid="branch-create-dialog">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{t('settings.branches.addTitle', 'Filial qo‘shish')}</DialogTitle>
+            <DialogTitle>{t('settings.branches.addTitle')}</DialogTitle>
             <DialogDescription>
-              {t('settings.branches.addHint', 'Nom va manzil majburiy. Telefon ixtiyoriy.')}
+              {t('settings.branches.addHint')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
-            <Label htmlFor="branch-name">{t('settings.branches.name', 'Filial nomi')}</Label>
+            <Label htmlFor="branch-name">{t('settings.branches.name')}</Label>
             <Input
               id="branch-name"
               value={form.name}
               aria-invalid={!!errors.name}
               onChange={(event) => setForm({ ...form, name: event.target.value })}
-              placeholder={t('settings.branches.name', 'Filial nomi')}
+              placeholder={t('settings.branches.name')}
               autoComplete="off"
             />
             {errors.name && <p className="text-xs font-medium text-red-600">{messageFor(errors.name === 'duplicate' ? 'duplicate' : 'name')}</p>}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="branch-address">{t('settings.branches.address', 'Manzil')}</Label>
+            <Label htmlFor="branch-address">{t('settings.branches.address')}</Label>
             <Input
               id="branch-address"
               value={form.address}
               aria-invalid={!!errors.address}
               onChange={(event) => setForm({ ...form, address: event.target.value })}
-              placeholder={t('settings.branches.address', 'Manzil')}
+              placeholder={t('settings.branches.address')}
               autoComplete="off"
             />
             {errors.address && <p className="text-xs font-medium text-red-600">{messageFor('address')}</p>}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="branch-phone">{t('settings.branches.phone', 'Telefon')}</Label>
+            <Label htmlFor="branch-phone">{t('settings.branches.phone')}</Label>
             <Input
               id="branch-phone"
               value={form.phone}
@@ -113,15 +113,15 @@ export default function BranchCreateDialog({ open, onOpenChange, onCreate, branc
             />
             {errors.phone
               ? <p className="text-xs font-medium text-red-600">{messageFor('phone')}</p>
-              : <p className="text-xs text-slate-400">{t('settings.branches.phoneOptional', 'Ixtiyoriy. +998 XX XXX XX XX')}</p>}
+              : <p className="text-xs text-slate-400">{t('settings.branches.phoneOptional')}</p>}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={close} disabled={saving}>
-              {t('common.cancel', 'Bekor qilish')}
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving} className="bg-slate-900 text-white">
               {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              {saving ? t('settings.branches.saving', 'Saqlanmoqda...') : t('settings.branches.add', 'Filial qo‘shish')}
+              {saving ? t('settings.branches.saving') : t('settings.branches.add')}
             </Button>
           </DialogFooter>
         </form>

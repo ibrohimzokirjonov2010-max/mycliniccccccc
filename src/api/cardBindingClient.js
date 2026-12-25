@@ -10,6 +10,7 @@
  *  - 'unavailable': /api bor, lekin xato beryapti — karta qadami bloklanadi (mock'ga TUSHMAYDI).
  */
 import { MOCK_SMS_CODE } from '@/config/cardBinding';
+import { translate } from '@/i18n/translate';
 
 async function post(path, body, token) {
   const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
@@ -33,17 +34,17 @@ async function post(path, body, token) {
 
 export function errorText(code) {
   const map = {
-    invalid_card_number: "Karta raqami noto'g'ri (16 raqam)",
-    invalid_expiry: "Amal qilish muddati noto'g'ri (OO/YY)",
-    invalid_sms_code: "SMS-kod noto'g'ri",
-    click_unavailable: "Click hozir javob bermayapti. Birozdan so'ng qayta urinib ko'ring",
-    too_many_requests: "Juda ko'p urinish. Bir necha daqiqadan so'ng qayta urinib ko'ring",
-    invalid_or_expired_proof: "Karta tasdig'i eskirgan. Kartani qaytadan tasdiqlang",
-    consent_required: "Avtomatik yechishga rozilik bering",
-    clinic_not_eligible: "Klinika uchun karta biriktirib bo'lmadi",
-    already_attached: "Bu klinikaga karta allaqachon biriktirilgan",
+    invalid_card_number: 'remaining.register.invalidCard16',
+    invalid_expiry: 'remaining.register.invalidExpiry',
+    invalid_sms_code: 'remaining.register.invalidSms',
+    click_unavailable: 'remaining.register.clickDown',
+    too_many_requests: 'remaining.register.tooManyMinutes',
+    invalid_or_expired_proof: 'remaining.register.proofExpired',
+    consent_required: 'remaining.register.consentCharge',
+    clinic_not_eligible: 'remaining.register.clinicNotEligible',
+    already_attached: 'remaining.register.alreadyAttached',
   };
-  return map[code] || 'Xatolik yuz berdi. Qayta urinib ko\'ring';
+  return translate(map[code] || 'remaining.register.genericRetry');
 }
 
 export async function getBindingStatus() {
@@ -72,7 +73,7 @@ export async function requestCard(mode, { cardNumber, expiry, token }) {
 export async function verifyCard(mode, { cardToken, smsCode, expiry, token }) {
   if (mode === 'local-mock') {
     await sleep(500);
-    if (String(smsCode) !== MOCK_SMS_CODE) throw new Error(`TEST REJIM: SMS-kod ${MOCK_SMS_CODE}`);
+    if (String(smsCode) !== MOCK_SMS_CODE) throw new Error(translate('remaining.register.testSms', { code: MOCK_SMS_CODE }));
     return { masked_pan: '8600 **** **** 0000', expiry, proof: `local-mock.${cardToken}` };
   }
   return post('/api/card/verify', { card_token: cardToken, sms_code: smsCode, expire_date: expiry }, token);

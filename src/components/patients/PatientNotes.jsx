@@ -131,8 +131,8 @@ function PatientNotes({ patientId }) {
         <EmptyState 
           icon={FileText} 
           variant="amber"
-          title={t('patientNotes.emptyTitle') || "Eslatmalar mavjud emas"} 
-          description={t('patientNotes.emptyDesc') || "Bemor bo'yicha muhim eslatma yoki qo'shimcha yozuvlar kiritilmagan."}
+          title={t('patientNotes.emptyTitle')} 
+          description={t('patientNotes.emptyDesc')}
         />
       ) : (
         <div className="space-y-3">

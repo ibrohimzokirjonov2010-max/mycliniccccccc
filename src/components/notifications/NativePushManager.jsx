@@ -14,12 +14,14 @@ import {
   requestBrowserNotificationPermission,
   showBrowserNotification,
 } from '@/lib/browserNotification';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * Small dismissible card. It stays hidden on the first screen after login
  * and appears after a few sessions or the first saved change.
  */
 export default function NativePushManager() {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [permission, setPermission] = useState(() => browserNotificationPermission());
@@ -63,15 +65,15 @@ export default function NativePushManager() {
         <Bell className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-bold text-slate-800">Eslatmalarni yoqing</p>
-        <p className="text-[12px] text-slate-500">Qabullar haqida xabar olish uchun bildirishnomani yoqing.</p>
+        <p className="text-[13px] font-bold text-slate-800">{t('remaining.ui.enableReminders')}</p>
+        <p className="text-[12px] text-slate-500">{t('remaining.ui.enableRemindersBody')}</p>
       </div>
       <button type="button" onClick={requestPermission} className="h-9 shrink-0 rounded-lg bg-slate-900 px-3 text-[12px] font-bold text-white">
-        Yoqish
+        {t('remaining.ui.enable')}
       </button>
       <button
         type="button"
-        aria-label="Yopish"
+        aria-label={t('common.close')}
         onClick={() => {
           dismissPushPrompt();
           setState((prev) => ({ ...prev, dismissed: true }));

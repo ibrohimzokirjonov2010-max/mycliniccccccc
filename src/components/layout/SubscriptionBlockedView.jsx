@@ -3,9 +3,11 @@ import { useAuth } from '@/lib/AuthContext';
 import { resolveClinicPlan } from '@/lib/clinicPlan';
 import { formatExpiryDate, supportContacts } from '@/lib/clinicExpiry';
 import { supportPhoneVisible } from '@/lib/supportContacts';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export default function SubscriptionBlockedView({ clinic }) {
   const { logout } = useAuth();
+  const { t } = useTranslation();
   const contacts = supportContacts();
   const plan = clinic ? (resolveClinicPlan(clinic) === 'basic' ? 'BASIC' : 'PRO') : '';
   const when = clinic?.expires_at ? formatExpiryDate(clinic.expires_at) : '';
@@ -13,10 +15,10 @@ export default function SubscriptionBlockedView({ clinic }) {
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950 px-4">
       <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-2xl">
-        <h1 className="text-2xl font-black tracking-tight text-slate-900">Tarif muddati tugagan</h1>
+        <h1 className="text-2xl font-black tracking-tight text-slate-900">{t('remaining.layout.tariffExpired')}</h1>
         <p className="mt-3 text-sm font-medium leading-relaxed text-slate-600">
-          {plan ? `${plan} tarifi ${when} sanasida tugagan. ` : ''}
-          Klinika ma'lumotlari yopiq. Muddatni uzaytirish uchun to'lov qiling.
+          {plan ? t('remaining.layout.tariffExpiredOn', { plan, date: when }) : ''}
+          {t('remaining.layout.clinicDataClosed')}
         </p>
         <div className="mt-6 flex flex-col gap-2">
           <a
@@ -26,7 +28,7 @@ export default function SubscriptionBlockedView({ clinic }) {
             className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-slate-900 text-sm font-bold text-white"
           >
             <CreditCard className="h-4 w-4" />
-            To'lov qilish
+            {t('remaining.layout.payNow')}
           </a>
           {supportPhoneVisible(contacts.phone) ? (
             <a
@@ -43,7 +45,7 @@ export default function SubscriptionBlockedView({ clinic }) {
             className="mt-2 inline-flex h-10 items-center justify-center gap-2 text-sm font-semibold text-slate-500"
           >
             <LogOut className="h-4 w-4" />
-            Chiqish
+            {t('common.logout')}
           </button>
         </div>
       </div>

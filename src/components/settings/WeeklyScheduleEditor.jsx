@@ -22,7 +22,7 @@ export default function WeeklyScheduleEditor({
   compact = false,
   t,
 }) {
-  const label = (key, fallback) => (typeof t === 'function' ? t(key, fallback) : fallback);
+  const label = (key, fallback) => (typeof t === 'function' ? t(key) : fallback);
 
   const patchDay = (dayId, next) => {
     if (readOnly) return;
@@ -57,7 +57,7 @@ export default function WeeklyScheduleEditor({
               </label>
               {!compact && (
                 <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${daySettings.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
-                  {daySettings.active ? label('settings.schedule.active', 'Faol') : label('settings.schedule.off', 'Dam')}
+                  {daySettings.active ? label('settings.schedule.active') : label('settings.schedule.off')}
                 </span>
               )}
             </div>
@@ -65,7 +65,7 @@ export default function WeeklyScheduleEditor({
             {daySettings.active ? (
               <div className={`flex items-center gap-1 text-xs ${compact ? '' : ''}`}>
                 <select
-                  aria-label={`${dayLabel} ${label('settings.schedule.start', 'Boshlanish')}`}
+                  aria-label={`${dayLabel} ${label('settings.schedule.start')}`}
                   value={daySettings.start}
                   disabled={readOnly}
                   className={compact
@@ -79,7 +79,7 @@ export default function WeeklyScheduleEditor({
                 </select>
                 <span className="text-slate-400 font-bold">-</span>
                 <select
-                  aria-label={`${dayLabel} ${label('settings.schedule.end', 'Tugash')}`}
+                  aria-label={`${dayLabel} ${label('settings.schedule.end')}`}
                   value={daySettings.end === '24:00' ? '00:00' : daySettings.end}
                   disabled={readOnly}
                   data-testid={dayId === '1' ? 'schedule-monday-end' : undefined}
@@ -94,7 +94,7 @@ export default function WeeklyScheduleEditor({
                 </select>
               </div>
             ) : (
-              compact ? <span className="text-[10px] text-slate-400 italic">{label('settings.schedule.dayOff', 'Dam olish')}</span> : null
+              compact ? <span className="text-[10px] text-slate-400 italic">{label('settings.schedule.dayOff')}</span> : null
             )}
           </div>
         );

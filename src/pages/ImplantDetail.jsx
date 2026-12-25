@@ -42,7 +42,6 @@ import ClinicalStepper, {
   CLINICAL_STEPS,
   getStatusRank,
   normalizeLifecycleStatus,
-  SHORT_STATUS_LABEL,
 } from '../components/implants/ClinicalStepper';
 import {
   PassportSpecsCard,
@@ -56,6 +55,46 @@ import { createJsPdf } from '@/lib/loadJsPdf';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { formatClinicDate } from '@/lib/clinicTime';
 import { tashkentToday } from '@/lib/clinicTime';
+
+const STEP_STATUS_KEY = {
+  reja: 'implants.status.planned',
+  joylandi: 'implants.status.placed',
+  integratsiya: 'implants.status.healing',
+  fomik: 'implants.status.formik',
+  abutment: 'implants.status.abutment',
+  protez: 'implants.status.crown',
+  yakun: 'implants.status.completed',
+};
+
+const LIFECYCLE_STATUS_KEY = {
+  Rejalashtirilgan: 'implants.status.planned', // i18n-allow: stored lifecycle status
+  planned: 'implants.status.planned',
+  "O'rnatildi": 'implants.status.placed', // i18n-allow: stored lifecycle status
+  placed: 'implants.status.placed',
+  Joylandi: 'implants.status.placed', // i18n-allow: stored lifecycle status
+  'Integratsiya jarayoni': 'implants.status.healing', // i18n-allow: stored lifecycle status
+  'Healing jarayoni': 'implants.status.healing', // i18n-allow: stored lifecycle status
+  healing: 'implants.status.healing',
+  "Formik qo'yildi": 'implants.status.formik', // i18n-allow: stored lifecycle status
+  Formik: 'implants.status.formik', // i18n-allow: stored lifecycle status
+  formik: 'implants.status.formik',
+  "Abutment qo'yildi": 'implants.status.abutment', // i18n-allow: stored lifecycle status
+  abutment: 'implants.status.abutment',
+  'Protez tayyor': 'implants.status.crown', // i18n-allow: stored lifecycle status
+  'Crown tayyor': 'implants.status.crown', // i18n-allow: stored lifecycle status
+  Koronka: 'implants.status.crown', // i18n-allow: stored lifecycle status
+  crown: 'implants.status.crown',
+  Tugallangan: 'implants.status.completed', // i18n-allow: stored lifecycle status
+  completed: 'implants.status.completed',
+  Muvaffaqiyatsiz: 'implants.status.failure', // i18n-allow: stored lifecycle status
+  Failure: 'implants.status.failure', // i18n-allow: stored lifecycle status
+  failure: 'implants.status.failure',
+};
+
+function lifecycleLabel(t, value) {
+  const key = LIFECYCLE_STATUS_KEY[value] || LIFECYCLE_STATUS_KEY[String(value || '')];
+  return key ? t(key) : (value || '');
+}
 
 // Defensive rendering helper
 const safeRender = (val, fallback = '—') => {
@@ -78,17 +117,17 @@ const toothIdToFdi = (id) => {
 
 // Preset Quick Services for Dental/Implant procedures
 const PRESET_SERVICES = [
-  { label: 'Metallokeramika Karonka', name: 'Metallokeramika Karonka', icon: CrownIcon, iconColor: 'text-indigo-600', defaultPrice: 800000, category: 'Ortopediya' },
-  { label: 'Zirkon Karonka', name: 'Zirkon Karonka', icon: CrownIcon, iconColor: 'text-indigo-600', defaultPrice: 1500000, category: 'Ortopediya' },
-  { label: 'E-Max Press Karonka', name: 'E-Max Karonka', icon: CrownIcon, iconColor: 'text-indigo-600', defaultPrice: 1800000, category: 'Ortopediya' },
-  { label: 'Yopiq Sinus-lifting', name: 'Yopiq Sinus-lifting', icon: SinusLiftIcon, iconColor: 'text-sky-600', defaultPrice: 1500000, category: 'Sinus' },
-  { label: 'Ochiq Sinus-lifting', name: 'Ochiq Sinus-lifting', icon: SinusLiftIcon, iconColor: 'text-sky-600', defaultPrice: 2500000, category: 'Sinus' },
-  { label: 'Suyak ekish (Bone graft)', name: 'Suyak ekish (Bone graft)', icon: BoneGraftIcon, iconColor: 'text-emerald-600', defaultPrice: 1200000, category: 'Graft' },
-  { label: 'Membrana qo\'yish', name: 'Membrana qo\'yish', icon: BoneGraftIcon, iconColor: 'text-emerald-600', defaultPrice: 800000, category: 'Graft' },
-  { label: 'Standart Abutment', name: 'Standart Abutment', icon: AbutmentIcon, iconColor: 'text-purple-600', defaultPrice: 300000, category: 'Komponent' },
-  { label: 'Individual Zirkon Abutment', name: 'Individual Zirkon Abutment', icon: AbutmentIcon, iconColor: 'text-purple-600', defaultPrice: 600000, category: 'Komponent' },
-  { label: 'Formik (Healing Abutment)', name: 'Formik qo\'yish', icon: FormerIcon, iconColor: 'text-amber-600', defaultPrice: 100000, category: 'Komponent' },
-  { label: 'Boshqa amaliyot', name: 'Boshqa xizmat', icon: DentalSurgicalIcon, iconColor: 'text-slate-600', defaultPrice: 500000, category: 'Boshqa' }
+  { labelKey: 'implants.detail.presetMetal', name: 'Metallokeramika Karonka', icon: CrownIcon, iconColor: 'text-indigo-600', defaultPrice: 800000, category: 'Ortopediya' }, // i18n-allow: stored catalog service name
+  { labelKey: 'implants.detail.presetZircon', name: 'Zirkon Karonka', icon: CrownIcon, iconColor: 'text-indigo-600', defaultPrice: 1500000, category: 'Ortopediya' }, // i18n-allow: stored catalog service name
+  { labelKey: 'implants.detail.presetEmax', name: 'E-Max Karonka', icon: CrownIcon, iconColor: 'text-indigo-600', defaultPrice: 1800000, category: 'Ortopediya' },
+  { labelKey: 'implants.detail.presetClosedSinus', name: 'Yopiq Sinus-lifting', icon: SinusLiftIcon, iconColor: 'text-sky-600', defaultPrice: 1500000, category: 'Sinus' }, // i18n-allow: stored catalog service name
+  { labelKey: 'implants.detail.presetOpenSinus', name: 'Ochiq Sinus-lifting', icon: SinusLiftIcon, iconColor: 'text-sky-600', defaultPrice: 2500000, category: 'Sinus' }, // i18n-allow: stored catalog service name
+  { labelKey: 'implants.detail.presetGraft', name: 'Suyak ekish (Bone graft)', icon: BoneGraftIcon, iconColor: 'text-emerald-600', defaultPrice: 1200000, category: 'Graft' }, // i18n-allow: stored catalog service name
+  { labelKey: 'implants.detail.presetMembrane', name: 'Membrana qo\'yish', icon: BoneGraftIcon, iconColor: 'text-emerald-600', defaultPrice: 800000, category: 'Graft' }, // i18n-allow: stored catalog service name
+  { labelKey: 'implants.detail.presetAbutment', name: 'Standart Abutment', icon: AbutmentIcon, iconColor: 'text-purple-600', defaultPrice: 300000, category: 'Komponent' },
+  { labelKey: 'implants.detail.presetZirconAbutment', name: 'Individual Zirkon Abutment', icon: AbutmentIcon, iconColor: 'text-purple-600', defaultPrice: 600000, category: 'Komponent' },
+  { labelKey: 'implants.detail.presetFormer', name: 'Formik qo\'yish', icon: FormerIcon, iconColor: 'text-amber-600', defaultPrice: 100000, category: 'Komponent' }, // i18n-allow: stored catalog service name
+  { labelKey: 'implants.detail.presetOther', name: 'Boshqa xizmat', icon: DentalSurgicalIcon, iconColor: 'text-slate-600', defaultPrice: 500000, category: 'Boshqa' } // i18n-allow: stored catalog service name
 ];
 
 export default function ImplantDetail() {
@@ -115,7 +154,7 @@ export default function ImplantDetail() {
 
   // New Service Form State
   const [serviceForm, setServiceForm] = useState({
-    service_name: 'Metallokeramika Karonka',
+    service_name: 'Metallokeramika Karonka', // i18n-allow: stored catalog service name
     date: tashkentToday(),
     tooth_number: '',
     firma: '',
@@ -127,7 +166,7 @@ export default function ImplantDetail() {
   const [uploadingSlot, setUploadingSlot] = useState(null);
   const [addMilestoneOpen, setAddMilestoneOpen] = useState(false);
   const [milestoneForm, setMilestoneForm] = useState({
-    status: 'Integratsiya bosqichi',
+    status: 'Integratsiya bosqichi', // i18n-allow: stored clinical stage default
     date: tashkentToday(),
     note: '',
     doctor: ''
@@ -143,7 +182,7 @@ export default function ImplantDetail() {
       let currentImplant = items[0] || null;
       
       if (currentImplant && !currentImplant.lifecycle_status) {
-        currentImplant.lifecycle_status = "O'rnatildi";
+        currentImplant.lifecycle_status = "O'rnatildi"; // i18n-allow: stored lifecycle status
       }
       
       setImplant(currentImplant);
@@ -167,11 +206,11 @@ export default function ImplantDetail() {
       }
     } catch (err) {
       console.error(err);
-      toast.error("Ma'lumotlarni yuklashda xatolik");
+      toast.error(t('implants.detail.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -379,11 +418,11 @@ export default function ImplantDetail() {
       <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mb-4">
         <AlertTriangle className="w-8 h-8" />
       </div>
-      <h2 className="text-xl font-black text-slate-900 mb-2">{t('implants.notFound') || "Implant ma'lumoti topilmadi"}</h2>
-      <p className="text-sm text-slate-500 mb-6">Ushbu yozuv o'chirilgan yoki mavjud emas bo'lishi mumkin.</p>
+      <h2 className="text-xl font-black text-slate-900 mb-2">{t('implants.detail.missingTitle')}</h2>
+      <p className="text-sm text-slate-500 mb-6">{t('implants.detail.missingBody')}</p>
       <Link to="/implants">
         <Button className="rounded-xl font-black gap-2 bg-[#14b8a6] hover:bg-[#0d9488] text-white">
-          <ArrowLeft className="w-4 h-4" /> Implantlar ro'yxatiga qaytish
+          <ArrowLeft className="w-4 h-4" /> {t('implants.detail.backToList')}
         </Button>
       </Link>
     </div>
@@ -472,13 +511,11 @@ export default function ImplantDetail() {
         stage_media: nextStageMedia,
       });
 
-      toast.success(language === 'ru'
-        ? ('Фото ' + slotKey + ' сохранено')
-        : (slotKey + ' rasmi saqlandi'));
+      toast.success(t('implants.detail.photoSaved', { slot: slotKey }));
       load();
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? 'Ошибка загрузки фото' : 'Rasm yuklashda xatolik');
+      toast.error(t('implants.detail.photoError'));
       throw err;
     } finally {
       setUploadingSlot(null);
@@ -486,7 +523,7 @@ export default function ImplantDetail() {
   };
   const handleSaveMilestone = async () => {
     if (!milestoneForm.status.trim()) {
-      toast.warning(language === 'ru' ? 'Введите название этапа' : 'Bosqich nomini kiriting');
+      toast.warning(t('implants.detail.stageNameRequired'));
       return;
     }
     const newEntry = {
@@ -501,11 +538,11 @@ export default function ImplantDetail() {
         timeline: updatedTimeline
       });
       setAddMilestoneOpen(false);
-      toast.success(language === 'ru' ? 'Клинический этап добавлен!' : "Klinik bosqich qo'shildi!");
+      toast.success(t('implants.detail.stageAdded'));
       load();
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? 'Ошибка сохранения' : 'Saqlashda xatolik');
+      toast.error(t('common.errorSave'));
     }
   };
 
@@ -525,10 +562,8 @@ export default function ImplantDetail() {
       id: 'stage-' + Date.now(),
       date: new Date().toISOString(),
       status: step.label,
-      note: language === 'ru'
-        ? `Этап переведён в "${step.labelRu || step.label}"`
-        : `Bosqich "${step.label}" holatiga o'tkazildi`,
-      user: activeTooth.doctor || 'Shifokor',
+      note: t('implants.detail.stageMoved', { stage: t(STEP_STATUS_KEY[step.id] || 'implants.status.placed') }),
+      user: activeTooth.doctor || t('implants.detail.doctor'),
       tooth_fdi: toothFdi || undefined,
       tooth_key: toothKey || undefined,
       lifecycle_value: newStatus,
@@ -592,7 +627,7 @@ export default function ImplantDetail() {
 
       await base44.entities.Implant.update(realImplantId, payload);
 
-      toast.success(`Implant #${toothFdi || activeTooth.id}: "${step.label}" bosqichiga o'tkazildi!`, {
+      toast.success(t('implants.detail.stageAdvanced', { tooth: toothFdi || activeTooth.id, stage: t(STEP_STATUS_KEY[step.id] || 'implants.status.placed') }), {
         icon: '🦷',
       });
       // Reja qatorlari holati implant bosqichiga mos yangilanadi (qarz summasi o'zgarmaydi).
@@ -601,7 +636,7 @@ export default function ImplantDetail() {
       load();
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? 'Ошибка обновления статуса' : "Bosqichni yangilashda xatolik");
+      toast.error(t('implants.detail.stageUpdateError'));
       load();
     }
   };
@@ -609,7 +644,7 @@ export default function ImplantDetail() {
   // Handle Adding a New Service
   const handleOpenAddService = () => {
     setServiceForm({
-      service_name: 'Metallokeramika Karonka',
+      service_name: 'Metallokeramika Karonka', // i18n-allow: stored catalog service name
       date: activeTooth.placement_date || tashkentToday(),
       tooth_number: activeToothNumberFdi,
       firma: firmaNom,
@@ -629,7 +664,7 @@ export default function ImplantDetail() {
 
   const handleSaveNewService = async () => {
     if (!serviceForm.service_name.trim()) {
-      toast.warning("Xizmat nomini kiriting");
+      toast.warning(t('implants.detail.serviceNameRequired'));
       return;
     }
 
@@ -647,8 +682,8 @@ export default function ImplantDetail() {
     const now = new Date().toISOString();
     const timeline = [...(activeTooth.timeline || []), {
       date: now,
-      status: "Xizmat qo'shildi",
-      note: `${newSvc.service_name} (${newSvc.price.toLocaleString()} so'm) ro'yxatga kiritildi`,
+      status: "Xizmat qo'shildi", // i18n-allow: stored timeline status
+      note: `${newSvc.service_name} (${newSvc.price.toLocaleString()} so'm) ro'yxatga kiritildi`, // i18n-allow: stored timeline note
       user: 'Dr.'
     }];
 
@@ -660,13 +695,13 @@ export default function ImplantDetail() {
       syncImplantPlan({ ...implant, id: realImplantId, services_list: updatedServices }, { createPlan: false })
         .catch((planErr) => console.error('Implant plan sync failed:', planErr));
       setServiceModalOpen(false);
-      toast.success(language === 'ru' ? "Услуга успешно добавлена!" : "Xizmat muvaffaqiyatli qo'shildi!", {
+      toast.success(t('implants.detail.serviceAdded'), {
         duration: 2500,
       });
       load();
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? "Ошибка сохранения услуги" : "Xizmatni saqlashda xatolik");
+      toast.error(t('implants.detail.serviceSaveError'));
     }
   };
 
@@ -674,10 +709,10 @@ export default function ImplantDetail() {
     const stored = Array.isArray(implant?.services_list) ? implant.services_list : [];
     const target = stored.find((s) => s.id === serviceId);
     if (!target || target.deletable === false || target.is_primary || String(serviceId).startsWith('primary-')) {
-      toast.warning(language === 'ru' ? "Основную операцию импланта нельзя удалить. Используйте 'Редактировать'." : "Asosiy implant xizmatini o'chirib bo'lmaydi. Uni 'Tahrirlash' tugmasi orqali o'zgartirishingiz mumkin.");
+      toast.warning(t('implants.detail.cannotDeleteMain'));
       return;
     }
-    if (!window.confirm(language === 'ru' ? "Вы уверены, что хотите удалить эту услугу?" : "Ushbu xizmatni o'chirishni tasdiqlaysizmi?")) return;
+    if (!window.confirm(t('implants.detail.confirmDeleteService'))) return;
 
     const updatedServices = stored.filter(s => s.id !== serviceId);
     try {
@@ -686,13 +721,13 @@ export default function ImplantDetail() {
       });
       syncImplantPlan({ ...implant, id: realImplantId, services_list: updatedServices }, { createPlan: false })
         .catch((planErr) => console.error('Implant plan sync failed:', planErr));
-      toast.success(language === 'ru' ? "Услуга удалена!" : "Xizmat o'chirildi!", {
+      toast.success(t('implants.detail.serviceDeleted'), {
         duration: 2500,
       });
       load();
     } catch (err) {
       console.error(err);
-      toast.error(language === 'ru' ? "Ошибка при удалении" : "O'chirishda xatolik");
+      toast.error(t('common.errorDelete'));
     }
   };
 
@@ -713,10 +748,10 @@ export default function ImplantDetail() {
     setImplant((prev) => (prev ? { ...prev, ...payload } : prev));
     try {
       await base44.entities.Implant.update(realImplantId, payload);
-      toast.success('Pasport saqlandi');
+      toast.success(t('implants.detail.passportSaved'));
     } catch (err) {
       console.error(err);
-      toast.error('Pasport saqlanmadi');
+      toast.error(t('implants.detail.passportSaveError'));
       load();
     }
   };
@@ -726,20 +761,20 @@ export default function ImplantDetail() {
     const doc = await createJsPdf();
     doc.setFontSize(20);
     doc.setTextColor(20, 153, 173);
-    doc.text(`${clinicName} — Implant & Jarrohlik Xizmatlari Kartasi`, 20, 20);
+    doc.text(t('implants.detail.pdfTitle', { clinic: clinicName }), 20, 20);
     doc.setTextColor(31, 41, 55);
     doc.setFontSize(11);
     doc.line(20, 24, 190, 24);
 
     const rows = [
-      ['Bemor (F.I.Sh)', activeTooth.patient_name || '—'],
-      ['Telefon', activeTooth.patient_phone || '—'],
-      ['Mas\'ul shifokor', activeTooth.doctor || '—'],
-      ['Tish raqami (FDI)', teethList.map(n => `#${toothIdToFdi(n)}`).join(', ') || '—'],
-      ['Firma / Brend', firmaNom],
-      ['Jami Xizmatlar Qiymati', `${caseServicesSum.toLocaleString()} so'm`],
-      ['O\'rnatilgan sana', activeTooth.placement_date || '—'],
-      ['Holati', activeTooth.lifecycle_status || 'O\'rnatildi'],
+      [t('implants.detail.pdfPatient'), activeTooth.patient_name || '—'],
+      [t('implants.detail.phone'), activeTooth.patient_phone || '—'],
+      [t('implants.detail.pdfDoctor'), activeTooth.doctor || '—'],
+      [t('implants.detail.toothNumber'), teethList.map(n => `#${toothIdToFdi(n)}`).join(', ') || '—'],
+      [t('implants.detail.brandLab'), firmaNom],
+      [t('implants.detail.pdfTotal'), `${caseServicesSum.toLocaleString()} ${t('common.currency')}`],
+      [t('implants.detail.placedDate'), activeTooth.placement_date || '—'],
+      [t('implants.detail.statusLabel'), activeTooth.lifecycle_status || t('implants.status.placed')],
     ];
 
     let y = 32;
@@ -754,25 +789,25 @@ export default function ImplantDetail() {
     // Services Breakdown table
     y += 5;
     doc.setFont(undefined, 'bold');
-    doc.text('Xizmatlar & Amaliyotlar Ro\'yxati:', 20, y);
+    doc.text(t('implants.detail.pdfServices'), 20, y);
     y += 7;
 
     linkedCase.rows.forEach((s, idx) => {
       doc.setFont(undefined, 'normal');
-      const toothBit = s.tooth_number ? `#${s.tooth_number}` : 'Umumiy';
-      doc.text(`${idx + 1}. ${s.service_name} (${toothBit}) — ${s.firma || firmaNom} — ${Number(s.price).toLocaleString()} so'm [${s.date}]`, 25, y);
+      const toothBit = s.tooth_number ? `#${s.tooth_number}` : t('implants.detail.general');
+      doc.text(`${idx + 1}. ${s.service_name} (${toothBit}) — ${s.firma || firmaNom} — ${Number(s.price).toLocaleString()} ${t('common.currency')} [${s.date}]`, 25, y);
       y += 6;
     });
 
     const tishStr = teethList.map(n => toothIdToFdi(n)).join('-');
-    doc.save(`Implant_Xizmatlar_${(activeTooth.patient_name || 'Bemor').replace(/\s+/g, '_')}_#${tishStr}.pdf`);
-    toast.success("Implant kartasi PDF formatida yuklab olindi!");
+    doc.save(`Implant_Xizmatlar_${(activeTooth.patient_name || 'patient').replace(/\s+/g, '_')}_#${tishStr}.pdf`);
+    toast.success(t('implants.detail.pdfDone'));
   };
 
   // Export Single Implant to CSV (Excel)
   const exportExcelCSV = () => {
     try {
-      const headers = ["№", "Xizmatlar", "Sana", "Tish raqami", "Firma nomi", "Narxi (so'm)", "Izoh"];
+      const headers = ['№', t('implants.detail.csvServices'), t('implants.detail.csvDate'), t('implants.detail.csvTooth'), t('implants.detail.csvBrand'), t('implants.detail.csvPrice', { currency: t('common.currency') }), t('implants.detail.csvNote')];
       const dataRows = linkedCase.rows.map((s, idx) => [
         idx + 1,
         `"${(s.service_name || '').replace(/"/g, '""')}"`,
@@ -791,82 +826,82 @@ export default function ImplantDetail() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Implant_Xizmatlar_${(activeTooth.patient_name || 'Bemor').replace(/\s+/g, '_')}_#${teethList.join('-')}.csv`);
+      link.setAttribute("download", `Implant_Xizmatlar_${(activeTooth.patient_name || 'patient').replace(/\s+/g, '_')}_#${teethList.join('-')}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Excel (.csv) xizmatlar jadvali yuklab olindi!");
+      toast.success(t('implants.detail.csvDone'));
     } catch (e) {
       console.error(e);
-      toast.error("Eksportda xatolik");
+      toast.error(t('implants.detail.exportError'));
     }
   };
 
   // Reminder status calculation
   const reminderInfo = (() => {
-    if (!activeTooth.reminder_date) return { text: 'Belgilanmagan', badge: 'bg-slate-100 text-slate-600' };
+    if (!activeTooth.reminder_date) return { text: t('implants.detail.notSet'), badge: 'bg-slate-100 text-slate-600' };
     const today = new Date();
     const rd = new Date(activeTooth.reminder_date);
     const daysLeft = Math.ceil((rd - today) / 86400000);
-    if (daysLeft < 0) return { text: `${Math.abs(daysLeft)} kun o'tdi`, badge: 'bg-rose-50 text-rose-700 border-rose-200' };
-    if (daysLeft === 0) return { text: "Bugun!", badge: 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse' };
-    if (daysLeft <= 7) return { text: `${daysLeft} kun qoldi`, badge: 'bg-amber-50 text-amber-700 border-amber-200' };
-    return { text: `${daysLeft} kun qoldi`, badge: 'bg-blue-50 text-blue-700 border-blue-200' };
+    if (daysLeft < 0) return { text: t('implants.detail.daysAgo', { days: Math.abs(daysLeft) }), badge: 'bg-rose-50 text-rose-700 border-rose-200' };
+    if (daysLeft === 0) return { text: t('implants.detail.today'), badge: 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse' };
+    if (daysLeft <= 7) return { text: t('implants.detail.daysLeft', { days: daysLeft }), badge: 'bg-amber-50 text-amber-700 border-amber-200' };
+    return { text: t('implants.detail.daysLeft', { days: daysLeft }), badge: 'bg-blue-50 text-blue-700 border-blue-200' };
   })();
 
   // Excel Parameters Table Rows Specification
   const excelSpecRows = [
     {
       num: 1,
-      key: language === 'ru' ? "Пациент (Ф.И.О)" : "Bemor (F.I.Sh)",
+      key: t('implants.detail.patientFull'),
       val: safeRender(activeTooth.patient_name),
-      sub: activeTooth.patient_phone || (language === 'ru' ? "Телефон не указан" : "Telefon kiritilmagan"),
+      sub: activeTooth.patient_phone || t('implants.detail.phoneMissing'),
       badge: "bg-teal-50 text-teal-700 border-teal-200",
       icon: UserRound
     },
     {
       num: 2,
-      key: language === 'ru' ? "Номера зубов (FDI)" : "Tish Raqamlari (FDI)",
+      key: t('implants.detail.teethFdi'),
       val: teethList.length > 0 ? teethList.map(n => `#${toothIdToFdi(n)}`).join(', ') : '—',
-      sub: language === 'ru' ? "Международная формула FDI" : "Xalqaro FDI tish formulasi",
+      sub: t('implants.detail.fdiFormula'),
       badge: "bg-slate-900 text-white font-mono",
       icon: ImplantIcon
     },
     {
       num: 3,
-      key: language === 'ru' ? "Фирма / Бренд" : "Firma / Brend Nomi",
+      key: t('implants.detail.brandName'),
       val: firmaNom,
-      sub: activeTooth.brend ? `${activeTooth.brend} ${activeTooth.diameter && activeTooth.length ? `(Ø${activeTooth.diameter}×${activeTooth.length}mm)` : ''}` : (language === 'ru' ? 'Стандартная модель' : 'Standart model'),
+      sub: activeTooth.brend ? `${activeTooth.brend} ${activeTooth.diameter && activeTooth.length ? `(Ø${activeTooth.diameter}×${activeTooth.length}mm)` : ''}` : t('implants.detail.standardModel'),
       badge: "bg-indigo-50 text-indigo-700 border-indigo-200",
       icon: Building2
     },
     {
       num: 4,
-      key: language === 'ru' ? "Общая стоимость операций" : "Jami Amaliyotlar Narxi",
-      val: `${caseServicesSum.toLocaleString()} ${language === 'ru' ? 'UZS' : "so'm"}`,
-      sub: language === 'ru' ? "Общая сумма всех услуг" : "Barcha xizmatlar umumiy yig'indisi",
+      key: t('implants.detail.totalOps'),
+      val: `${caseServicesSum.toLocaleString()} ${t('common.currency')}`,
+      sub: t('implants.detail.totalOpsSub'),
       badge: "bg-emerald-50 text-emerald-700 border-emerald-200 font-mono",
       icon: ClinicalRevenueIcon,
       highlight: true
     },
     {
       num: 5,
-      key: language === 'ru' ? "Дата установки" : "O'rnatilgan Sana",
+      key: t('implants.detail.placedDate'),
       val: safeRender(activeTooth.placement_date),
-      sub: language === 'ru' ? "Дата проведения операции" : "Jarrohlik o'tkazilgan sana",
+      sub: t('implants.detail.surgeryDate'),
       badge: "bg-slate-100 text-slate-800 font-mono",
       icon: CalendarDays
     },
     {
       num: 6,
-      key: language === 'ru' ? "Размеры (Диаметр × Длина)" : "O'lchamlari (Diametr × Uzunlik)",
+      key: t('implants.detail.sizeLabel'),
       val: (activeTooth.diameter || activeTooth.length) 
         ? `${activeTooth.diameter || '—'} mm × ${activeTooth.length || '—'} mm` 
-        : (language === 'ru' ? "Не указано" : "Kiritilmagan"),
+        : t('implants.detail.notEntered'),
       sub: (activeTooth.diameter || activeTooth.length) 
-        ? (language === 'ru' ? "Параметры тела импланта" : "Implant tanasi parametrlari") 
-        : (language === 'ru' ? "Диаметр и длина не внесены (Опционально)" : "Diametr va uzunlik kiritilmagan (Ixtiyoriy)"),
+        ? t('implants.detail.bodyParams') 
+        : t('implants.detail.sizeMissing'),
       badge: (activeTooth.diameter || activeTooth.length) 
         ? "bg-sky-50 text-sky-700 border-sky-200 font-mono" 
         : "bg-slate-100 text-slate-500 font-semibold",
@@ -874,13 +909,13 @@ export default function ImplantDetail() {
     },
     {
       num: 7,
-      key: language === 'ru' ? "Торк (Первичная стабильность)" : "Torque (Birlamchi Barqarorlik)",
-      val: activeTooth.torque ? `${activeTooth.torque} Ncm` : (language === 'ru' ? "Не измерено" : "O'lchanmagan"),
+      key: t('implants.detail.torqueLabel'),
+      val: activeTooth.torque ? `${activeTooth.torque} Ncm` : t('implants.detail.notMeasured'),
       sub: activeTooth.torque 
         ? (Number(activeTooth.torque) >= 35 
-            ? (language === 'ru' ? "Оптимально (≥35 Ncm)" : "Optimal (≥35 Ncm)") 
-            : (language === 'ru' ? "Низкая стабильность" : "Past barqarorlik")) 
-        : (language === 'ru' ? "Динамометрический ключ (Опционально)" : "Dinamometrik kalit o'lchovi (Ixtiyoriy)"),
+            ? t('implants.detail.torqueOptimal') 
+            : t('implants.detail.torqueLow')) 
+        : t('implants.detail.torqueOptional'),
       badge: activeTooth.torque 
         ? (Number(activeTooth.torque) >= 35 
             ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-mono" 
@@ -890,13 +925,13 @@ export default function ImplantDetail() {
     },
     {
       num: 8,
-      key: language === 'ru' ? "ISQ (Индекс остеоинтеграции)" : "ISQ (Osseointegratsiya Ko'rsatkichi)",
-      val: activeTooth.isq ? `${activeTooth.isq} ISQ` : (language === 'ru' ? "Не измерено" : "O'lchanmagan"),
+      key: t('implants.detail.isqLabel'),
+      val: activeTooth.isq ? `${activeTooth.isq} ISQ` : t('implants.detail.notMeasured'),
       sub: activeTooth.isq 
         ? (Number(activeTooth.isq) >= 65 
-            ? (language === 'ru' ? "Высокая стабильность (Возможна нагрузка)" : "Yuqori barqarorlik (Aktiv yuklash)") 
-            : (language === 'ru' ? "Требует наблюдения" : "Kuzatuv talab")) 
-        : (language === 'ru' ? "RFA Osstell o'lchovi (Опционально)" : "RFA Osstell o'lchovi (Ixtiyoriy)"),
+            ? t('implants.detail.isqHigh') 
+            : t('implants.detail.isqWatch')) 
+        : t('implants.detail.isqOptional'),
       badge: activeTooth.isq 
         ? "bg-indigo-50 text-indigo-700 border-indigo-200 font-mono" 
         : "bg-slate-100 text-slate-500 font-semibold",
@@ -904,35 +939,35 @@ export default function ImplantDetail() {
     },
     {
       num: 9,
-      key: language === 'ru' ? "Тип кости (Плотность кости)" : "Suyak Turi (Bone Density)",
+      key: t('implants.detail.boneLabel'),
       val: safeRender(activeTooth.bone_type),
-      sub: activeTooth.bone_type ? (language === 'ru' ? `Классификация по Мишу: ${activeTooth.bone_type}` : `Misch klassifikatsiyasi: ${activeTooth.bone_type}`) : (language === 'ru' ? 'Не указано' : 'Kiritilmagan'),
+      sub: activeTooth.bone_type ? t('implants.detail.misch', { type: activeTooth.bone_type }) : t('implants.detail.notEntered'),
       badge: "bg-amber-50 text-amber-800 border-amber-200",
       icon: Layers
     },
     {
       num: 10,
-      key: language === 'ru' ? "Номер партии / Серия" : "Lot / Seriya Raqami",
-      val: activeTooth.lot_number || (language === 'ru' ? "Не указан" : "Kiritilmagan"),
+      key: t('implants.detail.lotLabel'),
+      val: activeTooth.lot_number || t('implants.detail.notEntered'),
       sub: activeTooth.lot_number 
-        ? (language === 'ru' ? "Заводской номер партии паспорта" : "Zavod pasport partiya raqami") 
-        : (language === 'ru' ? "Заводской стикер партии не прикреплен" : "Zavod stikeri / lot raqami kiritilmagan"),
+        ? t('implants.detail.lotPassport') 
+        : t('implants.detail.lotMissing'),
       badge: activeTooth.lot_number ? "bg-slate-900 text-white font-mono" : "bg-slate-100 text-slate-500 font-semibold",
       icon: Hash
     },
     {
       num: 11,
-      key: language === 'ru' ? "Ответственный врач" : "Mas'ul Shifokor",
+      key: t('implants.detail.doctorLabel'),
       val: safeRender(activeTooth.doctor),
-      sub: language === 'ru' ? "Имплантолог, проводивший операцию" : "Operatsiyani bajargan implantolog",
+      sub: t('implants.detail.doctorSub'),
       badge: "bg-teal-50 text-teal-700 border-teal-200",
       icon: UserRound
     },
     {
       num: 12,
-      key: language === 'ru' ? "Контрольное напоминание (Recall)" : "Nazorat Eslatmasi (Recall)",
-      val: activeTooth.reminder_date ? `${activeTooth.reminder_date} (${reminderInfo.text})` : (language === 'ru' ? 'Не назначено' : 'Belgilanmagan'),
-      sub: activeTooth.reminder_months && activeTooth.reminder_months !== 'custom' ? (language === 'ru' ? `План на ${activeTooth.reminder_months} мес.` : `${activeTooth.reminder_months} oylik reja`) : (language === 'ru' ? 'Срок' : 'Muddati'),
+      key: t('implants.detail.recallLabel'),
+      val: activeTooth.reminder_date ? `${activeTooth.reminder_date} (${reminderInfo.text})` : t('implants.detail.notSet'),
+      sub: activeTooth.reminder_months && activeTooth.reminder_months !== 'custom' ? t('implants.detail.recallPlan', { months: activeTooth.reminder_months }) : t('implants.detail.recallDue'),
       badge: reminderInfo.badge,
       icon: BellRing
     }
@@ -940,7 +975,7 @@ export default function ImplantDetail() {
 
   const brandLine = firmaNom + (activeTooth?.brend && String(activeTooth.brend).trim() && String(activeTooth.brend).trim() !== String(firmaNom).trim() ? ` · ${activeTooth.brend}` : '');
 
-  const patientName = safeRender(activeTooth.patient_name, 'Bemor');
+  const patientName = safeRender(activeTooth.patient_name, t('common.patient'));
   const patientInitials = String(patientName)
     .split(/\s+/)
     .filter(Boolean)
@@ -991,17 +1026,17 @@ export default function ImplantDetail() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <h1 className="text-[16px] font-extrabold text-slate-900 leading-tight line-clamp-2 whitespace-normal break-normal [overflow-wrap:normal] [word-break:normal] min-w-0">{patientName}</h1>
-                    <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"><span className="w-2 h-2 rounded-full bg-emerald-500" />{SHORT_STATUS_LABEL[normalizeLifecycleStatus(activeTooth?.lifecycle_status || activeTooth?.status)] || 'Faol'}</span>
+                    <span className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"><span className="w-2 h-2 rounded-full bg-emerald-500" />{lifecycleLabel(t, normalizeLifecycleStatus(activeTooth?.lifecycle_status || activeTooth?.status)) || t('implants.detail.active')}</span>
                   </div>
-                  <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal">{clinicName || 'Klinika'}</p>
-                  <p className="text-[12px] text-slate-500 leading-tight line-clamp-2 whitespace-normal">BEMOR{phoneDigits ? ` · +${phoneIntl.replace(/^(\d{3})(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5')}` : ''}</p>
+                  <p className="text-[13px] text-slate-500 leading-tight line-clamp-2 whitespace-normal">{clinicName || t('implants.detail.clinicFallback')}</p>
+                  <p className="text-[12px] text-slate-500 leading-tight line-clamp-2 whitespace-normal">{t('implants.detail.patientBadge')}{phoneDigits ? ` · +${phoneIntl.replace(/^(\d{3})(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5')}` : ''}</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 mt-3">
-                <a href={phoneIntl ? `tel:+${phoneIntl}` : undefined} onClick={(e) => { if (!phoneIntl) { e.preventDefault(); toast.error("Raqam yo'q"); } }} className="h-11 rounded-xl bg-white border border-blue-200 text-blue-700 text-[14px] font-bold flex items-center justify-center gap-1.5"><Phone className="w-4 h-4" />Qo'ng'iroq</a>
-                <a href={phoneIntl ? `https://t.me/+${phoneIntl}` : undefined} target="_blank" rel="noreferrer" onClick={(e) => { if (!phoneIntl) { e.preventDefault(); toast.error("Raqam yo'q"); } }} className="h-11 rounded-xl bg-white border border-blue-200 text-blue-700 text-[14px] font-bold flex items-center justify-center gap-1.5"><Send className="w-4 h-4" />Telegram</a>
+                <a href={phoneIntl ? `tel:+${phoneIntl}` : undefined} onClick={(e) => { if (!phoneIntl) { e.preventDefault(); toast.error(t('implants.detail.noPhone')); } }} className="h-11 rounded-xl bg-white border border-blue-200 text-blue-700 text-[14px] font-bold flex items-center justify-center gap-1.5"><Phone className="w-4 h-4" />{t('implants.detail.call')}</a>
+                <a href={phoneIntl ? `https://t.me/+${phoneIntl}` : undefined} target="_blank" rel="noreferrer" onClick={(e) => { if (!phoneIntl) { e.preventDefault(); toast.error(t('implants.detail.noPhone')); } }} className="h-11 rounded-xl bg-white border border-blue-200 text-blue-700 text-[14px] font-bold flex items-center justify-center gap-1.5"><Send className="w-4 h-4" />Telegram</a>
                 {activeTooth.patient_id ? (
-                  <Link to={`/patients/${activeTooth.patient_id}`} state={profileState()} className="h-11 rounded-xl bg-white border border-slate-200 text-slate-700 text-[14px] font-bold flex items-center justify-center gap-1.5"><UserRound className="w-4 h-4" />Bemor profili</Link>
+                  <Link to={`/patients/${activeTooth.patient_id}`} state={profileState()} className="h-11 rounded-xl bg-white border border-slate-200 text-slate-700 text-[14px] font-bold flex items-center justify-center gap-1.5"><UserRound className="w-4 h-4" />{t('implants.detail.patientProfile')}</Link>
                 ) : <span />}
               </div>
             </div>
@@ -1009,7 +1044,7 @@ export default function ImplantDetail() {
             {/* Tooth chart */}
             <div className={card}>
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-[16px] font-extrabold text-slate-900">Tish joyi (FDI)</h3>
+                <h3 className="text-[16px] font-extrabold text-slate-900">{t('implants.detail.toothPlace')}</h3>
               </div>
               <ImplantToothChart
                 patientId={implant?.patient_id}
@@ -1044,14 +1079,14 @@ export default function ImplantDetail() {
             {/* Implant data */}
             <div className={card}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><span className="w-9 h-9 rounded-xl bg-teal-50 text-[#14b8a6] flex items-center justify-center"><ImplantIcon className="w-5 h-5" /></span>Implant ma'lumotlari</h3>
-                <button type="button" onClick={() => setEditOpen(true)} className="h-10 px-3 rounded-xl border border-blue-200 text-blue-700 text-[13px] font-bold flex items-center gap-1.5"><Edit2 className="w-4 h-4" />O'zgartirish</button>
+                <h3 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><span className="w-9 h-9 rounded-xl bg-teal-50 text-[#14b8a6] flex items-center justify-center"><ImplantIcon className="w-5 h-5" /></span>{t('implants.detail.implantInfo')}</h3>
+                <button type="button" onClick={() => setEditOpen(true)} className="h-10 px-3 rounded-xl border border-blue-200 text-blue-700 text-[13px] font-bold flex items-center gap-1.5"><Edit2 className="w-4 h-4" />{t('implants.detail.edit')}</button>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <div><span className={label}>Brend <span className="text-rose-500">*</span></span><div className={cn(field, 'flex items-center truncate')}>{brand || '—'}</div></div>
-                <div><span className={label}>Model</span><div className={cn(field, 'flex items-center truncate')}>{model || '—'}</div></div>
-                <div><span className={label}>O'lcham (mm)</span><div className={cn(field, 'flex items-center truncate')}>{size || '—'}</div></div>
-                {[['lot_number', 'Lot / Seriya', 'L24091'], ['torque', 'Torque (Ncm)', '35'], ['isq', 'ISQ', '70']].map(([k, l, ph]) => (
+                <div><span className={label}>{t('implants.detail.brand')} <span className="text-rose-500">*</span></span><div className={cn(field, 'flex items-center truncate')}>{brand || '—'}</div></div>
+                <div><span className={label}>{t('implants.detail.model')}</span><div className={cn(field, 'flex items-center truncate')}>{model || '—'}</div></div>
+                <div><span className={label}>{t('implants.detail.sizeMm')}</span><div className={cn(field, 'flex items-center truncate')}>{size || '—'}</div></div>
+                {[['lot_number', t('implants.detail.lotSeries'), 'L24091'], ['torque', 'Torque (Ncm)', '35'], ['isq', 'ISQ', '70']].map(([k, l, ph]) => (
                   <label key={`${activeTooth?.id}-${k}`} className="block">
                     <span className={label}>{l}</span>
                     <input defaultValue={activeTooth?.[k] || ''} placeholder={ph} onBlur={(e) => { const v = e.target.value.trim(); if (v !== String(activeTooth?.[k] || '')) saveClinicalField(k, v); }} className={cn(field, 'bg-slate-50 placeholder:text-slate-300 placeholder:font-normal')} />
@@ -1063,8 +1098,8 @@ export default function ImplantDetail() {
             {/* Stages */}
             <div className={card}>
               <div className="flex items-center justify-between mb-2">
-                <h3 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><UserRound className="w-5 h-5" /></span>Davolash bosqichlari</h3>
-                <button type="button" onClick={() => setAddMilestoneOpen(true)} className="h-10 px-3 rounded-xl bg-emerald-50 text-emerald-700 text-[13px] font-bold flex items-center gap-1"><Plus className="w-4 h-4" />Bosqich qo'shish</button>
+                <h3 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><UserRound className="w-5 h-5" /></span>{t('implants.detail.stages')}</h3>
+                <button type="button" onClick={() => setAddMilestoneOpen(true)} className="h-10 px-3 rounded-xl bg-emerald-50 text-emerald-700 text-[13px] font-bold flex items-center gap-1"><Plus className="w-4 h-4" />{t('implants.detail.addStage')}</button>
               </div>
               <div className="relative">
                 {CLINICAL_STEPS.filter((s) => s.id !== 'protez' || rank >= 5).map((step, i, arr) => {
@@ -1076,9 +1111,9 @@ export default function ImplantDetail() {
                       {i < arr.length - 1 && <span className={cn('absolute left-[13px] top-[34px] w-0.5 h-[22px]', reached ? 'bg-emerald-400' : 'bg-slate-200')} />}
                       <span className={cn('w-7 h-7 rounded-full shrink-0 flex items-center justify-center', reached ? 'bg-emerald-500 text-white' : 'border-2 border-slate-300 bg-white')}>{reached && <Check className="w-4 h-4" />}</span>
                       <button type="button" onClick={() => handleStepChange(step)} className="flex-1 min-w-0 my-1 h-11 rounded-xl border border-slate-200 bg-white px-3 flex items-center gap-2 text-left active:bg-slate-50">
-                        <span className="w-[124px] shrink-0 text-[14px] font-bold text-slate-900 truncate">{step.label}</span>
+                        <span className="w-[124px] shrink-0 text-[14px] font-bold text-slate-900 truncate">{t(STEP_STATUS_KEY[step.id] || 'implants.status.placed')}</span>
                         <span className="flex-1 min-w-0 flex items-center gap-1.5 text-[13px] text-slate-500 truncate"><CalendarDays className="w-4 h-4 shrink-0" />{d || '—'}</span>
-                        <span className={cn('shrink-0 h-7 px-2 rounded-full text-[12px] font-bold flex items-center', reached ? 'bg-emerald-50 text-emerald-700' : current ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500')}>{reached ? 'Bajarilgan' : current ? 'Joriy' : 'Kutilmoqda'}</span>
+                        <span className={cn('shrink-0 h-7 px-2 rounded-full text-[12px] font-bold flex items-center', reached ? 'bg-emerald-50 text-emerald-700' : current ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500')}>{reached ? t('implants.detail.done') : current ? t('implants.detail.current') : t('implants.detail.pending')}</span>
                         <ChevronRightIcon className="w-4 h-4 text-slate-400 shrink-0" />
                       </button>
                     </div>
@@ -1100,16 +1135,16 @@ export default function ImplantDetail() {
             {/* Payment info */}
             <div className={card}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><Receipt className="w-5 h-5" /></span>To'lov ma'lumotlari</h3>
-                <button type="button" onClick={() => navigate('/payments', { state: { openAddModal: true, prefillPatient: activeTooth.patient_id, prefillPatientName: patientName } })} className="h-10 px-3 rounded-xl border border-blue-200 text-blue-700 text-[13px] font-bold flex items-center gap-1"><Plus className="w-4 h-4" />To'lov qo'shish</button>
+                <h3 className="flex items-center gap-2 text-[16px] font-extrabold text-slate-900"><span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><Receipt className="w-5 h-5" /></span>{t('implants.detail.paymentInfo')}</h3>
+                <button type="button" onClick={() => navigate('/payments', { state: { openAddModal: true, prefillPatient: activeTooth.patient_id, prefillPatientName: patientName } })} className="h-10 px-3 rounded-xl border border-blue-200 text-blue-700 text-[13px] font-bold flex items-center gap-1"><Plus className="w-4 h-4" />{t('implants.detail.addPayment')}</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-slate-200 p-3"><p className="text-[13px] text-slate-500">Jami narxi</p><p className="text-[17px] font-extrabold text-slate-900">{Number(caseServicesSum || 0).toLocaleString('ru-RU').replace(/,/g, ' ')} so'm</p></div>
-                <div className="rounded-xl border border-rose-100 bg-rose-50/40 p-3"><p className="text-[13px] text-rose-500">Bemor qarzi</p><p className="text-[17px] font-extrabold text-rose-600">{debt.toLocaleString('ru-RU').replace(/,/g, ' ')} so'm</p></div>
+                <div className="rounded-xl border border-slate-200 p-3"><p className="text-[13px] text-slate-500">{t('implants.detail.totalPrice')}</p><p className="text-[17px] font-extrabold text-slate-900">{Number(caseServicesSum || 0).toLocaleString('ru-RU').replace(/,/g, ' ')} {t('common.currency')}</p></div>
+                <div className="rounded-xl border border-rose-100 bg-rose-50/40 p-3"><p className="text-[13px] text-rose-500">{t('implants.detail.patientDebt')}</p><p className="text-[17px] font-extrabold text-rose-600">{debt.toLocaleString('ru-RU').replace(/,/g, ' ')} {t('common.currency')}</p></div>
               </div>
               <div className="grid grid-cols-2 gap-2 mt-2">
-                <button type="button" onClick={() => setFacturaOpen(true)} className="h-11 rounded-xl border border-slate-200 text-[14px] font-bold text-slate-700 flex items-center justify-center gap-1.5"><Printer className="w-4 h-4 text-[#14b8a6]" />Chop etish</button>
-                <button type="button" onClick={exportPDF} className="h-11 rounded-xl border border-slate-200 text-[14px] font-bold text-slate-700 flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" />Xizmatlar kartasi</button>
+                <button type="button" onClick={() => setFacturaOpen(true)} className="h-11 rounded-xl border border-slate-200 text-[14px] font-bold text-slate-700 flex items-center justify-center gap-1.5"><Printer className="w-4 h-4 text-[#14b8a6]" />{t('implants.detail.print')}</button>
+                <button type="button" onClick={exportPDF} className="h-11 rounded-xl border border-slate-200 text-[14px] font-bold text-slate-700 flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" />{t('implants.detail.serviceCard')}</button>
               </div>
             </div>
 
@@ -1140,7 +1175,7 @@ export default function ImplantDetail() {
             className="min-h-[44px] h-11 sm:h-9 px-3.5 rounded-xl border-slate-200 text-xs font-bold text-slate-700 gap-1.5 bg-white hover:bg-slate-50"
           >
             <Printer className="w-4 h-4 text-[#14b8a6] shrink-0" />
-            <span>{language === 'ru' ? 'Печать' : 'Chop etish'}</span>
+            <span>{t('implants.detail.print')}</span>
           </Button>
           <Button
             variant="outline"
@@ -1148,7 +1183,7 @@ export default function ImplantDetail() {
             onClick={exportPDF}
             className="min-h-[44px] h-11 sm:h-9 px-3.5 rounded-xl border-slate-200 text-xs font-bold text-slate-700 gap-1.5 bg-white hover:bg-slate-50 col-span-2 sm:col-span-1"
           >
-            <span>Xizmatlar kartasi</span>
+            <span>{t('implants.detail.serviceCard')}</span>
           </Button>
           <Button
             size="sm"
@@ -1156,7 +1191,7 @@ export default function ImplantDetail() {
             className="min-h-[44px] h-11 sm:h-9 px-3.5 rounded-xl text-xs font-black text-white gap-1.5 bg-[#14b8a6] hover:bg-teal-600 shadow-sm"
           >
             <Edit2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{language === 'ru' ? 'Редактировать' : 'Tahrirlash'}</span>
+            <span>{t('common.edit')}</span>
           </Button>
           {activeTooth.patient_id && (
             <Link to={`/patients/${activeTooth.patient_id}`} state={profileState()} className="col-span-2 sm:col-span-1">
@@ -1166,7 +1201,7 @@ export default function ImplantDetail() {
                 className="w-full min-h-[44px] h-11 sm:h-9 px-3.5 rounded-xl border-slate-200 text-xs font-bold text-slate-700 gap-1.5 bg-white hover:bg-slate-50"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                <span>{language === 'ru' ? 'Профиль пациента' : 'Bemor profili'}</span>
+                <span>{t('implants.detail.patientProfile')}</span>
               </Button>
             </Link>
           )}
@@ -1185,7 +1220,7 @@ export default function ImplantDetail() {
                 {patientName}
               </h1>
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {language === 'ru' ? 'Пациент' : 'Bemor'}
+                {t('implants.detail.patient')}
               </div>
             </div>
           </div>
@@ -1205,7 +1240,7 @@ export default function ImplantDetail() {
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                {language === 'ru' ? 'Бренд' : 'Implant'}
+                {t('implants.detail.brand')}
               </div>
               <div className="text-sm font-black text-slate-900 truncate">{brandDisplay}</div>
             </div>
@@ -1219,7 +1254,7 @@ export default function ImplantDetail() {
                 {switcherItems.map((imp) => {
                   const fdi = switcherItemFdi(imp) || '—';
                   const selected = imp.id === activeTooth?.id;
-                  const short = SHORT_STATUS_LABEL[normalizeLifecycleStatus(imp.lifecycle_status || imp.status)] || '—';
+                  const short = lifecycleLabel(t, normalizeLifecycleStatus(imp.lifecycle_status || imp.status)) || '—';
                   return (
                     <button
                       key={imp.id}
@@ -1259,7 +1294,7 @@ export default function ImplantDetail() {
             <Tooth className="w-4 h-4" />
           </div>
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-            {language === 'ru' ? 'Место зуба (FDI)' : 'Tish Joyi (FDI)'}
+            {t('implants.detail.toothPlace')}
           </h3>
         </div>
         <ImplantToothChart
@@ -1330,10 +1365,10 @@ export default function ImplantDetail() {
         <DialogContent className="sm:max-w-lg rounded-3xl p-6 border-slate-200 shadow-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900">
-              {language === 'ru' ? 'Добавить услугу и операцию' : 'Yangi Xizmat & Amaliyot Qo\'shish'}
+              {t('implants.detail.addServiceTitle')}
             </DialogTitle>
             <DialogDescription className="sr-only">
-              {language === 'ru' ? 'Дополнительная услуга для этого импланта' : "Ushbu implant uchun qo'shimcha xizmat"}
+              {t('implants.detail.addServiceDesc')}
             </DialogDescription>
           </DialogHeader>
 
@@ -1342,7 +1377,7 @@ export default function ImplantDetail() {
             {/* Quick Presets Grid */}
             <div>
               <Label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">
-                {language === 'ru' ? 'БЫСТРЫЙ ВЫБОР УСЛУГИ:' : 'Tezkor Xizmat Tanlash:'}
+                {t('implants.detail.quickPick')}
               </Label>
               <div className="grid grid-cols-2 gap-2">
                 {PRESET_SERVICES.map(p => {
@@ -1360,22 +1395,10 @@ export default function ImplantDetail() {
                       )}
                     >
                       <span className="font-bold text-xs text-slate-900 truncate">
-                        {language === 'ru' ? (p.label || '')
-                          .replace(/Metallokeramika Karonka/gi, 'Металлокерамика')
-                          .replace(/Zirkon Karonka/gi, 'Циркон коронка')
-                          .replace(/E-Max Press Karonka/gi, 'E-Max коронка')
-                          .replace(/Yopiq Sinus-lifting/gi, 'Закрытый синус-лифтинг')
-                          .replace(/Ochiq Sinus-lifting/gi, 'Открытый синус-лифтинг')
-                          .replace(/Suyak ekish \(Bone graft\)/gi, 'Костная пластика')
-                          .replace(/Membrana qo'yish/gi, 'Мембрана')
-                          .replace(/Standart Abutment/gi, 'Стандартный абатмент')
-                          .replace(/Individual Zirkon Abutment/gi, 'Индивидуальный циркон')
-                          .replace(/Formik \(Healing Abutment\)/gi, 'Формирователь десны')
-                          .replace(/Boshqa amaliyot/gi, 'Другая услуга')
-                          : p.label}
+                        {t(p.labelKey)}
                       </span>
                       <span className="text-[10px] font-mono font-black text-emerald-700 mt-1">
-                        {p.defaultPrice.toLocaleString()} {language === 'ru' ? 'UZS' : "so'm"}
+                        {p.defaultPrice.toLocaleString()} {t('common.currency')}
                       </span>
                     </button>
                   );
@@ -1388,11 +1411,11 @@ export default function ImplantDetail() {
               
               {/* Xizmat nomi */}
               <div>
-                <Label className="text-xs font-bold text-slate-700 mb-1 block">{language === 'ru' ? 'Название услуги' : 'Xizmat Nomi'}</Label>
+                <Label className="text-xs font-bold text-slate-700 mb-1 block">{t('implants.detail.serviceName')}</Label>
                 <Input
                   value={serviceForm.service_name}
                   onChange={e => setServiceForm(prev => ({ ...prev, service_name: e.target.value }))}
-                  placeholder="Masalan: Metallokeramika Karonka yoki Sinus-lifting"
+                  placeholder={t('implants.detail.servicePlaceholder')}
                   className="h-10 rounded-xl border-slate-200 font-bold text-xs"
                 />
               </div>
@@ -1400,7 +1423,7 @@ export default function ImplantDetail() {
               {/* Sana & Tish raqami */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{language === 'ru' ? 'Дата операции' : 'Amaliyot Sanasi'}</Label>
+                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{t('implants.detail.surgeryDateLabel')}</Label>
                   <ClinicDateField
                     value={serviceForm.date}
                     onChange={e => setServiceForm(prev => ({ ...prev, date: e.target.value }))}
@@ -1409,7 +1432,7 @@ export default function ImplantDetail() {
                 </div>
 
                 <div>
-                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{language === 'ru' ? 'Номер зуба (FDI)' : 'Tish Raqami (FDI)'}</Label>
+                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{t('implants.detail.toothNumber')}</Label>
                   <Input
                     value={serviceForm.tooth_number}
                     onChange={e => setServiceForm(prev => ({ ...prev, tooth_number: e.target.value }))}
@@ -1422,17 +1445,17 @@ export default function ImplantDetail() {
               {/* Firma & Narxi */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{language === 'ru' ? 'Фирма / Бренд / Лаборатория' : 'Firma / Brend / Lab'}</Label>
+                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{t('implants.detail.brandLabFull')}</Label>
                   <Input
                     value={serviceForm.firma}
                     onChange={e => setServiceForm(prev => ({ ...prev, firma: e.target.value }))}
-                    placeholder="Masalan: Dentium, Osstem yoki Zirkon Lab"
+                    placeholder={t('implants.detail.brandPlaceholder')}
                     className="h-10 rounded-xl border-slate-200 font-bold text-xs"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{language === 'ru' ? 'Цена (UZS)' : 'Narxi (so\'m)'}</Label>
+                  <Label className="text-xs font-bold text-slate-700 mb-1 block">{t('implants.detail.priceLabel', { currency: t('common.currency') })}</Label>
                   <Input
                     type="number"
                     value={serviceForm.price}
@@ -1444,11 +1467,11 @@ export default function ImplantDetail() {
 
               {/* Izoh */}
               <div>
-                <Label className="text-xs font-bold text-slate-700 mb-1 block">{language === 'ru' ? 'Заметки врача / Комментарий' : 'Izoh / Shifokor Qaydlari'}</Label>
+                <Label className="text-xs font-bold text-slate-700 mb-1 block">{t('implants.detail.notes')}</Label>
                 <Textarea
                   value={serviceForm.notes}
                   onChange={e => setServiceForm(prev => ({ ...prev, notes: e.target.value }))}
-                  placeholder="Material, laboratoriya topshirilgan sana yoki qo'shimcha tafsilotlar..."
+                  placeholder={t('implants.detail.notesPlaceholder')}
                   rows={2}
                   className="rounded-xl border-slate-200 text-xs font-semibold"
                 />
@@ -1458,9 +1481,9 @@ export default function ImplantDetail() {
 
             {/* Total Highlight */}
             <div className="bg-emerald-50/80 p-3 rounded-2xl border border-emerald-200 flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-emerald-900">{language === 'ru' ? 'УСТАНОВЛЕННАЯ ЦЕНА:' : 'Belgilangan Narx:'}</span>
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-900">{t('implants.detail.setPrice')}</span>
               <span className="text-base font-black font-mono text-emerald-700">
-                {(Number(serviceForm.price) || 0).toLocaleString()} {language === 'ru' ? 'UZS' : "so'm"}
+                {(Number(serviceForm.price) || 0).toLocaleString()} {t('common.currency')}
               </span>
             </div>
 
@@ -1470,13 +1493,13 @@ export default function ImplantDetail() {
                 onClick={() => setServiceModalOpen(false)}
                 className="rounded-xl text-xs font-bold h-9.5 px-4"
               >
-                {language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                {t('common.cancel')}
               </Button>
               <Button 
                 onClick={handleSaveNewService}
                 className="bg-[#00D084] hover:bg-[#00B875] text-white font-black text-xs rounded-xl h-9.5 px-5 cursor-pointer shadow-md shadow-[#00D084]/20"
               >
-                {language === 'ru' ? '+ Сохранить услугу' : '+ Xizmatni Saqlash'}
+                {t('implants.detail.saveService')}
               </Button>
             </div>
 
@@ -1488,14 +1511,14 @@ export default function ImplantDetail() {
       <Dialog open={deleteConfirm} onOpenChange={setDeleteConfirm}>
         <DialogContent className="sm:max-w-sm rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-black text-slate-900">O'chirishni tasdiqlaysizmi?</DialogTitle>
+            <DialogTitle className="text-base font-black text-slate-900">{t('implants.detail.deleteTitle')}</DialogTitle>
             <DialogDescription className="text-xs text-slate-500 leading-relaxed">
-              Ushbu implant va unga tegishli barcha jarrohlik ma'lumotlari o'chiriladi. Ushbu amalni ortga qaytarib bo'lmaydi.
+              {t('implants.detail.deleteBody')}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setDeleteConfirm(false)} className="rounded-xl text-xs font-bold">
-              Bekor qilish
+              {t('common.cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -1503,16 +1526,16 @@ export default function ImplantDetail() {
                 try {
                   await base44.entities.Implant.delete(id);
                   await removeImplantPlan(implant).catch((planErr) => console.error('Implant plan cleanup failed:', planErr));
-                  toast.success("Implant o'chirildi!");
+                  toast.success(t('implants.detail.deleted'));
                   navigate('/implants');
                 } catch (e) {
                   console.error(e);
-                  toast.error("O'chirishda xatolik");
+                  toast.error(t('common.errorDelete'));
                 }
               }}
               className="rounded-xl text-xs font-black"
             >
-              Ha, o'chirilsin
+              {t('implants.detail.confirmDelete')}
             </Button>
           </div>
         </DialogContent>
@@ -1535,22 +1558,22 @@ export default function ImplantDetail() {
           <DialogHeader>
             <DialogTitle className="text-base font-black text-slate-900 flex items-center gap-2">
               <Clock className="w-4 h-4 text-[#14b8a6]" />
-              {language === 'ru' ? 'Добавить клинический этап' : "Yangi klinik bosqichni qayd etish"}
+              {t('implants.detail.milestoneTitle')}
             </DialogTitle>
             <DialogDescription className="sr-only">
-              {language === 'ru' ? 'Клинический этап импланта' : 'Implant klinik bosqichi'}
+              {t('implants.detail.milestoneDesc')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 pt-2">
             <div>
               <Label className="text-xs font-bold text-slate-700 mb-1 block">
-                {language === 'ru' ? 'Название этапа' : 'Bosqich nomi'}
+                {t('implants.detail.stageName')}
               </Label>
               <Input
                 value={milestoneForm.status}
                 onChange={(e) => setMilestoneForm(prev => ({ ...prev, status: e.target.value }))}
-                placeholder="Masalan: Integratsiya bosqichi, Abutment o'rnatildi, Protez yakunlandi"
+                placeholder={t('implants.detail.stagePlaceholder')}
                 className="h-10 rounded-xl border-slate-200 text-xs font-bold"
               />
             </div>
@@ -1558,7 +1581,7 @@ export default function ImplantDetail() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs font-bold text-slate-700 mb-1 block">
-                  {language === 'ru' ? 'Дата' : 'Sana'}
+                  {t('implants.detail.date')}
                 </Label>
                 <ClinicDateField
                   value={milestoneForm.date}
@@ -1568,7 +1591,7 @@ export default function ImplantDetail() {
               </div>
               <div>
                 <Label className="text-xs font-bold text-slate-700 mb-1 block">
-                  {language === 'ru' ? 'Врач' : 'Shifokor'}
+                  {t('implants.detail.doctor')}
                 </Label>
                 <Input
                   value={milestoneForm.doctor}
@@ -1581,12 +1604,12 @@ export default function ImplantDetail() {
 
             <div>
               <Label className="text-xs font-bold text-slate-700 mb-1 block">
-                {language === 'ru' ? 'Параметры и примечания' : 'Klinik parametrlar va izoh'}
+                {t('implants.detail.stageNotes')}
               </Label>
               <Textarea
                 value={milestoneForm.note}
                 onChange={(e) => setMilestoneForm(prev => ({ ...prev, note: e.target.value }))}
-                placeholder="Masalan: ISQ: 72 | Suyak turi: D2 | Protokol: Delayed"
+                placeholder={t('implants.detail.stageNotesPlaceholder')}
                 rows={2}
                 className="rounded-xl border-slate-200 text-xs font-medium"
               />
@@ -1599,14 +1622,14 @@ export default function ImplantDetail() {
                 onClick={() => setAddMilestoneOpen(false)}
                 className="rounded-xl text-xs font-bold"
               >
-                {language === 'ru' ? 'Отмена' : 'Bekor qilish'}
+                {t('common.cancel')}
               </Button>
               <Button
                 size="sm"
                 onClick={handleSaveMilestone}
                 className="bg-[#14b8a6] hover:bg-[#0d9488] text-white rounded-xl text-xs font-black px-4 cursor-pointer"
               >
-                {language === 'ru' ? 'Сохранить этап' : "Bosqichni saqlash"}
+                {t('implants.detail.saveStage')}
               </Button>
             </div>
           </div>
@@ -1636,7 +1659,7 @@ export default function ImplantDetail() {
                 style={{ pointerEvents: 'auto' }}
                 onClick={() => setFacturaOpen(false)}
               >
-                {language === 'ru' ? 'Закрыть' : 'Yopish'}
+                {t('common.close')}
               </button>
               <button
                 type="button"
@@ -1646,7 +1669,7 @@ export default function ImplantDetail() {
                 onClick={() => printImplantFactura()}
               >
                 <Printer className="w-4 h-4" />
-                {language === 'ru' ? 'Печать' : 'Chop etish'}
+                {t('implants.detail.print')}
               </button>
             </div>
             <ImplantWizardFactura

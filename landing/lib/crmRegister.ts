@@ -53,21 +53,21 @@ async function readBody(response: Response) {
 
 function failFromCrm(status: number, error: string) {
   if (status === 409 || error === "phone_taken" || error === "username_taken" || error === "clinic_taken") {
-    throw new CrmRegisterError("Bu telefon yoki email allaqachon ro'yxatdan o'tgan. Kirishdan foydalaning.", 409);
+    throw new CrmRegisterError("errIdentityTaken", 409);
   }
   if (error === "weak_password") {
-    throw new CrmRegisterError("Parol kamida 8 ta belgi va 1 ta raqamdan iborat bo'lsin.", 400);
+    throw new CrmRegisterError("errPasswordWeak", 400);
   }
   if (error === "phone_format" || error === "phone_required") {
-    throw new CrmRegisterError("Telefon raqamini +998 bilan kiriting.", 400);
+    throw new CrmRegisterError("errPhoneRequired", 400);
   }
   if (error === "bad_username") {
-    throw new CrmRegisterError("Login yaratilmadi. Qayta urinib ko'ring.", 400);
+    throw new CrmRegisterError("errLoginCreateFailed", 400);
   }
   if (status === 429 || error === "too_many_requests") {
-    throw new CrmRegisterError("Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring.", 429);
+    throw new CrmRegisterError("errTooManyAttempts", 429);
   }
-  throw new CrmRegisterError("Klinika CRM ga yozilmadi. Qayta urinib ko'ring.", 502);
+  throw new CrmRegisterError("errCrmWriteFailed", 502);
 }
 
 async function postCrm(action: string, body: Record<string, unknown>, fetchImpl: FetchLike) {
@@ -156,5 +156,5 @@ export async function registerClinicOnCrm(input: CrmRegisterInput, fetchImpl: Fe
       username,
     };
   }
-  throw new CrmRegisterError("Klinika CRM ga yozilmadi. Qayta urinib ko'ring.", 502);
+  throw new CrmRegisterError("errCrmWriteFailed", 502);
 }

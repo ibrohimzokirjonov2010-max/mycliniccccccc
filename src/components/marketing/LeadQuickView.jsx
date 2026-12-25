@@ -16,7 +16,7 @@ import { branchIdForWrite, inheritedBranchId } from '@/lib/branchScope';
 
 export default function LeadQuickView({ lead, isOpen, onClose }) {
   useBackClose(!!isOpen, onClose);
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [isConverting, setIsConverting] = useState(false);
 
@@ -34,7 +34,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
          clinic_id: userClinic,
          status: 'Active',
          ...(branchId ? { branch_id: branchId } : {}),
-         notes: `Ushbu bemor Avto-Generatsiya orqali Marketing (Facebook/Instagram) bo'limidan o'tkazildi. Asl Lead ID: ${lead.id}`
+         notes: t('remaining.leads.convertedFromMarketingNote', { id: lead.id })
        });
        
        if (patientError) throw patientError;
@@ -46,13 +46,13 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
 
        if (leadError) throw leadError;
 
-       alert("🎉 Muaffaqiyatli! Mijoz bemorlar bazasiga o'tkazildi!");
+       alert(t('remaining.leads.convertSuccessAlert'));
        onClose();
        // Reload page to reflect UI changes across all tabs
        window.location.reload(); 
     } catch(err) {
        console.error(err);
-       alert("Konvertatsiya vaqtida xatolik yuz berdi: " + err.message);
+       alert(t('remaining.leads.convertErrorAlert', { message: err.message }));
     } finally {
        setIsConverting(false);
     }
@@ -74,12 +74,13 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
     platformName = "Telegram Bot / Ads";
     PlatformIcon = MessageCircle;
     iconBgClass = "bg-sky-50 text-sky-500 border border-sky-100";
+  // i18n-allow: stored source alias
   } else if (srcLower.includes('phone') || srcLower.includes('qo\'ng\'iroq') || srcLower.includes('call')) {
-    platformName = "Telefon Qo'ng'irog'i";
+    platformName = t('remaining.leads.phoneCallTitle');
     PlatformIcon = Phone;
     iconBgClass = "bg-emerald-50 text-emerald-600 border border-emerald-100";
   } else if (srcLower.includes('website') || srcLower.includes('sayt') || srcLower.includes('google')) {
-    platformName = "Veb-sayt arizasi";
+    platformName = t('remaining.leads.websiteInquiry');
     PlatformIcon = Globe;
     iconBgClass = "bg-slate-50 text-slate-600 border border-slate-100";
   }
@@ -120,10 +121,10 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
 
                 <div className="bg-slate-50/50 rounded-xl p-3 border border-slate-100">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[9px] font-[900] text-slate-500 uppercase tracking-widest">{language === 'ru' ? 'Статус Лида' : 'Lid Holati'}</span>
+                    <span className="text-[9px] font-[900] text-slate-500 uppercase tracking-widest">{t('remaining.leads.leadStatusLabel')}</span>
                     <div className="flex items-center gap-1.5">
                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-[8px] font-black text-emerald-600 uppercase tracking-widest">{language === 'ru' ? 'Активный процесс' : 'Faol Jarayon'}</span>
+                      <span className="text-[8px] font-black text-emerald-600 uppercase tracking-widest">{t('remaining.leads.activeProcess')}</span>
                     </div>
                   </div>
                   
@@ -152,7 +153,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                       </div>
                       <div className="pt-0.5">
                         <p className="text-[10px] font-[900] text-slate-900 uppercase tracking-tight">Initialization</p>
-                        <p className="text-[9px] font-medium text-slate-400">{language === 'ru' ? 'Подключение подтверждено' : 'Ulanish tasdiqlandi'}</p>
+                        <p className="text-[9px] font-medium text-slate-400">{t('remaining.leads.connectionConfirmed')}</p>
                       </div>
                     </div>
 
@@ -162,7 +163,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                       </div>
                       <div className="flex-1 bg-slate-50/50 p-3.5 rounded-xl border border-slate-100 mt-0.5">
                         <div className="flex items-center justify-between mb-2.5">
-                          <p className="text-[10px] font-[900] text-slate-900 uppercase tracking-tight">Lid ma'lumotlari</p>
+                          <p className="text-[10px] font-[900] text-slate-900 uppercase tracking-tight">{t('remaining.leads.leadDetails')}</p>
                           <span className="text-[8px] font-black text-slate-300">OP-1</span>
                         </div>
                         <div className="space-y-3">
@@ -171,7 +172,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                               <User className="w-4 h-4" />
                             </div>
                             <div>
-                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Mijoz ismi</p>
+                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{t('remaining.leads.clientName')}</p>
                               <p className="text-xs font-[900] text-slate-900 uppercase tracking-tight mt-0.5">{lead.name}</p>
                             </div>
                           </div>
@@ -181,7 +182,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                             </div>
                             <div className="flex-1 flex items-center justify-between">
                               <div>
-                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Telefon raqami</p>
+                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{t('remaining.leads.phoneNumber')}</p>
                                 <p className="text-xs font-[900] text-slate-900 uppercase tracking-tight mt-0.5">{lead.phone}</p>
                               </div>
                             </div>
@@ -194,12 +195,12 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                                 <Target className="w-4 h-4" />
                               </div>
                               <div>
-                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Reklama manbasi</p>
+                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{t('remaining.leads.adSource')}</p>
                                 <p className="text-xs font-[900] text-indigo-600 uppercase tracking-tight mt-0.5">
                                   {lead.ad_name || lead.campaign_name || lead.source}
                                 </p>
                                 {lead.campaign_name && lead.ad_name && (
-                                  <p className="text-[8px] font-bold text-slate-400 mt-0.5 uppercase">Kampaniya: {lead.campaign_name}</p>
+                                  <p className="text-[8px] font-bold text-slate-400 mt-0.5 uppercase">{t('remaining.leads.campaignLabel', { name: lead.campaign_name })}</p>
                                 )}
                               </div>
                             </div>
@@ -210,7 +211,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                             <div className="pt-3 border-t border-slate-100/50">
                               <div className="flex items-center gap-1.5 mb-2">
                                 <MessageSquare className="w-3.5 h-3.5 text-emerald-500" />
-                                <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Mijoz javoblari</p>
+                                <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{t('remaining.leads.clientAnswers')}</p>
                               </div>
                               <div className="space-y-2 pl-2 border-l-2 border-emerald-100/50">
                                 {Object.entries(lead.form_data).map(([question, answer], idx) => (
@@ -236,7 +237,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                       </div>
                       <div className="pt-0.5">
                         <p className="text-[10px] font-[900] text-slate-900 uppercase tracking-tight">Database Committed</p>
-                        <p className="text-[9px] font-medium text-slate-400">Supabase bilan muvaffaqiyatli sinxronlandi</p>
+                        <p className="text-[9px] font-medium text-slate-400">{t('remaining.leads.syncedWithSupabase')}</p>
                       </div>
                     </div>
                   </div>
@@ -256,7 +257,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                   className="flex-1 h-11 bg-gradient-to-r from-emerald-500 to-emerald-400 text-white rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md shadow-emerald-500/10 disabled:opacity-50 hover:-translate-y-0.5"
                 >
                   {isConverting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4 text-white" />}
-                  {t('leads.actionConvertToPatient') || "Bemorga O'tkazish"}
+                  {t('leads.actionConvertToPatient')}
                 </button>
 
                 <button 
@@ -271,7 +272,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                   className="px-4 h-11 bg-white border border-emerald-300 text-emerald-600 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all hover:bg-emerald-50 hover:-translate-y-0.5"
                 >
                   <ClipboardList className="w-4 h-4 text-emerald-500" />
-                  {t('leads.actionCreatePlan') || "Reja Yaratish"}
+                  {t('leads.actionCreatePlan')}
                 </button>
               </div>
               
@@ -281,7 +282,7 @@ export default function LeadQuickView({ lead, isOpen, onClose }) {
                   className="flex-1 h-11 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all hover:-translate-y-0.5"
                 >
                   <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                  {t('leads.actionCall') || "Qo'ng'iroq Qilish"}
+                  {t('leads.actionCall')}
                 </button>
                 <button 
                   onClick={() => {

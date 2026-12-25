@@ -1,4 +1,5 @@
 import { fdiKind } from './toothServiceMatch.js';
+import { translate } from './appTranslate.js';
 
 /** Adult chart is permanent 11–48. Child chart is primary 51–85. */
 export function toothFitsDentition(fdi, dentition) {
@@ -11,8 +12,8 @@ export function toothFitsDentition(fdi, dentition) {
 export function dentitionToothWarning(fdi, dentition) {
   if (fdi == null || fdi === '' || toothFitsDentition(fdi, dentition)) return '';
   const label = String(fdi);
-  if (dentition === 'child') return `${label} doimiy tish. Sut tishlari ro‘yxatida yo‘q.`;
-  return `${label} sut tishi. Doimiy tishlar ro‘yxatida yo‘q.`;
+  if (dentition === 'child') return translate('remaining.lib.permanentTooth', { tooth: label });
+  return translate('remaining.lib.primaryTooth', { tooth: label });
 }
 
 /** Drop teeth that do not exist on the chart the user just switched to. */

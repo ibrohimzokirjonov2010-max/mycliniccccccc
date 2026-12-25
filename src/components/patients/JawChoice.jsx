@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { priceForJawService } from '@/lib/jawServices';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const OPTIONS = [
-  { id: 'upper', label: "Tepa jag'" },
-  { id: 'lower', label: "Pastki jag'" },
-  { id: 'both', label: 'Ikkalasi' },
+  { id: 'upper', labelKey: 'jawChoice.upper' },
+  { id: 'lower', labelKey: 'jawChoice.lower' },
+  { id: 'both', labelKey: 'jawChoice.both' },
 ];
 
 const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/[\s,\u00a0\u202f]/g, ' ');
@@ -18,6 +19,7 @@ const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/[
  * One click on a jaw calls onChoose; every caller then clears the prompt.
  */
 export default function JawChoice({ title, preset, busy = false, onChoose, onClose, family, services }) {
+  const { t } = useTranslation();
   const anchorRef = useRef(null);
   const [host, setHost] = useState(null);
 
@@ -65,18 +67,18 @@ export default function JawChoice({ title, preset, busy = false, onChoose, onClo
       <div
         data-jaw-choice="true"
         role="group"
-        aria-label="Jag' tanlash"
+        aria-label={t('jawChoice.chooseJaw')}
         className="w-full max-w-sm rounded-xl border border-pink-200 bg-pink-50 p-3 shadow-xl"
       >
         <div className="mb-1 flex items-center justify-between gap-2">
           <p className="text-sm font-extrabold text-slate-900">{title}</p>
           {onClose && (
-            <button type="button" onClick={onClose} className="text-xs font-bold text-slate-500" aria-label="Yopish">
-              Yopish
+            <button type="button" onClick={onClose} className="text-xs font-bold text-slate-500" aria-label={t('common.close')}>
+              {t('common.close')}
             </button>
           )}
         </div>
-        <p className="mb-2 text-xs font-semibold text-slate-600">Qaysi jag'?</p>
+        <p className="mb-2 text-xs font-semibold text-slate-600">{t('jawChoice.whichJaw')}</p>
         <div className="grid grid-cols-3 gap-2">
           {OPTIONS.map((option) => (
             <button
@@ -93,7 +95,7 @@ export default function JawChoice({ title, preset, busy = false, onChoose, onClo
                   : 'border border-slate-200 bg-white text-slate-800',
               )}
             >
-              <span>{option.label}</span>
+              <span>{t(option.labelKey)}</span>
               {prices[option.id] > 0 && (
                 <span className={cn('text-[10px] font-bold', preset === option.id ? 'text-pink-100' : 'text-slate-500')}>
                   +{fmt(prices[option.id])}

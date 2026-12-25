@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { subscriptionRemainingDays } from '@/lib/clinicFinance';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * SubscriptionBanner Component
@@ -14,6 +15,7 @@ import { Button } from '@/components/ui/button';
  */
 export default function SubscriptionBanner() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [clinic, setClinic] = useState(null);
   const [daysLeft, setDaysLeft] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -69,12 +71,12 @@ export default function SubscriptionBanner() {
           </div>
           <div>
             <h4 className={`text-sm font-black uppercase tracking-tight ${isExpired ? 'text-rose-900' : 'text-amber-900'}`}>
-              {isExpired ? "To'lov muddati tugagan" : "To'lov muddati yaqinlashmoqda"}
+              {isExpired ? t('remaining.layout.paymentExpired') : t('remaining.layout.paymentSoon')}
             </h4>
             <p className={`text-[11px] font-bold ${isExpired ? 'text-rose-600' : 'text-amber-700'}`}>
               {isExpired 
-                ? "Tizimdan foydalanishni davom ettirish uchun to'lovni amalga oshiring." 
-                : `Obuna muddati tugashiga ${daysLeft} kun qoldi. To'lovni o'z vaqtida amalga oshiring.`}
+                ? t('remaining.layout.paymentExpiredBody')
+                : t('remaining.layout.paymentSoonBody', { days: daysLeft })}
             </p>
           </div>
         </div>
@@ -89,7 +91,7 @@ export default function SubscriptionBanner() {
             }`}
           >
             <CreditCard className="w-4 h-4" />
-            To'lov qilish
+            {t('remaining.layout.payNow')}
           </Button>
           
           {!isExpired && (

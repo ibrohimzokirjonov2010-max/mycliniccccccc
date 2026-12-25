@@ -44,9 +44,9 @@ import {
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LIFECYCLE_MAPPING = {
   'Rejalashtirilgan': 'planned',
-  "O'rnatildi": 'placed',
+  "O'rnatildi": 'placed', // i18n-allow: stored clinical status value
   'Healing jarayoni': 'healing',
-  "Abutment qo'yildi": 'abutment',
+  "Abutment qo'yildi": 'abutment', // i18n-allow: stored clinical status value
   'Crown tayyor': 'crown',
   'Tugallangan': 'completed',
   'Failure': 'failure',
@@ -54,7 +54,7 @@ const LIFECYCLE_MAPPING = {
 
 const LIFECYCLE_CONFIG = {
   planned:   { label: 'Rejalashtirilgan', bg: 'bg-blue-50',    text: 'text-blue-700',    dot: 'bg-blue-500',    border: 'border-blue-200' },
-  placed:    { label: "O'rnatildi",        bg: 'bg-teal-50',    text: 'text-teal-700',    dot: 'bg-teal-500',    border: 'border-teal-200' },
+  placed:    { labelKey: 'implants.status.placed',        bg: 'bg-teal-50',    text: 'text-teal-700',    dot: 'bg-teal-500',    border: 'border-teal-200' },
   healing:   { label: 'Healing',           bg: 'bg-amber-50',   text: 'text-amber-800',   dot: 'bg-amber-500',   border: 'border-amber-200' },
   abutment:  { label: 'Abutment',          bg: 'bg-purple-50',  text: 'text-purple-700',  dot: 'bg-purple-500',  border: 'border-purple-200' },
   crown:     { label: 'Crown tayyor',      bg: 'bg-indigo-50',  text: 'text-indigo-700',  dot: 'bg-indigo-500',  border: 'border-indigo-200' },
@@ -118,12 +118,12 @@ const SkeletonCard = () => (
 );
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
-const StatusPill = ({ status }) => {
+const StatusPill = ({ status, language }) => {
   const code = normalizeImplantStatus(status);
   return (
     <span data-testid="implant-list-status" data-implant-status={code} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border ${implantStatusClass(code)}`}>
       <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
-      {implantStatusLabel(code)}
+      {implantStatusLabel(code, language)}
     </span>
   );
 };
@@ -153,7 +153,7 @@ const getServiceIcon = (serviceName) => {
 };
 
 // ─── Implant Card ─────────────────────────────────────────────────────────────
-const ImplantCard = ({ implant, onStatusChange, onNavigate, today }) => {
+const ImplantCard = ({ implant, onStatusChange, onNavigate, today, language, t }) => {
   const cfg = getLifecycleCfg(implant.lifecycle_status);
   const teeth = [...new Set((implant.tooth_numbers || (implant.tooth_number ? [implant.tooth_number] : [])).map(String))];
   const daysLeft = formatReminderDays(implant.reminder_date);
@@ -164,7 +164,7 @@ const ImplantCard = ({ implant, onStatusChange, onNavigate, today }) => {
   const serviceName = resolveService(implant);
   const SvcIcon = getServiceIcon(serviceName);
   const priceVal = resolvePrice(implant);
-  const firmaName = implantBrandNames(implant).join(' · ') || (implant.firma === 'Boshqa' ? (implant.firma_custom || 'Boshqa') : (implant.firma || 'Dentium'));
+  const firmaName = implantBrandNames(implant).join(' · ') || (implant.firma === 'Boshqa' ? (implant.firma_custom || t('common.other')) : (implant.firma || 'Dentium'));
 
   return (
     <motion.div
@@ -201,7 +201,7 @@ const ImplantCard = ({ implant, onStatusChange, onNavigate, today }) => {
                 {(implant.incomplete_data === true || implant.needs_fill === true || (!implant.firma && !implant.brend && !implant.firma_custom)) ? (
                   <span className="inline-flex items-center gap-1 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-300 animate-pulse">
                     <KiritishTalabIcon className="w-2.5 h-2.5 text-amber-600" />
-                    Kiritish kerak
+                    {t('implants.needsFill')}
                   </span>
                 ) : (
                   <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider truncate">
@@ -226,7 +226,7 @@ const ImplantCard = ({ implant, onStatusChange, onNavigate, today }) => {
         {/* Details Row: Sana, Tish, Firma, Holat */}
         <div className="grid grid-cols-2 gap-2">
           <div className="bg-slate-50/80 rounded-xl p-2.5 border border-slate-100/60">
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Amaliyot Sanasi</p>
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{t('implants.procedureDate')}</p>
             <div className="flex items-center gap-1">
               <Calendar className="w-3 h-3 text-slate-400" />
               <p className="text-[11px] font-bold text-slate-700 font-mono">{formatClinicDate(implant.placement_date)}</p>
@@ -235,8 +235,8 @@ const ImplantCard = ({ implant, onStatusChange, onNavigate, today }) => {
 
           <div className="bg-slate-50/80 rounded-xl p-2.5 border border-slate-100/60 flex items-center justify-between">
             <div>
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Holat</p>
-              <StatusPill status={implant.lifecycle_status} />
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{t('implants.table.status')}</p>
+              <StatusPill status={implant.lifecycle_status} language={language} />
             </div>
           </div>
         </div>
@@ -279,7 +279,7 @@ const ImplantCard = ({ implant, onStatusChange, onNavigate, today }) => {
           )}
         </div>
         <div className="flex items-center gap-1 text-slate-400">
-          <span className="text-xs font-bold">Batafsil</span>
+          <span className="text-xs font-bold">{t('common.details')}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </div>
       </div>
@@ -309,6 +309,7 @@ const StatCard = ({ value, label, icon: Icon, color, bg, delay = 0, badge }) => 
 
 // ─── Filter Sheet ─────────────────────────────────────────────────────────────
 const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma, setFilterFirma, onReset }) => {
+  const { t, language } = useTranslation();
   const sheet = (
   <AnimatePresence>
     {open && (
@@ -329,18 +330,18 @@ const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma
             <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
 
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-base font-[900] text-slate-900 uppercase tracking-tight">Filtr</h3>
+              <h3 className="text-base font-[900] text-slate-900 uppercase tracking-tight">{t('common.filter')}</h3>
               <button
                 onClick={onReset}
                 className="text-[11px] font-bold text-rose-500 uppercase tracking-wider"
               >
-                Tozalash
+                {t('common.clear')}
               </button>
             </div>
 
             {/* Status Filter */}
             <div className="mb-5">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5">Holat</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5">{t('implants.table.status')}</p>
               <div className="flex flex-wrap gap-2">
                 {[null, ...Object.keys(LIFECYCLE_CONFIG)].map(s => {
                   const isActive = filterStatus === s;
@@ -354,7 +355,7 @@ const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma
                           : 'bg-slate-50 text-slate-600 border-slate-100'
                       }`}
                     >
-                      {s ? implantStatusLabel(s) : 'Barchasi'}
+                      {s ? implantStatusLabel(s, language) : t('implants.all')}
                     </button>
                   );
                 })}
@@ -363,7 +364,7 @@ const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma
 
             {/* Brand Filter */}
             <div className="mb-5">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5">Brend</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2.5">{t('implants.wizard.brand')}</p>
               <div className="flex flex-wrap gap-2">
                 {[null, 'Nobel', 'Osstem', 'Straumann', 'Nucleoss', 'Boshqa'].map(f => {
                   const isActive = filterFirma === f;
@@ -377,7 +378,7 @@ const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma
                           : 'bg-slate-50 text-slate-600 border-slate-100'
                       }`}
                     >
-                      {f || 'Barchasi'}
+                      {f === 'Boshqa' ? t('common.other') : (f || t('implants.all'))}
                     </button>
                   );
                 })}
@@ -388,7 +389,7 @@ const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma
               onClick={onClose}
               className="w-full py-3.5 bg-slate-900 text-white rounded-2xl font-black text-sm uppercase tracking-wider"
             >
-              Qo'llash
+              {t('implants.applyFilter')}
             </button>
           </div>
         </motion.div>
@@ -402,6 +403,7 @@ const FilterSheet = ({ open, onClose, filterStatus, setFilterStatus, filterFirma
 
 // ─── Status Update Sheet ──────────────────────────────────────────────────────
 const StatusUpdateSheet = ({ open, implant, onClose, onUpdate, updating }) => {
+  const { t, language } = useTranslation();
   const sheet = (
   <AnimatePresence>
     {open && implant && (
@@ -420,7 +422,7 @@ const StatusUpdateSheet = ({ open, implant, onClose, onUpdate, updating }) => {
           <div className="flex flex-col p-5 pb-8">
             <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-[900] text-slate-900">Holatni o'zgartirish</h3>
+              <h3 className="text-sm font-[900] text-slate-900">{t('implants.changeStatus')}</h3>
               <button onClick={onClose} className="p-2 rounded-xl bg-slate-100">
                 <X className="w-4 h-4 text-slate-500" />
               </button>
@@ -445,7 +447,7 @@ const StatusUpdateSheet = ({ open, implant, onClose, onUpdate, updating }) => {
                     }`}
                   >
                     <span className="text-lg">{cfg.emoji}</span>
-                    <span className="text-sm font-bold flex-1 text-left">{cfg.label}</span>
+                    <span className="text-sm font-bold flex-1 text-left">{implantStatusLabel(key, language)}</span>
                     {isActive && (
                       <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
                         <CheckCircle2 className={`w-3.5 h-3.5 ${cfg.text}`} />
@@ -468,7 +470,7 @@ const StatusUpdateSheet = ({ open, implant, onClose, onUpdate, updating }) => {
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function MobileImplants() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { user, isDoctor } = useAuth();
   const hasImplantsAccess = useFeature('implants');
 
@@ -535,7 +537,7 @@ export default function MobileImplants() {
     } catch (err) {
       if (err?.code === 'session_expired' || err?.code === 403) return;
       console.error('Failed to load implants:', err);
-      toast.error('Implantlarni yuklashda xatolik');
+      toast.error(t('implants.wizard.implantsLoadError'));
     } finally {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
       setLoading(false);
@@ -568,7 +570,7 @@ export default function MobileImplants() {
 
     const brandMap = {};
     implants.forEach(i => {
-      const b = i.firma === 'Boshqa' ? (i.firma_custom || 'Boshqa') : i.firma;
+      const b = i.firma === 'Boshqa' ? (i.firma_custom || t('common.other')) : i.firma;
       if (b) brandMap[b] = (brandMap[b] || 0) + 1;
     });
     const topBrands = Object.entries(brandMap).sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -608,13 +610,13 @@ export default function MobileImplants() {
     ));
     try {
       await base44.entities.Implant.update(implant.id, { lifecycle_status: statusLabel });
-      toast.success('Holat yangilandi!');
+      toast.success(t('implants.statusUpdated'));
       await autoSyncImplantPlan({ ...implant, lifecycle_status: statusLabel })
         .catch((planErr) => console.error('Implant plan status sync failed:', planErr));
       setStatusSheet({ open: false, implant: null });
     } catch (e) {
       setImplants(oldImplants);
-      toast.error('Xatolik yuz berdi');
+      toast.error(t('common.error'));
     } finally {
       setUpdatingStatus(false);
     }
@@ -630,17 +632,17 @@ export default function MobileImplants() {
         <div className="overflow-x-hidden px-4 pt-2 pb-3">
           <PageHeader
             className="mb-2"
-            actions={<HeaderAction onClick={() => setAddOpen(true)} ariaLabel="Yangi implant qo'shish" />}
+            actions={<HeaderAction onClick={() => setAddOpen(true)} ariaLabel={t('implants.addNew')} />}
           >
             <div className="min-w-0">
               <h1 className="flex min-w-0 items-center gap-2 text-xl font-[900] tracking-tight text-slate-900">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 shadow-md shadow-indigo-200">
                   <ImplantIcon className="h-4 w-4 text-white" />
                 </span>
-                <span className="min-w-0">Implantlar</span>
+                <span className="min-w-0">{t('implants.title')}</span>
               </h1>
               <p className="mt-1 truncate text-xs font-bold text-slate-500">
-                {filtered.length} ta amaliyot · {stats.successRate == null ? '—' : `${stats.successRate}%`} muvaffaqiyat
+                {t('implants.opsSummary', { count: filtered.length, rate: stats.successRate == null ? '—' : `${stats.successRate}%` })}
               </p>
             </div>
           </PageHeader>
@@ -648,12 +650,12 @@ export default function MobileImplants() {
             type="button"
             whileTap={{ scale: 0.92 }}
             onClick={() => setExtraServicesManagerOpen(true)}
-            aria-label="Qo'shimcha xizmatlar prays-listi"
-            title="Qo'shimcha xizmatlar prays-listi"
+            aria-label={t('implants.extraPriceList')}
+            title={t('implants.extraPriceList')}
             className="mb-3 inline-flex h-9 items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-bold text-indigo-700"
           >
             <Sparkles className="h-4 w-4 shrink-0 text-indigo-600" />
-            <span>Narxlar</span>
+            <span>{t('implants.prices')}</span>
           </motion.button>
           <ImplantBackfillPanel
             user={user}
@@ -666,8 +668,8 @@ export default function MobileImplants() {
           {/* ── Tabs ── */}
           <div className="flex gap-2 mb-3">
             {[
-              { key: 'list', label: 'Ro\'yxat' },
-              { key: 'stats', label: 'Statistika' }
+              { key: 'list', label: t('implants.list') },
+              { key: 'stats', label: t('implants.statsTab') }
             ].map(tab => (
               <button
                 key={tab.key}
@@ -696,7 +698,7 @@ export default function MobileImplants() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Bemor yoki tish raqami..."
+                  placeholder={t('implants.searchPatientOrTooth')}
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
@@ -739,15 +741,15 @@ export default function MobileImplants() {
                   <button type="button" onClick={() => setShowAllControl((v) => !v)} className="w-full flex items-center gap-3 bg-[#FFF8E8] border border-amber-200 rounded-2xl px-3 py-3 text-left active:scale-[0.99]">
                     <span className="w-9 h-9 bg-amber-500 rounded-full flex items-center justify-center shrink-0"><AlertTriangle className="w-5 h-5 text-white" /></span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[16px] font-extrabold text-orange-600 uppercase">{stats.needsControl.length} ta nazorat kerak</span>
-                      <span className="block text-[13px] text-slate-600">Rejaga ko'ra nazorat vaqti yaqinlashgan bemorlar</span>
+                      <span className="block text-[16px] font-extrabold text-orange-600 uppercase">{t('implants.followUpCount', { count: stats.needsControl.length })}</span>
+                      <span className="block text-[13px] text-slate-600">{t('implants.followUpSoon')}</span>
                     </span>
                     <ChevronRight className={`w-5 h-5 text-orange-500 shrink-0 transition-transform ${showAllControl ? 'rotate-90' : ''}`} />
                   </button>
                   {stats.needsControl.slice(0, showAllControl ? 50 : 3).map(i => {
                     const days = formatReminderDays(i.reminder_date);
                     const teeth = (i.tooth_numbers || [i.tooth_number]).filter(Boolean).map(toothIdToFdi).join(', ');
-                    const brand = i.firma === 'Boshqa' ? (i.firma_custom || 'Boshqa') : (i.firma || i.brend || '');
+                    const brand = i.firma === 'Boshqa' ? (i.firma_custom || t('common.other')) : (i.firma || i.brend || '');
                     const placed = i.placement_date ? formatClinicDate(i.placement_date) : '';
                     return (
                       <button
@@ -758,14 +760,14 @@ export default function MobileImplants() {
                         <span className="min-w-[52px] h-10 px-2 rounded-full bg-amber-100 text-orange-600 text-[15px] font-extrabold flex items-center justify-center shrink-0">#{teeth.replace(/\s/g, '')}</span>
                         <span className="flex-1 min-w-0">
                           <span className="block wrap-words text-[15px] font-extrabold text-slate-900">{i.patient_name}</span>
-                          <span className="block text-[13px] text-slate-500 truncate">{[brand, implantStatusLabel(i.lifecycle_status)].filter(Boolean).join(' · ') || 'Implant'}</span>
+                          <span className="block text-[13px] text-slate-500 truncate">{[brand, implantStatusLabel(i.lifecycle_status, language)].filter(Boolean).join(' · ') || t('implants.title')}</span>
                           <span className="flex items-center gap-3 mt-0.5 text-[13px] text-slate-600">
                             {placed && <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{placed}</span>}
                             {teeth && <span className="flex items-center gap-1">🦷 {teeth}</span>}
                           </span>
                         </span>
                         <span className={`shrink-0 flex items-center gap-1 h-8 px-2.5 rounded-full text-[13px] font-bold ${days < 0 ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-orange-600'}`}>
-                          <Clock className="w-3.5 h-3.5" />{days < 0 ? `${Math.abs(days)} kun o'tdi` : days === 0 ? 'Bugun' : `${days} kun`}
+                          <Clock className="w-3.5 h-3.5" />{days < 0 ? t('implants.alerts.overdue', { days: Math.abs(days) }) : days === 0 ? t('common.today') : t('implants.daysLeft', { count: days })}
                         </span>
                         <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
                       </button>
@@ -798,15 +800,15 @@ export default function MobileImplants() {
                   <ImplantGlyph className="w-10 h-10 text-slate-300" />
                 </div>
                 <p className="text-[17px] font-extrabold text-slate-700 uppercase">
-                  {search ? 'Natija topilmadi' : 'Implantlar yo\'q'}
+                  {search ? t('implants.noResults') : t('implants.noneYet')}
                 </p>
-                {!search && <p className="text-[14px] text-slate-500 max-w-[240px]">Yangi implant qo'shish orqali ro'yxatni boshlang</p>}
+                {!search && <p className="text-[14px] text-slate-500 max-w-[240px]">{t('implants.startList')}</p>}
                 {!search && (
                   <button
                     onClick={() => setAddOpen(true)}
                     className="mt-2 h-12 flex items-center gap-2 bg-indigo-600 text-white px-8 rounded-2xl text-[15px] font-extrabold uppercase shadow-lg shadow-indigo-600/25"
                   >
-                    <Plus className="w-5 h-5" /> Yangi qo'shish
+                    <Plus className="w-5 h-5" /> {t('common.add')}
                   </button>
                 )}
               </motion.div>
@@ -818,6 +820,8 @@ export default function MobileImplants() {
                       <ImplantCard
                         implant={implant}
                         today={today}
+                        language={language}
+                        t={t}
                         onNavigate={(id) => navigate(`/implants/${id}`)}
                         onStatusChange={(imp) => setStatusSheet({ open: true, implant: imp })}
                       />
@@ -840,10 +844,10 @@ export default function MobileImplants() {
           <div className="px-4 pb-4 space-y-4">
             {/* Stats Grid */}
             <div className="grid grid-cols-2 gap-3">
-              <StatCard value={stats.total}        label="Jami implant"   icon={ImplantIcon}          color="text-indigo-600" bg="bg-indigo-50"  delay={0.05} />
-              <StatCard value={stats.recent}       label="30 kunda"       icon={TrendingUp}   color="text-blue-600"   bg="bg-blue-50"   delay={0.10} />
-              <StatCard value={stats.successRate == null ? '—' : `${stats.successRate}%`} label="Muvaffaqiyat" icon={CheckCircle2} color="text-emerald-600" bg="bg-emerald-50" delay={0.15} badge={stats.failures > 0 ? ` (${stats.failures} rad)` : ''} />
-              <StatCard value={stats.needsControl.length} label="Nazorat kerak" icon={Bell} color="text-amber-600"  bg="bg-amber-50"  delay={0.20} />
+              <StatCard value={stats.total}        label={t('implants.stats.total')}   icon={ImplantIcon}          color="text-indigo-600" bg="bg-indigo-50"  delay={0.05} />
+              <StatCard value={stats.recent}       label={t('implants.stats.recent')}       icon={TrendingUp}   color="text-blue-600"   bg="bg-blue-50"   delay={0.10} />
+              <StatCard value={stats.successRate == null ? '—' : `${stats.successRate}%`} label={t('implants.stats.success')} icon={CheckCircle2} color="text-emerald-600" bg="bg-emerald-50" delay={0.15} badge={stats.failures > 0 ? t('implants.failedCount', { count: stats.failures }) : ''} />
+              <StatCard value={stats.needsControl.length} label={t('implants.stats.control')} icon={Bell} color="text-amber-600"  bg="bg-amber-50"  delay={0.20} />
             </div>
 
             {/* Brand Performance & Stock */}
@@ -856,7 +860,7 @@ export default function MobileImplants() {
                   <div className="w-7 h-7 rounded-xl bg-indigo-50 flex items-center justify-center">
                     <Target className="w-3.5 h-3.5 text-indigo-600" />
                   </div>
-                  <h3 className="text-xs font-[900] text-slate-900 uppercase tracking-tight">Firmalar va zaxira</h3>
+                  <h3 className="text-xs font-[900] text-slate-900 uppercase tracking-tight">{t('implants.brandsStock')}</h3>
                 </div>
                 <button
                   type="button"
@@ -864,7 +868,7 @@ export default function MobileImplants() {
                   className="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 font-black text-[10px] uppercase tracking-wider flex items-center gap-1 border border-indigo-200/50"
                 >
                   <Package className="w-3 h-3" />
-                  Boshqarish
+                  {t('nav.manage')}
                 </button>
               </div>
 
@@ -875,8 +879,8 @@ export default function MobileImplants() {
                 if (placedBrands.length === 0) {
                   return (
                     <div className="py-6 text-center space-y-1">
-                      <p className="text-xs font-bold text-slate-500">Hozircha implant o'rnatilmagan</p>
-                      <p className="text-[10px] text-slate-400">Implant o'rnatilgach, ulushi shu yerda ko'rsatiladi.</p>
+                      <p className="text-xs font-bold text-slate-500">{t('implants.noneYet')}</p>
+                      <p className="text-[10px] text-slate-400">{t('implants.shareHint')}</p>
                     </div>
                   );
                 }
@@ -898,7 +902,7 @@ export default function MobileImplants() {
                               <span className={`text-[10px] font-black ${col.text} ${col.bg} px-1.5 py-0.5 rounded-md`}>
                                 {sharePct}%
                               </span>
-                              <span className="text-xs font-black text-slate-900">{brand.used_count} ta</span>
+                              <span className="text-xs font-black text-slate-900">{brand.used_count} {t('common.countUnit')}</span>
                               <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
                                 brand.is_out_of_stock 
                                   ? 'bg-rose-100 text-rose-700' 
@@ -906,7 +910,7 @@ export default function MobileImplants() {
                                     ? 'bg-amber-100 text-amber-800' 
                                     : 'bg-emerald-50 text-emerald-700'
                               }`}>
-                                {brand.remaining_stock} ta qoldi
+                                {t('implants.stockLeft', { count: brand.remaining_stock })}
                               </span>
                             </div>
                           </div>
@@ -930,7 +934,7 @@ export default function MobileImplants() {
                 onClick={() => setBrandsModalOpen(true)}
                 className="w-full pt-2 border-t border-slate-100 text-center text-xs font-black text-indigo-600 tracking-tight"
               >
-                Barcha brendlarni ko'rish va zaxira kiritish ({brands.length}) →
+                {t('implants.viewBrandsStock', { count: brands.length })}
               </button>
             </motion.div>
 
@@ -943,7 +947,7 @@ export default function MobileImplants() {
                 <div className="w-7 h-7 rounded-xl bg-emerald-50 flex items-center justify-center">
                   <Activity className="w-3.5 h-3.5 text-emerald-600" />
                 </div>
-                <h3 className="text-xs font-[900] text-slate-900 uppercase tracking-tight">Jarayon holatlari</h3>
+                <h3 className="text-xs font-[900] text-slate-900 uppercase tracking-tight">{t('implants.lifecycleStates')}</h3>
               </div>
               <div className="space-y-2">
                 {Object.entries(LIFECYCLE_CONFIG).map(([key, cfg]) => {
@@ -953,14 +957,14 @@ export default function MobileImplants() {
                     <div key={key} className={`flex items-center justify-between px-3 py-2.5 rounded-xl ${cfg.bg} border ${cfg.border}`}>
                       <div className="flex items-center gap-2">
                         <span>{cfg.emoji}</span>
-                        <span className={`text-[11px] font-bold ${cfg.text} uppercase tracking-wide`}>{cfg.label}</span>
+                        <span className={`text-[11px] font-bold ${cfg.text} uppercase tracking-wide`}>{implantStatusLabel(key, language)}</span>
                       </div>
                       <span className={`text-sm font-[900] ${cfg.text}`}>{cnt}</span>
                     </div>
                   );
                 })}
                 {stats.total === 0 && (
-                  <p className="text-center text-[11px] font-bold text-slate-400 py-6">Ma'lumot yo'q</p>
+                  <p className="text-center text-[11px] font-bold text-slate-400 py-6">{t('implants.noData')}</p>
                 )}
               </div>
             </motion.div>
@@ -971,7 +975,7 @@ export default function MobileImplants() {
                 onClick={() => setActiveTab('list')}
                 className="w-full flex items-center justify-between bg-slate-900 text-white rounded-2xl px-5 py-3.5"
               >
-                <span className="text-sm font-black uppercase tracking-wider">Ro'yxatni ko'rish</span>
+                <span className="text-sm font-black uppercase tracking-wider">{t('implants.viewList')}</span>
                 <ArrowUpRight className="w-4 h-4" />
               </button>
             )}
@@ -1007,7 +1011,7 @@ export default function MobileImplants() {
         onClose={() => setAddOpen(false)}
         patients={patients}
         services={services}
-        onSaved={() => { load(); setAddOpen(false); toast.success('Implant qo\'shildi!'); }}
+        onSaved={() => { load(); setAddOpen(false); toast.success(t('implants.added')); }}
       />
 
       {/* ── Add/Edit Extra Service Modal (Patient operation) ── */}

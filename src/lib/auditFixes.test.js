@@ -85,7 +85,7 @@ test('registration step 1 flags empty fields and a taken login without naming a 
   assert.equal(registerFieldErrors({ clinicName: 'Grand', username: 'dr_aziz', password: 'secret12', phone: '+998901112233' }).username, undefined);
   assert.equal(loginAvailabilityMessage(false), 'Bu login band');
   assert.equal(LOGIN_PLACEHOLDER.includes('admin'), false);
-  assert.match(LOGIN_PLACEHOLDER, /dr_aziz/);
+  assert.match(String(LOGIN_PLACEHOLDER), /dr_aziz/);
 });
 
 test('a doctor filter does not survive a switch to the owner session', () => {

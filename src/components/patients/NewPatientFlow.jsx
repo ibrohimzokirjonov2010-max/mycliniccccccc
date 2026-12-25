@@ -53,6 +53,7 @@ import { planAdvanceDecision, withTimeout } from '@/lib/wizardPlanAdvance';
 import { createPatientSaveId, NETWORK_FAILURE_MESSAGE, patientSaveErrorMessage } from '@/lib/patientSave';
 
 function WizardSaveError({ message, onRetry, prefix, className }) {
+  const { t } = useTranslation();
   if (!message) return null;
   const offline = message === NETWORK_FAILURE_MESSAGE;
   return (
@@ -60,7 +61,7 @@ function WizardSaveError({ message, onRetry, prefix, className }) {
       <p className="break-words text-left">{offline ? message : `${prefix}: ${message}`}</p>
       {offline ? (
         <button type="button" onClick={onRetry} className="mt-2 h-11 px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold">
-          Qayta urinish
+          {t('patients.wizard.retry')}
         </button>
       ) : null}
     </div>
@@ -115,6 +116,7 @@ const WIZARD_SOURCES = [
  */
 const formatToothName = (toothStr, t) => {
   if (!toothStr) return '—';
+  // i18n-allow: stored clinical status
   if (toothStr === 'Umumiy' || String(toothStr).toLowerCase() === 'general') return t('common.general');
   
   const match = String(toothStr).match(/^(ur|ul|lr|ll)(\d+)(c)?$/);
@@ -162,11 +164,15 @@ const idToFdi = (idStr) => {
 const autoCategorize = (name) => {
   const n = name?.toLowerCase() || '';
   if (n.includes('implant')) return 'IMPLANTATSIYA';
+  // i18n-allow: stored clinical status
   if (n.includes('bolalar') || n.includes('child')) return 'BOLALAR STOMATOLOGIYASI';
   if (n.includes('gigiyena') || n.includes('profilaktika') || n.includes('toshlarni') || n.includes('skaler')) return 'GIGIENA VA PROFILAKTIKA';
+  // i18n-allow: stored clinical status
   if (n.includes('vinir') || n.includes('oqartirish') || n.includes('bleaching') || n.includes('estetik')) return 'ESTETIK STOMATOLOGIYA';
   if (n.includes('endo') || n.includes('kanal')) return 'ENDODONTIYA';
+  // i18n-allow: stored clinical status
   if (n.includes('olish') || n.includes('sug\'urish') || n.includes('xirurg') || n.includes('anesteziya')) return 'XIRURGIYA';
+  // i18n-allow: stored clinical status
   if (n.includes('karonka') || n.includes('protez') || n.includes('sirkoniy') || n.includes('ko\'prik')) return 'ORTOPEDIYA';
   if (n.includes('breket') || n.includes('reteyner') || n.includes('plastinka') || n.includes('ortodont')) return 'ORTODONTIYA';
   return 'TERAPIYA (ENDO + PLOMBA)';
@@ -181,18 +187,21 @@ const fdiToInternal = (fdi) => {
   return `${qMap[quad]}${num}${suffix}`;
 };
 
-const getCategoryName = (cat) => {
+const getCategoryName = (cat, t) => {
   if (!cat) return '';
   const c = cat.toUpperCase();
-  if (c === 'TERAPIYA (ENDO + PLOMBA)' || c === 'TERAPIYA( ENDO +PLOMBA)') return 'Terapiya';
-  if (c === 'ORTOPEDIYA') return 'Ortopediya';
-  if (c === 'ESTETIK STOMATOLOGIYA') return 'Estetika';
-  if (c === 'XIRURGIYA') return 'Xirurgiya';
-  if (c === 'ORTODONTIYA') return 'Ortodontiya';
-  if (c === 'GIGIENA VA PROFILAKTIKA') return 'Gigiyena';
-  if (c === 'BOLALAR STOMATOLOGIYASI') return 'Pediatriya';
-  if (c === 'IMPLANTATSIYA') return 'Implantatsiya';
-  if (c === 'ENDODONTIYA') return 'Endodontiya';
+  // i18n-allow: stored clinical status
+  if (c === 'TERAPIYA (ENDO + PLOMBA)' || c === 'TERAPIYA( ENDO +PLOMBA)') return t('patients.wizard.catTherapy');
+  if (c === 'ORTOPEDIYA') return t('patients.wizard.catOrtho');
+  // i18n-allow: stored clinical status
+  if (c === 'ESTETIK STOMATOLOGIYA') return t('patients.wizard.catAesthetic');
+  if (c === 'XIRURGIYA') return t('patients.wizard.catSurgery');
+  if (c === 'ORTODONTIYA') return t('patients.wizard.catOrthodontics');
+  if (c === 'GIGIENA VA PROFILAKTIKA') return t('patients.wizard.catHygiene');
+  // i18n-allow: stored clinical status
+  if (c === 'BOLALAR STOMATOLOGIYASI') return t('patients.wizard.catPediatric');
+  if (c === 'IMPLANTATSIYA') return t('patients.wizard.catImplant');
+  if (c === 'ENDODONTIYA') return t('patients.wizard.catEndo');
   return cat;
 };
 
@@ -210,15 +219,18 @@ const CategoryAccordion = ({ title, services, activeTooth, toothData, toggleServ
   const [open, setOpen] = useState(true);
 
   const friendlyTitle = (() => {
-    if (title === 'TERAPIYA (ENDO + PLOMBA)' || title === 'TERAPIYA( ENDO +PLOMBA)') return 'Terapiya';
-    if (title === 'ENDODONTIYA') return 'Endodontiya';
-    if (title === 'XIRURGIYA') return 'Xirurgiya';
-    if (title === 'ORTOPEDIYA') return 'Ortopediya';
-    if (title === 'ORTODONTIYA') return 'Ortodontiya';
-    if (title === 'GIGIENA VA PROFILAKTIKA') return 'Gigiyena';
-    if (title === 'ESTETIK STOMATOLOGIYA') return 'Estetika';
-    if (title === 'BOLALAR STOMATOLOGIYASI') return 'Pediatriya';
-    if (title === 'IMPLANTATSIYA') return 'Implantatsiya';
+    // i18n-allow: stored clinical status
+    if (title === 'TERAPIYA (ENDO + PLOMBA)' || title === 'TERAPIYA( ENDO +PLOMBA)') return t('patients.wizard.catTherapy');
+    if (title === 'ENDODONTIYA') return t('patients.wizard.catEndo');
+    if (title === 'XIRURGIYA') return t('patients.wizard.catSurgery');
+    if (title === 'ORTOPEDIYA') return t('patients.wizard.catOrtho');
+    if (title === 'ORTODONTIYA') return t('patients.wizard.catOrthodontics');
+    if (title === 'GIGIENA VA PROFILAKTIKA') return t('patients.wizard.catHygiene');
+    // i18n-allow: stored clinical status
+    if (title === 'ESTETIK STOMATOLOGIYA') return t('patients.wizard.catAesthetic');
+    // i18n-allow: stored clinical status
+    if (title === 'BOLALAR STOMATOLOGIYASI') return t('patients.wizard.catPediatric');
+    if (title === 'IMPLANTATSIYA') return t('patients.wizard.catImplant');
     return title;
   })();
 
@@ -272,6 +284,7 @@ const CategoryAccordion = ({ title, services, activeTooth, toothData, toggleServ
 };
 
 const EditableSelect = ({ value, onChange, placeholder, options, type = "text", maxLength, onValidate }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -335,7 +348,7 @@ const EditableSelect = ({ value, onChange, placeholder, options, type = "text", 
             </button>
           ))}
           {options.length === 0 && (
-            <div className="px-3 py-2 text-xs text-slate-400 italic">Tanlovlar yo'q</div>
+            <div className="px-3 py-2 text-xs text-slate-400 italic">{t('patients.wizard.noOptions')}</div>
           )}
         </div>
       )}
@@ -397,20 +410,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
   []);
 
-  const monthOptions = useMemo(() => [
-    { value: '1', label: '1 - Yanvar' },
-    { value: '2', label: '2 - Fevral' },
-    { value: '3', label: '3 - Mart' },
-    { value: '4', label: '4 - Aprel' },
-    { value: '5', label: '5 - May' },
-    { value: '6', label: '6 - Iyun' },
-    { value: '7', label: '7 - Iyul' },
-    { value: '8', label: '8 - Avgust' },
-    { value: '9', label: '9 - Sentyabr' },
-    { value: '10', label: '10 - Oktyabr' },
-    { value: '11', label: '11 - Noyabr' },
-    { value: '12', label: '12 - Dekabr' }
-  ], []);
+  const monthNames = t('common.months', { returnObjects: true });
+  const monthOptions = useMemo(() => {
+    const names = Array.isArray(monthNames) ? monthNames : [];
+    return names.map((name, index) => ({ value: String(index + 1), label: `${index + 1} - ${name}` }));
+  }, [monthNames]);
 
   const yearOptions = useMemo(() => 
     Array.from({ length: 100 }, (_, i) => {
@@ -674,7 +678,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         const loadedServices = Array.from(seen.values());
         setServices(loadedServices);
         if (loadedServices.length > 0 && !activeCategory) {
+          // i18n-allow: stored clinical status
           const firstCat = loadedServices.find(s => s.category && s.category !== 'Asosiy' && s.category !== 'Barchasi')?.category;
+          // i18n-allow: stored clinical status
           setActiveCategory(firstCat || loadedServices[0].category || 'Terapiya');
         }
       });
@@ -759,7 +765,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const allowedNums = service.tooth_numbers.map(Number);
       const invalidTargets = targets.filter(tId => !allowedNums.includes(Number(idToFdi(tId))));
       if (invalidTargets.length > 0) {
-        toast.error(`"${service.name}" xizmati faqat quyidagi tishlar uchun mo'ljallangan: ${allowedNums.sort((a,b)=>a-b).join(', ')}`);
+        toast.error(t('patients.wizard.serviceToothLimit', { name: service.name, teeth: allowedNums.sort((a,b)=>a-b).join(', ') }));
         return;
       }
     }
@@ -967,22 +973,22 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     }
     // birth-date-invalid-visible-v1: do not create the patient while a typed birth date cannot be read.
     if (typeof document !== 'undefined' && document.querySelector('#new_patient_birth_date[aria-invalid="true"]')) {
-      toast.error("Tug'ilgan sana noto'g'ri. Masalan: 15.03.1985");
+      toast.error(t('patients.wizard.birthDateInvalid'));
       return false;
     }
     const birthDateDraft = (patientForm.birth_year && patientForm.birth_month && patientForm.birth_day)
       ? `${patientForm.birth_year}-${String(patientForm.birth_month).padStart(2, '0')}-${String(patientForm.birth_day).padStart(2, '0')}`
       : '';
-    const birthDateError = clinicDateError(birthDateDraft, { label: "Tug'ilgan sana" });
+    const birthDateError = clinicDateError(birthDateDraft, { label: t('newPatient.birthDate') });
     if (birthDateError) {
       toast.error(birthDateError);
       return false;
     }
     if (typeof document !== 'undefined' && document.querySelector('#new_patient_registration_date[aria-invalid="true"]')) {
-      toast.error("Ro'yxat sanasi noto'g'ri. Masalan: 23.12.2026");
+      toast.error(t('patients.wizard.registrationDateInvalid'));
       return false;
     }
-    const registrationDateError = clinicDateError(patientForm.registration_date, { required: true, label: "Ro'yxat sanasi" });
+    const registrationDateError = clinicDateError(patientForm.registration_date, { required: true, label: t('patients.wizard.registrationDate') });
     if (registrationDateError) {
       toast.error(registrationDateError);
       return false;
@@ -1001,7 +1007,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const birthDateNow = (patientForm.birth_year && patientForm.birth_month && patientForm.birth_day)
         ? serializeDateOnly(
           `${patientForm.birth_year}-${String(patientForm.birth_month).padStart(2, '0')}-${String(patientForm.birth_day).padStart(2, '0')}`,
-          { label: "Tug'ilgan sana" },
+          { label: t('newPatient.birthDate') },
         )
         : '';
       if (birthDateNow && String(createdPatient.birth_date || '').slice(0, 10) !== birthDateNow) {
@@ -1041,8 +1047,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         registrationDate: patientForm.registration_date,
       });
 
+      // i18n-allow: stored clinical status
       const notesText = [
+        // i18n-allow: stored clinical status
         patientForm.important_info ? `⚠️ MUHIM OGOHLANTIRISH: ${patientForm.important_info}` : '',
+        // i18n-allow: stored clinical status
         patientForm.comment ? `Izoh: ${patientForm.comment}` : ''
       ].filter(Boolean).join('\n');
 
@@ -1079,7 +1088,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       const patient = await base44.entities.Patient.create(payload);
       if (patient?.error) {
         setSavingError(patient.error);
-        toast.error("Xatolik: " + patient.error);
+        toast.error(`${t('common.error')}: ${patient.error}`);
         return null;
       }
       
@@ -1094,7 +1103,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
             notes: t('patients.wizard.registeredLog', { source: patientForm.contact }),
           });
         } catch (leadError) {
-          console.error('Lead yaratishda xatolik:', leadError);
+          console.error('Failed to create lead:', leadError);
         }
       }
       
@@ -1130,7 +1139,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   const handleSavePlan = useCallback(async () => {
     if (!planSaveLockRef.current.tryAcquire()) return;
     if (!patientForm.main_treatment_provider) {
-      toast.error(t('patients.wizard.errorDoctorRequired') || "Shifokorni tanlash majburiy! Shifokor tanlanmasa reja tuzib bo'lmaydi.");
+      toast.error(t('patients.wizard.errorDoctorRequired'));
       planSaveLockRef.current.release();
       return;
     }
@@ -1138,10 +1147,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     setSavingError(null);
     let patientRecord;
     try {
-      patientRecord = createdPatient?.id ? createdPatient : await withTimeout(persistPatient(), 12000, 'Bemor');
+      patientRecord = createdPatient?.id ? createdPatient : await withTimeout(persistPatient(), 12000, t('patients.wizard.patient'));
     } catch (error) {
       setSavingError(error.message || String(error));
-      toast.error(error.message || "Saqlash vaqti tugadi");
+      toast.error(error.message || t('patients.wizard.saveTimeout'));
       setSaving(false);
       planSaveLockRef.current.release();
       return;
@@ -1241,10 +1250,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           monthly_amount: Math.round((installmentTotal - installmentAdvance) / installmentMonths),
           service_ids: consolidatedServices.map(s => s.service_id)
         } : null
-      }), 12000, 'Reja');
+      }), 12000, t('patients.wizard.plan'));
 
       if (!plan || plan.error) {
-        throw new Error(plan?.error || 'Reja yaratishda xatolik yuz berdi');
+        throw new Error(plan?.error || t('patients.wizard.planCreateFailed'));
       }
 
       plan.services = consolidatedServices;
@@ -1318,6 +1327,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           allServices.push({
             service_name: s.service_name,
             price: s.price,
+            // i18n-allow: stored clinical status
             tooth: tooth === 'general' ? 'Umumiy' : tooth,
             tooth_number: tooth === 'general' ? '' : String(fdiNum || tooth || '')
           });
@@ -1352,6 +1362,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           doctor_id: patientForm.main_treatment_provider || '',
           tooth_numbers: entry.toothNumber ? [entry.toothNumber] : [],
           tooth_number: entry.toothNumber || '',
+          // i18n-allow: stored clinical status
           service_name: entry.service.service_name || entry.service.name || "Implantat o'rnatish",
           price: entry.service.price || 4000000,
           narxi: entry.service.price || 4000000,
@@ -1360,6 +1371,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           incomplete_data: true,
           needs_fill: true,
           created_at: today,
+          // i18n-allow: stored clinical status
           notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
         }).catch((impErr) => {
           console.error('Failed to create linked implant in NewPatientFlow:', impErr);
@@ -1406,7 +1418,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     planForm, toothData, createdPatient, persistPatient, onSaved,
     isInstallment, installmentMonths, installmentAdvance, 
     installmentStartDate, installmentDay, installmentServiceKeys, installmentTotal, allSelectedServices,
-    discountPercent  // MUHIM: chegirma noto'g'ri saqlanmasligi uchun qo'shildi (stale closure bug fix)
+    discountPercent, t
   ]);
 
   /**
@@ -1414,7 +1426,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
    */
   const handleDownloadImage = useCallback(async () => {
     try {
-      toast.info("Rasm tayyorlanmoqda, kuting...", { id: "img-download" });
+      toast.info(t('patients.wizard.receiptPreparing'), { id: "img-download" });
       const element = document.getElementById('new-patient-receipt');
       if (!element) {
         toast.error(t('common.errorSave'), { id: 'img-download' });
@@ -1422,10 +1434,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       }
       const href = await captureInvoicePng(element);
       const link = document.createElement('a');
-      link.download = `Chek_${createdPatient?.full_name?.replace(/\s+/g, '_') || t('patients.wizard.patient')}.png`;
+      link.download = `${t('patients.wizard.downloadReceiptPrefix')}_${createdPatient?.full_name?.replace(/\s+/g, '_') || t('patients.wizard.patient')}.png`;
       link.href = href;
       link.click();
-      toast.success(t('common.success') || "Muvaffaqiyatli saqlandi!", { id: "img-download" });
+      toast.success(t('common.success'), { id: "img-download" });
     } catch (e) {
       console.error(e);
       toast.error(t('common.errorSave'), { id: "img-download" });
@@ -1455,7 +1467,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         phone: patientForm.phone,
         address: patientForm.address,
       });
-      if (dirty && !confirm(t('patients.wizard.closeConfirm') || 'Saqlanmagan ma\'lumot yo\'qoladi. Yopilsinmi?')) {
+      if (dirty && !confirm(t('patients.wizard.closeConfirm'))) {
         return;
       }
       setStep(1);
@@ -1476,7 +1488,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       if (mode === 'pct') {
         setDiscountPercent(val);
         discountAmount = (originalTotal * val) / 100;
-        label = val === 0 ? "Yo'q" : t('patients.wizard.discountPercentLabel', { val });
+        label = val === 0 ? t('patients.wizard.noDiscount') : t('patients.wizard.discountPercentLabel', { val });
       } else {
         // Use a unique number to identify custom amount in UI
         setDiscountPercent(-1); 
@@ -1493,6 +1505,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           await base44.entities.Payment.update(discountPaymentId, {
             amount: -discountAmount,
             category: label,
+            // i18n-allow: stored clinical status
             notes: `Avtomatik chegirma: ${label}`
           });
         }
@@ -1505,6 +1518,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           amount: -discountAmount,
           method: '—',
           date: new Date().toISOString(),
+          // i18n-allow: stored clinical status
           notes: `Avtomatik chegirma: ${label}`
         });
         if (pay && pay.id) {
@@ -1606,7 +1620,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       
       toast.success(val === 0 && mode === 'pct' ? t('patients.wizard.discountRemoved') : t('patients.wizard.discountApplied', { label }), isPhone ? { duration: 2500 } : undefined);
     } catch (error) {
-      console.error('Chegirma tizimida xatolik:', error);
+      console.error('Discount update failed:', error);
       toast.error(t('patients.wizard.discountError'));
     }
   }, [createdPatient, createdPlan, grandTotal, discountPaymentId, onSaved]);
@@ -1664,7 +1678,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
               )}
               <div className="min-w-0">
                 <DialogTitle className={cn("text-base font-black text-white tracking-tight truncate", isPhone && step === 1 ? "text-[18px] font-bold normal-case" : "uppercase")}>
-                  {isPhone && step === 1 ? "Yangi bemor qo'shish" : t('patients.addNew')}
+                  {isPhone && step === 1 ? t('patients.addNew') : t('patients.addNew')}
                 </DialogTitle>
                 <DialogDescription className={cn("wizard-subtitle text-white/80 mt-0.5", isPhone && step === 1 ? "text-[12.5px] font-medium" : "text-[9px] font-bold uppercase tracking-widest")}>{t('patients.wizard.registrationTitle')}</DialogDescription>
               </div>
@@ -1722,7 +1736,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                      onClick={() => goToStep(s.id)}
                      disabled={s.id === 3 && !createdPatient?.id}
                      aria-disabled={s.id === 3 && !createdPatient?.id}
-                     title={s.id === 3 && !createdPatient?.id ? "Avval Saqlash tugmasini bosing" : undefined}
+                     title={s.id === 3 && !createdPatient?.id ? t('patients.wizard.saveFirst') : undefined}
                      className={cn(
                        "flex flex-col items-center gap-1 min-w-[60px] bg-transparent border-none",
                        s.id === 3 && !createdPatient?.id ? "cursor-not-allowed opacity-50" : "cursor-pointer"
@@ -1755,13 +1769,13 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 <section className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4">
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-[16px] font-bold text-[#0f1f4b]">Asosiy ma'lumotlar</h3>
-                      <p className="text-[11.5px] text-slate-500">Bemor haqida umumiy ma'lumotlarni kiriting</p>
+                      <h3 className="text-[16px] font-bold text-[#0f1f4b]">{t('patients.wizard.basicInfo')}</h3>
+                      <p className="text-[11.5px] text-slate-500">{t('patients.wizard.basicInfoHint')}</p>
                     </div>
                     <label className="relative w-[84px] h-[84px] -mt-1 rounded-full border-2 border-dashed border-emerald-300 bg-emerald-50/60 flex flex-col items-center justify-center text-emerald-600 cursor-pointer shrink-0 overflow-hidden">
                       {patientForm.photo_url
                         ? <img src={patientForm.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                        : <><Camera className="w-5 h-5" /><span className="text-[9.5px] font-medium mt-1 text-emerald-700">Rasm qo'shish</span></>}
+                        : <><Camera className="w-5 h-5" /><span className="text-[9.5px] font-medium mt-1 text-emerald-700">{t('patientProfile.mobile.addPhoto')}</span></>}
                       <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
                     </label>
                   </div>
@@ -1819,7 +1833,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                       <p className="wiz-label">{t('common.doctor')} <span className="text-red-500">*</span></p>
                       <Select value={patientForm.main_treatment_provider} onValueChange={v => { setPatientForm({ ...patientForm, main_treatment_provider: v }); setDoctorError(''); }}>
                         <SelectTrigger aria-invalid={doctorError ? true : undefined} className={cn('h-12 rounded-xl text-[14px] w-full bg-white pl-3', doctorError ? 'border-rose-400' : 'border-slate-200')}>
-                          <SelectValue placeholder="Tanlang" />
+                          <SelectValue placeholder={t('common.select')} />
                         </SelectTrigger>
                         <SelectContent position="popper" side="bottom" className="z-[220] max-h-60 overflow-y-auto" data-patient-doctor-select>
                           {doctors.map(d => (
@@ -1834,26 +1848,26 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
 
                 <section className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 space-y-3">
                   <div>
-                    <h3 className="text-[16px] font-bold text-[#0f1f4b] flex items-center gap-1.5">Muhim ma'lumot <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center">i</span></h3>
-                    <p className="text-[11.5px] text-slate-500">Allergiya, kasalliklar, xavf omillarini ko'rsating</p>
+                    <h3 className="text-[16px] font-bold text-[#0f1f4b] flex items-center gap-1.5">{t('patients.wizard.importantInfo')} <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center">i</span></h3>
+                    <p className="text-[11.5px] text-slate-500">{t('patients.wizard.importantInfoHint')}</p>
                   </div>
                   <WizField icon={patientForm.important_info ? AlertTriangle : FileText} iconClass={patientForm.important_info ? 'text-rose-500' : ''}>
                     <input value={patientForm.important_info} onChange={e => setPatientForm({ ...patientForm, important_info: e.target.value })}
-                      placeholder="Masalan: Lidokain allergiyasi, qandli diabet, gipertoniya"
+                      placeholder={t('patients.importantInfoPlaceholder')}
                       className={cn('wiz-input', patientForm.important_info && 'text-rose-700 font-medium')} />
                   </WizField>
                   <AllergyChips value={patientForm.important_info} onChange={(next) => setPatientForm((prev) => ({ ...prev, important_info: next }))} />
                   <div>
                     <p className="wiz-label flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" />{t('common.note')}</p>
                     <textarea value={patientForm.comment} onChange={e => setPatientForm({ ...patientForm, comment: e.target.value })}
-                      placeholder="Batafsil ma'lumot yoki qo'shimcha eslatmalar..."
+                      placeholder={t('patients.wizard.notesPlaceholder')}
                       className="w-full min-h-[76px] p-3 rounded-xl text-[14px] border border-slate-200 focus:border-emerald-400 outline-none resize-y" />
                   </div>
                 </section>
 
                 <details className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4 group" data-testid="wizard-extra-fields">
                   <summary className="list-none flex items-center justify-between cursor-pointer">
-                    <span className="text-[14px] font-bold text-[#0f1f4b]">Qo'shimcha ma'lumotlar</span>
+                    <span className="text-[14px] font-bold text-[#0f1f4b]">{t('patients.wizard.extraInfo')}</span>
                     <ChevronDown className="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" />
                   </summary>
                   <div className="space-y-3 mt-3">
@@ -1895,7 +1909,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </button>
                   <button type="button" onClick={handleSavePatient} disabled={saving} data-testid="wizard-step1-next"
                     className="h-12 rounded-xl text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-700 disabled:opacity-50">
-                    {saving ? t('common.saving') : <>Keyingi bosqich <ArrowRight className="w-4 h-4" /></>}
+                    {saving ? t('common.saving') : <>{t('patients.wizard.nextStep')} <ArrowRight className="w-4 h-4" /></>}
                   </button>
                 </div>
               </div>
@@ -1932,7 +1946,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                         </button>
                       )}
                     </div>
-                    <p className="text-[9px] font-bold text-slate-400 text-center mt-1 uppercase tracking-wider">Rasm</p>
+                    <p className="text-[9px] font-bold text-slate-400 text-center mt-1 uppercase tracking-wider">{t('patients.wizard.photo')}</p>
                   </div>
 
                   {/* Name fields right of photo */}
@@ -2183,12 +2197,13 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
             const getCategoryName = (cat) => {
               if (!cat) return "";
               const upper = cat.toUpperCase();
-              if (upper.includes("TERAPIYA") || upper.includes("ENDO")) return "Terapiya";
-              if (upper.includes("ORTOPEDIYA") || upper.includes("PROTEZ")) return "Ortopediya";
-              if (upper.includes("ESTETIK") || upper.includes("OQARTIRISH")) return "Estetika";
-              if (upper.includes("XIRURG") || upper.includes("OLISH")) return "Xirurgiya";
-              if (upper.includes("ORTODONT") || upper.includes("BREKET")) return "Ortodontiya";
-              if (upper.includes("IMPLANT")) return "Implantatsiya";
+              // i18n-allow: stored clinical status
+              if (upper.includes("TERAPIYA") || upper.includes("ENDO")) return t('patients.wizard.catTherapy');
+              if (upper.includes("ORTOPEDIYA") || upper.includes("PROTEZ")) return t('patients.wizard.catOrtho');
+              if (upper.includes("ESTETIK") || upper.includes("OQARTIRISH")) return t('patients.wizard.catAesthetic');
+              if (upper.includes("XIRURG") || upper.includes("OLISH")) return t('patients.wizard.catSurgery');
+              if (upper.includes("ORTODONT") || upper.includes("BREKET")) return t('patients.wizard.catOrthodontics');
+              if (upper.includes("IMPLANT")) return t('patients.wizard.catImplant');
               return cat;
             };
             const availableCategories = ["terapiya", "ortopediya", "estetika", "xirurgiya", "ortodontiya", "implantatsiya"];
@@ -2207,8 +2222,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 <button
                   type="button"
                   data-fdi={fdi}
-                  aria-label={`${fdi}-tish`}
-                  title={`${fdi}-tish`}
+                  aria-label={t('patients.wizard.toothAria', { number: fdi })}
+                  title={t('patients.wizard.toothAria', { number: fdi })}
                   onClick={() => {
                     const isActive = activeTooth === internalId;
                     let next;
@@ -2247,10 +2262,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
             const quadTemplate = () => 'repeat(8, minmax(0, 1fr))';
             const draftPatientName = (createdPatient?.full_name || `${patientForm.last_name || ''} ${patientForm.first_name || ''}`).replace(/\s+/g, ' ').trim();
             const WIZARD_QUADS = [
-              { id: 'ur', title: "Yuqori · O‘ng", teeth: upperRight },
-              { id: 'ul', title: "Yuqori · Chap", teeth: upperLeft },
-              { id: 'll', title: "Pastki · Chap", teeth: lowerLeft },
-              { id: 'lr', title: "Pastki · O‘ng", teeth: lowerRight },
+              { id: 'ur', title: t('patients.wizard.quadUpperRight'), teeth: upperRight },
+              { id: 'ul', title: t('patients.wizard.quadUpperLeft'), teeth: upperLeft },
+              { id: 'll', title: t('patients.wizard.quadLowerLeft'), teeth: lowerLeft },
+              { id: 'lr', title: t('patients.wizard.quadLowerRight'), teeth: lowerRight },
             ];
             const activeQuad = WIZARD_QUADS.find((quad) => quad.id === wizardQuad) || WIZARD_QUADS[0];
 
@@ -2260,8 +2275,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   <div className="odonto-cross">
                     <div className="odonto-jaw-band">
                       <div className="flex justify-between px-1 pb-1 text-[10px] font-black tracking-wide text-rose-600">
-                        <span>O‘NG</span>
-                        <span>CHAP</span>
+                        <span>{t('patients.wizard.sideRight')}</span>
+                        <span>{t('patients.wizard.sideLeft')}</span>
                       </div>
                       <div className="odonto-jaw odonto-jaw-upper">
                         <div className="odonto-quad" style={{ gridTemplateColumns: quadTemplate() }}>
@@ -2276,8 +2291,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     <div className="odonto-bite-line" aria-hidden="true" />
                     <div className="odonto-jaw-band">
                       <div className="flex justify-between px-1 pt-1 text-[10px] font-black tracking-wide text-rose-600">
-                        <span>O‘NG</span>
-                        <span>CHAP</span>
+                        <span>{t('patients.wizard.sideRight')}</span>
+                        <span>{t('patients.wizard.sideLeft')}</span>
                       </div>
                       <div className="odonto-jaw odonto-jaw-lower">
                         <div className="odonto-quad" style={{ gridTemplateColumns: quadTemplate() }}>
@@ -2498,7 +2513,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     const isActive = activeTooth === internalId;
                     const jawMarked = jawsCoveringFdi(toothData, fdi).length > 0;
                     return (
-                      <button type="button" data-fdi={fdi} aria-label={`${fdi}-tish`} aria-pressed={isActive}
+                      <button type="button" data-fdi={fdi} aria-label={t('patients.wizard.toothAria', { number: fdi })} aria-pressed={isActive}
                         onClick={() => {
                           const next = isActive
                             ? planForm.tooth_numbers.filter((tooth) => tooth !== internalId)
@@ -2520,6 +2535,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     const q = serviceSearch.trim().toLowerCase();
                     if (q && !(s.name || '').toLowerCase().includes(q)) return false;
                     if (!isServiceCompatibleWithTooth(s, activeTooth)) return false;
+                    // i18n-allow: stored clinical status
                     if (!selectedCategory || selectedCategory === "all" || selectedCategory === "barchasi") return true;
                     const cat = (s.category || autoCategorize(s.name)).toLowerCase().trim();
                     const sel = selectedCategory.toLowerCase().trim();
@@ -2535,14 +2551,14 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                         <p className="text-[16px] font-bold text-slate-900 truncate">{normalizedPatientName || '—'}</p>
                         <p className="text-[13px] text-slate-500 truncate">{patientForm.phone || ''}</p>
                       </div>
-                      <button type="button" onClick={() => setStep(1)} className="h-11 px-3 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-600 inline-flex items-center gap-1 shrink-0">O'zgartirish<ChevronRight className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => setStep(1)} className="h-11 px-3 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-600 inline-flex items-center gap-1 shrink-0">{t('patients.wizard.changePatient')}<ChevronRight className="w-4 h-4" /></button>
                     </section>
 
                     <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3 wizard-phone-arch select-none">
                       <div className="flex items-center gap-2 mb-2.5">
                         <span className="text-emerald-500 text-[16px]">🦷</span>
-                        <h3 className="flex-1 text-[15px] font-bold text-slate-900">Tish tanlash</h3>
-                        <span className="text-[13px] font-medium text-slate-400">← surib ko'ring →</span>
+                        <h3 className="flex-1 text-[15px] font-bold text-slate-900">{t('services.modals.toothSelection')}</h3>
+                        <span className="text-[13px] font-medium text-slate-400">{t('patients.wizard.swipeHint')}</span>
                       </div>
                       {/* One swipeable strip: upper 18–11 | 21–28, lower 48–41 | 31–38 (aligned columns) */}
                       <div className="overflow-x-auto no-scrollbar snap-x snap-mandatory rounded-xl bg-slate-50 touch-pan-x overscroll-x-contain" data-testid="wizard-tooth-strip">
@@ -2556,22 +2572,22 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                           ))}
                         </div>
                       </div>
-                      {activeTooth && <p className="mt-1 text-[13px] font-semibold text-blue-600 text-right">#{idToFdi(activeTooth)} · {(toothData[activeTooth]?.services || []).length} ta xizmat</p>}
+                      {activeTooth && <p className="mt-1 text-[13px] font-semibold text-blue-600 text-right">#{idToFdi(activeTooth)} · {t('patients.wizard.servicesCount', { count: (toothData[activeTooth]?.services || []).length })}</p>}
                     </section>
 
                     <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3">
                       <div className="flex items-center gap-2 mb-2.5">
                         <ClipboardList className="w-5 h-5 text-emerald-500" />
-                        <h3 className="text-[14px] font-bold text-slate-900">Xizmatlar katalogi</h3>
+                        <h3 className="text-[14px] font-bold text-slate-900">{t('patients.wizard.catalog')}</h3>
                       </div>
                       <div className="flex gap-2">
                         <div className="flex-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 h-10 min-w-0">
                           <Search className="w-4 h-4 text-slate-400 shrink-0" />
-                          <input type="text" value={serviceSearch} onChange={e => setServiceSearch(e.target.value)} placeholder="Xizmat qidirish... (masalan: plomba, endo...)"
+                          <input type="text" value={serviceSearch} onChange={e => setServiceSearch(e.target.value)} placeholder={t('patients.wizard.serviceSearch')}
                             className="flex-1 min-w-0 bg-transparent border-none text-[12.5px] text-slate-800 placeholder:text-slate-400 outline-none" />
                           {serviceSearch && <button type="button" onClick={() => setServiceSearch('')} className="text-slate-400 p-0 bg-transparent border-none"><X className="w-3.5 h-3.5" /></button>}
                         </div>
-                        <button type="button" onClick={() => { setSelectedCategory(''); setServiceSearch(''); }} aria-label="Filtrni tozalash" className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 shrink-0">
+                        <button type="button" onClick={() => { setSelectedCategory(''); setServiceSearch(''); }} aria-label={t('patients.wizard.clearFilter')} className="w-10 h-10 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-600 shrink-0">
                           <SlidersHorizontal className="w-4 h-4" />
                         </button>
                       </div>
@@ -2581,7 +2597,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                           return (
                             <button key={cat || 'all'} type="button" onClick={() => setSelectedCategory(cat)}
                               className={cn('h-8 px-3.5 rounded-lg text-[12px] font-semibold whitespace-nowrap border shrink-0', on ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-600')}>
-                              {cat ? getCategoryName(cat) : 'Barchasi'}
+                              {cat ? getCategoryName(cat) : t('common.all')}
                             </button>
                           );
                         })}
@@ -2595,11 +2611,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                       )}
                       <div className="mt-2.5 space-y-1.5" data-testid="wizard-service-list">
                         {filtered.length === 0 ? (
-                          <p className="text-center py-8 text-slate-400 text-xs">Xizmatlar topilmadi</p>
+                          <p className="text-center py-8 text-slate-400 text-xs">{t('patients.wizard.servicesNotFound')}</p>
                         ) : filtered.map(svc => {
                           const isAdded = activeTooth !== null && (toothData[activeTooth]?.services || []).some(s => s.service_id === svc.id);
                           return (
-                            <div key={svc.id} onClick={activeTooth ? () => toggleToothService(svc) : () => toast.error("Avval tish xaritasidan tishni tanlang!")}
+                            <div key={svc.id} onClick={activeTooth ? () => toggleToothService(svc) : () => toast.error(t('patients.wizard.selectToothFromChart'))}
                               className={cn('flex items-center gap-2.5 rounded-xl border px-3 py-2 min-h-[52px] cursor-pointer active:scale-[0.99]', isAdded ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-100 bg-white')}>
                               <span className="flex-1 min-w-0">
                                 <span className="block text-[12.5px] font-bold text-slate-900 leading-tight line-clamp-2">{svc.name}</span>
@@ -2619,9 +2635,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                       <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3" data-testid="wizard-selected-services">
                         <div className="flex items-center gap-2 mb-2">
                           <ClipboardList className="w-5 h-5 text-emerald-500" />
-                          <h3 className="flex-1 text-[15px] font-bold text-slate-900">Tanlangan xizmatlar ({allSelectedServices.length})</h3>
+                          <h3 className="flex-1 text-[15px] font-bold text-slate-900">{t('patients.wizard.selectedServicesCount', { count: allSelectedServices.length })}</h3>
                           <button type="button" onClick={() => { handleTeethChange([]); setActiveTooth(null); }} className="h-11 px-3 rounded-xl border border-slate-200 bg-white text-[13px] font-medium text-slate-700 inline-flex items-center gap-1">
-                            <Trash2 className="w-4 h-4" />Tozalash
+                            <Trash2 className="w-4 h-4" />{t('common.clear')}
                           </button>
                         </div>
                         <div className="rounded-xl border border-slate-100 divide-y divide-slate-100">
@@ -2630,10 +2646,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                               <span className="text-slate-300 text-[13px]">⋮⋮</span>
                               <div className="flex-1 min-w-0">
                                 <p className="text-[14px] font-semibold text-slate-900 truncate">{s.service_name}</p>
-                                <p className="text-[13px] text-slate-500">{toothSlotLabel(s.toothId) || `Tish #${idToFdi(s.toothId)}`}</p>
+                                <p className="text-[13px] text-slate-500">{toothSlotLabel(s.toothId) || t('patients.fdiTooth', { number: idToFdi(s.toothId) })}</p>
                               </div>
                               <span className="text-[14px] font-bold text-slate-900 whitespace-nowrap tabular-nums">{formatCurrency(s.price || 0)}</span>
-                              <button type="button" onClick={() => toggleToothService({ id: s.service_id, name: s.service_name, price: s.price }, s.toothId)} aria-label="O'chirish"
+                              <button type="button" onClick={() => toggleToothService({ id: s.service_id, name: s.service_name, price: s.price }, s.toothId)} aria-label={t('common.delete')}
                                 className="w-11 h-11 rounded-lg text-rose-500 flex items-center justify-center shrink-0 border-none bg-transparent"><Trash2 className="w-4 h-4" /></button>
                             </div>
                           ))}
@@ -2644,26 +2660,26 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3 space-y-2" data-testid="wizard-plan-name">
                       <div className="flex items-center gap-2">
                         <FileText className="w-5 h-5 text-emerald-500" />
-                        <h3 className="text-[15px] font-bold text-slate-900">Reja nomi va izoh</h3>
+                        <h3 className="text-[15px] font-bold text-slate-900">{t('patients.wizard.planNameAndNotes')}</h3>
                       </div>
-                      <input type="text" value={planForm.name} onChange={(e) => setPlanForm((p) => ({ ...p, name: e.target.value }))} placeholder="Reja nomi (ixtiyoriy)"
+                      <input type="text" value={planForm.name} onChange={(e) => setPlanForm((p) => ({ ...p, name: e.target.value }))} placeholder={t('patients.wizard.planNameOptional')}
                         className="w-full h-12 rounded-xl border border-slate-200 bg-white px-3 text-[14px] text-slate-900 outline-none focus:border-emerald-400" />
-                      <textarea value={planForm.notes} onChange={(e) => setPlanForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Izoh (ixtiyoriy)..." rows={2}
+                      <textarea value={planForm.notes} onChange={(e) => setPlanForm((p) => ({ ...p, notes: e.target.value }))} placeholder={t('patients.wizard.notesOptional')} rows={2}
                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-emerald-400 resize-none" />
                     </section>
 
                     <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-2.5" data-testid="wizard-discount">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[11.5px] font-bold text-slate-600 shrink-0 pr-0.5">% Chegirma:</span>
+                        <span className="text-[11.5px] font-bold text-slate-600 shrink-0 pr-0.5">{t('patients.wizard.discountColon')}</span>
                         <div className="grid grid-cols-5 gap-1 flex-1">
                           {[0, 10, 20, 30].map(val => (
                             <button key={val} type="button" onClick={() => { handleApplyDiscount(val); setShowCustomDiscount(false); setCustomDiscountAmount(''); }}
                               className={cn('h-9 rounded-lg text-[12px] font-semibold', discountPercent === val && !showCustomDiscount ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600')}>
-                              {val === 0 ? "Yo'q" : `${val}%`}
+                              {val === 0 ? t('patients.wizard.noDiscount') : `${val}%`}
                             </button>
                           ))}
                           <button type="button" onClick={() => setShowCustomDiscount(!showCustomDiscount)}
-                            className={cn('h-9 rounded-lg text-[12px] font-semibold', showCustomDiscount || (discountPercent > 0 && ![10, 20, 30].includes(discountPercent)) ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600')}>Boshqa</button>
+                            className={cn('h-9 rounded-lg text-[12px] font-semibold', showCustomDiscount || (discountPercent > 0 && ![10, 20, 30].includes(discountPercent)) ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600')}>{t('common.other')}</button>
                         </div>
                       </div>
                       {showCustomDiscount && (
@@ -2679,15 +2695,15 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     <section className="bg-white rounded-[18px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-3 flex items-center gap-2.5" data-testid="wizard-totals">
                       <span className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><Receipt className="w-5 h-5 text-slate-600" /></span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[10px] font-bold text-slate-500 uppercase">Reja summasi</p>
+                        <p className="text-[10px] font-bold text-slate-500 uppercase">{t('patients.wizard.planAmount')}</p>
                         <p className="text-[15px] font-extrabold text-slate-900 whitespace-nowrap tabular-nums" data-testid="wizard-total-base">{formatCurrency(grandTotal)}</p>
                       </div>
                       <div className="text-left shrink-0 border-l border-slate-100 pl-2.5">
-                        <p className="text-[10px] font-bold text-slate-500 uppercase">Chegirma</p>
+                        <p className="text-[10px] font-bold text-slate-500 uppercase">{t('patients.wizard.discount')}</p>
                         <p className="text-[12px] font-bold text-slate-700 whitespace-nowrap tabular-nums" data-testid="wizard-total-discount">{discountSum > 0 ? `-${formatCurrency(discountSum)}` : formatCurrency(0)}</p>
                       </div>
                       <div className="text-left shrink-0 border-l border-slate-100 pl-2.5">
-                        <p className="text-[10px] font-bold text-slate-500 uppercase">Jami</p>
+                        <p className="text-[10px] font-bold text-slate-500 uppercase">{t('common.total')}</p>
                         <p className="text-[13px] font-extrabold text-emerald-600 whitespace-nowrap tabular-nums" data-testid="wizard-total-due">{formatCurrency(discountedGrandTotal)}</p>
                       </div>
                     </section>
@@ -2696,16 +2712,16 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-2.5 space-y-2" style={{ paddingBottom: 'calc(10px + var(--app-safe-bottom))' }}>
                     <WizardSaveError message={savingError} onRetry={handleSavePlan} prefix={t('patients.wizard.saveError')} className="bg-rose-50 border border-rose-100 rounded-xl p-2 text-xs font-bold text-rose-600" />
                     <div className="flex items-center gap-2.5">
-                      <button type="button" onClick={() => setStep(1)} aria-label="Oldingi bosqich" className="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center shrink-0">
+                      <button type="button" onClick={() => setStep(1)} aria-label={t('patients.wizard.prevStep')} className="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-700 grid place-items-center shrink-0">
                         <ChevronLeft className="w-5 h-5" />
                       </button>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-slate-500 uppercase whitespace-normal">Rejada: {allSelectedServices.length} ta xizmat</p>
+                        <p className="text-xs font-bold text-slate-500 uppercase whitespace-normal">{t('patients.wizard.inPlanCount', { count: allSelectedServices.length })}</p>
                         <p className="text-[18px] font-extrabold text-slate-900 whitespace-nowrap tabular-nums">{formatCurrency(discountedGrandTotal)}</p>
                       </div>
                       <button type="button" onClick={handleSavePlan} disabled={saving} data-testid="wizard-save-plan"
                         className="h-12 px-4 rounded-xl text-white text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-emerald-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 shrink-0">
-                        {saving ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <><Check className="w-4 h-4" />Keyingi: Yakunlash<ChevronRight className="w-4 h-4" /></>}
+                        {saving ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <><Check className="w-4 h-4" />{t('patients.wizard.nextFinish')}<ChevronRight className="w-4 h-4" /></>}
                       </button>
                     </div>
                   </div>
@@ -2793,7 +2809,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
               
               <div className="bg-white p-3 rounded-xl border border-blue-100 mb-3 flex items-center justify-between gap-2 overflow-hidden">
                 <span className="text-[11px] font-mono text-blue-600 truncate flex-1 text-left">
-                   {getTelegramDeepLink(createdPatient?.id) || "Bot havolasi topilmadi (Telegram Bot sozlamasida token/username tekshiring)"}
+                   {getTelegramDeepLink(createdPatient?.id) || t('patients.wizard.botLinkMissing')}
                 </span>
                 <button 
                   type="button"
@@ -2801,7 +2817,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     const link = getTelegramDeepLink(createdPatient?.id);
                     if (!link) return;
                     navigator.clipboard.writeText(link);
-                    toast.success("t('patients.wizard.linkCopied')");
+                    toast.success(t('patients.wizard.linkCopied'));
                   }}
                   className="p-1.5 hover:bg-slate-50 text-blue-500 rounded-md transition-colors"
                 >
@@ -2814,7 +2830,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 onClick={() => {
                   const link = getTelegramDeepLink(createdPatient?.id);
                   if (!link) return;
-                  window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Assalomu alaykum! Klinikadan avtomatik eslatmalar olish uchun botimizga qo'shiling:")}`, '_blank');
+                  window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('patients.wizard.botPrompt'))}`, '_blank');
                 }}
                 className="w-full bg-blue-600 hover:bg-blue-700 h-10 rounded-xl text-xs font-bold gap-2"
               >
@@ -2845,10 +2861,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           const initials = String(createdPatient?.full_name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
           const openPatient = () => { if (!pid) return; handleClose(); navigate(`/patients/${pid}`); };
           const actions = [
-            ['Qo\u2018ng\u2018iroq', Phone, () => { if (tel) window.location.href = `tel:+${tel}`; }, !tel],
-            ['Telegram', Send, () => { if (link) window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('patients.wizard.botPrompt'))}`, '_blank'); }, !link],
-            ['Tahrirlash', Pencil, openPatient, !pid],
-            ['Profil', User, openPatient, !pid],
+            ['call', t('common.call'), Phone, () => { if (tel) window.location.href = `tel:+${tel}`; }, !tel],
+            ['telegram', t('common.telegram'), Send, () => { if (link) window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('patients.wizard.botPrompt'))}`, '_blank'); }, !link],
+            ['edit', t('common.edit'), Pencil, openPatient, !pid],
+            ['profile', t('common.profile'), User, openPatient, !pid],
           ];
           return (
           <div className="flex flex-col h-full min-h-0 bg-[#f4f7f9]" data-new-patient-receipt="compact-v1" data-wizard-mobile="step3">
@@ -2857,7 +2873,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 <span className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0"><CheckCircle2 className="w-5 h-5" /></span>
                 <div className="min-w-0">
                   <p className="text-[12px] font-extrabold text-emerald-800 uppercase">{t('common.success')}</p>
-                  <p className="text-[11.5px] text-emerald-700">Yangi bemor muvaffaqiyatli qo'shildi va davolash rejasi saqlandi.</p>
+                  <p className="text-[11.5px] text-emerald-700">{t('patients.wizard.successPlanSaved')}</p>
                 </div>
               </div>
 
@@ -2874,9 +2890,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </div>
                 </div>
                 <div className="grid grid-cols-4 gap-1 mt-3 pt-2 border-t border-slate-100">
-                  {actions.map(([label, Icon, fn, dis]) => (
-                    <button key={label} type="button" onClick={fn} disabled={dis} className="flex flex-col items-center gap-1 py-1 disabled:opacity-40">
-                      <span className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center"><Icon className={cn('w-4.5 h-4.5', label === 'Telegram' ? 'text-blue-500' : label === 'Profil' || label === 'Tahrirlash' ? 'text-slate-600' : 'text-emerald-600')} /></span>
+                  {actions.map(([id, label, Icon, fn, dis]) => (
+                    <button key={id} type="button" onClick={fn} disabled={dis} className="flex flex-col items-center gap-1 py-1 disabled:opacity-40">
+                      <span className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center"><Icon className={cn('w-4.5 h-4.5', id === 'telegram' ? 'text-blue-500' : id === 'profile' || id === 'edit' ? 'text-slate-600' : 'text-emerald-600')} /></span>
                       <span className="text-[11px] text-slate-600">{label}</span>
                     </button>
                   ))}
@@ -2897,7 +2913,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 <div className="flex items-center gap-2 px-3 pt-3 pb-2">
                   <ClipboardList className="w-4 h-4 text-emerald-600" />
                   <p className="flex-1 text-[12.5px] font-bold text-slate-700 uppercase">{t('patients.wizard.treatmentPlan')}</p>
-                  <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{receiptRows.length} ta xizmat</span>
+                  <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{t('patients.wizard.servicesCount', { count: receiptRows.length })}</span>
                 </div>
                 <div className="px-3 divide-y divide-slate-100" data-testid="wizard-done-rows">
                   {(createdPlan?.services?.length ? createdPlan.services : []).map((s, i) => (
@@ -2922,7 +2938,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 )}
                 <div className="flex items-center gap-2 bg-emerald-50 px-3 py-2.5 mt-1">
                   <Receipt className="w-4 h-4 text-slate-600" />
-                  <span className="flex-1 text-[12.5px] font-semibold text-slate-800">Jami to'lov (qarz)</span>
+                  <span className="flex-1 text-[12.5px] font-semibold text-slate-800">{t('patients.wizard.totalPaymentDebt')}</span>
                   <span className="text-[17px] font-extrabold text-emerald-700 tabular-nums" data-testid="wizard-done-due">{formatCurrency(receiptDueTotal)}</span>
                 </div>
               </section>
@@ -2940,7 +2956,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </button>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  <span className="flex-1 min-w-0 truncate text-[11px] font-mono text-blue-600">{link || "Bot havolasi topilmadi (Telegram Bot sozlamasida token/username tekshiring)"}</span>
+                  <span className="flex-1 min-w-0 truncate text-[11px] font-mono text-blue-600">{link || t('patients.wizard.botLinkMissing')}</span>
                   <button type="button" disabled={!link} onClick={() => { if (!link) return; navigator.clipboard.writeText(link); toast.success(t('patients.wizard.linkCopied')); }} className="w-8 h-8 rounded-lg text-blue-500 bg-white flex items-center justify-center"><Copy className="w-4 h-4" /></button>
                   <button type="button" disabled={!link} onClick={() => setShowQr(v => !v)} className="w-8 h-8 rounded-lg text-blue-500 bg-white flex items-center justify-center" aria-label="QR"><QrCode className="w-4 h-4" /></button>
                 </div>
@@ -2999,7 +3015,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 </div>
                 <div className="bg-white px-3 py-2 rounded-lg border border-blue-100 flex items-center justify-between gap-2 mb-2">
                   <span className="text-[11px] font-mono text-blue-600 truncate flex-1 font-bold">
-                    {getTelegramDeepLink(createdPatient?.id) || "Bot havolasi topilmadi (Telegram Bot sozlamasida token/username tekshiring)"}
+                    {getTelegramDeepLink(createdPatient?.id) || t('patients.wizard.botLinkMissing')}
                   </span>
                   <button
                     type="button"
@@ -3033,7 +3049,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     className="w-full flex items-center justify-center gap-2 h-9 rounded-xl border border-blue-200 text-blue-600 text-[11px] font-bold hover:bg-blue-50 transition-colors"
                   >
                     <QrCode className="w-4 h-4" />
-                    {showQr ? "QR kodni yashirish" : "QR kod ko'rsatish"}
+                    {showQr ? t('patients.wizard.qrHide') : t('patients.wizard.qrShow')}
                   </button>
                   {showQr && getTelegramDeepLink(createdPatient?.id) && (
                     <div className="flex flex-col items-center gap-1.5 pt-1">
@@ -3112,37 +3128,37 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
               🔩
             </div>
             <DialogTitle className="text-lg font-black uppercase tracking-tight">
-              Implant Bo'limiga O'tish
+              {t('patients.wizard.implantPromptTitle')}
             </DialogTitle>
             <DialogDescription className="text-xs font-bold text-white/80 mt-1">
-              Siz implant bo'limiga o'tib jarayonni yakunlab qo'ying
+              {t('patients.wizard.implantPromptDesc')}
             </DialogDescription>
           </div>
 
           <div className="p-6 space-y-4">
             <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-2.5">
               <div className="flex justify-between items-center text-xs">
-                <span className="font-bold text-slate-400 uppercase tracking-wider">Bemor:</span>
+                <span className="font-bold text-slate-400 uppercase tracking-wider">{t('patients.wizard.patient')}:</span>
                 <span className="font-black text-slate-900">{implantPrompt.patientName}</span>
               </div>
               {implantPrompt.teeth && (
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-400 uppercase tracking-wider">Tish raqami:</span>
+                  <span className="font-bold text-slate-400 uppercase tracking-wider">{t('appointments.toothNumber')}:</span>
                   <span className="font-black text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-lg border border-teal-200 font-mono">
                     #{implantPrompt.teeth}
                   </span>
                 </div>
               )}
               <div className="flex justify-between items-center text-xs">
-                <span className="font-bold text-slate-400 uppercase tracking-wider">Holat:</span>
+                <span className="font-bold text-slate-400 uppercase tracking-wider">{t('common.status')}:</span>
                 <span className="font-black text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-300 flex items-center gap-1">
-                  ⚠️ Ma'lumot kiritish kerak
+                  ⚠️ {t('implants.desktop.needsEntry')}
                 </span>
               </div>
             </div>
 
             <p className="text-xs text-slate-600 text-center leading-relaxed">
-              Implant bo'limida tish raqami bilan barcha ma'lumotlar kiritishga tayyor holatda turibdi. Hozir o'tib firma, brend va o'lchamlarini kiritishingiz yoki keyinroq to'ldirishingiz mumkin.
+              {t('patients.wizard.implantPromptBody')}
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
@@ -3155,7 +3171,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 }}
                 className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-teal-500 to-[#1499AD] hover:opacity-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-teal-500/25 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>Davom ettirish</span>
+                <span>{t('common.continue')}</span>
                 <span>→</span>
               </button>
 
@@ -3167,7 +3183,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 }}
                 className="h-12 px-6 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-xs uppercase tracking-wider active:scale-95 transition-all cursor-pointer"
               >
-                Keyinroq
+                {t('patients.wizard.implantLater')}
               </button>
             </div>
           </div>

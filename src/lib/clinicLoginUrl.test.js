@@ -77,19 +77,19 @@ test('Yangi Shifokor modal uses the Uzbek phone mask and credentials modal shows
     assert.match(src, /doctorCredentialsClipboardText/);
     assert.match(src, /copyTextSafe/);
     assert.match(src, /clinicId: credentialsModal/);
-    assert.match(src, /KIRISH HAVOLASI \(SAYT\)|Kirish havolasi \(Sayt\)/);
-    assert.match(src, /Klinika ID/);
+    assert.match(src, /payroll\.loginUrl|login\.clinicId/);
+    assert.match(src, /login\.clinicId|payroll\.clinicId/);
     assert.doesNotMatch(src, /phone: e\.target\.value/);
     assert.doesNotMatch(src, /Login: \$\{credentialsModal/);
     assert.doesNotMatch(src, /navigator\.clipboard\.writeText/);
   }
 
-  assert.match(mobile, /Yangi Shifokor Qo'shish/);
-  assert.match(mobile, /Shifokor muvaffaqiyatli yaratildi!/);
+  assert.match(mobile, /payroll\.addDoctorTitle/);
+  assert.match(mobile, /payroll\.created/);
   assert.match(mobile, /credentialsModal\.clinicId/);
   assert.match(staff, /readPhoneMaskChange\(editStaffForm\.phone/);
   assert.match(staff, /clinicStaffLoginUrl/);
-  assert.match(staff, /CRM kirish havolasi/);
-  assert.match(staff, /Klinika ID/);
+  assert.match(staff, /staff\.crmLoginUrl/);
+  assert.match(staff, /settings\.integration\.status\.clinicId/);
   assert.doesNotMatch(mobile, /editForm\.phone/);
 });

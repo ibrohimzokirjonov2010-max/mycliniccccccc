@@ -7,6 +7,7 @@ import { computePatientBalances } from './paymentDebt.js';
 import { calendarWeekKeys, dateKeyOf, previousCalendarWeekKeys, tashkentToday } from './clinicTime.js';
 import { MONEY_ABS_MAX } from './currencyLabel.js';
 import { excludeTestRecords } from './testRecords.js';
+import { translate } from './appTranslate.js';
 
 export function isIncomePayment(payment) {
   return String(payment?.type || '').toLowerCase() === 'income';
@@ -30,7 +31,7 @@ export function matchStaff(record, staff) {
 export const FINANCE_LIST_LIMIT = 2000;
 
 const REMOVED_PATIENT = new Set([
-  'archived', 'archive', 'arxiv', 'deleted', 'removed', "o'chirilgan", 'ochirilgan',
+  'archived', 'archive', 'arxiv', 'deleted', 'removed', "o'chirilgan", 'ochirilgan', // i18n-allow: stored status alias
 ]);
 
 export function isRemovedPatient(patient) {
@@ -88,7 +89,11 @@ export function commissionRateOf(payment, staff) {
   return 0;
 }
 
-export const COMMISSION_UNSET_LABEL = 'Foiz kiritilmagan';
+export const COMMISSION_UNSET_LABEL = translate('settings.commissionUnset');
+
+export function commissionUnsetLabel(language) {
+  return translate('settings.commissionUnset', undefined, language);
+}
 
 /** Null, undefined, and blank are unset. An explicit 0 is a real rate. */
 export function commissionRateSpecified(record) {
@@ -101,7 +106,7 @@ export function commissionRateSpecified(record) {
 /** Display for a doctor's own percentage. The number is commissionRateOf. */
 export function commissionRateLabel(staff) {
   if (!commissionRateSpecified(staff)) {
-    return { text: COMMISSION_UNSET_LABEL, unset: true, rate: 0 };
+    return { text: commissionUnsetLabel(), unset: true, rate: 0 };
   }
   const rate = commissionRateOf(null, staff);
   return { text: `${rate}%`, unset: false, rate };
@@ -111,7 +116,7 @@ export function commissionRateLabel(staff) {
 export function paymentCommissionLabel(payment, staff) {
   const rate = commissionRateOf(payment, staff);
   if (!commissionRateSpecified(payment) && !commissionRateSpecified(staff)) {
-    return { text: COMMISSION_UNSET_LABEL, unset: true, rate: 0 };
+    return { text: commissionUnsetLabel(), unset: true, rate: 0 };
   }
   return { text: `${rate}%`, unset: false, rate };
 }
@@ -390,7 +395,7 @@ export function unifiedAdSpend({ leads, expenses } = {}) {
 export function appointmentBucket(status) {
   const lower = String(status || '').trim().toLowerCase();
   if (['completed', 'done', 'bajarilgan', 'bajarildi', 'yakunlangan'].includes(lower)) return 'completed';
-  if (lower === 'cancelled' || lower === 'canceled' || lower === 'bekor' || lower === 'bekor qilingan') return 'cancelled';
+  if (lower === 'cancelled' || lower === 'canceled' || lower === 'bekor' || lower === 'bekor qilingan') return 'cancelled'; // i18n-allow: stored status alias
   if (lower.includes('no_show') || lower.includes('no-show') || lower.includes('noshow') || lower.includes('kelmagan')) return 'no_show';
   if (lower.includes('progress') || lower === 'qabulda' || lower === 'jarayonda') return 'in_progress';
   if (lower.includes('wait') || lower === 'kutilmoqda') return 'waiting';

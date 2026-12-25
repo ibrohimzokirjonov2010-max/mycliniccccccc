@@ -1,4 +1,5 @@
 /** Website bookings and leads share one source match. A bare appointment id is not a website booking. */
+import { translate } from '../i18n/translate.js';
 
 export function isWebsiteSource(value) {
   const text = String(value || '').toLowerCase();
@@ -24,7 +25,7 @@ export function websiteActivity({ leads = [], appointments = [] } = {}) {
     })),
     ...webAppointments.map((row) => ({
       id: row.id,
-      patient_name: row.patient_name || row.name || 'Bemor',
+      patient_name: row.patient_name || row.name || translate('common.patient'),
       patient_phone: row.patient_phone || row.phone || '',
       date: row.date || row.appointment_date || '',
       time: row.time || row.appointment_time || '',

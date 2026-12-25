@@ -51,18 +51,18 @@ export default function WebsiteIntegrationSettings() {
         id: row.id,
         patient_name: row.patient_name,
         patient_phone: row.patient_phone ? formatPhone(row.patient_phone) : '—',
-        service_name: row.kind === 'lead' ? (row.source || 'Veb-sayt') : 'Onlayn bron',
+        service_name: row.kind === 'lead' ? (row.source || t('settings.integration.websiteSource')) : t('settings.integration.onlineBooking'),
         doctor_name: '',
         date: formatClinicDate(row.date),
         time: row.time || '',
-        status: row.kind === 'lead' ? 'Lid' : 'Bron',
+        status: row.kind === 'lead' ? t('settings.integration.lead') : t('settings.integration.booking'),
         code: 200,
         timestamp: row.date || '',
       }));
       setWebsiteLogs(logs);
     } catch (err) {
       console.error('Failed to load clinic integration data:', err);
-      toast.error("Sayt bilan bog'lanish ma'lumoti yuklanmadi");
+      toast.error(t('settings.integration.loadError'));
     } finally {
       setLoading(false);
     }
@@ -70,12 +70,12 @@ export default function WebsiteIntegrationSettings() {
 
   useEffect(() => {
     loadClinicData();
-  }, []);
+  }, [t]);
 
   const handleCopy = (text, fieldName) => {
     navigator.clipboard.writeText(text);
     setCopiedField(fieldName);
-    toast.success(t('settings.integration.credentials.copiedSuccess', { field: fieldName }) || `${fieldName} nusxalandi!`);
+    toast.success(t('settings.integration.credentials.copiedSuccess', { field: fieldName }));
     setTimeout(() => setCopiedField(null), 2000);
   };
 
@@ -93,14 +93,14 @@ export default function WebsiteIntegrationSettings() {
       setTestResult(data);
       if (res.ok) {
         setConnectionVerified(true);
-        toast.success("API busy-slots so'rovi muvaffaqiyatli bajarildi (200 OK)!");
+        toast.success(t('settings.integration.busySlotsOk'));
       } else {
-        toast.error("Ulanish tasdiqlanmadi");
+        toast.error(t('settings.integration.connectionFailed'));
       }
     } catch (err) {
       console.error('Test API error:', err);
       setTestResult(null);
-      toast.error("Sayt ulanishi tasdiqlanmadi");
+      toast.error(t('settings.integration.siteFailed'));
     } finally {
       setTesting(false);
     }
@@ -112,13 +112,13 @@ export default function WebsiteIntegrationSettings() {
       const today = tashkentToday();
       const testPayload = {
         clinic_id: clinicId,
-        patient_name: "Jasur Rahimov (Real Test)",
+        patient_name: t('settings.integration.testPatient'), // i18n-allow: preview seed data
         patient_phone: "+998 90 123 45 67",
-        service_name: "Tish implantatsiyasi",
-        doctor_name: "Dr. Khamidov Shakhboz",
+        service_name: t('settings.integration.testService'), // i18n-allow: preview seed data
+        doctor_name: t('settings.integration.testDoctor'), // i18n-allow: preview seed data
         appointment_date: today,
         appointment_time: "10:00",
-        notes: "Shablon vebsayti orqali onlayn yozilgan bemor",
+        notes: t('settings.integration.testNotes'), // i18n-allow: preview seed data
         source: "website_template"
       };
 
@@ -152,15 +152,15 @@ export default function WebsiteIntegrationSettings() {
         resData = {
           success: true,
           appointment_id: newId,
-          message: `Qabulga muvaffaqiyatli yozildingiz! ID: ${newId}`
+          message: t('settings.integration.bookedSuccess', { id: newId })
         };
       }
 
       setTestResult(resData);
-      toast.success(`Yangi real bron CRM bazasiga tushdi! ID: ${resData.appointment_id}`);
+      toast.success(t('settings.integration.bookingLanded', { id: resData.appointment_id }));
       await loadClinicData();
     } catch (err) {
-      toast.error("Bron yuborishda xatolik: " + err.message);
+      toast.error(t('settings.integration.bookingError', { message: err.message }));
     } finally {
       setTesting(false);
     }
@@ -195,17 +195,17 @@ export default function WebsiteIntegrationSettings() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-black tracking-tight text-slate-900">
-                  {t('settings.integration.title') || "Vebsayt & Shablon Integratsiyasi"}
+                  {t('settings.integration.title')}
                 </h2>
                 <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 text-[10px] font-bold ${connection.connected ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
                   <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${connection.connected ? 'animate-pulse bg-emerald-500' : 'bg-slate-400'}`} />
-                  {connection.connected ? 'ONLINE SYNC' : 'ULANISHGA TAYYOR'}
+                  {connection.connected ? t('settings.integration.onlineSyncBadge') : t('settings.integration.readyToConnect')}
                 </span>
               </div>
               <p className="mt-1 text-xs font-medium leading-relaxed text-slate-500">
                 {connection.connected
-                  ? (t('settings.integration.description') || "Vebsayt shabloningiz EvroDent bilan 2 tomonlama ulangan.")
-                  : "Sayt hali ulanmagan. Clinic ID va API kalitni shablon saytga kiriting, so'ng ulanishni tekshiring."}
+                  ? t('settings.integration.description')
+                  : t('settings.integration.notConnectedHint')}
               </p>
             </div>
           </div>
@@ -218,7 +218,7 @@ export default function WebsiteIntegrationSettings() {
               className="h-10 w-full rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 sm:h-8 sm:w-auto sm:rounded-lg"
             >
               <Zap className="mr-1 h-3.5 w-3.5" />
-              {testing ? "..." : (t('settings.integration.checkConnection') || "Ulanishni tekshirish")}
+              {testing ? "..." : t('settings.integration.checkConnection')}
             </Button>
             <Button
               onClick={runTestCreateAppointment}
@@ -228,7 +228,7 @@ export default function WebsiteIntegrationSettings() {
               className="h-10 w-full rounded-xl border-slate-300 px-3 text-xs font-bold text-slate-800 hover:bg-slate-50 sm:h-8 sm:w-auto sm:rounded-lg"
             >
               <Play className="mr-1 h-3 w-3 text-indigo-600" />
-              {t('settings.integration.testRealBooking') || "Real bron sinash"}
+              {t('settings.integration.testRealBooking')}
             </Button>
           </div>
         </div>
@@ -242,7 +242,7 @@ export default function WebsiteIntegrationSettings() {
             activeTab === 'status' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Activity className="h-3.5 w-3.5 shrink-0 text-indigo-600" /> {t('settings.integration.tabStatus') || "Holat"}
+          <Activity className="h-3.5 w-3.5 shrink-0 text-indigo-600" /> {t('settings.integration.tabStatus')}
         </button>
         <button
           onClick={() => setActiveTab('credentials')}
@@ -250,7 +250,7 @@ export default function WebsiteIntegrationSettings() {
             activeTab === 'credentials' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Key className="h-3.5 w-3.5 shrink-0 text-amber-600" /> {t('settings.integration.tabCredentials') || "API Kalitlar"}
+          <Key className="h-3.5 w-3.5 shrink-0 text-amber-600" /> {t('settings.integration.tabCredentials')}
         </button>
         <button
           onClick={() => setActiveTab('logs')}
@@ -258,7 +258,7 @@ export default function WebsiteIntegrationSettings() {
             activeTab === 'logs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Database className="h-3.5 w-3.5 shrink-0 text-emerald-600" /> {t('settings.integration.tabLogs') || "Arizalar"}
+          <Database className="h-3.5 w-3.5 shrink-0 text-emerald-600" /> {t('settings.integration.tabLogs')}
         </button>
         <button
           onClick={() => setActiveTab('docs')}
@@ -266,7 +266,7 @@ export default function WebsiteIntegrationSettings() {
             activeTab === 'docs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Code className="h-3.5 w-3.5 shrink-0 text-blue-600" /> {t('settings.integration.tabDocs') || "API Hujjatlar"}
+          <Code className="h-3.5 w-3.5 shrink-0 text-blue-600" /> {t('settings.integration.tabDocs')}
         </button>
       </div>
 
@@ -278,31 +278,31 @@ export default function WebsiteIntegrationSettings() {
             
             <div className="border border-slate-300 rounded-xl bg-white p-3.5 shadow-xs space-y-1">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[10px] font-black uppercase tracking-wider font-mono">Vebsayt</span>
+                <span className="text-[10px] font-black uppercase tracking-wider font-mono">{t('settings.integration.website')}</span>
                 <Globe className="w-3.5 h-3.5 text-indigo-600" />
               </div>
-              <p className="text-base font-black text-slate-900">1 ta Shablon</p>
+              <p className="text-base font-black text-slate-900">{t('settings.integration.status.templateCount')}</p>
               <p className={`text-[11px] font-bold flex items-center gap-1 ${connection.connected ? 'text-emerald-600' : 'text-slate-500'}`}>
-                <CheckCircle className="w-3 h-3" /> {connection.connected ? 'Online & Sinxron' : 'Hali ulanmagan'}
+                <CheckCircle className="w-3 h-3" /> {connection.connected ? t('settings.integration.status.onlineSync') : t('settings.integration.notConnectedYet')}
               </p>
             </div>
 
             <div className="border border-slate-300 rounded-xl bg-white p-3.5 shadow-xs space-y-1">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[10px] font-black uppercase tracking-wider font-mono">Onlayn Bronlar</span>
+                <span className="text-[10px] font-black uppercase tracking-wider font-mono">{t('settings.integration.status.onlineBookings')}</span>
                 <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
               </div>
-              <p className="text-base font-black text-slate-900">{websiteLogs.length} ta</p>
-              <p className="text-[11px] text-slate-500 font-medium">Shablon sayt orqali</p>
+              <p className="text-base font-black text-slate-900">{t('settings.integration.countItems', { count: websiteLogs.length })}</p>
+              <p className="text-[11px] text-slate-500 font-medium">{t('settings.integration.status.viaTemplate')}</p>
             </div>
 
             <div className="border border-slate-300 rounded-xl bg-white p-3.5 shadow-xs space-y-1">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[10px] font-black uppercase tracking-wider font-mono">Band Vaqtlar</span>
+                <span className="text-[10px] font-black uppercase tracking-wider font-mono">{t('settings.integration.status.busySlotsSync')}</span>
                 <Clock className="w-3.5 h-3.5 text-amber-600" />
               </div>
-              <p className="text-base font-black text-slate-900">Avtomatik Blok</p>
-              <p className="text-[11px] text-emerald-600 font-bold">2-tomonga real-time</p>
+              <p className="text-base font-black text-slate-900">{t('settings.integration.status.autoBlock')}</p>
+              <p className="text-[11px] text-emerald-600 font-bold">{t('settings.integration.status.twoWayRealtime')}</p>
             </div>
 
             <div className="border border-slate-300 rounded-xl bg-white p-3.5 shadow-xs space-y-1">
@@ -311,7 +311,7 @@ export default function WebsiteIntegrationSettings() {
                 <Shield className="w-3.5 h-3.5 text-purple-600" />
               </div>
               <p className="text-sm font-mono font-black text-slate-900 truncate">{clinicId}</p>
-              <p className="text-[11px] text-slate-500 font-medium">Tasdiqlangan</p>
+              <p className="text-[11px] text-slate-500 font-medium">{t('settings.integration.verified')}</p>
             </div>
 
           </div>
@@ -321,7 +321,7 @@ export default function WebsiteIntegrationSettings() {
             <div className="flex flex-col gap-2 border-b border-slate-300 bg-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-xs font-bold text-slate-900">
                 <Globe className="h-4 w-4 shrink-0 text-indigo-600" />
-                <span className="min-w-0 break-words">{t('settings.integration.status.dentalTemplateTitle') || "Stomatologiya Shablon Vebsayti"}</span>
+                <span className="min-w-0 break-words">{t('settings.integration.status.dentalTemplateTitle')}</span>
                 <span className={`shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-black ${connection.connected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
                   {connection.badge}
                 </span>
@@ -333,23 +333,23 @@ export default function WebsiteIntegrationSettings() {
                 onClick={() => window.open('https://shifo-dental-template.vercel.app', '_blank')}
                 className="h-9 w-full shrink-0 rounded-lg border-slate-300 bg-white text-xs font-bold sm:h-7 sm:w-auto"
               >
-                {t('settings.integration.status.openWebsite') || "Vebsaytni ochish"} <ArrowUpRight className="ml-1 h-3 w-3" />
+                {t('settings.integration.status.openWebsite')} <ArrowUpRight className="ml-1 h-3 w-3" />
               </Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 text-xs bg-slate-50/50">
               <div className="p-3.5 space-y-1">
-                <p className="text-[10px] uppercase font-black text-slate-400 font-mono">Klinika ID</p>
+                <p className="text-[10px] uppercase font-black text-slate-400 font-mono">{t('settings.integration.status.clinicId')}</p>
                 <p className="font-mono text-xs font-bold text-slate-800">{clinicId}</p>
               </div>
               <div className="p-3.5 space-y-1">
-                <p className="text-[10px] uppercase font-black text-slate-400 font-mono">Sinxronizatsiya</p>
+                <p className="text-[10px] uppercase font-black text-slate-400 font-mono">{t('settings.integration.syncLabel')}</p>
                 <p className={`text-xs font-bold flex items-center gap-1 ${connection.connected ? 'text-emerald-600' : 'text-slate-500'}`}>
-                  <CheckCircle2 className="w-3.5 h-3.5" /> {connection.connected ? 'Real-time ulangan' : 'Ulanish kutilmoqda'}
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {connection.connected ? t('settings.integration.realtimeConnected') : t('settings.integration.waitingConnection')}
                 </p>
               </div>
               <div className="p-3.5 space-y-1">
-                <p className="text-[10px] uppercase font-black text-slate-400 font-mono">So'nggi Ariza</p>
+                <p className="text-[10px] uppercase font-black text-slate-400 font-mono">{t('settings.integration.lastRequest')}</p>
                 <p className="text-xs font-bold text-slate-700">{websiteLogs[0] ? `${websiteLogs[0].patient_name} · ${websiteLogs[0].date} ${websiteLogs[0].time}`.trim() : '—'}</p>
               </div>
             </div>
@@ -363,7 +363,7 @@ export default function WebsiteIntegrationSettings() {
           <div className="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-4 py-3">
             <h3 className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-900">
               <Key className="h-4 w-4 shrink-0 text-amber-600" />
-              <span className="min-w-0 break-words">{t('settings.integration.credentials.title') || "Klinika Identifikatsiyasi va API Kalit"}</span>
+              <span className="min-w-0 break-words">{t('settings.integration.credentials.title')}</span>
             </h3>
           </div>
 
@@ -405,7 +405,7 @@ export default function WebsiteIntegrationSettings() {
           <div className="bg-slate-100 border-b border-slate-300 px-4 py-3 flex items-center justify-between">
             <h3 className="font-bold text-slate-900 text-xs flex items-center gap-2">
               <Database className="w-4 h-4 text-emerald-600" />
-              {t('settings.integration.logs.title') || "So'nggi Vebsaytdan Kelgan Arizalar (Real-Time CRM Logs)"}
+              {t('settings.integration.logs.title')}
             </h3>
           </div>
 
@@ -413,19 +413,19 @@ export default function WebsiteIntegrationSettings() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-300 text-[10px] font-black uppercase text-slate-500 font-mono tracking-wider">
-                  <th className="py-2.5 px-3 border-r border-slate-200">Bron ID</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200">Bemor Ismi</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200">Telefon</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200">Xizmat / Shifokor</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200">Sana & Vaqt</th>
-                  <th className="py-2.5 px-3 border-r border-slate-200">Status</th>
-                  <th className="py-2.5 px-3 text-right">Vaqt</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.integration.logs.thBookingId')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.integration.logs.thPatientName')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.integration.logs.thPhone')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.integration.serviceDoctor')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.integration.dateTime')}</th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">{t('settings.integration.logs.thStatus')}</th>
+                  <th className="py-2.5 px-3 text-right">{t('settings.integration.logs.thTime')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {websiteLogs.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-8 px-3 text-center text-slate-400">{loading ? t('common.loading', 'Yuklanmoqda...') : t('common.noData', "Ma'lumot yo'q")}</td>
+                    <td colSpan={7} className="py-8 px-3 text-center text-slate-400">{loading ? t('common.loading') : t('common.noData')}</td>
                   </tr>
                 )}
                 {websiteLogs.map((log) => (
@@ -460,7 +460,7 @@ export default function WebsiteIntegrationSettings() {
           <div className="flex flex-col gap-2 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-900">
               <Code className="h-4 w-4 shrink-0 text-indigo-600" />
-              API Endpoints Hujjatlari
+              {t('settings.integration.docs.title')}
             </h3>
             <Button
               size="sm"
@@ -468,7 +468,7 @@ export default function WebsiteIntegrationSettings() {
               disabled={testing}
               className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white sm:h-8 sm:w-auto"
             >
-              <Play className="w-3 h-3 fill-current" /> {testing ? "Bajarilmoqda..." : "API Test"}
+              <Play className="w-3 h-3 fill-current" /> {testing ? t('settings.integration.docs.testing') : t('settings.integration.apiTest')}
             </Button>
           </div>
 
@@ -493,7 +493,7 @@ export default function WebsiteIntegrationSettings() {
                 <code className="font-mono text-xs font-bold text-slate-800">/api/v1/public/busy-slots</code>
               </div>
               <p className="text-slate-600 text-[11px]">
-                Tanlangan sana bo'yicha band bo'lgan qabul vaqtlarini oladi va saytda avtomatik bloklaydi.
+                {t('settings.integration.docs.getBusySlotsDesc')}
               </p>
             </div>
 
@@ -503,7 +503,7 @@ export default function WebsiteIntegrationSettings() {
                 <code className="font-mono text-xs font-bold text-slate-800">/api/v1/public/appointments</code>
               </div>
               <p className="text-slate-600 text-[11px]">
-                Saytdan yuborilgan yangi bron va bemor ma'lumotlarini to'g'ridan-to'g'ri CRM bazasiga kiritadi.
+                {t('settings.integration.docs.postAppointmentsDesc')}
               </p>
             </div>
           </div>

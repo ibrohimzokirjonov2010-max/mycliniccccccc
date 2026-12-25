@@ -1,6 +1,7 @@
 import { displayServiceName } from '@/lib/displayText';
 import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 import { implantStepStatusLabel } from '@/lib/implantStatus';
+import { translate } from '@/i18n/translate';
 
 function dateKey(value) {
   const d = new Date(value);
@@ -41,11 +42,14 @@ function planTeethLabel(plan) {
  * Title of one plan card. A real name is kept as is; a generic one ("Davolash rejasi")
  * becomes "Reja N (#teeth)" built from the plan's OWN data, N being its chronological number.
  */
-export function planStepperTitle(plan, index) {
+export function planStepperTitle(plan, index, language = 'uz') {
   const raw = String(plan?.name || plan?.title || '').trim();
+  // i18n-allow: stored clinical status
   if (!raw || /(davolash rejasi|план лечения|treatment plan)/i.test(raw)) {
     const teeth = planTeethLabel(plan);
-    return `Reja ${index + 1}${teeth ? ` (#${teeth})` : ''}`;
+    return teeth
+      ? translate('planStepper.planNTeeth', { n: index + 1, teeth }, language)
+      : translate('planStepper.planN', { n: index + 1 }, language);
   }
   return raw;
 }
@@ -59,8 +63,11 @@ function toothLabel(value) {
 function serviceState(service, plan) {
   const sst = String(service?.status || '').toLowerCase();
   const st = String(plan?.status || '').toLowerCase();
+  // i18n-allow: stored clinical status
   if (service?.completed === true || sst === 'completed' || sst === 'bajarildi' || sst === 'done') return 'done';
+  // i18n-allow: stored clinical status
   if (sst.includes('progress') || sst === 'jarayonda' || sst === 'active') return 'active';
+  // i18n-allow: stored clinical status
   if (st === 'completed' || st === 'bajarildi' || st === 'done') return 'done';
   return 'pending';
 }
@@ -111,9 +118,11 @@ export function buildPlanStepperGroups({
     if (!raw || dateKey(raw) !== key) return;
     const st = String(appointment.status || '').toLowerCase();
     let state = 'pending';
+    // i18n-allow: stored clinical status
     if (st === 'completed' || st === 'bajarildi' || st === 'done') state = 'done';
+    // i18n-allow: stored clinical status
     else if (st === 'in_progress' || st === 'inprogress' || st === 'jarayonda' || st === 'waiting' || st === 'confirmed') state = 'active';
-    const title = displayServiceName(appointment.service_name || appointmentNoteDisplay(appointment.notes, plans) || appointment.title || 'Uchrashuv');
+    const title = displayServiceName(appointment.service_name || appointmentNoteDisplay(appointment.notes, plans) || appointment.title || translate('planStepper.appointment', {}, language));
     const tooth = toothLabel(appointment.tooth_number);
     pushServiceStep(appointmentSteps, {
       id: `appt-${appointment.id}`,
@@ -129,10 +138,10 @@ export function buildPlanStepperGroups({
     const steps = withActive(appointmentSteps);
     return {
       scope: 'today',
-      title: 'Bugungi reja',
+      title: translate('planStepper.todayPlan', {}, language),
       groups: [{
         id: 'today',
-        title: 'Bugungi reja',
+        title: translate('planStepper.todayPlan', {}, language),
         steps,
       }],
     };
@@ -148,12 +157,13 @@ export function buildPlanStepperGroups({
         service_name: plan.name || plan.title,
         status: plan.status,
         tooth_number: plan.tooth_number,
+        // i18n-allow: stored clinical status
         completed: st === 'completed' || st === 'bajarildi',
       }];
     const steps = [];
     services.forEach((service, idx) => {
       const tooth = toothLabel(service.tooth_number || service.tooth_id || plan.tooth_number);
-      const title = displayServiceName(service.service_name || service.name || plan.name || 'Muolaja');
+      const title = displayServiceName(service.service_name || service.name || plan.name || translate('planStepper.procedure', {}, language));
       pushServiceStep(steps, {
         id: `plan-${plan.id}-${idx}`,
         title,
@@ -169,12 +179,14 @@ export function buildPlanStepperGroups({
     });
     groups.push({
       id: String(plan.id || `plan-${groups.length + 1}`),
-      title: planStepperTitle(plan, groups.length),
+      title: planStepperTitle(plan, groups.length, language),
       steps: withActive(steps),
     });
   });
 
-  const title = groups.length > 1 ? `Davolash rejasi: ${groups.length} ta` : 'Davolash rejasi';
+  const title = groups.length > 1
+    ? translate('planStepper.treatmentPlanCount', { count: groups.length }, language)
+    : translate('planStepper.treatmentPlan', {}, language);
   return { scope: 'plan', title, groups };
 }
 
@@ -205,7 +217,9 @@ export function findNextSavedPlanStep({ plans = [], hint = null, implants = [], 
     const byBoth = pending.find((step) => hintTooth && norm(step.tooth) === hintTooth
       && hintTitle && (norm(step.title).includes(hintTitle) || hintTitle.includes(norm(step.title))));
     if (byBoth) return byBoth;
-    const byTitle = pending.find((step) => hintTitle && hintTitle !== 'uchrashuv' && norm(step.title) === hintTitle);
+    const genericAppt = translate('planStepper.appointment', {}, language).toLowerCase();
+    // i18n-allow: stored clinical status
+    const byTitle = pending.find((step) => hintTitle && hintTitle !== 'uchrashuv' && hintTitle !== genericAppt && norm(step.title) === hintTitle);
     if (byTitle) return byTitle;
     const byTooth = pending.find((step) => hintTooth && norm(step.tooth) === hintTooth);
     if (byTooth) return byTooth;

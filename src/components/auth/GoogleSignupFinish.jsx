@@ -27,23 +27,23 @@ export default function GoogleSignupFinish({ pending, plan, onDone, onError, sig
   const submit = async (event) => {
     event.preventDefault();
     if (googleNameError(name)) {
-      setError(t('login.googleNameError', 'Ismni kiriting'));
+      setError(t('login.googleNameError'));
       return;
     }
     if (googlePhoneError(phone)) {
-      setError(t('login.googlePhoneError', 'Telefon +998 XX XXX XX XX ko‘rinishida bo‘lsin'));
+      setError(t('login.googlePhoneError'));
       return;
     }
     if (!signupV3 && (googleClinicIdError(clinicId) || !clinicName.trim())) {
-      setError(t('login.googleClinicError', 'Klinika nomi va ID ni kiriting'));
+      setError(t('login.googleClinicError'));
       return;
     }
     if (signupV3 && !clinicName.trim()) {
-      setError(t('login.googleClinicError', 'Klinika nomini kiriting'));
+      setError(t('remaining.register.googleClinicName'));
       return;
     }
     if (signupV3 && !termsOk) {
-      setError('Davom etish uchun rozilik kerak');
+      setError(t('remaining.register.consentNeeded'));
       return;
     }
     setSaving(true);
@@ -80,10 +80,10 @@ export default function GoogleSignupFinish({ pending, plan, onDone, onError, sig
     }
     const code = result.data?.error;
     const message = code === 'phone_taken'
-      ? t('login.googlePhoneTaken', 'Bu telefon band')
+      ? t('login.googlePhoneTaken')
       : code === 'clinic_taken'
-        ? t('login.googleClinicTaken', 'Bu klinika ID band')
-        : t('login.googleFailed', 'Google orqali kirib bo‘lmadi');
+        ? t('login.googleClinicTaken')
+        : t('login.googleFailed');
     setError(message);
     onError?.(message);
   };
@@ -91,19 +91,19 @@ export default function GoogleSignupFinish({ pending, plan, onDone, onError, sig
   return (
     <form onSubmit={submit} className="space-y-3" data-testid="google-finish">
       <div>
-        <h2 className="text-lg font-black text-slate-900">{t('login.googleFinish', 'Hisobni yakunlash')}</h2>
+        <h2 className="text-lg font-black text-slate-900">{t('login.googleFinish')}</h2>
         <p className="text-xs font-medium text-slate-500">{pending?.profile?.email}</p>
       </div>
       <div className="space-y-1">
-        <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googleName', 'Ism')}</Label>
+        <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googleName')}</Label>
         <Input value={name} onChange={(event) => setName(event.target.value)} className="h-11 rounded-xl border-none bg-slate-50 font-semibold" />
       </div>
       <div className="space-y-1">
-        <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googlePhone', 'Telefon')}</Label>
+        <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googlePhone')}</Label>
         <Input value={phone} inputMode="tel" onChange={(event) => setPhone(readPhoneMaskChange(phone, event))} className="h-11 rounded-xl border-none bg-slate-50 font-semibold" />
       </div>
       <div className="space-y-1">
-        <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googleClinic', 'Klinika nomi')}</Label>
+        <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googleClinic')}</Label>
         <Input value={clinicName} onChange={(event) => {
           const value = event.target.value;
           setClinicName(value);
@@ -112,19 +112,19 @@ export default function GoogleSignupFinish({ pending, plan, onDone, onError, sig
       </div>
       {!signupV3 && (
         <div className="space-y-1">
-          <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googleClinicId', 'Klinika ID')}</Label>
+          <Label className="uppercase text-[9px] font-black tracking-widest text-slate-400">{t('login.googleClinicId')}</Label>
           <Input value={clinicId} onChange={(event) => { setSlugEdited(true); setClinicId(event.target.value.toLowerCase()); }} className="h-11 rounded-xl border-none bg-slate-50 font-semibold" />
         </div>
       )}
       {signupV3 && (
         <label className="flex items-start gap-2 text-[12px] font-semibold text-slate-600">
           <input type="checkbox" checked={termsOk} onChange={(event) => setTermsOk(event.target.checked)} className="mt-0.5 h-4 w-4 accent-teal-600" />
-          <span>Foydalanish shartlari, Maxfiylik siyosati va har oylik avtomatik to‘lovga roziman</span>
+          <span>{t('remaining.signup.consentAutoPay')}</span>
         </label>
       )}
       {error ? <p className="text-xs font-bold text-rose-600">{error}</p> : null}
       <Button type="submit" disabled={saving} className="h-11 w-full rounded-xl bg-slate-900 font-black text-white">
-        {t('login.googleConfirm', 'Tasdiqlash va kirish')}
+        {t('login.googleConfirm')}
       </Button>
     </form>
   );

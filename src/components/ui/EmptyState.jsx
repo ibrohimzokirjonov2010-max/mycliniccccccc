@@ -1,11 +1,12 @@
 import React from 'react';
 import { Plus, Sparkles } from 'lucide-react';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export default function EmptyState({ 
   icon, 
   loading = false,
-  title = "Ma'lumot topilmadi", 
-  description = "Hozirda bu bo'limda hech qanday ma'lumot mavjud emas.", 
+  title, 
+  description, 
   action,
   actionText,
   onAction,
@@ -16,6 +17,9 @@ export default function EmptyState({
   size = "md",
   className = "" 
 }) {
+  const { t } = useTranslation();
+  const resolvedTitle = title ?? t('remaining.ui.emptyTitle');
+  const resolvedDescription = description === undefined ? t('remaining.ui.emptyDesc') : description;
   const isElement = React.isValidElement(icon);
   const IconComponent = !isElement ? icon : null;
 
@@ -128,11 +132,11 @@ export default function EmptyState({
       {/* Typography */}
       <div className="space-y-1 max-w-md mx-auto">
         <h3 className={`${sizeClasses.title} text-slate-800 tracking-tight leading-snug`}>
-          {title}
+          {resolvedTitle}
         </h3>
-        {description && (
+        {resolvedDescription && (
           <p className={`${sizeClasses.desc} text-slate-400 font-medium leading-relaxed max-w-sm mx-auto`}>
-            {description}
+            {resolvedDescription}
           </p>
         )}
       </div>

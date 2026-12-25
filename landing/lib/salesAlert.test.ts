@@ -213,7 +213,7 @@ describe("sales telegram alerts", { concurrency: 1 }, () => {
         ),
         (error: unknown) => {
           assert.equal((error as { status?: number }).status, 409);
-          assert.match(String((error as Error).message), /allaqachon/);
+          assert.match(String((error as Error).message), /errIdentityTaken/);
           return true;
         },
       );

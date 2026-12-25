@@ -51,8 +51,8 @@ const DEFAULT_CATEGORIES = [
   'XIRURGIYA',
   'ORTODONTIYA',
   'GIGIENA VA PROFILAKTIKA',
-  'ESTETIK STOMATOLOGIYA',
-  'BOLALAR STOMATOLOGIYASI',
+  'ESTETIK STOMATOLOGIYA', // i18n-allow: stored category id
+  'BOLALAR STOMATOLOGIYASI', // i18n-allow: stored category id
   'IMPLANTATSIYA',
   'ENDODONTIYA'
 ];
@@ -65,8 +65,8 @@ const CATEGORY_MAP = {
   'ORTOPEDIYA': { icon: Layers, color: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-100' },
   'ORTODONTIYA': { icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100' },
   'GIGIENA VA PROFILAKTIKA': { icon: Sparkles, color: 'text-cyan-600', bg: 'bg-cyan-50', border: 'border-cyan-100' },
-  'ESTETIK STOMATOLOGIYA': { icon: Sparkles, color: 'text-pink-600', bg: 'bg-pink-50', border: 'border-pink-100' },
-  'BOLALAR STOMATOLOGIYASI': { icon: Baby, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-100' },
+  'ESTETIK STOMATOLOGIYA': { icon: Sparkles, color: 'text-pink-600', bg: 'bg-pink-50', border: 'border-pink-100' }, // i18n-allow: stored category id
+  'BOLALAR STOMATOLOGIYASI': { icon: Baby, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-100' }, // i18n-allow: stored category id
   'IMPLANTATSIYA': { icon: Syringe, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-100' },
   'ENDODONTIYA': { icon: Activity, color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-100' }
 };
@@ -101,10 +101,10 @@ export const normalizeCategory = (cat) => {
     return 'GIGIENA VA PROFILAKTIKA';
   }
   if (upper.includes('ESTETIK') || upper.includes('ESTHETIC') || upper.includes('VINIYR') || upper.includes('VINIR') || upper.includes('OQARTIRISH')) {
-    return 'ESTETIK STOMATOLOGIYA';
+    return 'ESTETIK STOMATOLOGIYA'; // i18n-allow: stored category id
   }
   if (upper.includes('BOLALAR') || upper.includes('CHILD') || upper.includes('PEDIA')) {
-    return 'BOLALAR STOMATOLOGIYASI';
+    return 'BOLALAR STOMATOLOGIYASI'; // i18n-allow: stored category id
   }
   if (upper.includes('IMPLANT')) {
     return 'IMPLANTATSIYA';
@@ -120,12 +120,12 @@ export const autoCategorize = (name, currentCat = '') => {
   if (currentCat) return normalizeCategory(currentCat);
   const n = (name || '').toLowerCase();
   if (n.includes('implant')) return 'IMPLANTATSIYA';
-  if (n.includes('bolalar') || n.includes('child') || n.includes('pediatr')) return 'BOLALAR STOMATOLOGIYASI';
-  if (n.includes('gigiyena') || n.includes('gigiena') || n.includes('profilaktika') || n.includes('toshlarni') || n.includes('skaler') || n.includes('airflow') || n.includes('tozalash')) return 'GIGIENA VA PROFILAKTIKA';
-  if (n.includes('vinir') || n.includes('viniyr') || n.includes('oqartirish') || n.includes('bleaching') || n.includes('estetik')) return 'ESTETIK STOMATOLOGIYA';
+  if (n.includes('bolalar') || n.includes('child') || n.includes('pediatr')) return 'BOLALAR STOMATOLOGIYASI'; // i18n-allow: stored category id
+  if (n.includes('gigiyena') || n.includes('gigiena') || n.includes('profilaktika') || n.includes('toshlarni') || n.includes('skaler') || n.includes('airflow') || n.includes('tozalash')) return 'GIGIENA VA PROFILAKTIKA'; // i18n-allow: stored category keyword
+  if (n.includes('vinir') || n.includes('viniyr') || n.includes('oqartirish') || n.includes('bleaching') || n.includes('estetik')) return 'ESTETIK STOMATOLOGIYA'; // i18n-allow: stored category id
   if (n.includes('restavratsiya')) return 'RESTAVRATSIYA';
-  if (n.includes('olish') || n.includes('sug\'urish') || n.includes('xirurg') || n.includes('anesteziya') || n.includes('jarrohlik')) return 'XIRURGIYA';
-  if (n.includes('karonka') || n.includes('koronka') || n.includes('protez') || n.includes('sirkoniy') || n.includes('ko\'prik') || n.includes('e-max')) return 'ORTOPEDIYA';
+  if (n.includes('olish') || n.includes('sug\'urish') || n.includes('xirurg') || n.includes('anesteziya') || n.includes('jarrohlik')) return 'XIRURGIYA'; // i18n-allow: stored category keyword
+  if (n.includes('karonka') || n.includes('koronka') || n.includes('protez') || n.includes('sirkoniy') || n.includes('ko\'prik') || n.includes('e-max')) return 'ORTOPEDIYA'; // i18n-allow: stored category keyword
   if (n.includes('breket') || n.includes('reteyner') || n.includes('plastinka') || n.includes('ortodont')) return 'ORTODONTIYA';
   if (n.includes('endo') || n.includes('kanal') || n.includes('pulpotomiya')) return 'TERAPIYA (ENDO + PLOMBA)';
   if (n.includes('plomba') || n.includes('karies') || n.includes('terapiya') || n.includes('shtif') || n.includes('rvg') || n.includes('rentgen')) return 'TERAPIYA (ENDO + PLOMBA)';
@@ -143,13 +143,26 @@ const getCategoryStyle = (cat) => {
   return CATEGORY_MAP[norm] || CATEGORY_MAP[cat] || CATEGORY_MAP['TERAPIYA (ENDO + PLOMBA)'] || { icon: Activity, color: 'text-purple-600', bg: 'bg-purple-50', border: 'border-purple-100' };
 };
 
+const displayCategoryLabel = (cat, t) => {
+  const raw = String(cat || '').trim();
+  if (!raw) return '';
+  const candidates = [raw, normalizeCategory(raw)];
+  for (const candidate of candidates) {
+    const key = `services.categories.${candidate}`;
+    const label = t(key);
+    if (label && label !== key) return label;
+  }
+  return raw;
+};
+
 // ─── Tish tugmasi ─────────────────────────────────────────────────────────────
 function ToothButton({ num, selected, onClick }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onClick}
-      title={`Tish ${num}`}
+      title={t('toothChart.toothN', { n: num })}
       className={classNames(
         "w-6.5 h-7.5 sm:w-7 sm:h-8 rounded-md text-[10px] font-bold transition-all border flex flex-col items-center justify-center cursor-pointer select-none active:scale-95",
         selected
@@ -189,24 +202,24 @@ function ServiceCardContent({ service: s, isOverlay = false, onEdit, onDelete, o
           <h3 className={classNames("text-lg font-bold leading-tight line-clamp-2",
             isOverlay ? "text-[#1499AD]" : "text-slate-900 group-hover:text-[#1499AD] transition-colors"
           )}>{s.name}</h3>
-          <p className="text-slate-400 text-[10px] font-medium mt-1 uppercase tracking-tight">{s.category}</p>
+          <p className="text-slate-400 text-[10px] font-medium mt-1 uppercase tracking-tight">{displayCategoryLabel(s.category, t)}</p>
         </div>
         <div className="pt-4 border-t border-slate-50 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('services.price') || 'NARXI'}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('services.price')}</p>
             <p className="text-xl font-bold text-slate-900 tracking-tight">
               {formatMoneyDigits(s.price)}
-              <span className="text-[10px] font-bold text-slate-300 ml-1">so'm</span>
+              <span className="text-[10px] font-bold text-slate-300 ml-1">{t('common.currency')}</span>
             </p>
           </div>
           <div className="flex flex-col items-end gap-1">
             <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full">
-              <Clock className="w-3 h-3" />{s.duration} min
+              <Clock className="w-3 h-3" />{s.duration} {t('services.minutesShort')}
             </div>
             <Badge className={s.is_active !== false
               ? 'bg-emerald-50 text-emerald-600 border-none text-[9px] px-2 py-0'
               : 'bg-slate-100 text-slate-400 border-none text-[9px] px-2 py-0'}>
-              {s.is_active !== false ? (t('services.active') || 'FAOL') : (t('services.inactive') || 'NOFAOL')}
+              {s.is_active !== false ? t('services.active') : t('services.inactive')}
             </Badge>
           </div>
         </div>
@@ -287,7 +300,7 @@ function SortableServiceCard({ service, onView, onEdit, onDelete, isDragging, is
 }
 
 export default function Services() {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [services, setServices] = useState([]);
   const [dbCategories, setDbCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -537,12 +550,14 @@ export default function Services() {
   const filtered = useMemo(() => {
     return services.filter(s => {
       const sCat = getServiceCategory(s);
-      const matchesSearch = s.name?.toLowerCase().includes(search.toLowerCase()) || 
-                           sCat?.toLowerCase().includes(search.toLowerCase());
+      const q = search.toLowerCase();
+      const matchesSearch = s.name?.toLowerCase().includes(q) || 
+                           sCat?.toLowerCase().includes(q) ||
+                           displayCategoryLabel(sCat, t).toLowerCase().includes(q);
       if (selectedCategory === 'all') return matchesSearch;
       return matchesSearch && normalizeCategory(sCat) === normalizeCategory(selectedCategory);
     });
-  }, [services, search, selectedCategory]);
+  }, [services, search, selectedCategory, t]);
 
   const grouped = useMemo(() => {
     const groups = {};
@@ -614,7 +629,7 @@ export default function Services() {
       setDeleteId(null);
       loadData();
     } catch (e) {
-      console.error('O\'chirishda xatolik:', e);
+      console.error('Failed to delete service:', e);
       setDeleteId(null);
     }
   };
@@ -632,10 +647,10 @@ export default function Services() {
           category: normalizeCategory(svc.category)
         })));
       }
-      toast.success("Barcha standart xizmat shablonlari muvaffaqiyatli yuklandi!");
+      toast.success(t('services.templatesLoaded'));
     } catch (e) { 
       console.error(e); 
-      toast.error("Shablonlarni yuklashda xatolik yuz berdi");
+      toast.error(t('services.templatesLoadError'));
     } finally { 
       setLoadingTemplates(false); 
       loadData(); 
@@ -649,14 +664,14 @@ export default function Services() {
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="bg-[#1499AD]/10 text-[#1499AD] border-[#1499AD]/30 font-black px-2.5 py-0.5 uppercase tracking-widest text-[9.5px]">
-              XIZMATLAR VA NARXLAR
+              {t('services.headerBadge')}
             </Badge>
           </div>
           <h1 className="truncate text-2xl font-black tracking-tight text-slate-900">
-            {t('services.title') || "Klinika Xizmatlari Katalogi"}
+            {t('services.title')}
           </h1>
           <p className="truncate text-xs font-medium text-slate-500">
-            {t('services.subtitle') || "Xizmatlar va narxlar ro'yxati"}
+            {t('services.subtitle')}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -667,7 +682,7 @@ export default function Services() {
             className="h-9 px-3 rounded-xl border-slate-200/90 hover:border-[#1499AD]/40 hover:bg-[#1499AD]/5 font-bold active:scale-95 transition-all text-xs text-slate-700 gap-2 shadow-2xs"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#1499AD]" />
-            <span className="max-[359px]:sr-only">{loadingTemplates ? 'Yuklanmoqda...' : (t('services.loadTemplates') || "Shablonlarni yuklash")}</span>
+            <span className="max-[359px]:sr-only">{loadingTemplates ? t('services.loadingTemplates') : t('services.loadTemplates')}</span>
           </Button>
           <HeaderAction
             onClick={() => { 
@@ -675,7 +690,7 @@ export default function Services() {
               setForm(f => ({ ...f, category: selectedCategory === 'all' ? (categoryOrder[0] || 'TERAPIYA (ENDO + PLOMBA)') : selectedCategory }));
               setModalOpen(true); 
             }}
-            ariaLabel={t('services.newService') || "Yangi xizmat qo'shish"}
+            ariaLabel={t('services.newService')}
           />
         </div>
       </div>
@@ -684,9 +699,9 @@ export default function Services() {
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {[
           { 
-            label: t('services.stats.total') || "Jami Xizmatlar", 
-            value: `${stats.total} ta`, 
-            sub: "Ro'yxatdagi barcha xizmatlar",
+            label: t('services.stats.total'), 
+            value: t('services.countItems', { count: stats.total }), 
+            sub: t('services.stats.totalSub'),
             icon: ListFilter, 
             color: 'text-blue-600', 
             bg: 'bg-blue-50/80', 
@@ -694,9 +709,9 @@ export default function Services() {
             cardBg: 'hover:border-blue-300/80' 
           },
           { 
-            label: t('services.stats.active') || "Faol Xizmatlar", 
-            value: `${stats.active} ta`, 
-            sub: `${stats.total - stats.active} ta nofaol`,
+            label: t('services.stats.active'), 
+            value: t('services.countItems', { count: stats.active }), 
+            sub: t('services.countInactive', { count: stats.total - stats.active }),
             icon: CheckCircle2, 
             color: 'text-emerald-600', 
             bg: 'bg-emerald-50/80', 
@@ -704,9 +719,9 @@ export default function Services() {
             cardBg: 'hover:border-emerald-300/80' 
           },
           { 
-            label: t('services.stats.avgPrice') || "O'rtacha Narx", 
+            label: t('services.stats.avgPrice'), 
             value: `${formatCurrency((Math.round(stats.avgPrice / 1000) * 1000))}`, 
-            sub: "Har bir xizmat bo'yicha",
+            sub: t('services.stats.avgPriceSub'),
             icon: DollarSign, 
             color: 'text-amber-600', 
             bg: 'bg-amber-50/80', 
@@ -714,9 +729,9 @@ export default function Services() {
             cardBg: 'hover:border-amber-300/80' 
           },
           { 
-            label: (!t('services.categories') || t('services.categories').toUpperCase().startsWith('SERVICES.')) ? 'Bo\'limlar' : t('services.categories'), 
-            value: `${categoryOrder.length} ta bo'lim`, 
-            sub: "Stomatologiya yo'nalishlari",
+            label: t('services.stats.categories'), 
+            value: t('services.countCategories', { count: categoryOrder.length }), 
+            sub: t('services.stats.categoriesSub'),
             icon: BarChart3, 
             color: 'text-purple-600', 
             bg: 'bg-purple-50/80', 
@@ -759,24 +774,24 @@ export default function Services() {
                 </div>
                 <div>
                   <h3 className="font-black text-slate-900 uppercase tracking-wider text-[11px]">
-                    {t('services.sidebar.categories') || "Bo'limlar"}
+                    {t('services.sidebar.categories')}
                   </h3>
                   <span className="text-[9.5px] font-medium text-slate-400">
-                    {loading ? <span className="inline-block h-3 w-14 rounded bg-slate-200 animate-pulse" /> : `${categoryOrder.length} ta bo'lim`}
+                    {loading ? <span className="inline-block h-3 w-14 rounded bg-slate-200 animate-pulse" /> : t('services.countCategories', { count: categoryOrder.length })}
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 <button 
                   onClick={() => setNewCatModalOpen(true)} 
-                  title="Yangi kategoriya qo'shish"
+                  title={t('services.sidebar.addCategory')}
                   className="p-1.5 rounded-lg bg-slate-50 text-slate-600 hover:bg-[#1499AD]/10 hover:text-[#1499AD] transition-all cursor-pointer border border-slate-200/60"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
                 <button 
                   onClick={() => setIsReordering(!isReordering)} 
-                  title={isReordering ? "Tartibni saqlash" : "Kategoriyalar tartibini o'zgartirish"}
+                  title={isReordering ? t('services.sidebar.saveOrder') : t('services.sidebar.reorder')}
                   className={classNames(
                     "p-1.5 rounded-lg transition-all cursor-pointer border", 
                     isReordering ? "bg-emerald-500 text-white border-emerald-600 shadow-sm" : "bg-slate-50 text-slate-600 border-slate-200/60 hover:bg-slate-100"
@@ -791,7 +806,7 @@ export default function Services() {
             <div className="relative mb-3">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
               <Input 
-                placeholder={t('services.sidebar.search') || "Xizmat qidirish..."} 
+                placeholder={t('services.sidebar.search')}
                 value={search} 
                 onChange={e => setSearch(e.target.value)} 
                 className="pl-9 h-9 rounded-xl bg-slate-50 border-slate-200/80 focus:bg-white focus:ring-2 focus:ring-[#1499AD]/20 font-medium text-slate-800 text-xs" 
@@ -811,7 +826,7 @@ export default function Services() {
               {/* All Services Tab */}
               <button 
                 onClick={() => setSelectedCategory('all')} 
-                title={t('services.sidebar.all') || "Barchasi"}
+                title={t('services.sidebar.all')}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all font-black text-xs cursor-pointer ${
                   selectedCategory === 'all' 
                     ? 'bg-slate-900 text-white shadow-md' 
@@ -819,7 +834,7 @@ export default function Services() {
                 }`}
               >
                 <span className="truncate leading-tight">
-                  {t('services.sidebar.all') || "Barchasi"}
+                  {t('services.sidebar.all')}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <span className={`text-[10.5px] font-black px-2 py-0.5 rounded-full font-mono ${
@@ -842,7 +857,7 @@ export default function Services() {
                       <div className="relative group">
                         <button
                           onClick={() => !isReordering && setSelectedCategory(cat)}
-                          title={cat}
+                          title={displayCategoryLabel(cat, t)}
                           className={classNames(
                             "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all font-bold text-xs text-left border gap-2 cursor-pointer",
                             isSelected 
@@ -851,7 +866,7 @@ export default function Services() {
                             isReordering && "border-emerald-500 bg-emerald-50 text-emerald-700 animate-pulse cursor-move ring-2 ring-emerald-500/20"
                           )}
                         >
-                          <span className="truncate leading-snug flex-1">{cat}</span>
+                          <span className="truncate leading-snug flex-1">{displayCategoryLabel(cat, t)}</span>
 
                           {!isReordering && (
                             <div className="flex items-center gap-1 shrink-0">
@@ -873,14 +888,14 @@ export default function Services() {
                             <button 
                               onClick={(e) => { e.stopPropagation(); setRenamingCat({ old: cat, new: cat }); setCatEditOpen(true); }}
                               className="p-1.5 bg-white shadow-md rounded-lg text-blue-600 hover:bg-blue-50 transition-colors border border-slate-200"
-                              title="Nomini o'zgartirish"
+                              title={t('services.sidebar.rename')}
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
                             <button 
                               onClick={(e) => { e.stopPropagation(); setCatToDelete(cat); }}
                               className="p-1.5 bg-white shadow-md rounded-lg text-rose-600 hover:bg-rose-50 transition-colors border border-slate-200"
-                              title="O'chirish"
+                              title={t('common.delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -900,15 +915,15 @@ export default function Services() {
           {loading ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center shadow-xs">
               <div className="w-10 h-10 border-3 border-[#1499AD] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-xs font-bold text-slate-600">{t('common.loading') || "Xizmatlar yuklanmoqda..."}</p>
+              <p className="text-xs font-bold text-slate-600">{t('services.loadingList')}</p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-16 flex flex-col items-center justify-center text-center shadow-xs">
               <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4 text-slate-300 border border-slate-100">
                 <Stethoscope className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-black text-slate-900">{t('common.noData') || "Xizmatlar topilmadi"}</h3>
-              <p className="text-slate-400 text-xs mt-1 max-w-sm">Ushbu bo'limda hozircha xizmatlar mavjud emas yoki qidiruv natijasi bo'sh</p>
+              <h3 className="text-lg font-black text-slate-900">{t('services.emptyTitle')}</h3>
+              <p className="text-slate-400 text-xs mt-1 max-w-sm">{t('services.emptyHint')}</p>
               <div className="flex items-center gap-3 mt-6">
                 <Button 
                   onClick={() => {
@@ -919,7 +934,7 @@ export default function Services() {
                   className="rounded-xl bg-[#1499AD] hover:bg-[#0E7A8A] text-white px-5 h-10 font-bold text-xs gap-1.5 cursor-pointer active:scale-95 border-none shadow-sm"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>{t('services.newService') || "Yangi Xizmat Qo'shish"}</span>
+                  <span>{t('services.newService')}</span>
                 </Button>
                 <Button 
                   variant="outline"
@@ -927,7 +942,7 @@ export default function Services() {
                   className="rounded-xl border-slate-200 px-4 h-10 font-bold text-xs gap-1.5 cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#1499AD]" />
-                  <span>Standart Shablonlarni Tiklash</span>
+                  <span>{t('services.restoreTemplates')}</span>
                 </Button>
               </div>
             </div>
@@ -941,13 +956,13 @@ export default function Services() {
                   </div>
                   <div>
                     <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                      <span>{selectedCategory === 'all' ? (t('services.sidebar.all') || "Barcha Xizmatlar") : selectedCategory}</span>
+                      <span>{selectedCategory === 'all' ? t('services.allServices') : displayCategoryLabel(selectedCategory, t)}</span>
                       <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-[#1499AD]/10 text-[#1499AD] border border-[#1499AD]/20 font-mono">
-                        {filtered.length} ta xizmat
+                        {t('services.countServices', { count: filtered.length })}
                       </span>
                     </h2>
                     <p className="text-[10.5px] font-medium text-slate-400">
-                      {selectedCategory === 'all' ? "Klinika bo'yicha barcha faol va rejalashtirilgan xizmatlar ro'yxati" : `${selectedCategory} yo'nalishidagi muolajalar va narxlar`}
+                      {selectedCategory === 'all' ? t('services.listSubtitleAll') : t('services.listSubtitleCategory', { name: displayCategoryLabel(selectedCategory, t) })}
                     </p>
                   </div>
                 </div>
@@ -962,7 +977,7 @@ export default function Services() {
                     className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#1499AD] to-[#0E7A8A] hover:from-[#118596] hover:to-[#0b6370] text-white font-black text-xs sm:text-[13px] gap-2 shadow-md hover:shadow-lg hover:scale-[1.02] cursor-pointer active:scale-95 border-none transition-all uppercase tracking-wider"
                   >
                     <Plus className="w-4.5 h-4.5 stroke-[2.5]" />
-                    <span>{t('services.newService') || "Yangi Xizmat Qo'shish"}</span>
+                    <span>{t('services.newService')}</span>
                   </Button>
                 </div>
               </div>
@@ -980,7 +995,7 @@ export default function Services() {
                         className="px-4 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none w-[28%]"
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <span>{t('services.modals.name') || "Xizmat Nomi"}</span>
+                          <span>{t('services.modals.name')}</span>
                           {sortField === 'name' ? (
                             sortOrder === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-[#1499AD]" /> : <ArrowDown className="w-3.5 h-3.5 text-[#1499AD]" />
                           ) : (
@@ -993,7 +1008,7 @@ export default function Services() {
                         className="w-[16%] px-3.5 py-3 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <span>{t('services.modals.category') || "Kategoriya"}</span>
+                          <span>{t('services.modals.category')}</span>
                           {sortField === 'category' ? (
                             sortOrder === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-[#1499AD]" /> : <ArrowDown className="w-3.5 h-3.5 text-[#1499AD]" />
                           ) : (
@@ -1006,7 +1021,7 @@ export default function Services() {
                         className="w-[16%] px-4 py-3 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/50 select-none text-emerald-900"
                       >
                         <div className="flex items-center justify-end gap-1.5">
-                          <span>{t('services.price') || "Asosiy Narx"}</span>
+                          <span>{t('services.modals.basePrice')}</span>
                           {sortField === 'price' ? (
                             sortOrder === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-emerald-700" /> : <ArrowDown className="w-3.5 h-3.5 text-emerald-700" />
                           ) : (
@@ -1019,7 +1034,7 @@ export default function Services() {
                         className="w-[14%] px-3 py-3 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                       >
                         <div className="flex items-center justify-center gap-1.5">
-                          <span>{t('services.modals.duration') || "Davomiyligi"}</span>
+                          <span>{t('services.modals.duration')}</span>
                           {sortField === 'duration' && (
                             sortOrder === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-[#1499AD]" /> : <ArrowDown className="w-3.5 h-3.5 text-[#1499AD]" />
                           )}
@@ -1030,14 +1045,14 @@ export default function Services() {
                         className="w-[12%] px-3 py-3 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
                       >
                         <div className="flex items-center justify-center gap-1.5">
-                          <span>{t('services.modals.activeState') || "Holati"}</span>
+                          <span>{t('common.status')}</span>
                           {sortField === 'status' && (
                             sortOrder === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-[#1499AD]" /> : <ArrowDown className="w-3.5 h-3.5 text-[#1499AD]" />
                           )}
                         </div>
                       </th>
                       <th className="w-[10%] px-2 py-3 text-center text-slate-600 select-none">
-                        {t('common.actions') || "Amallar"}
+                        {t('common.actions')}
                       </th>
                     </tr>
                   </thead>
@@ -1053,9 +1068,9 @@ export default function Services() {
                               <td colSpan={7} className="py-2.5 px-3.5">
                                 <div className="flex items-center justify-between">
                                   <div className="flex items-center gap-2">
-                                    <span className="text-slate-900 font-extrabold text-xs">{catName}</span>
+                                    <span className="text-slate-900 font-extrabold text-xs">{displayCategoryLabel(catName, t)}</span>
                                     <span className="text-[10px] font-black text-slate-600 bg-white px-2.5 py-0.5 rounded-full border border-slate-200 font-mono shadow-2xs">
-                                      {catItems.length} ta xizmat
+                                      {t('services.countServices', { count: catItems.length })}
                                     </span>
                                   </div>
                                   <button
@@ -1068,7 +1083,7 @@ export default function Services() {
                                     className="text-[10.5px] font-bold text-[#1499AD] hover:text-[#0E7A8A] flex items-center gap-1 cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs hover:bg-[#1499AD]/5 transition-all"
                                   >
                                     <Plus className="w-3.5 h-3.5" />
-                                    <span>Xizmat qo'shish</span>
+                                    <span>{t('services.addToCategory')}</span>
                                   </button>
                                 </div>
                               </td>
@@ -1099,7 +1114,7 @@ export default function Services() {
                                         </span>
                                         {s.requires_tooth && (
                                           <span className="inline-flex items-center gap-1 text-[9.5px] font-black text-[#1499AD] bg-[#1499AD]/10 px-2 py-0.2 rounded-md mt-0.5">
-                                            🦷 Tishli xizmat
+                                            🦷 {t('services.toothLinked')}
                                           </span>
                                         )}
                                       </div>
@@ -1108,8 +1123,8 @@ export default function Services() {
 
                                   {/* Kategoriya */}
                                   <td className="border-r border-slate-200/70 py-2.5 px-3.5 whitespace-nowrap">
-                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold border truncate max-w-[170px] ${itemStyle.bg} ${itemStyle.color} ${itemStyle.border}`} title={s.category || catName}>
-                                      {s.category || catName}
+                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold border truncate max-w-[170px] ${itemStyle.bg} ${itemStyle.color} ${itemStyle.border}`} title={displayCategoryLabel(s.category || catName, t)}>
+                                      {displayCategoryLabel(s.category || catName, t)}
                                     </span>
                                   </td>
 
@@ -1118,14 +1133,14 @@ export default function Services() {
                                     <span className="font-mono font-black text-slate-900 text-sm tabular-nums tracking-tight">
                                       {formatMoneyDigits(s.price)}
                                     </span>
-                                    <span className="text-[10px] font-bold text-slate-400 ml-1">so'm</span>
+                                    <span className="text-[10px] font-bold text-slate-400 ml-1">{t('common.currency')}</span>
                                   </td>
 
                                   {/* Davomiyligi */}
                                   <td className="text-center border-r border-slate-200/70 py-2.5 px-3 whitespace-nowrap">
                                     <span className="inline-flex items-center gap-1 font-mono font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg text-[11px] border border-slate-200/60">
                                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                                      {s.duration || 30} min
+                                      {s.duration || 30} {t('services.minutesShort')}
                                     </span>
                                   </td>
 
@@ -1142,10 +1157,10 @@ export default function Services() {
                                           ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
                                           : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200'
                                       }`}
-                                      title="Holatni o'zgartirish uchun bosing"
+                                      title={t('services.toggleStatus')}
                                     >
                                       <span className={`w-1.5 h-1.5 rounded-full ${s.is_active !== false ? 'bg-emerald-500 ring-2 ring-emerald-300' : 'bg-slate-400'}`} />
-                                      <span>{s.is_active !== false ? (t('services.active') || 'Faol') : (t('services.inactive') || 'Nofaol')}</span>
+                                      <span>{s.is_active !== false ? t('services.active') : t('services.inactive')}</span>
                                     </button>
                                   </td>
 
@@ -1155,21 +1170,21 @@ export default function Services() {
                                       <button
                                         onClick={() => setViewService(s)}
                                         className="w-7.5 h-7.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all cursor-pointer border border-transparent hover:border-blue-200"
-                                        title="Batafsil ko'rish"
+                                        title={t('services.viewDetails')}
                                       >
                                         <Eye className="w-3.5 h-3.5" />
                                       </button>
                                       <button
                                         onClick={() => { setEditService(s); setModalOpen(true); }}
                                         className="w-7.5 h-7.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all cursor-pointer border border-transparent hover:border-[#1499AD]/30"
-                                        title="Tahrirlash"
+                                        title={t('common.edit')}
                                       >
                                         <Edit2 className="w-3.5 h-3.5" />
                                       </button>
                                       <button
                                         onClick={() => setDeleteId(s.id)}
                                         className="w-7.5 h-7.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer border border-transparent hover:border-rose-200"
-                                        title="O'chirish"
+                                        title={t('common.delete')}
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
                                       </button>
@@ -1207,7 +1222,7 @@ export default function Services() {
                                   </span>
                                   {s.requires_tooth && (
                                     <span className="inline-flex items-center gap-1 text-[9.5px] font-black text-[#1499AD] bg-[#1499AD]/10 px-2 py-0.2 rounded-md mt-0.5">
-                                      🦷 Tishli xizmat
+                                      🦷 {t('services.toothLinked')}
                                     </span>
                                   )}
                                 </div>
@@ -1216,8 +1231,8 @@ export default function Services() {
 
                             {/* Kategoriya */}
                             <td className="border-r border-slate-200/70 py-2.5 px-3.5 whitespace-nowrap">
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold border truncate max-w-[170px] ${itemStyle.bg} ${itemStyle.color} ${itemStyle.border}`} title={cat}>
-                                {cat}
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold border truncate max-w-[170px] ${itemStyle.bg} ${itemStyle.color} ${itemStyle.border}`} title={displayCategoryLabel(cat, t)}>
+                                {displayCategoryLabel(cat, t)}
                               </span>
                             </td>
 
@@ -1226,14 +1241,14 @@ export default function Services() {
                               <span className="font-mono font-black text-slate-900 text-sm tabular-nums tracking-tight">
                                 {formatMoneyDigits(s.price)}
                               </span>
-                              <span className="text-[10px] font-bold text-slate-400 ml-1">so'm</span>
+                              <span className="text-[10px] font-bold text-slate-400 ml-1">{t('common.currency')}</span>
                             </td>
 
                             {/* Davomiyligi */}
                             <td className="text-center border-r border-slate-200/70 py-2.5 px-3 whitespace-nowrap">
                               <span className="inline-flex items-center gap-1 font-mono font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg text-[11px] border border-slate-200/60">
                                 <Clock className="w-3.5 h-3.5 text-slate-400" />
-                                {s.duration || 30} min
+                                {s.duration || 30} {t('services.minutesShort')}
                               </span>
                             </td>
 
@@ -1250,10 +1265,10 @@ export default function Services() {
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
                                     : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200'
                                 }`}
-                                title="Holatni o'zgartirish uchun bosing"
+                                title={t('services.toggleStatus')}
                               >
                                 <span className={`w-1.5 h-1.5 rounded-full ${s.is_active !== false ? 'bg-emerald-500 ring-2 ring-emerald-300' : 'bg-slate-400'}`} />
-                                <span>{s.is_active !== false ? (t('services.active') || 'Faol') : (t('services.inactive') || 'Nofaol')}</span>
+                                <span>{s.is_active !== false ? t('services.active') : t('services.inactive')}</span>
                               </button>
                             </td>
 
@@ -1263,21 +1278,21 @@ export default function Services() {
                                 <button
                                   onClick={() => setViewService(s)}
                                   className="w-7.5 h-7.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all cursor-pointer border border-transparent hover:border-blue-200"
-                                  title="Batafsil ko'rish"
+                                  title={t('services.viewDetails')}
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => { setEditService(s); setModalOpen(true); }}
                                   className="w-7.5 h-7.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all cursor-pointer border border-transparent hover:border-[#1499AD]/30"
-                                  title="Tahrirlash"
+                                  title={t('common.edit')}
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => setDeleteId(s.id)}
                                   className="w-7.5 h-7.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer border border-transparent hover:border-rose-200"
-                                  title="O'chirish"
+                                  title={t('common.delete')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1295,24 +1310,24 @@ export default function Services() {
               <div className="px-5 py-3 bg-gradient-to-r from-slate-50 via-slate-100/70 to-slate-50 border-t-2 border-slate-200 flex flex-wrap items-center justify-between text-xs font-bold text-slate-700 gap-3">
                 <div className="flex items-center gap-4 flex-wrap">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">JAMI:</span>
-                    <strong className="text-slate-900 font-mono text-sm font-black">{filtered.length} ta xizmat</strong>
+                    <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">{t('services.footer.total')}</span>
+                    <strong className="text-slate-900 font-mono text-sm font-black">{t('services.countServices', { count: filtered.length })}</strong>
                   </div>
                   <span className="text-slate-300">|</span>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-                    <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">FAOL:</span>
-                    <strong className="text-emerald-700 font-mono text-xs">{filtered.filter(s => s.is_active !== false).length} ta</strong>
+                    <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">{t('services.footer.active')}</span>
+                    <strong className="text-emerald-700 font-mono text-xs">{t('services.countItems', { count: filtered.filter(s => s.is_active !== false).length })}</strong>
                   </div>
                   <span className="text-slate-300">|</span>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-slate-400 inline-block" />
-                    <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">NOFAOL:</span>
-                    <strong className="text-slate-600 font-mono text-xs">{filtered.filter(s => s.is_active === false).length} ta</strong>
+                    <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">{t('services.footer.inactive')}</span>
+                    <strong className="text-slate-600 font-mono text-xs">{t('services.countItems', { count: filtered.filter(s => s.is_active === false).length })}</strong>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">O'RTACHA NARX:</span>
+                  <span className="text-slate-400 uppercase text-[10px] font-extrabold tracking-wider">{t('services.footer.avgPrice')}</span>
                   <strong className="text-slate-900 font-mono text-sm font-black bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs">
                     {formatCurrency(Number(Math.round((filtered.reduce((sum, s) => sum + (Number(s.price) || 0), 0) / (filtered.length || 1)) / 1000) * 1000))}
                   </strong>
@@ -1330,17 +1345,17 @@ export default function Services() {
             <div className="space-y-8">
               <div className="flex items-center gap-6">
                 <div>
-                  <Badge className="mb-2 font-black uppercase tracking-widest px-3 bg-[#1499AD]/10 text-[#1499AD] border-none">{(viewService.category)}</Badge>
+                  <Badge className="mb-2 font-black uppercase tracking-widest px-3 bg-[#1499AD]/10 text-[#1499AD] border-none">{displayCategoryLabel(viewService.category, t)}</Badge>
                   <h2 className="text-3xl font-black text-slate-900 leading-tight">{viewService.name}</h2>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-5"><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{formatCurrency(viewService.price)}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.modals.price')}</p></div><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{viewService.duration}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.modals.duration')}</p></div></div>
+              <div className="grid grid-cols-2 gap-5"><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{formatCurrency(viewService.price)}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.price')}</p></div><div className="bg-slate-50 p-8 rounded-[36px] text-center border border-slate-100"><p className="text-3xl font-black text-slate-900">{viewService.duration}</p><p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-2">{t('services.modals.duration')}</p></div></div>
               <div className="flex gap-4">
                 <Button variant="ghost" className="flex-1 h-16 rounded-2xl font-black text-slate-400" onClick={() => setViewService(null)}>
-                  {t('common.close') || 'YOPISH'}
+                  {t('common.close')}
                 </Button>
                 <Button className="flex-1 h-16 rounded-[24px] bg-slate-900 font-black shadow-2xl active:scale-95 transition-all text-lg" onClick={() => { setEditService(viewService); setViewService(null); setModalOpen(true); }}>
-                  {t('common.edit') || 'TAHRIRLASH'}
+                  {t('common.edit')}
                 </Button>
               </div>
             </div>
@@ -1353,7 +1368,7 @@ export default function Services() {
         <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto p-5 sm:p-6 rounded-[28px] border-none shadow-2xl bg-white flex flex-col no-scrollbar">
           <DialogHeader className="mb-3 text-center">
             <DialogTitle className="truncate whitespace-nowrap text-base sm:text-2xl font-black text-slate-900 tracking-tight">
-              {editService ? (t('services.modals.editTitle') || 'Xizmatni tahrirlash') : (t('services.modals.addTitle') || 'Yangi xizmat qo\'shish')}
+              {editService ? t('services.modals.editTitle') : t('services.modals.addTitle')}
             </DialogTitle>
           </DialogHeader>
           
@@ -1365,7 +1380,7 @@ export default function Services() {
                 <Input 
                   value={form.name} 
                   onChange={e => setForm({ ...form, name: e.target.value })} 
-                  placeholder="Masalan: Tish tozalash (Air Flow)"
+                  placeholder={t('services.namePlaceholder')}
                   className="h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 px-3 text-sm focus:bg-white focus:ring-1 focus:ring-[#1499AD]" 
                 />
               </div>
@@ -1377,7 +1392,7 @@ export default function Services() {
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-slate-200 shadow-xl max-h-56">
                     {categoryOrder.map(cat => (
-                      <SelectItem key={cat} value={cat} className="font-bold cursor-pointer py-2 text-xs">{cat}</SelectItem>
+                      <SelectItem key={cat} value={cat} className="font-bold cursor-pointer py-2 text-xs">{displayCategoryLabel(cat, t)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -1389,14 +1404,14 @@ export default function Services() {
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-[#1499AD]" />
-                  {language === 'ru' ? 'Шаблоны:' : 'Tezkor shablonlar:'}
+                  {t('services.quickTemplates')}
                 </span>
                 {[
-                  { name: "Tish tozalash (Air Flow)", cat: "GIGIENA VA PROFILAKTIKA", price: "150000", duration: "30" },
-                  { name: "Fotopolimer plomba", cat: "TERAPIYA (ENDO + PLOMBA)", price: "250000", duration: "40" },
-                  { name: "Tish sug'urish (Oddiy)", cat: "XIRURGIYA", price: "180000", duration: "30" },
-                  { name: "Metallokeramika toji", cat: "ORTOPEDIYA", price: "600000", duration: "45" },
-                  { name: "Rentgen (RVG)", cat: "TERAPIYA (ENDO + PLOMBA)", price: "30000", duration: "10" }
+                  { name: "Tish tozalash (Air Flow)", labelKey: "services.presets.airflow", cat: "GIGIENA VA PROFILAKTIKA", price: "150000", duration: "30" }, // i18n-allow: stored catalog service name
+                  { name: "Fotopolimer plomba", labelKey: "services.presets.photopolymer", cat: "TERAPIYA (ENDO + PLOMBA)", price: "250000", duration: "40" }, // i18n-allow: stored catalog service name
+                  { name: "Tish sug'urish (Oddiy)", labelKey: "services.presets.extraction", cat: "XIRURGIYA", price: "180000", duration: "30" }, // i18n-allow: stored catalog service name
+                  { name: "Metallokeramika toji", labelKey: "services.presets.metalCeramic", cat: "ORTOPEDIYA", price: "600000", duration: "45" }, // i18n-allow: stored catalog service name
+                  { name: "Rentgen (RVG)", labelKey: "services.presets.xray", cat: "TERAPIYA (ENDO + PLOMBA)", price: "30000", duration: "10" } // i18n-allow: stored catalog service name
                 ].map(preset => (
                   <button
                     key={preset.name}
@@ -1412,7 +1427,7 @@ export default function Services() {
                     }}
                     className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-[#1499AD]/10 text-slate-600 hover:text-[#1499AD] border border-slate-200/70 hover:border-[#1499AD]/30 transition-all cursor-pointer"
                   >
-                    + {preset.name}
+                    + {t(preset.labelKey)}
                   </button>
                 ))}
               </div>
@@ -1421,7 +1436,7 @@ export default function Services() {
             {/* Row 2: Asosiy narx & Davomiyligi */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">{t('services.modals.basePrice') || 'ASOSIY NARX'} (UZS) *</Label>
+                <Label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">{t('services.modals.basePrice')} ({t('common.currency')}) *</Label>
                 <div className="relative">
                   <input
                     type="text"
@@ -1437,12 +1452,12 @@ export default function Services() {
                     placeholder="150 000"
                     className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 font-black text-base tracking-tight px-3 outline-none focus:bg-white focus:ring-2 focus:ring-[#1499AD]/30"
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">so'm</span>
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">{t('common.currency')}</span>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <Label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">{t('services.modals.durationMinutes') || 'DAVOMIYLIGI (MIN)'}</Label>
+                <Label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">{t('services.modals.durationMinutes')}</Label>
                 <div className="relative">
                   <input
                     type="text"
@@ -1457,18 +1472,18 @@ export default function Services() {
                     placeholder="30"
                     className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 font-black text-base tracking-tight px-3 outline-none focus:bg-white focus:ring-2 focus:ring-[#1499AD]/30"
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">min</span>
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">{t('services.minutesShort')}</span>
                 </div>
               </div>
             </div>
 
             {/* Row 3: Tavsif */}
             <div className="space-y-1">
-              <Label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">{t('services.modals.projectDescription') || 'LOYIHA TAVSIFI'}</Label>
+              <Label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">{t('services.modals.projectDescription')}</Label>
               <Input 
                 value={form.description} 
                 onChange={e => setForm({ ...form, description: e.target.value })} 
-                placeholder={t('services.modals.descriptionPlaceholder') || "Qisqacha ma'lumot..."} 
+                placeholder={t('services.modals.descriptionPlaceholder')}
                 className="h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold px-3 text-sm focus:bg-white focus:ring-1 focus:ring-[#1499AD]" 
               />
             </div>
@@ -1478,9 +1493,9 @@ export default function Services() {
               <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-100">
                 <div>
                   <Label className="font-bold text-[11px] uppercase tracking-wider text-slate-800 block cursor-pointer">
-                    {t('services.modals.activeState') || 'HOLATI (FAOL)'}
+                    {t('services.modals.activeState')}
                   </Label>
-                  <p className="text-[9px] text-slate-400 font-medium leading-none mt-0.5">Xizmat ro'yxatda faol bo'ladi</p>
+                  <p className="text-[9px] text-slate-400 font-medium leading-none mt-0.5">{t('services.activeHint')}</p>
                 </div>
                 <Switch checked={form.is_active} onCheckedChange={v => setForm({ ...form, is_active: v })} />
               </div>
@@ -1488,9 +1503,9 @@ export default function Services() {
               <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-100">
                 <div>
                   <Label className="font-bold text-[11px] uppercase tracking-wider text-slate-800 block cursor-pointer">
-                    {t('services.modals.toothSelection') || 'TISH TANLASH'}
+                    {t('services.modals.toothSelection')}
                   </Label>
-                  <p className="text-[9px] text-slate-400 font-medium leading-none mt-0.5">Muayyan tishlarga bog'lash</p>
+                  <p className="text-[9px] text-slate-400 font-medium leading-none mt-0.5">{t('services.toothHint')}</p>
                 </div>
                 <Switch 
                   checked={form.requires_tooth} 
@@ -1504,24 +1519,24 @@ export default function Services() {
               <div className="bg-slate-50/80 rounded-xl p-3 border border-[#1499AD]/20 space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                    <span>🦷 {t('services.modals.selectTeeth') || 'Tegishli tishlarni belgilang'}</span>
+                    <span>🦷 {t('services.modals.selectTeeth')}</span>
                   </Label>
                   {(form.tooth_numbers || []).length > 0 ? (
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] font-black text-[#1499AD] bg-[#1499AD]/10 px-2 py-0.5 rounded-full border border-[#1499AD]/20">
-                        {(!t('common.selected') || t('common.selected').startsWith('common.')) ? 'Tanlangan' : t('common.selected')}: {(form.tooth_numbers || []).map(Number).sort((a,b)=>a-b).join(', ')} ({(form.tooth_numbers || []).length} ta)
+                        {t('services.selectedTeethSummary', { label: t('common.selected'), list: (form.tooth_numbers || []).map(Number).sort((a,b)=>a-b).join(', '), count: (form.tooth_numbers || []).length })}
                       </span>
                       <button
                         type="button"
                         onClick={() => setForm({ ...form, tooth_numbers: [] })}
                         className="text-[10px] font-black text-rose-500 hover:text-rose-700 px-1.5 py-0.5 rounded hover:bg-rose-50 transition-colors cursor-pointer"
                       >
-                        {(!t('common.clear') || t('common.clear').startsWith('common.')) ? 'Tozalash' : t('common.clear')}
+                        {t('common.clear')}
                       </button>
                     </div>
                   ) : (
                     <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
-                      Hech qaysi tish tanlanmagan
+                      {t('services.noTeethSelected')}
                     </span>
                   )}
                 </div>
@@ -1529,9 +1544,9 @@ export default function Services() {
                 {/* FDI tish sxemasi */}
                 <div className="p-2.5 bg-white rounded-xl border border-slate-200/80 space-y-1.5 shadow-xs overflow-x-auto">
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Yuqori o'ng (18-11)</span>
-                    <span className="text-[9px] font-black text-[#1499AD] uppercase tracking-wider">▲ Yuqori jag' (Tepa)</span>
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Yuqori chap (21-28)</span>
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">{t('toothChart.upperRightRange')}</span>
+                    <span className="text-[9px] font-black text-[#1499AD] uppercase tracking-wider">▲ {t('toothChart.upperJawTop')}</span>
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">{t('toothChart.upperLeftRange')}</span>
                   </div>
                   {/* Yuqori o'ng (18-11) va Yuqori chap (21-28) */}
                   <div className="flex justify-center items-center gap-0.5 min-w-max">
@@ -1568,9 +1583,9 @@ export default function Services() {
                   </div>
 
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Pastki chap (38-31)</span>
-                    <span className="text-[9px] font-black text-[#1499AD] uppercase tracking-wider">▼ Pastki jag' (Past)</span>
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">Pastki o'ng (41-48)</span>
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">{t('toothChart.lowerLeftRange')}</span>
+                    <span className="text-[9px] font-black text-[#1499AD] uppercase tracking-wider">▼ {t('toothChart.lowerJawBottom')}</span>
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">{t('toothChart.lowerRightRange')}</span>
                   </div>
                   {/* Pastki chap (38-31) va Pastki o'ng (41-48) */}
                   <div className="flex justify-center items-center gap-0.5 min-w-max">
@@ -1604,17 +1619,17 @@ export default function Services() {
 
                 {/* Tez tanlash tugmalari */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200/60">
-                  <span className="text-[9px] font-black text-slate-400 uppercase self-center mr-0.5">Tez tanlash:</span>
+                  <span className="text-[9px] font-black text-slate-400 uppercase self-center mr-0.5">{t('services.quickSelect')}</span>
                   {[
-                    { label: 'Barchasi (32)', nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
-                    { label: 'Yuqori (16)', nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28] },
-                    { label: 'Pastki (16)', nums: [31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
-                    { label: 'Yuqori o\'ng (11-18)', nums: [11,12,13,14,15,16,17,18] },
-                    { label: 'Yuqori chap (21-28)', nums: [21,22,23,24,25,26,27,28] },
-                    { label: 'Pastki chap (31-38)', nums: [31,32,33,34,35,36,37,38] },
-                    { label: 'Pastki o\'ng (41-48)', nums: [41,42,43,44,45,46,47,48] },
-                    { label: 'O\'ng tomon', nums: [11,12,13,14,15,16,17,18,41,42,43,44,45,46,47,48] },
-                    { label: 'Chap tomon', nums: [21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38] },
+                    { label: t('services.quick.all32'), nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
+                    { label: t('services.quick.upper16'), nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28] },
+                    { label: t('services.quick.lower16'), nums: [31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
+                    { label: t('services.quick.upperRight'), nums: [11,12,13,14,15,16,17,18] },
+                    { label: t('services.quick.upperLeft'), nums: [21,22,23,24,25,26,27,28] },
+                    { label: t('services.quick.lowerLeft'), nums: [31,32,33,34,35,36,37,38] },
+                    { label: t('services.quick.lowerRight'), nums: [41,42,43,44,45,46,47,48] },
+                    { label: t('services.quick.rightSide'), nums: [11,12,13,14,15,16,17,18,41,42,43,44,45,46,47,48] },
+                    { label: t('services.quick.leftSide'), nums: [21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38] },
                   ].map(({ label, nums }) => {
                     const curTeeth = (form.tooth_numbers || []).map(Number);
                     const isActive = nums.length > 0 && nums.every(n => curTeeth.includes(n));
@@ -1650,12 +1665,12 @@ export default function Services() {
               {(!form.name || !form.price) ? (
                 <div className="text-[11px] font-bold text-amber-600 flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-                  <span>{!form.name ? (language === 'ru' ? 'Введите название услуги' : "Xizmat nomini kiriting") : (language === 'ru' ? 'Введите цену услуги' : "Xizmat narxini kiriting")}</span>
+                  <span>{!form.name ? t('services.enterName') : t('services.enterPrice')}</span>
                 </div>
               ) : (
                 <div className="text-[11px] font-bold text-emerald-600 flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg">
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{language === 'ru' ? 'Готово к сохранению' : "Saqlashga tayyor"}</span>
+                  <span>{t('services.readyToSave')}</span>
                 </div>
               )}
 
@@ -1666,7 +1681,7 @@ export default function Services() {
                   onClick={() => { setModalOpen(false); setEditService(null); }} 
                   className="h-10 rounded-xl px-4 font-bold text-xs text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer"
                 >
-                  {t('common.cancel') || 'Bekor qilish'}
+                  {t('common.cancel')}
                 </Button>
                 <Button 
                   type="button"
@@ -1680,11 +1695,11 @@ export default function Services() {
                   )}
                 >
                   {saving ? (
-                    t('settings.publicPage.saving') || 'Saqlanmoqda...'
+                    t('common.saving')
                   ) : (
                     <>
                       <Check className="w-3.5 h-3.5" />
-                      <span>{t('common.save') || 'Saqlash'}</span>
+                      <span>{t('common.save')}</span>
                     </>
                   )}
                 </Button>
@@ -1699,13 +1714,13 @@ export default function Services() {
         <DialogContent className="sm:max-w-md p-10 rounded-[40px] bg-white border-none shadow-3xl">
           <DialogHeader className="mb-6">
             <DialogTitle className="text-2xl font-black text-slate-900 uppercase">
-              {t('services.categoryModals.editTitle') || 'Bo\'lim nomini tahrirlash'}
+              {t('services.categoryModals.editTitle')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
             <div className="space-y-2">
               <Label className="text-xs font-black text-slate-400 uppercase ml-1">
-                {t('services.categoryModals.enterNewName') || 'Yangi nomni kiriting'}
+                {t('services.categoryModals.enterNewName')}
               </Label>
               <Input value={renamingCat.new} onChange={e => setRenamingCat({ ...renamingCat, new: e.target.value })} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6" />
             </div>
@@ -1722,7 +1737,7 @@ export default function Services() {
               setCatEditOpen(false); 
               loadData();
             }} className="w-full h-15 rounded-2xl bg-slate-900 text-white font-black">
-              {t('services.categoryModals.saveChanges') || 'O\'ZGARTIRISHNI SAQLASH'}
+              {t('services.categoryModals.saveChanges')}
             </Button>
           </div>
         </DialogContent>
@@ -1733,14 +1748,14 @@ export default function Services() {
         <DialogContent className="sm:max-w-md p-10 rounded-[40px] bg-white border-none shadow-3xl text-center">
           <div className="w-20 h-20 bg-rose-50 text-rose-500 rounded-[32px] flex items-center justify-center mx-auto mb-6"><Trash2 className="w-10 h-10" /></div>
           <h3 className="text-2xl font-black text-slate-900 uppercase">
-            {t('services.categoryModals.confirmDelete') || 'O\'chirishni tasdiqlang'}
+            {t('services.categoryModals.confirmDelete')}
           </h3>
           <p className="text-slate-500 font-bold mt-2">
-            {t('services.categoryModals.deleteWarning', { name: catToDelete }) || `"${catToDelete}" bo'limi va undagi barcha sozlamalar o'chiriladi. Davom etasizmi?`}
+            {t('services.categoryModals.deleteWarning', { name: displayCategoryLabel(catToDelete, t) })}
           </p>
           <div className="flex gap-4 mt-8">
             <Button variant="ghost" onClick={() => setCatToDelete(null)} className="flex-1 h-14 rounded-2xl font-black text-slate-400">
-              {t('common.cancel') || 'BEKOR QILISH'}
+              {t('common.cancel')}
             </Button>
             <Button onClick={async () => { 
               const newOrder = categoryOrder.filter(c => c !== catToDelete); 
@@ -1752,7 +1767,7 @@ export default function Services() {
               setCatToDelete(null); 
               loadData();
             }} className="flex-1 h-14 rounded-2xl bg-rose-500 text-white font-black">
-              {t('services.categoryModals.yesDelete') || 'HA, O\'CHIRILSIN'}
+              {t('services.categoryModals.yesDelete')}
             </Button>
           </div>
         </DialogContent>
@@ -1763,15 +1778,15 @@ export default function Services() {
         <DialogContent className="sm:max-w-md p-10 rounded-[40px] bg-white border-none shadow-3xl">
           <DialogHeader className="mb-6">
             <DialogTitle className="text-2xl font-black text-slate-900 uppercase">
-              {t('services.categoryModals.addTitle') || "Yangi bo'lim qo'shish"}
+              {t('services.categoryModals.addTitle')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
             <div className="space-y-2">
               <Label className="text-xs font-black text-slate-400 uppercase ml-1">
-                {t('services.categoryModals.categoryName') || 'Bo\'lim nomi'}
+                {t('services.categoryModals.categoryName')}
               </Label>
-              <Input value={newCatName} onChange={e => setNewCatName(normalizeCategoryInput(e.target.value))} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6" placeholder={t('services.categoryModals.placeholder') || 'Masalan: GNATOLOGIYA'} />
+              <Input value={newCatName} onChange={e => setNewCatName(normalizeCategoryInput(e.target.value))} className="h-14 rounded-2xl bg-slate-50 border-none font-bold text-lg px-6" placeholder={t('services.categoryModals.placeholder')} />
             </div>
             <Button onClick={async () => { 
               if (!normalizeCategoryName(newCatName)) return;
@@ -1788,7 +1803,7 @@ export default function Services() {
               setNewCatModalOpen(false); 
               loadData();
             }} className="w-full h-15 rounded-2xl bg-slate-900 text-white font-black uppercase tracking-widest shadow-2xl">
-              {t('services.categoryModals.addCategory') || 'BO\'LIMNI QO\'SHISH'}
+              {t('services.categoryModals.addCategory')}
             </Button>
           </div>
         </DialogContent>
@@ -1800,11 +1815,11 @@ export default function Services() {
               <Trash2 className="w-10 h-10" />
             </div>
             <AlertDialogTitle className="text-2xl font-black text-slate-900 uppercase tracking-tight">
-              {t('services.alerts.deleteTitle') || 'Xizmatni o\'chirish'}
+              {t('services.alerts.deleteTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-500 font-bold mt-2 text-base">
-              {t('services.alerts.deleteConfirm') || 'Bu xizmatni rostan o\'chirmoqchimisiz?'}<br />
-              <span className="text-rose-400 font-black">{t('services.alerts.deleteWarning') || 'Bu amalni qaytarib bo\'lmaydi!'}</span>
+              {t('services.alerts.deleteConfirm')}<br />
+              <span className="text-rose-400 font-black">{t('services.alerts.deleteWarning')}</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex gap-4 mt-8 sm:flex-row">
@@ -1812,7 +1827,7 @@ export default function Services() {
               onClick={() => setDeleteId(null)}
               className="flex-1 h-14 rounded-2xl border-slate-200 font-black text-slate-500 bg-slate-50 hover:bg-slate-100"
             >
-              {t('common.cancel') || 'BEKOR QILISH'}
+              {t('common.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={async () => {
@@ -1826,7 +1841,7 @@ export default function Services() {
               }}
               className="flex-1 h-14 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black shadow-lg shadow-rose-200"
             >
-              {t('services.categoryModals.yesDelete') || 'HA, O\'CHIRILSIN'}
+              {t('services.categoryModals.yesDelete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

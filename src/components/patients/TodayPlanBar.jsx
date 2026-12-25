@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { Check, CalendarDays, Stethoscope, ClipboardList, ChevronDown, ChevronRight, MoreHorizontal, Wallet, CreditCard, ArrowRight } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
 import { groupProgress, findNextSavedPlanStep } from './planStepperModel';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 const TEAL = '#14b8a6';
 
@@ -12,6 +13,7 @@ function stepCaption(step) {
 }
 
 function StepTrack({ steps, focusId, design = false }) {
+  const { t } = useTranslation();
   const trackRef = useRef(null);
   useEffect(() => {
     if (focusId == null || !trackRef.current) return;
@@ -23,7 +25,7 @@ function StepTrack({ steps, focusId, design = false }) {
   if (visible.length === 0) {
     return (
       <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2">
-        Barcha bosqichlar bajarilgan
+        {t('planStepper.allDone')}
       </p>
     );
   }
@@ -43,7 +45,7 @@ function StepTrack({ steps, focusId, design = false }) {
                 </div>
                 <p className="mt-2 text-[11.5px] font-semibold text-slate-900 leading-[1.3] line-clamp-2 break-words">{stepCaption(step).replace(/\s*\((#\d+)\)/, ' $1')}</p>
                 <p className={cn('mt-0.5 text-[10.5px] font-medium', isActive ? 'text-[#0d9488]' : 'text-slate-400')}>
-                  <span data-testid="plan-step-status">{step.statusLabel || (isActive ? 'Jarayonda' : 'Kutilmoqda')}</span>
+                  <span data-testid="plan-step-status">{step.statusLabel || (isActive ? t('odontogram.statuses.in_progress') : t('common.pending'))}</span>
                 </p>
               </div>
             );
@@ -78,7 +80,7 @@ function StepTrack({ steps, focusId, design = false }) {
                   className={cn('mt-0.5 w-full truncate text-[10px] font-bold', !isActive && 'text-slate-400')}
                   style={isActive ? { color: TEAL } : undefined}
                 >
-                  <span data-testid="plan-step-status">{step.statusLabel || (isActive ? 'Jarayonda' : 'Kutilmoqda')}</span>
+                  <span data-testid="plan-step-status">{step.statusLabel || (isActive ? t('odontogram.statuses.in_progress') : t('common.pending'))}</span>
                 </p>
               </div>
               {!isLast && (
@@ -101,7 +103,7 @@ function StepTrack({ steps, focusId, design = false }) {
 export default function TodayPlanBar({
   steps = [],
   groups = null,
-  title = 'Bugungi reja',
+  title,
   totalDebt = 0,
   planRemaining = 0,
   onPay,
@@ -113,12 +115,14 @@ export default function TodayPlanBar({
   part = 'all',
   design = false,
 }) {
+  const { t, language } = useTranslation();
+  const heading = title || t('planStepper.todayPlan');
   const planGroups = useMemo(() => {
     if (Array.isArray(groups) && groups.length) return groups;
     if (Array.isArray(groups)) return [];
     if (!steps.length) return [];
-    return [{ id: 'all', title, steps }];
-  }, [groups, steps, title]);
+    return [{ id: 'all', title: heading, steps }];
+  }, [groups, steps, heading]);
 
   const [selectedId, setSelectedId] = useState(planGroups[0]?.id || null);
   const [doneOpen, setDoneOpen] = useState(false);
@@ -154,18 +158,18 @@ export default function TodayPlanBar({
       ? Number(totalDebt)
       : 0;
   const remainingLabel = Number(planRemaining) > 0
-    ? 'Reja qoldig\'i'
+    ? t('planStepper.planRemaining')
     : Number(totalDebt) > 0
-      ? 'Qarz'
-      : "Qarz yo'q";
-  const badge = progress.total > 0 ? `${progress.done}/${progress.total}` : "Reja yo'q";
+      ? t('common.debt')
+      : t('debts.noDebt');
+  const badge = progress.total > 0 ? `${progress.done}/${progress.total}` : t('planStepper.noPlan');
 
   const stepperCard = (
       <div data-plan-stepper="true" className={cn('bg-white min-w-0', design ? 'rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] px-3.5 py-3.5' : 'rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.06)] px-4 sm:px-5 py-3.5')}>
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2 min-w-0">
             {design ? <ClipboardList className="w-5 h-5 shrink-0 text-[#14b8a6]" /> : <CalendarDays className="w-4 h-4 shrink-0" style={{ color: TEAL }} />}
-            <h3 className={cn('text-slate-900 truncate', design ? 'text-[15px] font-bold' : 'text-sm font-black')}>{title}</h3>
+            <h3 className={cn('text-slate-900 truncate', design ? 'text-[15px] font-bold' : 'text-sm font-black')}>{heading}</h3>
           </div>
           <span className={cn(
             'px-2.5 py-1 rounded-full border shrink-0',
@@ -176,15 +180,15 @@ export default function TodayPlanBar({
                 ? 'bg-teal-50 text-teal-800 border-teal-200'
                 : 'bg-slate-100 text-slate-600 border-slate-200'
           )}>
-            {progress.total > 0 ? `${badge} bajarilgan` : badge}
+            {progress.total > 0 ? t('planStepper.doneBadge', { badge }) : badge}
           </span>
         </div>
 
         {planGroups.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-4 text-center space-y-3">
             <div>
-              <p className="text-xs font-semibold text-slate-400">Bugun uchun reja topilmadi</p>
-              <p className="text-[10px] text-slate-400 mt-1">Faol davolash rejalari yoki bugungi uchrashuvlar shu yerda ko&apos;rinadi</p>
+              <p className="text-xs font-semibold text-slate-400">{t('planStepper.noPlanToday')}</p>
+              <p className="text-[10px] text-slate-400 mt-1">{t('planStepper.plansAppearHere')}</p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {typeof onOpenPlan === 'function' && (
@@ -194,7 +198,7 @@ export default function TodayPlanBar({
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-wide cursor-pointer hover:bg-slate-800"
                 >
                   <ClipboardList className="w-3.5 h-3.5" />
-                  Yangi reja
+                  {t('treatmentPlan.addNew')}
                 </button>
               )}
               {typeof onNextClinical === 'function' && (
@@ -204,7 +208,7 @@ export default function TodayPlanBar({
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-teal-500/70 text-teal-800 bg-teal-50 text-[10px] font-black uppercase tracking-wide cursor-pointer hover:bg-teal-100"
                 >
                   <Stethoscope className="w-3.5 h-3.5" />
-                  Tashxis / RVG
+                  {t('planStepper.diagnosisRvg')}
                 </button>
               )}
             </div>
@@ -229,7 +233,7 @@ export default function TodayPlanBar({
                   );
                 })}
                 {typeof onOpenPlan === 'function' && (
-                  <button type="button" onClick={onOpenPlan} aria-label="Rejalar" className="w-10 shrink-0 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-500">
+                  <button type="button" onClick={onOpenPlan} aria-label={t('planStepper.plans')} className="w-10 shrink-0 rounded-xl border border-slate-200 bg-white flex items-center justify-center text-slate-500">
                     <MoreHorizontal className="w-4 h-4" />
                   </button>
                 )}
@@ -261,7 +265,7 @@ export default function TodayPlanBar({
               </div>
             )}
 
-            {!design && planGroups.length === 1 && selected?.title && selected.title !== title && (
+            {!design && planGroups.length === 1 && selected?.title && selected.title !== heading && (
               <p className="mb-2 text-xs font-black text-slate-700 truncate">{selected.title}</p>
             )}
 
@@ -277,7 +281,7 @@ export default function TodayPlanBar({
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black text-emerald-700 hover:bg-emerald-50 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" strokeWidth={3} />
-                  Bajarilgan: {doneSteps.length}
+                  {t('planStepper.doneToggle', { count: doneSteps.length })}
                   <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', doneOpen && 'rotate-180')} />
                 </button>
                 {doneOpen && (
@@ -310,7 +314,7 @@ export default function TodayPlanBar({
                         className="inline-flex max-w-full items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-200 text-slate-500 text-[11px] font-black cursor-not-allowed"
                       >
                         <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={3} />
-                        <span className="truncate">{allDone ? 'Reja yakunlangan' : 'Barcha bosqichlar jarayonda'}</span>
+                        <span className="truncate">{allDone ? t('planStepper.planCompleted') : t('planStepper.allInProgress')}</span>
                       </button>
                     );
                   }
@@ -337,7 +341,7 @@ export default function TodayPlanBar({
                       style={{ backgroundColor: design ? '#2f7cf6' : TEAL }}
                     >
                       <Stethoscope className={cn('shrink-0', design ? 'w-4.5 h-4.5' : 'w-3.5 h-3.5')} />
-                      <span className="truncate flex-1 text-left">{`Keyingi: ${stepCaption(nextStep)}`}</span>
+                      <span className="truncate flex-1 text-left">{t('planStepper.next', { step: stepCaption(nextStep) })}</span>
                       {design && <ChevronRight className="w-4 h-4 shrink-0" />}
                     </button>
                   );
@@ -351,9 +355,9 @@ export default function TodayPlanBar({
                       // Steps built from today's appointments have no planId: start the saved plan step behind them.
                       if (typeof onAdvanceStep === 'function' && Array.isArray(plans)) {
                         if (advancing) return;
-                        const target = findNextSavedPlanStep({ plans, hint: activeStep, implants });
+                        const target = findNextSavedPlanStep({ plans, hint: activeStep, implants, language });
                         if (!target) {
-                          toast.info("Keyingi bosqich yo'q");
+                          toast.info(t('planStepper.noNextStep'));
                           return;
                         }
                         setAdvancing(true);
@@ -366,7 +370,7 @@ export default function TodayPlanBar({
                         if (ok) onNextClinical(target, { advanced: true });
                         return;
                       }
-                      toast.info(activeStep ? `Keyingi bosqich: ${stepCaption(activeStep)}` : "Tashxis / muolaja bo'limi");
+                      toast.info(activeStep ? t('planStepper.nextStep', { step: stepCaption(activeStep) }) : t('planStepper.diagnosisSection'));
                       onNextClinical(activeStep);
                     }}
                     className={cn('inline-flex max-w-full items-center gap-1.5 text-white shadow-sm cursor-pointer hover:opacity-95 disabled:opacity-60 disabled:cursor-wait', design ? 'h-11 px-3.5 rounded-xl text-[13px] font-semibold' : 'px-3.5 py-2 rounded-xl text-[11px] font-black')}
@@ -374,7 +378,7 @@ export default function TodayPlanBar({
                   >
                     <Stethoscope className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate flex-1 text-left">
-                      {activeStep ? `Keyingi: ${stepCaption(activeStep)}` : 'Tashxis / muolaja'}
+                      {activeStep ? t('planStepper.next', { step: stepCaption(activeStep) }) : t('planStepper.diagnosisTreatment')}
                     </span>
                   </button>
                 );
@@ -385,7 +389,7 @@ export default function TodayPlanBar({
                   onClick={onPay}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-sm cursor-pointer"
                 >
-                  To&apos;lov
+                  {t('debts.pay')}
                   {payTarget > 0 ? ` · ${formatCurrency(payTarget)}` : ''}
                   {' →'}
                 </button>
@@ -399,7 +403,7 @@ export default function TodayPlanBar({
   const payCard = (
       <div data-tez-tolov="true" className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.06)] px-4 py-3.5 flex flex-col justify-between gap-3">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Tez to&apos;lov</p>
+          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">{t('planStepper.quickPay')}</p>
           <p className={cn(
             'text-xl font-black font-mono leading-tight tracking-tight',
             payTarget > 0 ? 'text-slate-900' : 'text-slate-500'
@@ -412,7 +416,7 @@ export default function TodayPlanBar({
           )}>
             {remainingLabel}
             {Number(planRemaining) > 0 && Number(totalDebt) > 0 && Number(planRemaining) !== Number(totalDebt)
-              ? ` · Qarz: ${formatCurrency(totalDebt)}`
+              ? ` · ${t('planStepper.debtLine', { amount: formatCurrency(totalDebt) })}`
               : ''}
           </p>
         </div>
@@ -421,7 +425,7 @@ export default function TodayPlanBar({
           onClick={onPay}
           className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm active:scale-[0.98] transition-all cursor-pointer"
         >
-          To&apos;lovga o&apos;tish →
+          {t('planStepper.goToPayment')} →
         </button>
       </div>
   );
@@ -430,12 +434,12 @@ export default function TodayPlanBar({
       <div data-tez-tolov="true" className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.05)] px-3.5 py-3.5 flex items-center gap-3">
         <Wallet className="w-6 h-6 text-[#14b8a6] shrink-0 self-start mt-0.5" />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-medium text-slate-500">Tez to&apos;lov</p>
+          <p className="text-[12px] font-medium text-slate-500">{t('planStepper.quickPay')}</p>
           <p className={cn('text-[18px] font-extrabold leading-tight tabular-nums whitespace-nowrap', payTarget > 0 ? 'text-slate-900' : 'text-slate-500')}>{formatCurrency(payTarget || 0)}</p>
           <p className={cn('text-[12px] font-semibold', payTarget > 0 ? 'text-rose-600' : 'text-emerald-600')}>{remainingLabel}</p>
         </div>
         <button type="button" onClick={onPay} className="shrink-0 h-12 px-3 rounded-xl bg-[#0f8f63] text-white text-[13px] font-semibold inline-flex items-center gap-2 active:scale-[0.98]">
-          <CreditCard className="w-4 h-4" />To&apos;lovga o&apos;tish<ArrowRight className="w-4 h-4" />
+          <CreditCard className="w-4 h-4" />{t('planStepper.goToPayment')}<ArrowRight className="w-4 h-4" />
         </button>
       </div>
   );

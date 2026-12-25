@@ -9,6 +9,7 @@ import {
   requestBrowserNotificationPermission,
   showBrowserNotification,
 } from '@/lib/browserNotification';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /**
  * GlobalAlerter Component (v2 — Birlashtrilgan)
@@ -26,6 +27,7 @@ import {
  */
 export default function GlobalAlerter() {
   const { user, isDoctor } = useAuth();
+  const { t, language } = useTranslation();
   // 🔑 useRef — state emas! setAlertedIds → re-render → loop edi
   const alertedIdsRef = useRef(new Set());
   const timerRef = useRef(null);
@@ -68,8 +70,8 @@ export default function GlobalAlerter() {
           sendNotification({
             id: alertKey,
             type: 'appointment',
-            title: 'Qabul yaqinlashmoqda! ⏰',
-            message: `${app.time}da ${app.patient_name} uchun qabul boshlanishiga 20 daqiqa qoldi.`
+            title: t('remaining.ui.apptSoonTitle'),
+            message: t('remaining.ui.apptSoonBody', { time: app.time, name: app.patient_name })
           });
         }
       });
@@ -84,8 +86,8 @@ export default function GlobalAlerter() {
           sendNotification({
             id: alertKey,
             type: 'recall',
-            title: 'Qayta chaqirish vaqti keldi! 📞',
-            message: `Bugun ${rec.patient_name} bilan bog'lanish vaqti (${rec.type_label || rec.type}).`
+            title: t('remaining.ui.recallTitle'),
+            message: t('remaining.ui.recallBody', { name: rec.patient_name, type: rec.type_label || rec.type })
           });
         }
       });
@@ -104,8 +106,8 @@ export default function GlobalAlerter() {
             sendNotification({
               id: alertKey,
               type: 'implant',
-              title: 'Implant nazorati! 🦷',
-              message: `Bugun ${imp.patient_name} uchun implant nazorat kuni.`
+              title: t('remaining.ui.implantTitle'),
+              message: t('remaining.ui.implantBody', { name: imp.patient_name })
             });
           }
         });
@@ -114,7 +116,7 @@ export default function GlobalAlerter() {
       }
 
     } catch (err) {
-      console.error('[GlobalAlerter] Xatolik:', err);
+      console.error('[GlobalAlerter]', err);
     }
   };
 
@@ -134,7 +136,7 @@ export default function GlobalAlerter() {
     // Voice (optional)
     try {
       const utterance = new SpeechSynthesisUtterance(message);
-      utterance.lang = 'uz-UZ';
+      utterance.lang = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ';
       window.speechSynthesis.speak(utterance);
     } catch {}
   };

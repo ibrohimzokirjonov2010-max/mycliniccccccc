@@ -78,6 +78,6 @@ test('legacy login and register stay outside the v3 module', async () => {
   const register = fs.readFileSync(new URL('../pages/Register.jsx', import.meta.url), 'utf8');
   assert.equal(login.includes('signup-v3'), false);
   assert.equal(register.includes('signup-v3'), false);
-  assert.match(login, /Klinika egasi/);
+  assert.match(login, /login\.clinicOwner/);
   assert.match(register, /handleAdminRegister/);
 });

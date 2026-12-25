@@ -218,8 +218,8 @@ test('implant pages do not backfill while they are only being viewed', () => {
   const panel = readFileSync(new URL('../components/implants/ImplantBackfillPanel.jsx', import.meta.url), 'utf8');
   assert.equal(panel.includes('implantBackfillVisible'), true);
   assert.equal(panel.includes('executeConfirmedBackfill'), true);
-  assert.equal(panel.includes('Bekor'), true);
-  assert.equal(panel.includes('Tekshirish kerak'), true);
+  assert.equal(panel.includes('common.cancel'), true);
+  assert.equal(panel.includes('remaining.implants.backfill.needsReview'), true);
 });
 
 test('legacy copied tooth_numbers are one tooth, and a tooth already on the plan is skipped', () => {

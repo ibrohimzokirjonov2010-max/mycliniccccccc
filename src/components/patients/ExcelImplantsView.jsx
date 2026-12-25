@@ -12,6 +12,7 @@ import { implantStatusClass, implantStatusLabel, normalizeImplantStatus } from '
 import { formatDoctorName, formatTableDate } from '@/lib/displayText';
 
 function implantBrandLine(imp) {
+  // i18n-allow: stored clinical status
   const firma = imp?.firma === 'Boshqa' ? (imp?.firma_custom || '') : (imp?.firma || '');
   const system = String(imp?.brend || imp?.model || imp?.system || '').trim();
   const parts = [firma, system].map((part) => String(part || '').trim()).filter(Boolean);
@@ -83,7 +84,7 @@ function ExcelImplantsView({
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder={language === 'ru' ? "Поиск бренда, зуба, хирурга..." : language === 'en' ? "Search brand, tooth, surgeon..." : "Brend, tish #, shifokor qidirish..."}
+            placeholder={t('patientProfile.excelImplants.search')}
             className="w-full pl-9 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1499AD]/30 focus:border-[#1499AD] transition-all"
           />
           {search && (
@@ -100,7 +101,7 @@ function ExcelImplantsView({
               <ImplantIcon className="w-7 h-7 text-purple-300" />
             </div>
             <p className="text-slate-400 text-sm font-semibold">
-              {t('patientProfile.noImplantsFound') || "Implantlar qayd etilmagan"}
+              {t('patientProfile.excelImplants.noneRecorded')}
             </p>
           </div>
         ) : (
@@ -124,7 +125,7 @@ function ExcelImplantsView({
                   <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-black text-slate-900 leading-tight">{brandName}</p>
                     <p className="text-[10px] font-bold text-purple-700 mt-0.5">
-                      {fdis.length ? fdis.map((fdi) => `#${fdi}`).join(' · ') : (imp.firma && imp.brend ? imp.firma : 'Implant tizimi')}
+                      {fdis.length ? fdis.map((fdi) => `#${fdi}`).join(' · ') : (imp.firma && imp.brend ? imp.firma : t('patientProfile.excelImplants.system'))}
                     </p>
                   </div>
                   {getStatusBadge(imp.lifecycle_status || imp.status)}
@@ -133,15 +134,15 @@ function ExcelImplantsView({
                 {/* Stats grid */}
                 <div className="grid grid-cols-3 gap-px bg-slate-100 border-t border-slate-100">
                   <div className="bg-white px-3 py-2.5">
-                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">O'lchami</p>
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('patientProfile.mobile.size')}</p>
                     <p className="text-[11px] font-bold text-slate-700 mt-0.5 font-mono leading-none">{sizeStr}</p>
                   </div>
                   <div className="bg-white px-3 py-2.5">
-                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Lot #</p>
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('patientProfile.excelImplants.lot')}</p>
                     <p className="text-[11px] font-bold text-slate-700 mt-0.5 font-mono leading-none">{imp.lot_number || imp.lot || '—'}</p>
                   </div>
                   <div className="bg-white px-3 py-2.5">
-                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Sana</p>
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('common.date')}</p>
                     <p className="text-[11px] font-bold text-slate-700 mt-0.5 leading-none">{dateStr}</p>
                   </div>
                 </div>
@@ -150,18 +151,18 @@ function ExcelImplantsView({
                 <div className="px-3.5 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="text-[11px] font-bold text-slate-600 truncate">{formatDoctorName(imp.doctor) || 'Jarroh'}</span>
+                    <span className="text-[11px] font-bold text-slate-600 truncate">{formatDoctorName(imp.doctor) || t('patientProfile.surgeonCol')}</span>
                   </div>
                   {(imp.passport_id || imp.id) ? (
                     <Link
                       to={`/implants/${imp.id || imp.passport_id}`}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-[10px] font-black transition-all active:scale-95"
                     >
-                      <span>Pasport</span>
+                      <span>{t('patientProfile.passportCol')}</span>
                       <ExternalLink className="w-3 h-3" />
                     </Link>
                   ) : (
-                    <span className="text-[10px] text-slate-400 font-semibold">Mavjud emas</span>
+                    <span className="text-[10px] text-slate-400 font-semibold">{t('patientProfile.excelImplants.unavailable')}</span>
                   )}
                 </div>
               </div>
@@ -188,14 +189,14 @@ function ExcelImplantsView({
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-black uppercase tracking-wide text-[10px]">
                 <th className="py-2.5 px-1 border-r border-slate-100 text-center">№</th>
-                <th className="py-2.5 px-1 border-r border-slate-100 text-center">Tish</th>
-                <th className="py-2.5 px-1.5 border-r border-slate-100">{t('patientProfile.brandSystemCol') || "Brend / Tizim"}</th>
+                <th className="py-2.5 px-1 border-r border-slate-100 text-center">{t('patients.teeth.tooth')}</th>
+                <th className="py-2.5 px-1.5 border-r border-slate-100">{t('patientProfile.brandSystemCol')}</th>
                 <th className="py-2.5 px-1 border-r border-slate-100 text-center">Ø×L</th>
-                <th className="py-2.5 px-1 border-r border-slate-100 text-center">Lot</th>
-                <th className="py-2.5 px-1 border-r border-slate-100 text-center">Sana</th>
-                <th className="py-2.5 px-1 border-r border-slate-100">{t('patientProfile.surgeonCol') || "Jarroh"}</th>
-                <th className="py-2.5 px-1 border-r border-slate-100 text-center">{t('common.status') || "Holati"}</th>
-                <th className="py-2.5 px-1 text-center bg-slate-50">{t('patientProfile.passportCol') || "Pasport"}</th>
+                <th className="py-2.5 px-1 border-r border-slate-100 text-center">{t('patientProfile.excelImplants.lotShort')}</th>
+                <th className="py-2.5 px-1 border-r border-slate-100 text-center">{t('common.date')}</th>
+                <th className="py-2.5 px-1 border-r border-slate-100">{t('patientProfile.surgeonCol')}</th>
+                <th className="py-2.5 px-1 border-r border-slate-100 text-center">{t('common.status')}</th>
+                <th className="py-2.5 px-1 text-center bg-slate-50">{t('patientProfile.passportCol')}</th>
               </tr>
             </thead>
             <tbody>
@@ -204,7 +205,7 @@ function ExcelImplantsView({
                   <td colSpan={9} className="py-14 text-center">
                     <ImplantIcon className="w-8 h-8 mx-auto mb-2 text-slate-200" />
                     <p className="text-slate-400 text-sm font-semibold">
-                      {t('patientProfile.noImplantsFound') || "Implantlar qayd etilmagan."}
+                      {t('patientProfile.excelImplants.noneRecorded')}
                     </p>
                   </td>
                 </tr>
@@ -245,9 +246,9 @@ function ExcelImplantsView({
                       {dateStr}
                     </td>
                     <td className="py-2 px-1.5 border-r border-slate-100">
-                      <div className="flex items-center gap-1 min-w-0" title={formatDoctorName(imp.doctor) || 'Jarroh'}>
+                      <div className="flex items-center gap-1 min-w-0" title={formatDoctorName(imp.doctor) || t('patientProfile.surgeonCol')}>
                         <User className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span className="text-xs text-slate-700 font-medium truncate">{formatDoctorName(imp.doctor) || 'Jarroh'}</span>
+                        <span className="text-xs text-slate-700 font-medium truncate">{formatDoctorName(imp.doctor) || t('patientProfile.surgeonCol')}</span>
                       </div>
                     </td>
                     <td className="py-2 px-1 text-center border-r border-slate-100 whitespace-nowrap">
@@ -259,7 +260,7 @@ function ExcelImplantsView({
                           to={`/implants/${imp.id || imp.passport_id}`}
                           className="inline-flex items-center justify-center gap-1 px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-[10.5px] font-bold transition-all border border-purple-200 shadow-2xs"
                         >
-                          <span>{language === 'ru' ? 'Паспорт' : language === 'en' ? 'Passport' : 'Pasport'}</span>
+                          <span>{t('patientProfile.passportCol')}</span>
                           <ExternalLink className="w-2.5 h-2.5 opacity-70" />
                         </Link>
                       ) : (

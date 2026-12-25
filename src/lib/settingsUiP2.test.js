@@ -101,7 +101,7 @@ test('Thursday is Pa on desktop and mobile weekday strips', () => {
   assert.equal(UZ_WEEKDAY_SHORT_SUNDAY_FIRST[4], 'Pa');
   assert.equal(uzWeekdayShort(new Date('2026-12-24T12:00:00')), 'Pa');
   const mobile = read('../pages/MobileAppointmentsV2.jsx');
-  assert.match(mobile, /UZ_WEEKDAY_SHORT_SUNDAY_FIRST/);
+  assert.match(mobile, /weekdayShortSundayFirst/);
   assert.doesNotMatch(mobile, /'Pay'/);
   const uz = JSON.parse(read('../i18n/translations/uz.json'));
   assert.deepEqual(uz.common.days, UZ_WEEKDAY_SHORT_MONDAY_FIRST);

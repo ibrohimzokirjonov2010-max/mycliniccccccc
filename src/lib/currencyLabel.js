@@ -1,8 +1,11 @@
 /**
  * One clinic money label. Collapses duplicated suffixes such as "so'muzs".
+ * Display suffix follows the UI language: uz so'm, ru сум, en UZS.
  */
+import { currentLanguage } from '../i18n/translate.js';
 
 const APOSTROPHE = /['’ʻʼ`]/g;
+const UZ_SUFFIX = "so'm"; // i18n-allow: Uzbek currency suffix
 
 function compactSuffix(value) {
   return String(value || '')
@@ -11,17 +14,49 @@ function compactSuffix(value) {
     .replace(/[\s\u00a0]/g, '');
 }
 
-/** Keep a single currency word. "so'muzs" and "so'm uzs" become "so'm". */
-export function collapseCurrencySuffix(suffix = "so'm") {
-  const raw = String(suffix ?? '').replace(/\s+/g, ' ').trim();
-  if (!raw) return "so'm";
-  const compact = compactSuffix(raw);
-  const doubled = /(som|sum|сум).*(uzs)|(uzs).*(som|sum|сум)/.test(compact)
+function normalizeLanguage(language) {
+  return language === 'ru' || language === 'en' ? language : 'uz';
+}
+
+/** uz: so'm, ru: сум, en: UZS. */
+export function currencySuffix(language = currentLanguage()) {
+  const lang = normalizeLanguage(language);
+  if (lang === 'ru') return 'сум'; // i18n-allow: Russian currency suffix
+  if (lang === 'en') return 'UZS';
+  return UZ_SUFFIX;
+}
+
+function isClinicCurrencyToken(compact) {
+  return compact === 'uzs'
+    || compact === 'som'
+    || compact === 'sum'
+    || compact === 'сум'
     || compact === 'somuzs'
     || compact === 'sumuzs'
-    || compact === 'soʻmuzs';
-  if (doubled || compact === 'uzs' || compact === 'som' || compact === 'sum') return "so'm";
-  if (compact === 'сум') return 'сум';
+    || compact === 'soʻmuzs' // i18n-allow: duplicated suffix detector
+    || /(som|sum|сум).*(uzs)|(uzs).*(som|sum|сум)/.test(compact);
+}
+
+/**
+ * Keep a single currency word.
+ * Uzbek stays the previous clinic label: "uzs", "so'muzs", and "so'm uzs" become "so'm".
+ * Russian and English rewrite those clinic tokens to сум and UZS.
+ */
+export function collapseCurrencySuffix(suffix = UZ_SUFFIX, language = currentLanguage()) { // i18n-allow: default stored currency token
+  const lang = normalizeLanguage(language);
+  const raw = String(suffix ?? '').replace(/\s+/g, ' ').trim();
+  if (!raw) return currencySuffix(lang);
+  const compact = compactSuffix(raw);
+  if (lang === 'uz') {
+    const doubled = /(som|sum|сум).*(uzs)|(uzs).*(som|sum|сум)/.test(compact)
+      || compact === 'somuzs'
+      || compact === 'sumuzs'
+      || compact === 'soʻmuzs'; // i18n-allow: duplicated suffix detector
+    if (doubled || compact === 'uzs' || compact === 'som' || compact === 'sum') return UZ_SUFFIX;
+    if (compact === 'сум') return 'сум'; // i18n-allow: stored Russian currency token
+    return raw;
+  }
+  if (isClinicCurrencyToken(compact)) return currencySuffix(lang);
   return raw;
 }
 
@@ -54,12 +89,13 @@ export function formatMoneyDigits(amount) {
   return `${sign}${grouped}`;
 }
 
-/** "5000000" → "5 000 000 so'm". Never "so'muzs". */
-export function formatClinicMoney(amount, currency = "so'm") {
+/** "5000000" → "5 000 000 so'm" in Uzbek. Never "so'muzs". */
+export function formatClinicMoney(amount, currency, language = currentLanguage()) {
   const grouped = formatMoneyDigits(amount);
   if (grouped == null) return '—';
   if (currency === '' || currency === null || currency === false) return grouped;
-  const suffix = collapseCurrencySuffix(currency);
+  const lang = normalizeLanguage(language);
+  const suffix = collapseCurrencySuffix(currency ?? currencySuffix(lang), lang);
   return suffix ? `${grouped} ${suffix}` : grouped;
 }
 

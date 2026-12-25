@@ -11,10 +11,10 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "So'rov noto'g'ri." }, { status: 400, headers });
+    return NextResponse.json({ error: "errBadRequest" }, { status: 400, headers });
   }
   const row = await redeemHandoff(body.token ?? "");
-  if (!row) return NextResponse.json({ error: "Sessiya yaroqsiz yoki muddati tugagan." }, { status: 401, headers });
+  if (!row) return NextResponse.json({ error: "errSessionInvalid" }, { status: 401, headers });
   return NextResponse.json(handoffPayload(row), { headers });
 }
 

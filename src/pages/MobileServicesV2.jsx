@@ -26,8 +26,8 @@ const ALLOWED_CATEGORIES = [
   'XIRURGIYA',
   'ORTODONTIYA',
   'GIGIENA VA PROFILAKTIKA',
-  'ESTETIK STOMATOLOGIYA',
-  'BOLALAR STOMATOLOGIYASI',
+  'ESTETIK STOMATOLOGIYA', // i18n-allow: stored category id
+  'BOLALAR STOMATOLOGIYASI', // i18n-allow: stored category id
   'IMPLANTATSIYA',
   'ENDODONTIYA'
 ];
@@ -39,8 +39,8 @@ const CATEGORY_MAP = {
   'ORTOPEDIYA': { icon: Layers, color: 'text-violet-500', bg: 'bg-violet-50', border: 'border-l-violet-500' },
   'ORTODONTIYA': { icon: TrendingUp, color: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-l-emerald-500' },
   'GIGIENA VA PROFILAKTIKA': { icon: Sparkles, color: 'text-cyan-500', bg: 'bg-cyan-50', border: 'border-l-cyan-500' },
-  'ESTETIK STOMATOLOGIYA': { icon: Sparkles, color: 'text-pink-500', bg: 'bg-pink-50', border: 'border-l-pink-500' },
-  'BOLALAR STOMATOLOGIYASI': { icon: Baby, color: 'text-orange-500', bg: 'bg-orange-50', border: 'border-l-orange-500' },
+  'ESTETIK STOMATOLOGIYA': { icon: Sparkles, color: 'text-pink-500', bg: 'bg-pink-50', border: 'border-l-pink-500' }, // i18n-allow: stored category id
+  'BOLALAR STOMATOLOGIYASI': { icon: Baby, color: 'text-orange-500', bg: 'bg-orange-50', border: 'border-l-orange-500' }, // i18n-allow: stored category id
   'IMPLANTATSIYA': { icon: Syringe, color: 'text-indigo-500', bg: 'bg-indigo-50', border: 'border-l-indigo-500' },
   'ENDODONTIYA': { icon: Activity, color: 'text-teal-500', bg: 'bg-teal-50', border: 'border-l-teal-500' }
 };
@@ -75,10 +75,10 @@ export const normalizeCategory = (cat) => {
     return 'GIGIENA VA PROFILAKTIKA';
   }
   if (upper.includes('ESTETIK') || upper.includes('ESTHETIC') || upper.includes('VINIYR') || upper.includes('VINIR') || upper.includes('OQARTIRISH')) {
-    return 'ESTETIK STOMATOLOGIYA';
+    return 'ESTETIK STOMATOLOGIYA'; // i18n-allow: stored category id
   }
   if (upper.includes('BOLALAR') || upper.includes('CHILD') || upper.includes('PEDIA')) {
-    return 'BOLALAR STOMATOLOGIYASI';
+    return 'BOLALAR STOMATOLOGIYASI'; // i18n-allow: stored category id
   }
   if (upper.includes('IMPLANT')) {
     return 'IMPLANTATSIYA';
@@ -94,12 +94,12 @@ const autoCategorize = (name, currentCat = '') => {
   if (currentCat) return normalizeCategory(currentCat);
   const n = (name || '').toLowerCase();
   if (n.includes('implant')) return 'IMPLANTATSIYA';
-  if (n.includes('bolalar') || n.includes('child') || n.includes('pediatr')) return 'BOLALAR STOMATOLOGIYASI';
-  if (n.includes('gigiyena') || n.includes('gigiena') || n.includes('profilaktika') || n.includes('toshlarni') || n.includes('skaler') || n.includes('airflow') || n.includes('tozalash')) return 'GIGIENA VA PROFILAKTIKA';
-  if (n.includes('vinir') || n.includes('viniyr') || n.includes('oqartirish') || n.includes('bleaching') || n.includes('estetik')) return 'ESTETIK STOMATOLOGIYA';
+  if (n.includes('bolalar') || n.includes('child') || n.includes('pediatr')) return 'BOLALAR STOMATOLOGIYASI'; // i18n-allow: stored category id
+  if (n.includes('gigiyena') || n.includes('gigiena') || n.includes('profilaktika') || n.includes('toshlarni') || n.includes('skaler') || n.includes('airflow') || n.includes('tozalash')) return 'GIGIENA VA PROFILAKTIKA'; // i18n-allow: stored category keyword
+  if (n.includes('vinir') || n.includes('viniyr') || n.includes('oqartirish') || n.includes('bleaching') || n.includes('estetik')) return 'ESTETIK STOMATOLOGIYA'; // i18n-allow: stored category id
   if (n.includes('restavratsiya')) return 'RESTAVRATSIYA';
-  if (n.includes('olish') || n.includes('sug\'urish') || n.includes('xirurg') || n.includes('anesteziya') || n.includes('jarrohlik')) return 'XIRURGIYA';
-  if (n.includes('karonka') || n.includes('koronka') || n.includes('protez') || n.includes('sirkoniy') || n.includes('ko\'prik') || n.includes('e-max')) return 'ORTOPEDIYA';
+  if (n.includes('olish') || n.includes('sug\'urish') || n.includes('xirurg') || n.includes('anesteziya') || n.includes('jarrohlik')) return 'XIRURGIYA'; // i18n-allow: stored category keyword
+  if (n.includes('karonka') || n.includes('koronka') || n.includes('protez') || n.includes('sirkoniy') || n.includes('ko\'prik') || n.includes('e-max')) return 'ORTOPEDIYA'; // i18n-allow: stored category keyword
   if (n.includes('breket') || n.includes('reteyner') || n.includes('plastinka') || n.includes('ortodont')) return 'ORTODONTIYA';
   if (n.includes('endo') || n.includes('kanal') || n.includes('pulpotomiya')) return 'TERAPIYA (ENDO + PLOMBA)';
   if (n.includes('plomba') || n.includes('karies') || n.includes('terapiya') || n.includes('shtif') || n.includes('rvg') || n.includes('rentgen')) return 'TERAPIYA (ENDO + PLOMBA)';
@@ -115,6 +115,18 @@ export const getServiceCategory = (s) => {
 const getCategoryStyle = (cat) => {
   const norm = normalizeCategory(cat);
   return CATEGORY_MAP[norm] || CATEGORY_MAP[cat] || CATEGORY_MAP['TERAPIYA (ENDO + PLOMBA)'] || { icon: Activity, color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-l-blue-500' };
+};
+
+const displayCategoryLabel = (cat, t) => {
+  const raw = String(cat || '').trim();
+  if (!raw) return '';
+  const candidates = [raw, normalizeCategory(raw)];
+  for (const candidate of candidates) {
+    const key = `services.categories.${candidate}`;
+    const label = t(key);
+    if (label && label !== key) return label;
+  }
+  return raw;
 };
 
 export default function MobileServicesV2() {
@@ -210,8 +222,10 @@ export default function MobileServicesV2() {
 
   const filtered = services.filter(s => {
     const sCat = getServiceCategory(s);
-    const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
-                         sCat.toLowerCase().includes(search.toLowerCase());
+    const q = search.toLowerCase();
+    const matchesSearch = s.name.toLowerCase().includes(q) ||
+                         sCat.toLowerCase().includes(q) ||
+                         displayCategoryLabel(sCat, t).toLowerCase().includes(q);
     if (selectedCategory === 'all') return matchesSearch;
     return matchesSearch && normalizeCategory(sCat) === normalizeCategory(selectedCategory);
   });
@@ -252,9 +266,9 @@ export default function MobileServicesV2() {
       {/* Header — clinical price catalog */}
       <div className="mb-3 flex min-w-0 flex-row items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="truncate text-[24px] font-extrabold leading-none tracking-tight text-slate-900">Xizmatlar</h1>
+          <h1 className="truncate text-[24px] font-extrabold leading-none tracking-tight text-slate-900">{t('services.mobile.title')}</h1>
           <p className="mt-1 truncate text-[13px] font-medium text-slate-400">
-            {showAdminChrome ? 'Katalog boshqaruvi' : 'Xizmatlar va narxlar'}
+            {showAdminChrome ? t('services.mobile.catalogManage') : t('services.mobile.catalogPrices')}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -262,14 +276,14 @@ export default function MobileServicesV2() {
             <button
               type="button"
               onClick={() => setManageMode(v => !v)}
-              aria-label="Katalogni boshqarish"
+              aria-label={t('services.mobile.manageCatalog')}
               className={cn(
                 "grid h-10 w-10 place-items-center rounded-xl border transition-all active:scale-95",
                 manageMode
                   ? "border-slate-800 bg-slate-800 text-white shadow-sm"
                   : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
               )}
-              title="Katalogni boshqarish"
+              title={t('services.mobile.manageCatalog')}
             >
               {manageMode ? <Check className="h-4 w-4" /> : <Settings2 className="h-4 w-4" />}
             </button>
@@ -277,7 +291,7 @@ export default function MobileServicesV2() {
           {isAdmin && (
             <HeaderAction
               onClick={() => { setEditService(null); setModalOpen(true); }}
-              ariaLabel="Xizmat qo'shish"
+              ariaLabel={t('services.mobile.addService')}
             />
           )}
         </div>
@@ -307,7 +321,7 @@ export default function MobileServicesV2() {
       {/* Categories Bar */}
       <div>
         <div className={cn("flex items-center justify-between px-1", showAdminChrome ? "mb-2.5" : "hidden")}>
-          <span className="text-[13px] font-semibold text-slate-400">{showAdminChrome ? 'Kategoriyalar' : ''}</span>
+          <span className="text-[13px] font-semibold text-slate-400">{showAdminChrome ? t('services.mobile.categories') : ''}</span>
           {showAdminChrome && (
           <button 
             type="button"
@@ -319,7 +333,7 @@ export default function MobileServicesV2() {
                 : "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200/70"
             )}
           >
-            {isReordering ? <><Check className="w-3 h-3 stroke-[2.5]" /> SAQLASH</> : <><Settings2 className="w-3 h-3" /> JOYINI O'ZGARTIRISH</>}
+            {isReordering ? <><Check className="w-3 h-3 stroke-[2.5]" /> {t('services.mobile.saveOrder')}</> : <><Settings2 className="w-3 h-3" /> {t('services.mobile.reorder')}</>}
           </button>
           )}
         </div>
@@ -368,7 +382,7 @@ export default function MobileServicesV2() {
                           : "touch-pan-x"
                       )}
                     >
-                      <span className="max-w-[11rem] truncate" title={cat}>{cat}</span>
+                      <span className="max-w-[11rem] truncate" title={displayCategoryLabel(cat, t)}>{displayCategoryLabel(cat, t)}</span>
                     </button>
                     {isReordering && (
                       <div className="absolute -top-2.5 -right-1.5 flex gap-1 z-10">
@@ -406,22 +420,22 @@ export default function MobileServicesV2() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <h4 className="min-w-0 flex-1 truncate font-bold text-slate-900 text-[15px] leading-none" title={displayServiceName(s.name)}>{displayServiceName(s.name)}</h4>
-                  <span className="shrink-0 font-extrabold text-emerald-600 text-[14px] whitespace-nowrap tabular-nums">{Number(s.price).toLocaleString('ru-RU').replace(/,/g, ' ')}</span>
+                  <span className="shrink-0 font-extrabold text-emerald-600 text-[14px] whitespace-nowrap tabular-nums">{Number(s.price).toLocaleString('ru-RU').replace(/,/g, ' ')} {t('common.currency')}</span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-1 min-w-0">
-                  <span className={cn("min-w-0 max-w-[70%] truncate px-2 py-0.5 rounded-md text-[12px] font-semibold", style.bg, style.color)} title={catName}>{catName}</span>
-                  {s.requires_tooth && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-800 text-white">Tish</span>}
-                  {!s.is_active && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-500">Faol emas</span>}
+                  <span className={cn("min-w-0 max-w-[70%] truncate px-2 py-0.5 rounded-md text-[12px] font-semibold", style.bg, style.color)} title={displayCategoryLabel(catName, t)}>{displayCategoryLabel(catName, t)}</span>
+                  {s.requires_tooth && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-800 text-white">{t('services.mobile.toothBadge')}</span>}
+                  {!s.is_active && <span className="shrink-0 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-500">{t('services.mobile.inactiveBadge')}</span>}
                 </div>
               </div>
               {isAdmin && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button type="button" aria-label="Amallar" className="w-11 h-11 rounded-xl border border-slate-200 grid place-items-center text-slate-600 shrink-0"><MoreVertical className="w-5 h-5" /></button>
+                    <button type="button" aria-label={t('common.actions')} className="w-11 h-11 rounded-xl border border-slate-200 grid place-items-center text-slate-600 shrink-0"><MoreVertical className="w-5 h-5" /></button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="rounded-xl p-1">
-                    <DropdownMenuItem onClick={() => { setEditService(s); setModalOpen(true); }} className="px-4 py-3 text-[14px] font-semibold"><Pencil className="w-4 h-4 mr-2" />Tahrirlash</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDelete(s.id)} className="px-4 py-3 text-[14px] font-semibold text-rose-600"><Trash2 className="w-4 h-4 mr-2" />O'chirish</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => { setEditService(s); setModalOpen(true); }} className="px-4 py-3 text-[14px] font-semibold"><Pencil className="w-4 h-4 mr-2" />{t('common.edit')}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDelete(s.id)} className="px-4 py-3 text-[14px] font-semibold text-rose-600"><Trash2 className="w-4 h-4 mr-2" />{t('common.delete')}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -429,7 +443,7 @@ export default function MobileServicesV2() {
           );
         })}
         {!loading && grouped.length === 0 && (
-          <div className="py-14 text-center text-slate-400"><Stethoscope className="w-10 h-10 mx-auto mb-2 opacity-40" /><p className="text-[14px] font-semibold">Xizmatlar topilmadi</p></div>
+          <div className="py-14 text-center text-slate-400"><Stethoscope className="w-10 h-10 mx-auto mb-2 opacity-40" /><p className="text-[14px] font-semibold">{t('services.emptyTitle')}</p></div>
         )}
       </div>
 
@@ -443,10 +457,10 @@ export default function MobileServicesV2() {
               <div className="flex items-center gap-3">
                 <span className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 grid place-items-center shrink-0"><Sparkles className="w-7 h-7" /></span>
                 <div className="flex-1 min-w-0 text-left">
-                  <DialogTitle title={editService ? t('services.modals.editTitle') : "Yangi xizmat qo'shish"} className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">{editService ? t('services.modals.editTitle') : "Yangi xizmat qo'shish"}</DialogTitle>
-                  <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Xizmatlar katalogi</p>
+                  <DialogTitle title={editService ? t('services.modals.editTitle') : t('services.modals.addTitle')} className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-extrabold leading-none text-slate-900">{editService ? t('services.modals.editTitle') : t('services.modals.addTitle')}</DialogTitle>
+                  <p className="text-[13px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">{t('services.mobile.catalogTitle')}</p>
                 </div>
-                <button onClick={() => setModalOpen(false)} aria-label="Yopish" className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 grid place-items-center shrink-0"><X className="w-5 h-5" /></button>
+                <button onClick={() => setModalOpen(false)} aria-label={t('common.close')} className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 grid place-items-center shrink-0"><X className="w-5 h-5" /></button>
               </div>
             </div>
           </DialogHeader>
@@ -461,7 +475,7 @@ export default function MobileServicesV2() {
               <Input 
                 value={form.name} 
                 onChange={e => setForm({ ...form, name: e.target.value })} 
-                placeholder="Xizmat nomini kiriting..."
+                placeholder={t('services.mobile.namePlaceholder')}
                 className="h-12 rounded-xl bg-slate-50 border-none focus-visible:ring-emerald-500/10 font-bold text-slate-800 text-[14px] px-4"
               />
             </div>
@@ -470,7 +484,7 @@ export default function MobileServicesV2() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="ml-1 text-[13px] font-bold text-slate-500 uppercase tracking-wide mb-2 block">
-                  {t('services.modals.price')}
+                  {t('services.price')}
                 </label>
                 <div className="relative">
                   <Input 
@@ -480,7 +494,7 @@ export default function MobileServicesV2() {
                     placeholder="0"
                     className="h-12 rounded-xl bg-slate-50 border-none focus-visible:ring-emerald-500/10 font-black text-slate-800 pl-4 pr-12 text-[14px]"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-slate-400">so'm</span>
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-slate-400">{t('common.currency')}</span>
                 </div>
               </div>
 
@@ -496,7 +510,7 @@ export default function MobileServicesV2() {
                     placeholder="30"
                     className="h-12 rounded-xl bg-slate-50 border-none focus-visible:ring-emerald-500/10 font-black text-slate-800 pl-4 pr-10 text-[14px]"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-slate-400">min</span>
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-slate-400">{t('services.minutesShort')}</span>
                 </div>
               </div>
             </div>
@@ -510,7 +524,7 @@ export default function MobileServicesV2() {
                   </div>
                   <div>
                     <p className="font-bold text-[14px] text-slate-800 leading-none">{t('services.modals.active')}</p>
-                    <p className="text-[13px] text-slate-500 mt-1">Xizmat faolligi</p>
+                    <p className="text-[13px] text-slate-500 mt-1">{t('services.mobile.activeHint')}</p>
                   </div>
                 </div>
                 <Switch checked={form.is_active} onCheckedChange={v => setForm({ ...form, is_active: v })} />
@@ -523,7 +537,7 @@ export default function MobileServicesV2() {
                   </div>
                   <div>
                     <p className="font-bold text-[14px] text-slate-800 leading-none">{t('services.modals.tooth')}</p>
-                    <p className="text-[13px] text-slate-500 mt-1 font-mono">Tish raqamini kiritish</p>
+                    <p className="text-[13px] text-slate-500 mt-1">{t('services.mobile.toothHint')}</p>
                   </div>
                 </div>
                 <Switch 
@@ -535,10 +549,10 @@ export default function MobileServicesV2() {
               {form.requires_tooth && (
                 <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black text-slate-700 uppercase tracking-wider">Tishlarni belgilang</p>
+                    <p className="text-[10px] font-black text-slate-700 uppercase tracking-wider">{t('services.mobile.markTeeth')}</p>
                     {(form.tooth_numbers || []).length > 0 && (
                       <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                        {(form.tooth_numbers || []).length} ta tanlandi
+                        {t('services.mobile.selectedCount', { count: (form.tooth_numbers || []).length })}
                       </span>
                     )}
                   </div>
@@ -631,13 +645,13 @@ export default function MobileServicesV2() {
 
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {[
-                      { label: 'Barchasi (32)', nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
-                      { label: 'Yuqori', nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28] },
-                      { label: 'Pastki', nums: [31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
-                      { label: 'Yuqori o\'ng', nums: [11,12,13,14,15,16,17,18] },
-                      { label: 'Yuqori chap', nums: [21,22,23,24,25,26,27,28] },
-                      { label: 'Pastki chap', nums: [31,32,33,34,35,36,37,38] },
-                      { label: 'Pastki o\'ng', nums: [41,42,43,44,45,46,47,48] },
+                      { label: t('services.quick.all32'), nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
+                      { label: t('services.quick.upper'), nums: [11,12,13,14,15,16,17,18,21,22,23,24,25,26,27,28] },
+                      { label: t('services.quick.lower'), nums: [31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48] },
+                      { label: t('services.quick.upperRightShort'), nums: [11,12,13,14,15,16,17,18] },
+                      { label: t('services.quick.upperLeftShort'), nums: [21,22,23,24,25,26,27,28] },
+                      { label: t('services.quick.lowerLeftShort'), nums: [31,32,33,34,35,36,37,38] },
+                      { label: t('services.quick.lowerRightShort'), nums: [41,42,43,44,45,46,47,48] },
                     ].map(({ label, nums }) => {
                       const curTeeth = (form.tooth_numbers || []).map(Number);
                       const isActive = nums.length > 0 && nums.every(n => curTeeth.includes(n));
@@ -670,7 +684,7 @@ export default function MobileServicesV2() {
                         onClick={() => setForm({ ...form, tooth_numbers: [] })}
                         className="text-[9px] font-bold text-rose-500 bg-rose-50 px-2 py-1 rounded-lg ml-auto"
                       >
-                        Tozalash
+                        {t('common.clear')}
                       </button>
                     )}
                   </div>
@@ -682,14 +696,14 @@ export default function MobileServicesV2() {
           {/* Modal Actions Footer */}
           <div className="px-4 pt-3 bg-white border-t border-slate-100 grid grid-cols-[0.8fr_1.2fr] gap-3 shrink-0" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
             <Button variant="ghost" onClick={() => setModalOpen(false)} className="h-14 rounded-2xl font-bold uppercase text-[13px] tracking-wider text-slate-500 bg-slate-50 border border-slate-200 px-4">
-              Bekor
+              {t('services.mobile.cancelShort')}
             </Button>
             <Button 
               onClick={handleSave} 
               disabled={saving}
               className="h-14 rounded-2xl font-bold uppercase text-[14px] tracking-wider border-none shadow-md bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white active:scale-95 transition-all flex items-center justify-center gap-1.5"
             >
-              {saving ? '...' : <><Check className="w-4 h-4 stroke-[3]" /> Saqlash</>}
+              {saving ? '...' : <><Check className="w-4 h-4 stroke-[3]" /> {t('common.save')}</>}
             </Button>
           </div>
         </DialogContent>
@@ -700,13 +714,13 @@ export default function MobileServicesV2() {
         <DialogContent className="w-[92vw] max-w-xs p-0 border-none rounded-[2rem] bg-white outline-none overflow-hidden flex flex-col shadow-2xl !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]" aria-describedby={undefined}>
           <DialogHeader className="shrink-0">
             <div className="bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-5 py-3.5 flex items-center justify-between text-white rounded-t-[2rem]">
-              <DialogTitle className="text-xs font-black text-white uppercase tracking-wider leading-none">Nomni tahrirlash</DialogTitle>
+              <DialogTitle className="text-xs font-black text-white uppercase tracking-wider leading-none">{t('services.mobile.editName')}</DialogTitle>
               <button onClick={() => setCatEditOpen(false)} className="w-7 h-7 rounded-full bg-white/15 text-white flex items-center justify-center border-none cursor-pointer"><X className="w-3.5 h-3.5" /></button>
             </div>
           </DialogHeader>
           <div className="p-4 space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-[8px] font-black text-slate-400 uppercase tracking-widest block ml-1">Bo'limning yangi nomi</Label>
+              <Label className="text-[8px] font-black text-slate-400 uppercase tracking-widest block ml-1">{t('services.mobile.newName')}</Label>
               <Input 
                 value={renamingCat.new} 
                 onChange={e => setRenamingCat({ ...renamingCat, new: e.target.value })} 
@@ -722,7 +736,7 @@ export default function MobileServicesV2() {
               }}
               className="w-full h-10 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-650 text-white font-black text-xs uppercase tracking-wider border-none shadow-md active:scale-95 transition-all"
             >
-              Saqlash
+              {t('common.save')}
             </Button>
           </div>
         </DialogContent>
@@ -732,10 +746,10 @@ export default function MobileServicesV2() {
       <Dialog open={!!catToDelete} onOpenChange={() => setCatToDelete(null)}>
         <DialogContent className="w-[92vw] max-w-xs p-6 border-none rounded-[2rem] bg-white outline-none overflow-hidden text-center shadow-2xl !left-[50%] !top-[50%] !translate-x-[-50%] !translate-y-[-50%]" aria-describedby={undefined}>
           <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-[1.5rem] flex items-center justify-center mx-auto mb-4 border border-rose-100"><Trash2 className="w-8 h-8" /></div>
-          <h3 className="text-base font-black text-slate-900 mb-1 uppercase tracking-tight leading-none">Bo'limni o'chirish?</h3>
-          <p className="text-slate-400 font-bold text-[10px] mb-6 italic leading-relaxed">"{catToDelete}" bo'limini butunlay o'chirib tashlamoqchimisiz?</p>
+          <h3 className="text-base font-black text-slate-900 mb-1 uppercase tracking-tight leading-none">{t('services.mobile.deleteCategoryTitle')}</h3>
+          <p className="text-slate-400 font-bold text-[10px] mb-6 italic leading-relaxed">{t('services.mobile.deleteCategoryConfirm', { name: displayCategoryLabel(catToDelete, t) })}</p>
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => setCatToDelete(null)} className="flex-1 h-10 rounded-xl font-black text-xs text-slate-400">YO'Q</Button>
+            <Button variant="ghost" onClick={() => setCatToDelete(null)} className="flex-1 h-10 rounded-xl font-black text-xs text-slate-400">{t('common.no')}</Button>
             <Button 
               onClick={() => {
                 const newOrder = categoryOrder.filter(c => c !== catToDelete);
@@ -744,7 +758,7 @@ export default function MobileServicesV2() {
               }}
               className="flex-1 h-10 rounded-xl bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-md active:scale-95 transition-all border-none"
             >
-              HA, O'CHIRILSIN
+              {t('services.categoryModals.yesDelete')}
             </Button>
           </div>
         </DialogContent>

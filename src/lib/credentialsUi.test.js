@@ -23,6 +23,7 @@ test('settings profile shows own credentials and the owner staff list', () => {
   assert.match(staff, /data-testid="staff-credentials-panel"/);
   assert.match(own, /settings.credentials.passwordHidden/);
   assert.match(own, /hasRecoverablePassword/);
+  assert.match(staff, /settings.credentials.passwordAvailabilityHint/);
 });
 
 test('settings doctors table reveals staff passwords only for owner or admin', () => {

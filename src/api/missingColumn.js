@@ -1,3 +1,5 @@
+import { translate } from '../lib/appTranslate.js';
+
 /** Parse PostgREST / Postgres "column does not exist" errors. */
 
 const COLUMN_PATTERNS = [
@@ -48,9 +50,9 @@ export function missingColumnMustSurface(entityName, column) {
 }
 
 export function surfacedMissingColumnError(entityName, column) {
-  const label = entityName === 'Inventory' ? 'Ombor' : 'Implant';
+  const label = entityName === 'Inventory' ? translate('remaining.api.inventoryLabel') : translate('remaining.api.implantLabel');
   const error = new Error(
-    `${label} saqlanmadi: «${column}» ustuni bazada yo'q. Maydon tashlab yuborilmadi.`,
+    translate('remaining.api.surfacedMissingColumn', { label, column }),
   );
   error.code = 'PGRST204';
   error.column = column;

@@ -26,62 +26,41 @@ import {
   Bot, MessageSquare, Calendar, Settings, Send, TrendingUp, CheckCircle, XCircle,
   RefreshCw, Copy, ExternalLink, Clock, User, Eye, Play, Pause, Save, Smartphone, Zap
 } from 'lucide-react';
+import { useTranslation } from '@/i18n/LanguageContext';
 
-const DEFAULT_COMMANDS = [
-  {
-    command: '/start',
-    description: 'Botni ishga tushirish',
-    response: 'Assalomu alaykum! Dental Pro Clinic online navbat olish botiga xush kelibsiz.',
-    isActive: true
-  },
-  {
-    command: '/book',
-    description: 'Navbat olish',
-    response: 'Xizmat turini tanlang:',
-    isActive: true
-  },
-  {
-    command: '/services',
-    description: 'Xizmatlar royxati',
-    response: 'Bizning xizmatlarimiz: Tish davolash, Tish olish, Professional tozalash, Protezlash, Implantatsiya',
-    isActive: true
-  },
-  {
-    command: '/mybookings',
-    description: 'Mening navbatlarim',
-    response: 'Sizning navbatlaringiz:',
-    isActive: true
-  },
-  {
-    command: '/cancel',
-    description: 'Navbatni bekor qilish',
-    response: 'Bekor qilmoqchi bolgan navbatingizni tanlang:',
-    isActive: true
-  },
-  {
-    command: '/contact',
-    description: 'Aloqa malumotlari',
-    response: 'Manzil: Toshkent sh., Mustaqillik kochasi 15. Telefon: +998 71 123 45 67. Ish vaqti: Du-Sha 09:00-18:00',
-    isActive: true
-  },
-  {
-    command: '/help',
-    description: 'Yordam',
-    response: 'Botdan foydalanish: /book - Navbat olish, /services - Xizmatlar, /mybookings - Mening navbatlarim',
-    isActive: true
-  }
+const DEFAULT_COMMAND_KEYS = [
+  { command: '/start', descriptionKey: 'remaining.telegram.cmdStartDesc', responseKey: 'remaining.telegram.cmdStartResp', isActive: true },
+  { command: '/book', descriptionKey: 'remaining.telegram.cmdBookDesc', responseKey: 'remaining.telegram.cmdBookResp', isActive: true },
+  { command: '/services', descriptionKey: 'remaining.telegram.cmdServicesDesc', responseKey: 'remaining.telegram.cmdServicesResp', isActive: true },
+  { command: '/mybookings', descriptionKey: 'remaining.telegram.cmdMyBookingsDesc', responseKey: 'remaining.telegram.cmdMyBookingsResp', isActive: true },
+  { command: '/cancel', descriptionKey: 'remaining.telegram.cmdCancelDesc', responseKey: 'remaining.telegram.cmdCancelResp', isActive: true },
+  { command: '/contact', descriptionKey: 'remaining.telegram.cmdContactDesc', responseKey: 'remaining.telegram.cmdContactResp', isActive: true },
+  { command: '/help', descriptionKey: 'remaining.telegram.cmdHelpDesc', responseKey: 'remaining.telegram.cmdHelpResp', isActive: true },
 ];
 
-const DEFAULT_SERVICES = [
-  'Tish davolash',
-  'Tish olish',
-  'Professional tozalash',
-  'Protezlash',
-  'Implantatsiya',
-  'Konsultatsiya',
-  'Rentgen',
-  'Oqartirish'
+const DEFAULT_SERVICE_KEYS = [
+  'remaining.telegram.svcTreatment',
+  'remaining.telegram.svcExtraction',
+  'remaining.telegram.svcCleaning',
+  'remaining.telegram.svcProsthetics',
+  'remaining.telegram.svcImplant',
+  'remaining.telegram.svcConsult',
+  'remaining.telegram.svcXray',
+  'remaining.telegram.svcWhitening',
 ];
+
+function buildDefaultCommands(t) {
+  return DEFAULT_COMMAND_KEYS.map((cmd) => ({
+    command: cmd.command,
+    description: t(cmd.descriptionKey),
+    response: t(cmd.responseKey),
+    isActive: cmd.isActive,
+  }));
+}
+
+function buildDefaultServices(t) {
+  return DEFAULT_SERVICE_KEYS.map((key) => t(key));
+}
 
 const DEFAULT_WORKING_HOURS = {
   monday: { start: '09:00', end: '18:00', isOpen: true },
@@ -94,9 +73,12 @@ const DEFAULT_WORKING_HOURS = {
 };
 
 export default function TelegramBot() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const clinicId = localStorage.getItem('current_clinic_id') || 'default_clinic';
+  const defaultCommands = useMemo(() => buildDefaultCommands(t), [t]);
+  const defaultServices = useMemo(() => buildDefaultServices(t), [t]);
 
   bootstrapTelegramBotConfig();
 
@@ -105,8 +87,8 @@ export default function TelegramBot() {
     botToken: '',
     botUsername: '',
     isActive: false,
-    welcomeMessage: 'Assalomu alaykum! Dental Pro Clinic botiga xush kelibsiz.',
-    availableServices: DEFAULT_SERVICES,
+    welcomeMessage: t('remaining.telegram.welcomeDefault'),
+    availableServices: defaultServices,
     workingHours: DEFAULT_WORKING_HOURS,
     bookingAdvanceDays: 14,
     slotDuration: 30,
@@ -114,7 +96,7 @@ export default function TelegramBot() {
     allowSameDay: false,
     leadChatId: ''
   });
-  const [commands, setCommands] = useState(DEFAULT_COMMANDS);
+  const [commands, setCommands] = useState(defaultCommands);
   const [editingCommand, setEditingCommand] = useState(null);
   const [viewBooking, setViewBooking] = useState(null);
   const [testMessage, setTestMessage] = useState('');
@@ -145,7 +127,7 @@ export default function TelegramBot() {
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['botConfig'] });
-      toast.success('Sozlamalar saqlandi', { description: 'Bot konfiguratsiyasi yangilandi' });
+      toast.success(t('remaining.telegram.settingsSaved'), { description: t('remaining.telegram.configUpdated') });
 
       // Global bot: barcha klinikalar uchun bitta bot ishlatilsa,
       // klinika almashtirilganda ham link chiqishi uchun localStorage’ga ham saqlab qo‘yamiz.
@@ -159,7 +141,7 @@ export default function TelegramBot() {
       }
     },
     onError: (error) => {
-      toast.error('Xatolik', { description: error.message || 'Sozlamalarni saqlashda xatolik' });
+      toast.error(t('common.error'), { description: error.message || t('remaining.telegram.saveError') });
     }
   });
 
@@ -170,7 +152,7 @@ export default function TelegramBot() {
     },
     onSuccess: (_, isActive) => {
       queryClient.invalidateQueries({ queryKey: ['botConfig'] });
-      toast.success(isActive ? 'Bot yoqildi' : 'Bot ochirildi', { description: isActive ? 'Telegram bot faollashtirildi' : 'Telegram bot vaqtinchalik ochirildi' });
+      toast.success(isActive ? t('remaining.telegram.botEnabled') : t('remaining.telegram.botDisabled'), { description: isActive ? t('remaining.telegram.botEnabledDesc') : t('remaining.telegram.botDisabledDesc') });
     }
   });
 
@@ -181,7 +163,7 @@ export default function TelegramBot() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['telegramBookings'] });
-      toast.success('Status yangilandi', { description: 'Navbat statusi ozgartirildi' });
+      toast.success(t('remaining.telegram.statusUpdated'), { description: t('remaining.telegram.statusUpdatedDesc') });
     }
   });
 
@@ -191,11 +173,11 @@ export default function TelegramBot() {
       return response.data;
     },
     onSuccess: () => {
-      toast.success('Xabar yuborildi', { description: 'Test xabar muvaffaqiyatli yuborildi' });
+      toast.success(t('remaining.telegram.messageSent'), { description: t('remaining.telegram.testSent') });
       setTestMessage('');
     },
     onError: (error) => {
-      toast.error('Xatolik', { description: error.message || 'Xabar yuborishda xatolik' });
+      toast.error(t('common.error'), { description: error.message || t('remaining.telegram.messageSendError') });
     }
   });
 
@@ -206,7 +188,7 @@ export default function TelegramBot() {
         botUsername: botConfig.botUsername || getEnvBotUsername() || '',
         isActive: botConfig.isActive || false,
         welcomeMessage: botConfig.welcomeMessage || config.welcomeMessage,
-        availableServices: botConfig.availableServices || DEFAULT_SERVICES,
+        availableServices: botConfig.availableServices || defaultServices,
         workingHours: botConfig.workingHours || DEFAULT_WORKING_HOURS,
         bookingAdvanceDays: botConfig.bookingAdvanceDays || 14,
         slotDuration: botConfig.slotDuration || 30,
@@ -227,7 +209,7 @@ export default function TelegramBot() {
         // ignore
       }
     }
-  }, [botConfig]);
+  }, [botConfig, defaultServices]);
 
   const handleConfigChange = useCallback((field, value) => {
     setConfig(prev => ({ ...prev, [field]: value }));
@@ -246,7 +228,7 @@ export default function TelegramBot() {
 
   const handleSaveConfig = useCallback(async () => {
     if (!config.botToken) {
-      toast.error('Xatolik', { description: 'Bot tokenini kiriting' });
+      toast.error(t('common.error'), { description: t('remaining.telegram.enterToken') });
       return;
     }
 
@@ -254,8 +236,8 @@ export default function TelegramBot() {
     if (!String(nextConfig.botUsername || '').replace(/^@/, '').trim()) {
       const username = await fetchTelegramBotUsername(nextConfig.botToken);
       if (!username) {
-        toast.error('Xatolik', {
-          description: 'Bot username topilmadi. Token to\'g\'riligini tekshiring yoki username ni qo\'lda kiriting.',
+        toast.error(t('common.error'), {
+          description: t('remaining.telegram.usernameMissing'),
         });
         return;
       }
@@ -264,13 +246,13 @@ export default function TelegramBot() {
     }
 
     saveConfig.mutate({ ...nextConfig, commands });
-  }, [config, commands, saveConfig]);
+  }, [config, commands, saveConfig, t]);
 
   const copyBotLink = useCallback(() => {
     if (!config.botUsername) return;
     const link = `https://t.me/${config.botUsername}`;
     navigator.clipboard.writeText(link);
-    toast.success('Nusxa olindi', { description: 'Bot havolasi nusxalandi' });
+    toast.success(t('remaining.telegram.copied'), { description: t('remaining.telegram.linkCopied') });
   }, [config.botUsername]);
 
   const generateDeepLink = useCallback(() => {
@@ -295,40 +277,41 @@ export default function TelegramBot() {
 
   const getStatusBadge = useCallback((status) => {
     const styles = {
-      pending: { variant: 'secondary', label: 'Kutilmoqda' },
-      confirmed: { variant: 'default', label: 'Tasdiqlangan' },
-      cancelled: { variant: 'destructive', label: 'Bekor qilingan' },
-      completed: { variant: 'outline', label: 'Yakunlangan' }
+      pending: { variant: 'secondary', label: t('common.pending') },
+      confirmed: { variant: 'default', label: t('remaining.telegram.statusConfirmed') },
+      cancelled: { variant: 'destructive', label: t('status.cancelled') },
+      completed: { variant: 'outline', label: t('remaining.telegram.statusCompleted') }
     };
     const style = styles[status] || styles.pending;
     return <Badge variant={style.variant}>{style.label}</Badge>;
-  }, []);
+  }, [t]);
 
+  const daysFull = t('common.daysFull', { returnObjects: true });
   const weekDays = [
-    { key: 'monday', label: 'Dushanba' },
-    { key: 'tuesday', label: 'Seshanba' },
-    { key: 'wednesday', label: 'Chorshanba' },
-    { key: 'thursday', label: 'Payshanba' },
-    { key: 'friday', label: 'Juma' },
-    { key: 'saturday', label: 'Shanba' },
-    { key: 'sunday', label: 'Yakshanba' }
+    { key: 'monday', label: daysFull[0] },
+    { key: 'tuesday', label: daysFull[1] },
+    { key: 'wednesday', label: daysFull[2] },
+    { key: 'thursday', label: daysFull[3] },
+    { key: 'friday', label: daysFull[4] },
+    { key: 'saturday', label: daysFull[5] },
+    { key: 'sunday', label: daysFull[6] }
   ];
 
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Telegram Bot</h1>
-          <p className="text-muted-foreground mt-1">Avtomatik navbat olish tizimi</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t('remaining.telegram.title')}</h1>
+          <p className="text-muted-foreground mt-1">{t('remaining.telegram.subtitle')}</p>
         </div>
         {botConfig && (
           <div className="flex items-center gap-4">
             <Badge variant={config.isActive ? 'default' : 'secondary'} className="text-sm">
-              {config.isActive ? 'Bot faol' : 'Bot ochiq'}
+              {config.isActive ? t('remaining.telegram.botActive') : t('remaining.telegram.botOff')}
             </Badge>
             <Button variant={config.isActive ? 'destructive' : 'default'} onClick={() => toggleBot.mutate(!config.isActive)} disabled={toggleBot.isPending}>
               {toggleBot.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : config.isActive ? <Pause className="w-4 h-4 mr-2" /> : <Play className="w-4 h-4 mr-2" />}
-              {config.isActive ? 'Ochirish' : 'Yoqish'}
+              {config.isActive ? t('remaining.telegram.disable') : t('remaining.telegram.enable')}
             </Button>
           </div>
         )}
@@ -339,7 +322,7 @@ export default function TelegramBot() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Jami navbatlar</p>
+                <p className="text-sm text-muted-foreground">{t('remaining.telegram.totalBookings')}</p>
                 <p className="text-2xl font-bold">{bookingStats.total}</p>
               </div>
               <Calendar className="w-8 h-8 text-blue-500" />
@@ -350,7 +333,7 @@ export default function TelegramBot() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Bugun</p>
+                <p className="text-sm text-muted-foreground">{t('common.today')}</p>
                 <p className="text-2xl font-bold">{bookingStats.today}</p>
               </div>
               <Clock className="w-8 h-8 text-green-500" />
@@ -361,7 +344,7 @@ export default function TelegramBot() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Haftalik</p>
+                <p className="text-sm text-muted-foreground">{t('remaining.telegram.weekly')}</p>
                 <p className="text-2xl font-bold">{bookingStats.thisWeek}</p>
               </div>
               <TrendingUp className="w-8 h-8 text-purple-500" />
@@ -372,7 +355,7 @@ export default function TelegramBot() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Konversiya</p>
+                <p className="text-sm text-muted-foreground">{t('remaining.telegram.conversion')}</p>
                 <p className="text-2xl font-bold">{bookingStats.conversionRate}%</p>
               </div>
               <CheckCircle className="w-8 h-8 text-orange-500" />
@@ -383,29 +366,29 @@ export default function TelegramBot() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="dashboard"><Bot className="w-4 h-4 mr-2" />Asosiy</TabsTrigger>
-          <TabsTrigger value="bookings"><Calendar className="w-4 h-4 mr-2" />Navbatlar</TabsTrigger>
-          <TabsTrigger value="settings"><Settings className="w-4 h-4 mr-2" />Sozlamalar</TabsTrigger>
-          <TabsTrigger value="commands"><MessageSquare className="w-4 h-4 mr-2" />Buyruqlar</TabsTrigger>
+          <TabsTrigger value="dashboard"><Bot className="w-4 h-4 mr-2" />{t('common.main')}</TabsTrigger>
+          <TabsTrigger value="bookings"><Calendar className="w-4 h-4 mr-2" />{t('remaining.telegram.bookings')}</TabsTrigger>
+          <TabsTrigger value="settings"><Settings className="w-4 h-4 mr-2" />{t('common.settings')}</TabsTrigger>
+          <TabsTrigger value="commands"><MessageSquare className="w-4 h-4 mr-2" />{t('remaining.telegram.commands')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dashboard" className="space-y-6">
           <div className="grid grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Bot malumotlari</CardTitle>
-                <CardDescription>Telegram bot konfiguratsiyasi</CardDescription>
+                <CardTitle>{t('remaining.telegram.botInfo')}</CardTitle>
+                <CardDescription>{t('remaining.telegram.botConfig')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label>Bot token</Label>
+                  <Label>{t('remaining.telegram.botToken')}</Label>
                   <PasswordInput value={config.botToken} onChange={(e) => handleConfigChange('botToken', e.target.value)} placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" />
-                  <p className="text-xs text-muted-foreground mt-1">@BotFather dan olingan bot token</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('remaining.telegram.tokenHint')}</p>
                 </div>
                 <div>
-                  <Label>Bot username</Label>
+                  <Label>{t('remaining.telegram.botUsername')}</Label>
                   <Input value={config.botUsername} onChange={(e) => handleConfigChange('botUsername', e.target.value.replace('@', ''))} placeholder="dentalpro_bot" />
-                  <p className="text-xs text-muted-foreground mt-1">Bo'sh qoldirsangiz, token orqali avtomatik olinadi</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('remaining.telegram.usernameHint')}</p>
                 </div>
                 {config.botUsername && (
                   <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
@@ -425,8 +408,8 @@ export default function TelegramBot() {
                         <Zap className="w-6 h-6" />
                       </div>
                       <div>
-                        <p className="text-sm font-black text-purple-900 uppercase">Avtomatik bog'lanish</p>
-                        <p className="text-[10px] text-purple-600 font-bold opacity-70 uppercase tracking-widest">Chat ID ni avtomatik olish uchun</p>
+                        <p className="text-sm font-black text-purple-900 uppercase">{t('remaining.telegram.autoConnect')}</p>
+                        <p className="text-[10px] text-purple-600 font-bold opacity-70 uppercase tracking-widest">{t('remaining.telegram.autoConnectHint')}</p>
                       </div>
                     </div>
                     <Button 
@@ -435,47 +418,47 @@ export default function TelegramBot() {
                       asChild
                     >
                       <a href={generateDeepLink()} target="_blank" rel="noopener noreferrer">
-                        <Smartphone className="w-4 h-4 mr-2" /> Botni boshlash
+                        <Smartphone className="w-4 h-4 mr-2" /> {t('remaining.telegram.startBot')}
                       </a>
                     </Button>
                   </div>
                 )}
                 <div>
-                  <Label>Lidlar uchun Chat ID</Label>
+                  <Label>{t('remaining.telegram.leadChatId')}</Label>
                   <Input value={config.leadChatId} onChange={(e) => handleConfigChange('leadChatId', e.target.value)} placeholder="-100123456789" />
-                  <p className="text-[10px] text-muted-foreground mt-1 uppercase font-bold tracking-widest opacity-60 italic">Kanal yoki gruppa ID raqami (-100 dan boshlanadi)</p>
+                  <p className="text-[10px] text-muted-foreground mt-1 uppercase font-bold tracking-widest opacity-60 italic">{t('remaining.telegram.leadChatHint')}</p>
                 </div>
                 <Button onClick={handleSaveConfig} disabled={saveConfig.isPending} className="w-full">
                   {saveConfig.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                  Saqlash
+                  {t('common.save')}
                 </Button>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Test xabar</CardTitle>
-                <CardDescription>Botdan test xabar yuborish</CardDescription>
+                <CardTitle>{t('remaining.telegram.testMessage')}</CardTitle>
+                <CardDescription>{t('remaining.telegram.testMessageHint')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label>Chat ID</Label>
+                  <Label>{t('remaining.telegram.chatId')}</Label>
                   <Input value={testChatId} onChange={(e) => setTestChatId(e.target.value)} placeholder="123456789" />
                 </div>
                 <div>
-                  <Label>Xabar matni</Label>
-                  <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} placeholder="Test xabar..." rows={4} />
+                  <Label>{t('remaining.telegram.messageText')}</Label>
+                  <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} placeholder={t('remaining.telegram.testPlaceholder')} rows={4} />
                 </div>
                 <Button onClick={() => sendTestMessage.mutate({ chatId: testChatId, message: testMessage })} disabled={!testChatId || !testMessage || sendTestMessage.isPending} className="w-full">
                   {sendTestMessage.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-                  Yuborish
+                  {t('common.submit')}
                 </Button>
               </CardContent>
             </Card>
           </div>
 
           <Card>
-            <CardHeader><CardTitle>Songgi navbatlar</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('remaining.telegram.recentBookings')}</CardTitle></CardHeader>
             <CardContent>
               <div className="space-y-3">
                 {bookings.slice(0, 5).map(booking => (
@@ -501,7 +484,7 @@ export default function TelegramBot() {
                 {bookings.length === 0 && (
                   <div className="text-center py-8 text-gray-400">
                     <Calendar className="w-12 h-12 mx-auto mb-4" />
-                    <p>Hali navbatlar yoq</p>
+                    <p>{t('remaining.telegram.noBookingsYet')}</p>
                   </div>
                 )}
               </div>
@@ -511,7 +494,7 @@ export default function TelegramBot() {
 
         <TabsContent value="bookings" className="space-y-6">
           <Card>
-            <CardHeader><CardTitle>Barcha navbatlar</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('remaining.telegram.allBookings')}</CardTitle></CardHeader>
             <CardContent>
               <div className="space-y-3">
                 {bookings.map(booking => (
@@ -522,7 +505,7 @@ export default function TelegramBot() {
                       </div>
                       <div>
                         <p className="font-medium">{booking.patientName}</p>
-                        <p className="text-sm text-gray-500">@{booking.telegramUsername || 'Nomalum'}</p>
+                        <p className="text-sm text-gray-500">@{booking.telegramUsername || t('common.unknown')}</p>
                         <p className="text-sm text-gray-500">{booking.serviceType}</p>
                       </div>
                     </div>
@@ -559,39 +542,39 @@ export default function TelegramBot() {
         <TabsContent value="settings" className="space-y-6">
           <div className="grid grid-cols-2 gap-6">
             <Card>
-              <CardHeader><CardTitle>Umumiy sozlamalar</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('remaining.telegram.generalSettings')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label>Tashrif buyurish xabari</Label>
+                  <Label>{t('remaining.telegram.welcomeLabel')}</Label>
                   <Textarea value={config.welcomeMessage} onChange={(e) => handleConfigChange('welcomeMessage', e.target.value)} rows={3} />
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Telefon raqam talab qilish</Label>
-                    <p className="text-sm text-gray-500">Navbat olishda telefon raqamini sorash</p>
+                    <Label>{t('remaining.telegram.requirePhone')}</Label>
+                    <p className="text-sm text-gray-500">{t('remaining.telegram.requirePhoneHint')}</p>
                   </div>
                   <Switch checked={config.requirePhone} onCheckedChange={(checked) => handleConfigChange('requirePhone', checked)} />
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Shu kunga navbat</Label>
-                    <p className="text-sm text-gray-500">Shu kunning ozidayoq navbat olishga ruxsat</p>
+                    <Label>{t('remaining.telegram.sameDay')}</Label>
+                    <p className="text-sm text-gray-500">{t('remaining.telegram.sameDayHint')}</p>
                   </div>
                   <Switch checked={config.allowSameDay} onCheckedChange={(checked) => handleConfigChange('allowSameDay', checked)} />
                 </div>
                 <div>
-                  <Label>Oldindan bron qilish (kun)</Label>
+                  <Label>{t('remaining.telegram.advanceDays')}</Label>
                   <Input type="number" value={config.bookingAdvanceDays} onChange={(e) => handleConfigChange('bookingAdvanceDays', parseInt(e.target.value))} min={1} max={90} />
                 </div>
                 <div>
-                  <Label>Navbat davomiyligi (daqiqa)</Label>
+                  <Label>{t('remaining.telegram.slotDuration')}</Label>
                   <Select value={config.slotDuration.toString()} onValueChange={(value) => handleConfigChange('slotDuration', parseInt(value))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="15">15 daqiqa</SelectItem>
-                      <SelectItem value="30">30 daqiqa</SelectItem>
-                      <SelectItem value="45">45 daqiqa</SelectItem>
-                      <SelectItem value="60">60 daqiqa</SelectItem>
+                      <SelectItem value="15">{t('remaining.telegram.minutes', { count: 15 })}</SelectItem>
+                      <SelectItem value="30">{t('remaining.telegram.minutes', { count: 30 })}</SelectItem>
+                      <SelectItem value="45">{t('remaining.telegram.minutes', { count: 45 })}</SelectItem>
+                      <SelectItem value="60">{t('remaining.telegram.minutes', { count: 60 })}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -599,7 +582,7 @@ export default function TelegramBot() {
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>Ish vaqti</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('remaining.telegram.workingHours')}</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {weekDays.map(({ key, label }) => (
@@ -613,7 +596,7 @@ export default function TelegramBot() {
                           <Input type="time" value={config.workingHours[key]?.end} onChange={(e) => handleWorkingHoursChange(key, 'end', e.target.value)} className="w-24" />
                         </>
                       ) : (
-                        <span className="text-gray-400">Yopiq</span>
+                        <span className="text-gray-400">{t('common.locked')}</span>
                       )}
                     </div>
                   ))}
@@ -623,24 +606,24 @@ export default function TelegramBot() {
           </div>
 
           <Card>
-            <CardHeader><CardTitle>Xizmatlar royxati</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('remaining.telegram.servicesList')}</CardTitle></CardHeader>
             <CardContent>
-              <Textarea value={config.availableServices.join('\n')} onChange={(e) => handleServicesChange(e.target.value)} rows={8} placeholder="Har bir qatorda bitta xizmat" />
-              <p className="text-sm text-gray-500 mt-2">Har bir qatorda bitta xizmat turini yozing</p>
+              <Textarea value={config.availableServices.join('\n')} onChange={(e) => handleServicesChange(e.target.value)} rows={8} placeholder={t('remaining.telegram.servicesPlaceholder')} />
+              <p className="text-sm text-gray-500 mt-2">{t('remaining.telegram.servicesHint')}</p>
             </CardContent>
           </Card>
 
           <Button onClick={handleSaveConfig} disabled={saveConfig.isPending} size="lg">
             {saveConfig.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-            Sozlamalarni saqlash
+            {t('remaining.telegram.saveSettings')}
           </Button>
         </TabsContent>
 
         <TabsContent value="commands" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Bot buyruqlari</CardTitle>
-              <CardDescription>Telegram bot buyruqlarini sozlash</CardDescription>
+              <CardTitle>{t('remaining.telegram.botCommands')}</CardTitle>
+              <CardDescription>{t('remaining.telegram.botCommandsHint')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -649,12 +632,12 @@ export default function TelegramBot() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono">{cmd.command}</code>
-                        <Badge variant={cmd.isActive ? 'default' : 'secondary'}>{cmd.isActive ? 'Faol' : 'Ochiq'}</Badge>
+                        <Badge variant={cmd.isActive ? 'default' : 'secondary'}>{cmd.isActive ? t('common.active') : t('remaining.telegram.cmdOff')}</Badge>
                       </div>
                       <p className="text-sm text-gray-500 mt-1">{cmd.description}</p>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => setEditingCommand({ ...cmd, index })}>Tahrirlash</Button>
+                      <Button variant="ghost" size="sm" onClick={() => setEditingCommand({ ...cmd, index })}>{t('common.edit')}</Button>
                       <Switch checked={cmd.isActive} onCheckedChange={(checked) => { const newCommands = [...commands]; newCommands[index].isActive = checked; setCommands(newCommands); }} />
                     </div>
                   </div>
@@ -665,33 +648,33 @@ export default function TelegramBot() {
 
           <Button onClick={handleSaveConfig} disabled={saveConfig.isPending} size="lg">
             {saveConfig.isPending ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-            Buyruqlarni saqlash
+            {t('remaining.telegram.saveCommands')}
           </Button>
         </TabsContent>
       </Tabs>
 
       <Dialog open={!!editingCommand} onOpenChange={() => setEditingCommand(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Buyruqni tahrirlash</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('remaining.telegram.editCommand')}</DialogTitle></DialogHeader>
           {editingCommand && (
             <div className="space-y-4">
               <div>
-                <Label>Buyruq</Label>
+                <Label>{t('remaining.telegram.command')}</Label>
                 <Input value={editingCommand.command} disabled />
               </div>
               <div>
-                <Label>Tavsif</Label>
+                <Label>{t('common.description')}</Label>
                 <Input value={editingCommand.description} onChange={(e) => setEditingCommand({ ...editingCommand, description: e.target.value })} />
               </div>
               <div>
-                <Label>Javob xabari</Label>
+                <Label>{t('remaining.telegram.responseMessage')}</Label>
                 <Textarea value={editingCommand.response} onChange={(e) => setEditingCommand({ ...editingCommand, response: e.target.value })} rows={6} />
               </div>
               <div className="flex gap-2">
                 <Button className="flex-1" onClick={() => { const newCommands = [...commands]; newCommands[editingCommand.index] = { command: editingCommand.command, description: editingCommand.description, response: editingCommand.response, isActive: editingCommand.isActive }; setCommands(newCommands); setEditingCommand(null); }}>
-                  <Save className="w-4 h-4 mr-2" />Saqlash
+                  <Save className="w-4 h-4 mr-2" />{t('common.save')}
                 </Button>
-                <Button variant="outline" onClick={() => setEditingCommand(null)}>Bekor qilish</Button>
+                <Button variant="outline" onClick={() => setEditingCommand(null)}>{t('common.cancel')}</Button>
               </div>
             </div>
           )}
@@ -700,50 +683,50 @@ export default function TelegramBot() {
 
       <Dialog open={!!viewBooking} onOpenChange={() => setViewBooking(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Navbat malumotlari</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('remaining.telegram.bookingDetails')}</DialogTitle></DialogHeader>
           {viewBooking && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-muted-foreground">Bemor</Label>
+                  <Label className="text-muted-foreground">{t('remaining.telegram.patient')}</Label>
                   <p className="font-medium">{viewBooking.patientName}</p>
                 </div>
                 <div>
                   <Label className="text-muted-foreground">Telegram</Label>
-                  <p className="font-medium">@{viewBooking.telegramUsername || 'Nomalum'}</p>
+                  <p className="font-medium">@{viewBooking.telegramUsername || t('common.unknown')}</p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Telefon</Label>
-                  <p className="font-medium">{viewBooking.phoneNumber || 'Korsatilmagan'}</p>
+                  <Label className="text-muted-foreground">{t('common.phone')}</Label>
+                  <p className="font-medium">{viewBooking.phoneNumber || t('remaining.telegram.notSpecified')}</p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Xizmat</Label>
+                  <Label className="text-muted-foreground">{t('common.service')}</Label>
                   <p className="font-medium">{viewBooking.serviceType}</p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Sana</Label>
+                  <Label className="text-muted-foreground">{t('common.date')}</Label>
                   <p className="font-medium">{formatDate(viewBooking.preferredDate)}</p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Vaqt</Label>
+                  <Label className="text-muted-foreground">{t('common.time')}</Label>
                   <p className="font-medium">{viewBooking.preferredTime}</p>
                 </div>
               </div>
               {viewBooking.notes && (
                 <div>
-                  <Label className="text-muted-foreground">Izoh</Label>
+                  <Label className="text-muted-foreground">{t('common.notes')}</Label>
                   <p>{viewBooking.notes}</p>
                 </div>
               )}
               <div>
-                <Label className="text-muted-foreground">Status</Label>
+                <Label className="text-muted-foreground">{t('remaining.telegram.status')}</Label>
                 <div className="mt-1">{getStatusBadge(viewBooking.status)}</div>
               </div>
               <Separator />
               <div className="text-sm text-gray-500">
-                <p>Navbat ID: {viewBooking.id}</p>
-                <p>Yaratilgan: {formatDate(viewBooking.createdAt)}</p>
-                {viewBooking.confirmedAt && <p>Tasdiqlangan: {formatDate(viewBooking.confirmedAt)}</p>}
+                <p>{t('remaining.telegram.bookingId')}: {viewBooking.id}</p>
+                <p>{t('remaining.telegram.createdAt')}: {formatDate(viewBooking.createdAt)}</p>
+                {viewBooking.confirmedAt && <p>{t('remaining.telegram.confirmedAt')}: {formatDate(viewBooking.confirmedAt)}</p>}
               </div>
             </div>
           )}

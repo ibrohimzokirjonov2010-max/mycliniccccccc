@@ -5,6 +5,7 @@ import { Shield, Activity, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 // FDI Tooth Numbering Groups
 const UPPER_JAW = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -14,12 +15,13 @@ const LOWER_JAW = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 4
  * Status Colors & Styles
  */
 const TOOTH_STATUS_CONFIG = {
-  "Sog'lom":         { fill: '#f8fafc', stroke: '#cbd5e1', label: "Sog'lom", color: 'text-slate-500' },
-  "Kariyes":         { fill: '#fee2e2', stroke: '#f87171', label: "Kariyes", color: 'text-rose-500', highlight: '#ef4444' },
-  "Plomba":          { fill: '#dbeafe', stroke: '#60a5fa', label: "Plomba", color: 'text-blue-500', highlight: '#3b82f6' },
-  "Davolangan":      { fill: '#dcfce7', stroke: '#4ade80', label: "Davolangan", color: 'text-emerald-500' },
-  "Olib tashlangan": { fill: 'rgba(241, 245, 249, 0.3)', stroke: '#e2e8f0', label: "Yo'q", color: 'text-slate-400', isRemoved: true },
-  "Implant":         { fill: '#f1f5f9', stroke: '#94a3b8', label: "Implant", color: 'text-slate-600', isImplant: true },
+  // i18n-allow: stored clinical status
+  "Sog'lom":         { fill: '#f8fafc', stroke: '#cbd5e1', labelKey: 'odontogram.statuses.healthy', color: 'text-slate-500' },
+  "Kariyes":         { fill: '#fee2e2', stroke: '#f87171', labelKey: 'odontogram.statuses.caries', color: 'text-rose-500', highlight: '#ef4444' },
+  "Plomba":          { fill: '#dbeafe', stroke: '#60a5fa', labelKey: 'odontogram.statuses.plomba', color: 'text-blue-500', highlight: '#3b82f6' },
+  "Davolangan":      { fill: '#dcfce7', stroke: '#4ade80', labelKey: 'odontogram.statuses.completed', color: 'text-emerald-500' },
+  "Olib tashlangan": { fill: 'rgba(241, 245, 249, 0.3)', stroke: '#e2e8f0', labelKey: 'toothChart.missingShort', color: 'text-slate-400', isRemoved: true },
+  "Implant":         { fill: '#f1f5f9', stroke: '#94a3b8', labelKey: 'odontogram.statuses.implant', color: 'text-slate-600', isImplant: true },
 };
 
 /**
@@ -95,6 +97,8 @@ function getAnatomicalPath(num) {
  * Professional Realistic Tooth SVG
  */
 function ToothSVG({ number, status, isSelected, isChecked, onToggleCheck, onClick }) {
+  const { t } = useTranslation();
+  // i18n-allow: stored clinical status
   const config = TOOTH_STATUS_CONFIG[status] || TOOTH_STATUS_CONFIG["Sog'lom"];
   const paths = getAnatomicalPath(number);
   const isUpper = (number >= 11 && number <= 28);
@@ -266,9 +270,10 @@ function ToothSVG({ number, status, isSelected, isChecked, onToggleCheck, onClic
       </div>
 
       {/* Status Label (Mini) - Only show if NOT healthy */}
+      {/* i18n-allow: stored clinical status */}
       {status !== "Sog'lom" && (
         <span className={`mt-2 text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-white border border-slate-100 shadow-sm ${config.color}`}>
-          {config.label}
+          {t(config.labelKey)}
         </span>
       )}
     </div>
@@ -276,6 +281,7 @@ function ToothSVG({ number, status, isSelected, isChecked, onToggleCheck, onClic
 }
 
 export default function DentalChart({ patientId, plans, onToothSelect, initialSelected = [], hideActions = false }) {
+  const { t } = useTranslation();
   const [toothRecords, setToothRecords] = useState({});
   const [selectedTooth, setSelectedTooth] = useState(null);
   const [checkedTeeth, setCheckedTeeth] = useState(new Set(initialSelected.map(String)));
@@ -308,6 +314,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
 
   useEffect(() => { loadToothRecords(); }, [loadToothRecords]);
 
+  // i18n-allow: stored clinical status
   const getStatus = useCallback((num) => toothRecords[num]?.status || "Sog'lom", [toothRecords]);
 
   const toggleCheck = (num) => {
@@ -338,6 +345,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
             patient_id: patientId,
             tooth_number: num,
             status: newStatus,
+            // i18n-allow: stored clinical status
             notes: `Tezkor yangilash: ${newStatus}`
           });
         }
@@ -386,7 +394,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
     return (
       <div className="bg-white rounded-3xl p-12 border border-slate-100 shadow-sm flex flex-col items-center justify-center gap-4">
         <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-slate-400 font-bold text-sm">Dental xarita yuklanmoqda...</p>
+        <p className="text-slate-400 font-bold text-sm">{t('toothChart.chartLoading')}</p>
       </div>
     );
   }
@@ -401,8 +409,8 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
               <Shield className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900 leading-tight">Professional Odontogramma</h3>
-              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">FDI Tizimi (11-48)</p>
+              <h3 className="text-base font-black text-slate-900 leading-tight">{t('toothChart.professionalTitle')}</h3>
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t('toothChart.fdiSystem')}</p>
             </div>
           </div>
 
@@ -413,7 +421,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
               className={`rounded-lg px-4 font-black text-[10px] uppercase tracking-wider transition-all ${viewMode === 'adult' ? 'bg-slate-900 shadow-md' : 'text-slate-500'}`}
               onClick={() => setViewMode('adult')}
             >
-              Kattalar
+              {t('toothChart.adults')}
             </Button>
             <Button 
               size="sm" 
@@ -421,7 +429,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
               className={`rounded-lg px-4 font-black text-[10px] uppercase tracking-wider transition-all ${viewMode === 'child' ? 'bg-emerald-600 shadow-md' : 'text-slate-500'}`}
               onClick={() => setViewMode('child')}
             >
-              Bolalar
+              {t('toothChart.children')}
             </Button>
           </div>
         </div>
@@ -431,7 +439,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
           {Object.entries(TOOTH_STATUS_CONFIG).map(([label, cfg]) => (
             <div key={label} className="flex items-center gap-2 whitespace-nowrap">
               <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cfg.fill, border: `2px solid ${cfg.stroke}` }} />
-              <span className={`text-[9px] font-black uppercase tracking-widest ${cfg.color} opacity-80`}>{label}</span>
+              <span className={`text-[9px] font-black uppercase tracking-widest ${cfg.color} opacity-80`}>{t(cfg.labelKey)}</span>
             </div>
           ))}
         </div>
@@ -473,7 +481,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
                   <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white font-black text-[12px]">
                     {checkedTeeth.size || 1}
                   </div>
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest hidden sm:inline">Tanlandi</span>
+                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest hidden sm:inline">{t('toothChart.selectedShort')}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {Object.entries(TOOTH_STATUS_CONFIG).map(([label, cfg]) => (
@@ -483,7 +491,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
                       className={`flex items-center gap-2 px-3 py-2 rounded-xl border border-transparent hover:border-blue-100 hover:bg-white transition-all group shrink-0 active:scale-95`}
                     >
                       <div className="w-2.5 h-2.5 rounded-full shadow-sm" style={{ backgroundColor: cfg.fill, border: `1.5px solid ${cfg.stroke}` }} />
-                      <span className={`text-[10px] font-black uppercase tracking-wider ${cfg.color}`}>{label}</span>
+                      <span className={`text-[10px] font-black uppercase tracking-wider ${cfg.color}`}>{t(cfg.labelKey)}</span>
                     </button>
                   ))}
                 </div>
@@ -497,7 +505,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
           >
             {/* Upper Jaw Row */}
             <div className="w-full border-b border-slate-100 pb-16 min-w-max">
-              <ToothQuadrant numbers={UPPER_JAW} label="Yuqori jag' (18-28)" isRight={false} />
+              <ToothQuadrant numbers={UPPER_JAW} label={t('toothChart.upperJawAdult')} isRight={false} />
             </div>
 
             {/* FDI Divider Label */}
@@ -506,7 +514,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
                 <div className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
                 <div className="w-2 h-2 rounded-full bg-blue-500" />
               </div>
-              <span className="text-[12px] font-black text-slate-700 uppercase tracking-[0.5em]">Markaziy chiziq</span>
+              <span className="text-[12px] font-black text-slate-700 uppercase tracking-[0.5em]">{t('toothChart.midline')}</span>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-blue-500" />
                 <div className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
@@ -515,7 +523,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
 
             {/* Lower Jaw Row */}
             <div className="w-full pt-16 min-w-max">
-              <ToothQuadrant numbers={LOWER_JAW} label="Pastki jag' (38-48)" isRight={false} />
+              <ToothQuadrant numbers={LOWER_JAW} label={t('toothChart.lowerJawAdult')} isRight={false} />
             </div>
           </div>
         </div>
@@ -524,7 +532,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
         {!selectedTooth && checkedTeeth.size === 0 && (
           <div className="pb-6 text-center">
             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest animate-pulse">
-              Tishni tanlang yoki checkboxni bosing
+              {t('toothChart.selectOrCheck')}
             </p>
           </div>
         )}
@@ -540,7 +548,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
             >
               <div className="flex items-center gap-2 pr-6 border-r border-white/10">
                 <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center font-black">{checkedTeeth.size}</div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Tanlandi</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('toothChart.selectedShort')}</span>
               </div>
               
               <div className="flex gap-4">
@@ -549,7 +557,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
                   variant="ghost" 
                   className="text-white hover:bg-white/10 font-bold text-xs uppercase"
                 >
-                  Bekor
+                  {t('recall.bulkActions.cancel')}
                 </Button>
                 <Button 
                   className="bg-emerald-500 hover:bg-emerald-600 text-white px-8 h-12 rounded-2xl font-black uppercase text-xs flex items-center gap-2"
@@ -558,7 +566,7 @@ export default function DentalChart({ patientId, plans, onToothSelect, initialSe
                   }}
                 >
                   <Activity className="w-4 h-4" />
-                  Davolash
+                  {t('toothChart.treatAction')}
                 </Button>
               </div>
             </motion.div>

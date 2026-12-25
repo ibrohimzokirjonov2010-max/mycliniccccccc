@@ -9,6 +9,7 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ImplantIcon, BrandStockIcon } from '@/components/ui/Icons';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export const DEFAULT_IMPLANT_BRANDS = [
   { name: 'Osstem', country: 'Janubiy Koreya', initial_stock: 50, added_stock: 0, model: 'TSIII, SA/CA' },
@@ -105,6 +106,7 @@ export default function ImplantBrandsModal({
   implants = [], 
   onBrandsUpdated 
 }) {
+  const { t } = useTranslation();
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -134,7 +136,7 @@ export default function ImplantBrandsModal({
       setBrands(data);
     } catch (e) {
       console.error(e);
-      toast.error("Brendlarni yuklashda xatolik");
+      toast.error(t('remaining.implants.brands.loadError'));
     } finally {
       setLoading(false);
     }
@@ -153,7 +155,7 @@ export default function ImplantBrandsModal({
   const handleSaveBrand = async (e) => {
     e?.preventDefault();
     if (!formData.name?.trim()) {
-      toast.error("Iltimos, brend nomini kiriting!");
+      toast.error(t('remaining.implants.brands.needName'));
       return;
     }
 
@@ -170,7 +172,7 @@ export default function ImplantBrandsModal({
           model: formData.model?.trim() || '',
           notes: formData.notes?.trim() || ''
         });
-        toast.success("Brend muvaffaqiyatli yangilandi!");
+        toast.success(t('remaining.implants.brands.updated'));
       } else {
         // Create new brand
         await base44.entities.ImplantBrand.create({
@@ -183,7 +185,7 @@ export default function ImplantBrandsModal({
           created_date: new Date().toISOString(),
           is_active: true
         });
-        toast.success(`Yangi brend qo'shildi: ${formData.name} (${initStock} ta zaxira)`);
+        toast.success(t('remaining.implants.brands.added', { name: formData.name, count: initStock }));
       }
 
       setShowAddForm(false);
@@ -193,7 +195,7 @@ export default function ImplantBrandsModal({
       if (onBrandsUpdated) onBrandsUpdated();
     } catch (err) {
       console.error(err);
-      toast.error("Saqlashda xatolik yuz berdi");
+      toast.error(t('common.errorSave'));
     } finally {
       setSaving(false);
     }
@@ -203,7 +205,7 @@ export default function ImplantBrandsModal({
     if (!stockModal.brand) return;
     const addAmt = parseInt(stockModal.amount, 10);
     if (!addAmt || addAmt <= 0) {
-      toast.error("Iltimos, musbat son kiriting");
+      toast.error(t('remaining.implants.brands.needPositive'));
       return;
     }
 
@@ -216,29 +218,29 @@ export default function ImplantBrandsModal({
         added_stock: newAdded
       });
 
-      toast.success(`${stockModal.brand.name} brendiga +${addAmt} ta zaxira qo'shildi!`);
+      toast.success(t('remaining.implants.brands.stockAdded', { name: stockModal.brand.name, count: addAmt }));
       setStockModal({ open: false, brand: null, amount: 20 });
       await loadBrands();
       if (onBrandsUpdated) onBrandsUpdated();
     } catch (err) {
       console.error(err);
-      toast.error("Zaxira qo'shishda xatolik");
+      toast.error(t('remaining.implants.brands.stockError'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteBrand = async (brand) => {
-    if (!window.confirm(`Haqiqatan ham "${brand.name}" brendini o'chirmoqchimisiz?`)) return;
+    if (!window.confirm(t('remaining.implants.brands.confirmDelete', { name: brand.name }))) return;
 
     try {
       await base44.entities.ImplantBrand.delete(brand.id);
-      toast.success("Brend o'chirildi");
+      toast.success(t('remaining.implants.brands.deleted'));
       await loadBrands();
       if (onBrandsUpdated) onBrandsUpdated();
     } catch (e) {
       console.error(e);
-      toast.error("O'chirishda xatolik");
+      toast.error(t('remaining.implants.extra.deleteError'));
     }
   };
 
@@ -272,29 +274,29 @@ export default function ImplantBrandsModal({
           
           <div className="flex items-center gap-2 mb-1 text-[10px] font-black tracking-widest text-indigo-300 uppercase">
             <ImplantIcon className="w-4 h-4 text-indigo-300" />
-            Implantlar Ombori & Brendlar Boshqaruvi
+            {t('remaining.implants.brands.kicker')}
           </div>
           
           <h2 className="text-2xl font-[900] tracking-tight">
-            Implant Brendlari va Zaxirasi
+            {t('remaining.implants.brands.title')}
           </h2>
           <p className="text-xs text-indigo-200/80 font-medium mt-0.5">
-            Brendlar qo'shish, mavjud zaxirani kiritish va o'rnatilgan implantlar bo'yicha avtomatik ayirish
+            {t('remaining.implants.brands.subtitle')}
           </p>
 
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/10">
             <div className="bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2">
-              <span className="text-[9px] font-black text-white/60 uppercase tracking-widest block">Jami Zaxira</span>
-              <span className="text-base font-black text-white">{totalStockAll} <span className="text-[10px] font-bold text-white/70">ta</span></span>
+              <span className="text-[9px] font-black text-white/60 uppercase tracking-widest block">{t('remaining.implants.brands.totalStock')}</span>
+              <span className="text-base font-black text-white">{totalStockAll} <span className="text-[10px] font-bold text-white/70">{t('common.countUnit')}</span></span>
             </div>
             <div className="bg-emerald-500/20 border border-emerald-400/30 rounded-xl px-3 py-2">
-              <span className="text-[9px] font-black text-emerald-300 uppercase tracking-widest block">Qolgan Qoldiq</span>
-              <span className="text-base font-black text-emerald-300">{totalRemainingAll} <span className="text-[10px] font-bold text-emerald-200">ta</span></span>
+              <span className="text-[9px] font-black text-emerald-300 uppercase tracking-widest block">{t('remaining.implants.brands.remaining')}</span>
+              <span className="text-base font-black text-emerald-300">{totalRemainingAll} <span className="text-[10px] font-bold text-emerald-200">{t('common.countUnit')}</span></span>
             </div>
             <div className="bg-indigo-500/20 border border-indigo-400/30 rounded-xl px-3 py-2">
-              <span className="text-[9px] font-black text-indigo-300 uppercase tracking-widest block">O'rnatilgan</span>
-              <span className="text-base font-black text-indigo-200">{totalUsedAll} <span className="text-[10px] font-bold text-indigo-300">ta</span></span>
+              <span className="text-[9px] font-black text-indigo-300 uppercase tracking-widest block">{t('remaining.implants.brands.placed')}</span>
+              <span className="text-base font-black text-indigo-200">{totalUsedAll} <span className="text-[10px] font-bold text-indigo-300">{t('common.countUnit')}</span></span>
             </div>
           </div>
         </div>
@@ -305,10 +307,10 @@ export default function ImplantBrandsModal({
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                Mavjud Brendlar ({brandsWithStats.length})
+                {t('remaining.implants.brands.existing', { count: brandsWithStats.length })}
               </h3>
               <p className="text-[10px] text-slate-400 font-medium">
-                Implant formasida faqat ushbu ro'yxatdagi brendlar chiqadi
+                {t('remaining.implants.brands.formHint')}
               </p>
             </div>
 
@@ -325,7 +327,7 @@ export default function ImplantBrandsModal({
               className="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs gap-1.5 shadow-md shadow-indigo-600/20 border-none cursor-pointer active:scale-95 transition-all"
             >
               {showAddForm && !editingBrand ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              {showAddForm && !editingBrand ? 'Bekor qilish' : '+ Yangi brend qo\'shish'}
+              {showAddForm && !editingBrand ? t('common.cancel') : t('remaining.implants.brands.addNew')}
             </Button>
           </div>
 
@@ -342,35 +344,35 @@ export default function ImplantBrandsModal({
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-xs font-black text-indigo-700 uppercase tracking-wide flex items-center gap-1.5">
                     <ImplantIcon className="w-4 h-4 text-indigo-600" />
-                    {editingBrand ? `Brendni tahrirlash: ${editingBrand.name}` : "Yangi Implant Brendi Qo'shish"}
+                    {editingBrand ? t('remaining.implants.brands.editNamed', { name: editingBrand.name }) : t('remaining.implants.brands.addTitle')}
                   </span>
                   <button 
                     type="button" 
                     onClick={() => { setShowAddForm(false); setEditingBrand(null); }}
                     className="text-slate-400 hover:text-slate-600 text-xs font-bold"
                   >
-                    Yopish
+                    {t('common.close')}
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
-                      Brend Nomi *
+                      {t('remaining.implants.brands.nameRequired')}
                     </label>
                     <Input
                       autoFocus
                       required
                       value={formData.name}
                       onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                      placeholder="Masalan: Osstem, Straumann, Dentium, Megagen..."
+                      placeholder={t('remaining.implants.brands.namePlaceholder')}
                       className="h-10 rounded-xl bg-slate-50 border-slate-200 font-bold text-xs"
                     />
                   </div>
 
                   <div>
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
-                      Mavjud Zaxira Soni (Initial Stock) *
+                      {t('remaining.implants.brands.initialStock')}
                     </label>
                     <div className="relative">
                       <Input
@@ -382,30 +384,30 @@ export default function ImplantBrandsModal({
                         placeholder="100"
                         className="h-10 rounded-xl bg-slate-50 border-slate-200 font-black text-sm text-indigo-700 pr-10"
                       />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">ta</span>
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">{t('common.countUnit')}</span>
                     </div>
                   </div>
 
                   <div>
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
-                      Ishlab chiqaruvchi mamlakat (ixtiyoriy)
+                      {t('remaining.implants.brands.country')}
                     </label>
                     <Input
                       value={formData.country}
                       onChange={e => setFormData(prev => ({ ...prev, country: e.target.value }))}
-                      placeholder="Janubiy Koreya, Shveysariya, Germaniya..."
+                      placeholder={t('remaining.implants.brands.countryPlaceholder')}
                       className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-medium"
                     />
                   </div>
 
                   <div>
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
-                      Model / Seriya (ixtiyoriy)
+                      {t('remaining.implants.brands.model')}
                     </label>
                     <Input
                       value={formData.model}
                       onChange={e => setFormData(prev => ({ ...prev, model: e.target.value }))}
-                      placeholder="Masalan: TSIII, SuperLine, SLA..."
+                      placeholder={t('remaining.implants.brands.modelPlaceholder')}
                       className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-medium"
                     />
                   </div>
@@ -418,7 +420,7 @@ export default function ImplantBrandsModal({
                     onClick={() => { setShowAddForm(false); setEditingBrand(null); }}
                     className="h-9 px-4 rounded-xl text-xs font-bold"
                   >
-                    Bekor qilish
+                    {t('common.cancel')}
                   </Button>
                   <Button
                     type="submit"
@@ -426,7 +428,7 @@ export default function ImplantBrandsModal({
                     className="h-9 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs gap-1.5 shadow-sm border-none cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    {saving ? "Saqlanmoqda..." : (editingBrand ? "O'zgarishlarni saqlash" : "Brendni saqlash")}
+                    {saving ? t('common.saving') : (editingBrand ? t('remaining.implants.extra.saveChanges') : t('remaining.implants.brands.save'))}
                   </Button>
                 </div>
               </motion.form>
@@ -437,13 +439,13 @@ export default function ImplantBrandsModal({
           {loading ? (
             <div className="py-12 text-center space-y-2">
               <div className="w-7 h-7 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Brendlar yuklanmoqda...</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('remaining.implants.brands.loading')}</p>
             </div>
           ) : brandsWithStats.length === 0 ? (
             <div className="bg-white rounded-2xl p-8 text-center border border-slate-200">
               <BrandStockIcon className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-              <p className="text-xs font-bold text-slate-600">Brendlar mavjud emas</p>
-              <p className="text-[11px] text-slate-400 mt-1">Yangi brend qo'shish tugmasi orqali klinika brendlarini kiriting.</p>
+              <p className="text-xs font-bold text-slate-600">{t('remaining.implants.brands.empty')}</p>
+              <p className="text-[11px] text-slate-400 mt-1">{t('remaining.implants.brands.emptyHint')}</p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -475,9 +477,9 @@ export default function ImplantBrandsModal({
                             )}
                           </div>
                           <p className="text-[10.5px] text-slate-400 font-medium mt-0.5">
-                            Boshlang'ich: <strong className="text-slate-700">{brand.initial_stock}</strong> ta
-                            {brand.added_stock > 0 && <span> · Qo'shilgan: <strong className="text-indigo-600">+{brand.added_stock}</strong> ta</span>}
-                            <span> · Ishlatildi: <strong className="text-slate-900">{brand.used_count}</strong> ta</span>
+                            {t('remaining.implants.brands.initial')}: <strong className="text-slate-700">{brand.initial_stock}</strong> {t('common.countUnit')}
+                            {brand.added_stock > 0 && <span> · {t('remaining.implants.brands.addedLabel')}: <strong className="text-indigo-600">+{brand.added_stock}</strong> {t('common.countUnit')}</span>}
+                            <span> · {t('remaining.implants.brands.used')}: <strong className="text-slate-900">{brand.used_count}</strong> {t('common.countUnit')}</span>
                           </p>
                         </div>
                       </div>
@@ -493,7 +495,7 @@ export default function ImplantBrandsModal({
                                 ? 'bg-amber-100 text-amber-800 border border-amber-200'
                                 : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                           }`}>
-                            {brand.remaining_stock} ta qoldi
+                            {t('implants.stockLeft', { count: brand.remaining_stock })}
                           </span>
                         </div>
 
@@ -503,16 +505,16 @@ export default function ImplantBrandsModal({
                             type="button"
                             onClick={() => setStockModal({ open: true, brand, amount: 20 })}
                             className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black text-[10.5px] uppercase tracking-wider flex items-center gap-1 transition-colors cursor-pointer border border-indigo-200/60"
-                            title="Omborga qo'shimcha zaxira qo'shish"
+                            title={t('remaining.implants.brands.addStockTitle')}
                           >
                             <Plus className="w-3 h-3" />
-                            Zaxira
+                            {t('remaining.implants.brands.stock')}
                           </button>
                           <button
                             type="button"
                             onClick={() => startEdit(brand)}
                             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                            title="Tahrirlash"
+                            title={t('common.edit')}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -520,7 +522,7 @@ export default function ImplantBrandsModal({
                             type="button"
                             onClick={() => handleDeleteBrand(brand)}
                             className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="O'chirish"
+                            title={t('common.delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -531,8 +533,8 @@ export default function ImplantBrandsModal({
                     {/* Progress Bar of Stock Consumption */}
                     <div className="space-y-1 pt-1">
                       <div className="flex items-center justify-between text-[9.5px] font-bold text-slate-400">
-                        <span>Ishlatilgan: {brand.used_percent}%</span>
-                        <span>Jami partiya: {brand.total_stock} ta</span>
+                        <span>{t('remaining.implants.brands.usedPercent', { percent: brand.used_percent })}</span>
+                        <span>{t('remaining.implants.brands.batchTotal', { count: brand.total_stock })}</span>
                       </div>
                       <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-100">
                         <div 
@@ -557,13 +559,13 @@ export default function ImplantBrandsModal({
         {/* Footer */}
         <div className="px-6 py-4 bg-slate-100/80 border-t border-slate-200 flex items-center justify-between">
           <p className="text-[11px] font-bold text-slate-500">
-            ℹ️ Implant o'rnatilganda ushbu brendning zaxirasidan avtomatik ayirib boriladi.
+            {t('remaining.implants.brands.footerHint')}
           </p>
           <Button
             onClick={onClose}
             className="h-9 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-wider cursor-pointer"
           >
-            Yopish
+            {t('common.close')}
           </Button>
         </div>
       </DialogContent>
@@ -575,16 +577,16 @@ export default function ImplantBrandsModal({
             <DialogHeader>
               <DialogTitle className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
                 <Box className="w-5 h-5 text-indigo-600" />
-                Zaxira Qo'shish
+                {t('remaining.implants.brands.addStock')}
               </DialogTitle>
               <p className="text-xs text-slate-400 font-medium">
-                <strong>{stockModal.brand.name}</strong> brendi uchun yangi kelgan implantlar sonini kiriting.
+                {t('remaining.implants.brands.addStockHint', { name: stockModal.brand.name })}
               </p>
             </DialogHeader>
 
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">
-                Qo'shiladigan Miqdor (dona)
+                {t('remaining.implants.brands.addAmount')}
               </label>
               <div className="relative">
                 <Input
@@ -595,7 +597,7 @@ export default function ImplantBrandsModal({
                   onChange={e => setStockModal(prev => ({ ...prev, amount: e.target.value }))}
                   className="h-12 rounded-2xl font-black text-xl text-indigo-700 bg-indigo-50/50 border-indigo-200 pr-12 text-center"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">ta</span>
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">{t('common.countUnit')}</span>
               </div>
 
               {/* Quick Preset Buttons */}
@@ -623,14 +625,14 @@ export default function ImplantBrandsModal({
                 onClick={() => setStockModal({ open: false, brand: null, amount: 20 })}
                 className="h-10 px-4 rounded-xl text-xs font-bold cursor-pointer"
               >
-                Bekor qilish
+                {t('common.cancel')}
               </Button>
               <Button
                 onClick={handleAddStock}
                 disabled={saving}
                 className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md border-none cursor-pointer"
               >
-                {saving ? "Qo'shilmoqda..." : "Zaxiraga qo'shish"}
+                {saving ? t('remaining.implants.brands.adding') : t('remaining.implants.brands.addToStock')}
               </Button>
             </div>
           </DialogContent>

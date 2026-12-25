@@ -13,6 +13,79 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Uchrashuv oynasidagi «Tanlangan» yorlig‘i
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/i18n/i18nCoverage.test.js`](src/i18n/i18nCoverage.test.js)
+- **Muammo:** EN tilida tanlangan xizmatlar xulosasida `TANLANGAN` chiqardi.
+- **Sababi:** Yorliq `t()` siz yozilgan, CSS esa uni katta harf qilgan. Skaner `tanlangan` so‘zini tekshirmasdi.
+- **Qanday tuzatildi:** Yorliq `common.selected` dan olinadi: EN `Selected`, RU `Выбрано`. Soni `common.countUnit` bilan chiqadi.
+- **Qaytalamaslik choralari:** `i18nCoverage.test.js` brend bo‘lmagan uz qiymati ru yoki en da aynan takrorlansa yiqiladi. `npm run assert:i18n` `tanlangan` ni ushlaydi.
+
+### Shifokor tanlovidagi «dam» va mobil jadval izohi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`scripts/assert-no-hardcoded-uzbek.mjs`](scripts/assert-no-hardcoded-uzbek.mjs)
+- **Muammo:** RU tilida shifokor yonida `· dam` chiqardi. Mobil sozlamada shifokor uchun jadval izohi ikki marta ko‘rinardi.
+- **Sababi:** Qisqa `dam` qo‘shimchasi tarjima kalitisiz yozilgan, skaner esa `dam` so‘zini ushlamasdi. Mobil kartada izoh sarlavhada va ochilgan jadvalda takrorlangan.
+- **Qanday tuzatildi:** Qo‘shimcha `appointments.doctorDayOff` orqali chiqadi. Mobil izoh faqat sarlavhada qoldi. Skaner `dam` so‘zini ham tekshiradi.
+- **Qaytalamaslik choralari:** `npm run assert:i18n` `dam` ni ushlashi shart. Mobil `settings.schedule.ownerSets` bir marta chaqiriladi.
+
+### Main bilan birlashtirish: kirish ma'lumotlari va ish jadvali tarjimasi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/i18n/translations/uz.json`](src/i18n/translations/uz.json)
+- **Muammo:** `main` dagi #152, #153 va #154 o‘zgarishlari tarjima tarmog‘iga qo‘shilganda yangi UI matnlari o‘zbekcha qolishi yoki jadval tekshiruvi tilga bog‘lanib qolishi mumkin edi.
+- **Sababi:** Yangi ekranlar `t()` zaxira matni yoki `tx()` ichidagi o‘zbekcha satrlardan foydalangan. Jadval holati esa ogohlantirish matnidagi `dam`/`yopiq` so‘ziga qaragan.
+- **Qanday tuzatildi:** #152/#154 xatti-harakati saqlandi. Yangi kalitlar uchala tilga qo‘yildi. Jadval holati tarjima matnidan emas, `kind` qiymatidan olinadi.
+- **Qaytalamaslik choralari:** `npm run assert:i18n` va `npm test` o‘tishi shart. Ish vaqti ogohlantirishi rus yoki ingliz tilida ham `off`/`outside` ni to‘g‘ri qaytarishi kerak.
+
+### QA: mobil ekran, valyuta va bo‘sh tarjima birliklari
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/i18n/LanguageContext.jsx`](src/i18n/LanguageContext.jsx)
+  - [`src/i18n/languageStorage.js`](src/i18n/languageStorage.js)
+  - [`src/lib/currencyLabel.js`](src/lib/currencyLabel.js)
+  - [`scripts/assert-rendered-i18n.mjs`](scripts/assert-rendered-i18n.mjs)
+- **Muammo:** RU tanlanganda ba’zi mobil yozuvlar, `so'm`, bo‘sh `countUnit` va noto‘g‘ri ruscha SMS izohi qolgan edi. Manba skaneri `t()` orqali chiqadigan matnni ko‘rmasdi.
+- **Sababi:** Til manbasi hujjatlasha, valyuta `uzs` ni `UZS` ga yig‘ardi, ba’zi UI satrlari esa tarjimasiz qolgan edi.
+- **Qanday tuzatildi:** Tilning yagona manbasi `localStorage.app_language`. O‘zbekcha pul `so'm`, ruscha `сум`, inglizcha `UZS`. Qolgan UI satrlari tarjima qilindi.
+- **Qaytalamaslik choralari:** `npm run assert:i18n` va `npm run assert:i18n-scan` o‘tishi shart. Render tekshiruvi `scripts/assert-rendered-i18n.mjs` faqat Playwright bor muhitda qo‘lda ishga tushadi. Placeholderlar uchala tilda bir xil bo‘lishi `i18nCoverage.test.js` da tekshiriladi.
+
+### Valyuta qo‘shimchasi va sana xabari tilga bog‘lanishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/currencyLabel.js`](src/lib/currencyLabel.js)
+  - [`src/lib/utils.js`](src/lib/utils.js)
+  - [`src/lib/clinicDate.js`](src/lib/clinicDate.js)
+  - [`src/pages/Implants.jsx`](src/pages/Implants.jsx)
+- **Muammo:** `collapseCurrencySuffix('uzs')` o‘zbekcha UI da `UZS` qaytarardi. `INVALID_CLINIC_DATE_MESSAGE` modul yuklanganda bir marta hisoblanardi.
+- **Sababi:** Valyuta tokeni tilga qarab emas, doimiy `UZS` ga yig‘ilgan. Sana xabari esa import paytidagi tilni saqlab qolgan.
+- **Qanday tuzatildi:** O‘zbekcha format avvalgidek `so'm`. Ruscha `сум`, inglizcha `UZS`. Sana xabari har chaqiriqda joriy tildan olinadi.
+- **Qaytalamaslik choralari:** `src/lib/currencyLabel.test.js` uchala til va `uzs` → `so'm` ni tekshiradi. `src/lib/clinicDate.test.js` til almashganda xabar yangilanishini tekshiradi.
+
+### Til almashtirilganda UI o‘zbekcha qolib ketishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/i18n/translations/uz.json`](src/i18n/translations/uz.json)
+  - [`src/i18n/translations/ru.json`](src/i18n/translations/ru.json)
+  - [`src/i18n/translations/en.json`](src/i18n/translations/en.json)
+  - [`src/pages/Login.jsx`](src/pages/Login.jsx)
+  - [`src/pages/Landing.jsx`](src/pages/Landing.jsx)
+  - [`src/pages/MobileImplants.jsx`](src/pages/MobileImplants.jsx)
+  - [`src/pages/Implants.jsx`](src/pages/Implants.jsx)
+  - [`landing/components/header.tsx`](landing/components/header.tsx)
+- **Muammo:** RU tanlanganda kalendar, sozlamalar va dockdagi ko‘p matn o‘zbekcha qolardi. EN almashtirgichda yo‘q edi. Keyin mobil implant filtr varag‘i `t` va `language` ni komponent tashqarisida chaqirib CI `assert-no-undef` ni yiqitdi.
+- **Sababi:** Asosiy ekranlar `t()` o‘rniga qattiq o‘zbekcha matn yozgan, hafta kunlari va valyuta tili hisobga olinmagan. `FilterSheet` va `StatusUpdateSheet` ota komponentdagi `useTranslation` ni ko‘rmasdi.
+- **Qanday tuzatildi:** Matnlar mavjud `LanguageContext` kalitlariga o‘tkazildi. UZ/RU/EN kalitlari sinxron. Landing UI ham tilga bog‘landi. Huquqiy hujjatlarning rasmiy tarjimasi bo‘lmasa, asl o‘zbek matni qoldirildi. Implant filtr va holat varaqlariga o‘z `useTranslation` i qo‘yildi. Desktop implant reestri ham `t()` ga o‘tdi.
+- **Qaytalamaslik choralari:** `src/i18n/i18nCoverage.test.js` uchala tilda kalitlarni tekshiradi. Yangi UI matni `t()` orqali yoziladi. Ichki sheet komponentlari `t` ni o‘zi `useTranslation()` dan oladi. `npm run assert:undef` va `npm run assert:i18n` o‘tishi shart. `scripts/assert-no-hardcoded-uzbek.mjs` `src/` va `landing/` dagi qattiq o‘zbekcha UI matnini CI da ushlaydi. Huquqiy hujjat matni va saqlangan klinik qiymatlar faqat `i18n-allow` izohi bilan qoladi.
+
 ### Xodim paroli — admin owner/admin parolini ochardi, owner staff bo'limini ko'rmasdi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

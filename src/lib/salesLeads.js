@@ -1,3 +1,4 @@
+// i18n-allow: seed catalog value
 export const SALES_STATUSES = ['Yangi', "Bog'lanildi", 'Tushuntirildi', "To'ladi", 'Rad etdi'];
 
 export function ownerPhoneFallback({ userPhone, clinic } = {}) {
@@ -45,6 +46,7 @@ export function buildSalesLeads({ clinics = [], users = [], cardClinicIds = [], 
         signup_source: clinic.signup_source || '',
         remaining_trial_days: remainingTrialDays(clinic, today),
         card_bound: cards.has(String(clinic.id)) || Boolean(clinic.masked_pan || clinic.payment_method_id),
+        // i18n-allow: seed catalog value
         sales_status: SALES_STATUSES.includes(clinic.sales_status) ? clinic.sales_status : 'Yangi',
         sales_note: String(clinic.sales_note || ''),
       };

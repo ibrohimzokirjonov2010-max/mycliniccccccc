@@ -16,6 +16,7 @@ import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { Switch } from '@/components/ui/switch';
 import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
 import { tashkentToday } from '@/lib/clinicTime';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 /** Global open event: window.dispatchEvent(new Event(OPEN_QUICK_PATIENT_EVENT)) */
 export const OPEN_QUICK_PATIENT_EVENT = 'myclinic:open-tezkor';
@@ -53,6 +54,7 @@ const serviceAllowsTooth = (svc, fdi) => {
  * Uses the same Patient / TreatmentPlan / Payment(Debt) records as NewPatientFlow.
  */
 export default function QuickPatientModal() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -148,11 +150,11 @@ export default function QuickPatientModal() {
 
   const handleSubmit = useCallback(async () => {
     if (saving) return;
-    if (!fName) { toast.error('Ismni kiriting'); return; }
-    if (!lName) { toast.error('Familiyani kiriting'); return; }
-    if (phoneDigits.length < 12) { toast.error("Telefon raqamini to'liq kiriting"); return; }
-    if (!doctorId) { toast.error('Shifokorni tanlash majburiy'); return; }
-    if (withPlan && planRows.length === 0) { toast.error('Tish va xizmat tanlang'); return; }
+    if (!fName) { toast.error(t('patients.quick.errorFirstName')); return; }
+    if (!lName) { toast.error(t('patients.wizard.errorLastNameRequired')); return; }
+    if (phoneDigits.length < 12) { toast.error(t('patients.quick.errorPhoneIncomplete')); return; }
+    if (!doctorId) { toast.error(t('patients.wizard.doctorRequiredInline')); return; }
+    if (withPlan && planRows.length === 0) { toast.error(t('patients.quick.errorToothService')); return; }
     const fullName = `${lName} ${fName}`.trim();
     const existing = await base44.entities.Patient.list('-created_date', 2000).catch(() => []);
     const phoneHits = findPhoneDuplicates(existing, phone);
@@ -172,13 +174,14 @@ export default function QuickPatientModal() {
         contact: '', main_treatment_provider: doctorId, card_number: '',
         registration_date: tashkentToday(), notes: '',
       });
-      if (!patient?.id || patient?.error) throw new Error(patient?.error || 'Bemor yaratilmadi');
+      if (!patient?.id || patient?.error) throw new Error(patient?.error || t('patients.quick.createFailed'));
 
       if (withPlan && planRows.length > 0) {
         const today = new Date().toISOString();
         const doc = doctors.find(d => d.id === doctorId);
         const teethUsed = [...new Set(planRows.map(r => r.tooth_number))];
         const names = planRows.map(r => r.service_name).filter(Boolean);
+        // i18n-allow: stored clinical status
         const serviceNames = names.length > 2 ? names.slice(0, 2).join(', ') + ` +& ${names.length - 2} ta` : names.join(', ');
         const displayCategory = `${serviceNames} (#${teethUsed.join(', ')})`;
         const stamp = Date.now();
@@ -191,7 +194,7 @@ export default function QuickPatientModal() {
           discount_amount: 0, discount_percent: 0, paid_amount: 0, notes: '',
           start_date: today, tooth_number: teethUsed.join(', '), services: consolidated, installment_plan: null,
         });
-        if (!plan || plan.error) throw new Error(plan?.error || 'Reja yaratishda xatolik yuz berdi');
+        if (!plan || plan.error) throw new Error(plan?.error || t('patients.quick.planCreateFailed'));
 
         if (planTotal > 0) {
           await base44.entities.Payment.create({
@@ -221,18 +224,20 @@ export default function QuickPatientModal() {
               patient_id: patient.id, patient_name: patient.full_name || fullName, patient_phone: patient.phone || '',
               doctor: clinicianDisplayName(doc), doctor_id: doctorId,
               tooth_numbers: [r.tooth_number], tooth_number: r.tooth_number,
+              // i18n-allow: stored clinical status
               service_name: r.service_name || "Implantat o'rnatish",
               price: r.price || 4000000, narxi: r.price || 4000000,
               lifecycle_status: 'planned', placement_date: today.split('T')[0],
               incomplete_data: true, needs_fill: true, created_at: today,
+              // i18n-allow: stored clinical status
               notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
             });
-          } catch (e) { console.error('Tezkor implant create failed:', e); }
+          } catch (e) { console.error('Quick patient implant create failed:', e); }
         }
       }
 
       ['patients', 'patients-stats', 'payments', 'treatment-plans'].forEach(k => queryClient.invalidateQueries({ queryKey: [k] }));
-      toast.success(withPlan ? 'Bemor va reja yaratildi' : 'Bemor yaratildi');
+      toast.success(withPlan ? t('patients.quick.createdWithPlan') : t('patients.quick.created'));
       setOpen(false);
       navigate(`/patients/${patient.id}`);
     } catch (error) {
@@ -241,7 +246,7 @@ export default function QuickPatientModal() {
     } finally {
       setSaving(false);
     }
-  }, [saving, fName, lName, phoneDigits, doctorId, withPlan, planRows, planTotal, doctors, services, queryClient, navigate]);
+  }, [saving, fName, lName, phoneDigits, doctorId, withPlan, planRows, planTotal, doctors, services, queryClient, navigate, t]);
 
   const onKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && e.target.tagName !== 'BUTTON') {
@@ -262,33 +267,33 @@ export default function QuickPatientModal() {
             <Zap className="w-5 h-5 text-white fill-white" />
           </div>
           <div>
-            <h2 className="text-[17px] font-black text-slate-900 leading-tight">Tezkor bemor qo'shish</h2>
-            <p className="text-[12px] font-medium text-slate-500">Faqat ism, familiya va telefon — 5 soniyada</p>
+            <h2 className="text-[17px] font-black text-slate-900 leading-tight">{t('patients.quick.title')}</h2>
+            <p className="text-[12px] font-medium text-slate-500">{t('patients.quick.subtitle')}</p>
           </div>
         </div>
-        <button type="button" onClick={close} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Yopish">
+        <button type="button" onClick={close} className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label={t('common.close')}>
           <X className="w-4.5 h-4.5" />
         </button>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelCls}>Ism *</label>
+          <label className={labelCls}>{t('patients.quick.firstName')} *</label>
           <input ref={firstRef} data-testid="tezkor-first-name" value={firstName}
             onChange={e => setFirstName(capitalizeAsYouType(e.target.value))}
             onBlur={e => setFirstName(capitalizeName(e.target.value))}
-            placeholder="Ism" className={inputCls} />
+            placeholder={t('patients.quick.firstName')} className={inputCls} />
         </div>
         <div>
-          <label className={labelCls}>Familiya *</label>
+          <label className={labelCls}>{t('patients.wizard.lastName')} *</label>
           <input data-testid="tezkor-last-name" value={lastName}
             onChange={e => setLastName(capitalizeAsYouType(e.target.value))}
             onBlur={e => setLastName(capitalizeName(e.target.value))}
-            placeholder="Familiya" className={inputCls} />
+            placeholder={t('patients.wizard.lastName')} className={inputCls} />
         </div>
       </div>
       <div className="mt-3">
-        <label className={labelCls}>Telefon *</label>
+        <label className={labelCls}>{t('common.phone')} *</label>
         <div className="relative">
           <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[15px]" aria-hidden>🇺🇿</span>
           <input type="tel" inputMode="tel" data-testid="tezkor-phone" value={phone}
@@ -301,16 +306,16 @@ export default function QuickPatientModal() {
         className={cn('mt-4 w-full flex items-center justify-between px-4 py-3 rounded-xl border text-left transition cursor-pointer',
           withPlan ? 'border-[#1499AD]/30 bg-cyan-50/40' : 'border-dashed border-slate-200 bg-white')}>
         <span>
-          <span className="block text-[13.5px] font-black text-slate-900">Reja qo'shish</span>
-          <span className="block text-[11.5px] font-medium text-slate-500">Ixtiyoriy · tish va xizmatlar</span>
+          <span className="block text-[13.5px] font-black text-slate-900">{t('patientProfile.mobile.addPlan')}</span>
+          <span className="block text-[11.5px] font-medium text-slate-500">{t('patients.quick.addPlanHint')}</span>
         </span>
-        <Switch checked={withPlan} onCheckedChange={setWithPlan} onClick={(e) => e.stopPropagation()} aria-label="Reja qo'shish" />
+        <Switch checked={withPlan} onCheckedChange={setWithPlan} onClick={(e) => e.stopPropagation()} aria-label={t('patientProfile.mobile.addPlan')} />
       </div>
 
       {withPlan && (
         <div className="mt-4 space-y-4">
           <div>
-            <p className={labelCls}>Tish tanlang · {teeth.length} ta tanlandi</p>
+            <p className={labelCls}>{t('patients.quick.teethSelected', { count: teeth.length })}</p>
             <div className="grid grid-cols-8 gap-1.5">
               {TOOTH_ROWS.flat().map(n => (
                 <button key={n} type="button" data-testid={`tezkor-tooth-${n}`} onClick={() => toggleTooth(n)}
@@ -322,7 +327,7 @@ export default function QuickPatientModal() {
             </div>
           </div>
           <div>
-            <p className={labelCls}>Xizmatlar</p>
+            <p className={labelCls}>{t('patients.wizard.services')}</p>
             <div className={cn('space-y-1.5', showAllServices && 'max-h-56 overflow-y-auto pr-1')}>
               {visibleServices.map(s => {
                 const on = selectedServiceIds.includes(s.id);
@@ -330,7 +335,7 @@ export default function QuickPatientModal() {
                 const blocked = teeth.length > 0 && count === 0;
                 return (
                   <button key={s.id} type="button" data-testid="tezkor-service" data-blocked={blocked ? '1' : '0'}
-                    disabled={blocked && !on} title={blocked ? 'Tanlangan tish uchun mos emas' : undefined}
+                    disabled={blocked && !on} title={blocked ? t('patients.quick.serviceBlocked') : undefined}
                     onClick={() => toggleService(s.id)}
                     className={cn('w-full flex items-center justify-between gap-3 px-3.5 h-10 rounded-xl border text-[13px] font-bold transition disabled:opacity-40 disabled:cursor-not-allowed',
                       on ? (blocked ? 'border-rose-200 bg-rose-50 text-slate-500 line-through' : 'border-[#1499AD]/50 bg-cyan-50 text-slate-900') : 'border-slate-200 bg-white text-slate-700 hover:border-[#1499AD]/40')}>
@@ -342,27 +347,27 @@ export default function QuickPatientModal() {
                   </button>
                 );
               })}
-              {services.length === 0 && <p className="text-[12px] text-slate-400 px-1">Narxlar ro'yxati bo'sh</p>}
+              {services.length === 0 && <p className="text-[12px] text-slate-400 px-1">{t('patients.quick.priceListEmpty')}</p>}
             </div>
             {services.length > 0 && (
               <button type="button" onClick={() => setShowAllServices(v => !v)}
                 className="mt-1.5 w-full flex items-center gap-2 px-3.5 h-10 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-700 hover:border-[#1499AD]/40">
                 {showAllServices ? <Check className="w-4 h-4 text-[#1499AD]" /> : <Plus className="w-4 h-4 text-slate-400" />}
-                {showAllServices ? 'Tayyor' : "Xizmat qo'shish"}
+                {showAllServices ? t('signup.stepReady') : t('toothChart.addService')}
               </button>
             )}
           </div>
           {doctors.length > 1 && (
             <div>
-              <label className={labelCls}>Shifokor</label>
+              <label className={labelCls}>{t('common.doctor')}</label>
               <select value={doctorId} onChange={e => setDoctorId(e.target.value)} className={inputCls}>
                 {doctors.map(d => <option key={d.id} value={d.id}>{clinicianDisplayName(d)}</option>)}
               </select>
             </div>
           )}
           <div className="flex items-center justify-between px-4 h-12 rounded-xl bg-slate-900" data-testid="tezkor-total">
-            <span className="text-[14px] font-black text-white uppercase tracking-wider">Jami</span>
-            <span className="text-[17px] font-black text-[#2dd4bf] tabular-nums">{formatMoneyAmount(planTotal)} so'm</span>
+            <span className="text-[14px] font-black text-white uppercase tracking-wider">{t('common.total')}</span>
+            <span className="text-[17px] font-black text-[#2dd4bf] tabular-nums">{formatMoneyAmount(planTotal)} {t('common.currency')}</span>
           </div>
         </div>
       )}
@@ -370,10 +375,10 @@ export default function QuickPatientModal() {
       <button type="button" data-testid="tezkor-submit" onClick={handleSubmit} disabled={saving}
         className="mt-5 w-full h-12 rounded-xl bg-gradient-to-r from-[#1499AD] to-[#0ea5e9] text-white text-[12.5px] font-black uppercase tracking-wider shadow-lg shadow-cyan-600/20 flex items-center justify-center gap-2 hover:brightness-105 disabled:opacity-70">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4 fill-white" />}
-        Yaratish va profilni ochish
+        {t('patients.quick.createAndOpen')}
       </button>
       <p className="mt-2 text-center text-[11px] font-medium text-slate-400">
-        {withPlan ? 'Reja bilan birga saqlanadi' : 'Bemor saqlanadi'} · Enter ↵
+        {withPlan ? t('patients.quick.savedWithPlan') : t('patients.quick.savedPatient')} · Enter ↵
       </p>
     </div>
   );
@@ -384,7 +389,7 @@ export default function QuickPatientModal() {
       {open && (
         <motion.div className={cn('app-overlay-fill fixed inset-0 z-[120] flex bg-slate-900/40 backdrop-blur-[2px]', isPhone ? 'items-end' : 'items-center justify-center p-4')}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-          <motion.div role="dialog" aria-modal="true" aria-label="Tezkor bemor qo'shish"
+          <motion.div role="dialog" aria-modal="true" aria-label={t('patients.quick.title')}
             className={cn('bg-white shadow-2xl overflow-y-auto',
               isPhone ? 'w-full max-h-[92vh] rounded-t-3xl px-5 pt-3 pb-[max(20px,var(--app-safe-bottom))]' : 'w-full max-w-[440px] max-h-[92vh] rounded-3xl p-6')}
             initial={isPhone ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 8 }}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { duplicateMatchKey, duplicatePatientLabel, uniquePatientMatches } from '@/lib/duplicatePatients';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 let opener = null;
 
@@ -23,6 +24,7 @@ export function askDuplicatePatients(rows) {
 }
 
 export default function DuplicatePatientPromptHost() {
+  const { t } = useTranslation();
   const [prompt, setPrompt] = useState(null);
   const decision = useRef(new Map());
   const pending = useRef(null);
@@ -52,20 +54,22 @@ export default function DuplicatePatientPromptHost() {
   };
 
   if (!prompt) return null;
-  const label = duplicatePatientLabel(prompt.rows) || 'mavjud kartochka';
+  const rawLabel = duplicatePatientLabel(prompt.rows);
+  // i18n-allow: stored clinical status
+  const label = !rawLabel || rawLabel === 'mavjud kartochka' ? t('patients.duplicate.existingCard') : rawLabel;
   const dialog = (
     <div className="app-overlay-fill fixed inset-0 z-[110] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center" role="presentation" data-app-overlay="">
       <div role="dialog" aria-modal="true" aria-labelledby="dup-patient-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-        <h2 id="dup-patient-title" className="text-base font-black text-slate-900">Shu bemor allaqachon bor</h2>
+        <h2 id="dup-patient-title" className="text-base font-black text-slate-900">{t('patients.duplicate.title')}</h2>
         <p className="mt-2 text-sm font-medium leading-relaxed text-slate-600">
-          {label}. Yangi kartochka ochilsinmi? Birlashtirilmaydi.
+          {t('patients.duplicate.body', { label })}
         </p>
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={() => finish(false)} className="min-h-11 flex-1 rounded-xl border border-slate-200 text-sm font-bold text-slate-700">
-            Bekor qilish
+            {t('common.cancel')}
           </button>
           <button type="button" onClick={() => finish(true)} className="min-h-11 flex-1 rounded-xl bg-slate-900 text-sm font-bold text-white">
-            Yangi kartochka
+            {t('patients.duplicate.newCard')}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/i18n/LanguageContext';
 import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { buildImplantChartStatuses } from '@/lib/implantChartStatuses';
@@ -22,24 +23,6 @@ import {
 
 const TEAL = '#14b8a6';
 
-const COPY = {
-  uz: {
-    implant: 'Implant joylashgan',
-    natural: 'Tabiiy tish',
-    missing: "Yo'q / olingan",
-    right: "O'NG",
-    left: 'CHAP',
-    hint: 'Boshqa tishlar bemorning tish kartasidan olingan',
-  },
-  ru: {
-    implant: 'Имплант установлен',
-    natural: 'Естественный зуб',
-    missing: 'Отсутствует / удалён',
-    right: 'ПРАВ',
-    left: 'ЛЕВ',
-    hint: 'Остальные зубы взяты из зубной карты пациента',
-  },
-};
 
 function toothArt(fdi, statuses) {
   const status = statuses?.[String(fdi)] || statuses?.[fdi];
@@ -65,8 +48,8 @@ function ImplantChartTooth({ fdi, isUpper, art, role, onSelect }) {
       data-implant-role={role.active ? 'active' : role.inCase ? 'case' : role.otherImplant ? 'other' : 'plain'}
       aria-pressed={role.inCase}
       aria-current={role.active ? 'true' : undefined}
-      aria-label={`${fdi}-tish`}
-      title={`${fdi}-tish`}
+      aria-label={`${fdi}`}
+      title={`${fdi}`}
       className={cn(
         'compact-hit implant-fdi-tooth flex w-full min-w-0 max-w-full flex-col border-0 bg-transparent p-0',
         isUpper ? 'justify-end' : 'justify-start',
@@ -137,7 +120,15 @@ export default function ImplantToothChart({
   className,
   hideLegend = false,
 }) {
-  const t = COPY[language] || COPY.uz;
+  const { t: tr } = useTranslation();
+  const t = {
+    implant: tr('remaining.implants.chart.implant'),
+    natural: tr('remaining.implants.chart.natural'),
+    missing: tr('remaining.implants.chart.missing'),
+    right: tr('remaining.implants.chart.right'),
+    left: tr('remaining.implants.chart.left'),
+    hint: tr('remaining.implants.chart.hint'),
+  };
   const [plans, setPlans] = useState([]);
   const [toothRecords, setToothRecords] = useState([]);
 

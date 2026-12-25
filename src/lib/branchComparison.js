@@ -1,5 +1,6 @@
 import { isGhostBranch } from './clinicBranches.js';
 import { clinicParts } from './clinicTime.js';
+import { translate } from './appTranslate.js';
 
 export function monthKeyOf(value) {
   const parts = clinicParts(value);
@@ -9,7 +10,7 @@ export function monthKeyOf(value) {
 
 function isIncome(row) {
   const type = String(row?.type || 'income').trim().toLowerCase();
-  return type === 'income' || type === 'payment' || type === "to'lov";
+  return type === 'income' || type === 'payment' || type === "to'lov"; // i18n-allow: stored payment type alias
 }
 
 /** Revenue, patients, and appointments per real branch. Unassigned rows stay on the primary branch. */
@@ -29,7 +30,7 @@ export function branchComparisonRows({ branches, payments, patients, appointment
     ));
     return {
       id: String(branch.id),
-      name: branch.name || 'Filial',
+      name: branch.name || translate('remaining.lib.branchFallback'),
       revenue: monthPayments.reduce((sum, row) => sum + (Number(row.amount) || 0), 0),
       patients: (patients || []).filter(match).length,
       appointments: monthAppointments.length,

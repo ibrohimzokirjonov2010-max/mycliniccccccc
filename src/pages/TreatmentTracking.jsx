@@ -77,18 +77,21 @@ export default function TreatmentTracking() {
       setPlans(data || []);
     } catch (err) {
       console.error(err);
-      toast.error("Ma'lumotlarni yuklashda xatolik");
+      toast.error(t('treatmentTracking.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [isDoctor, user?.id, user?.name]);
+  }, [isDoctor, user?.id, user?.name, t]);
 
   useEffect(() => { load(); }, [load]);
 
   const normalizeStatus = (status) => {
     const s = String(status || '').toLowerCase();
+    // i18n-allow: stored status value
     if (s.includes('complete') || s.includes('yakun') || s.includes('bajar')) return 'completed';
+    // i18n-allow: stored status value
     if (s.includes('progress') || s.includes('jarayon')) return 'in_progress';
+    // i18n-allow: stored status value
     if (s.includes('plan') || s.includes('reja')) return 'planned';
     return 'planned';
   };
@@ -101,11 +104,11 @@ export default function TreatmentTracking() {
       // Optimistic update
       setPlans(prevPlans => prevPlans.map(p => p.id === id ? { ...p, status: newStatus } : p));
       await base44.entities.TreatmentPlan.update(id, { status: newStatus });
-      toast.success("Reja holati yangilandi!");
+      toast.success(t('treatmentTracking.statusUpdated'));
       load();
     } catch (err) {
       console.error(err);
-      toast.error("Holatni o'zgartirishda xatolik");
+      toast.error(t('treatmentPlan.statusUpdateError'));
       load();
     }
   };
@@ -128,7 +131,7 @@ export default function TreatmentTracking() {
 
     const allCompleted = currentServices.length > 0 && currentServices.every(s => s.completed);
     const someCompleted = currentServices.some(s => s.completed);
-    const newPlanStatus = allCompleted ? 'Yakunlangan' : (someCompleted ? 'Jarayonda' : 'Rejalashtirilgan');
+    const newPlanStatus = allCompleted ? 'Yakunlangan' : (someCompleted ? 'Jarayonda' : 'Rejalashtirilgan'); // i18n-allow: stored status value
 
     // Optimistic state update
     setPlans(prev => prev.map(p => String(p.id) === String(currentPlan.id) ? {
@@ -142,11 +145,11 @@ export default function TreatmentTracking() {
         services: currentServices,
         status: newPlanStatus
       });
-      toast.success(newCompleted ? "Xizmat bajarildi deb belgilandi!" : "Xizmat holati bekor qilindi");
+      toast.success(newCompleted ? t('treatmentPlan.serviceMarkedDone') : t('treatmentTracking.serviceUnmarked'));
       load();
     } catch (err) {
       console.error(err);
-      toast.error("Xizmat holatini yangilashda xatolik");
+      toast.error(t('treatmentPlan.serviceUpdateError'));
       load();
     }
   };
@@ -242,24 +245,24 @@ export default function TreatmentTracking() {
   const exportCSV = useCallback(() => {
     try {
       if (!sortedPlans || sortedPlans.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('treatmentPlan.exportEmpty'));
         return;
       }
       const headers = [
-        "№",
-        "Bemor (F.I.Sh)",
-        "Reja Nomi",
-        "Shifokor",
-        "Tishlar",
-        "Jami Xizmatlar",
-        "Bajarilgan Xizmatlar",
-        "Ijro Foizi (%)",
-        "Jami Qiymati (UZS)",
-        "Holat"
+        t('treatmentPlan.csvIndex'),
+        t('treatmentPlan.csvPatient'),
+        t('treatmentPlan.csvPlanName'),
+        t('treatmentPlan.csvDoctor'),
+        t('treatmentPlan.csvTeeth'),
+        t('treatmentTracking.csvTotalServices'),
+        t('treatmentTracking.csvCompletedServices'),
+        t('treatmentTracking.csvProgressPct'),
+        t('treatmentPlan.csvTotalValue'),
+        t('treatmentPlan.csvStatus')
       ];
       const rows = sortedPlans.map((p, idx) => {
         const st = normalizeStatus(p.status);
-        const statusText = st === 'completed' ? 'Yakunlangan' : st === 'in_progress' ? 'Jarayonda' : 'Rejalashtirilgan';
+        const statusText = st === 'completed' ? t('treatmentPlan.statusCompletedLabel') : st === 'in_progress' ? t('treatmentPlan.statusInProgressLabel') : t('treatmentPlan.statusPlannedLabel');
         const srv = p.services || [];
         const done = srv.filter(s => s.completed).length;
         const pct = srv.length > 0 ? Math.round((done / srv.length) * 100) : 0;
@@ -283,22 +286,22 @@ export default function TreatmentTracking() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Davolash_Kuzatuvi_${tashkentToday()}.csv`);
+      link.setAttribute("download", `${t('treatmentTracking.csvFilename')}_${tashkentToday()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Davolash kuzatuvi Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('treatmentTracking.exportDone'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('treatmentPlan.exportError'));
     }
-  }, [sortedPlans]);
+  }, [sortedPlans, t]);
 
   const statusMeta = (st) => {
     if (st === 'completed') {
       return {
-        label: language === 'ru' ? 'Завершено' : language === 'en' ? 'Completed' : 'Yakunlangan',
+        label: t('treatmentPlan.statusCompletedLabel'),
         pill: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         bar: 'bg-emerald-500',
         accent: 'bg-emerald-500',
@@ -306,14 +309,14 @@ export default function TreatmentTracking() {
     }
     if (st === 'in_progress') {
       return {
-        label: language === 'ru' ? 'В процессе' : language === 'en' ? 'In Progress' : 'Jarayonda',
+        label: t('treatmentPlan.statusInProgressLabel'),
         pill: 'bg-amber-50 text-amber-700 border-amber-200',
         bar: 'bg-amber-500',
         accent: 'bg-amber-500',
       };
     }
     return {
-      label: language === 'ru' ? 'Запланировано' : language === 'en' ? 'Planned' : 'Rejalashtirilgan',
+      label: t('treatmentPlan.statusPlannedLabel'),
       pill: 'bg-blue-50 text-blue-700 border-blue-200',
       bar: 'bg-blue-600',
       accent: 'bg-[#1499AD]',
@@ -339,16 +342,14 @@ export default function TreatmentTracking() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg max-md:text-[21px] md:text-xl font-black text-slate-900 tracking-tight">
-                {t('treatmentTracking.title') || "Davolash kuzatuvi"}
+                {t('treatmentTracking.title')}
               </h1>
               <span className="px-2 py-0.5 max-md:px-2.5 max-md:py-1 rounded-full text-[10px] max-md:text-[12px] font-black tabular-nums bg-slate-100 text-slate-600 border border-slate-200/80">
-                {language === 'ru' ? `Всего ${plans.length}` : language === 'en' ? `Total ${plans.length}` : `Jami ${plans.length}`}
+                {t('treatmentTracking.totalCount', { count: plans.length })}
               </span>
             </div>
             <p className="text-[11px] max-md:text-[12px] font-semibold text-slate-400 mt-0.5 line-clamp-1 md:line-clamp-none">
-              {t('treatmentTracking.subtitle') || (language === 'ru'
-                ? 'Мониторинг исполнения процедур и клинической эффективности'
-                : 'Muolajalar bajarilishi va yakunlangan rejalar')}
+              {t('treatmentTracking.subtitle')}
             </p>
           </div>
         </div>
@@ -358,7 +359,7 @@ export default function TreatmentTracking() {
       <div className="grid grid-cols-2 gap-2 md:hidden">
         {[
           {
-            label: language === 'ru' ? "В ПРОЦЕССЕ" : language === 'en' ? "IN PROGRESS" : "JARAYONDA",
+            label: t('treatmentTracking.inProgress'),
             value: inProgress,
             icon: Clock,
             color: "text-amber-600",
@@ -366,7 +367,7 @@ export default function TreatmentTracking() {
             isPercent: false,
           },
           {
-            label: language === 'ru' ? "ЗАПЛАНИРОВАНО" : language === 'en' ? "PLANNED" : "REJALASHTIRILGAN",
+            label: t('treatmentTracking.planned'),
             value: planned,
             icon: Layers,
             color: "text-blue-600",
@@ -374,7 +375,7 @@ export default function TreatmentTracking() {
             isPercent: false,
           },
           {
-            label: language === 'ru' ? "ЗАВЕРШЕНО" : language === 'en' ? "COMPLETED" : "YAKUNLANGAN",
+            label: t('treatmentTracking.completed'),
             value: completed,
             icon: CheckCircle2,
             color: "text-emerald-600",
@@ -382,7 +383,7 @@ export default function TreatmentTracking() {
             isPercent: false,
           },
           {
-            label: language === 'ru' ? "ЭФФЕКТИВНОСТЬ" : language === 'en' ? "EFFICIENCY" : "YAKUNLANGAN REJALAR ULUSHI",
+            label: t('treatmentTracking.efficiency'),
             value: overallEfficiency,
             icon: TrendingUp,
             color: "text-indigo-600",
@@ -402,7 +403,7 @@ export default function TreatmentTracking() {
                 {s.isPercent ? (
                 <span>{s.value}%</span>
               ) : (
-                <span>{s.value}{language !== 'ru' && <span className="text-[13px] font-bold text-slate-400 ml-0.5">ta</span>}</span>
+                <span>{s.value}{t('treatmentTracking.countUnit') ? <span className="text-[13px] font-bold text-slate-400 ml-0.5">{t('treatmentTracking.countUnit')}</span> : null}</span>
               )}
               </div>
             </div>
@@ -416,48 +417,48 @@ export default function TreatmentTracking() {
       <div className="hidden md:grid grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           { 
-            label: language === 'ru' ? "ВСЕГО ПЛАНОВ" : language === 'en' ? "TOTAL PLANS" : "JAMI REJALAR", 
+            label: t('treatmentTracking.totalPlans'), 
             value: total, 
             icon: Target, 
             color: "text-slate-700", 
             bg: "bg-slate-50 border-slate-200", 
-            countText: language === 'ru' ? "Все отслеживаемые планы" : language === 'en' ? "All tracked plans" : "Barcha kuzatilayotgan rejalar", 
+            countText: t('treatmentTracking.allTrackedPlans'), 
             isPercent: false
           },
           { 
-            label: language === 'ru' ? "В ПРОЦЕССЕ" : language === 'en' ? "IN PROGRESS" : "JARAYONDA", 
+            label: t('treatmentTracking.inProgress'), 
             value: inProgress, 
             icon: Clock, 
             color: "text-amber-600", 
             bg: "bg-amber-50 border-amber-100", 
-            countText: language === 'ru' ? "Выполняются сейчас" : language === 'en' ? "Currently in progress" : "Ayni paytda qilinayotgan", 
+            countText: t('treatmentTracking.inProgressSub'), 
             isPercent: false
           },
           { 
-            label: language === 'ru' ? "ЗАПЛАНИРОВАНО" : language === 'en' ? "PLANNED" : "REJALASHTIRILGAN", 
+            label: t('treatmentTracking.planned'), 
             value: planned, 
             icon: Layers, 
             color: "text-blue-600", 
             bg: "bg-blue-50 border-blue-100", 
-            countText: language === 'ru' ? "Очередные этапы" : language === 'en' ? "Upcoming stages" : "Kutilayotgan navbatlar", 
+            countText: t('treatmentTracking.plannedSub'), 
             isPercent: false
           },
           { 
-            label: language === 'ru' ? "ЗАВЕРШЕНО" : language === 'en' ? "COMPLETED" : "YAKUNLANGAN", 
+            label: t('treatmentTracking.completed'), 
             value: completed, 
             icon: CheckCircle2, 
             color: "text-emerald-600", 
             bg: "bg-emerald-50 border-emerald-100", 
-            countText: language === 'ru' ? "Полностью выполненные планы" : language === 'en' ? "Fully completed plans" : "To'liq bajarilgan rejalar", 
+            countText: t('treatmentTracking.completedSub'), 
             isPercent: false
           },
           { 
-            label: language === 'ru' ? "ЭФФЕКТИВНОСТЬ" : language === 'en' ? "EFFICIENCY" : "YAKUNLANGAN REJALAR ULUSHI", 
+            label: t('treatmentTracking.efficiency'), 
             value: overallEfficiency, 
             icon: TrendingUp, 
             color: "text-indigo-600", 
             bg: "bg-indigo-50 border-indigo-100", 
-            countText: language === 'ru' ? "Показатель успешности клиники" : language === 'en' ? "Clinic success rate" : "Yakunlangan rejalar ulushi", 
+            countText: t('treatmentTracking.efficiencySub'), 
             isPercent: true 
           },
         ].map((s, i) => (
@@ -476,7 +477,7 @@ export default function TreatmentTracking() {
                 {loading ? <span className="inline-block h-6 w-16 rounded bg-slate-200 animate-pulse" /> : s.isPercent ? (
                   <span>{s.value}%</span>
                 ) : (
-                  <span>{s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span></span>
+                  <span>{s.value}{t('treatmentTracking.countUnit') ? <span className="text-xs font-bold text-slate-400"> {t('treatmentTracking.countUnit')}</span> : null}</span>
                 )}
               </div>
               <p className="text-[9.5px] font-medium text-slate-400 mt-0.5">{s.countText}</p>
@@ -497,7 +498,7 @@ export default function TreatmentTracking() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
               <input
                 type="text"
-                placeholder={t('treatmentTracking.searchPlaceholder') || (language === 'ru' ? "Поиск по имени пациента, названию плана или врачу..." : "Bemor ismi, reja nomi yoki shifokor bo'yicha qidiruv...")}
+                placeholder={t('treatmentTracking.searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full h-10 max-md:h-12 max-md:bg-white max-md:text-[13px] max-md:pl-10 md:h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -514,10 +515,10 @@ export default function TreatmentTracking() {
 
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 scrollbar-none no-scrollbar">
               {[
-                { id: 'all', label: language === 'ru' ? "Все" : language === 'en' ? "All" : "Barchasi", count: total },
-                { id: 'in_progress', label: language === 'ru' ? "В процессе" : language === 'en' ? "In Progress" : "Jarayonda", count: inProgress },
-                { id: 'planned', label: language === 'ru' ? "Запланировано" : language === 'en' ? "Planned" : "Rejalashtirilgan", count: planned },
-                { id: 'completed', label: language === 'ru' ? "Завершено" : language === 'en' ? "Completed" : "Yakunlangan", count: completed },
+                { id: 'all', label: t('common.all'), count: total },
+                { id: 'in_progress', label: t('treatmentPlan.statusInProgressLabel'), count: inProgress },
+                { id: 'planned', label: t('treatmentPlan.statusPlannedLabel'), count: planned },
+                { id: 'completed', label: t('treatmentPlan.statusCompletedLabel'), count: completed },
               ].map(tab => {
                 const isActive = activeStatusFilter === tab.id;
                 return (
@@ -592,7 +593,7 @@ export default function TreatmentTracking() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <h3 className="text-[15px] font-black text-slate-900 leading-tight truncate">
-                        {p.patient_name || "Noma'lum bemor"}
+                        {p.patient_name || t('treatmentPlan.unknownPatient')}
                       </h3>
                       <span className={cn(
                         "shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border",
@@ -603,19 +604,19 @@ export default function TreatmentTracking() {
                     </div>
 
                     <p className="text-[13px] font-bold text-slate-600 truncate mb-0.5">
-                      {planDisplayName(p.name) || 'Davolash rejasi'}
+                      {planDisplayName(p.name) || t('treatmentPlan.planSuffix')}
                     </p>
 
                     {p.doctor_name && (
                       <p className="text-[13px] font-medium text-slate-400 truncate mb-1">
-                        {language === 'ru' ? 'Врач: ' : 'Shifokor: '}{p.doctor_name}
+                        {t('treatmentPlan.doctorLabel')} {p.doctor_name}
                       </p>
                     )}
 
                     {totalSrv > 0 && (
                       <div className="space-y-1 pt-1">
                         <div className="flex items-center justify-between text-[12px] font-bold">
-                          <span className="text-slate-500">{doneSrv}/{totalSrv} {language === 'ru' ? 'услуг' : 'xizmat'}</span>
+                          <span className="text-slate-500">{doneSrv}/{totalSrv} {t('treatmentTracking.servicesShort')}</span>
                           <span className="text-slate-700 tabular-nums">{pct}%</span>
                         </div>
                         <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -641,14 +642,14 @@ export default function TreatmentTracking() {
               <Target className="w-6 h-6" />
             </div>
             <p className="text-sm font-bold text-slate-500">
-              {search ? `"${search}" bo'yicha davolash rejasi topilmadi` : "Kuzatuv ostida davolash rejalari mavjud emas"}
+              {search ? t('treatmentPlan.noPlansSearch', { query: search }) : t('treatmentTracking.noPlansTracked')}
             </p>
             {(search || activeStatusFilter !== 'all') && (
               <button
                 onClick={() => { setSearch(''); setActiveStatusFilter('all'); }}
                 className="mt-3 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
               >
-                Filtrlarni tozalash
+                {t('treatmentPlan.clearFilters')}
               </button>
             )}
           </div>
@@ -687,7 +688,7 @@ export default function TreatmentTracking() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[200px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('treatmentTracking.patientCol') || (language === 'ru' ? 'Пациент (Ф.И.О)' : 'Bemor (F.I.Sh)')}</span>
+                    <span>{t('treatmentTracking.patientCol')}</span>
                     {sortField === 'patient' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -702,7 +703,7 @@ export default function TreatmentTracking() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[200px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('treatmentTracking.planDoctorCol') || (language === 'ru' ? 'Название плана / Врач' : 'Reja Nomi / Shifokor')}</span>
+                    <span>{t('treatmentTracking.planDoctorCol')}</span>
                     {sortField === 'name' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -713,17 +714,17 @@ export default function TreatmentTracking() {
 
                 {/* TISHLAR */}
                 <th className="w-28 px-2.5 py-2.5 text-center border-r border-slate-200 select-none whitespace-nowrap">
-                  {t('treatmentTracking.teethCol') || (language === 'ru' ? 'Зубы' : 'Tishlar')}
+                  {t('treatmentTracking.teethCol')}
                 </th>
 
                 {/* IJRO HOLATI / PROGRESS */}
                 <th 
                   onClick={() => handleSort('progress')}
                   className="w-56 px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap bg-blue-50/30"
-                  title="Ijro foizi bo'yicha saralash"
+                  title={t('treatmentTracking.sortByProgress')}
                 >
                   <div className="flex items-center justify-between gap-1.5 text-blue-900 font-mono">
-                    <span>{t('treatmentTracking.progressCol') || (language === 'ru' ? 'Статус исполнения (Прогресс)' : 'Ijro Holati (Progress)')}</span>
+                    <span>{t('treatmentTracking.progressCol')}</span>
                     {sortField === 'progress' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -736,10 +737,10 @@ export default function TreatmentTracking() {
                 <th 
                   onClick={() => handleSort('price')}
                   className="w-40 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/40 select-none whitespace-nowrap"
-                  title="Jami qiymat bo'yicha saralash"
+                  title={t('treatmentPlan.sortByPrice')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-emerald-700 font-mono">
-                    <span>{t('treatmentTracking.priceCol') || (language === 'ru' ? 'Стоимость' : 'Qiymati')}</span>
+                    <span>{t('treatmentTracking.priceCol')}</span>
                     {sortField === 'price' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-600" /> : <ArrowDown className="w-3 h-3 text-emerald-600" />
                     ) : (
@@ -754,7 +755,7 @@ export default function TreatmentTracking() {
                   className="w-40 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
                 >
                   <div className="flex items-center justify-center gap-1.5 text-slate-700">
-                    <span>{t('treatmentTracking.statusCol') || (language === 'ru' ? 'Статус' : 'Holat')}</span>
+                    <span>{t('treatmentTracking.statusCol')}</span>
                     {sortField === 'status' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -765,7 +766,7 @@ export default function TreatmentTracking() {
 
                 {/* Actions */}
                 <th className="w-36 px-2 py-2.5 text-center text-slate-500 whitespace-nowrap select-none">
-                  {t('common.actions') || "Amallar"}
+                  {t('common.actions')}
                 </th>
 
               </tr>
@@ -815,7 +816,7 @@ export default function TreatmentTracking() {
                               }}
                               className="font-extrabold text-slate-900 hover:text-blue-600 transition-colors truncate block hover:underline"
                             >
-                              {p.patient_name || 'Noma\'lum bemor'}
+                              {p.patient_name || t('treatmentPlan.unknownPatient')}
                             </span>
                           </div>
                         </div>
@@ -829,7 +830,7 @@ export default function TreatmentTracking() {
                           </span>
                           {p.doctor_name && (
                             <span className="text-[10px] font-medium text-slate-400 block truncate">
-                              {language === 'ru' ? 'Врач: ' : 'Shifokor: '}{p.doctor_name}
+                              {t('treatmentPlan.doctorLabel')} {p.doctor_name}
                             </span>
                           )}
                         </div>
@@ -855,7 +856,7 @@ export default function TreatmentTracking() {
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[10.5px] font-mono">
                             <span className="font-bold text-slate-700">
-                              {doneSrv} / {totalSrv} {language === 'ru' ? 'услуг' : 'xizmat'}
+                              {doneSrv} / {totalSrv} {t('treatmentTracking.servicesShort')}
                             </span>
                             <span className="font-black text-blue-700">
                               {pct}%
@@ -877,7 +878,7 @@ export default function TreatmentTracking() {
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap bg-emerald-50/30 ${isCompact ? 'py-1.5 px-2.5' : 'py-2.5 px-3'}`}>
                         <span className="font-mono font-black text-emerald-600 text-xs tabular-nums">
                           {Number(p.total_price || 0).toLocaleString('ru-RU')}
-                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
@@ -898,9 +899,9 @@ export default function TreatmentTracking() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className="rounded-xl font-bold text-xs">
-                            <SelectItem value="planned">{language === 'ru' ? 'Запланировано' : 'Rejalashtirilgan'}</SelectItem>
-                            <SelectItem value="in_progress">{language === 'ru' ? 'В процессе' : 'Jarayonda'}</SelectItem>
-                            <SelectItem value="completed">{language === 'ru' ? 'Завершено' : 'Yakunlangan'}</SelectItem>
+                            <SelectItem value="planned">{t('treatmentPlan.statusPlannedLabel')}</SelectItem>
+                            <SelectItem value="in_progress">{t('treatmentPlan.statusInProgressLabel')}</SelectItem>
+                            <SelectItem value="completed">{t('treatmentPlan.statusCompletedLabel')}</SelectItem>
                           </SelectContent>
                         </Select>
                       </td>
@@ -915,7 +916,7 @@ export default function TreatmentTracking() {
                             className="h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 hover:text-[#1499AD] hover:bg-[#1499AD]/10 text-[10.5px] font-bold gap-1"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
-                            <span>{language === 'ru' ? 'Контроль исполнения' : language === 'en' ? 'Execution Control' : 'Batafsil'}</span>
+                            <span>{t('treatmentTracking.executionControl')}</span>
                           </Button>
 
                           {p.patient_id && (
@@ -924,7 +925,7 @@ export default function TreatmentTracking() {
                               variant="ghost"
                               onClick={() => navigate(`/patients/${p.patient_id}`, { state: profileState() })}
                               className="w-7 h-7 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50"
-                              title={language === 'ru' ? 'Перейти в профиль пациента' : "Bemor Profiliga o'tish"}
+                              title={t('treatmentPlan.goToPatientProfile')}
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </Button>
@@ -943,14 +944,14 @@ export default function TreatmentTracking() {
                         <Target className="w-6 h-6" />
                       </div>
                       <p className="text-sm font-bold text-slate-500">
-                        {search ? `"${search}" bo'yicha davolash rejasi topilmadi` : "Kuzatuv ostida davolash rejalari mavjud emas"}
+                        {search ? t('treatmentPlan.noPlansSearch', { query: search }) : t('treatmentTracking.noPlansTracked')}
                       </p>
                       {(search || activeStatusFilter !== 'all') && (
                         <button
                           onClick={() => { setSearch(''); setActiveStatusFilter('all'); }}
                           className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                         >
-                          Filtrlarni tozalash
+                          {t('treatmentPlan.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -980,13 +981,13 @@ export default function TreatmentTracking() {
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs font-bold text-slate-700 flex items-center gap-1">
                           <User className="w-3.5 h-3.5 text-blue-600" />
-                          {activeDetailPlan.patient_name || 'Bemor'}
+                          {activeDetailPlan.patient_name || t('treatmentPlan.patient')}
                         </span>
                         {activeDetailPlan.doctor_name && (
                           <>
                             <span className="text-slate-300">•</span>
                             <span className="text-[11px] font-bold text-slate-400">
-                              {language === 'ru' ? 'Врач: ' : ''}{formatDoctorName(activeDetailPlan.doctor_name)}
+                              {t('treatmentPlan.doctorLabel')} {formatDoctorName(activeDetailPlan.doctor_name)}
                             </span>
                           </>
                         )}
@@ -995,7 +996,7 @@ export default function TreatmentTracking() {
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] font-black uppercase text-slate-400 block">{language === 'ru' ? 'ОБЩАЯ СТОИМОСТЬ:' : 'Jami Qiymati:'}</span>
+                    <span className="text-[10px] font-black uppercase text-slate-400 block">{t('treatmentPlan.totalValueLabel')}</span>
                     <span className="text-sm font-black font-mono text-emerald-700">
                       {formatCurrency(Number(activeDetailPlan.total_price || 0))}
                     </span>
@@ -1007,7 +1008,7 @@ export default function TreatmentTracking() {
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-700">{language === 'ru' ? 'Статус плана:' : 'Reja holati:'}</span>
+                    <span className="text-xs font-bold text-slate-700">{t('treatmentPlan.planStatusLabel')}</span>
                     <Select 
                       value={normalizeStatus(activeDetailPlan.status)} 
                       onValueChange={(val) => updatePlanStatus(activeDetailPlan.id, val)}
@@ -1016,16 +1017,16 @@ export default function TreatmentTracking() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl font-bold text-xs">
-                        <SelectItem value="planned">{language === 'ru' ? 'Запланировано' : 'Rejalashtirilgan'}</SelectItem>
-                        <SelectItem value="in_progress">{language === 'ru' ? 'В процессе' : 'Jarayonda'}</SelectItem>
-                        <SelectItem value="completed">{language === 'ru' ? 'Завершено' : 'Yakunlangan'}</SelectItem>
+                        <SelectItem value="planned">{t('treatmentPlan.statusPlannedLabel')}</SelectItem>
+                        <SelectItem value="in_progress">{t('treatmentPlan.statusInProgressLabel')}</SelectItem>
+                        <SelectItem value="completed">{t('treatmentPlan.statusCompletedLabel')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {activeDetailPlan.tooth_number && (
                     <div className="text-xs font-bold text-slate-600">
-                      {language === 'ru' ? 'Зубы: ' : 'Tishlar: '}<span className="font-mono text-blue-600">#{activeDetailPlan.tooth_number}</span>
+                      {t('treatmentTracking.teethLabel')} <span className="font-mono text-blue-600">#{activeDetailPlan.tooth_number}</span>
                     </div>
                   )}
                 </div>
@@ -1041,7 +1042,7 @@ export default function TreatmentTracking() {
                         <div className="space-y-1">
                           <div className="flex justify-between text-[11px] font-bold">
                             <span className="text-slate-600">
-                              {language === 'ru' ? 'Исполнение: ' : 'Ijro: '}<strong className="text-slate-900">{doneSrv} / {totalSrv} {language === 'ru' ? 'услуг выполнено' : 'ta xizmat bajarildi'}</strong>
+                              {t('treatmentTracking.executionShort')} <strong className="text-slate-900">{t('treatmentTracking.servicesDoneCount', { done: doneSrv, total: totalSrv })}</strong>
                             </span>
                             <span className="text-emerald-700 font-mono font-black">{pct}%</span>
                           </div>
@@ -1062,10 +1063,10 @@ export default function TreatmentTracking() {
               <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                 <div className="bg-slate-100/90 px-3.5 py-2 border-b border-slate-200 flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase text-slate-700">
-                    {language === 'ru' ? 'Исполнение процедур плана' : 'Rejadagi Muolajalar Ijrosi'} ({Array.isArray(activeDetailPlan.services) ? activeDetailPlan.services.length : 0})
+                    {t('treatmentTracking.proceduresExecution')} ({Array.isArray(activeDetailPlan.services) ? activeDetailPlan.services.length : 0})
                   </span>
                   <span className="text-[10px] font-bold text-slate-400">
-                    {language === 'ru' ? 'Отметьте выполненные услуги' : 'Bajarilgan xizmatlarni belgilang (Checkmark)'}
+                    {t('treatmentPlan.markCompletedHint')}
                   </span>
                 </div>
 
@@ -1074,10 +1075,10 @@ export default function TreatmentTracking() {
                     <thead className="sticky top-0 bg-slate-50 z-10">
                       <tr className="border-b border-slate-200 text-slate-500 text-[10px] font-bold uppercase">
                         <th className="w-10 px-2.5 py-2 text-center border-r border-slate-200">№</th>
-                        <th className="w-10 px-2 py-2 text-center border-r border-slate-200">{language === 'ru' ? 'Статус' : 'Holat'}</th>
-                        <th className="px-3 py-2 border-r border-slate-200">{language === 'ru' ? 'Название услуги' : 'Xizmat Nomi'}</th>
-                        <th className="w-20 px-2 py-2 text-center border-r border-slate-200">{language === 'ru' ? 'Зуб' : 'Tish'}</th>
-                        <th className="px-3 py-2 text-right">{language === 'ru' ? 'Цена (UZS)' : 'Narxi (so\'m)'}</th>
+                        <th className="w-10 px-2 py-2 text-center border-r border-slate-200">{t('treatmentPlan.status')}</th>
+                        <th className="px-3 py-2 border-r border-slate-200">{t('treatmentPlan.serviceNameCol')}</th>
+                        <th className="w-20 px-2 py-2 text-center border-r border-slate-200">{t('treatmentPlan.tooth')}</th>
+                        <th className="px-3 py-2 text-right">{t('treatmentPlan.priceCurrencyCol', { currency: t('common.currency') })}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200/70 font-mono">
@@ -1104,7 +1105,7 @@ export default function TreatmentTracking() {
                                       ? 'bg-emerald-600 text-white shadow-xs' 
                                       : 'border-2 border-slate-300 hover:border-emerald-500 bg-white'
                                   }`}
-                                  title={isDone ? "Bajarildi (Bekor qilish)" : "Bajarildi deb belgilash"}
+                                  title={isDone ? t('treatmentPlan.markDoneUndo') : t('treatmentPlan.markDone')}
                                 >
                                   {isDone && <Check className="w-3.5 h-3.5 stroke-[3px]" />}
                                 </button>
@@ -1114,11 +1115,11 @@ export default function TreatmentTracking() {
                               <td className="px-3 py-2 font-sans font-bold text-slate-900 border-r border-slate-200/70">
                                 <div className="flex items-center gap-2">
                                   <span className={isDone ? 'line-through text-slate-400 font-normal' : ''}>
-                                    {srv.service_name || srv.name || 'Muolaja xizmati'}
+                                    {srv.service_name || srv.name || t('treatmentPlan.defaultServiceName')}
                                   </span>
                                   {isDone && (
                                     <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 shrink-0">
-                                      {language === 'ru' ? 'Выполнено' : 'Bajarildi'}
+                                      {t('common.completed')}
                                     </span>
                                   )}
                                 </div>
@@ -1149,7 +1150,7 @@ export default function TreatmentTracking() {
                       ) : (
                         <tr>
                           <td colSpan={5} className="py-6 text-center text-slate-400 font-sans">
-                            Rejaga xizmatlar kiritilmagan
+                            {t('treatmentPlan.noServicesInPlan')}
                           </td>
                         </tr>
                       )}
@@ -1169,7 +1170,7 @@ export default function TreatmentTracking() {
                     }}
                     className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
                   >
-                    <span>{language === 'ru' ? 'Перейти в профиль пациента' : "Bemor profiliga o'tish"}</span>
+                    <span>{t('treatmentPlan.goToPatientProfile')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
                 ) : <div />}
@@ -1178,7 +1179,7 @@ export default function TreatmentTracking() {
                   onClick={() => setSelectedDetailPlanId(null)}
                   className="h-9 px-5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer"
                 >
-                  {language === 'ru' ? 'Закрыть' : 'Yopish'}
+                  {t('common.close')}
                 </Button>
               </div>
             </div>

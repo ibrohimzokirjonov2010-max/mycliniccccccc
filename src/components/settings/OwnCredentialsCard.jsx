@@ -61,10 +61,10 @@ export default function OwnCredentialsCard({ username }) {
   const [data, setData] = useState(null);
   const [revealed, setRevealed] = useState(false);
   const [password, setPassword] = useState('');
-  const copyLabel = t('settings.credentials.copy', 'Nusxa');
-  const copiedText = t('settings.credentials.copied', '{label} nusxalandi');
-  const failedText = t('settings.credentials.copyFailed', "Nusxalab bo'lmadi");
-  const passwordLabel = t('settings.credentials.password', 'Parol');
+  const copyLabel = t('settings.credentials.copy');
+  const copiedText = t('settings.credentials.copied');
+  const failedText = t('settings.credentials.copyFailed');
+  const passwordLabel = t('settings.credentials.password');
 
   useEffect(() => {
     let cancelled = false;
@@ -106,7 +106,7 @@ export default function OwnCredentialsCard({ username }) {
     }
     const next = await revealPassword();
     if (next) setRevealed(true);
-    else toast.error(t('settings.credentials.passwordHidden', "Parol ko'rsatilmaydi — yangilang"));
+    else toast.error(t('settings.credentials.passwordHidden'));
   };
 
   const copyPassword = async () => {
@@ -125,13 +125,13 @@ export default function OwnCredentialsCard({ username }) {
     >
       <div className="flex items-center gap-2">
         <KeyRound className="h-4 w-4 text-indigo-600" />
-        <h4 className="text-[13px] font-bold text-slate-900">{t('settings.credentials.ownTitle', "Kirish ma'lumotlari")}</h4>
+        <h4 className="text-[13px] font-bold text-slate-900">{t('settings.credentials.ownTitle')}</h4>
       </div>
       <p className="text-[12px] font-semibold leading-snug text-slate-600">
-        {t('settings.credentials.ownHint', "Shu havola, Klinika ID, login va parol bilan kirasiz.")}
+        {t('settings.credentials.ownHint')}
       </p>
       <CredLine
-        label={t('settings.credentials.loginUrl', 'CRM kirish havolasi')}
+        label={t('settings.credentials.loginUrl')}
         value={loginUrl}
         copyLabel={copyLabel}
         copiedText={copiedText}
@@ -139,7 +139,7 @@ export default function OwnCredentialsCard({ username }) {
         testid="own-credentials-url"
       />
       <CredLine
-        label={t('settings.credentials.clinicId', 'Klinika ID')}
+        label={t('settings.credentials.clinicId')}
         value={clinicId}
         copyLabel={copyLabel}
         copiedText={copiedText}
@@ -147,7 +147,7 @@ export default function OwnCredentialsCard({ username }) {
         testid="own-credentials-clinic"
       />
       <CredLine
-        label={t('settings.credentials.login', 'Login')}
+        label={t('settings.credentials.login')}
         value={login}
         copyLabel={copyLabel}
         copiedText={copiedText}
@@ -165,13 +165,13 @@ export default function OwnCredentialsCard({ username }) {
           revealed={revealed}
           onToggle={togglePassword}
           onCopy={copyPassword}
-          showLabel={t('settings.credentials.showPassword', "Parolni ko'rsatish")}
-          hideLabel={t('settings.credentials.hidePassword', 'Parolni yashirish')}
+          showLabel={t('settings.credentials.showPassword')}
+          hideLabel={t('settings.credentials.hidePassword')}
           testid="own-credentials-password"
         />
       ) : (
         <p className="rounded-lg border border-amber-100 bg-amber-50 px-2.5 py-2 text-[12px] font-semibold text-amber-800" data-testid="own-credentials-password-hidden">
-          {t('settings.credentials.passwordHidden', "Parol ko'rsatilmaydi — yangilang")}
+          {t('settings.credentials.passwordHidden')}
         </p>
       )}
     </div>

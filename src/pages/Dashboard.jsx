@@ -43,7 +43,7 @@ const formatActivityDate = (item) => {
 };
 
 export default function Dashboard() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { user, isDoctor, isAdmin } = useAuth();
   
   const { data, isPending, isFetching, isLoading, refetch } = useQuery({
@@ -68,16 +68,10 @@ export default function Dashboard() {
 
   // Chart Data
   const weeklyRevenueData = useMemo(() => {
-    const currentLang = localStorage.getItem('app_language') || 'uz';
-    const short = {
-      uz: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
-      ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
-      en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    };
-    const labels = short[currentLang] || short.uz;
+    const labels = t('common.days', { returnObjects: true });
     const series = weeklyRevenueSeries(payments);
-    return series.days.map((day, index) => ({ name: labels[index], revenue: day.revenue }));
-  }, [payments]);
+    return series.days.map((day, index) => ({ name: Array.isArray(labels) ? labels[index] : '', revenue: day.revenue }));
+  }, [payments, t]);
 
   const appointmentSummary = useMemo(() => summarizeAppointments(appointments), [appointments]);
 
@@ -85,8 +79,8 @@ export default function Dashboard() {
     const labels = {
       completed: t('appointments.completed'),
       scheduled: t('appointments.scheduled'),
-      in_progress: t('appointments.inProgress') || 'Qabulda',
-      waiting: t('appointments.waiting') || 'Kutilmoqda',
+      in_progress: t('appointments.inProgress'),
+      waiting: t('appointments.waiting'),
       cancelled: t('appointments.cancelled'),
       no_show: t('appointments.noShow'),
     };
@@ -145,7 +139,7 @@ export default function Dashboard() {
                 {t('dashboard.title')}
               </h1>
               <p className="text-xs font-black text-[#1499AD] uppercase tracking-[0.3em] mt-2 opacity-70">
-                {t('navigation.dashboard')} • Bugungi klinika kuni • {formatClinicDate(today)}
+                {t('navigation.dashboard')} • {t('dashboard.todayClinicDay')} • {formatClinicDate(today)}
               </p>
             </div>
           </motion.div>
@@ -170,10 +164,10 @@ export default function Dashboard() {
       {/* Stats Grid - Enhanced */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { title: isDoctor ? t('dashboard.myTodayAppointments') : t('dashboard.todayAppointments'), value: stats.todayAppts, icon: CalendarDays, color: 'from-blue-500 to-indigo-600', trend: stats.todayApptsTrend || '0%', vs: 'kechaga nisbatan' },
-          { title: isDoctor ? t('dashboard.myTodayRevenue') : t('dashboard.todayRevenue'), value: formatCurrency(stats.todayRevenue), icon: TrendingUp, color: 'from-emerald-500 to-teal-600', trend: stats.todayRevenueTrend || '0%', vs: 'kechaga nisbatan' },
-          { title: isDoctor ? t('dashboard.myWeekRevenue') : t('dashboard.weekRevenue'), value: formatCurrency(stats.weekRevenue), icon: DollarSign, color: 'from-[#1499AD] to-[#0E7A8A]', trend: stats.weekRevenueTrend || '0%', vs: "o'tgan haftaga nisbatan" },
-          { title: t('dashboard.newPatients'), value: stats.newPatients, icon: Users, color: 'from-slate-700 to-slate-900', trend: stats.newPatientsTrend || '0%', vs: "o'tgan haftaga nisbatan" }
+          { title: isDoctor ? t('dashboard.myTodayAppointments') : t('dashboard.todayAppointments'), value: stats.todayAppts, icon: CalendarDays, color: 'from-blue-500 to-indigo-600', trend: stats.todayApptsTrend || '0%', vs: t('dashboard.vsYesterday') },
+          { title: isDoctor ? t('dashboard.myTodayRevenue') : t('dashboard.todayRevenue'), value: formatCurrency(stats.todayRevenue), icon: TrendingUp, color: 'from-emerald-500 to-teal-600', trend: stats.todayRevenueTrend || '0%', vs: t('dashboard.vsYesterday') },
+          { title: isDoctor ? t('dashboard.myWeekRevenue') : t('dashboard.weekRevenue'), value: formatCurrency(stats.weekRevenue), icon: DollarSign, color: 'from-[#1499AD] to-[#0E7A8A]', trend: stats.weekRevenueTrend || '0%', vs: t('dashboard.vsLastWeek') },
+          { title: t('dashboard.newPatients'), value: stats.newPatients, icon: Users, color: 'from-slate-700 to-slate-900', trend: stats.newPatientsTrend || '0%', vs: t('dashboard.vsLastWeek') }
         ].map((stat, i) => {
           const isNegative = stat.trend?.startsWith('-');
           const isNeutral = stat.trend === '0%' || stat.trend === '—';
@@ -219,7 +213,7 @@ export default function Dashboard() {
         >
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-lg font-[900] text-slate-900 uppercase tracking-tight">{(localStorage.getItem('app_language') || 'uz') === 'uz' ? "Shu haftaning kunlik tushumi" : t('dashboard.weekRevenue')}</h3>
+              <h3 className="text-lg font-[900] text-slate-900 uppercase tracking-tight">{t('remaining.dashboard.weekDailyRevenue')}</h3>
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1.5">{t('dashboard.revenueChart')}</p>
             </div>
             <div className="flex items-center gap-6">
@@ -286,7 +280,7 @@ export default function Dashboard() {
         >
           <div className="mb-4">
             <h3 className="text-lg font-[900] text-slate-900 uppercase tracking-tight">{t('dashboard.appointmentStats')}</h3>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1.5">Barcha qabullar</p>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1.5">{t('remaining.dashboard.allAppointments')}</p>
           </div>
           
           <div className="h-[220px] relative">
@@ -351,7 +345,7 @@ export default function Dashboard() {
           <div className="px-5 py-3 border-b border-white/10 flex items-center justify-between">
             <div>
               <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight">{t('dashboard.recentActivity')}</h3>
-              <p className="text-[10px] font-black text-[#1499AD] uppercase tracking-[0.2em] mt-1.5">Kim, nima, qachon</p>
+              <p className="text-[10px] font-black text-[#1499AD] uppercase tracking-[0.2em] mt-1.5">{t('remaining.dashboard.activityHint')}</p>
             </div>
             <div className="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-[#1499AD]">
                 <Activity className="w-4 h-4" />
@@ -364,26 +358,26 @@ export default function Dashboard() {
                 const isPayment = item.activityType === 'payment';
                 const patientName = item.patient_name
                   || patients.find(p => String(p.id) === String(item.patient_id))?.full_name
-                  || 'Noma\'lum bemor';
+                  || t('chairside.unknownPatient');
 
                 // ── Payment context ─────────────────────────────────────────
                 const payType = (item.type || 'income').toLowerCase();
-                let payBadgeLabel = 'Daromad';
+                let payBadgeLabel = t('payments.income');
                 let payBadgeClass = 'bg-emerald-50 text-emerald-700';
                 let payIcon = <DollarSign className="w-4 h-4" />;
                 let iconBg = 'bg-emerald-50 text-emerald-600';
                 if (payType === 'debt') {
-                  payBadgeLabel = 'Qarz';
+                  payBadgeLabel = t('common.debt');
                   payBadgeClass = 'bg-rose-50 text-rose-600';
                   payIcon = <AlertTriangle className="w-4 h-4" />;
                   iconBg = 'bg-rose-50 text-rose-500';
                 } else if (payType === 'refund') {
-                  payBadgeLabel = 'Qaytarildi';
+                  payBadgeLabel = t('remaining.dashboard.refunded');
                   payBadgeClass = 'bg-amber-50 text-amber-700';
                   payIcon = <Zap className="w-4 h-4" />;
                   iconBg = 'bg-amber-50 text-amber-600';
                 } else if (payType === 'expense') {
-                  payBadgeLabel = 'Xarajat';
+                  payBadgeLabel = t('marketing.dashboard.spendLegend');
                   payBadgeClass = 'bg-slate-100 text-slate-500';
                   payIcon = <DollarSign className="w-4 h-4" />;
                   iconBg = 'bg-slate-100 text-slate-500';
@@ -391,23 +385,23 @@ export default function Dashboard() {
 
                 // ── Appointment context ──────────────────────────────────────
                 const apptStatus = (item.status || 'scheduled').toLowerCase();
-                let apptBadgeLabel = 'Rejalashtirilgan';
+                let apptBadgeLabel = t('appointments.scheduled');
                 let apptBadgeClass = 'bg-blue-50 text-blue-600';
                 let apptIconBg = 'bg-blue-50 text-blue-600';
                 if (apptStatus === 'completed') {
-                  apptBadgeLabel = 'Bajarildi';
+                  apptBadgeLabel = t('appointments.completed');
                   apptBadgeClass = 'bg-emerald-50 text-emerald-700';
                   apptIconBg = 'bg-emerald-50 text-emerald-600';
                 } else if (apptStatus === 'cancelled') {
-                  apptBadgeLabel = 'Bekor qilindi';
+                  apptBadgeLabel = t('appointments.cancelled');
                   apptBadgeClass = 'bg-rose-50 text-rose-600';
                   apptIconBg = 'bg-rose-50 text-rose-500';
                 } else if (apptStatus === 'no-show' || apptStatus === 'noshow') {
-                  apptBadgeLabel = 'Kelmadi';
+                  apptBadgeLabel = t('dashboard.statusNoShow');
                   apptBadgeClass = 'bg-amber-50 text-amber-700';
                   apptIconBg = 'bg-amber-50 text-amber-600';
                 } else if (apptStatus === 'waiting') {
-                  apptBadgeLabel = 'Kutmoqda';
+                  apptBadgeLabel = t('remaining.dashboard.waiting');
                   apptBadgeClass = 'bg-indigo-50 text-indigo-600';
                   apptIconBg = 'bg-indigo-50 text-indigo-600';
                 }
@@ -455,7 +449,7 @@ export default function Dashboard() {
                           <>
                             <span className="w-0.5 h-0.5 rounded-full bg-slate-300 flex-shrink-0" />
                             <span className="text-[10px] font-bold text-slate-500 truncate max-w-[120px]">
-                              {getTreatmentTypeLabel(item.category, 'uz')}
+                              {getTreatmentTypeLabel(item.category, language)}
                             </span>
                           </>
                         )}
@@ -465,7 +459,7 @@ export default function Dashboard() {
                           <>
                             <span className="w-0.5 h-0.5 rounded-full bg-slate-300 flex-shrink-0" />
                             <span className="text-[10px] font-bold text-slate-500 truncate max-w-[120px]">
-                              {getTreatmentTypeLabel(item.service_name, 'uz')}
+                              {getTreatmentTypeLabel(item.service_name, language)}
                             </span>
                           </>
                         )}
@@ -513,7 +507,7 @@ export default function Dashboard() {
                 <h4 className="text-2xl font-black text-white tracking-tight mb-2 uppercase">{t('inventory.title')}</h4>
                 <p className="text-[11px] font-black text-rose-100 uppercase tracking-widest mb-6">{stats.lowStock} {t('inventory.lowStock')}</p>
                 <Button className="w-full bg-white text-rose-600 hover:bg-rose-50 rounded-xl h-9 font-black uppercase text-[10px] tracking-widest shadow-xl border-none">
-                  TEKSHIRISH
+                  {t('remaining.dashboard.checkStock')}
                 </Button>
               </div>
             </motion.div>
@@ -527,32 +521,32 @@ export default function Dashboard() {
             className="premium-card p-4 bg-white"
           >
             <div className="flex items-center justify-between mb-1">
-              <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-[#1499AD]">Bugungi qabullar</h4>
+              <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-[#1499AD]">{t('remaining.dashboard.todayVisits')}</h4>
               <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider bg-slate-50 px-2 py-1 rounded-lg">
                 {formatClinicDate(today)}
               </span>
             </div>
             <p className="text-[9.5px] text-slate-400 font-bold uppercase tracking-wider mb-3">
-              Bugungi sana bo'yicha holat
+              {t('remaining.dashboard.todayStatus')}
             </p>
             <div className="space-y-2">
               {[
                 { 
-                  label: 'Bajarildi', 
-                  sublabel: 'Bugun yakunlangan', 
+                  label: t('appointments.completed'), 
+                  sublabel: t('remaining.dashboard.completedToday'), 
                   value: stats.todayCompleted ?? 0, 
                   icon: CheckCircle2, 
                   color: 'emerald' 
                 },
                 { 
-                  label: 'Navbatda', 
-                  sublabel: 'Kelishi kutilmoqda', 
+                  label: t('remaining.dashboard.inQueue'), 
+                  sublabel: t('remaining.dashboard.waitingArrival'), 
                   value: stats.todayWaiting ?? 0, 
                   icon: Clock, 
                   color: 'blue' 
                 },
                 { 
-                  label: 'Kelmadi', 
+                  label: t('dashboard.statusNoShow'), 
                   sublabel: t('dashboard.todayMissed'), 
                   value: stats.todayNoShow ?? 0, 
                   icon: AlertTriangle, 
@@ -577,8 +571,8 @@ export default function Dashboard() {
             <div className="mt-4 pt-3 border-t border-slate-50">
               <div className="flex items-center justify-between text-slate-400 mb-2">
                 <div>
-                  <span className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-500 block">Samaradorlik</span>
-                  <span className="text-[9px] font-bold text-slate-400 tracking-wide">Bajarildi / (Bajarildi + Kelmadi)</span>
+                  <span className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-500 block">{t('remaining.dashboard.efficiency')}</span>
+                  <span className="text-[9px] font-bold text-slate-400 tracking-wide">{t('remaining.dashboard.efficiencyFormula')}</span>
                 </div>
                 <span className="text-base font-black text-[#1499AD]">
                   {stats.realEfficiency !== null && stats.realEfficiency !== undefined
@@ -596,7 +590,7 @@ export default function Dashboard() {
               </div>
               {(stats.realEfficiency === null || stats.realEfficiency === undefined) && (
                 <p className="text-[9px] text-slate-400 font-bold mt-1.5 text-center">
-                  Bugun qabul yakunlanmagan — hisob yo'q
+                  {t('remaining.dashboard.efficiencyPending')}
                 </p>
               )}
             </div>

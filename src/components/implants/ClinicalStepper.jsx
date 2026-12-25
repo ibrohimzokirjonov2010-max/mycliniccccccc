@@ -6,16 +6,17 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { implantStatusLabel, implantStatusLabelIfKnown } from '@/lib/implantStatus';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 export const LIFECYCLE_MAPPING = {
-  planned: "Rejalashtirilgan",
-  placed: "O'rnatildi",
+  planned: "Rejalashtirilgan", // i18n-allow: stored clinical status value
+  placed: "O'rnatildi", // i18n-allow: stored clinical status value
   healing: "Integratsiya jarayoni",
-  formik: "Formik qo'yildi",
-  fomik: "Formik qo'yildi",
-  "Formik qo'yildi": "Formik qo'yildi",
-  Formik: "Formik qo'yildi",
-  abutment: "Abutment qo'yildi",
+  formik: "Formik qo'yildi", // i18n-allow: stored clinical status value
+  fomik: "Formik qo'yildi", // i18n-allow: stored clinical status value
+  "Formik qo'yildi": "Formik qo'yildi", // i18n-allow: stored clinical status value
+  Formik: "Formik qo'yildi", // i18n-allow: stored clinical status value
+  abutment: "Abutment qo'yildi", // i18n-allow: stored clinical status value
   crown: "Protez tayyor",
   completed: "Tugallangan",
   failure: "Muvaffaqiyatsiz",
@@ -24,12 +25,12 @@ export const LIFECYCLE_MAPPING = {
 
 export const LIFECYCLE_COLORS = {
   Rejalashtirilgan: 'bg-blue-50 text-blue-700 border-blue-200',
-  "O'rnatildi": 'bg-teal-50 text-teal-700 border-teal-200',
+  "O'rnatildi": 'bg-teal-50 text-teal-700 border-teal-200', // i18n-allow: stored clinical status value
   'Integratsiya jarayoni': 'bg-yellow-50 text-yellow-800 border-yellow-200',
   'Healing jarayoni': 'bg-yellow-50 text-yellow-800 border-yellow-200',
-  "Formik qo'yildi": 'bg-cyan-50 text-cyan-800 border-cyan-200',
+  "Formik qo'yildi": 'bg-cyan-50 text-cyan-800 border-cyan-200', // i18n-allow: stored clinical status value
   Formik: 'bg-cyan-50 text-cyan-800 border-cyan-200',
-  "Abutment qo'yildi": 'bg-purple-50 text-purple-700 border-purple-200',
+  "Abutment qo'yildi": 'bg-purple-50 text-purple-700 border-purple-200', // i18n-allow: stored clinical status value
   'Protez tayyor': 'bg-indigo-50 text-indigo-700 border-indigo-200',
   'Crown tayyor': 'bg-indigo-50 text-indigo-700 border-indigo-200',
   Tugallangan: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -39,18 +40,18 @@ export const LIFECYCLE_COLORS = {
 
 export const SHORT_STATUS_LABEL = {
   Rejalashtirilgan: 'Rejalashtirilgan',
-  "O'rnatildi": "O'rnatildi",
+  "O'rnatildi": "O'rnatildi", // i18n-allow: stored clinical status value
   'Integratsiya jarayoni': 'Integratsiyada',
   'Healing jarayoni': 'Integratsiyada',
-  "Formik qo'yildi": "Formik qo'yildi",
-  Formik: "Formik qo'yildi",
-  "Abutment qo'yildi": "Abutment qo'yildi",
+  "Formik qo'yildi": "Formik qo'yildi", // i18n-allow: stored clinical status value
+  Formik: "Formik qo'yildi", // i18n-allow: stored clinical status value
+  "Abutment qo'yildi": "Abutment qo'yildi", // i18n-allow: stored clinical status value
   'Protez tayyor': 'Koronka',
   'Crown tayyor': 'Koronka',
   Tugallangan: 'Tugallangan',
   Muvaffaqiyatsiz: 'Rad etildi',
   Failure: 'Rad etildi',
-  placed: "O'rnatildi",
+  placed: "O'rnatildi", // i18n-allow: stored clinical status value
   planned: 'Rejalashtirilgan',
   crown: 'Koronka',
   failure: 'Rad etildi',
@@ -58,10 +59,10 @@ export const SHORT_STATUS_LABEL = {
 
 export const STATUS_SELECT_OPTIONS = [
   'Rejalashtirilgan',
-  "O'rnatildi",
+  "O'rnatildi", // i18n-allow: stored clinical status value
   'Integratsiya jarayoni',
-  "Formik qo'yildi",
-  "Abutment qo'yildi",
+  "Formik qo'yildi", // i18n-allow: stored clinical status value
+  "Abutment qo'yildi", // i18n-allow: stored clinical status value
   'Protez tayyor',
   'Tugallangan',
   'Muvaffaqiyatsiz',
@@ -69,24 +70,28 @@ export const STATUS_SELECT_OPTIONS = [
 
 export const DISPLAY_TO_ENUM = {
   Rejalashtirilgan: 'planned',
-  "O'rnatildi": 'placed',
+  "O'rnatildi": 'placed', // i18n-allow: stored clinical status value
   'Healing jarayoni': 'healing',
-  "Formik qo'yildi": 'formik',
-  "Abutment qo'yildi": 'abutment',
+  "Formik qo'yildi": 'formik', // i18n-allow: stored clinical status value
+  "Abutment qo'yildi": 'abutment', // i18n-allow: stored clinical status value
   'Crown tayyor': 'crown',
   Tugallangan: 'completed',
   Failure: 'failure',
 };
 
 export const CLINICAL_STEPS = [
-  { id: 'reja', label: 'Reja', labelRu: 'План', lifecycleValue: 'Rejalashtirilgan', enumKeys: ['planned', 'Rejalashtirilgan'], rank: 0 },
-  { id: 'joylandi', label: "O'rnatildi", labelRu: 'Установлен', lifecycleValue: "O'rnatildi", enumKeys: ['placed', "O'rnatildi", 'Joylandi'], rank: 1 },
-  { id: 'integratsiya', label: 'Integratsiyada', labelRu: 'Интеграция', lifecycleValue: 'Integratsiya jarayoni', enumKeys: ['healing', 'Healing jarayoni', 'Integratsiya jarayoni'], rank: 2 },
-  { id: 'fomik', label: "Formik qo'yildi", labelRu: 'Формик', lifecycleValue: "Formik qo'yildi", enumKeys: ['formik', 'fomik', "Formik qo'yildi", 'Formik'], rank: 3 },
-  { id: 'abutment', label: "Abutment qo'yildi", labelRu: 'Абатмент', lifecycleValue: "Abutment qo'yildi", enumKeys: ['abutment', "Abutment qo'yildi"], rank: 4 },
-  { id: 'protez', label: 'Koronka', labelRu: 'Коронка', lifecycleValue: 'Protez tayyor', enumKeys: ['crown', 'Crown tayyor', 'Protez tayyor', 'Koronka'], rank: 5 },
-  { id: 'yakun', label: 'Yakun', labelRu: 'Финиш', lifecycleValue: 'Tugallangan', enumKeys: ['completed', 'Tugallangan'], rank: 6, isFinish: true },
+  { id: 'reja', label: 'Reja', labelKey: 'remaining.implants.stepper.reja', lifecycleValue: 'Rejalashtirilgan', enumKeys: ['planned', 'Rejalashtirilgan'], rank: 0 },
+  { id: 'joylandi', label: "O'rnatildi", labelKey: 'implants.status.placed', lifecycleValue: "O'rnatildi", enumKeys: ['placed', "O'rnatildi", 'Joylandi'], rank: 1 }, // i18n-allow: stored clinical status value
+  { id: 'integratsiya', label: 'Integratsiyada', labelKey: 'implants.status.healing', lifecycleValue: 'Integratsiya jarayoni', enumKeys: ['healing', 'Healing jarayoni', 'Integratsiya jarayoni'], rank: 2 },
+  { id: 'fomik', label: "Formik qo'yildi", labelKey: 'remaining.implants.stepper.formik', lifecycleValue: "Formik qo'yildi", enumKeys: ['formik', 'fomik', "Formik qo'yildi", 'Formik'], rank: 3 }, // i18n-allow: stored clinical status value
+  { id: 'abutment', label: "Abutment qo'yildi", labelKey: 'implants.status.abutment', lifecycleValue: "Abutment qo'yildi", enumKeys: ['abutment', "Abutment qo'yildi"], rank: 4 }, // i18n-allow: stored clinical status value
+  { id: 'protez', label: 'Koronka', labelKey: 'implants.status.crown', lifecycleValue: 'Protez tayyor', enumKeys: ['crown', 'Crown tayyor', 'Protez tayyor', 'Koronka'], rank: 5 },
+  { id: 'yakun', label: 'Yakun', labelKey: 'remaining.implants.stepper.finish', lifecycleValue: 'Tugallangan', enumKeys: ['completed', 'Tugallangan'], rank: 6, isFinish: true },
 ];
+
+export function clinicalStepLabel(step, t) {
+  return typeof t === 'function' ? t(step.labelKey) : step.labelKey;
+}
 
 const RANK_BY_STATUS = (() => {
   const map = { failure: -1, failed: -1, Failure: -1 };
@@ -115,6 +120,7 @@ export function isStepReached(step, rank) {
 }
 
 export function ClinicalStepper({ status, language = 'uz', onSelectStep, className }) {
+  const { t } = useTranslation();
   const display = normalizeLifecycleStatus(status);
   const rank = getStatusRank(status || display);
   const isFailure = rank < 0;
@@ -149,7 +155,7 @@ export function ClinicalStepper({ status, language = 'uz', onSelectStep, classNa
         {CLINICAL_STEPS.map((step, idx) => {
           const reached = isStepReached(step, rank);
           const isCurrent = (step.rank === rank) || (step.soft && rank === 3);
-          const label = language === 'ru' ? step.labelRu : step.label;
+          const label = clinicalStepLabel(step, t);
           const effectiveRank = step.soft ? 3 : step.rank;
           const lineTeal = !isFailure && rank > effectiveRank;
           return (
@@ -158,7 +164,7 @@ export function ClinicalStepper({ status, language = 'uz', onSelectStep, classNa
                 <button
                   type="button"
                   onClick={() => onSelectStep?.(step)}
-                  title={onSelectStep ? `${label} bosqichiga o'tkazish uchun bosing` : label}
+                  title={onSelectStep ? t('remaining.implants.stepper.moveTo', { label }) : label}
                   className={cn(
                     'min-h-[44px] min-w-[44px] flex items-center justify-center bg-transparent border-0 p-0',
                     onSelectStep ? 'cursor-pointer active:scale-95 group' : 'cursor-default'
@@ -185,7 +191,7 @@ export function ClinicalStepper({ status, language = 'uz', onSelectStep, classNa
                 </span>
                 {isCurrent && (
                   <span className="text-[10px] font-black uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 shrink-0">
-                    {language === 'ru' ? 'текущий' : 'joriy'}
+                    {t('remaining.implants.stepper.current')}
                   </span>
                 )}
               </button>
@@ -199,7 +205,7 @@ export function ClinicalStepper({ status, language = 'uz', onSelectStep, classNa
         {CLINICAL_STEPS.map((step, idx) => {
           const reached = isStepReached(step, rank);
           const isCurrent = (step.rank === rank) || (step.soft && rank === 3);
-          const label = language === 'ru' ? step.labelRu : step.label;
+          const label = clinicalStepLabel(step, t);
           const effectiveRank = step.soft ? 3 : step.rank;
           const lineTeal = !isFailure && rank > effectiveRank;
 
@@ -208,7 +214,7 @@ export function ClinicalStepper({ status, language = 'uz', onSelectStep, classNa
               <button
                 type="button"
                 onClick={() => onSelectStep?.(step)}
-                title={onSelectStep ? `${label} bosqichiga o'tkazish uchun bosing` : label}
+                title={onSelectStep ? t('remaining.implants.stepper.moveTo', { label }) : label}
                 className={cn(
                   'flex flex-col items-center gap-1.5 shrink-0 min-w-[54px] bg-transparent border-0 p-0 text-left transition-all',
                   onSelectStep ? 'cursor-pointer hover:scale-105 active:scale-95 group' : 'cursor-default'
@@ -241,7 +247,7 @@ export function ClinicalStepper({ status, language = 'uz', onSelectStep, classNa
 
       {isFailure && (
         <p className="text-[11px] font-bold text-rose-600 mt-2 text-center">
-          Failure — klinik bosqichlar to&apos;xtatilgan
+          {t('remaining.implants.stepper.failureStopped')}
         </p>
       )}
     </div>

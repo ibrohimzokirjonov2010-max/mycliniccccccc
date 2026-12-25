@@ -22,6 +22,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { pathAfterLogin } from '@/lib/authSession';
 import { applyRememberPreference } from '@/lib/sessionPersist';
 import { MyClinicLogoImage } from '@/components/ui/ShifoCrmLogo';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import { TRIAL_DAYS } from '@/config/landingPricing';
 import { mergeLoginFields } from '@/lib/loginForm';
 import {
   consumeLandingHandoff,
@@ -95,10 +97,10 @@ export default function Login() {
         }
         markOnboardingDone();
         if (setAuthData) setAuthData(result.user);
-        toast.success('Xush kelibsiz!');
+        toast.success(t('login.welcomeToast'));
         navigate(result.path);
       } catch {
-        if (!cancelled) setError('Sessiya ochilmadi. Klinika ID va login bilan kiring.');
+        if (!cancelled) setError(t('login.sessionFailed'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -144,7 +146,7 @@ export default function Login() {
       || rememberNode?.getAttribute?.('aria-checked') === 'true';
 
     if (!clinicId || !username || !password) {
-      setError('Iltimos, barcha maydonlarni to\'ldiring');
+      setError(t('login.fillAllFields'));
       return;
     }
 
@@ -157,7 +159,7 @@ export default function Login() {
       const result = await base44.auth.login(clinicId, username, password);
 
       if (result.success) {
-        toast.success('Xush kelibsiz!');
+        toast.success(t('login.welcomeToast'));
         
         if (setAuthData) {
           setAuthData(result.user);
@@ -165,12 +167,12 @@ export default function Login() {
 
         navigate(pathAfterLogin(window.location.pathname, window.location.search, result.user.role), { replace: true });
       } else {
-        setError(result.error || 'Kirishda xatolik yuzi berdi');
+        setError(result.error || t('login.invalidCredentials'));
         toast.error(result.error);
       }
     } catch (error) {
       console.error('Login error:', error);
-      setError('Server bilan aloqa uzildi');
+      setError(t('login.serverError'));
     } finally {
       clearTimeout(watchdog);
       setLoading(false);
@@ -182,7 +184,7 @@ export default function Login() {
   };
 
   const handleLanguageNext = () => {
-    const langCode = selectedLang === 'ru' ? 'ru' : 'uz';
+    const langCode = selectedLang === 'ru' ? 'ru' : selectedLang === 'en' ? 'en' : 'uz';
     changeLanguage(langCode);
     markOnboardingDone();
     setOnboardingStep(3);
@@ -212,8 +214,8 @@ export default function Login() {
               >
                 🌍
               </motion.div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Xush kelibsiz!</h1>
-              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Davom etish uchun mamlakatingizni tanlang</p>
+              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">{t('login.welcome')}</h1>
+              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">{t('login.pickCountry')}</p>
             </div>
 
             <div className="bg-white rounded-[2rem] p-6 shadow-2xl shadow-slate-200/60 border border-white space-y-3">
@@ -223,7 +225,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇺🇿</span>
-                  <span className="text-sm font-black text-slate-800">O‘zbekiston</span>
+                  <span className="text-sm font-black text-slate-800">{t('login.uzbekistan')}</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedCountry === 'uz' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedCountry === 'uz' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -236,7 +238,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇹🇯</span>
-                  <span className="text-sm font-black text-slate-800">Tojikiston</span>
+                  <span className="text-sm font-black text-slate-800">{t('login.tajikistan')}</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedCountry === 'tj' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedCountry === 'tj' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -250,7 +252,7 @@ export default function Login() {
               onClick={handleCountryNext}
               className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold uppercase tracking-wider transition-all shadow-lg shadow-blue-200 active:scale-95 border-none"
             >
-              Davom etish
+              {t('common.continue')}
             </Button>
           </div>
         </div>
@@ -274,8 +276,8 @@ export default function Login() {
               >
                 💬
               </motion.div>
-              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">Xush kelibsiz!</h1>
-              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">Ishlash uchun tilni tanlang</p>
+              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight text-center">{t('login.welcome')}</h1>
+              <p className="text-slate-400 font-bold mt-1.5 text-xs text-center">{t('login.pickLanguage')}</p>
             </div>
 
             <div className="bg-white rounded-[2rem] p-6 shadow-2xl shadow-slate-200/60 border border-white space-y-3">
@@ -285,7 +287,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇺🇿</span>
-                  <span className="text-sm font-black text-slate-800">O'zbekcha (Lotincha)</span>
+                  <span className="text-sm font-black text-slate-800">{t('login.uzLatin')}</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedLang === 'uz-lat' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedLang === 'uz-lat' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -298,7 +300,7 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇺🇿</span>
-                  <span className="text-sm font-black text-slate-800">Ўзбекча (Кирилча)</span>
+                  <span className="text-sm font-black text-slate-800">{t('login.uzCyrillic')}</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedLang === 'uz-cyr' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedLang === 'uz-cyr' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -311,10 +313,23 @@ export default function Login() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🇷🇺</span>
-                  <span className="text-sm font-black text-slate-800">Русский</span>
+                  <span className="text-sm font-black text-slate-800">{t('login.russian')}</span>
                 </div>
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedLang === 'ru' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
                   {selectedLang === 'ru' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                </div>
+              </button>
+
+              <button 
+                onClick={() => setSelectedLang('en')}
+                className={`w-full flex items-center justify-between p-4 bg-slate-50/50 rounded-2xl border transition-all active:scale-[0.98] ${selectedLang === 'en' ? 'border-blue-500 bg-blue-55 shadow-sm' : 'border-slate-100'}`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">🇬🇧</span>
+                  <span className="text-sm font-black text-slate-800">{t('login.english')}</span>
+                </div>
+                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${selectedLang === 'en' ? 'border-blue-500 bg-blue-500 text-white shadow-sm' : 'border-slate-300'}`}>
+                  {selectedLang === 'en' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                 </div>
               </button>
             </div>
@@ -325,7 +340,7 @@ export default function Login() {
               onClick={handleLanguageNext}
               className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold uppercase tracking-wider transition-all shadow-lg shadow-blue-200 active:scale-95 border-none"
             >
-              Davom etish
+              {t('common.continue')}
             </Button>
           </div>
         </div>
@@ -340,7 +355,7 @@ export default function Login() {
             onClick={completeOnboarding} 
             className="absolute top-6 right-6 px-4 py-1.5 rounded-full border border-white/20 bg-white/5 backdrop-blur-md text-[10px] font-black uppercase text-white tracking-widest active:scale-90 transition-all z-50"
           >
-            O'tkazish
+            {t('login.skip')}
           </button>
         ) : null}
 
@@ -522,14 +537,14 @@ export default function Login() {
 
           <div className="text-center px-6 max-w-[340px] space-y-2 mt-2">
             <h2 className="text-xl font-extrabold tracking-tight leading-tight">
-              {slideIndex === 1 && "Sizning sog'lig'ingiz — bizning ustuvor vazifamiz"}
-              {slideIndex === 2 && "Qabulga oson yoziling"}
-              {slideIndex === 3 && "Bemorlar tarixini nazorat qiling"}
+              {slideIndex === 1 && t('login.slide1Title')}
+              {slideIndex === 2 && t('login.slide2Title')}
+              {slideIndex === 3 && t('login.slide3Title')}
             </h2>
             <p className="text-xs text-white/60 font-semibold leading-normal">
-              {slideIndex === 1 && "Istalgan vaqtda va istalgan joyda malakali shifokorlar va tibbiy xizmatlardan foydalaning."}
-              {slideIndex === 2 && "Mutaxassis qabuliga bir necha bosqich orqali yoziling."}
-              {slideIndex === 3 && "Aqlli eslatmalar yordamida dorilarni o'z vaqtida qabul qiling."}
+              {slideIndex === 1 && t('login.slide1Text')}
+              {slideIndex === 2 && t('login.slide2Text')}
+              {slideIndex === 3 && t('login.slide3Text')}
             </p>
           </div>
 
@@ -552,14 +567,14 @@ export default function Login() {
               onClick={() => setOnboardingStep(onboardingStep + 1)}
               className="w-full h-12 bg-white/10 hover:bg-white/15 text-white border border-white/10 rounded-full font-black uppercase tracking-wider transition-all active:scale-95 shadow-lg"
             >
-              Davom etish
+              {t('common.continue')}
             </Button>
           ) : (
             <Button 
               onClick={completeOnboarding}
               className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-black uppercase tracking-wider transition-all shadow-lg shadow-blue-500/20 active:scale-95 border-none"
             >
-              Boshlash
+              {t('login.start')}
             </Button>
           )}
         </div>
@@ -581,10 +596,11 @@ export default function Login() {
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-[400px] z-10"
       >
-        <div className="mb-4 flex justify-start">
+        <div className="mb-4 flex items-center justify-between">
           <Link to="/landing" className="text-xs font-bold text-slate-400 transition-colors hover:text-teal-600">
-            ← Bosh sahifa
+            ← {t('login.home')}
           </Link>
+          <LanguageSwitcher variant="minimal" />
         </div>
         <div className="text-center mb-6">
           <motion.div
@@ -594,8 +610,8 @@ export default function Login() {
           >
             <MyClinicLogoImage variant="light" className="h-16 w-auto" />
           </motion.div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Kirish</h1>
-          <p className="text-slate-400 font-bold mt-1.5 uppercase text-[9px] tracking-[0.2em]">{loginRole === 'admin' ? 'Klinika egasi' : 'Shifokor / Xodim'}</p>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">{t('login.loginButton')}</h1>
+          <p className="text-slate-400 font-bold mt-1.5 uppercase text-[9px] tracking-[0.2em]">{loginRole === 'admin' ? t('login.clinicOwner') : t('login.doctorStaff')}</p>
         </div>
 
         <div className="bg-white rounded-[2rem] p-6 sm:p-8 shadow-2xl shadow-slate-200/60 border border-white relative overflow-hidden">
@@ -606,14 +622,14 @@ export default function Login() {
               onClick={() => switchLoginRole('admin')}
               className={`flex-1 py-2 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all duration-200 ${loginRole === 'admin' ? 'bg-white shadow-md text-teal-600' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              Klinika egasi
+              {t('login.clinicOwner')}
             </button>
             <button
               type="button"
               onClick={() => switchLoginRole('doctor')}
               className={`flex-1 py-2 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all duration-200 ${loginRole === 'doctor' ? 'bg-white shadow-md text-teal-600' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              Shifokor
+              {t('login.doctor')}
             </button>
           </div>
 
@@ -638,17 +654,17 @@ export default function Login() {
                 applyRememberPreference(localStorage, true);
                 const accepted = await acceptServerLogin(payload);
                 if (!accepted.success) {
-                  setError('Sessiya ochilmadi');
+                  setError(t('login.sessionFailed'));
                   return;
                 }
                 if (setAuthData) setAuthData(accepted.user);
-                toast.success('Xush kelibsiz!');
+                toast.success(t('login.welcomeToast'));
                 navigate(pathAfterLogin('/', '', accepted.user.role), { replace: true });
               }}
               onComplete={() => navigate('/register?google=1')}
             />
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">Klinika ID</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">{t('login.clinicId')}</Label>
               <div className="relative group">
                 <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
@@ -667,7 +683,7 @@ export default function Login() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">Foydalanuvchi nomi</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">{t('login.username')}</Label>
               <div className="relative group">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
@@ -686,7 +702,7 @@ export default function Login() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">Parol</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">{t('login.password')}</Label>
               <div className="relative group">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-teal-500 transition-colors" />
                 <Input 
@@ -719,7 +735,7 @@ export default function Login() {
                   onCheckedChange={(checked) => setForm((prev) => ({ ...prev, rememberMe: !!checked }))}
                   className="rounded-md border-slate-200 data-[state=checked]:bg-teal-600 data-[state=checked]:border-teal-600"
                 />
-                <label htmlFor="remember" className="text-xs font-bold text-slate-500 cursor-pointer select-none">Eslab qolish</label>
+                <label htmlFor="remember" className="text-xs font-bold text-slate-500 cursor-pointer select-none">{t('login.rememberMe')}</label>
               </div>
               <button
                 type="button"
@@ -727,7 +743,7 @@ export default function Login() {
                 className="text-xs font-bold text-teal-600 hover:underline decoration-2 underline-offset-4 tracking-tight"
                 onClick={() => setForgotOpen(true)}
               >
-                Parolni unutdingizmi?
+                {t('login.forgotPassword')}
               </button>
             </div>
 
@@ -740,7 +756,7 @@ export default function Login() {
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <span className="flex items-center gap-2">
-                  Kirish <ArrowRight className="w-4 h-4" />
+                  {t('login.loginButton')} <ArrowRight className="w-4 h-4" />
                 </span>
               )}
             </Button>
@@ -750,21 +766,21 @@ export default function Login() {
         <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
           <DialogContent className="max-w-md rounded-2xl" data-testid="forgot-password-dialog">
             <DialogHeader>
-              <DialogTitle>Parolni tiklash</DialogTitle>
+              <DialogTitle>{t('login.resetTitle')}</DialogTitle>
               <DialogDescription>
-                Parolni shu yerda avtomatik tiklab bo‘lmaydi: tizimda email yoki SMS kanali yo‘q.
+                {t('login.resetNoChannel')}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3 text-sm text-slate-600">
-              <p>Klinika xodimi bo‘lsangiz, yangi parolni klinika administratoridan so‘rang.</p>
-              <p>Klinika egasi bo‘lsangiz, EvroDent yordamiga so‘rov yuboring. Havola Telegramda ochiladi, xabar o‘zingiz yuborasiz.</p>
+              <p>{t('login.resetStaff')}</p>
+              <p>{t('login.resetOwner')}</p>
               <a
-                href={`https://t.me/dentist_shaxin?text=${encodeURIComponent(`Parolni tiklash so'rovi. Klinika: ${form.clinicId || '—'}. Login: ${form.username || '—'}`)}`}
+                href={`https://t.me/dentist_shaxin?text=${encodeURIComponent(t('login.resetMessage', { clinic: form.clinicId || '—', login: form.username || '—' }))}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex font-bold text-teal-700 underline"
               >
-                EvroDent yordamiga yozish
+                {t('login.resetHelp')}
               </a>
             </div>
           </DialogContent>
@@ -772,18 +788,18 @@ export default function Login() {
 
         <div className="mt-8 text-center">
           <p className="text-xs font-bold text-slate-400">
-            Hisobingiz yo'qmi?{' '}
+            {t('login.noAccount')}{' '}
             <Link
               to="/register?from=landing"
               className="text-teal-600 hover:underline decoration-2 underline-offset-4"
             >
-              Ro'yxatdan o'tish (14 kun bepul)
+              {t('login.registerCta', { days: TRIAL_DAYS })}
             </Link>
           </p>
           <p className="mt-3 flex items-center justify-center gap-3 text-[11px] font-semibold text-slate-400">
-            <Link to="/privacy" className="hover:text-teal-600">Maxfiylik siyosati</Link>
+            <Link to="/privacy" className="hover:text-teal-600">{t('login.privacy')}</Link>
             <span aria-hidden="true">·</span>
-            <Link to="/terms" className="hover:text-teal-600">Foydalanish shartlari</Link>
+            <Link to="/terms" className="hover:text-teal-600">{t('login.terms')}</Link>
           </p>
           <div className="flex items-center justify-center gap-6 pt-6 mt-6 border-t border-slate-200/50">
             <div className="flex items-center gap-2">

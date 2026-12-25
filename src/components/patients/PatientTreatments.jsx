@@ -18,7 +18,9 @@ import { displayServiceName } from '@/lib/displayText';
 import { isPlanLocked, PLAN_LOCKED_BADGE, PLAN_LOCKED_TOOLTIP } from '@/lib/planLock';
 import { implantStatusClass, implantStepStatusLabel } from '@/lib/implantStatus';
 
+// i18n-allow: stored clinical status
 const REMOVED_TOOTH_STATUS = 'Olib tashlangan';
+// i18n-allow: stored clinical status
 const EXTRACTION_SERVICE_REGEX = /(aqil\s*tish|tish).*(olish|sug'?urish)|olib\s*tashlash|ekstraks|extraction|удалени/i;
 
 const isExtractionService = (service) => {
@@ -33,7 +35,7 @@ const isExtractionService = (service) => {
 };
 
 const formatPlanName = (name, t) => {
-  if (!name) return t ? t('patientProfile.treatmentPlanSingular') || t('patientTreatments.title') : 'Davolash rejasi';
+  if (!name) return t('patientProfile.treatmentPlanSingular');
   // Qavs ichidagi tish raqamini ajratib olamiz: masalan "(#11)" yoki "(#31)"
   const toothMatch = name.match(/\s*\(#\d+\)$/);
   const toothSuffix = toothMatch ? toothMatch[0] : '';
@@ -45,7 +47,7 @@ const formatPlanName = (name, t) => {
   if (parts.length <= 2) return name; // Agar 2 ta yoki undan kam xizmat bo'lsa, o'zgartirmaymiz
   
   // Dastlabki 2 ta xizmat nomi + qolganlar soni
-  const countSuffix = t ? ` +${parts.length - 2} ${t('common.count')}` : ` +${parts.length - 2} ta`;
+  const countSuffix = ` +${parts.length - 2} ${t('common.count')}`;
   const compactBase = parts.slice(0, 2).join(', ') + countSuffix;
   return compactBase + toothSuffix;
 };
@@ -62,33 +64,40 @@ const getServiceDepartment = (service, t) => {
     ''
   ).toLowerCase();
 
-  if (raw.includes('implant')) return t ? t('patientTreatments.departments.implant') : 'Implantatsiya';
-  if (raw.includes('bolalar') || raw.includes('child')) return t ? t('patientTreatments.departments.child') : 'Bolalar stomatologiyasi';
-  if (raw.includes('gigiyena') || raw.includes('profilaktika') || raw.includes('skaler')) return t ? t('patientTreatments.departments.hygiene') : 'Gigiyena va profilaktika';
-  if (raw.includes('vinir') || raw.includes('oqartirish') || raw.includes('bleaching') || raw.includes('estetik')) return t ? t('patientTreatments.departments.esthetics') : 'Estetik stomatologiya';
-  if (raw.includes('endo') || raw.includes('kanal')) return t ? t('patientTreatments.departments.endodontics') : 'Endodontiya';
-  if (raw.includes('olish') || raw.includes('sug\'urish') || raw.includes('xirurg') || raw.includes('anesteziya')) return t ? t('patientTreatments.departments.surgery') : 'Xirurgiya';
-  if (raw.includes('karonka') || raw.includes('protez') || raw.includes('sirkoniy') || raw.includes('ko\'prik')) return t ? t('patientTreatments.departments.orthopedics') : 'Ortopediya';
-  if (raw.includes('breket') || raw.includes('reteyner') || raw.includes('plastinka') || raw.includes('ortodont')) return t ? t('patientTreatments.departments.orthodontics') : 'Ortodontiya';
-  return t ? t('patientTreatments.departments.general') : 'Davolash bo\'limi';
+  if (raw.includes('implant')) return t('patientTreatments.departments.implant');
+  // i18n-allow: stored clinical status
+  if (raw.includes('bolalar') || raw.includes('child')) return t('patientTreatments.departments.child');
+  // i18n-allow: stored clinical status
+  if (raw.includes('gigiyena') || raw.includes('profilaktika') || raw.includes('skaler')) return t('patientTreatments.departments.hygiene');
+  // i18n-allow: stored clinical status
+  if (raw.includes('vinir') || raw.includes('oqartirish') || raw.includes('bleaching') || raw.includes('estetik')) return t('patientTreatments.departments.esthetics');
+  // i18n-allow: stored clinical status
+  if (raw.includes('endo') || raw.includes('kanal')) return t('patientTreatments.departments.endodontics');
+  // i18n-allow: stored clinical status
+  if (raw.includes('olish') || raw.includes('sug\'urish') || raw.includes('xirurg') || raw.includes('anesteziya')) return t('patientTreatments.departments.surgery');
+  // i18n-allow: stored clinical status
+  if (raw.includes('karonka') || raw.includes('protez') || raw.includes('sirkoniy') || raw.includes('ko\'prik')) return t('patientTreatments.departments.orthopedics');
+  // i18n-allow: stored clinical status
+  if (raw.includes('breket') || raw.includes('reteyner') || raw.includes('plastinka') || raw.includes('ortodont')) return t('patientTreatments.departments.orthodontics');
+  return t('patientTreatments.departments.general');
 };
 
 const formatPlanDepartmentName = (plan, t) => {
-  if (!plan) return t ? t('patientProfile.treatmentPlanSingular') || t('patientTreatments.title') : 'Davolash rejasi';
+  if (!plan) return t('patientProfile.treatmentPlanSingular');
 
   const toothSuffix = plan?.tooth_number ? ` (#${plan.tooth_number})` : '';
   const services = Array.isArray(plan?.services) ? plan.services : [];
 
   if (!services.length) {
-    return `${formatPlanName(plan?.name || plan?.title || (t ? t('patientProfile.treatmentPlanSingular') || t('patientTreatments.title') : 'Davolash rejasi'), t)}`;
+    return `${formatPlanName(plan?.name || plan?.title || t('patientProfile.treatmentPlanSingular'), t)}`;
   }
 
   const departments = [...new Set(services.map(s => getServiceDepartment(s, t)).filter(Boolean))];
   if (!departments.length) {
-    return `${formatPlanName(plan?.name || plan?.title || (t ? t('patientProfile.treatmentPlanSingular') || t('patientTreatments.title') : 'Davolash rejasi'), t)}`;
+    return `${formatPlanName(plan?.name || plan?.title || t('patientProfile.treatmentPlanSingular'), t)}`;
   }
 
-  const countSuffix = t ? ` +${departments.length - 2} ${t('common.count')}` : ` +${departments.length - 2} ta`;
+  const countSuffix = ` +${departments.length - 2} ${t('common.count')}`;
   const compactDepartments = departments.length > 2
     ? `${departments.slice(0, 2).join(', ')}${countSuffix}`
     : departments.join(', ');
@@ -102,9 +111,9 @@ const toDateSafe = (value) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const formatDate = (value, language, { withTime = false } = {}) => {
+const formatDate = (value, language, { withTime = false } = {}, t) => {
   const date = toDateSafe(value);
-  if (!date) return language === 'uz' ? "Noma'lum" : language === 'ru' ? "Неизвестно" : "Unknown";
+  if (!date) return t ? t('common.unknown') : '';
 
   const locale = language === 'uz' ? 'uz-UZ' : language === 'ru' ? 'ru-RU' : 'en-US';
   const dateStr = date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -221,8 +230,8 @@ function PatientTreatments({
       <EmptyState 
         icon={ClipboardList} 
         variant="purple"
-        title={t('patientTreatments.emptyTitle') || "Davolash rejalari mavjud emas"} 
-        description={t('patientTreatments.emptyDesc') || "Ushbu bemor uchun hali davolash rejasi tuzilmagan."}
+        title={t('patientTreatments.emptyTitle')} 
+        description={t('patientTreatments.emptyDesc')}
       />
     );
   }
@@ -297,23 +306,30 @@ function PatientTreatments({
           const svcName = String(service.service_name || service.name || '').toLowerCase();
           
           let derivedCondition = null;
+          // i18n-allow: stored clinical status
           let derivedTreatment = service.service_name || service.name || 'Davolangan';
           const isExtraction = isExtractionService(service);
           
           if (isExtraction) {
             derivedCondition = REMOVED_TOOTH_STATUS;
             derivedTreatment = REMOVED_TOOTH_STATUS;
+          // i18n-allow: stored clinical status
           } else if (svcName.includes('implant')) {
             derivedTreatment = 'Implant';
+          // i18n-allow: stored clinical status
           } else if (svcName.includes('vinir') || svcName.includes('veneer')) {
             derivedTreatment = 'Veneer';
+          // i18n-allow: stored clinical status
           } else if (svcName.includes('karonka') || svcName.includes('toj') || svcName.includes('crown') || svcName.includes('protez') || svcName.includes('metallokeramika')) {
             derivedTreatment = 'Toj';
+          // i18n-allow: stored clinical status
           } else if (svcName.includes('plomba') || svcName.includes('restavratsiya')) {
             derivedTreatment = 'Restavratsiya';
+          // i18n-allow: stored clinical status
           } else if (svcName.includes('endo') || svcName.includes('kanal') || svcName.includes('pulpit')) {
             derivedCondition = 'Pulpit';
             derivedTreatment = 'Kanal';
+          // i18n-allow: stored clinical status
           } else if (svcName.includes('kariyes') || svcName.includes('caries') || svcName.includes('karies')) {
             derivedCondition = 'Kariyes';
             derivedTreatment = 'Davolangan';
@@ -326,6 +342,7 @@ function PatientTreatments({
               tooth_number: toothNumber,
               condition: derivedCondition || (existingRecord ? existingRecord.condition : null),
               treatment: derivedTreatment || (existingRecord ? existingRecord.treatment : null),
+              // i18n-allow: stored clinical status
               notes: existingRecord?.notes || `Tizim orqali avtomatik kiritildi (${service.service_name || service.name || 'xizmat'})`,
             };
 
@@ -340,6 +357,7 @@ function PatientTreatments({
               await base44.entities.ToothRecord.update(existingRecord.id, {
                 condition: null,
                 treatment: null,
+                // i18n-allow: stored clinical status
                 notes: (existingRecord.notes || '') + " (Qaytarildi)"
               });
             }
@@ -356,10 +374,10 @@ function PatientTreatments({
       setSelectedPlan(prev => (prev ? { ...prev, services: updatedServices, status: nextStatus } : prev));
 
       setIsEditingServices(false);
-      toast.success("Xizmatlar holati saqlandi");
+      toast.success(t('patientTreatments.servicesSaved'));
     } catch (e) {
       console.error(e);
-      toast.error("Saqlashda xatolik yuz berdi");
+      toast.error(t('common.errorSave'));
     } finally {
       setSavingServices(false);
     }
@@ -495,7 +513,7 @@ function PatientTreatments({
                   )}
                   <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 border border-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-500">
                     <Calendar className="w-3 h-3 text-blue-400" />
-                    {plan.created_date ? formatDate(plan.created_date, language) : '--'}
+                    {plan.created_date ? formatDate(plan.created_date, language, {}, t) : '--'}
                   </span>
                   {plan.installment_plan && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-100 px-2 py-0.5 text-[9px] font-black text-blue-700">
@@ -590,11 +608,11 @@ function PatientTreatments({
                       )}
                       <span className="inline-flex items-center gap-1 text-[9px] font-bold text-slate-400 bg-slate-50 border border-slate-100 px-1.5 py-0.5 rounded">
                         <Calendar className="w-2.5 h-2.5 text-blue-400" />
-                        {plan.created_date ? formatDate(plan.created_date, language) : '--'}
+                        {plan.created_date ? formatDate(plan.created_date, language, {}, t) : '--'}
                         {plan.created_date && (
                           <span className="text-slate-300">·</span>
                         )}
-                        {plan.created_date ? formatDate(plan.created_date, language, { withTime: true }).split(', ')[1] : ''}
+                        {plan.created_date ? formatDate(plan.created_date, language, { withTime: true }, t).split(', ')[1] : ''}
                       </span>
                       {plan.installment_plan && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 border border-blue-100 rounded text-[9px] font-black text-blue-600 uppercase">
@@ -753,7 +771,7 @@ function PatientTreatments({
                        <div>
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('patientTreatments.details.createdDate')}</p>
                           <p className="font-black text-slate-900 text-[15px] sm:text-lg mt-0.5 break-words">
-                            {formatDate(selectedPlan.created_date || selectedPlan.created_at, language)}
+                            {formatDate(selectedPlan.created_date || selectedPlan.created_at, language, {}, t)}
                           </p>
                        </div>
                     </div>
@@ -764,7 +782,7 @@ function PatientTreatments({
                        <div>
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('patientTreatments.details.completedDate')}</p>
                           <p className="font-black text-slate-900 text-[15px] sm:text-lg mt-0.5 break-words">
-                            {selectedPlan.updated_date && selectedPlan.status === 'Completed' ? formatDate(selectedPlan.updated_date, language) : t('patientTreatments.details.notCompleted')}
+                            {selectedPlan.updated_date && selectedPlan.status === 'Completed' ? formatDate(selectedPlan.updated_date, language, {}, t) : t('patientTreatments.details.notCompleted')}
                           </p>
                        </div>
                     </div>
@@ -839,7 +857,7 @@ function PatientTreatments({
                                   return (
                                      <tr key={idx} className="border-b border-blue-50/50 last:border-0 hover:bg-blue-50/40 transition-colors">
                                         <td className="px-3 sm:px-4 py-2 text-[10px] sm:text-[11px] font-medium text-slate-600">
-                                           {formatDate(d, language)}
+                                           {formatDate(d, language, {}, t)}
                                         </td>
                                         <td className="px-3 sm:px-4 py-2 text-[10px] sm:text-[11px] font-black text-slate-900 text-right whitespace-nowrap">
                                            {formatCurrency(Math.round(selectedPlan.installment_plan.monthly_amount))}

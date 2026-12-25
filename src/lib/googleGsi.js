@@ -7,10 +7,11 @@
  */
 
 import { GOOGLE_NONCE_KEY } from './googleStart.js';
+import { translate } from './appTranslate.js';
 
-export const GOOGLE_UNAVAILABLE = 'Google orqali ulanib bo‘lmadi. Qayta urinib ko‘ring yoki telefon/parol bilan davom eting.';
-export const GOOGLE_ROLE_FIRST = 'Avval rolingizni tanlang';
-export const GOOGLE_ROLE_HINT = 'Google bilan davom etish uchun avval rolni tanlang';
+export const GOOGLE_UNAVAILABLE = translate('remaining.lib.googleUnavailable');
+export const GOOGLE_ROLE_FIRST = translate('remaining.lib.googleRoleFirst');
+export const GOOGLE_ROLE_HINT = translate('remaining.lib.googleRoleHint');
 export const GSI_SCRIPT_SRC = 'https://accounts.google.com/gsi/client?hl=uz';
 export const GSI_SCRIPT_TIMEOUT_MS = 8000;
 export const GSI_IFRAME_TIMEOUT_MS = 2500;

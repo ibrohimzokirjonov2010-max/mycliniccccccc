@@ -13,6 +13,7 @@ import { AUTH_STORAGE_KEY, REMEMBER_FLAG_KEY, createAuthStorage } from '@/lib/se
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
 import { dropMissingWriteColumn, missingColumnFromError } from './missingColumn';
+import { translate } from '../lib/appTranslate.js';
 
 export const USER_PUBLIC_COLUMNS = [
   'id', 'clinic_id', 'username', 'name', 'full_name', 'phone', 'specialty',
@@ -43,7 +44,7 @@ async function selectPublic(table, columns, build) {
 function rejectProtectedColumn(error) {
   const missing = missingColumnFromError(error);
   if (missing && USER_AUTH_COLUMNS.has(missing)) {
-    const err = new Error(`Majburiy ustun yo'q: ${missing}`);
+    const err = new Error(translate('remaining.api.requiredColumnMissing', { column: missing }));
     err.code = error.code;
     throw err;
   }
@@ -535,7 +536,7 @@ export const db = {
     },
 
     create: async (user) => {
-      if (user?.password) throw new Error('Parol faqat serverda saqlanadi');
+      if (user?.password) throw new Error(translate('remaining.api.passwordServerOnly'));
       const MAX_RETRIES = 3;
       let record = {
         ...user,
@@ -561,7 +562,7 @@ export const db = {
     },
 
     update: async (id, updates) => {
-      if (updates?.password) throw new Error('Parol faqat serverda saqlanadi');
+      if (updates?.password) throw new Error(translate('remaining.api.passwordServerOnly'));
       const MAX_RETRIES = 3;
       let record = { ...updates };
       delete record.password;
@@ -634,7 +635,7 @@ export const db = {
         if (error) {
            // If bucket doesn't exist, this is a common first-time error
            if (error.message.includes('not found')) {
-             console.error(`Bucket "${bucket}" topilmadi. Iltimos Supabase panelidan "${bucket}" nomli public bucket yarating.`);
+             console.error(`Bucket "${bucket}" was not found. Create a public bucket named "${bucket}" in the Supabase panel.`);
            }
            throw error;
         }
@@ -668,7 +669,7 @@ if (typeof window !== 'undefined' && supabaseUrl) {
         // which can read its own clinic row (id) under RLS.
         if (!session) return;
         await supabase.from('clinics').select('id').limit(1);
-        console.debug('🏓 [Supabase] Keep-alive ping yuborildi');
+        console.debug('🏓 [Supabase] Keep-alive ping sent');
       } catch {
         // Xato bo'lsa jim o'tkazib yuborish — konsolni to'ldirmaslik
       }

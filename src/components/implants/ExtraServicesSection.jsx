@@ -16,7 +16,7 @@ import { formatClinicDate } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { getOrSeedExtraServices } from './ExtraServicesManagerModal';
 
-const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa'];
+const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa']; // i18n-allow: stored catalog category ids
 const QUICK_PRICES = [100000, 200000, 300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000];
 const STORAGE_KEY = 'clinic_extra_services_catalog_v2';
 
@@ -29,12 +29,12 @@ export default function ExtraServicesSection({
   onDeletePatientOperation,
   onOpenStatusSheet
 }) {
-  const { language } = useTranslation();
+  const { t } = useTranslation();
   const [subView, setSubView] = useState('catalog'); // 'catalog' | 'patient_records'
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Barchasi');
+  const [selectedCategory, setSelectedCategory] = useState('Barchasi'); // i18n-allow: stored catalog category id
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -55,7 +55,7 @@ export default function ExtraServicesSection({
       setServices(list);
     } catch (e) {
       console.error(e);
-      toast.error("Xizmatlar ro'yxatini yuklashda xatolik");
+      toast.error(t('remaining.implants.extra.loadError'));
     } finally {
       setLoading(false);
     }
@@ -67,7 +67,7 @@ export default function ExtraServicesSection({
 
   const filteredServices = useMemo(() => {
     return services.filter(s => {
-      if (selectedCategory !== 'Barchasi' && s.category !== selectedCategory) return false;
+      if (selectedCategory !== 'Barchasi' && s.category !== selectedCategory) return false; // i18n-allow: stored catalog category id
       if (search) {
         const q = search.toLowerCase();
         const nameMatch = (s.name || '').toLowerCase().includes(q);
@@ -89,12 +89,12 @@ export default function ExtraServicesSection({
   const handleSaveService = async (e) => {
     e?.preventDefault();
     if (!formData.name?.trim()) {
-      toast.warning("Iltimos, xizmat nomini kiriting!");
+      toast.warning(t('remaining.implants.extra.needName'));
       return;
     }
     const numPrice = Number(formData.price);
     if (isNaN(numPrice) || numPrice < 0) {
-      toast.warning("Iltimos, to'g'ri narx kiriting!");
+      toast.warning(t('remaining.implants.extra.needPrice'));
       return;
     }
 
@@ -111,7 +111,7 @@ export default function ExtraServicesSection({
           description: formData.description?.trim() || '',
           is_active: formData.is_active !== false
         } : s);
-        toast.success(`"${formData.name}" xizmati va narxi muvaffaqiyatli yangilandi!`);
+        toast.success(t('remaining.implants.extra.updatedPrice', { name: formData.name }));
       } else {
         // Create new
         const newSvc = {
@@ -123,7 +123,7 @@ export default function ExtraServicesSection({
           is_active: true
         };
         updatedList = [newSvc, ...services];
-        toast.success(`Yangi xizmat qo'shildi: ${newSvc.name} (${numPrice.toLocaleString()} so'm)`);
+        toast.success(t('remaining.implants.extra.added', { name: newSvc.name, price: numPrice.toLocaleString(), currency: t('common.currency') }));
       }
 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
@@ -134,23 +134,23 @@ export default function ExtraServicesSection({
       onServicesUpdated?.(updatedList);
     } catch (err) {
       console.error(err);
-      toast.error("Xizmatni saqlashda xatolik yuz berdi");
+      toast.error(t('remaining.implants.extra.saveFailed'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteService = (service) => {
-    if (!window.confirm(`Haqiqatan ham "${service.name}" xizmatini o'chirmoqchimisiz?`)) return;
+    if (!window.confirm(t('remaining.implants.extra.confirmDelete', { name: service.name }))) return;
     try {
       const updatedList = services.filter(s => s.id !== service.id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
       setServices(updatedList);
-      toast.success(`"${service.name}" xizmati o'chirildi`);
+      toast.success(t('remaining.implants.extra.deleted', { name: service.name }));
       onServicesUpdated?.(updatedList);
     } catch (e) {
       console.error(e);
-      toast.error("O'chirishda xatolik");
+      toast.error(t('remaining.implants.extra.deleteError'));
     }
   };
 
@@ -178,14 +178,14 @@ export default function ExtraServicesSection({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                Qo'shimcha xizmatlar va narxlar
+                {t('remaining.implants.extra.catalogTitle')}
               </h2>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-                {stats.total} ta xizmat
+                {t('remaining.implants.extra.serviceCount', { count: stats.total })}
               </span>
             </div>
             <p className="text-xs font-semibold text-slate-400 mt-0.5">
-              Klinikadagi barcha qo'shimcha xizmatlar, karonkalar, jarrohlik amaliyotlarini boshqarish va narxlarini belgilash
+              {t('remaining.implants.extra.sectionSubtitle')}
             </p>
           </div>
         </div>
@@ -204,7 +204,7 @@ export default function ExtraServicesSection({
             >
               <span className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                Narxlar ({stats.total})
+                {t('remaining.implants.extra.pricesTab', { count: stats.total })}
               </span>
             </button>
 
@@ -220,7 +220,7 @@ export default function ExtraServicesSection({
               >
                 <span className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-indigo-600" />
-                  Bemor Amaliyotlari ({patientOperations.length})
+                  {t('remaining.implants.extra.patientOps', { count: patientOperations.length })}
                 </span>
               </button>
             )}
@@ -242,12 +242,12 @@ export default function ExtraServicesSection({
               {showAddForm && !editingService ? (
                 <>
                   <X className="w-4 h-4" />
-                  <span>Yopish</span>
+                  <span>{t('common.close')}</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  <span>+ Yangi xizmat</span>
+                  <span>{t('remaining.implants.extra.newService')}</span>
                 </>
               )}
             </Button>
@@ -259,7 +259,7 @@ export default function ExtraServicesSection({
               className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-10 px-4 text-xs font-black gap-1.5 shadow-md shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>+ Bemorga xizmat yozish</span>
+              <span>{t('remaining.implants.extra.writeForPatient')}</span>
             </Button>
           )}
         </div>
@@ -270,21 +270,21 @@ export default function ExtraServicesSection({
           {/* ── Quick KPI Stat Cards ── */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">Jami Xizmatlar</span>
-              <span className="text-xl font-black font-mono text-slate-900 block my-0.5">{stats.total} ta</span>
-              <span className="text-[10px] font-bold text-slate-400 block">Katalogdagi barcha xizmatlar</span>
+              <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">{t('remaining.implants.extra.totalServices')}</span>
+              <span className="text-xl font-black font-mono text-slate-900 block my-0.5">{stats.total} {t('common.countUnit')}</span>
+              <span className="text-[10px] font-bold text-slate-400 block">{t('remaining.implants.extra.catalogAll')}</span>
             </div>
 
             <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">Faol Xizmatlar</span>
-              <span className="text-xl font-black font-mono text-emerald-700 block my-0.5">{stats.active} ta</span>
-              <span className="text-[10px] font-bold text-emerald-600 block">Amaliyotda foydalanishga tayyor</span>
+              <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">{t('remaining.implants.extra.activeServices')}</span>
+              <span className="text-xl font-black font-mono text-emerald-700 block my-0.5">{stats.active} {t('common.countUnit')}</span>
+              <span className="text-[10px] font-bold text-emerald-600 block">{t('remaining.implants.extra.readyToUse')}</span>
             </div>
 
             <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-              <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">O'rtacha Narx</span>
-              <span className="text-xl font-black font-mono text-indigo-700 block my-0.5">{stats.avgPrice.toLocaleString()} so'm</span>
-              <span className="text-[10px] font-bold text-indigo-600 block">Barcha xizmatlar o'rtachasi</span>
+              <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">{t('remaining.implants.extra.avgPrice')}</span>
+              <span className="text-xl font-black font-mono text-indigo-700 block my-0.5">{stats.avgPrice.toLocaleString()} {t('common.currency')}</span>
+              <span className="text-[10px] font-bold text-indigo-600 block">{t('remaining.implants.extra.avgAll')}</span>
             </div>
           </div>
 
@@ -305,10 +305,10 @@ export default function ExtraServicesSection({
                     </div>
                     <div>
                       <h3 className="font-black text-slate-900 text-sm uppercase tracking-wide">
-                        {editingService ? `"${editingService.name}" xizmatini tahrirlash` : "Yangi qo'shimcha xizmat qo'shish va narxini kiritish"}
+                        {editingService ? t('remaining.implants.extra.editNamed', { name: editingService.name }) : t('remaining.implants.extra.addAndPriceLong')}
                       </h3>
                       <p className="text-[10px] font-bold text-indigo-600 mt-0.5">
-                        Xizmat nomini, toifasini va narxini kiriting. Ushbu xizmat implant operatsiyalari davomida avtomatik chiqadi.
+                        {t('remaining.implants.extra.addHint')}
                       </p>
                     </div>
                   </div>
@@ -325,10 +325,10 @@ export default function ExtraServicesSection({
                   {/* 1. Xizmat Nomi */}
                   <div className="sm:col-span-2 space-y-1">
                     <Label className="text-[10px] font-black text-slate-700 uppercase tracking-wider block">
-                      Xizmat Nomi *
+                      {t('remaining.implants.extra.serviceNameRequired')}
                     </Label>
                     <Input
-                      placeholder="Masalan: Zirkon Karonka, Sinus-lifting, Bone graft, Vinir..."
+                      placeholder={t('remaining.implants.extra.nameExampleLong')}
                       value={formData.name}
                       onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
                       className="bg-white border-slate-200 focus:border-indigo-500 h-10 rounded-xl font-bold text-xs shadow-2xs"
@@ -339,7 +339,7 @@ export default function ExtraServicesSection({
                   {/* 2. Kategoriya */}
                   <div className="space-y-1">
                     <Label className="text-[10px] font-black text-slate-700 uppercase tracking-wider block">
-                      Toifasi (Kategoriya)
+                      {t('remaining.implants.extra.category')}
                     </Label>
                     <Select 
                       value={formData.category} 
@@ -349,11 +349,11 @@ export default function ExtraServicesSection({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl font-bold text-xs">
-                        <SelectItem value="Ortopediya">Ortopediya</SelectItem>
-                        <SelectItem value="Komponent">Komponent</SelectItem>
-                        <SelectItem value="Jarrohlik">Jarrohlik</SelectItem>
-                        <SelectItem value="Regeneratsiya">Regeneratsiya</SelectItem>
-                        <SelectItem value="Boshqa">Boshqa</SelectItem>
+                        <SelectItem value="Ortopediya">{t('remaining.implants.extra.cat.Ortopediya')}</SelectItem>
+                        <SelectItem value="Komponent">{t('remaining.implants.extra.cat.Komponent')}</SelectItem>
+                        <SelectItem value="Jarrohlik">{t('remaining.implants.extra.cat.Jarrohlik')}</SelectItem>
+                        <SelectItem value="Regeneratsiya">{t('remaining.implants.extra.cat.Regeneratsiya')}</SelectItem>
+                        <SelectItem value="Boshqa">{t('common.other')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -363,7 +363,7 @@ export default function ExtraServicesSection({
                 <div className="space-y-2 bg-white/90 p-3.5 rounded-xl border border-indigo-100">
                   <div className="flex items-center justify-between">
                     <Label className="text-[10px] font-black text-emerald-800 uppercase tracking-wider flex items-center gap-1">
-                      <DollarSign className="w-3.5 h-3.5 text-emerald-600" /> Xizmat Narxi (so'm) *
+                      <DollarSign className="w-3.5 h-3.5 text-emerald-600" /> {t('remaining.implants.extra.priceSom')}
                     </Label>
                     <span className="text-xs font-mono font-black text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
                       {formatCurrency((Number(formData.price) || 0))}
@@ -380,13 +380,13 @@ export default function ExtraServicesSection({
                       className="bg-white border-emerald-300 focus:border-emerald-500 h-10 rounded-xl font-mono font-black text-slate-900 text-sm pr-14 shadow-2xs"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-emerald-700">
-                      SO'M
+                      {t('remaining.implants.currencyUpper')}
                     </span>
                   </div>
 
                   {/* Quick Price Buttons */}
                   <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                    <span className="text-[9.5px] font-bold text-slate-400 mr-1">Tezkor narxlar:</span>
+                    <span className="text-[9.5px] font-bold text-slate-400 mr-1">{t('remaining.implants.extra.quickPrices')}</span>
                     {QUICK_PRICES.map(amt => (
                       <button
                         key={amt}
@@ -409,7 +409,7 @@ export default function ExtraServicesSection({
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
                   <div className="flex-1">
                     <Input
-                      placeholder="Qisqacha tavsif yoki izoh (ixtiyoriy)..."
+                      placeholder={t('remaining.implants.extra.descPlaceholder')}
                       value={formData.description}
                       onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
                       className="bg-white border-slate-200 h-10 rounded-xl font-semibold text-xs text-slate-700"
@@ -424,14 +424,14 @@ export default function ExtraServicesSection({
                       onClick={() => { setShowAddForm(false); setEditingService(null); }}
                       className="h-10 rounded-xl font-bold text-xs"
                     >
-                      Bekor qilish
+                      {t('common.cancel')}
                     </Button>
                     <Button
                       type="submit"
                       disabled={saving}
                       className="bg-indigo-600 hover:bg-indigo-700 text-white h-10 px-6 rounded-xl font-black text-xs shadow-md shadow-indigo-500/20 cursor-pointer"
                     >
-                      {saving ? "Saqlanmoqda..." : editingService ? "O'zgarishlarni saqlash" : "+ Xizmatni saqlash"}
+                      {saving ? t('common.saving') : editingService ? t('remaining.implants.extra.saveChanges') : t('remaining.implants.extra.savePlus')}
                     </Button>
                   </div>
                 </div>
@@ -446,7 +446,7 @@ export default function ExtraServicesSection({
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
               <input
                 type="text"
-                placeholder="Xizmat nomi yoki toifasi bo'yicha qidirish..."
+                placeholder={t('remaining.implants.extra.searchPlaceholder')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="w-full h-9.5 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-indigo-500 font-semibold text-xs outline-none transition-all"
@@ -474,7 +474,7 @@ export default function ExtraServicesSection({
                       : "bg-slate-100/80 text-slate-700 hover:bg-slate-200/80 border border-slate-200/60"
                   )}
                 >
-                  {cat}
+                  {t(`remaining.implants.extra.cat.${cat}`, cat)}
                 </button>
               ))}
             </div>
@@ -487,13 +487,13 @@ export default function ExtraServicesSection({
                 <thead>
                   <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-black text-slate-700 uppercase tracking-wider">
                     <th className="w-12 py-3 px-3 text-center border-r border-slate-200 font-mono">№</th>
-                    <th className="py-3 px-4 border-r border-slate-200 min-w-[220px]">Xizmat Nomi</th>
-                    <th className="w-36 py-3 px-3 text-center border-r border-slate-200">Toifasi</th>
+                    <th className="py-3 px-4 border-r border-slate-200 min-w-[220px]">{t('remaining.implants.extra.serviceNamePlain')}</th>
+                    <th className="w-36 py-3 px-3 text-center border-r border-slate-200">{t('remaining.implants.extra.categoryShort')}</th>
                     <th className="w-48 py-3 px-4 text-right border-r border-slate-200 bg-emerald-50/40 text-emerald-900">
-                      Narxi (so'm)
+                      {t('remaining.implants.extra.priceHeader')}
                     </th>
-                    <th className="py-3 px-4 border-r border-slate-200 min-w-[220px]">Tavsifi / Izoh</th>
-                    <th className="w-28 py-3 px-3 text-center">Amallar</th>
+                    <th className="py-3 px-4 border-r border-slate-200 min-w-[220px]">{t('remaining.implants.extra.descNotes')}</th>
+                    <th className="w-28 py-3 px-3 text-center">{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70 text-xs font-semibold">
@@ -529,13 +529,13 @@ export default function ExtraServicesSection({
                               svc.category === 'Regeneratsiya' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                               "bg-slate-100 text-slate-700 border-slate-200"
                             )}>
-                              {svc.category || 'Ortopediya'}
+                              {t(`remaining.implants.extra.cat.${svc.category || 'Ortopediya'}`, svc.category || 'Ortopediya')}
                             </span>
                           </td>
 
                           {/* Price */}
                           <td className="py-3 px-4 text-right font-mono font-black text-emerald-700 border-r border-slate-200/70 bg-emerald-50/20 text-xs sm:text-sm">
-                            {numPrice.toLocaleString()} <span className="text-[10px] font-bold text-emerald-600/80 uppercase">SO'M</span>
+                            {numPrice.toLocaleString()} <span className="text-[10px] font-bold text-emerald-600/80 uppercase">{t('remaining.implants.currencyUpper')}</span>
                           </td>
 
                           {/* Description */}
@@ -550,7 +550,7 @@ export default function ExtraServicesSection({
                                 type="button"
                                 onClick={() => startEdit(svc)}
                                 className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all cursor-pointer"
-                                title="Tahrirlash va narxini o'zgartirish"
+                                title={t('remaining.implants.extra.editPrice')}
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
@@ -558,7 +558,7 @@ export default function ExtraServicesSection({
                                 type="button"
                                 onClick={() => handleDeleteService(svc)}
                                 className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                                title="O'chirish"
+                                title={t('common.delete')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -572,7 +572,7 @@ export default function ExtraServicesSection({
                       <td colSpan={6} className="py-16 text-center text-slate-400">
                         <div className="flex flex-col items-center gap-2">
                           <Layers className="w-10 h-10 text-slate-300" />
-                          <p className="text-sm font-bold">Xizmatlar topilmadi</p>
+                          <p className="text-sm font-bold">{t('remaining.implants.extra.noneFound')}</p>
                           <Button 
                             size="sm" 
                             onClick={() => {
@@ -582,7 +582,7 @@ export default function ExtraServicesSection({
                             }}
                             className="bg-indigo-600 text-white rounded-xl text-xs font-black h-9 mt-1 cursor-pointer"
                           >
-                            + Yangi xizmat qo'shish
+                            {t('remaining.implants.extra.addNew')}
                           </Button>
                         </div>
                       </td>
@@ -602,11 +602,11 @@ export default function ExtraServicesSection({
                 <User className="w-4 h-4" />
               </div>
               <h3 className="font-black text-slate-900 text-sm">
-                Bemorlarga Qo'llangan Qo'shimcha Xizmatlar
+                {t('remaining.implants.extra.appliedTitle')}
               </h3>
             </div>
             <span className="text-xs font-black font-mono bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-xl border border-indigo-200">
-              Jami: {patientOperations.length} ta
+              {t('remaining.implants.extra.totalCount', { count: patientOperations.length })}
             </span>
           </div>
 
@@ -615,14 +615,14 @@ export default function ExtraServicesSection({
               <thead>
                 <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-black text-slate-700 uppercase tracking-wider">
                   <th className="w-12 py-3 px-3 text-center border-r border-slate-200 font-mono">№</th>
-                  <th className="py-3 px-4 border-r border-slate-200 min-w-[200px]">1. Bemor (F.I.Sh)</th>
-                  <th className="w-28 py-3 px-3 text-center border-r border-slate-200">2. Tish raqami</th>
-                  <th className="py-3 px-4 border-r border-slate-200 min-w-[180px]">3. Xizmat turi</th>
+                  <th className="py-3 px-4 border-r border-slate-200 min-w-[200px]">{t('implants.desktop.colPatient')}</th>
+                  <th className="w-28 py-3 px-3 text-center border-r border-slate-200">{t('remaining.implants.extra.colTooth')}</th>
+                  <th className="py-3 px-4 border-r border-slate-200 min-w-[180px]">{t('remaining.implants.extra.colType')}</th>
                   <th className="w-40 py-3 px-4 text-right border-r border-slate-200 bg-emerald-50/40 text-emerald-900">
-                    4. Narxi
+                    {t('remaining.implants.extra.colPrice')}
                   </th>
-                  <th className="w-36 py-3 px-3 text-center border-r border-slate-200">5. Sana</th>
-                  <th className="w-32 py-3 px-3 text-center">6. Amallar</th>
+                  <th className="w-36 py-3 px-3 text-center border-r border-slate-200">{t('remaining.implants.extra.colDate')}</th>
+                  <th className="w-32 py-3 px-3 text-center">{t('remaining.implants.extra.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 text-xs font-semibold">
@@ -654,11 +654,11 @@ export default function ExtraServicesSection({
                         </td>
                         <td className="py-3 px-4 border-r border-slate-200/70">
                           <span className="font-bold text-slate-800">
-                            {imp.service_name || imp.hizmat_turi || imp.brend || 'Qo\'shimcha xizmat'}
+                            {imp.service_name || imp.hizmat_turi || imp.brend || t('remaining.implants.extra.defaultName')}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-black text-emerald-700 border-r border-slate-200/70 bg-emerald-50/20">
-                          {formatMoneyDigits(price)} so'm
+                          {formatMoneyDigits(price)} {t('common.currency')}
                         </td>
                         <td className="py-3 px-3 text-center text-slate-500 font-mono text-[11px] border-r border-slate-200/70">
                           {imp.placement_date || imp.created_date ? formatClinicDate(imp.placement_date || imp.created_date) : '—'}
@@ -670,7 +670,7 @@ export default function ExtraServicesSection({
                                 type="button"
                                 onClick={() => onEditPatientOperation(imp)}
                                 className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all cursor-pointer"
-                                title="Tahrirlash"
+                                title={t('common.edit')}
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
@@ -680,7 +680,7 @@ export default function ExtraServicesSection({
                                 type="button"
                                 onClick={() => onDeletePatientOperation(imp)}
                                 className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                                title="O'chirish"
+                                title={t('common.delete')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -693,7 +693,7 @@ export default function ExtraServicesSection({
                 ) : (
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-slate-400 font-bold text-xs">
-                      Hozircha bemorlar uchun qo'shimcha xizmat amaliyotlari mavjud emas
+                      {t('remaining.implants.extra.noPatientOps')}
                     </td>
                   </tr>
                 )}

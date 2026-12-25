@@ -11,6 +11,7 @@ import {
   Camera, Info
 } from 'lucide-react';
 import { formatClinicDate, tashkentToday } from '@/lib/clinicTime';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Tish ma'lumotlari (FDI raqamlar bilan)
@@ -91,6 +92,7 @@ const ALL_CHILD = [...UPPER_RIGHT_CHILD, ...UPPER_LEFT_CHILD, ...LOWER_RIGHT_CHI
 // Ana komponent
 // ──────────────────────────────────────────────────────────────────────────────
 export default function PatientXraysOdontogram({ patientId }) {
+  const { t } = useTranslation();
   const [xrays, setXrays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [patientType, setPatientType] = useState('adult');
@@ -123,11 +125,11 @@ export default function PatientXraysOdontogram({ patientId }) {
       );
       setXrays(data || []);
     } catch (err) {
-      console.error('Rentgen yuklashda xato:', err);
+      console.error(t('patientXrays.loadError'), err);
     } finally {
       setLoading(false);
     }
-  }, [patientId]);
+  }, [patientId, t]);
 
   useEffect(() => { loadXrays(); }, [loadXrays]);
 
@@ -174,6 +176,7 @@ export default function PatientXraysOdontogram({ patientId }) {
         return base44.entities.Xray.create({
           patient_id:   patientId,
           image_url:    pUrl,
+          // i18n-allow: stored clinical status
           description:  description.trim() || (uploadTooth ? `${uploadTooth.fdi}-tish rentgeni (${idx + 1})` : `Umumiy rentgen (${idx + 1})`),
           tooth_number: fdiValue,
           date: today,
@@ -186,8 +189,8 @@ export default function PatientXraysOdontogram({ patientId }) {
       setUploadOpen(false);
       await loadXrays();
     } catch (err) {
-      console.error('Yuklashda xato:', err);
-      alert('Yuklashda xato yuz berdi');
+      console.error(t('patientXrays.uploadFailed'), err);
+      alert(t('patientXrays.uploadFailed'));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -203,18 +206,18 @@ export default function PatientXraysOdontogram({ patientId }) {
   };
 
   const deleteXray = useCallback(async (id) => {
-    if (!confirm("Rentgenni o'chirishni tasdiqlaysizmi?")) return;
+    if (!confirm(t('patientXrays.confirmDelete'))) return;
     setDeletingId(id);
     try {
       await base44.entities.Xray.delete(id);
       await loadXrays();
       if (viewerXray?.id === id) setViewerXray(null);
     } catch (err) {
-      console.error("O'chirishda xato:", err);
+      console.error(t('patientXrays.deleteError'), err);
     } finally {
       setDeletingId(null);
     }
-  }, [loadXrays, viewerXray]);
+  }, [loadXrays, viewerXray, t]);
 
   // ── Tish kartochkasi ───────────────────────────────────────────────────────
   const renderTooth = (toothObj) => {
@@ -244,12 +247,12 @@ export default function PatientXraysOdontogram({ patientId }) {
                 : 'border-transparent bg-transparent'
         }`}
         style={{ '--fdi-len': fdiLengthWeight(fdi) }}
-        aria-label={`${fdi}-tish`}
-        title={`${fdi}-tish — bosib rentgen ko'ring yoki yuklang`}
+        aria-label={t('toothChart.toothN', { n: fdi })}
+        title={t('patientXrays.toothHint', { n: fdi })}
       >
         <img
           src={getToothIllustrationSrc(fdi, 'healthy') || `/teeth/${src}.png`}
-          alt={`Tish ${fdi}`}
+          alt={t('patientXrays.toothAlt', { n: fdi })}
           className="tooth-illus w-full h-[94%] object-contain pointer-events-none"
           draggable={false}
           style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
@@ -293,7 +296,7 @@ export default function PatientXraysOdontogram({ patientId }) {
           <div className="flex items-center gap-2">
             <span className="text-base">🦷</span>
             <h3 className="text-sm font-bold text-slate-800">
-              Tish diagrammasi – Rentgen yuklash
+              {t('patientXrays.chartTitle')}
             </h3>
           </div>
           <div className="flex bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
@@ -303,7 +306,7 @@ export default function PatientXraysOdontogram({ patientId }) {
                 patientType === 'adult' ? 'bg-white shadow text-slate-800' : 'text-slate-500'
               }`}
             >
-              🧑 Kattalar
+              {t('patientXrays.adults')}
             </button>
             <button
               onClick={() => { setPatientType('child'); setActiveTooth(null); }}
@@ -311,7 +314,7 @@ export default function PatientXraysOdontogram({ patientId }) {
                 patientType === 'child' ? 'bg-white shadow text-slate-800' : 'text-slate-500'
               }`}
             >
-              👶 Bolalar
+              {t('patientXrays.children')}
             </button>
           </div>
         </div>
@@ -321,8 +324,8 @@ export default function PatientXraysOdontogram({ patientId }) {
             <div className="odonto-scroll">
               <div className="odonto-cross">
                 <div className="odonto-jaw-band">
-                  <span className="odonto-side odonto-side-r">O‘NG</span>
-                  <span className="odonto-side odonto-side-l">CHAP</span>
+                  <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
+                  <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                   <div className="odonto-jaw odonto-jaw-upper">
                     {renderHalf(patientType === 'adult' ? UPPER_RIGHT : UPPER_RIGHT_CHILD)}
                     <div className="odonto-midline" aria-hidden="true" />
@@ -331,8 +334,8 @@ export default function PatientXraysOdontogram({ patientId }) {
                 </div>
                 <div className="odonto-bite-line" aria-hidden="true" />
                 <div className="odonto-jaw-band">
-                  <span className="odonto-side odonto-side-r">O‘NG</span>
-                  <span className="odonto-side odonto-side-l">CHAP</span>
+                  <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
+                  <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                   <div className="odonto-jaw odonto-jaw-lower">
                     {renderHalf(patientType === 'adult' ? LOWER_LEFT : LOWER_LEFT_CHILD)}
                     <div className="odonto-midline" aria-hidden="true" />
@@ -347,7 +350,7 @@ export default function PatientXraysOdontogram({ patientId }) {
         {/* Hint */}
         <div className="flex items-center gap-1.5 text-[10px] text-slate-400 bg-slate-50 px-4 py-2 border-t border-slate-100">
           <Info className="w-3 h-3 shrink-0" />
-          <span>Rentgen yuklash yoki ko'rish uchun tishga bosing. Yashil raqam — shu tishda rentgen bor.</span>
+          <span>{t('patientXrays.hint')}</span>
         </div>
       </div>
 
@@ -359,18 +362,18 @@ export default function PatientXraysOdontogram({ patientId }) {
             <div className="flex items-center gap-3">
               <img
                 src={getToothIllustrationSrc(activeTooth.fdi, 'healthy') || `/teeth/${activeTooth.src}.png`}
-                alt={`Tish ${activeTooth.fdi}`}
+                alt={t('patientXrays.toothAlt', { n: activeTooth.fdi })}
                 className="tooth-illus w-9 h-12 object-contain"
                 style={{ objectPosition: Number(activeTooth.fdi) <= 28 || (Number(activeTooth.fdi) >= 51 && Number(activeTooth.fdi) <= 65) ? 'center bottom' : 'center top' }}
               />
               <div>
                 <h4 className="text-sm font-bold text-slate-800">
-                  {activeTooth.fdi}-tish rentgenlari
+                  {t('patientXrays.toothXrays', { n: activeTooth.fdi })}
                 </h4>
                 <p className="text-xs text-slate-500">
                   {toothXrays.length > 0
-                    ? `${toothXrays.length} ta rentgen mavjud`
-                    : 'Hali rentgen yuklanmagan'}
+                    ? t('patientXrays.xrayCount', { count: toothXrays.length })
+                    : t('patientXrays.noXrayYet')}
                 </p>
               </div>
             </div>
@@ -381,7 +384,7 @@ export default function PatientXraysOdontogram({ patientId }) {
                 className="bg-cyan-600 hover:bg-cyan-700 text-white text-xs h-8 px-3 flex items-center gap-1"
               >
                 <Upload className="w-3.5 h-3.5" />
-                Yuklash
+                {t('odontogram.actions.upload')}
               </Button>
               <button
                 onClick={() => setActiveTooth(null)}
@@ -403,9 +406,9 @@ export default function PatientXraysOdontogram({ patientId }) {
             ) : toothXrays.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
                 <Camera className="w-10 h-10 text-slate-200 mb-3" />
-                <p className="text-sm font-semibold text-slate-400">Rentgen rasmlari yo'q</p>
+                <p className="text-sm font-semibold text-slate-400">{t('patientXrays.noXrayImages')}</p>
                 <p className="text-xs text-slate-300 mt-1">
-                  "Yuklash" tugmasini bosib rentgen qo'shing
+                  {t('patientXrays.uploadToAdd')}
                 </p>
               </div>
             ) : (
@@ -430,7 +433,7 @@ export default function PatientXraysOdontogram({ patientId }) {
         <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <Image className="w-4 h-4 text-slate-500" />
-            <h4 className="text-sm font-bold text-slate-700">Umumiy rentgenlar</h4>
+            <h4 className="text-sm font-bold text-slate-700">{t('patientXrays.generalXrays')}</h4>
             <span className="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-full">
               {xraysGeneral().length}
             </span>
@@ -442,7 +445,7 @@ export default function PatientXraysOdontogram({ patientId }) {
             className="text-xs h-8 px-3 flex items-center gap-1 border-slate-200"
           >
             <Upload className="w-3.5 h-3.5" />
-            Yuklash
+            {t('odontogram.actions.upload')}
           </Button>
         </div>
 
@@ -456,7 +459,7 @@ export default function PatientXraysOdontogram({ patientId }) {
           ) : xraysGeneral().length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Image className="w-8 h-8 text-slate-200 mb-2" />
-              <p className="text-sm text-slate-400">Umumiy rentgen yo'q</p>
+              <p className="text-sm text-slate-400">{t('patientXrays.noGeneral')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -481,18 +484,18 @@ export default function PatientXraysOdontogram({ patientId }) {
             <DialogTitle className="flex items-center gap-2">
               <Upload className="w-5 h-5 text-cyan-600" />
               {uploadTooth
-                ? `${uploadTooth.fdi}-tish uchun rentgen yuklash`
-                : 'Umumiy rentgen yuklash'}
+                ? t('patientXrays.uploadForTooth', { n: uploadTooth.fdi })
+                : t('patientXrays.uploadGeneral')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <div>
-              <Label htmlFor="xray-desc" className="text-sm font-semibold">Tavsif (ixtiyoriy)</Label>
+              <Label htmlFor="xray-desc" className="text-sm font-semibold">{t('patientXrays.descriptionOptional')}</Label>
               <Input
                 id="xray-desc"
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                placeholder="Rentgen haqida eslatma..."
+                placeholder={t('patientXrays.notePlaceholder')}
                 disabled={uploading}
                 className="mt-1.5"
               />
@@ -512,26 +515,26 @@ export default function PatientXraysOdontogram({ patientId }) {
               {uploading ? (
                 <div className="flex flex-col items-center gap-2">
                   <Loader2 className="w-8 h-8 text-cyan-500 animate-spin" />
-                  <p className="text-sm text-slate-500 font-medium">Yuklanmoqda...</p>
+                  <p className="text-sm text-slate-500 font-medium">{t('common.loading')}</p>
                 </div>
               ) : previewUrls.length > 0 ? (
                 <div className="w-full">
                   <div className="grid grid-cols-3 gap-2 mb-3">
                     {previewUrls.map((url, i) => (
                       <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-emerald-100 shadow-sm">
-                        <img src={url} alt="Xray Preview" className="w-full h-full object-cover" />
+                        <img src={url} alt={t('patientXrays.previewAlt')} className="w-full h-full object-cover" />
                       </div>
                     ))}
                   </div>
                   <p className="text-[11px] text-emerald-600 font-bold">
-                    {previewUrls.length} ta rasm tanlandi. Yana qo'shish uchun bosing (max 6).
+                    {t('patientXrays.selectedCount', { count: previewUrls.length })}
                   </p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2">
                   <Camera className="w-10 h-10 text-cyan-400" />
-                  <p className="text-sm font-semibold text-slate-600">Fayllarni tanlash uchun bosing</p>
-                  <p className="text-xs text-slate-400">Har xil rakursdan 6 tagacha rasm</p>
+                  <p className="text-sm font-semibold text-slate-600">{t('patientXrays.pickFiles')}</p>
+                  <p className="text-xs text-slate-400">{t('patientXrays.pickHint')}</p>
                 </div>
               )}
               <input
@@ -558,12 +561,12 @@ export default function PatientXraysOdontogram({ patientId }) {
               {uploading ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Yuklanmoqda...
+                  {t('common.loading')}
                 </>
               ) : (
                 <>
                   <Upload className="w-5 h-5 mr-2" />
-                  {selectedFiles.length > 0 ? `${selectedFiles.length} ta rasmni yuklash` : 'Yuklash'}
+                  {selectedFiles.length > 0 ? t('patientXrays.uploadCount', { count: selectedFiles.length }) : t('odontogram.actions.upload')}
                 </>
               )}
             </Button>
@@ -579,11 +582,11 @@ export default function PatientXraysOdontogram({ patientId }) {
               <DialogHeader className="px-4 py-3 border-b flex-row items-center justify-between pr-10">
                 <div className="flex-1">
                   <DialogTitle className="text-base truncate">
-                    {viewerXray.description || 'Rentgen rasmi'}
+                    {viewerXray.description || t('patientXrays.xrayImage')}
                   </DialogTitle>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {viewerXray.tooth_number && viewerXray.tooth_number !== 'all'
-                      ? `${viewerXray.tooth_number}-tish • `
+                      ? `${t('toothChart.toothN', { n: viewerXray.tooth_number })} • `
                       : ''}
                     {formatClinicDate(viewerXray.date)}
                   </p>
@@ -596,13 +599,13 @@ export default function PatientXraysOdontogram({ patientId }) {
                   {deletingId === viewerXray.id
                     ? <Loader2 className="w-4 h-4 animate-spin" />
                     : <Trash2 className="w-4 h-4" />}
-                  <span className="text-[11px] font-bold">O'chirish</span>
+                  <span className="text-[11px] font-bold">{t('common.delete')}</span>
                 </button>
               </DialogHeader>
               <div className="flex-1 overflow-auto p-4 bg-black/5 flex items-center justify-center">
                 <img
                   src={viewerXray.image_url}
-                  alt="Rentgen"
+                  alt={t('toothChart.xrayAlt')}
                   className="max-w-full max-h-[70vh] object-contain rounded-lg shadow-xl"
                 />
               </div>
@@ -618,11 +621,12 @@ export default function PatientXraysOdontogram({ patientId }) {
 // Rentgen kartochkasi (mini komponent)
 // ──────────────────────────────────────────────────────────────────────────────
 function XrayCard({ xray, deletingId, onView, onDelete }) {
+  const { t } = useTranslation();
   return (
     <div className="group relative rounded-xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-md transition-shadow bg-slate-50">
       <img
         src={xray.image_url}
-        alt={xray.description || 'Rentgen'}
+        alt={xray.description || t('toothChart.xrayAlt')}
         className="w-full h-32 object-cover cursor-pointer"
         onClick={onView}
       />
@@ -647,7 +651,7 @@ function XrayCard({ xray, deletingId, onView, onDelete }) {
       {/* Info */}
       <div className="px-2 py-1.5 bg-white border-t border-slate-100">
         <p className="text-[10px] text-slate-500 truncate">
-          {xray.description || "Tavsif yo'q"}
+          {xray.description || t('patientXrays.noDescription')}
         </p>
         <p className="text-[9px] text-slate-400">
           {formatClinicDate(xray.date)}

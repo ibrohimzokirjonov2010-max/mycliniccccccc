@@ -25,44 +25,83 @@ import { toast } from 'sonner';
 import { tashkentToday } from '@/lib/clinicTime';
 
 const DEFAULT_INVENTORY_CATEGORIES = [
-  'Restavratsiya',
-  'Plomba materiallari',
-  'Anesteziya',
-  'Endodontiya',
-  'Ortopediya',
-  'Xirurgiya',
-  'Ortodontiya',
-  'Asboblar',
-  'Bir martalik (Sarf)',
-  'Dezinfeksiya',
-  'Boshqa'
+  'Restavratsiya', // i18n-allow: stored default inventory category
+  'Plomba materiallari', // i18n-allow: stored default inventory category
+  'Anesteziya', // i18n-allow: stored default inventory category
+  'Endodontiya', // i18n-allow: stored default inventory category
+  'Ortopediya', // i18n-allow: stored default inventory category
+  'Xirurgiya', // i18n-allow: stored default inventory category
+  'Ortodontiya', // i18n-allow: stored default inventory category
+  'Asboblar', // i18n-allow: stored default inventory category
+  'Bir martalik (Sarf)', // i18n-allow: stored default inventory category
+  'Dezinfeksiya', // i18n-allow: stored default inventory category
+  'Boshqa' // i18n-allow: stored default inventory category
 ];
+
+const BUILTIN_INVENTORY_CATEGORY_KEYS = {
+  Restavratsiya: 'inventory.categories.restoration',
+  'Plomba materiallari': 'inventory.categories.fillings',
+  Anesteziya: 'inventory.categories.anesthesia',
+  Endodontiya: 'inventory.categories.endodontics',
+  Ortopediya: 'inventory.categories.orthopedics',
+  Xirurgiya: 'inventory.categories.surgery',
+  Ortodontiya: 'inventory.categories.orthodontics',
+  Asboblar: 'inventory.categories.instruments',
+  'Bir martalik (Sarf)': 'inventory.categories.disposables',
+  Dezinfeksiya: 'inventory.categories.disinfection',
+  Boshqa: 'common.other',
+};
 
 export const STANDARD_UNITS = [
-  { value: 'dona', labelUz: 'dona (Dona)', labelRu: 'шт (Штука)', labelEn: 'pcs (Piece)' },
-  { value: 'quti', labelUz: 'quti (Quti / Korobka)', labelRu: 'упак (Упаковка / Коробка)', labelEn: 'box (Box)' },
-  { value: 'flakon', labelUz: 'flakon (Flakon)', labelRu: 'фл (Флакон)', labelEn: 'vial (Vial / Bottle)' },
-  { value: 'ampula', labelUz: 'ampula (Ampula)', labelRu: 'амп (Ампула)', labelEn: 'amp (Ampoule)' },
-  { value: 'to\'plam', labelUz: 'to\'plam (To\'plam / Set)', labelRu: 'набор (Набор / Комплект)', labelEn: 'set (Set)' },
-  { value: 'gramm', labelUz: 'gramm (Gramm / gr)', labelRu: 'г (Грамм)', labelEn: 'g (Gram)' },
-  { value: 'ml', labelUz: 'ml (Millilitr / ml)', labelRu: 'мл (Миллилитр)', labelEn: 'ml (Milliliter)' },
-  { value: 'pachka', labelUz: 'pachka (Pachka)', labelRu: 'пач (Пачка)', labelEn: 'pack (Pack)' },
-  { value: 'rulon', labelUz: 'rulon (Rulon)', labelRu: 'рул (Рулон)', labelEn: 'roll (Roll)' },
-  { value: 'dastak', labelUz: 'dastak (Dastak)', labelRu: 'рук (Рукоятка)', labelEn: 'handle (Handle)' }
+  { value: 'dona', labelKey: 'inventory.unitOptions.dona' }, // i18n-allow: stored unit code
+  { value: 'quti', labelKey: 'inventory.unitOptions.quti' }, // i18n-allow: stored unit code
+  { value: 'flakon', labelKey: 'inventory.unitOptions.flakon' }, // i18n-allow: stored unit code
+  { value: 'ampula', labelKey: 'inventory.unitOptions.ampula' }, // i18n-allow: stored unit code
+  { value: 'to\'plam', labelKey: 'inventory.unitOptions.toplam' }, // i18n-allow: stored unit code
+  { value: 'gramm', labelKey: 'inventory.unitOptions.gramm' }, // i18n-allow: stored unit code
+  { value: 'ml', labelKey: 'inventory.unitOptions.ml' },
+  { value: 'pachka', labelKey: 'inventory.unitOptions.pachka' }, // i18n-allow: stored unit code
+  { value: 'rulon', labelKey: 'inventory.unitOptions.rulon' }, // i18n-allow: stored unit code
+  { value: 'dastak', labelKey: 'inventory.unitOptions.dastak' } // i18n-allow: stored unit code
 ];
 
+const UNIT_LABEL_KEYS = {
+  dona: 'inventory.units.dona',
+  quti: 'inventory.units.quti',
+  flakon: 'inventory.units.flakon',
+  ampula: 'inventory.units.ampula',
+  'to\'plam': 'inventory.units.toplam', // i18n-allow: stored unit code
+  gramm: 'inventory.units.gramm',
+  ml: 'inventory.units.ml',
+  pachka: 'inventory.units.pachka',
+  rulon: 'inventory.units.rulon',
+  dastak: 'inventory.units.dastak',
+};
+
 export const formatItemUnit = (unit) => {
-  if (!unit) return 'dona';
+  if (!unit) return 'dona'; // i18n-allow: stored unit code
   const u = String(unit).trim();
-  if (/^\d+$/.test(u) || u.toLowerCase() === 'gdfgdf') return 'dona';
+  if (/^\d+$/.test(u) || u.toLowerCase() === 'gdfgdf') return 'dona'; // i18n-allow: stored unit code
   return u;
 };
+
+function inventoryCategoryLabel(cat, t) {
+  if (!cat) return t('common.other');
+  const key = BUILTIN_INVENTORY_CATEGORY_KEYS[cat];
+  return key ? t(key) : cat;
+}
+
+function inventoryUnitLabel(unit, t) {
+  const code = formatItemUnit(unit);
+  const key = UNIT_LABEL_KEYS[code];
+  return key ? t(key) : code;
+}
 
 /**
  * Inventory Page - Professional Excel Spreadsheet View
  */
 export default function Inventory() {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useRestorableState('search', '');
@@ -122,8 +161,8 @@ export default function Inventory() {
   const [deleteId, setDeleteId] = useState(null);
   const [form, setForm] = useState({ 
     name: '', 
-    category: 'Restavratsiya', 
-    unit: 'dona', 
+    category: 'Restavratsiya', // i18n-allow: stored default inventory category
+    unit: 'dona', // i18n-allow: stored unit code 
     quantity: 0, 
     min_quantity: 5, 
     price_per_unit: 0 
@@ -158,7 +197,7 @@ export default function Inventory() {
   const categoryCounts = useMemo(() => {
     const counts = { all: items.length };
     items.forEach(item => {
-      const cat = item.category || 'Boshqa';
+      const cat = item.category || 'Boshqa'; // i18n-allow: stored default inventory category
       counts[cat] = (counts[cat] || 0) + 1;
     });
     return counts;
@@ -191,7 +230,7 @@ export default function Inventory() {
       try {
         localStorage.setItem('inventory_categories', JSON.stringify(updated));
       } catch {}
-      toast.success(`"${trimmed}" bo'limi yaratildi!`);
+      toast.success(t('inventory.categoryCreated', { name: trimmed }));
     }
     setNewCatName('');
     setNewCatModalOpen(false);
@@ -203,7 +242,7 @@ export default function Inventory() {
     if (editItem) {
       setForm({ 
         name: editItem.name || '', 
-        category: editItem.category || (allCategories[0] || 'Restavratsiya'), 
+        category: editItem.category || (allCategories[0] || 'Restavratsiya'), // i18n-allow: stored default inventory category
         unit: formatItemUnit(editItem.unit), 
         quantity: editItem.quantity || 0, 
         min_quantity: editItem.min_quantity || 5, 
@@ -212,8 +251,8 @@ export default function Inventory() {
     } else {
       setForm({ 
         name: '', 
-        category: selectedCategory !== 'all' ? selectedCategory : (allCategories[0] || 'Restavratsiya'), 
-        unit: 'dona', 
+        category: selectedCategory !== 'all' ? selectedCategory : (allCategories[0] || 'Restavratsiya'), // i18n-allow: stored default inventory category
+        unit: 'dona', // i18n-allow: stored unit code 
         quantity: 0, 
         min_quantity: 5, 
         price_per_unit: 0 
@@ -227,7 +266,7 @@ export default function Inventory() {
   const filtered = useMemo(() => {
     let list = items;
     if (selectedCategory !== 'all') {
-      list = list.filter(i => (i.category || 'Boshqa').toLowerCase() === selectedCategory.toLowerCase());
+      list = list.filter(i => (i.category || 'Boshqa').toLowerCase() === selectedCategory.toLowerCase()); // i18n-allow: stored default inventory category
     }
     return list;
   }, [items, selectedCategory]);
@@ -287,7 +326,7 @@ export default function Inventory() {
 
   const handleSave = async () => {
     if (!form.name.trim()) {
-      toast.error("Mahsulot nomini kiriting");
+      toast.error(t('inventory.nameRequired'));
       return;
     }
     setSaving(true);
@@ -308,10 +347,10 @@ export default function Inventory() {
       setModalOpen(false);
       setEditItem(null);
       load();
-      toast.success(editItem ? "Mahsulot yangilandi!" : "Yangi mahsulot saqlandi!");
+      toast.success(editItem ? t('inventory.updated') : t('inventory.saved'));
     } catch (error) {
       console.error('Save error:', error);
-      toast.error("Saqlashda xatolik yuz berdi");
+      toast.error(t('common.errorSave'));
     } finally {
       setSaving(false);
     }
@@ -322,10 +361,10 @@ export default function Inventory() {
       await base44.entities.Inventory.delete(deleteId);
       setDeleteId(null);
       load();
-      toast.success("Mahsulot o'chirildi!");
+      toast.success(t('inventory.deleted'));
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error("O'chirishda xatolik");
+      toast.error(t('inventory.deleteError'));
     }
   };
 
@@ -335,35 +374,35 @@ export default function Inventory() {
   const exportCSV = useCallback(() => {
     try {
       if (!sortedItems || sortedItems.length === 0) {
-        toast.warning("Eksport qilish uchun ma'lumot topilmadi");
+        toast.warning(t('inventory.exportEmpty'));
         return;
       }
       const headers = [
         "№",
-        "Mahsulot Nomi",
-        "Kategoriya",
-        "Miqdor",
-        "Birlik",
-        "Min. Zaxira",
-        "Dona Narxi (UZS)",
-        "Jami Qiymat (UZS)",
-        "Holat"
+        t('inventory.csvName'),
+        t('inventory.csvCategory'),
+        t('inventory.csvQty'),
+        t('inventory.csvUnit'),
+        t('inventory.csvMin'),
+        t('inventory.csvPrice', { currency: t('common.currency') }),
+        t('inventory.csvTotal', { currency: t('common.currency') }),
+        t('inventory.csvStatus')
       ];
       const rows = sortedItems.map((item, idx) => {
         const qty = Number(item.quantity || 0);
         const minQty = Number(item.min_quantity || 0);
         const price = Number(item.price_per_unit || 0);
         const total = qty * price;
-        let statusText = 'Yetarli';
-        if (qty === 0) statusText = 'Tugagan';
-        else if (qty <= minQty) statusText = 'Kam qolgan';
+        let statusText = t('inventory.statusOk');
+        if (qty === 0) statusText = t('inventory.statusOut');
+        else if (qty <= minQty) statusText = t('inventory.statusLow');
 
         return [
           idx + 1,
           `"${(item.name || '').replace(/"/g, '""')}"`,
-          `"${(item.category || 'Boshqa').replace(/"/g, '""')}"`,
+          `"${inventoryCategoryLabel(item.category || 'Boshqa', t).replace(/"/g, '""')}"`, // i18n-allow: stored default inventory category
           qty,
-          `"${item.unit || 'dona'}"`,
+          `"${inventoryUnitLabel(item.unit, t).replace(/"/g, '""')}"`,
           minQty,
           price,
           total,
@@ -376,17 +415,17 @@ export default function Inventory() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `Ombor_Materiallar_${tashkentToday()}.csv`);
+      link.setAttribute("download", t('inventory.exportFilename', { date: tashkentToday() }));
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Ombor hisoboti Excel (.csv) formatida yuklab olindi!");
+      toast.success(t('inventory.exportDone'));
     } catch (err) {
       console.error(err);
-      toast.error("Eksportda xatolik yuz berdi");
+      toast.error(t('inventory.exportError'));
     }
-  }, [sortedItems]);
+  }, [sortedItems, t]);
 
   return (
     <div className="space-y-3.5 pb-4">
@@ -394,28 +433,28 @@ export default function Inventory() {
       <div className="flex min-w-0 flex-row items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="shrink-0 text-xl font-black tracking-tight text-slate-900">{t('inventory.title') || "Ombor"}</h1>
+            <h1 className="shrink-0 text-xl font-black tracking-tight text-slate-900">{t('inventory.title')}</h1>
             <span className="min-w-0 truncate rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
-              {language === 'ru' ? `• СКЛАД И МАТЕРИАЛЫ: ${stats.totalItems} ЗАПИСЕЙ` : language === 'en' ? `• INVENTORY: ${stats.totalItems} RECORDS` : `• OMBOR VA MATERIALLAR: ${stats.totalItems} TA MAHSULOT`}
+              {t('inventory.badgeRecords', { count: stats.totalItems })}
             </span>
           </div>
           <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-400">
-            {t('inventory.subtitle') || (language === 'ru' ? 'Запас стоматологических инструментов и расходных материалов клиники' : 'Klinika stomatologik asbob-uskunalari va sarf materiallari zaxirasi')}
+            {t('inventory.subtitle')}
           </p>
         </div>
         <HeaderAction
           onClick={() => { setEditItem(null); setModalOpen(true); }}
-          ariaLabel={t('inventory.addNew') || "Yangi material"}
+          ariaLabel={t('inventory.addNew')}
         />
       </div>
 
       {/* ─── Top Inventory Dashboard KPI Grid ───────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: "JAMI NOMLAR", value: stats.totalItems, icon: Layers, color: "text-blue-600", bg: "bg-blue-50 border-blue-100", isNumber: true, countText: "Material turlari" },
-          { label: "KAMAYGAN ZAXIRA", value: stats.lowStockCount, icon: AlertOctagon, color: "text-rose-600", bg: "bg-rose-50 border-rose-100", isNumber: true, countText: "Zaxirasi oz qolgan", highlight: stats.lowStockCount > 0 },
-          { label: "JAMI MIQDOR", value: stats.totalQuantity, icon: Package, color: "text-purple-600", bg: "bg-purple-50 border-purple-100", isNumber: true, countText: "Ombordagi birliklar" },
-          { label: "OMBOR QIYMATI", value: stats.totalValue, icon: CircleDollarSign, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-100", isNumber: false, countText: stats.missingPrice > 0 ? `Narx kiritilmagan: ${stats.missingPrice} ta mahsulot` : "Umumiy xarid qiymati" },
+          { label: t('inventory.totalItems'), value: stats.totalItems, icon: Layers, color: "text-blue-600", bg: "bg-blue-50 border-blue-100", isNumber: true, countText: t('inventory.materialTypes') },
+          { label: t('inventory.lowStock'), value: stats.lowStockCount, icon: AlertOctagon, color: "text-rose-600", bg: "bg-rose-50 border-rose-100", isNumber: true, countText: t('inventory.lowStockDesc'), highlight: stats.lowStockCount > 0 },
+          { label: t('inventory.totalQuantity'), value: stats.totalQuantity, icon: Package, color: "text-purple-600", bg: "bg-purple-50 border-purple-100", isNumber: true, countText: t('inventory.stockUnits') },
+          { label: t('inventory.inventoryValue'), value: stats.totalValue, icon: CircleDollarSign, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-100", isNumber: false, countText: stats.missingPrice > 0 ? t('inventory.missingPrice', { count: stats.missingPrice }) : t('inventory.totalPurchaseValue') },
         ].map((s, i) => (
           <motion.div 
             key={s.label}
@@ -433,7 +472,7 @@ export default function Inventory() {
               <div className="text-lg sm:text-xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
                 {s.isNumber ? (
                   <span className={s.highlight ? 'text-rose-600' : ''}>
-                    {s.value} <span className="text-xs font-bold text-slate-400">{language === 'ru' ? '' : 'ta'}</span>
+                    {s.value} <span className="text-xs font-bold text-slate-400">{t('common.count')}</span>
                   </span>
                 ) : (
                   <span>{formatCurrency(Number(s.value))}</span>
@@ -458,11 +497,11 @@ export default function Inventory() {
             </div>
             <div className="min-w-0">
               <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 block">
-                {language === 'ru' ? `Предупреждение: ${lowStock.length} товар(ов) заканчивается!` : `Zaxira Ogohlantirishi: ${lowStock.length} ta mahsulot tugamoqda!`}
+                {t('inventory.warningTitle', { count: lowStock.length })}
               </span>
               <p className="text-xs font-bold text-slate-700 truncate">
-                {language === 'ru' ? 'Заканчивается: ' : 'Kam qolganlar: '}{lowStock.map(i => `${i.name} (${i.quantity} ${i.unit || (language === 'ru' ? 'шт' : 'dona')})`).slice(0, 5).join(', ')}
-                {lowStock.length > 5 && ` va yana ${lowStock.length - 5} ta...`}
+                {t('inventory.lowStockItems', { list: lowStock.map(i => `${i.name} (${i.quantity} ${inventoryUnitLabel(i.unit, t)})`).slice(0, 5).join(', ') })}
+                {lowStock.length > 5 && ` ${t('inventory.andMore', { count: lowStock.length - 5 })}`}
               </p>
             </div>
           </div>
@@ -477,7 +516,7 @@ export default function Inventory() {
             }}
             className="h-7.5 px-3 rounded-xl border-rose-300 text-rose-700 bg-white hover:bg-rose-100/60 font-black text-xs shrink-0"
           >
-            {t('inventory.viewBtn') || (language === 'ru' ? 'Посмотреть' : "Ko'rish")}
+            {t('inventory.viewBtn')}
           </Button>
         </div>
       )}
@@ -491,7 +530,7 @@ export default function Inventory() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
             <input 
               type="text" 
-              placeholder={t('inventory.searchPlaceholder') || (language === 'ru' ? "Поиск по названию товара или категории..." : "Mahsulot nomi yoki toifasi bo'yicha qidiring...")}
+              placeholder={t('inventory.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
@@ -514,7 +553,7 @@ export default function Inventory() {
               className="h-9 px-3 rounded-xl border-slate-200 text-[#1499AD] hover:bg-[#1499AD]/5 font-black text-xs gap-1.5"
             >
               <FolderPlus className="w-3.5 h-3.5" />
-              <span>{t('inventory.newCategory') || (language === 'ru' ? '+ Новая категория' : "+ Yangi bo'lim")}</span>
+              <span>{t('inventory.newCategory')}</span>
             </Button>
 
           </div>
@@ -533,7 +572,7 @@ export default function Inventory() {
                 : "bg-slate-100/80 border-slate-200/80 text-slate-700 hover:bg-slate-200 hover:text-slate-900"
             )}
           >
-            <span>{t('inventory.all') || (language === 'ru' ? 'Все' : 'Barchasi')}</span>
+            <span>{t('inventory.all')}</span>
             <span className={cn("px-1.5 py-0.2 rounded-full text-[9px] font-black", selectedCategory === 'all' ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700")}>
               {categoryCounts.all || 0}
             </span>
@@ -557,9 +596,9 @@ export default function Inventory() {
                     ? "bg-white text-slate-800 border-slate-200 hover:border-[#1499AD]/60 hover:text-[#1499AD] hover:bg-[#1499AD]/5 shadow-2xs"
                     : "bg-slate-50/70 text-slate-400 border-dashed border-slate-200/80 opacity-60 hover:opacity-100 hover:text-slate-700 hover:border-slate-300"
                 )}
-                title={isEmpty ? `${cat} (Hali material kiritilmagan)` : `${cat} (${count} ta material)`}
+                title={isEmpty ? t('inventory.categoryEmptyTitle', { name: inventoryCategoryLabel(cat, t) }) : t('inventory.categoryCountTitle', { name: inventoryCategoryLabel(cat, t), count })}
               >
-                <span>{cat}</span>
+                <span>{inventoryCategoryLabel(cat, t)}</span>
                 <span className={cn(
                   "px-1.5 py-0.2 rounded-full text-[9px] font-black",
                   isSelected
@@ -580,11 +619,11 @@ export default function Inventory() {
               type="button"
               onClick={() => setHideEmptyCategories(!hideEmptyCategories)}
               className="px-2.5 py-1 text-[10px] font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-100/70 rounded-lg whitespace-nowrap transition-colors border border-transparent hover:border-slate-200 cursor-pointer ml-1"
-              title={hideEmptyCategories ? "Barcha bo'limlarni ko'rsatish" : "Bo'sh bo'limlarni yashirish"}
+              title={hideEmptyCategories ? t('inventory.showAllCategories') : t('inventory.hideEmptyHint')}
             >
               {hideEmptyCategories 
-                ? (language === 'ru' ? 'Показать все bo\'limlar' : "Barcha bo'limlarni ko'rsatish") 
-                : (language === 'ru' ? 'Скрыть пустые (0)' : "Bo'shlarni yashirish (0)")}
+                ? t('inventory.showAllCategories')
+                : t('inventory.hideEmptyCategories')}
             </button>
           )}
         </div>
@@ -624,7 +663,7 @@ export default function Inventory() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none min-w-[200px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('inventory.productName') || (language === 'ru' ? 'Наименование товара' : 'Mahsulot Nomi')}</span>
+                    <span>{t('inventory.productName')}</span>
                     {sortField === 'name' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -639,7 +678,7 @@ export default function Inventory() {
                   className="px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap min-w-[140px]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span>{t('inventory.category') || (language === 'ru' ? 'Категория' : 'Kategoriya')}</span>
+                    <span>{t('inventory.category')}</span>
                     {sortField === 'category' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
                     ) : (
@@ -652,10 +691,10 @@ export default function Inventory() {
                 <th 
                   onClick={() => handleSort('quantity')}
                   className="w-32 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap bg-blue-50/30"
-                  title="Miqdor bo'yicha saralash"
+                  title={t('inventory.sortByQty')}
                 >
                   <div className="flex items-center justify-center gap-1.5 text-blue-800 font-mono">
-                    <span>{t('inventory.qtyUnit') || (language === 'ru' ? 'Количество / Ед.' : 'Miqdor / Birlik')}</span>
+                    <span>{t('inventory.qtyUnit')}</span>
                     {sortField === 'quantity' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -668,10 +707,10 @@ export default function Inventory() {
                 <th 
                   onClick={() => handleSort('min_quantity')}
                   className="w-28 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
-                  title="Minimal zaxira bo'yicha saralash"
+                  title={t('inventory.sortByMin')}
                 >
                   <div className="flex items-center justify-center gap-1.5 text-slate-600 font-mono">
-                    <span>{t('inventory.minStock') || (language === 'ru' ? 'Мин. запас' : 'Min. Zaxira')}</span>
+                    <span>{t('inventory.minStock')}</span>
                     {sortField === 'min_quantity' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
                     ) : (
@@ -684,10 +723,10 @@ export default function Inventory() {
                 <th 
                   onClick={() => handleSort('price')}
                   className="w-36 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
-                  title="Xarid narxi bo'yicha saralash"
+                  title={t('inventory.sortByPrice')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-slate-700 font-mono">
-                    <span>{t('inventory.purchasePrice') || (language === 'ru' ? 'Цена закупки' : 'Xarid Narxi')}</span>
+                    <span>{t('inventory.purchasePrice')}</span>
                     {sortField === 'price' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-600" /> : <ArrowDown className="w-3 h-3 text-blue-600" />
                     ) : (
@@ -700,10 +739,10 @@ export default function Inventory() {
                 <th 
                   onClick={() => handleSort('total_value')}
                   className="w-40 px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/40 select-none whitespace-nowrap"
-                  title="Jami qiymat bo'yicha saralash"
+                  title={t('inventory.sortByTotal')}
                 >
                   <div className="flex items-center justify-end gap-1.5 text-emerald-700 font-mono">
-                    <span>{t('inventory.totalVal') || (language === 'ru' ? 'Общая стоимость' : 'Jami Qiymat')}</span>
+                    <span>{t('inventory.totalVal')}</span>
                     {sortField === 'total_value' ? (
                       sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-600" /> : <ArrowDown className="w-3 h-3 text-emerald-600" />
                     ) : (
@@ -714,12 +753,12 @@ export default function Inventory() {
 
                 {/* HOLAT */}
                 <th className="w-28 px-3 py-2.5 text-center border-r border-slate-200 select-none whitespace-nowrap">
-                  {t('inventory.status') || (language === 'ru' ? 'Статус' : 'Holat')}
+                  {t('inventory.status')}
                 </th>
 
                 {/* Actions */}
                 <th className="sticky right-0 z-20 w-28 min-w-[112px] px-2 py-2.5 text-center text-slate-500 whitespace-nowrap select-none bg-slate-100 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.18)]">
-                  {t('common.actions') || "Amallar"}
+                  {t('common.actions')}
                 </th>
 
               </tr>
@@ -780,7 +819,7 @@ export default function Inventory() {
                       {/* KATEGORIYA Cell */}
                       <td className={`border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-3' : 'py-2.5 px-3.5'}`}>
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold text-slate-600 bg-slate-100 border border-slate-200">
-                          {item.category || 'Boshqa'}
+                          {inventoryCategoryLabel(item.category, t)}
                         </span>
                       </td>
 
@@ -794,21 +833,21 @@ export default function Inventory() {
                             : 'bg-blue-100/70 text-blue-900 border-blue-200/60'
                         }`}>
                           <span className="font-black text-xs">{qty}</span>
-                          <span className="text-[10px] font-bold uppercase opacity-80">{formatItemUnit(item.unit)}</span>
+                          <span className="text-[10px] font-bold uppercase opacity-80">{inventoryUnitLabel(item.unit, t)}</span>
                         </div>
                       </td>
 
                       {/* MIN. ZAXIRA Cell */}
                       <td className={`text-center border-r border-slate-200/70 whitespace-nowrap text-slate-600 font-mono font-bold ${isCompact ? 'py-1.5 px-2' : 'py-2.5 px-2.5'}`}>
                         <span className="text-slate-800 font-black">{minQty}</span>
-                        <span className="text-[10px] font-bold text-slate-400 ml-1 uppercase">{formatItemUnit(item.unit)}</span>
+                        <span className="text-[10px] font-bold text-slate-400 ml-1 uppercase">{inventoryUnitLabel(item.unit, t)}</span>
                       </td>
 
                       {/* XARID NARXI Cell */}
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-2.5' : 'py-2.5 px-3'}`}>
                         <span className="font-mono font-bold text-slate-800 text-xs tabular-nums">
                           {price.toLocaleString('ru-RU')}
-                          <span className="text-[9.5px] font-semibold text-slate-400 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-slate-400 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
@@ -816,7 +855,7 @@ export default function Inventory() {
                       <td className={`text-right border-r border-slate-200/70 whitespace-nowrap bg-emerald-50/30 ${isCompact ? 'py-1.5 px-2.5' : 'py-2.5 px-3'}`}>
                         <span className="font-mono font-black text-emerald-600 text-xs tabular-nums">
                           {totalValue.toLocaleString('ru-RU')}
-                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">so'm</span>
+                          <span className="text-[9.5px] font-semibold text-emerald-500 ml-1">{t('common.currency')}</span>
                         </span>
                       </td>
 
@@ -825,17 +864,17 @@ export default function Inventory() {
                         {isOut ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase text-rose-700 bg-rose-50 border border-rose-200">
                             <AlertOctagon className="w-3 h-3" />
-                            <span>{t('inventory.statusOut') || (language === 'ru' ? 'Закончился' : 'Tugagan')}</span>
+                            <span>{t('inventory.statusOut')}</span>
                           </span>
                         ) : isLow ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase text-amber-700 bg-amber-50 border border-amber-200">
                             <AlertTriangle className="w-3 h-3" />
-                            <span>{t('inventory.statusLow') || (language === 'ru' ? 'Мало' : 'Kam qolgan')}</span>
+                            <span>{t('inventory.statusLow')}</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase text-emerald-700 bg-emerald-50 border border-emerald-200">
                             <CheckCircle2 className="w-3 h-3" />
-                            <span>{t('inventory.statusOk') || (language === 'ru' ? 'В наличии' : 'Yetarli')}</span>
+                            <span>{t('inventory.statusOk')}</span>
                           </span>
                         )}
                       </td>
@@ -846,7 +885,7 @@ export default function Inventory() {
                           <button 
                             onClick={() => { setEditItem(item); setModalOpen(true); }}
                             className="p-1.5 rounded-lg text-slate-500 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all cursor-pointer"
-                            title="Tahrirlash"
+                            title={t('common.edit')}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -854,7 +893,7 @@ export default function Inventory() {
                           <button 
                             onClick={() => setDeleteId(item.id)}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                            title="O'chirish"
+                            title={t('common.delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -872,14 +911,14 @@ export default function Inventory() {
                         <Package className="w-6 h-6" />
                       </div>
                       <p className="text-sm font-bold text-slate-500">
-                        {search ? `"${search}" bo'yicha mahsulot topilmadi` : "Omborda mahsulotlar mavjud emas"}
+                        {search ? t('inventory.emptySearch', { query: search }) : t('inventory.emptyStock')}
                       </p>
                       {(search || selectedCategory !== 'all') && (
                         <button
                           onClick={() => { setSearch(''); setSelectedCategory('all'); }}
                           className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
                         >
-                          Filtrlarni tozalash
+                          {t('inventory.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -898,9 +937,9 @@ export default function Inventory() {
             <div className="relative z-10 flex items-center justify-between">
               <div>
                 <DialogTitle className="text-xl font-[900] tracking-tight mb-0.5">
-                  {editItem ? (t('inventory.modal.titleEdit') || 'Mahsulotni tahrirlash') : (t('inventory.modal.titleAddProduct') || 'Yangi mahsulot')}
+                  {editItem ? t('inventory.editProduct') : t('inventory.modal.titleAddProduct')}
                 </DialogTitle>
-                <p className="text-[9px] font-black text-white/40 tracking-[0.2em] uppercase">{language === 'ru' ? 'Введите данные товара' : language === 'en' ? 'Enter product details' : 'Mahsulot tafsilotlarini kiriting'}</p>
+                <p className="text-[9px] font-black text-white/40 tracking-[0.2em] uppercase">{t('inventory.modal.subtitle')}</p>
               </div>
               <ShoppingBag className="w-8 h-8 text-blue-500/30" />
             </div>
@@ -910,26 +949,26 @@ export default function Inventory() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-slate-700">{t('inventory.modal.nameLabelProduct') || 'Mahsulot nomi'} *</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('inventory.modal.nameLabelProduct')} *</Label>
                   <Input 
                     value={form.name} 
                     onChange={e => setForm({ ...form, name: e.target.value })} 
                     className="h-10 rounded-xl bg-slate-50 font-bold text-slate-900 text-xs"
-                    placeholder={language === 'ru' ? 'Например: Лидокаин 2%...' : language === 'en' ? 'e.g. Lidocaine 2%...' : 'Masalan: Lidokain 2%...'}
+                    placeholder={t('inventory.namePlaceholder')}
                     autoFocus
                   />
                 </div>
                 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-slate-700">{t('inventory.modal.categoryLabel') || 'Kategoriya / Bo\'lim'}</Label>
+                    <Label className="text-xs font-bold text-slate-700">{t('inventory.modal.categoryLabel')}</Label>
                     <button
                       type="button"
                       onClick={() => setIsAddingInlineCat(!isAddingInlineCat)}
                       className="text-[10px] font-bold text-[#1499AD] hover:underline cursor-pointer flex items-center gap-0.5"
                     >
                       <Plus className="w-3 h-3" />
-                      {isAddingInlineCat ? (language === 'ru' ? 'Выбрать' : 'Tanlash') : (language === 'ru' ? '+ Новая категория' : "+ Yangi bo'lim")}
+                      {isAddingInlineCat ? t('inventory.choose') : t('inventory.newCategory')}
                     </button>
                   </div>
                   
@@ -938,7 +977,7 @@ export default function Inventory() {
                       <Input 
                         value={inlineNewCat} 
                         onChange={e => setInlineNewCat(e.target.value)} 
-                        placeholder="Bo'lim nomi..." 
+                        placeholder={t('inventory.inlineCategoryPlaceholder')} 
                         className="h-10 rounded-xl bg-slate-50 font-bold text-slate-900 text-xs"
                         autoFocus
                       />
@@ -954,7 +993,7 @@ export default function Inventory() {
                         }}
                         className="h-10 px-3 rounded-xl bg-[#1499AD] hover:bg-[#0E7A8A] text-white font-bold text-xs shrink-0"
                       >
-                        Qo'shish
+                        {t('common.add')}
                       </Button>
                     </div>
                   ) : (
@@ -969,12 +1008,12 @@ export default function Inventory() {
                       }}
                     >
                       <SelectTrigger className="h-10 rounded-xl bg-slate-50 font-bold text-slate-900 text-xs">
-                        <SelectValue placeholder={language === 'ru' ? 'Выберите категорию...' : language === 'en' ? 'Select category...' : "Bo'limni tanlang..."} />
+                        <SelectValue placeholder={t('inventory.selectCategory')} />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-none shadow-xl max-h-60">
                         {allCategories.map((cat) => (
                           <SelectItem key={cat} value={cat} className="font-bold py-2 text-xs">
-                            {cat}
+                            {inventoryCategoryLabel(cat, t)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -983,18 +1022,18 @@ export default function Inventory() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-slate-700">{t('inventory.modal.unitLabel') || 'O\'lchov Birligi'}</Label>
+                  <Label className="text-xs font-bold text-slate-700">{t('inventory.modal.unitLabel')}</Label>
                   <Select 
-                    value={STANDARD_UNITS.some(u => u.value === form.unit) ? form.unit : 'dona'} 
+                    value={STANDARD_UNITS.some(u => u.value === form.unit) ? form.unit : 'dona'} // i18n-allow: stored unit code
                     onValueChange={v => setForm({ ...form, unit: v })}
                   >
                     <SelectTrigger className="h-10 rounded-xl bg-slate-50 font-bold text-slate-900 text-xs border border-slate-200">
-                      <SelectValue placeholder="O'lchov birligini tanlang" />
+                      <SelectValue placeholder={t('inventory.selectUnit')} />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border border-slate-200 shadow-xl max-h-56">
                       {STANDARD_UNITS.map(u => (
                         <SelectItem key={u.value} value={u.value} className="font-bold py-2 text-xs">
-                          {language === 'ru' ? u.labelRu : language === 'en' ? u.labelEn : u.labelUz}
+                          {t(u.labelKey)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1004,7 +1043,7 @@ export default function Inventory() {
 
               <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-blue-700 block text-center">{t('inventory.modal.quantityLabel') || 'Mavjud Miqdor'}</Label>
+                  <Label className="text-xs font-bold text-blue-700 block text-center">{t('inventory.modal.quantityLabel')}</Label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -1017,7 +1056,7 @@ export default function Inventory() {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <Label className="text-[10px] font-bold text-rose-600 block text-center">{language === 'ru' ? 'Мин. запас' : 'Min. Zaxira'}</Label>
+                    <Label className="text-[10px] font-bold text-rose-600 block text-center">{t('inventory.minStock')}</Label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1028,7 +1067,7 @@ export default function Inventory() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[10px] font-bold text-emerald-700 block text-center">{language === 'ru' ? 'Цена за ед. (сум)' : "Dona Narxi (so'm)"}</Label>
+                    <Label className="text-[10px] font-bold text-emerald-700 block text-center">{t('inventory.unitPriceCurrency', { currency: t('common.currency') })}</Label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1041,7 +1080,7 @@ export default function Inventory() {
                 </div>
 
                 <div className="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
-                  <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">{language === 'ru' ? 'Общая расчётная стоимость:' : 'Jami Hisoblangan Qiymat:'}</span>
+                  <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">{t('inventory.calculatedTotal')}</span>
                   <span className="font-mono font-black text-emerald-700 text-sm">
                     {formatCurrency(((Number(form.quantity) || 0) * (Number(form.price_per_unit) || 0)))}
                   </span>
@@ -1056,7 +1095,7 @@ export default function Inventory() {
               onClick={() => { setModalOpen(false); setEditItem(null); }}
               className="text-xs font-bold text-slate-500 hover:text-slate-900 transition-all border-none bg-transparent cursor-pointer"
             >
-              {t('common.cancel') || 'Bekor qilish'}
+              {t('common.cancel')}
             </button>
             <Button 
               type="button"
@@ -1069,7 +1108,7 @@ export default function Inventory() {
               ) : (
                 <>
                   <Plus className="w-4 h-4 text-emerald-400" />
-                  <span>{t('common.save') || 'Saqlash'}</span>
+                  <span>{t('common.save')}</span>
                 </>
               )}
             </Button>
@@ -1085,20 +1124,20 @@ export default function Inventory() {
               <FolderPlus className="w-5 h-5" />
             </div>
             <DialogTitle className="text-lg font-black text-slate-900 tracking-tight">
-              Yangi bo'lim qo'shish
+              {t('inventory.newCategoryTitle')}
             </DialogTitle>
             <p className="text-xs text-slate-400 font-bold">
-              Ombordagi materiallarni guruhlash uchun yangi bo'lim nomini kiriting (masalan: Restavratsiya, Plomba va h.k.)
+              {t('inventory.newCategoryHint')}
             </p>
           </DialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-700 ml-1">Bo'lim nomi *</Label>
+              <Label className="text-xs font-bold text-slate-700 ml-1">{t('inventory.categoryName')} *</Label>
               <Input
                 value={newCatName}
                 onChange={e => setNewCatName(e.target.value)}
-                placeholder="Masalan: Restavratsiya..."
+                placeholder={t('inventory.categoryNamePlaceholder')}
                 className="h-10 rounded-xl bg-slate-50 font-bold text-slate-900 text-xs"
                 onKeyDown={e => {
                   if (e.key === 'Enter' && newCatName.trim()) {
@@ -1116,7 +1155,7 @@ export default function Inventory() {
                 onClick={() => { setNewCatModalOpen(false); setNewCatName(''); }}
                 className="h-10 rounded-xl px-4 font-bold text-xs"
               >
-                Bekor qilish
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -1124,7 +1163,7 @@ export default function Inventory() {
                 disabled={!newCatName.trim()}
                 className="h-10 rounded-xl px-5 bg-[#1499AD] hover:bg-[#0E7A8A] text-white font-bold text-xs shadow-xs"
               >
-                Qo'shish
+                {t('common.add')}
               </Button>
             </DialogFooter>
           </div>
@@ -1139,17 +1178,17 @@ export default function Inventory() {
           </div>
           <div className="p-6 text-center">
             <AlertDialogTitle className="text-base font-black text-slate-900 tracking-tight mb-1">
-              O'chirishni tasdiqlaysizmi?
+              {t('inventory.deleteConfirmTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs font-bold text-slate-500 leading-relaxed">
-              Ushbu mahsulot o'chirilgandan so'ng uni qayta tiklab bo'lmaydi.
+              {t('inventory.deleteConfirmDesc')}
             </AlertDialogDescription>
             <div className="flex gap-2 mt-6">
               <AlertDialogCancel className="flex-1 h-10 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
-                Bekor qilish
+                {t('common.cancel')}
               </AlertDialogCancel>
               <AlertDialogAction onClick={handleDelete} className="flex-1 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md cursor-pointer border-none">
-                O'chirish
+                {t('common.delete')}
               </AlertDialogAction>
             </div>
           </div>
