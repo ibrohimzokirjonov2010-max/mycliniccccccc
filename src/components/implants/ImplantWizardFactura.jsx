@@ -214,8 +214,12 @@ function Label({ item, label }) {
     <span className={`ifc-label${item.icon ? ' has-icon' : ''}`}>
       <RowIcon name={item.icon} />
       <span className="ifc-label-text">
-        <span className="ifc-label-main">{label}</span>
-        {item.hint ? <small>{item.hint}</small> : null}
+        <span className="ifc-label-main">
+          {label}
+          {item.modelLine ? <span className="ifc-model-line"> · {item.modelLine}</span> : null}
+        </span>
+        {item.teethLine ? <small className="ifc-teeth-line">{item.teethLine}</small> : null}
+        {item.hint ? <small className="ifc-hint-line">{item.hint}</small> : null}
       </span>
       {item.gram ? <span className="ifc-per">{paperCopy().boneUnit} =</span> : null}
     </span>
@@ -341,11 +345,22 @@ function resolveCatalogBrands(catalogBrands) {
     .filter((row) => row.label);
 }
 
-function implantHint(line) {
-  const teeth = Array.isArray(line.teeth) && line.teeth.length
+function implantTeeth(line) {
+  return Array.isArray(line.teeth) && line.teeth.length
     ? line.teeth
     : (line.fdis || []).map((fdi) => ({ fdi, size: '' }));
-  return teeth.map((tooth) => [`#${tooth.fdi}`, tooth.size].filter(Boolean).join(' ')).join(' · ');
+}
+
+function implantHint(line) {
+  return implantTeeth(line).map((tooth) => [`#${tooth.fdi}`, tooth.size].filter(Boolean).join(' ')).join(' · ');
+}
+
+function implantModelLine(line) {
+  return [...new Set(implantTeeth(line).map((tooth) => String(tooth.size || '').trim()).filter(Boolean))].join(', ');
+}
+
+function implantTeethLine(line) {
+  return implantTeeth(line).map((tooth) => `#${tooth.fdi}`).join(', ');
 }
 
 export function partitionStage1(lines, catalogBrands) {
@@ -362,6 +377,8 @@ export function partitionStage1(lines, catalogBrands) {
       line,
       displayLabel: line.brand || line.label || 'Implant',
       hint: implantHint(line),
+      modelLine: implantModelLine(line),
+      teethLine: implantTeethLine(line),
       icon: 'screw',
       fixedQty: true,
     });
