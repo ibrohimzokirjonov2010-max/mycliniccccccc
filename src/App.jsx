@@ -353,6 +353,7 @@ const AuthenticatedApp = memo(() => {
 
 // ─── Root App ─────────────────────────────────────────────────────────────────
 function App() {
+  const isMobileToast = useIsMobile(1024);
   return (
     <LanguageProvider>
       <AuthProvider>
@@ -365,12 +366,12 @@ function App() {
             <Toaster
               richColors
               closeButton
-              position="bottom-right"
+              position={isMobileToast ? 'bottom-center' : 'bottom-right'}
               visibleToasts={2}
               offset={{ bottom: 16, right: 16 }}
               mobileOffset={{ bottom: 88, right: 12 }}
               duration={4000}
-              expand={false}
+              expand={isMobileToast}
               style={{ zIndex: 2147483000, '--width': '280px' }}
               toastOptions={{
                 className: 'payment-toast-behind-modal',

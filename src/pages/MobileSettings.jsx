@@ -375,7 +375,6 @@ export default function MobileSettings() {
     toast(body, {
       icon: '⏰',
       duration: 6000,
-      position: 'top-center',
       style: { background: '#0f172a', color: '#fff', borderRadius: '1rem', padding: '1rem', fontWeight: 'bold' }
     });
   };
