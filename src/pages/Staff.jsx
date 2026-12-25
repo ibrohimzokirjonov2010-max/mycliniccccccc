@@ -35,6 +35,7 @@ import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
 import { PAGE_ACCESS, PAGE_KEY_BY_LABEL, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
+import { notifyScheduleSaved } from '@/lib/staffSchedule';
 import { FINANCE_LIST_LIMIT, commissionShare, earnsCommission } from '@/lib/clinicFinance';
 import { formatClinicDateWithWeekday } from '@/lib/clinicTime';
 import { buildStaffDay, appointmentStatusText } from '@/lib/staffDay';
@@ -647,7 +648,10 @@ export default function Staff() {
       };
       const verified = await persistStaffFields(card, { workingHours: wh }, sameDays);
       const msg = `${card.name}: ${label} — ${nextOn ? 'ish kuni' : 'dam olish kuni'}`;
-      if (verified) toast.success(msg);
+      if (verified) {
+        notifyScheduleSaved();
+        toast.success(msg);
+      }
       else toast.warning(`${msg} (faqat shu qurilmada saqlandi — bazada users.notes ustuni yo'q)`);
     } catch (error) {
       console.error('Toggle working day error:', error);

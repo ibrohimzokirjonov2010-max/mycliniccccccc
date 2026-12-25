@@ -142,7 +142,10 @@ export function scheduleHoursLabel(workingHours, jsDay) {
   if (!day) return null;
   const open = ('active' in day) ? !!day.active : ('isOpen' in day ? !!day.isOpen : null);
   if (open === false) return 'dam';
-  if (day.start && day.end) return `${day.start}–${String(day.end).slice(0, 5)}`;
+  if (day.start && day.end) {
+    const end = String(day.end).slice(0, 5);
+    return `${day.start}–${end === '00:00' || end === '24:00' ? '24:00' : end}`;
+  }
   return null;
 }
 

@@ -33,6 +33,16 @@ import { compressImage, validateImage } from '@/utils/imageUpload';
 import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import TariffCard from '@/components/settings/TariffCard';
 import { normalizeWorkHours } from '@/lib/clinicHours';
+import WeeklyScheduleEditor from '@/components/settings/WeeklyScheduleEditor';
+import UnsavedChangesBar from '@/components/settings/UnsavedChangesBar';
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
+import {
+  canEditOwnSchedule,
+  DEFAULT_STAFF_SCHEDULE,
+  notifyScheduleSaved,
+  scheduleWindowError,
+  schedulesEqual,
+} from '@/lib/staffSchedule';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { firstSettingsTab, SETTINGS_TAB_LABELS } from '@/lib/settingsTabs';
@@ -49,21 +59,7 @@ import {
   showBrowserNotification,
 } from '@/lib/browserNotification';
 
-const defaultSchedule = {
-  1: { active: true, start: '09:00', end: '18:00' }, // Dushanba
-  2: { active: true, start: '09:00', end: '18:00' }, // Seshanba
-  3: { active: true, start: '09:00', end: '18:00' }, // Chorshanba
-  4: { active: true, start: '09:00', end: '18:00' }, // Payshanba
-  5: { active: true, start: '09:00', end: '18:00' }, // Juma
-  6: { active: false, start: '09:00', end: '15:00' }, // Shanba
-  0: { active: false, start: '09:00', end: '15:00' }, // Yakshanba
-};
-
-const hourOptions = [
-  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', 
-  '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', 
-  '20:00', '21:00'
-];
+const defaultSchedule = DEFAULT_STAFF_SCHEDULE;
 
 export default function Settings() {
   const { t, language, changeLanguage, availableLanguages } = useTranslation();
@@ -110,6 +106,9 @@ export default function Settings() {
   });
   const [savingMyProfile, setSavingMyProfile] = useState(false);
   const [mySchedule, setMySchedule] = useState(defaultSchedule);
+  const [savedSchedule, setSavedSchedule] = useState(defaultSchedule);
+  const [savedProfile, setSavedProfile] = useState({ name: '', phone: '' });
+  const [clinicUsers, setClinicUsers] = useState([]);
   const [savingMySchedule, setSavingMySchedule] = useState(false);
 
   // Admin uchun: boshqa shifokorlar ish vaqtlarini sozlash state'lari
@@ -123,7 +122,7 @@ export default function Settings() {
       const [currentClinic, foundUser, allUsers] = await Promise.all([
         base44.clinic.getCurrentClinic(),
         userId ? base44.auth.getUserById(userId).catch(() => null) : Promise.resolve(null),
-        canSeeStaffSection ? base44.auth.getUsers(clinicId).catch(() => []) : Promise.resolve([]),
+        base44.auth.getUsers(clinicId).catch(() => []),
       ]);
       storedClinicNameRef.current = clinicNameInputValue(currentClinic?.name);
       clinicNameTouchedRef.current = false;
@@ -139,6 +138,11 @@ export default function Settings() {
           currentPassword: ''
         });
         setMySchedule(foundUser.workingHours || defaultSchedule);
+        setSavedSchedule(foundUser.workingHours || defaultSchedule);
+        setSavedProfile({
+          name: foundUser.name || foundUser.full_name || '',
+          phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
+        });
       } else if (!userId) {
         const userName = localStorage.getItem('user_name') || 'Admin';
         setCurrentUser({ 
@@ -147,6 +151,7 @@ export default function Settings() {
           role: isAdmin ? 'admin' : 'doctor'
         });
       }
+      setClinicUsers(allUsers || []);
       if (canSeeStaffSection) setUsers(allUsers || []);
     } catch (error) {
       console.error('Settings load error:', error);
@@ -298,6 +303,10 @@ export default function Settings() {
 
   // Admin uchun: Boshqa shifokor ish vaqtini saqlash
   const saveWorkingHours = async (doctor, schedule) => {
+    if (scheduleWindowError(schedule)) {
+      toast.error(t('settings.schedule.endAfterStart', "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak"));
+      return;
+    }
     try {
       setSaving(true);
       const safeDoctor = { ...doctor };
@@ -308,6 +317,7 @@ export default function Settings() {
       });
       toast.success(`${doctor.name} ish vaqtlari muvaffaqiyatli saqlandi!`);
       setEditingScheduleDoctorId(null);
+      notifyScheduleSaved();
       await load();
     } catch (e) {
       console.error('Save schedule error:', e);
@@ -360,6 +370,7 @@ export default function Settings() {
       }
       localStorage.setItem('user_name', updatedFields.name);
       localStorage.setItem('user_data', JSON.stringify(updatedUser));
+      setSavedProfile({ name: updatedFields.name, phone: myProfileForm.phone || '' });
       
       if (myProfileForm.password) {
         toast.success("✅ Profil ma'lumotlari va parolingiz muvaffaqiyatli o'zgartirildi!");
@@ -378,8 +389,20 @@ export default function Settings() {
   };
 
   // Shifokorning o'z ish vaqtlarini saqlashi
+  const scheduleEditable = canEditOwnSchedule(currentUser, clinicUsers);
+  const scheduleDirty = scheduleEditable && !schedulesEqual(mySchedule, savedSchedule);
+  const profileDirty = (myProfileForm.name || '') !== (savedProfile.name || '')
+    || (myProfileForm.phone || '') !== (savedProfile.phone || '')
+    || Boolean(myProfileForm.password);
+  const unsavedMessage = t('settings.schedule.unsaved', "O'zgarishlar saqlanmagan");
+  useUnsavedGuard(scheduleDirty || profileDirty, t('settings.schedule.leaveWarning', "Saqlanmagan o'zgarishlar bor. Chiqishni tasdiqlaysizmi?"));
+
   const handleSaveMySchedule = async () => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id || !scheduleEditable) return;
+    if (scheduleWindowError(mySchedule)) {
+      toast.error(t('settings.schedule.endAfterStart', "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak"));
+      return;
+    }
     setSavingMySchedule(true);
     try {
       const safeUser = { ...currentUser };
@@ -388,11 +411,13 @@ export default function Settings() {
         ...safeUser,
         workingHours: mySchedule
       });
-      toast.success("✅ Ish vaqtlaringiz muvaffaqiyatli saqlandi!");
+      setSavedSchedule(mySchedule);
+      notifyScheduleSaved();
+      toast.success(t('settings.schedule.saved', "✅ Ish vaqtlaringiz muvaffaqiyatli saqlandi!"));
       await load();
     } catch (err) {
       console.error('Error saving schedule:', err);
-      toast.error("Ish vaqtlarini saqlashda xatolik yuz berdi");
+      toast.error(t('settings.schedule.saveError', "Ish vaqtlarini saqlashda xatolik yuz berdi"));
     } finally {
       setSavingMySchedule(false);
     }
@@ -406,7 +431,22 @@ export default function Settings() {
   const manageSubscription = canRevealClinicKey(currentUser?.role || authUser?.role);
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto overflow-x-hidden">
+    <div className="space-y-5 max-w-7xl mx-auto overflow-x-clip">
+      <UnsavedChangesBar
+        visible={scheduleDirty || profileDirty}
+        saving={savingMySchedule || savingMyProfile}
+        message={unsavedMessage}
+        saveLabel={t('settings.schedule.save', 'Saqlash')}
+        cancelLabel={t('settings.schedule.cancel', 'Bekor qilish')}
+        onSave={() => {
+          if (profileDirty) handleSaveMyProfile();
+          if (scheduleDirty) handleSaveMySchedule();
+        }}
+        onCancel={() => {
+          setMySchedule(savedSchedule);
+          setMyProfileForm((prev) => ({ ...prev, name: savedProfile.name, phone: savedProfile.phone, password: '', confirmPassword: '' }));
+        }}
+      />
       
       {/* Header Bar */}
       <div className="border border-slate-300 rounded-2xl bg-white shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -553,7 +593,10 @@ export default function Settings() {
                           if (permission === 'unsupported') return;
                           if (permission === 'default') void requestBrowserNotificationPermission();
                           else if (permission === 'granted') {
-                            showBrowserNotification('Test Bildirishnoma', { body: 'Qabulga 20 daqiqa qolganida eslatma keladi.' });
+                            showBrowserNotification(
+                              t('settings.testNotificationTitle', 'EvroDent'),
+                              { body: t('settings.testNotificationBody', 'Qabulga 20 daqiqa qolganda eslatma keladi.') },
+                            );
                           }
                         }}
                       >
@@ -998,77 +1041,11 @@ export default function Settings() {
                                       </h4>
                                     </div>
 
-                                    {/* Weekly Schedule Grid */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                                      {[
-                                        { label: 'Dushanba', dayId: '1' },
-                                        { label: 'Seshanba', dayId: '2' },
-                                        { label: 'Chorshanba', dayId: '3' },
-                                        { label: 'Payshanba', dayId: '4' },
-                                        { label: 'Juma', dayId: '5' },
-                                        { label: 'Shanba', dayId: '6' },
-                                        { label: 'Yakshanba', dayId: '0' },
-                                      ].map(({ label, dayId }) => {
-                                        const daySettings = currentSchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
-                                        return (
-                                          <div key={dayId} className="border border-slate-200 rounded-lg p-2 bg-slate-50/50 space-y-1.5">
-                                            <div className="flex items-center justify-between">
-                                              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer">
-                                                <input 
-                                                  type="checkbox" 
-                                                  checked={daySettings.active}
-                                                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer"
-                                                  onChange={(e) => {
-                                                    setCurrentSchedule({
-                                                      ...currentSchedule,
-                                                      [dayId]: { ...daySettings, active: e.target.checked }
-                                                    });
-                                                  }}
-                                                />
-                                                {label}
-                                              </label>
-                                              <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${daySettings.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}>
-                                                {daySettings.active ? 'Ish' : 'Dam'}
-                                              </span>
-                                            </div>
-
-                                            {daySettings.active && (
-                                              <div className="flex items-center gap-1 text-xs">
-                                                <select 
-                                                  value={daySettings.start}
-                                                  className="h-7 rounded border-slate-200 bg-white text-xs font-bold text-slate-700 px-1 w-full"
-                                                  onChange={(e) => {
-                                                    setCurrentSchedule({
-                                                      ...currentSchedule,
-                                                      [dayId]: { ...daySettings, start: e.target.value }
-                                                    });
-                                                  }}
-                                                >
-                                                  {hourOptions.map(h => (
-                                                    <option key={h} value={h}>{h}</option>
-                                                  ))}
-                                                </select>
-                                                <span className="text-slate-400 font-bold">-</span>
-                                                <select 
-                                                  value={daySettings.end}
-                                                  className="h-7 rounded border-slate-200 bg-white text-xs font-bold text-slate-700 px-1 w-full"
-                                                  onChange={(e) => {
-                                                    setCurrentSchedule({
-                                                      ...currentSchedule,
-                                                      [dayId]: { ...daySettings, end: e.target.value }
-                                                    });
-                                                  }}
-                                                >
-                                                  {hourOptions.map(h => (
-                                                    <option key={h} value={h}>{h}</option>
-                                                  ))}
-                                                </select>
-                                              </div>
-                                            )}
-                                          </div>
-                                        );
-                                      })}
-                                    </div>
+                                    <WeeklyScheduleEditor
+                                      schedule={currentSchedule}
+                                      onChange={setCurrentSchedule}
+                                      t={t}
+                                    />
 
                                     <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                                       <Button 
@@ -1321,93 +1298,34 @@ export default function Settings() {
 
             {/* Doctor's Own Schedule Table */}
             {isDoctor && (
-              <div className="border-t border-slate-300 p-4 bg-slate-50/50 space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="border-t border-slate-300 p-4 bg-slate-50/50 space-y-3" data-testid="my-working-hours">
+                <div className="flex items-center justify-between gap-2">
                   <h4 className="font-bold text-slate-900 text-xs flex items-center gap-2">
                     <Clock className="w-4 h-4 text-indigo-600" />
-                    Mening ish vaqtlarim (Haftalik jadval)
+                    {t('settings.schedule.title', 'Mening ish vaqtlarim (Haftalik jadval)')}
                   </h4>
-                  <Button 
-                    onClick={handleSaveMySchedule}
-                    disabled={savingMySchedule}
-                    size="sm"
-                    className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs px-4"
-                  >
-                    {savingMySchedule ? 'Saqlanmoqda...' : 'Jadvalni saqlash'}
-                  </Button>
+                  {scheduleEditable && (
+                    <Button 
+                      onClick={handleSaveMySchedule}
+                      disabled={savingMySchedule}
+                      size="sm"
+                      className="h-8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs px-4"
+                    >
+                      {savingMySchedule ? t('settings.schedule.saving', 'Saqlanmoqda...') : t('settings.schedule.saveSchedule', 'Jadvalni saqlash')}
+                    </Button>
+                  )}
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {[
-                    { label: 'Dushanba', dayId: '1' },
-                    { label: 'Seshanba', dayId: '2' },
-                    { label: 'Chorshanba', dayId: '3' },
-                    { label: 'Payshanba', dayId: '4' },
-                    { label: 'Juma', dayId: '5' },
-                    { label: 'Shanba', dayId: '6' },
-                    { label: 'Yakshanba', dayId: '0' },
-                  ].map(({ label, dayId }) => {
-                    const daySettings = mySchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
-                    return (
-                      <div key={dayId} className="border border-slate-200 rounded-lg p-2.5 bg-white space-y-1.5 shadow-xs">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer">
-                            <input 
-                              type="checkbox" 
-                              id={`my-check-${dayId}`}
-                              checked={daySettings.active}
-                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer"
-                              onChange={(e) => {
-                                setMySchedule({
-                                  ...mySchedule,
-                                  [dayId]: { ...daySettings, active: e.target.checked }
-                                });
-                              }}
-                            />
-                            {label}
-                          </label>
-                          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${daySettings.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
-                            {daySettings.active ? 'Faol' : 'Dam'}
-                          </span>
-                        </div>
-
-                        {daySettings.active && (
-                          <div className="flex items-center gap-1 text-xs">
-                            <select 
-                              value={daySettings.start}
-                              className="h-7 rounded border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 px-1 w-full"
-                              onChange={(e) => {
-                                setMySchedule({
-                                  ...mySchedule,
-                                  [dayId]: { ...daySettings, start: e.target.value }
-                                });
-                              }}
-                            >
-                              {hourOptions.map(h => (
-                                <option key={h} value={h}>{h}</option>
-                              ))}
-                            </select>
-                            <span className="text-slate-400 font-bold">-</span>
-                            <select 
-                              value={daySettings.end}
-                              className="h-7 rounded border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 px-1 w-full"
-                              onChange={(e) => {
-                                setMySchedule({
-                                  ...mySchedule,
-                                  [dayId]: { ...daySettings, end: e.target.value }
-                                });
-                              }}
-                            >
-                              {hourOptions.map(h => (
-                                <option key={h} value={h}>{h}</option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                {!scheduleEditable && (
+                  <p className="text-[11px] font-semibold text-slate-500" data-testid="schedule-owner-note">
+                    {t('settings.schedule.ownerSets', 'Ish vaqtingizni klinika rahbari belgilaydi')}
+                  </p>
+                )}
+                <WeeklyScheduleEditor
+                  schedule={mySchedule}
+                  onChange={setMySchedule}
+                  readOnly={!scheduleEditable}
+                  t={t}
+                />
               </div>
             )}
 

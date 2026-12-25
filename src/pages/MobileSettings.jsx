@@ -36,6 +36,16 @@ import {
 } from '@/components/settings/StaffTableCredentialAccess';
 import { useClinic } from '@/lib/ClinicContext';
 import { normalizeWorkHours } from '@/lib/clinicHours';
+import WeeklyScheduleEditor from '@/components/settings/WeeklyScheduleEditor';
+import UnsavedChangesBar from '@/components/settings/UnsavedChangesBar';
+import { useUnsavedGuard } from '@/hooks/useUnsavedGuard';
+import {
+  canEditOwnSchedule,
+  DEFAULT_STAFF_SCHEDULE,
+  notifyScheduleSaved,
+  scheduleWindowError,
+  schedulesEqual,
+} from '@/lib/staffSchedule';
 import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
 import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import { commissionRateLabel } from '@/lib/clinicFinance';
@@ -85,6 +95,8 @@ export default function MobileSettings() {
     0: { active: false, start: '09:00', end: '15:00' }
   });
   const [savingMySchedule, setSavingMySchedule] = useState(false);
+  const [savedSchedule, setSavedSchedule] = useState(null);
+  const [savedProfile, setSavedProfile] = useState({ name: '', phone: '' });
   const [showMySchedule, setShowMySchedule] = useState(false);
   const [showClinicForm, setShowClinicForm] = useState(false);
 
@@ -99,12 +111,6 @@ export default function MobileSettings() {
     phone: '',
     working_hours: defaultSchedule
   });
-
-  const hourOptions = [
-    '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', 
-    '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', 
-    '20:00', '21:00'
-  ];
 
   const load = async () => {
     try {
@@ -124,9 +130,19 @@ export default function MobileSettings() {
           });
           if (foundUser.workingHours) {
             setMySchedule(foundUser.workingHours);
+            setSavedSchedule(foundUser.workingHours);
+          } else {
+            setSavedSchedule(DEFAULT_STAFF_SCHEDULE);
           }
+          setSavedProfile({
+            name: foundUser.name || foundUser.full_name || '',
+            phone: foundUser.phone ? applyPhoneMask(foundUser.phone) : '',
+          });
         }
       }
+
+      const clinicUsers = await base44.auth.getUsers(clinicId).catch(() => []);
+      setUsers(clinicUsers || []);
 
       if (isAdmin) {
         const currentClinic = await base44.clinic.getCurrentClinic();
@@ -143,10 +159,6 @@ export default function MobileSettings() {
             working_hours: currentClinic.working_hours || defaultSchedule
           });
         }
-      }
-      if (canSeeStaffSection) {
-        const allUsers = await base44.auth.getUsers(clinicId);
-        setUsers(allUsers || []);
       }
     } catch (error) {
       console.error('Settings load error:', error);
@@ -340,6 +352,7 @@ export default function MobileSettings() {
         toast.success("✅ Profil ma'lumotlaringiz saqlandi!");
       }
       setMyProfileForm(prev => ({ ...prev, password: '', confirmPassword: '', currentPassword: '' }));
+      setSavedProfile({ name: myProfileForm.name.trim(), phone: myProfileForm.phone || '' });
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -350,19 +363,33 @@ export default function MobileSettings() {
   };
 
   // Shifokor o'z ish vaqtlarini saqlashi
+  const scheduleEditable = canEditOwnSchedule(currentUser, users);
+  const scheduleDirty = scheduleEditable && savedSchedule && !schedulesEqual(mySchedule, savedSchedule);
+  const profileDirty = (myProfileForm.name || '') !== (savedProfile.name || '')
+    || (myProfileForm.phone || '') !== (savedProfile.phone || '')
+    || Boolean(myProfileForm.password);
+  const unsavedMessage = t('settings.schedule.unsaved', "O'zgarishlar saqlanmagan");
+  useUnsavedGuard(Boolean(scheduleDirty || profileDirty), t('settings.schedule.leaveWarning', "Saqlanmagan o'zgarishlar bor. Chiqishni tasdiqlaysizmi?"));
+
   const handleSaveMySchedule = async () => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id || !scheduleEditable) return;
+    if (scheduleWindowError(mySchedule)) {
+      toast.error(t('settings.schedule.endAfterStart', "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak"));
+      return;
+    }
     setSavingMySchedule(true);
     try {
       await base44.entities.User.update(currentUser.id, {
         ...currentUser,
         workingHours: mySchedule
       });
-      toast.success("✅ Ish vaqtlaringiz muvaffaqiyatli saqlandi!");
+      setSavedSchedule(mySchedule);
+      notifyScheduleSaved();
+      toast.success(t('settings.schedule.saved', "✅ Ish vaqtlaringiz muvaffaqiyatli saqlandi!"));
       await load();
     } catch (err) {
       console.error('Error saving schedule:', err);
-      toast.error("Ish vaqtlarini saqlashda xatolik yuz berdi");
+      toast.error(t('settings.schedule.saveError', "Ish vaqtlarini saqlashda xatolik yuz berdi"));
     } finally {
       setSavingMySchedule(false);
     }
@@ -386,16 +413,15 @@ export default function MobileSettings() {
   };
 
   const triggerTest = () => {
-    const title = 'Test Bildirishnoma 🦷';
-    const body = 'Bu namunaviy eslatma. Qabulga 20 daqiqa qolganida dokinga eslatma keladi.';
-    
+    const title = t('settings.testNotificationTitle', 'EvroDent');
+    const body = t('settings.testNotificationBody', 'Qabulga 20 daqiqa qolganda eslatma keladi.');
+
     showBrowserNotification(title, { body });
     notificationStore.add({ type: 'system', title, message: body });
-    
+
     toast(body, {
       icon: '⏰',
       duration: 6000,
-      position: 'top-center',
       style: { background: '#0f172a', color: '#fff', borderRadius: '1rem', padding: '1rem', fontWeight: 'bold' }
     });
   };
@@ -421,7 +447,22 @@ export default function MobileSettings() {
   const avatarSource = currentUser?.avatar_url || currentUser?.photo || currentUser?.avatar || currentUser?.image;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 overflow-x-hidden max-w-full">
+    <div className="min-h-screen bg-slate-50 overflow-x-clip max-w-full" style={{ paddingBottom: 'var(--mobile-dock-clearance)' }}>
+      <UnsavedChangesBar
+        visible={Boolean(scheduleDirty || profileDirty)}
+        saving={savingMySchedule || savingMyProfile}
+        message={unsavedMessage}
+        saveLabel={t('settings.schedule.save', 'Saqlash')}
+        cancelLabel={t('settings.schedule.cancel', 'Bekor qilish')}
+        onSave={() => {
+          if (profileDirty) handleSaveMyProfile();
+          if (scheduleDirty) handleSaveMySchedule();
+        }}
+        onCancel={() => {
+          if (savedSchedule) setMySchedule(savedSchedule);
+          setMyProfileForm((prev) => ({ ...prev, name: savedProfile.name, phone: savedProfile.phone, password: '', confirmPassword: '', currentPassword: '' }));
+        }}
+      />
       {/* Header */}
       <div className="px-4 pt-4 pb-1">
         <div className="min-w-0">
@@ -432,7 +473,7 @@ export default function MobileSettings() {
         </div>
       </div>
 
-      <div className="p-4 pt-3 space-y-3 overflow-x-hidden">
+      <div className="p-4 pt-3 space-y-3 overflow-x-clip">
         {/* User Profile Card */}
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
@@ -593,6 +634,7 @@ export default function MobileSettings() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100"
+            data-testid="my-working-hours"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -600,8 +642,8 @@ export default function MobileSettings() {
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Mening ish vaqtlarim</h3>
-                  <p className="text-[11px] text-slate-400">Qabul soatlarini boshqarish</p>
+                  <h3 className="font-bold text-slate-900 text-sm">{t('settings.schedule.mobileTitle', 'Mening ish vaqtlarim')}</h3>
+                  <p className="text-[11px] text-slate-400">{scheduleEditable ? t('settings.schedule.manage', 'Qabul soatlarini boshqarish') : t('settings.schedule.ownerSets', 'Ish vaqtingizni klinika rahbari belgilaydi')}</p>
                 </div>
               </div>
               <Button 
@@ -610,83 +652,33 @@ export default function MobileSettings() {
                 onClick={() => setShowMySchedule(!showMySchedule)}
                 className="rounded-xl font-bold text-xs"
               >
-                {showMySchedule ? 'Yopish' : 'Sozlash'}
+                {showMySchedule ? t('settings.schedule.close', 'Yopish') : (scheduleEditable ? t('settings.schedule.edit', 'Sozlash') : t('settings.schedule.view', "Ko'rish"))}
               </Button>
             </div>
 
             {showMySchedule && (
-              <div className="mt-4 pt-4 border-t border-slate-50 space-y-3">
-                {[
-                  { label: 'Dushanba', dayId: '1' },
-                  { label: 'Seshanba', dayId: '2' },
-                  { label: 'Chorshanba', dayId: '3' },
-                  { label: 'Payshanba', dayId: '4' },
-                  { label: 'Juma', dayId: '5' },
-                  { label: 'Shanba', dayId: '6' },
-                  { label: 'Yakshanba', dayId: '0' },
-                ].map(({ label, dayId }) => {
-                  const daySettings = mySchedule[dayId] || { active: false, start: '09:00', end: '18:00' };
-                  return (
-                    <div key={dayId} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                      <div className="flex items-center gap-2">
-                        <input 
-                          type="checkbox" 
-                          id={`mob-day-${dayId}`}
-                          checked={daySettings.active}
-                          className="rounded border-slate-300 text-indigo-600 w-4 h-4"
-                          onChange={(e) => {
-                            setMySchedule({
-                              ...mySchedule,
-                              [dayId]: { ...daySettings, active: e.target.checked }
-                            });
-                          }}
-                        />
-                        <label htmlFor={`mob-day-${dayId}`} className="text-xs font-bold text-slate-700 w-20">
-                          {label}
-                        </label>
-                      </div>
-
-                      {daySettings.active ? (
-                        <div className="flex items-center gap-1">
-                          <select 
-                            value={daySettings.start}
-                            className="h-7 rounded-lg border-slate-200 bg-white text-[11px] font-bold px-1"
-                            onChange={(e) => {
-                              setMySchedule({
-                                ...mySchedule,
-                                [dayId]: { ...daySettings, start: e.target.value }
-                              });
-                            }}
-                          >
-                            {hourOptions.map(h => <option key={h} value={h}>{h}</option>)}
-                          </select>
-                          <span className="text-[9px] text-slate-400">-</span>
-                          <select 
-                            value={daySettings.end}
-                            className="h-7 rounded-lg border-slate-200 bg-white text-[11px] font-bold px-1"
-                            onChange={(e) => {
-                              setMySchedule({
-                                ...mySchedule,
-                                [dayId]: { ...daySettings, end: e.target.value }
-                              });
-                            }}
-                          >
-                            {hourOptions.map(h => <option key={h} value={h}>{h}</option>)}
-                          </select>
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 italic">Dam olish</span>
-                      )}
-                    </div>
-                  );
-                })}
-                <Button 
-                  onClick={handleSaveMySchedule}
-                  disabled={savingMySchedule}
-                  className="w-full h-10 bg-indigo-600 text-white rounded-xl font-bold text-xs mt-2"
-                >
-                  {savingMySchedule ? 'Saqlanmoqda...' : 'Jadvalni saqlash'}
-                </Button>
+              <div className="mt-4 pt-4 border-t border-slate-50 space-y-3" style={{ paddingBottom: 'var(--mobile-dock-clearance)' }}>
+                {!scheduleEditable && (
+                  <p className="text-[12px] font-semibold text-slate-500" data-testid="schedule-owner-note">
+                    {t('settings.schedule.ownerSets', 'Ish vaqtingizni klinika rahbari belgilaydi')}
+                  </p>
+                )}
+                <WeeklyScheduleEditor
+                  schedule={mySchedule}
+                  onChange={setMySchedule}
+                  readOnly={!scheduleEditable}
+                  compact
+                  t={t}
+                />
+                {scheduleEditable && (
+                  <Button 
+                    onClick={handleSaveMySchedule}
+                    disabled={savingMySchedule}
+                    className="w-full h-10 bg-indigo-600 text-white rounded-xl font-bold text-xs mt-2"
+                  >
+                    {savingMySchedule ? t('settings.schedule.saving', 'Saqlanmoqda...') : t('settings.schedule.saveSchedule', 'Jadvalni saqlash')}
+                  </Button>
+                )}
               </div>
             )}
           </motion.div>

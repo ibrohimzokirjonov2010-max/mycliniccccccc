@@ -37,3 +37,13 @@ test('permission denied and a blank required field stay visible', () => {
   assert.equal(entityWriteMessage('create', new TypeError('Failed to fetch')), NETWORK_FAILURE_MESSAGE);
   assert.equal(entityWriteMessage('create', { message: 'TypeError: Failed to fetch' }), NETWORK_FAILURE_MESSAGE);
 });
+
+test('a failed notes pre-read prefixes the save toast once', () => {
+  const unread = Object.assign(new Error("mavjud yozuv o'qilmadi"), { code: 'preread_failed' });
+  const toast = entityWriteMessage('update', unread);
+  assert.equal(toast, "Saqlanmadi: mavjud yozuv o'qilmadi");
+  assert.equal(toast.match(/Saqlanmadi/g)?.length, 1);
+
+  const alreadyPrefixed = Object.assign(new Error("Saqlanmadi: mavjud yozuv o'qilmadi"), { code: 'preread_failed' });
+  assert.equal(entityWriteMessage('update', alreadyPrefixed), "Saqlanmadi: mavjud yozuv o'qilmadi");
+});
