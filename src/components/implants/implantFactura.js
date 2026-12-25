@@ -4,7 +4,6 @@ import { getServiceLabel, normalizeServiceId, looksLikeI18nKey } from './implant
 import { translate } from '../../i18n/translate.js';
 import { toImplantFdi } from '../../lib/fdiNotation.js';
 import { canonicalImplantPrice } from '../../lib/implantRecord.js';
-import { displayBrandName, isLegacyBrandName } from '../../lib/brand.js';
 
 export const IMPLANT_WIZARD_FACTURA_MARKER = 'implant-step3-factura-overlay-v2-0d9488';
 
@@ -317,11 +316,10 @@ export function toDMY(iso) {
   return `${d}.${m}.${y}`;
 }
 
-/** Visible clinic subtitle. Empty or the old Implant Center placeholder is omitted. */
+/** Visible clinic subtitle. Only the old Implant Center placeholder is omitted. */
 export function resolveClinicTitle(clinicName) {
   const raw = String(clinicName || '').trim();
   if (!raw || PLACEHOLDER_CLINIC.test(raw)) return '';
-  if (isLegacyBrandName(raw)) return displayBrandName(raw);
   return raw;
 }
 

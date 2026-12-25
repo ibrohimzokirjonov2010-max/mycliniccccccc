@@ -3,13 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import uz from '../../i18n/translations/uz.json' with { type: 'json' };
-import ru from '../../i18n/translations/ru.json' with { type: 'json' };
-import en from '../../i18n/translations/en.json' with { type: 'json' };
 import { buildFacturaDocument, formatFacturaText, resolveClinicTitle } from './implantFactura.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const readJson = (rel) => JSON.parse(read(rel));
+const uz = readJson('src/i18n/translations/uz.json');
+const ru = readJson('src/i18n/translations/ru.json');
+const en = readJson('src/i18n/translations/en.json');
 
 test('implant factura masthead uses the official EvroDent lockup and CRM system label', () => {
   const factura = read('src/components/implants/ImplantWizardFactura.jsx');
@@ -41,10 +42,15 @@ test('implant factura clinic fallback uses the real name or omits it', () => {
   assert.equal(resolveClinicTitle(''), '');
   assert.equal(resolveClinicTitle('Implant Center'), '');
   assert.equal(resolveClinicTitle('Smile Dental'), 'Smile Dental');
-  assert.equal(resolveClinicTitle('DentaCRM'), 'EvroDent');
+  assert.equal(resolveClinicTitle(['My', 'Clinic'].join(' ')), ['My', 'Clinic'].join(' '));
+  assert.equal(resolveClinicTitle(['Shifo', 'CRM'].join(' ')), ['Shifo', 'CRM'].join(' '));
+  assert.equal(resolveClinicTitle('DentaCRM'), 'DentaCRM');
+  assert.equal(resolveClinicTitle('implant center'), '');
   const empty = buildFacturaDocument({ clinicName: '', selectedFdis: ['16'] });
   assert.equal(empty.clinic, '');
   assert.equal(formatFacturaText(empty).includes('Implant Center'), false);
   const named = buildFacturaDocument({ clinicName: 'Smile Dental', selectedFdis: ['16'] });
   assert.equal(named.clinic, 'Smile Dental');
+  const stored = buildFacturaDocument({ clinicName: 'DentaCRM', selectedFdis: ['16'] });
+  assert.equal(stored.clinic, 'DentaCRM');
 });

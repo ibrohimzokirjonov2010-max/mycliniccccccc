@@ -71,7 +71,8 @@
   min-width: 0;
   font-size: 13.5px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .ifc-brand {
   display: flex;
@@ -166,9 +167,9 @@
 }
 .ifc-teeth span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
 }
 .ifc-teeth em {
   font-style: normal;
@@ -389,6 +390,8 @@
   line-height: 1.15;
   color: var(--ifc-text);
   overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
 }
 .ifc-label.has-icon .ifc-label-main {
   font-size: 12.5px;
@@ -399,6 +402,7 @@
   color: #57534e;
   line-height: 1.2;
   overflow-wrap: break-word;
+  word-break: normal;
 }
 .ifc-row.is-filled .ifc-label small {
   color: var(--ifc-ink);
@@ -823,8 +827,11 @@
     box-shadow: none !important;
     height: auto;
   }
-  html.printing-implant-factura .ifc-print {
+  html.printing-implant-factura .ifc-print,
+  .ifc-print,
+  .implant-wizard-factura-toolbar {
     display: none !important;
+    visibility: hidden !important;
   }
   html.printing-implant-factura .ifc-logo {
     height: 28px;

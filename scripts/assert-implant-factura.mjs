@@ -46,7 +46,7 @@ const doc = buildFacturaDocument({
   extraServicePrices: { bone_graft: 300000, temp_crown: 265000, zirkon_crown: 225000 },
 });
 
-assert(doc.clinic === 'EvroDent', `clinic title: ${doc.clinic}`);
+assert(doc.clinic === 'ShifoCRM', `clinic title: ${doc.clinic}`);
 assert(doc.patient_name === 'Malika Murodova', 'patient');
 assert(doc.teeth.length === 5, `teeth ${doc.teeth.length}`);
 assert(isImplantLine(doc.stage1[0]) && doc.stage1[0].id === 'implant:anyridge', `implant first ${doc.stage1[0].id}`);
@@ -97,9 +97,12 @@ const parsed = parseFacturaSnapshot({ notes });
 assert(parsed && parsed.patient_name === 'Malika Murodova', 'parse notes');
 assert(snapshotToEdits(parsed)['implant:anyridge'] === undefined, 'implant rows are not stored as edits');
 assert(snapshotToEdits(parsed).bone_graft.qty === 1, 'edits from snapshot');
-assert(resolveClinicTitle('My Clinic') === 'EvroDent', 'legacy clinic name');
+assert(resolveClinicTitle('My Clinic') === 'My Clinic', 'stored clinic name is not rewritten');
+assert(resolveClinicTitle('Shifo CRM') === 'Shifo CRM', 'stored Shifo CRM name is kept');
+assert(resolveClinicTitle('DentaCRM') === 'DentaCRM', 'stored DentaCRM name is kept');
 assert(resolveClinicTitle('') === '', 'empty clinic omitted');
 assert(resolveClinicTitle('Implant Center') === '', 'placeholder clinic omitted');
+assert(resolveClinicTitle('implant center') === '', 'placeholder clinic omitted regardless of case');
 assert(resolveClinicTitle('EvroDent') === 'EvroDent', 'actual clinic name kept');
 assert(!formatFacturaText(doc).includes('Implant Center'), 'factura notes omit Implant Center');
 assert(formatSom(1500000) === '1 500 000', `format ${formatSom(1500000)}`);
@@ -268,6 +271,11 @@ assert(formSrc.includes('data-testid="implant-wizard-factura-print"'), 'print bu
 assert(cssSrc.includes('.implant-wizard-factura-teaser'), 'teaser styles');
 assert(cssSrc.includes('margin-top: auto'), 'overlay sheet centers without clipping the top');
 assert(cssSrc.includes('html.printing-implant-factura-overlay .implant-wizard-factura-overlay'), 'print targets the overlay');
+assert(/@media print \{[\s\S]*\.implant-wizard-factura-toolbar/.test(cssSrc), 'print hides the factura toolbar without a helper class');
+const facturaCss = fs.readFileSync(path.join(here, '../src/components/implants/implantFactura.css'), 'utf8');
+assert(facturaCss.includes('overflow-wrap: break-word'), 'factura name cells wrap on word boundaries');
+assert(!facturaCss.includes('overflow-wrap: anywhere'), 'factura does not break names anywhere');
+assert(!facturaCss.includes('word-break: break-all'), 'factura does not break names at every letter');
 const printBlock = cssSrc.slice(cssSrc.indexOf('html.printing-implant-factura-overlay,'));
 assert(printBlock.includes('body > *:not(.implant-wizard-factura-overlay)'), 'print hides wizard chrome and other body children');
 assert(printBlock.includes('position: static !important'), 'printed factura stays in flow at the top of the page');
