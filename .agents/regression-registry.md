@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Staff huquqlari — tarmoq xatosida ham «Права сохранены»
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/settings/StaffRolesPanel.jsx`](src/components/settings/StaffRolesPanel.jsx)
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+- **Muammo Tavsifi:** 375 RU da Staff huquqini saqlash PATCH tarmoq xatosi bilan yiqilsa, xato toast va `Права сохранены` birga chiqardi.
+- **Sababi:** `auth.updateUser` yozuv xatosini yutib, lokal ma'lumotni qaytarardi. Panel buni muvaffaqiyat deb o'qirdi.
+- **Qanday tuzatildi:** `updateUser` xatoni qayta tashlaydi. Panel yozuvni kutadi, `assertWriteSucceeded` dan keyingina success toast chiqadi. Xato bo'lsa bitta error toast.
+- **Qaytalamaslik choralari:** `updateUser` xatosini yutmang. Success toastni `await` dan oldin qo'ymang. `node --test src/api/entityWrite.test.js` o'tsin.
+
 ### Sozlamalar — ish jadvali saqlanganda ikkita toast
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

@@ -55,6 +55,17 @@ test('Russian dictionary does not keep CEO-reported Uzbek UI labels', () => {
   assert.deepEqual(leftovers, []);
 });
 
+test('mobile settings add-staff chip is translated', () => {
+  const mobile = readFileSync(new URL('../pages/MobileSettings.jsx', import.meta.url), 'utf8');
+  assert.equal(mobile.includes('+ Yangi'), false);
+  assert.match(mobile, /settings\.addStaffShort/);
+  assert.equal(uz.settings.addStaffShort, '+ Yangi');
+  assert.equal(ru.settings.addStaffShort, '+ Новый');
+  assert.equal(en.settings.addStaffShort, '+ New');
+  assert.equal(ru.signup.google, 'Продолжить с Google');
+  assert.equal(en.signup.google, 'Continue with Google');
+});
+
 test('main mobile screens no longer hard-code the CEO Uzbek labels', () => {
   for (const rel of MAIN_SCREENS) {
     const src = readFileSync(new URL(rel, import.meta.url), 'utf8');

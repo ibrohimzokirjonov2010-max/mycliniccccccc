@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { assertWriteSucceeded, callerWriteErrorText } from '@/api/entityWrite';
+import { isNetworkFailure, NETWORK_FAILURE_MESSAGE } from '@/lib/patientSave';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { PAGE_ACCESS, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
@@ -22,11 +24,13 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
     try {
       const rest = { ...patch };
       delete rest.password;
-      await base44.auth.updateUser(user.id, rest, { silent: true });
+      const saved = await base44.auth.updateUser(user.id, rest, { silent: true });
+      assertWriteSucceeded(saved);
+      if (!saved?.id) throw new Error(t('common.errorSave'));
       toast.success(t('settings.roles.saved'));
       onChanged?.();
     } catch (error) {
-      toast.error(error?.message || t('common.errorSave'));
+      toast.error(isNetworkFailure(error) ? NETWORK_FAILURE_MESSAGE : callerWriteErrorText(error, error?.message || t('common.errorSave')));
     } finally {
       setBusyId('');
     }

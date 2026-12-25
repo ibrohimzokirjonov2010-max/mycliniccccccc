@@ -382,7 +382,7 @@ export default function RecallSystem() {
             text: msg
           }).catch(() => {});
         }
-        await base44.entities.Recall.update(recall.id, { status: 'Contacted' }, { silent: true }).catch(() => {});
+        await base44.entities.Recall.update(recall.id, { status: 'Contacted' }, { silent: true });
       }
       toast.success(t('remaining.recall.bulkSent', { count: selected.length }));
       setSelectedRecalls(new Set());

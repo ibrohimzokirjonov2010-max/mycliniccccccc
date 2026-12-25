@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { translate } from '@/lib/appTranslate';
 
 /** Last-resort screen if boot throws before the route ErrorBoundary mounts. */
 export default class RootErrorBoundary extends Component {
@@ -20,16 +21,16 @@ export default class RootErrorBoundary extends Component {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-slate-50 px-6">
         <div className="max-w-sm text-center">
-          <p className="text-lg font-black text-slate-900">EvroDent ochilmadi</p>
+          <p className="text-lg font-black text-slate-900">{translate('remaining.api.rootErrorTitle')}</p>
           <p className="mt-2 text-sm font-medium text-slate-500">
-            Sahifani qayta yuklang. Muammo davom etsa, brauzerni yoping va qayta kiring.
+            {translate('remaining.api.rootErrorBody')}
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
             className="mt-6 inline-flex items-center justify-center rounded-2xl bg-slate-900 px-6 py-3 text-xs font-black uppercase tracking-widest text-white"
           >
-            Qayta urinish
+            {translate('remaining.api.rootErrorRetry')}
           </button>
         </div>
       </div>

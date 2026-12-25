@@ -1,3 +1,5 @@
+import { translate } from '../lib/appTranslate.js';
+
 const META_API_URL = 'https://graph.facebook.com/v19.0';
 
 export const metaClient = {
@@ -110,7 +112,7 @@ export const metaClient = {
               
               return {
                  id: lead.id,
-                 name: nameField ? nameField.values[0] : 'Yangi Lid (FB)',
+                 name: nameField ? nameField.values[0] : translate('remaining.api.facebookLeadFallback'),
                  phone: phoneField ? phoneField.values[0] : '',
                  source: `Facebook Ads (${form.name})`,
                  ad_name: lead.ad_name || '',

@@ -2769,8 +2769,7 @@ export const base44 = {
         return sanitizeUser(updatedUser || writeData);
       } catch (error) {
         console.error('Error updating user in entity loader:', error);
-        if (options?.silent) throw error;
-        return sanitizeUser(writeData);
+        throw error;
       }
     },
 

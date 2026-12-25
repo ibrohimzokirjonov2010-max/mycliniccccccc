@@ -805,7 +805,7 @@ export default function MobileSettings() {
                     <h3 className="font-bold text-slate-900 text-sm">{t('settings.staffManagement')}</h3>
                   </div>
                   <Button size="sm" onClick={() => setShowStaffForm(!showStaffForm)} className="rounded-xl font-bold text-xs">
-                    + Yangi
+                    {t('settings.addStaffShort')}
                   </Button>
                 </div>
                 <StaffTableCredentialHeader />

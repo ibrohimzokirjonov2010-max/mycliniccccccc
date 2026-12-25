@@ -67,6 +67,23 @@ export function notifyEntityWrite(kind, error, options) {
   return message;
 }
 
+/** A write that returns an error object is not a successful save. */
+export function writeReturnedError(result) {
+  if (!result || typeof result !== 'object') return false;
+  if (result.error) return true;
+  if (result.ok === false) return true;
+  return false;
+}
+
+export function assertWriteSucceeded(result, message) {
+  if (writeReturnedError(result)) {
+    const err = new Error(String(result.error || result.message || message || translate('remaining.api.saveFailed')));
+    err.code = result.code || 'save_failed';
+    throw err;
+  }
+  return result;
+}
+
 /** Pre-read abort keeps the single prefixed message. Other errors use the caller fallback. */
 export function callerWriteErrorText(error, fallback) {
   const code = String(error?.code || '');

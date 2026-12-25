@@ -952,16 +952,16 @@ export default function MobilePaymentsV2() {
 
             {/* Financial Overview Cards */}
             <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.totalIncome')}</p>
+              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.totalIncome')}</p>
                 <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
               </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.thisMonth')}</p>
+              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.thisMonth')}</p>
                 <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
               </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.todayIncome')}</p>
+              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.todayIncome')}</p>
                 <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
               </div>
             </div>

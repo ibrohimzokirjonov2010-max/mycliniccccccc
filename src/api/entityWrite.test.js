@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
+  assertWriteSucceeded,
   callerWriteErrorText,
   entityWriteMessage,
   notifyEntityWrite,
   rejectPostgrestError,
   requiredFieldErrors,
   setEntityWriteToastSink,
+  writeReturnedError,
 } from './entityWrite.js';
 import { NETWORK_FAILURE_MESSAGE } from '../lib/patientSave.js';
 import { translate } from '../i18n/translate.js';
@@ -114,6 +116,55 @@ test('schedule save shows one toast on success, error, and pre-read abort', () =
   assert.equal(aborted[0].message.match(/Saqlanmadi/g)?.length, 1);
 
   setEntityWriteToastSink(null);
+});
+
+test('a rejected or error write never counts as success', async () => {
+  const seen = [];
+  const toastSuccess = (message) => seen.push({ kind: 'success', message });
+  const toastError = (message) => seen.push({ kind: 'error', message });
+
+  const savePermissions = async (write) => {
+    seen.length = 0;
+    try {
+      const saved = await write();
+      assertWriteSucceeded(saved);
+      if (!saved?.id) throw new Error('missing id');
+      toastSuccess(translate('settings.roles.saved'));
+    } catch (error) {
+      toastError(error?.message || translate('common.errorSave'));
+    }
+    return seen;
+  };
+
+  const rejected = await savePermissions(async () => {
+    throw new TypeError('Failed to fetch');
+  });
+  assert.equal(rejected.length, 1);
+  assert.equal(rejected[0].kind, 'error');
+  assert.equal(rejected.some((row) => row.kind === 'success'), false);
+
+  const returned = await savePermissions(async () => ({ error: 'network', ok: false }));
+  assert.equal(returned.length, 1);
+  assert.equal(returned[0].kind, 'error');
+  assert.equal(writeReturnedError({ error: 'network' }), true);
+
+  const ok = await savePermissions(async () => ({ id: 'user-1' }));
+  assert.equal(ok.length, 1);
+  assert.equal(ok[0].kind, 'success');
+});
+
+test('silent callers await the write and toast success only after it resolves', () => {
+  const roles = read('../components/settings/StaffRolesPanel.jsx');
+  const client = read('./base44Client.jsx');
+  const recall = read('../pages/RecallSystem.jsx');
+  assert.match(roles, /await base44\.auth\.updateUser\(user\.id, rest, \{ silent: true \}\)/);
+  assert.match(roles, /assertWriteSucceeded\(saved\)/);
+  assert.match(roles, /toast\.success\(t\('settings\.roles\.saved'\)\)/);
+  assert.ok(roles.indexOf('await base44.auth.updateUser') < roles.indexOf("toast.success(t('settings.roles.saved'))"));
+  assert.match(roles, /catch \(error\) \{\s*toast\.error/);
+  assert.match(client, /throw error;/);
+  assert.doesNotMatch(client, /if \(options\?\.silent\) throw error;\s*return sanitizeUser\(writeData\)/);
+  assert.doesNotMatch(recall, /Recall\.update\([^)]+silent: true \}\)\)\.catch\(\(\) => \{\}\)/);
 });
 
 test('schedule screens silence the entity toast and keep translated caller text', () => {

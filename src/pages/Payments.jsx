@@ -2191,7 +2191,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">{stat.label}</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-tight break-words">{stat.label}</span>
                 <span className="text-[8px] font-bold text-slate-300 uppercase">{stat.detail}</span>
               </div>
               <div className="text-base font-extrabold text-slate-900 tracking-tight truncate mt-0.5">
