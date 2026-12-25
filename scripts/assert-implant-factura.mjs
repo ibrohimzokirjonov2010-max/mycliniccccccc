@@ -12,6 +12,7 @@ import {
   snapshotToEdits,
   resolveClinicTitle,
   formatSom,
+  formatFacturaText,
   printImplantFactura,
   isDesktopViewport,
   facturaFromImplantRecord,
@@ -45,7 +46,7 @@ const doc = buildFacturaDocument({
   extraServicePrices: { bone_graft: 300000, temp_crown: 265000, zirkon_crown: 225000 },
 });
 
-assert(doc.clinic === 'Implant Center', `clinic title: ${doc.clinic}`);
+assert(doc.clinic === 'EvroDent', `clinic title: ${doc.clinic}`);
 assert(doc.patient_name === 'Malika Murodova', 'patient');
 assert(doc.teeth.length === 5, `teeth ${doc.teeth.length}`);
 assert(isImplantLine(doc.stage1[0]) && doc.stage1[0].id === 'implant:anyridge', `implant first ${doc.stage1[0].id}`);
@@ -96,7 +97,11 @@ const parsed = parseFacturaSnapshot({ notes });
 assert(parsed && parsed.patient_name === 'Malika Murodova', 'parse notes');
 assert(snapshotToEdits(parsed)['implant:anyridge'] === undefined, 'implant rows are not stored as edits');
 assert(snapshotToEdits(parsed).bone_graft.qty === 1, 'edits from snapshot');
-assert(resolveClinicTitle('My Clinic') === 'Implant Center', 'generic clinic');
+assert(resolveClinicTitle('My Clinic') === 'EvroDent', 'legacy clinic name');
+assert(resolveClinicTitle('') === '', 'empty clinic omitted');
+assert(resolveClinicTitle('Implant Center') === '', 'placeholder clinic omitted');
+assert(resolveClinicTitle('EvroDent') === 'EvroDent', 'actual clinic name kept');
+assert(!formatFacturaText(doc).includes('Implant Center'), 'factura notes omit Implant Center');
 assert(formatSom(1500000) === '1 500 000', `format ${formatSom(1500000)}`);
 
 const empty = buildFacturaDocument({
@@ -217,6 +222,8 @@ const facturaSrc = fs.readFileSync(path.join(here, '../src/components/implants/I
   + fs.readFileSync(path.join(here, '../src/components/implants/EvroDentFacturaLogo.jsx'), 'utf8');
 assert(facturaSrc.includes('data-factura-layout="implant-center-paper"'), 'paper factura layout marker');
 assert(!facturaSrc.includes('IMPLANT CENTER'), 'paper masthead no longer says IMPLANT CENTER');
+assert(!facturaSrc.includes('Implant Center'), 'paper UI no longer mentions Implant Center');
+assert(!fs.readFileSync(path.join(here, '../src/components/implants/implantFactura.js'), 'utf8').includes("'Implant Center'"), 'factura helpers no longer fall back to Implant Center');
 assert(facturaSrc.includes("translate('implants.wizard.factura.crmSystem')"), 'paper masthead uses CRM system i18n');
 assert(facturaSrc.includes('EvroDentFacturaLogo'), 'paper masthead uses the EvroDent logo');
 assert(facturaSrc.includes('/brand/lockup-on-light.svg'), 'factura logo is the official header/login lockup');

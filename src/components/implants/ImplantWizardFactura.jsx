@@ -547,7 +547,7 @@ export default function ImplantWizardFactura({
             <EvroDentFacturaLogo />
             <div>
               <p className="ifc-clinic">{paper.crmSystem}</p>
-              {title && title !== 'Implant Center' ? <p className="ifc-subtitle">{title}</p> : null}
+              {title ? <p className="ifc-subtitle">{title}</p> : null}
             </div>
           </div>
           {showPrintButton ? (

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import uz from '../../i18n/translations/uz.json' with { type: 'json' };
 import ru from '../../i18n/translations/ru.json' with { type: 'json' };
 import en from '../../i18n/translations/en.json' with { type: 'json' };
+import { buildFacturaDocument, formatFacturaText, resolveClinicTitle } from './implantFactura.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -30,4 +31,20 @@ test('implant factura masthead uses the official EvroDent lockup and CRM system 
   assert.equal(uz.implants.wizard.factura.crmSystem, 'CRM tizimi');
   assert.equal(ru.implants.wizard.factura.crmSystem, 'CRM-система');
   assert.equal(en.implants.wizard.factura.crmSystem, 'CRM system');
+});
+
+test('implant factura clinic fallback uses the real name or omits it', () => {
+  const factura = read('src/components/implants/ImplantWizardFactura.jsx');
+  const helpers = read('src/components/implants/implantFactura.js');
+  assert.doesNotMatch(factura, /Implant Center/);
+  assert.doesNotMatch(helpers, /'Implant Center'/);
+  assert.equal(resolveClinicTitle(''), '');
+  assert.equal(resolveClinicTitle('Implant Center'), '');
+  assert.equal(resolveClinicTitle('Smile Dental'), 'Smile Dental');
+  assert.equal(resolveClinicTitle('DentaCRM'), 'EvroDent');
+  const empty = buildFacturaDocument({ clinicName: '', selectedFdis: ['16'] });
+  assert.equal(empty.clinic, '');
+  assert.equal(formatFacturaText(empty).includes('Implant Center'), false);
+  const named = buildFacturaDocument({ clinicName: 'Smile Dental', selectedFdis: ['16'] });
+  assert.equal(named.clinic, 'Smile Dental');
 });
