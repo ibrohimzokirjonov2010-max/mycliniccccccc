@@ -274,6 +274,8 @@ assert(cssSrc.includes('html.printing-implant-factura-overlay .implant-wizard-fa
 assert(/@media print \{[\s\S]*\.implant-wizard-factura-toolbar/.test(cssSrc), 'print hides the factura toolbar without a helper class');
 const facturaCss = fs.readFileSync(path.join(here, '../src/components/implants/implantFactura.css'), 'utf8');
 assert(facturaCss.includes('overflow-wrap: break-word'), 'factura name cells wrap on word boundaries');
+assert(facturaCss.includes('minmax(max-content, 1fr)'), 'mobile brand column stays at least as wide as the brand word');
+assert(facturaCss.includes('white-space: nowrap'), 'mobile brand names stay on one line');
 assert(!facturaCss.includes('overflow-wrap: anywhere'), 'factura does not break names anywhere');
 assert(!facturaCss.includes('word-break: break-all'), 'factura does not break names at every letter');
 const printBlock = cssSrc.slice(cssSrc.indexOf('html.printing-implant-factura-overlay,'));

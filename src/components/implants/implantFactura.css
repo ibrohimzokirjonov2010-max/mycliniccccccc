@@ -763,6 +763,31 @@
   .ifc-cols {
     grid-template-columns: 1fr;
   }
+  .ifc-col {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ifc-row,
+  .ifc-subrow,
+  .ifc-colhead {
+    grid-template-columns: minmax(max-content, 1fr) 9.8ch 1.3ch 4.4ch 3.8ch 11ch;
+    min-width: max-content;
+  }
+  .ifc-row.is-flat {
+    grid-template-columns: minmax(max-content, 1fr) 1.3ch 11ch;
+  }
+  .ifc-label,
+  .ifc-label-text,
+  .ifc-label-main,
+  .ifc-teeth span {
+    min-width: max-content;
+  }
+  .ifc-label-main,
+  .ifc-teeth span {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
   .ifc-col + .ifc-col::before {
     display: none;
   }
@@ -795,6 +820,32 @@
   html.printing-implant-factura .ifc-cols {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  html.printing-implant-factura .ifc-col {
+    overflow: visible;
+  }
+  html.printing-implant-factura .ifc-row,
+  html.printing-implant-factura .ifc-colhead {
+    grid-template-columns: minmax(0, 1fr) 9.8ch 1.3ch 4.4ch 3.8ch 11ch;
+    min-width: 0;
+  }
+  html.printing-implant-factura .ifc-subrow {
+    grid-template-columns: minmax(0, 1fr) 9.8ch 1.3ch 4.4ch 3.8ch 11ch;
+    min-width: 0;
+  }
+  html.printing-implant-factura .ifc-row.is-flat {
+    grid-template-columns: minmax(0, 1fr) 1.3ch 11ch;
+  }
+  html.printing-implant-factura .ifc-label,
+  html.printing-implant-factura .ifc-label-text,
+  html.printing-implant-factura .ifc-label-main,
+  html.printing-implant-factura .ifc-teeth span {
+    min-width: 0;
+  }
+  html.printing-implant-factura .ifc-label-main,
+  html.printing-implant-factura .ifc-teeth span {
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
   html.printing-implant-factura .ifc-bar {
     padding: 1.4mm 3.5mm;
