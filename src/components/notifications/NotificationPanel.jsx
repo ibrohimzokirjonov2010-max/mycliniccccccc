@@ -50,14 +50,15 @@ export default function NotificationPanel({ isOpen, onClose }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="app-overlay-fill fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
+            data-app-overlay=""
+            className="app-overlay-fill fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
           />
           <motion.div
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="mobile-notify-panel fixed right-0 top-0 bottom-0 w-full max-w-[360px] bg-slate-50 shadow-2xl z-[70] flex flex-col"
+            className="mobile-notify-panel fixed right-0 top-0 bottom-0 w-full max-w-[360px] bg-slate-50 shadow-2xl z-[110] flex flex-col"
           >
             {/* Header */}
             <div 

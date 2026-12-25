@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useBackClose } from '@/hooks/useBackClose';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useNavigate } from 'react-router-dom';
@@ -1494,8 +1495,8 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
     ['login', tx(language, 'Kirish', 'Вход', 'Login')],
   ];
 
-  return (
-    <div className="fixed inset-0 z-[80]">
+  const drawer = (
+    <div className="fixed inset-0 z-[110]" data-app-overlay="">
       <button type="button" className="absolute inset-0 bg-[#0C1222]/40" aria-label="Yopish" onClick={onClose} />
       <aside className={cn(
         'absolute bg-white flex flex-col shadow-2xl',
@@ -1678,6 +1679,8 @@ function StaffDrawer({ card, phone, language, tab, setTab, todayJs, nowMinutes, 
       </aside>
     </div>
   );
+  if (typeof document === 'undefined') return drawer;
+  return createPortal(drawer, document.body);
 }
 
 function DayDetails({ dayKey, data, language, onClose }) {

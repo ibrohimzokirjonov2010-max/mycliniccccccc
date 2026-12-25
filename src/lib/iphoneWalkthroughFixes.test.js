@@ -12,8 +12,10 @@ test('patient tooth service sheet stays below the iPhone status bar and above th
 
   assert.match(desktop, /<ToothChartCard/);
   assert.match(mobile, /<ToothChartCard/);
-  assert.match(mobile, /sheetOffset=\{84\}/);
+  assert.match(mobile, /sheetOffset=\{0\}/);
   assert.match(chart, /data-testid="tooth-sheet"/);
+  assert.match(chart, /data-testid="tooth-sheet-overlay"/);
+  assert.match(chart, /createPortal/);
   assert.match(chart, /--tooth-sheet-bottom/);
   assert.match(chart, /var\(--app-safe-top\)/);
   assert.doesNotMatch(chart, /max-h-\[88dvh\]/);

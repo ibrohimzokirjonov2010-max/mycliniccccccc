@@ -175,6 +175,12 @@
     --mobile-dock-height: 62px;
     --mobile-dock-bottom: calc(max(var(--app-safe-bottom), 10px) + 4px);
     --mobile-dock-clearance: calc(var(--mobile-dock-height) + var(--mobile-dock-bottom) + 14px);
+    /* Layer order: page < sticky tabs < dock < modal overlay < sheet. Marker: mobile-layer-order-v1 */
+    --z-page: 1;
+    --z-sticky: 30;
+    --z-dock: 40;
+    --z-modal-overlay: 100;
+    --z-modal-sheet: 110;
   }
   html,
   body,
@@ -344,7 +350,7 @@
 .sticky-profile-header {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-sticky);
 }
 
 @media (max-width: 1023px) {
@@ -693,7 +699,7 @@ img.tooth-illus {
 
   /* Sheets/modals that must paint above the sticky bottom nav (z-40) */
   .mobile-modal-layer {
-    z-index: 100;
+    z-index: var(--z-modal-overlay);
   }
   
   /* Prevent text selection on UI elements */
@@ -751,7 +757,7 @@ img.tooth-illus {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 40;
+  z-index: var(--z-dock);
   display: flex;
   justify-content: center;
   padding: 0 14px var(--mobile-dock-bottom);
@@ -1235,7 +1241,18 @@ body:has([role="dialog"][data-state="open"]) [data-sonner-toaster] {
 /* Tooth service sheet: keep the panel, close button, and title below the iPhone status bar. */
 [data-testid="tooth-sheet"] {
   --tooth-sheet-bottom: 0px;
+  z-index: var(--z-modal-sheet);
   max-height: calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - var(--tooth-sheet-bottom) - 8px) !important;
+}
+[data-testid="tooth-sheet-overlay"] {
+  z-index: var(--z-modal-overlay);
+}
+/* Dock sits under every modal overlay. Hide it while a sheet/dialog is open so
+   Liquid Glass compositing cannot paint the dock or page through the sheet. */
+body:has([data-app-overlay]) .mobile-liquid-dock-wrap,
+body:has([data-testid="tooth-sheet"]) .mobile-liquid-dock-wrap {
+  visibility: hidden;
+  pointer-events: none;
 }
 [data-testid="tooth-sheet"] [data-tooth-panel="sheet"] {
   max-height: 100%;

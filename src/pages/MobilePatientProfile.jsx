@@ -1131,7 +1131,7 @@ export default function MobilePatientProfile() {
           onReload={load}
           onBookAppointment={() => { setSelectedAppt(null); setApptModalOpen(true); }}
           onOpenPlan={() => setTreatModalOpen(true)}
-          sheetOffset={84}
+          sheetOffset={0}
           fullArch
         />
 
@@ -1712,12 +1712,12 @@ export default function MobilePatientProfile() {
       <AnimatePresence>
         {toothHistoryOpen && selectedTooth && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-[100] backdrop-blur-sm" onClick={() => setToothHistoryOpen(false)} />
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-app-overlay="" className="app-overlay-fill fixed inset-0 bg-black/40 z-[100] backdrop-blur-sm" onClick={() => setToothHistoryOpen(false)} />
             <motion.div
               initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-              className="fixed bottom-0 left-0 right-0 z-[100] bg-white rounded-t-3xl shadow-2xl px-5 pt-4 max-h-[70vh] overflow-y-auto"
-              style={{ paddingBottom: 'calc(var(--mobile-dock-clearance) + 1rem)' }}
+              className="fixed bottom-0 left-0 right-0 z-[110] bg-white rounded-t-3xl shadow-2xl px-5 pt-4 max-h-[70vh] overflow-y-auto"
+              style={{ paddingBottom: 'calc(16px + var(--app-safe-bottom))' }}
             >
               <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               <div className="flex items-center justify-between mb-4">

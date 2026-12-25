@@ -1362,63 +1362,77 @@ export default function ToothChartCard({
       )}
 
       <BackClose open={!!showSheet} onClose={() => { setActive(null); setSelected([]); }} />
-      {showSheet && (
-        <div
-          data-testid="tooth-sheet"
-          className="fixed inset-x-0 z-[60] mx-auto flex w-full max-w-[480px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_-12px_40px_rgba(15,23,42,0.25)]"
-          style={{
-            bottom: sheetOffset,
-            '--tooth-sheet-bottom': `${Number(sheetOffset) || 0}px`,
-            maxHeight: `calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - ${Number(sheetOffset) || 0}px - 8px)`,
-          }}
-        >
-          <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-slate-200" />
-          <SidePanel
-            sheet
-            activeSurfaceColors={active ? surfaceColorMap(byTooth[String(active)]) : {}}
-            active={active}
-            activeEntry={activeEntry}
-            multi={multi}
-            selected={selected}
-            groupAction={groupAction}
-            setGroupAction={setGroupAction}
-            surfaces={surfaces}
-            toggleSurface={toggleSurface}
-            history={history}
-            toothXrays={toothXrays}
-            busy={busy}
-            noteOpen={noteOpen}
-            noteText={noteText}
-            setNoteText={setNoteText}
-            setNoteOpen={setNoteOpen}
-            onClose={() => { setActive(null); setSelected([]); }}
-            onQuick={quickAdd}
-            quickPrice={quickPriceOf}
-            onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')}
-            onGroup={() => {
-              if (groupAction === 'breket') {
-                openJawPrompt('breket', selected[0], 'plan');
-                return;
-              }
-              const map = {
-                bridge: ["Ko‘prik (protez)", 'sirkon', 'once'],
-                same: ['Bir xil davolash', 'plomba', 'each'],
-                implant: ['Implant', 'implant', 'each'],
-              };
-              const [name, kind, billing] = map[groupAction];
-              addToActivePlan(selected, name, kind, billing, { priceLabel: GROUP_PRICE_LABEL[groupAction] });
-            }}
-            doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={setDoctorOverride}
-            unitPrice={groupUnitPrice}
-            jawPrompt={jawPrompt} jawServices={services}
-            onJawChoose={(choice) => jawPrompt && applyJawChoice(jawPrompt.family, choice, jawPrompt.mode)}
-            onJawClose={() => setJawPrompt(null)}
-            onUpload={uploadXray}
-            onView={setViewer}
-            onAddToPlan={() => addToActivePlan([active], activeEntry?.name || 'Davolash', activeEntry?.kind || '')}
-            onNewRecord={createRecord}
+      {showSheet && typeof document !== 'undefined' && createPortal(
+        <>
+          <button
+            type="button"
+            data-testid="tooth-sheet-overlay"
+            data-app-overlay=""
+            aria-label="Yopish"
+            className="app-overlay-fill fixed inset-0 z-[100] bg-slate-900/40"
+            onClick={() => { setActive(null); setSelected([]); }}
           />
-        </div>
+          <div
+            data-testid="tooth-sheet"
+            data-app-sheet=""
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-x-0 z-[110] mx-auto flex w-full max-w-[480px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_-12px_40px_rgba(15,23,42,0.25)]"
+            style={{
+              bottom: sheetOffset,
+              '--tooth-sheet-bottom': `${Number(sheetOffset) || 0}px`,
+              maxHeight: `calc(var(--app-vvh, 100lvh) - var(--app-safe-top) - ${Number(sheetOffset) || 0}px - 8px)`,
+            }}
+          >
+            <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-slate-200" />
+            <SidePanel
+              sheet
+              activeSurfaceColors={active ? surfaceColorMap(byTooth[String(active)]) : {}}
+              active={active}
+              activeEntry={activeEntry}
+              multi={multi}
+              selected={selected}
+              groupAction={groupAction}
+              setGroupAction={setGroupAction}
+              surfaces={surfaces}
+              toggleSurface={toggleSurface}
+              history={history}
+              toothXrays={toothXrays}
+              busy={busy}
+              noteOpen={noteOpen}
+              noteText={noteText}
+              setNoteText={setNoteText}
+              setNoteOpen={setNoteOpen}
+              onClose={() => { setActive(null); setSelected([]); }}
+              onQuick={quickAdd}
+              quickPrice={quickPriceOf}
+              onNote={() => markFindings([active], noteText.trim() || 'Izoh', 'note')}
+              onGroup={() => {
+                if (groupAction === 'breket') {
+                  openJawPrompt('breket', selected[0], 'plan');
+                  return;
+                }
+                const map = {
+                  bridge: ["Ko‘prik (protez)", 'sirkon', 'once'],
+                  same: ['Bir xil davolash', 'plomba', 'each'],
+                  implant: ['Implant', 'implant', 'each'],
+                };
+                const [name, kind, billing] = map[groupAction];
+                addToActivePlan(selected, name, kind, billing, { priceLabel: GROUP_PRICE_LABEL[groupAction] });
+              }}
+              doctorName={doctorLabel} doctorId={doctorFields().doctor_id} doctorOptions={doctors} onDoctor={setDoctorOverride}
+              unitPrice={groupUnitPrice}
+              jawPrompt={jawPrompt} jawServices={services}
+              onJawChoose={(choice) => jawPrompt && applyJawChoice(jawPrompt.family, choice, jawPrompt.mode)}
+              onJawClose={() => setJawPrompt(null)}
+              onUpload={uploadXray}
+              onView={setViewer}
+              onAddToPlan={() => addToActivePlan([active], activeEntry?.name || 'Davolash', activeEntry?.kind || '')}
+              onNewRecord={createRecord}
+            />
+          </div>
+        </>,
+        document.body,
       )}
 
       <PriceAskDialog
@@ -1448,10 +1462,11 @@ export default function ToothChartCard({
       </AlertDialog>
 
       <BackClose open={!!viewer} onClose={() => setViewer(null)} />
-      {viewer && (
+      {viewer && typeof document !== 'undefined' && createPortal(
         <button
           type="button"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
+          data-app-overlay=""
+          className="app-overlay-fill fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4"
           style={{
             paddingTop: 'max(16px, var(--app-safe-top))',
             paddingBottom: 'max(16px, var(--app-safe-bottom))',
@@ -1459,7 +1474,8 @@ export default function ToothChartCard({
           onClick={() => setViewer(null)}
         >
           <img src={viewer} alt="Rentgen" className="max-h-[80vh] max-w-full rounded-xl" />
-        </button>
+        </button>,
+        document.body,
       )}
     </div>
   );
@@ -1482,10 +1498,11 @@ function PriceAskDialog({ ask, onClose }) {
     onClose();
     await ask.onSkip();
   };
-  return (
+  const dialog = (
     <div
       data-testid="price-ask"
-      className="fixed inset-0 z-[80] grid place-items-center bg-black/40 p-4"
+      data-app-overlay=""
+      className="app-overlay-fill fixed inset-0 z-[120] grid place-items-center bg-black/40 p-4"
       style={{
         paddingTop: 'max(16px, var(--app-safe-top))',
         paddingBottom: 'max(16px, var(--app-safe-bottom))',
@@ -1518,6 +1535,8 @@ function PriceAskDialog({ ask, onClose }) {
       </form>
     </div>
   );
+  if (typeof document === 'undefined') return dialog;
+  return createPortal(dialog, document.body);
 }
 
 function Seg({ value, onChange, options, testid }) {
