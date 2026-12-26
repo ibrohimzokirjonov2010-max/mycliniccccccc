@@ -216,6 +216,11 @@ async function runViewport(browser, viewport, name) {
   await choosePatientDoctor(page);
   await page.screenshot({ path: `${ARTIFACTS}/${name}-patient-before-save.png`, fullPage: true });
   await page.getByRole('button', { name: /^Saqlash$/ }).last().click();
+  await page.waitForTimeout(800);
+  const patientToasts = await page.locator('[data-sonner-toast][data-type="success"]').allTextContents();
+  if (patientToasts.length !== 1) {
+    throw new Error(`${name}: expected 1 patient success toast, got ${patientToasts.length}: ${JSON.stringify(patientToasts)}`);
+  }
 
   await page.getByRole('dialog').filter({ hasText: /Yangi uchrashuv/i }).waitFor({ timeout: 10000 });
   const patientValue = await page.locator('[role="dialog"] input').first().inputValue();

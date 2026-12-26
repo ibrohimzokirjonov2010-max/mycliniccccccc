@@ -30,7 +30,7 @@ test('saving a patient from the appointment sheet does not close the appointment
   // Desktop parent still closes only after the appointment itself is saved.
   assert.match(appointments, /closeModal\(\)/);
   assert.match(appointments, /onSaved=\{handleSaved\}/);
-  assert.match(mobile, /onSaved=\{loadData\}/);
+  assert.match(mobile, /onSaved=\{handleAppointmentSaved\}/);
   assert.match(mobile, /doctorFilterReady/);
   assert.match(mobile, /if \(doctorFilterReady\.current\) return prevSelectedDoctorId;/);
 

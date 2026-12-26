@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Bemor saqlash toasti, eslatma ogohlantirishi va mobil sana o'tishi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/PatientModal.jsx`](src/components/patients/PatientModal.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/lib/appointmentQaFollowup.test.js`](src/lib/appointmentQaFollowup.test.js)
+- **Muammo Tavsifi:** PatientModal `{ silent: true }` dan keyin bemor qo'shilganda toast chiqmasdi. Eslatma va moliya xatosi faqat konsolda qolardi. Boshqa kunga saqlangan mobil uchrashuv joriy kun ro'yxatida ko'rinmasdi.
+- **Sababi:** Entity toast o'chirilgan, chaqiruvchi success toast qo'ymagan. Silent follow-up catch faqat `console.error`. Mobil `onSaved` faqat `loadData` qilardi, sanani o'zgartirmasdi.
+- **Qanday tuzatildi:** PatientModal bitta `Saqlandi` ko'rsatadi. Eslatma va moliya xatosi tarjima qilingan warning. Reja xatosi uchrashuv POST dan oldin saqlashni to'xtatadi. Mobil saqlashdan keyin uchrashuv sanasi va kerak bo'lsa shifokor chipiga o'tadi.
+- **Qaytalamaslik choralari:** PatientModal success toastini olib tashlamang. Callerlar yana toast qo'shmasin. Silent follow-up xatosini toast siz yutmang. `node --test src/lib/appointmentQaFollowup.test.js` o'tsin.
+
 ### Uchrashuv saqlash toastlari, bemor 500 xabari va mobil shifokor filtri
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

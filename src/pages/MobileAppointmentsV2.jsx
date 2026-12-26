@@ -224,6 +224,24 @@ export default function MobileAppointmentsV2() {
     }
   }, [isDoctor, user]);
 
+  const handleAppointmentSaved = useCallback(async (saved) => {
+    const dateKey = String(saved?.date || '').split('T')[0].split(' ')[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+      const [year, month, day] = dateKey.split('-').map(Number);
+      const next = new Date(year, month - 1, day);
+      setSelectedDate(next);
+      setViewDate(next);
+    }
+    if (
+      selectedDoctorId
+      && saved?.doctor_id
+      && String(selectedDoctorId) !== String(saved.doctor_id)
+    ) {
+      setSelectedDoctorId(saved.doctor_id);
+    }
+    await loadData();
+  }, [loadData, selectedDoctorId]);
+
   useEffect(() => {
     const reload = () => { loadData(); };
     window.addEventListener('crm-schedule-updated', reload);
@@ -732,7 +750,7 @@ export default function MobileAppointmentsV2() {
           prefillDoctorId={rebookDoctorId || selectedDoctorId}
           prefillPatientId={prefillPat?.id}
           prefillPatientName={prefillPat?.name}
-          onSaved={loadData}
+          onSaved={handleAppointmentSaved}
         />
 
         {sharedPay && (

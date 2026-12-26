@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { cliniciansForActor } from '@/lib/leadAccess';
 import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
 import { clinicDateError, serializeDateOnly, toIsoDateOnly } from '@/lib/clinicDate';
+import { toast } from 'sonner';
 
 /**
  * Patient status options
@@ -207,6 +208,7 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
         if (!patientSaveIdRef.current) patientSaveIdRef.current = createPatientSaveId();
         savedPatient = await base44.entities.Patient.create({ ...cleanForm, id: patientSaveIdRef.current }, { silent: true });
       }
+      toast.success(t('remaining.api.saved'));
       if (onSaved) onSaved(savedPatient);
       onClose();
     } catch (err) {

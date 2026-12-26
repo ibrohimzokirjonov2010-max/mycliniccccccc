@@ -84,6 +84,7 @@ export async function createPlanFromAppointmentServices({
     services: rows,
     installment_plan: null,
   }, { silent: true });
+  // Caller aborts the appointment POST when this throws, so a failed plan cannot leave an orphan visit.
   if (!plan?.id || plan?.error) throw new Error(plan?.error || translate('remaining.lib.planCreateFailed'));
 
   // Qarz faqat Keldi (Waiting → In Progress) da yoziladi.

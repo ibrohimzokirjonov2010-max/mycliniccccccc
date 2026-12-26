@@ -133,6 +133,7 @@ export const scheduleAppointmentNotifications = async (appointmentRecord, form) 
     await notificationEntity.create({ ...base, message: reminderMsg, scheduled_at: reminderDate.toISOString(), type: 'appointment_2hr' }, { silent: true });
   } catch (notifErr) {
     console.error(translate('remaining.appointments.scheduleMessagesError'), notifErr);
+    toast.warning(translate('appointments.reminderScheduleFailed'));
   }
 };
 
@@ -513,6 +514,7 @@ export default function AppointmentModal({
       }, { silent: true });
     } catch (error) {
       console.error('Failed to update patient financials:', error);
+      toast.warning(t('appointments.financeUpdateFailed'));
     }
   };
 
@@ -636,12 +638,19 @@ export default function AppointmentModal({
     setSaving(true);
     
     try {
+      let savedAppointment = appointment;
       if (appointment) {
         // Update existing appointment
         await base44.entities.Appointment.update(appointment.id, {
           ...buildAppointmentPayload({ ...form, time: bookingTime }),
           schedule_override: decision.override ? true : undefined,
         }, { silent: true });
+        savedAppointment = {
+          ...appointment,
+          ...form,
+          time: bookingTime,
+          date: form.date,
+        };
         
         // Handle status change to Completed
         if (form.status === 'Completed' && appointment.status !== 'Completed') {
@@ -650,6 +659,7 @@ export default function AppointmentModal({
         }
       } else {
         // Create treatment plan from selected services (same logic as Tezkor / NewPatientFlow).
+        // Plan is written first on purpose: if it fails, save aborts and no appointment row is created.
         let planId = form.plan_id || '';
         const planServices = selectedServices.length > 0
           ? selectedServices
@@ -687,6 +697,7 @@ export default function AppointmentModal({
 
         // Create new appointment
         const res = await createAppointmentSafely(payloadForm);
+        savedAppointment = res;
 
         // Eslatma xabarlarini rejalashtirish: hech qachon saqlashni to'smasligi kerak.
         await scheduleAppointmentNotifications(res, payloadForm);
@@ -700,7 +711,7 @@ export default function AppointmentModal({
       }
       
       toast.success(t('remaining.api.saved'));
-      onSaved();
+      onSaved(savedAppointment);
       onClose();
     } catch (error) {
       const message = userFacingWriteError(error, t('common.saveFailedRetry'));

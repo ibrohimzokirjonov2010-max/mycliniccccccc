@@ -178,6 +178,40 @@ async function runDesktop(browser) {
   await context.close();
 }
 
+async function runMobileOtherDate(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'uz-UZ' });
+  const page = await context.newPage();
+  await mockNetwork(page);
+  await seed(page);
+  await page.goto(`${BASE}/appointments`, { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('mobile-cal-doctor-chips').waitFor({ timeout: 20000 });
+  await page.getByTestId('mobile-cal-doctor-chips').getByRole('button', { name: 'Clinic Owner' }).click();
+  await page.getByRole('button', { name: /Yangi uchrashuv/i }).click();
+  const dateField = page.locator('[data-testid="appointment-schedule-card"] input[placeholder="kk.oo.yyyy"]');
+  await dateField.click();
+  await dateField.fill('28.12.2026');
+  await dateField.blur();
+  await fillAppointment(page);
+  await page.getByTestId('appointment-manual-time').fill('11:00');
+  await saveAppointment(page);
+  await page.getByText('28').first().waitFor({ timeout: 8000 });
+  const aliyevChip = page.getByTestId('mobile-cal-doctor-chips').getByRole('button', { name: 'Dr Aliyev' });
+  const chipClass = await aliyevChip.getAttribute('class');
+  const card = page.getByText('Mavjud Bemor').first();
+  await card.scrollIntoViewIfNeeded();
+  await card.waitFor({ timeout: 8000 });
+  await page.screenshot({ path: `${ARTIFACTS}/iphone-375-other-date-after-save.png`, fullPage: true });
+  const body = await page.locator('body').innerText();
+  if (!/28/.test(body) || !/DEKABR|dekabr/i.test(body)) {
+    throw new Error(`iphone other date: calendar did not move to 28 Dec. body=${body.slice(0, 400)}`);
+  }
+  if (!chipClass || !chipClass.includes('bg-slate-900')) {
+    throw new Error('iphone other date: doctor chip did not switch to Dr Aliyev');
+  }
+  console.log(JSON.stringify({ name: 'iphone-375-other-date', visible: true, doctor: 'Dr Aliyev' }));
+  await context.close();
+}
+
 async function runMobile(browser) {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'uz-UZ' });
   const page = await context.newPage();
@@ -217,6 +251,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   await runDesktop(browser);
   await runMobile(browser);
+  await runMobileOtherDate(browser);
   console.log('appointment follow-ups ok');
 } finally {
   await browser.close();
