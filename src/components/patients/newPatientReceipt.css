@@ -166,6 +166,12 @@
 }
 
 @media print {
+  .new-patient-receipt-toolbar,
+  .new-patient-receipt-toolbar * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
   html.printing-new-patient-receipt,
   html.printing-new-patient-receipt body {
     height: auto !important;

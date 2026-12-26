@@ -3798,6 +3798,7 @@
       "noServiceMatch": "Услуга не найдена",
       "factura": {
         "kicker": "СЧЁТ",
+        "crmSystem": "CRM-система",
         "title": "Счёт / план лечения",
         "date": "Дата",
         "patient": "Пациент Ф.И.О",

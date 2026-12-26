@@ -3591,6 +3591,7 @@
       "noServiceMatch": "Xizmat topilmadi",
       "factura": {
         "kicker": "FAKTURA",
+        "crmSystem": "CRM tizimi",
         "title": "Faktura / davolash rejasi",
         "date": "Sana",
         "patient": "Bemor F.I.Sh",
