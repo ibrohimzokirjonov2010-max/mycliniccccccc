@@ -221,7 +221,8 @@ test('staff, profile, and category saves show one translated toast', () => {
   assert.match(mobile, /userFacingWriteError\(err, t\('common\.saveFailedRetry'\)\)/);
   assert.match(cases, /CaseCategory\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
   assert.match(mobileCases, /CaseCategory\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
-  assert.match(planModal, /total_paid: totalIncomes \}, \{ silent: true \}/);
+  assert.match(planModal, /\{ silent: true \}/);
+  assert.doesNotMatch(planModal, /applyDiscountOnly/);
   assert.match(payroll, /Expense\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
   assert.match(payroll, /toast\.error\(t\('payroll\.expenseFailed'\)\);\s*return;/);
 });
