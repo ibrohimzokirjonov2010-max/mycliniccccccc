@@ -340,9 +340,9 @@ export default function Inventory() {
         price_per_unit: Number(form.price_per_unit) || 0
       };
       if (editItem) {
-        await base44.entities.Inventory.update(editItem.id, sanitizedPayload);
+        await base44.entities.Inventory.update(editItem.id, sanitizedPayload, { silent: true });
       } else {
-        await base44.entities.Inventory.create(sanitizedPayload);
+        await base44.entities.Inventory.create(sanitizedPayload, { silent: true });
       }
       setModalOpen(false);
       setEditItem(null);

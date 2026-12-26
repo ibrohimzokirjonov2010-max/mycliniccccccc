@@ -690,7 +690,7 @@ export default function PatientProfile() {
           notes: file.name,
           // i18n-allow: stored clinical status
           description: tooth ? `Rentgen #${tooth}` : 'Rentgen',
-        });
+        }, { silent: true });
         if (newRecord) {
           setXrays(prev => [newRecord, ...prev]);
         }
@@ -711,7 +711,7 @@ export default function PatientProfile() {
     setPhotoUploading(true);
     try {
       const dataUrl = await compressPatientPhoto(file);
-      const saved = await base44.entities.Patient.update(id, { photo_url: dataUrl });
+      const saved = await base44.entities.Patient.update(id, { photo_url: dataUrl }, { silent: true });
       setPatient(prev => prev ? { ...prev, photo_url: saved?.photo_url || dataUrl } : prev);
       toast.success(t('patientProfile.photos.avatarSuccess'));
     } catch (err) {
@@ -1804,9 +1804,9 @@ export default function PatientProfile() {
         };
 
         if (existingRecord) {
-          await base44.entities.ToothRecord.update(existingRecord.id, payload);
+          await base44.entities.ToothRecord.update(existingRecord.id, payload, { silent: true });
         } else {
-          await base44.entities.ToothRecord.create(payload);
+          await base44.entities.ToothRecord.create(payload, { silent: true });
         }
       }
       
@@ -1942,9 +1942,9 @@ export default function PatientProfile() {
       if (apply === advance) {
         const next = { ...target, notes: tagged, allocates_debt: true };
         setPayments((prev) => (prev || []).map((row) => (row.id === target.id ? next : row)));
-        await base44.entities.Payment.update(target.id, { notes: tagged });
+        await base44.entities.Payment.update(target.id, { notes: tagged }, { silent: true });
       } else {
-        await base44.entities.Payment.update(target.id, { amount: advance - apply });
+        await base44.entities.Payment.update(target.id, { amount: advance - apply }, { silent: true });
         const created = await base44.entities.Payment.create({
           patient_id: target.patient_id,
           patient_name: target.patient_name,
@@ -1956,7 +1956,7 @@ export default function PatientProfile() {
           date: target.date,
           notes: tagged,
           doctor_id: target.doctor_id || '',
-        });
+        }, { silent: true });
         setPayments((prev) => [
           { ...target, amount: advance - apply },
           { ...(created || {}), amount: apply, notes: tagged, allocates_debt: true, type: 'Income' },
@@ -2136,7 +2136,7 @@ export default function PatientProfile() {
           `Oy: ${monthLabel}`,
           installmentPaymentModal.notes?.trim() || ''
         ].filter(Boolean).join('\n')
-      });
+      }, { silent: true });
 
       partialPayments.push({
         month_index: Number(installmentPaymentModal.monthIndex),
@@ -2169,7 +2169,7 @@ export default function PatientProfile() {
           ...nextInstallmentPlan
         },
         paid_amount: nextPaidAmount
-      });
+      }, { silent: true });
 
       // Incrementally update patient financials instead of full recalculation
       const currentPatientData = await base44.entities.Patient.read(id);
@@ -2178,7 +2178,7 @@ export default function PatientProfile() {
       await base44.entities.Patient.update(id, {
         total_paid: currentPaid + amountToPay,
         total_debt: Math.max(0, currentDebt - amountToPay)
-      });
+      }, { silent: true });
 
       // UI'ni darhol yangilaymiz (refreshsiz ko‘rinishi uchun)
       setPlans(prev => (prev || []).map(p =>
@@ -2545,9 +2545,9 @@ export default function PatientProfile() {
         notes: note || pendingToothEdits[String(fdi)]?.notes || '',
       };
       if (existingRecord) {
-        await base44.entities.ToothRecord.update(existingRecord.id, payload);
+        await base44.entities.ToothRecord.update(existingRecord.id, payload, { silent: true });
       } else {
-        await base44.entities.ToothRecord.create(payload);
+        await base44.entities.ToothRecord.create(payload, { silent: true });
       }
       setPendingToothEdits(prev => {
         const next = { ...prev };
@@ -2638,7 +2638,10 @@ export default function PatientProfile() {
         base44.entities.Patient.update(id, {
           total_paid: ledgerNow.paid,
           total_debt: ledgerNow.debt,
-        }).catch(() => {});
+        }, { silent: true }).catch((balanceErr) => {
+          console.error('Patient balance update error:', balanceErr);
+          toast.warning(t('payments.balanceUpdateFailed'));
+        });
       }
       setReceiptPayment({ ...savedRow, qoldiq: ledgerNow.debt, deposit: ledgerNow.deposit, paid: ledgerNow.paid });
       notifyFinanceChanged();
@@ -2659,7 +2662,10 @@ export default function PatientProfile() {
           return base44.entities.TreatmentPlan.update(slice.id, {
             paid_amount: slice.paid_amount,
             ...(updatedServices ? { services: updatedServices } : {}),
-          }).catch(() => {});
+          }, { silent: true }).catch((planErr) => {
+            console.error('Plan update error:', planErr);
+            toast.warning(t('payments.planUpdateFailed'));
+          });
         })).then(() => {
           setPlans((prev) => (prev || []).map((plan) => {
             const slice = slices.find((row) => row.id === plan.id);

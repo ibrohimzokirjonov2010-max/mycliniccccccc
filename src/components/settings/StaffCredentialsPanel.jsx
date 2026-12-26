@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Copy, Eye, EyeOff, Users } from 'lucide-react';
 import { crmAuthApi } from '@/api/supabaseClient';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { copyTextSafe } from '@/lib/copyText';
 import { clinicStaffLoginUrl, doctorCredentialsClipboardText } from '@/lib/clinicLoginUrl';
@@ -82,12 +83,13 @@ function StaffCredRow({ member, loginUrl, clinicId, t, onReset, stepUpToken, onN
     }
     setResetting(true);
     try {
-      await base44.entities.User.update(member.user_id, { password: nextPassword.trim() });
+      await base44.entities.User.update(member.user_id, { password: nextPassword.trim() }, { silent: true });
       toast.success(t('settings.credentials.passwordUpdated'));
       setNextPassword('');
       onReset?.();
     } catch (error) {
-      toast.error(error?.message || t('settings.credentials.passwordUpdateFailed'));
+      console.error('Password update error:', error);
+      toast.error(userFacingWriteError(error, t('settings.credentials.passwordUpdateFailed')));
     } finally {
       setResetting(false);
     }

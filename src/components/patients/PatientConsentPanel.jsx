@@ -92,7 +92,7 @@ export default function PatientConsentPanel({ patient, onUpdated }) {
         patient,
         consent: { ...consent, date: iso, date_display: dateDisplay },
         doctorName,
-        updatePatient: (id, patch) => base44.entities.Patient.update(id, patch),
+        updatePatient: (id, patch) => base44.entities.Patient.update(id, patch, { silent: true }),
         insertRow: async (entry) => {
           const { error } = await supabase.from('patient_consents').insert({
             clinic_id: clinicId(),

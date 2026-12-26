@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { assertWriteSucceeded, userFacingWriteError } from '@/api/entityWrite';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { PAGE_ACCESS, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
@@ -22,11 +23,14 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
     try {
       const rest = { ...patch };
       delete rest.password;
-      await base44.auth.updateUser(user.id, rest);
+      const saved = await base44.auth.updateUser(user.id, rest, { silent: true });
+      assertWriteSucceeded(saved);
+      if (!saved?.id) throw new Error(t('common.errorSave'));
       toast.success(t('settings.roles.saved'));
       onChanged?.();
     } catch (error) {
-      toast.error(error?.message || t('common.errorSave'));
+      console.error('Staff roles save error:', error);
+      toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
     } finally {
       setBusyId('');
     }

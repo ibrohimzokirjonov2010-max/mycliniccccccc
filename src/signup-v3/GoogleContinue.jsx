@@ -21,6 +21,7 @@ import {
   setGoogleIntent,
 } from '@/lib/googleGsi';
 import { GoogleMark } from './ui';
+import { useTranslation } from '@/i18n/LanguageContext';
 
 function wait(ms) {
   return new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -78,6 +79,7 @@ export default function GoogleContinue({
   onError,
   onNeedRole,
 }) {
+  const { t } = useTranslation();
   const host = useRef(null);
   const onCredentialRef = useRef(onCredential);
   const onErrorRef = useRef(onError);
@@ -201,7 +203,7 @@ export default function GoogleContinue({
           aria-busy={gsiStatus === 'loading'}
           onClick={onFaceClick}
         >
-          <GoogleMark /> Google bilan davom etish
+          <GoogleMark /> {t('signup.google')}
         </button>
         {showOverlay ? <div ref={host} className="ev3-google-hit ev3-google-host" /> : null}
       </div>

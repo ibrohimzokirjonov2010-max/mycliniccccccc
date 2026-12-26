@@ -8,6 +8,7 @@ import {
   printImplantFactura,
 } from './implantFactura';
 import ImplantFacturaJaw from './ImplantFacturaJaw';
+import EvroDentFacturaLogo from './EvroDentFacturaLogo';
 import { translate } from '@/i18n/translate';
 import './implantWizard.css';
 import './implantFactura.css';
@@ -65,6 +66,7 @@ function paperCopy() {
     notice2: translate('remaining.implants.factura.notice2'),
     som: translate('common.currency'),
     print: translate('common.print'),
+    crmSystem: translate('implants.wizard.factura.crmSystem'),
     service: translate('remaining.implants.serviceFallback'),
     emax: translate('implants.services.emax_crown'),
     stageSplit: translate('remaining.implants.factura.stageSplit'),
@@ -212,8 +214,12 @@ function Label({ item, label }) {
     <span className={`ifc-label${item.icon ? ' has-icon' : ''}`}>
       <RowIcon name={item.icon} />
       <span className="ifc-label-text">
-        <span className="ifc-label-main">{label}</span>
-        {item.hint ? <small>{item.hint}</small> : null}
+        <span className="ifc-label-main">
+          {label}
+          {item.modelLine ? <span className="ifc-model-line"> · {item.modelLine}</span> : null}
+        </span>
+        {item.teethLine ? <small className="ifc-teeth-line">{item.teethLine}</small> : null}
+        {item.hint ? <small className="ifc-hint-line">{item.hint}</small> : null}
       </span>
       {item.gram ? <span className="ifc-per">{paperCopy().boneUnit} =</span> : null}
     </span>
@@ -339,11 +345,22 @@ function resolveCatalogBrands(catalogBrands) {
     .filter((row) => row.label);
 }
 
-function implantHint(line) {
-  const teeth = Array.isArray(line.teeth) && line.teeth.length
+function implantTeeth(line) {
+  return Array.isArray(line.teeth) && line.teeth.length
     ? line.teeth
     : (line.fdis || []).map((fdi) => ({ fdi, size: '' }));
-  return teeth.map((tooth) => [`#${tooth.fdi}`, tooth.size].filter(Boolean).join(' ')).join(' · ');
+}
+
+function implantHint(line) {
+  return implantTeeth(line).map((tooth) => [`#${tooth.fdi}`, tooth.size].filter(Boolean).join(' ')).join(' · ');
+}
+
+function implantModelLine(line) {
+  return [...new Set(implantTeeth(line).map((tooth) => String(tooth.size || '').trim()).filter(Boolean))].join(', ');
+}
+
+function implantTeethLine(line) {
+  return implantTeeth(line).map((tooth) => `#${tooth.fdi}`).join(', ');
 }
 
 export function partitionStage1(lines, catalogBrands) {
@@ -360,6 +377,8 @@ export function partitionStage1(lines, catalogBrands) {
       line,
       displayLabel: line.brand || line.label || 'Implant',
       hint: implantHint(line),
+      modelLine: implantModelLine(line),
+      teethLine: implantTeethLine(line),
       icon: 'screw',
       fixedQty: true,
     });
@@ -500,22 +519,6 @@ function StageColumns({ parts, onEdit, keyPrefix }) {
   );
 }
 
-/** Gold tooth-on-implant mark next to "IMPLANT CENTER". */
-function ClinicLogo() {
-  return (
-    <svg className="ifc-logo" width="24" height="32" viewBox="0 0 24 32" fill="none" aria-hidden="true">
-      <path
-        d="M5.6 2.2c1.9 0 3.2.9 6.4.9s4.5-.9 6.4-.9c2.8 0 4.3 2.3 4 5.2-.3 2.6-1.4 4.2-2 6.6H3.6c-.6-2.4-1.7-4-2-6.6-.3-2.9 1.2-5.2 4-5.2Z"
-        stroke="#c9a04a"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path d="M7.4 16h9.2l-1.4 12c-.2 1.5-1.5 2.6-3.2 2.6s-3-1.1-3.2-2.6L7.4 16Z" fill="#c9a04a" />
-      <path d="M7.8 19.2l8.4 1.2M8.2 22.4l7.6 1.1M8.6 25.6l6.8 1" stroke="#fffdf8" strokeWidth="1" />
-    </svg>
-  );
-}
-
 export default function ImplantWizardFactura({
   snapshot,
   clinicName,
@@ -558,10 +561,10 @@ export default function ImplantWizardFactura({
         </div>
         <div className="ifc-brand">
           <div className="ifc-brand-mark">
-            <ClinicLogo />
+            <EvroDentFacturaLogo />
             <div>
-              <p className="ifc-clinic">IMPLANT CENTER</p>
-              {title && title !== 'Implant Center' ? <p className="ifc-subtitle">{title}</p> : null}
+              <p className="ifc-clinic">{paper.crmSystem}</p>
+              {title ? <p className="ifc-subtitle">{title}</p> : null}
             </div>
           </div>
           {showPrintButton ? (

@@ -217,16 +217,19 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
             body * {
               visibility: hidden !important;
             }
-            .no-print, [data-radix-portal] > div:not(#plan-invoice-dialog-content) {
+            body > #root,
+            .app-overlay-fill,
+            .no-print,
+            [data-radix-portal] > div:not(#plan-invoice-dialog-content) {
               display: none !important;
             }
             #plan-invoice-print-container, #plan-invoice-print-container * {
               visibility: visible !important;
             }
             #plan-invoice-print-container {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
+              position: static !important;
+              left: auto !important;
+              top: auto !important;
               width: 100% !important;
               margin: 0 !important;
               padding: 12mm 15mm !important;
@@ -238,6 +241,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
             div[role="dialog"] {
               max-width: 100% !important;
               max-height: none !important;
+              height: auto !important;
               box-shadow: none !important;
               border: none !important;
               background: transparent !important;
@@ -245,6 +249,8 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               margin: 0 !important;
               position: static !important;
               transform: none !important;
+              translate: none !important;
+              overflow: visible !important;
             }
             [data-radix-portal], [data-radix-portal] > div {
               visibility: visible !important;

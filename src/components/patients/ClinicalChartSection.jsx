@@ -39,7 +39,7 @@ export default function ClinicalChartSection({ patient, selectedTooth = null, on
       });
       const next = { entries: [entry, ...entries].slice(0, 50) };
       const notes = buildNotesWithClinical(patient.notes, next, parseConsent(patient.notes));
-      const updated = await base44.entities.Patient.update(patient.id, { notes });
+      const updated = await base44.entities.Patient.update(patient.id, { notes }, { silent: true });
       setEntries(next.entries);
       setDiagnosis('');
       setPrescription('');

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
@@ -754,7 +755,7 @@ export default function MobilePaymentsV2() {
         notes: formData.notes,
         receipt_url: formData.receipt_url || null,
         debt_amount: formData.patient_id ? newDebt : null
-      });
+      }, { silent: true });
 
       if ((formData.type || 'Income').toLowerCase() === 'income' && formData.patient_id && formData.patient_id !== 'patient-y2ii8ynf2') {
         try {
@@ -772,19 +773,25 @@ export default function MobilePaymentsV2() {
               });
               patch.services = newServices;
             }
-            await base44.entities.TreatmentPlan.update(slice.id, patch);
+            await base44.entities.TreatmentPlan.update(slice.id, patch, { silent: true });
           }
         } catch (planErr) {
           console.error("Failed to automatically distribute payment to plans:", planErr);
+          toast.warning(t('payments.planUpdateFailed'));
         }
       }
 
       // Update patient stats in DB
       if (formData.patient_id && formData.patient_id !== 'patient-y2ii8ynf2') {
-        await base44.entities.Patient.update(formData.patient_id, {
-          total_paid: newPaid,
-          total_debt: newDebt
-        });
+        try {
+          await base44.entities.Patient.update(formData.patient_id, {
+            total_paid: newPaid,
+            total_debt: newDebt
+          }, { silent: true });
+        } catch (balanceErr) {
+          console.error('Patient balance update error:', balanceErr);
+          toast.warning(t('payments.balanceUpdateFailed'));
+        }
 
         // Update local patients state
         setPatients(prev => prev.map(pt =>
@@ -813,7 +820,9 @@ export default function MobilePaymentsV2() {
       loadData();
     } catch (error) {
       console.error('Failed to add payment:', error);
-      setFormError(t('common.errorSave'));
+      const saveError = userFacingWriteError(error, t('common.saveFailedRetry'));
+      setFormError(saveError);
+      toast.error(saveError);
     } finally {
       setSaving(false);
     }
@@ -951,16 +960,16 @@ export default function MobilePaymentsV2() {
 
             {/* Financial Overview Cards */}
             <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.totalIncome')}</p>
+              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.totalIncome')}</p>
                 <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
               </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.thisMonth')}</p>
+              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.thisMonth')}</p>
                 <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
               </div>
-              <div className="min-w-0 h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="truncate text-[10px] font-bold uppercase text-slate-500">{t('payments.todayIncome')}</p>
+              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.todayIncome')}</p>
                 <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
               </div>
             </div>

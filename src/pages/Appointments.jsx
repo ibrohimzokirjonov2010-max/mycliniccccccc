@@ -308,7 +308,7 @@ export default function Appointments() {
       Array.isArray(old) ? old.map((x) => (String(x.id) === String(appointment.id) ? { ...x, status } : x)) : old
     ));
     try {
-      await base44.entities.Appointment.update(appointment.id, { status });
+      await base44.entities.Appointment.update(appointment.id, { status }, { silent: true });
       try {
         await syncLinkedPlanForAppointmentStatus(appointment, status);
         if (status === 'No-Show') {

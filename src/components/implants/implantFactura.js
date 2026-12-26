@@ -4,7 +4,6 @@ import { getServiceLabel, normalizeServiceId, looksLikeI18nKey } from './implant
 import { translate } from '../../i18n/translate.js';
 import { toImplantFdi } from '../../lib/fdiNotation.js';
 import { canonicalImplantPrice } from '../../lib/implantRecord.js';
-import { isLegacyBrandName } from '../../lib/brand.js';
 
 export const IMPLANT_WIZARD_FACTURA_MARKER = 'implant-step3-factura-overlay-v2-0d9488';
 
@@ -103,7 +102,7 @@ export function isQtyStepperService(serviceOrId) {
   return Boolean(qtyStepperKeyFromName(service.name || service.label || service.service_name || ''));
 }
 
-const GENERIC_CLINIC = /^(?:demo clinic|evrodent)$/i;
+const PLACEHOLDER_CLINIC = /^implant center$/i;
 
 export function formatSom(n) {
   const v = Math.round(Number(n) || 0);
@@ -317,9 +316,10 @@ export function toDMY(iso) {
   return `${d}.${m}.${y}`;
 }
 
+/** Visible clinic subtitle. Only the old Implant Center placeholder is omitted. */
 export function resolveClinicTitle(clinicName) {
   const raw = String(clinicName || '').trim();
-  if (!raw || isLegacyBrandName(raw) || GENERIC_CLINIC.test(raw)) return 'Implant Center';
+  if (!raw || PLACEHOLDER_CLINIC.test(raw)) return '';
   return raw;
 }
 
@@ -688,7 +688,7 @@ export function formatFacturaText(snapshot) {
     FAKTURA_TEXT_START,
     `${translate('common.date')}: ${snapshot.date || ''}`,
     `${translate('remaining.implants.patientFallback')}: ${snapshot.patient_name || ''}`,
-    `${translate('remaining.implants.factura.clinic')}: ${snapshot.clinic || 'Implant Center'}`,
+    `${translate('remaining.implants.factura.clinic')}: ${resolveClinicTitle(snapshot.clinic)}`,
     `${translate('remaining.implants.factura.teeth')}: ${(snapshot.teeth || []).map((n) => `#${n}`).join(', ') || '—'}`,
     `${translate('implants.wizard.brand')}: ${snapshot.brand || ''}`,
     ...((snapshot.toothLines || []).map((row) => {

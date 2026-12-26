@@ -12,6 +12,7 @@ import {
   snapshotToEdits,
   resolveClinicTitle,
   formatSom,
+  formatFacturaText,
   printImplantFactura,
   isDesktopViewport,
   facturaFromImplantRecord,
@@ -45,7 +46,7 @@ const doc = buildFacturaDocument({
   extraServicePrices: { bone_graft: 300000, temp_crown: 265000, zirkon_crown: 225000 },
 });
 
-assert(doc.clinic === 'Implant Center', `clinic title: ${doc.clinic}`);
+assert(doc.clinic === 'ShifoCRM', `clinic title: ${doc.clinic}`);
 assert(doc.patient_name === 'Malika Murodova', 'patient');
 assert(doc.teeth.length === 5, `teeth ${doc.teeth.length}`);
 assert(isImplantLine(doc.stage1[0]) && doc.stage1[0].id === 'implant:anyridge', `implant first ${doc.stage1[0].id}`);
@@ -96,7 +97,14 @@ const parsed = parseFacturaSnapshot({ notes });
 assert(parsed && parsed.patient_name === 'Malika Murodova', 'parse notes');
 assert(snapshotToEdits(parsed)['implant:anyridge'] === undefined, 'implant rows are not stored as edits');
 assert(snapshotToEdits(parsed).bone_graft.qty === 1, 'edits from snapshot');
-assert(resolveClinicTitle('My Clinic') === 'Implant Center', 'generic clinic');
+assert(resolveClinicTitle('My Clinic') === 'My Clinic', 'stored clinic name is not rewritten');
+assert(resolveClinicTitle('Shifo CRM') === 'Shifo CRM', 'stored Shifo CRM name is kept');
+assert(resolveClinicTitle('DentaCRM') === 'DentaCRM', 'stored DentaCRM name is kept');
+assert(resolveClinicTitle('') === '', 'empty clinic omitted');
+assert(resolveClinicTitle('Implant Center') === '', 'placeholder clinic omitted');
+assert(resolveClinicTitle('implant center') === '', 'placeholder clinic omitted regardless of case');
+assert(resolveClinicTitle('EvroDent') === 'EvroDent', 'actual clinic name kept');
+assert(!formatFacturaText(doc).includes('Implant Center'), 'factura notes omit Implant Center');
 assert(formatSom(1500000) === '1 500 000', `format ${formatSom(1500000)}`);
 
 const empty = buildFacturaDocument({
@@ -213,9 +221,25 @@ assert(toothSrc.includes('data-testid="implant-tooth-length"'), 'per-tooth lengt
 assert(!step3Src.includes('implant-tooth-diameter'), 'diameter input is not on step 3');
 
 const facturaSrc = fs.readFileSync(path.join(here, '../src/components/implants/ImplantWizardFactura.jsx'), 'utf8')
-  + fs.readFileSync(path.join(here, '../src/components/implants/ImplantFacturaJaw.jsx'), 'utf8');
+  + fs.readFileSync(path.join(here, '../src/components/implants/ImplantFacturaJaw.jsx'), 'utf8')
+  + fs.readFileSync(path.join(here, '../src/components/implants/EvroDentFacturaLogo.jsx'), 'utf8');
 assert(facturaSrc.includes('data-factura-layout="implant-center-paper"'), 'paper factura layout marker');
-assert(facturaSrc.includes('IMPLANT CENTER'), 'paper masthead');
+assert(!facturaSrc.includes('IMPLANT CENTER'), 'paper masthead no longer says IMPLANT CENTER');
+assert(!facturaSrc.includes('Implant Center'), 'paper UI no longer mentions Implant Center');
+assert(!fs.readFileSync(path.join(here, '../src/components/implants/implantFactura.js'), 'utf8').includes("'Implant Center'"), 'factura helpers no longer fall back to Implant Center');
+assert(facturaSrc.includes("translate('implants.wizard.factura.crmSystem')"), 'paper masthead uses CRM system i18n');
+assert(facturaSrc.includes('EvroDentFacturaLogo'), 'paper masthead uses the EvroDent logo');
+assert(facturaSrc.includes('/brand/lockup-on-light.svg'), 'factura logo is the official header/login lockup');
+assert(facturaSrc.includes('data:image/svg+xml'), 'factura logo is inlined for print');
+assert(facturaSrc.includes('data-factura-logo="evrodent"'), 'factura logo marker');
+const uzDict = JSON.parse(fs.readFileSync(path.join(here, '../src/i18n/translations/uz.json'), 'utf8'));
+const ruDict = JSON.parse(fs.readFileSync(path.join(here, '../src/i18n/translations/ru.json'), 'utf8'));
+const enDict = JSON.parse(fs.readFileSync(path.join(here, '../src/i18n/translations/en.json'), 'utf8'));
+assert(uzDict.implants.wizard.factura.crmSystem === 'CRM tizimi', 'uz CRM system label');
+assert(ruDict.implants.wizard.factura.crmSystem === 'CRM-система', 'ru CRM system label');
+assert(enDict.implants.wizard.factura.crmSystem === 'CRM system', 'en CRM system label');
+const lockupSvg = fs.readFileSync(path.join(here, '../public/brand/lockup-on-light.svg'), 'utf8');
+assert(lockupSvg.includes('EvroDent CRM lockup on light'), 'official lockup asset stays on disk');
 assert(facturaSrc.includes('Tish qatori formulasi'), 'tooth formula title');
 assert(facturaSrc.includes('Suyak material'), 'bone material row');
 assert(facturaSrc.includes('0.1 gr'), 'bone 0.1 gr unit');
@@ -247,6 +271,14 @@ assert(formSrc.includes('data-testid="implant-wizard-factura-print"'), 'print bu
 assert(cssSrc.includes('.implant-wizard-factura-teaser'), 'teaser styles');
 assert(cssSrc.includes('margin-top: auto'), 'overlay sheet centers without clipping the top');
 assert(cssSrc.includes('html.printing-implant-factura-overlay .implant-wizard-factura-overlay'), 'print targets the overlay');
+assert(/@media print \{[\s\S]*\.implant-wizard-factura-toolbar/.test(cssSrc), 'print hides the factura toolbar without a helper class');
+const facturaCss = fs.readFileSync(path.join(here, '../src/components/implants/implantFactura.css'), 'utf8');
+assert(facturaCss.includes('overflow-wrap: break-word'), 'factura name cells wrap on word boundaries');
+assert(facturaCss.includes('@media screen and (max-width: 430px)'), 'narrow screens use the mobile factura card layout');
+assert(!facturaCss.includes('minmax(max-content, 1fr)'), 'mobile factura does not widen the brand column into a horizontal scroll');
+assert(facturaCss.includes('text-overflow: ellipsis'), 'extreme brand names ellipsize instead of splitting');
+assert(!facturaCss.includes('overflow-wrap: anywhere'), 'factura does not break names anywhere');
+assert(!facturaCss.includes('word-break: break-all'), 'factura does not break names at every letter');
 const printBlock = cssSrc.slice(cssSrc.indexOf('html.printing-implant-factura-overlay,'));
 assert(printBlock.includes('body > *:not(.implant-wizard-factura-overlay)'), 'print hides wizard chrome and other body children');
 assert(printBlock.includes('position: static !important'), 'printed factura stays in flow at the top of the page');
