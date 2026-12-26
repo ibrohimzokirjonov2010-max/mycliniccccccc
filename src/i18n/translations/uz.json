@@ -7270,6 +7270,7 @@
       "doctorPlanRequired": "Shifokor hisobi uchun PRO tarif kerak",
       "staffSaveFailed": "Xodim saqlanmadi",
       "staffListUnavailable": "Xodimlar ro'yxati yuklanmadi. Qayta urinib ko'ring.",
+      "staffListUnavailableBooking": "Shifokorlar ro'yxati yuklanmadi. Hozircha faqat o'zingizga qabul yozishingiz mumkin.",
       "caseSaveNoServer": "Keys serverga saqlanmadi. Server ulanmagan.",
       "passwordChangeForbidden": "Bu parolni o'zgartirish uchun ruxsat yo'q",
       "passwordSaveFailed": "Parol saqlanmadi",

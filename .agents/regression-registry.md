@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Shifokor clinic-staff xatosi va faktura summasi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/pages/Appointments.jsx`](src/pages/Appointments.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** `clinic-staff` xatosi qabul sahifasida yutilardi va shifokor ro'yxati bo'sh qolardi. Uzun xizmat nomida summa `2 250 / 000 / so'm` bo'lib sinardi. `clinic-staff` `actorFrom` ni ikki marta chaqirardi.
+- **Sababi:** `User.list` xato tashlardi, sahifa uni ko'rsatmasdi. Summa katagi `whitespace-nowrap` siz edi.
+- **Qanday tuzatildi:** Shifokorga tarjima qilingan banner/toast. Fallback faqat o'z qatori (`user_data` yoki own-row SELECT), `workingHours` shu qatordan. Summalar `whitespace-nowrap`. `clinicStaff` tayyor `actor` oladi.
+- **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin klinika `users` listingini qaytarmang. Faqat o'z qatori. Faktura summalarini qatorga bo'lmang.
+
 ### Hisob-faktura to'lov jadvali va shifokor users fallback
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

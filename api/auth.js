@@ -479,8 +479,7 @@ const STAFF_PROTECTED = new Set(['id', 'password', 'clinic_id', 'role', 'usernam
 
 const STAFF_LIST_COLS = 'id,clinic_id,username,name,full_name,phone,specialty,role,commission_rate,base_salary,notes,created_at,updated_date';
 
-async function clinicStaff(sb, req) {
-  const actor = await actorFrom(req, sb);
+async function clinicStaff(sb, actor) {
   if (!actor) return [401, { ok: false, error: 'unauthorized' }];
   if (!actor.platform && !actor.clinicId) return [403, { ok: false, error: 'forbidden' }];
   let query = sb.from('users').select(STAFF_LIST_COLS).limit(2000);
@@ -714,7 +713,7 @@ export default async function handler(req, res) {
           || (ipLimited && ipLimited.unavailable !== true && ipLimited.ok === false)) {
           out = [429, { ok: false, error: 'too_many_requests' }];
         } else {
-          out = await clinicStaff(sb, req);
+          out = await clinicStaff(sb, actor);
         }
       }
     }

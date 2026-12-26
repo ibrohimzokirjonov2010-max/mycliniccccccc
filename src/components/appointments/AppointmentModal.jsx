@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { translate } from '@/i18n/translate';
-import { base44 } from '@/api/base44Client';
+import { base44, isStaffListUnavailable } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -185,6 +185,7 @@ export default function AppointmentModal({
   const timeSlots = useMemo(() => buildClinicTimeSlots(workStartHour, workEndHour), [workStartHour, workEndHour]);
   const { user, isDoctor } = useAuth();
   const [doctors, setDoctors] = useState([]);
+  const [staffListWarning, setStaffListWarning] = useState(false);
   const [form, setForm] = useState({
     patient_id: '', 
     patient_name: '', 
@@ -269,12 +270,28 @@ export default function AppointmentModal({
         const allUsers = await base44.entities.User.list('name', 50);
         const docs = allUsers.filter(u => u.role === 'doctor' || u.role === 'admin');
         setDoctors(docs);
+        if (isStaffListUnavailable()) {
+          setStaffListWarning(true);
+          toast.error(t('remaining.api.staffListUnavailableBooking'));
+        } else {
+          setStaffListWarning(false);
+        }
       } catch (e) {
         console.error("Failed to fetch doctors:", e);
+        setStaffListWarning(true);
+        toast.error(t('remaining.api.staffListUnavailableBooking'));
+        if (user?.id) {
+          setDoctors([{
+            id: user.id,
+            name: user.name || user.full_name,
+            role: user.role,
+            workingHours: user.workingHours,
+          }]);
+        }
       }
     }
     if (open && !skipRemoteLoad) fetchDoctors();
-  }, [open, skipRemoteLoad]);
+  }, [open, skipRemoteLoad, t, user]);
 
   useEffect(() => {
     if (!open || !skipRemoteLoad || !initialDoctors) return;
@@ -898,6 +915,11 @@ export default function AppointmentModal({
           
           {/* Scrollable form body. Header and footer stay fixed; patient scrolls with the fields. */}
           <div className="appointment-sheet-body px-4 sm:px-5 pt-4 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar">
+            {staffListWarning && (
+              <div role="status" className="text-xs font-bold p-3 rounded-xl bg-amber-50 border border-amber-100 text-amber-900">
+                {t('remaining.api.staffListUnavailableBooking')}
+              </div>
+            )}
             {(error || conflict) && (
               <div className="text-xs font-bold p-3 rounded-xl bg-rose-50 border border-rose-100/50 flex items-center gap-3 text-rose-600 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">

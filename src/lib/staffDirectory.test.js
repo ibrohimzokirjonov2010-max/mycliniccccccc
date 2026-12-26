@@ -134,18 +134,34 @@ test('clinic staff listing is served by the existing auth function', async () =>
   assert.match(auth, /auth_clinic_staff_user/);
   assert.match(auth, /subject: String\(actor\.userId/);
   assert.match(client, /crmAuthApi\('clinic-staff'/);
-  assert.match(client, /requireClinicStaffRows/);
+  assert.match(client, /clinicStaffRowsOrSelf/);
   assert.match(client, /staff_list_unavailable/);
+  assert.match(auth, /clinicStaff\(sb, actor\)/);
+  assert.doesNotMatch(auth, /clinicStaff\(sb, req\)/);
   assert.equal(auth.includes('password_vault'), false);
 });
 
 test('non-admin clinic-staff failure does not fall back to a raw users select', async () => {
   const fs = await import('node:fs');
   const client = fs.readFileSync(new URL('../../src/api/base44Client.jsx', import.meta.url), 'utf8');
-  const helper = client.slice(client.indexOf('function requireClinicStaffRows'), client.indexOf('function sortStaffRows'));
+  const helper = client.slice(client.indexOf('async function clinicStaffRowsOrSelf'), client.indexOf('function sortStaffRows'));
   assert.match(helper, /staffActorIsManager/);
+  assert.match(helper, /loadOwnStaffRow/);
   assert.match(helper, /throw staffListUnavailableError/);
   assert.match(client, /if \(error\?\.code === 402 \|\| error\?\.code === 'staff_list_unavailable'\) throw error/);
+  assert.doesNotMatch(helper, /from\('users'\)\.select\([^)]*\)\.eq\('clinic_id'/);
+});
+
+test('doctor booking surfaces a staff-list failure and keeps the signed-in doctor', async () => {
+  const fs = await import('node:fs');
+  const appointments = fs.readFileSync(new URL('../../src/pages/Appointments.jsx', import.meta.url), 'utf8');
+  const modal = fs.readFileSync(new URL('../../src/components/appointments/AppointmentModal.jsx', import.meta.url), 'utf8');
+  const invoice = fs.readFileSync(new URL('../../src/components/treatments/TreatmentPlanInvoice.jsx', import.meta.url), 'utf8');
+  assert.match(appointments, /staffListUnavailableBooking/);
+  assert.match(appointments, /crm-staff-list-unavailable/);
+  assert.match(modal, /staffListUnavailableBooking/);
+  assert.match(modal, /workingHours: user\.workingHours/);
+  assert.match(invoice, /whitespace-nowrap/);
 });
 
 test('invoice print keeps the footer with the last rows', async () => {

@@ -434,7 +434,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                       <td className="py-2.5 px-3 text-center">
                         <span className="text-[#0284c7] font-semibold">{getServiceStatusLabel(s.status, language)}</span>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-slate-900">{formatCurrency(s.price)}</td>
+                      <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap">{formatCurrency(s.price)}</td>
                     </tr>
                   ))}
                   {/* 1. Davolash rejasining chegirmasiz narxi */}
@@ -442,7 +442,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                     <td colSpan="4" className="py-2.5 px-3 text-xs font-bold text-slate-700">
                       {t('treatmentPlan.priceWithoutDiscount')}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-xs font-bold text-slate-900 font-mono">
+                    <td className="py-2.5 px-3 text-right text-xs font-bold text-slate-900 font-mono whitespace-nowrap">
                       {formatCurrency(rawTotal)}
                     </td>
                   </tr>
@@ -454,12 +454,12 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                         <span>{t('treatmentPlan.discountedPrice')}</span>
                         {discountPercent > 0 && (
                           <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100/80 border border-emerald-300 px-1.5 py-0.5 rounded">
-                            -{discountPercent}% ({formatCurrency(discountAmount)})
+                            <span className="whitespace-nowrap">-{discountPercent}% ({formatCurrency(discountAmount)})</span>
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-right text-xs font-black text-slate-900 font-mono">
+                    <td className="py-2.5 px-3 text-right text-xs font-black text-slate-900 font-mono whitespace-nowrap">
                       {formatCurrency(discountedTotal)}
                     </td>
                   </tr>
@@ -469,7 +469,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                     <td colSpan="4" className="py-2.5 px-3 text-xs font-black text-[#166534]">
                       {t('payments.totalPaidLabel')}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-xs font-black text-[#166534] font-mono">
+                    <td className="py-2.5 px-3 text-right text-xs font-black text-[#166534] font-mono whitespace-nowrap">
                       {formatCurrency(totalPaidSum)}
                     </td>
                   </tr>
@@ -479,7 +479,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                     <td colSpan="4" className={`py-2.5 px-3 text-xs font-black ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-emerald-800'}`}>
                       {finalDebt > 0 ? t('treatmentPlan.remainingDebt') : t('treatmentPlan.fullyPaid')}
                     </td>
-                    <td className={`py-2.5 px-3 text-right text-xs font-black font-mono ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-emerald-800'}`}>
+                    <td className={`py-2.5 px-3 text-right text-xs font-black font-mono whitespace-nowrap ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-emerald-800'}`}>
                       {formatCurrency(finalDebt)}
                     </td>
                   </tr>
@@ -512,14 +512,14 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                       <td className="py-2.5 px-3 text-center">
                         <span className="text-[#16a34a] font-bold">{p.status}</span>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-slate-900">{formatCurrency(p.amount || 0)}</td>
+                      <td className="py-2.5 px-3 text-right font-bold text-slate-900 whitespace-nowrap">{formatCurrency(p.amount || 0)}</td>
                     </tr>
                   ))}
                   <tr className="bg-[#dcfce7] text-[#166534]">
                     <td colSpan="3" className="py-2.5 px-3 font-black text-sm text-[#166534]">
                       {t('treatmentPlan.paidTotal')}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-black text-sm text-[#166534]">
+                    <td className="py-2.5 px-3 text-right font-black text-sm text-[#166534] whitespace-nowrap">
                       {formatCurrency(totalPaidSum)}
                     </td>
                   </tr>
@@ -527,7 +527,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                     <td colSpan="3" className={`py-2.5 px-3 font-black text-sm ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-slate-700'}`}>
                       {t('treatmentPlan.totalDebt')}
                     </td>
-                    <td className={`py-2.5 px-3 text-right font-black text-sm ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-slate-700'}`}>
+                    <td className={`py-2.5 px-3 text-right font-black text-sm whitespace-nowrap ${finalDebt > 0 ? 'text-[#9f1239]' : 'text-slate-700'}`}>
                       {formatCurrency(finalDebt)}
                     </td>
                   </tr>
@@ -557,7 +557,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                       return (
                         <tr key={idx}>
                           <td className="py-2 px-3 text-slate-700">{d.toLocaleDateString(t('common.locale'), { day: '2-digit', month: '2-digit', year: 'numeric' })}</td>
-                          <td className="py-2 px-3 text-right font-bold text-slate-900">{formatCurrency(Math.round(plan.installment_plan.monthly_amount || 0))}</td>
+                          <td className="py-2 px-3 text-right font-bold text-slate-900 whitespace-nowrap">{formatCurrency(Math.round(plan.installment_plan.monthly_amount || 0))}</td>
                         </tr>
                       );
                     })}

@@ -97,9 +97,52 @@ async function fetchServerClinicStaff() {
   return null;
 }
 
-function requireClinicStaffRows(serverRows) {
-  if (serverRows) return serverRows;
-  if (staffActorIsManager()) return null;
+let staffListUnavailable = false;
+
+export function isStaffListUnavailable() {
+  return staffListUnavailable;
+}
+
+function notifyStaffListUnavailable() {
+  staffListUnavailable = true;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('crm-staff-list-unavailable'));
+  }
+}
+
+async function loadOwnStaffRow() {
+  const userId = currentStaffActor()?.userId;
+  if (!userId) return null;
+  let row = null;
+  if (import.meta.env?.VITE_SUPABASE_URL) {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select(USER_PUBLIC_COLUMNS.join(','))
+        .eq('id', userId)
+        .maybeSingle();
+      if (!error && data && String(data.id) === String(userId)) row = data;
+    } catch { /* own-row read is the RLS-safe fallback */ }
+  }
+  if (!row) {
+    try {
+      const cached = JSON.parse(localStorage.getItem('user_data') || 'null');
+      if (cached && String(cached.id) === String(userId)) row = cached;
+    } catch { /* session cache unavailable */ }
+  }
+  return row ? visibleStaffRow(row) : null;
+}
+
+async function clinicStaffRowsOrSelf() {
+  const serverRows = await fetchServerClinicStaff();
+  if (serverRows) {
+    staffListUnavailable = false;
+    return { rows: serverRows, selfOnly: false };
+  }
+  if (staffActorIsManager()) return { rows: null, selfOnly: false };
+  notifyStaffListUnavailable();
+  const self = await loadOwnStaffRow();
+  if (self) return { rows: [self], selfOnly: true };
   throw staffListUnavailableError();
 }
 
@@ -694,10 +737,14 @@ class HybridEntityLoader {
       return this._localStorageList(orderBy, limit);
     }
     if (this.entityName === 'User') {
-      const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
+      const staff = await clinicStaffRowsOrSelf();
+      const serverRows = staff.rows;
       if (serverRows) {
         const clinicId = this._getClinicId();
         const merged = [...serverRows];
+        if (staff.selfOnly) {
+          return visibleStaffList(sortStaffRows(merged, orderBy).slice(offset, offset + limit).map(applyStaffOverride));
+        }
         try {
           const sysUsers = JSON.parse(localStorage.getItem('system_users') || '[]');
           const mockUsers = JSON.parse(localStorage.getItem(`mock_db_${clinicId}_User`) || '[]');
@@ -985,7 +1032,8 @@ class HybridEntityLoader {
       })).slice(offset, offset + limit);
     }
     if (this.entityName === 'User') {
-      const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
+      const staff = await clinicStaffRowsOrSelf();
+      const serverRows = staff.rows;
       if (serverRows) {
         const filtered = serverRows.filter((row) => Object.entries(conditions || {}).every(([key, value]) => {
           if (value == null) return true;
@@ -2633,7 +2681,7 @@ export const base44 = {
     getUsers: async (clinicId) => {
       try {
         const normId = clinicId?.toLowerCase().replace(/-/g, '');
-        const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
+        const serverRows = (await clinicStaffRowsOrSelf()).rows;
         if (serverRows) {
           const scoped = serverRows.filter((u) => u.clinic_id?.toLowerCase().replace(/-/g, '') === normId);
           return visibleStaffList(scoped.map(applyStaffOverride));
@@ -2694,7 +2742,7 @@ export const base44 = {
         return visibleStaffList(JSON.parse(stored));
       }
 
-      const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
+      const serverRows = (await clinicStaffRowsOrSelf()).rows;
       if (serverRows) return visibleStaffList(serverRows);
       
       try {
