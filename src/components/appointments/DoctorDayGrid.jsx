@@ -752,7 +752,7 @@ export default function DoctorDayGrid({
       )}
       <div ref={gridRef} data-testid="doctor-day-grid-scroll" className="flex-1 overflow-auto doc-grid-scroll scroll-smooth bg-white" style={gridMaxH ? { height: gridMaxH, maxHeight: gridMaxH } : undefined}>
         <div 
-          className="grid w-full min-w-[calc(56px_+_var(--doc-n)_*_210px)] lg:min-w-[calc(56px_+_var(--doc-n)_*_150px)] [grid-template-columns:56px_repeat(var(--doc-n),minmax(210px,1fr))] lg:[grid-template-columns:56px_repeat(var(--doc-n),minmax(150px,1fr))]"
+          className="grid w-full min-w-[calc(68px_+_var(--doc-n)_*_210px)] lg:min-w-[calc(68px_+_var(--doc-n)_*_150px)] [grid-template-columns:68px_repeat(var(--doc-n),minmax(210px,1fr))] lg:[grid-template-columns:68px_repeat(var(--doc-n),minmax(150px,1fr))]"
           style={{ '--doc-n': Math.max(visibleDoctors.length, 1) }}
         >
           {/* ══════════════════════════════════════════════
@@ -831,10 +831,18 @@ export default function DoctorDayGrid({
               const outsideHours = hourNum < (Number(workingHourBounds.start) || 0)
                 || hourNum >= (Number(workingHourBounds.end) || 24);
               return (
-              <div key={time} data-hour={time} data-outside-hours={outsideHours ? 'true' : 'false'} className={cn('absolute left-0 right-0 overflow-hidden border-b border-slate-200 px-1 pt-0.5 text-left text-[12px] font-bold', outsideHours ? 'bg-slate-100 text-slate-500' : 'text-slate-700')} style={{ top: index * rowPx, height: rowPx }}>
+              <div
+                key={time}
+                data-hour={time}
+                data-outside-hours={outsideHours ? 'true' : 'false'}
+                title={outsideHours ? t('appointments.outsideWorkingHours') : undefined}
+                aria-label={outsideHours ? `${time} ${t('appointments.outsideWorkingHours')}` : time}
+                className={cn('absolute left-0 right-0 overflow-hidden border-b border-slate-200 px-1 pt-0.5 text-left text-[12px] font-bold', outsideHours ? 'bg-slate-100 text-slate-500' : 'text-slate-700')}
+                style={{ top: index * rowPx, height: rowPx }}
+              >
                 <span>{time}</span>
                 {outsideHours && (
-                  <span className="mt-0.5 block text-[8px] font-bold leading-tight text-slate-400" data-testid="out-of-hours-label">{t('appointments.outsideWorkingHours')}</span>
+                  <span className="mt-0.5 block whitespace-nowrap text-[9px] font-bold leading-none text-slate-500" data-testid="out-of-hours-label">{t('appointments.outsideWorkingHoursShort')}</span>
                 )}
               </div>
               );
@@ -877,15 +885,25 @@ export default function DoctorDayGrid({
                       key={appointment.id}
                       onClick={(e) => handleAppointmentClick(e, appointment)}
                       data-outside-hours={outsideHours ? 'true' : 'false'}
-                      className={cn('absolute z-30 overflow-hidden rounded-lg border px-1.5 py-1 cursor-pointer', outsideHours ? 'bg-slate-100 border-slate-300' : (statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled))}
+                      data-testid="day-appt-card"
+                      title={outsideHours ? t('appointments.outsideWorkingHours') : undefined}
+                      className={cn('absolute z-30 overflow-hidden rounded-lg border px-1.5 py-0.5 cursor-pointer', outsideHours ? 'bg-slate-100 border-slate-300' : (statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled))}
                       style={{ top: card.top + 2, height: Math.max(22, card.height - 4), left: `calc(${card.lane * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                     >
-                      <span className="block truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
-                      <span className="block truncate text-[10px] font-bold text-slate-500">
-                        {appointment.time}
-                        {outsideHours ? ` · ${t('appointments.outsideWorkingHours')}` : ''}
+                      <span className="flex min-w-0 items-center gap-1">
+                        <span className="min-w-0 flex-1 truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
+                        {outsideHours && (
+                          <span
+                            className="shrink-0 rounded bg-slate-200 px-1 text-[8px] font-black leading-none text-slate-600"
+                            title={t('appointments.outsideWorkingHours')}
+                            aria-label={t('appointments.outsideWorkingHours')}
+                            data-testid="out-of-hours-badge"
+                          >
+                            {t('appointments.outsideWorkingHoursShort')}
+                          </span>
+                        )}
                       </span>
-                      {outsideHours ? <span className="sr-only" data-testid="out-of-hours-label">{t('appointments.outsideWorkingHours')}</span> : null}
+                      <span className="block truncate text-[10px] font-bold text-slate-500">{appointment.time}</span>
                     </div>
                   );
                 })}

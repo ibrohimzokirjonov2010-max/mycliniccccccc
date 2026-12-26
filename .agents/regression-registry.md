@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Desktop haftalik: tashqari yorliq kesiladi, kartalar ustma-ust
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/CalendarView.jsx`](src/components/appointments/CalendarView.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/lib/calendarGridSlots.js`](src/lib/calendarGridSlots.js)
+- **Muammo Tavsifi:** Desktop vaqt ustunida `Ish vaqtidan` kesilardi. Haftalikda Aliyev 15:00 kartasi barcha shifokorlar oynasi tufayli belgilanmasdi. Barchasida bir vaqtdagi ikki karta ustma-ust tushardi.
+- **Sababi:** To'liq yorliq 56px ustunga sig'masdi. Qator soyasi `slotsForDoctors` birlashmasidan olinardi. Haftalik kartalar `inset-x` bilan bir katakda ustma-ust chizilardi.
+- **Qanday tuzatildi:** Vaqt ustuni `Tashqari` / `Вне граф.` / `Off-hours`, to'liq matn `title`/`aria-label`. Karta o'z shifokori soatiga qarab belgilanadi. Bir katakdagi kartalar yonma-yon bo'linadi.
+- **Qaytalamaslik choralari:** Haftalik kartani barcha shifokorlar oynasiga qarab belgilamang. Bir katakdagi kartalarni ustma-ust qo'ymang. `node --test src/lib/calendarGridSlots.test.js` o'tsin.
+
 ### Kalendar: ish vaqtidan tashqari uchrashuv setkada yo'qoladi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

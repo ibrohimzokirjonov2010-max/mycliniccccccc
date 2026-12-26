@@ -4,8 +4,10 @@ import test from 'node:test';
 import { slotsForDoctors } from './bookingHours.js';
 import { buildClinicTimeSlots } from './clinicHours.js';
 import {
+  appointmentDoctor,
   appointmentIsOutsideWorkingHours,
   extendSlotsForAppointments,
+  layoutOverlappingCards,
   slotIsOutsideWorkingHours,
 } from './calendarGridSlots.js';
 
@@ -81,7 +83,11 @@ test('mobile, week, and day grids stretch slots and keep booking rules', () => {
   assert.match(mobile, /slotIsOutsideWorkingHours/);
   assert.match(week, /extendSlotsForAppointments/);
   assert.match(week, /outsideWorkingHours/);
-  assert.match(day, /outsideWorkingHours/);
+  assert.match(week, /outsideWorkingHoursShort/);
+  assert.match(week, /layoutOverlappingCards/);
+  assert.match(week, /selectedDoctorId/);
+  assert.match(week, /scheduleSlotKind/);
+  assert.match(day, /outsideWorkingHoursShort/);
   assert.match(day, /hourRows/);
   assert.doesNotMatch(mobile, /Ish vaqtidan tashqari/);
   const uz = JSON.parse(read('../i18n/translations/uz.json'));
@@ -90,4 +96,15 @@ test('mobile, week, and day grids stretch slots and keep booking rules', () => {
   assert.equal(uz.appointments.outsideWorkingHours, 'Ish vaqtidan tashqari');
   assert.equal(ru.appointments.outsideWorkingHours, 'Вне рабочего времени');
   assert.equal(en.appointments.outsideWorkingHours, 'Outside working hours');
+  assert.equal(uz.appointments.outsideWorkingHoursShort, 'Tashqari');
+  assert.equal(ru.appointments.outsideWorkingHoursShort, 'Вне граф.');
+  assert.equal(en.appointments.outsideWorkingHoursShort, 'Off-hours');
+});
+
+test('week cards follow the appointment doctor and overlapping visits split the cell', () => {
+  const aliyev = { id: 'd1', name: 'Dr Aliyev', workingHours: saturdayShort };
+  const karimova = { id: 'd2', name: 'Dr Karimova', workingHours: { 6: { active: true, start: '09:00', end: '18:00' } } };
+  assert.equal(appointmentDoctor([aliyev, karimova], { doctor_id: 'd2' }).name, 'Dr Karimova');
+  const laid = layoutOverlappingCards([{ id: 'a' }, { id: 'b' }]);
+  assert.deepEqual(laid.map((row) => [row.lane, row.laneCount]), [[0, 2], [1, 2]]);
 });

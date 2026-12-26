@@ -95,3 +95,21 @@ export function appointmentIsOutsideWorkingHours(appointment, workingSlots) {
   if (!span) return false;
   return slotIsOutsideWorkingHours(hourClock(span.startSlot), workingSlots);
 }
+
+export function appointmentDoctor(doctors, appointment) {
+  const id = appointment?.doctor_id;
+  const name = String(appointment?.doctor_name || '').trim().toLowerCase();
+  return (doctors || []).find((doc) => id != null && String(doc.id) === String(id))
+    || (doctors || []).find((doc) => {
+      const label = String(doc?.name || doc?.full_name || '').trim().toLowerCase();
+      return name && label && label === name;
+    })
+    || null;
+}
+
+/** Side-by-side lanes for appointments that share one week-grid cell. */
+export function layoutOverlappingCards(appointments) {
+  const rows = [...(appointments || [])];
+  const laneCount = Math.max(1, rows.length);
+  return rows.map((appointment, lane) => ({ appointment, lane, laneCount }));
+}
