@@ -13,6 +13,49 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant faktura — RU chop etishda «коронка» narxga tegadi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** RU chop etishda sirkoniy qatorida `коронка` narxga yopishardi: `коронка1 200 000`. `keep-all` uzun `Циркониевая` so‘zini tor nom ustunidan narx ustuniga chiqarardi.
+- **Sababi:** Ichki yorliq `Циркониевая коронка` bir blokda edi va so‘z sig‘masa keyingi katakka oqib o‘tardi. Narx ustuni bilan oraliq 3px edi.
+- **Qanday tuzatildi:** Chop etish varag‘i 375px da ham A4 kengligida qoladi. Sub-row `flex`: yorliq `flex: 1 1 0`, narx `flex: 0 0 auto`, `padding-left: 4px`. Nom `Циркониевая` va `коронка (стандарт)` so‘z chegarasida o‘raladi. Pul `ifc-money` nowrap qoladi.
+- **Qaytalamaslik choralari:** Print sub-row ni yana tor gridga qaytarmang. 375px print da nom ustunini 0 qilmang. Yorliq va narx oralig‘ini 4px dan kam qilmang. `node scripts/assert-implant-factura.mjs` 6 ta PDF da `pdftotext -layout` va glyph oralig‘ini tekshiradi.
+
+### Implant faktura — chop etishda so‘z o‘rtasidan sinishi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Chop etishda `Sirkoniy koronka` ostidagi yorliqlar so‘z o‘rtasidan singan: `(standart` / `)`, `Цирконие` / `вая`, `(standar` / `d)`. Umumiy summa ham `4` / `900 000` bo‘lib ajralishi mumkin edi.
+- **Sababi:** Print CSS barcha yorliqlarga `overflow-wrap: break-word` qo‘ygan. `.ifc-family` sarlavhasi 68px da qotirilgan, ichki yorliq 7.5px. Pul summasi oddiy bo‘shliq bilan yozilgani uchun qator oxirida bo‘linardi.
+- **Qanday tuzatildi:** Print da so‘z ichida sindirish yo‘q. Faqat xizmat nomi bo‘sh joydan o‘raladi. Sirkoniy sarlavha `min-content` oladi. Qavs ichidagi daraja alohida qator. Pul summalari `ifc-money` va `nowrap`.
+- **Qaytalamaslik choralari:** Print da `overflow-wrap: break-word` yoki `word-break: break-all` qaytarmang. `.ifc-family` ni yana 68px qilib qotirmang. Pul summasini `nowrap` siz qoldirmang. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
+### Implant faktura — chop etishda PMMA yorlig‘i narxga yopishadi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Chop etishda o‘ng ustundagi `Vaqtinchalik koronka PMMA` / `Временная коронка PMMA` yorlig‘i o‘z narxi `265 000` ustiga chiqardi. Ekran va mobil kartalar to‘g‘ri edi.
+- **Sababi:** Print CSS `.ifc-label-main` ni `white-space: nowrap` qilib qo‘ygan, nom ustuni esa tor qolgan. Uzun yorliq bir qatorda sig‘may, narx katagiga oqib o‘tgan.
+- **Qanday tuzatildi:** Chop etishda nom ustuni `min-width: 0` va `overflow-wrap: break-word` bilan 2 qatorga o‘raladi. Narx, soni va jami kataklari `white-space: nowrap` va `flex-shrink: 0`.
+- **Qaytalamaslik choralari:** Print da `.ifc-label-main` ni yana `nowrap` qilmang. Narx kataklarini qisqartirmang. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
+### Implant faktura — o‘ng ustundagi bezak ikonkalari
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Implant hisob-fakturasining o‘ng xizmat ustunida Multi unit oldida oltin abutment belgisi, Sirkoniy koronka (standart / estetik / premium) qatorlarida esa kichik toj belgilari turardi. Chapdagi brend vintlari qolishi kerak edi.
+- **Sababi:** `rightSlots` Multi unit ga `icon: 'unit'` bergan, `FamilyBox` esa har bir sirkoniy qatoriga `ImplantCrownIcon` chizgan.
+- **Qanday tuzatildi:** O‘ng ustundagi bezak ikonkalar olib tashlandi. Chap ustundagi Megagen, Osstem, Dentium, Straumann, Nobel Biocare vint belgilari qoldi. Yorliq, narx, soni va jami ustunlari o‘z joyida.
+- **Qaytalamaslik choralari:** Multi unit yoki sirkoniy qatorlariga `ifc-icon-unit` / `ifc-icon-mini` qaytarmang. Chap brend qatorlaridan `ifc-icon-screw` ni olib tashlamang. `Vaqtinchalik koronka PMMA` yorlig‘i narx yoki qo‘shni qator bilan ustma-ust tushmasin. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
