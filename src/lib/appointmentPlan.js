@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { syncPatientBalance } from '@/lib/treatmentDelete';
 import { clinicianDisplayName } from '@/lib/treatingDoctor';
@@ -82,15 +83,17 @@ export async function createPlanFromAppointmentServices({
     tooth_number: teethUsed.join(', '),
     services: rows,
     installment_plan: null,
-  });
+  }, { silent: true });
+  // Caller aborts the appointment POST when this throws, so a failed plan cannot leave an orphan visit.
   if (!plan?.id || plan?.error) throw new Error(plan?.error || translate('remaining.lib.planCreateFailed'));
 
   // Qarz faqat Keldi (Waiting → In Progress) da yoziladi.
   // Aks holda Planned reja ham qarzdorlikka tushib, Kelmadi dan keyin chalkashib qolardi.
   try {
-    await syncPatientBalance(patientId);
+    await syncPatientBalance(patientId, { silent: true });
   } catch (err) {
     console.warn('syncPatientBalance after appointment plan failed:', err);
+    toast.warning(translate('payments.balanceUpdateFailed'));
   }
 
   return plan;
