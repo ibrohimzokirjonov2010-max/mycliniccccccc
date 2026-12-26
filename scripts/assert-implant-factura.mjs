@@ -285,6 +285,13 @@ assert(!facturaCss.includes('minmax(max-content, 1fr)'), 'mobile factura does no
 assert(facturaCss.includes('text-overflow: ellipsis'), 'extreme brand names ellipsize instead of splitting');
 assert(!facturaCss.includes('overflow-wrap: anywhere'), 'factura does not break names anywhere');
 assert(!facturaCss.includes('word-break: break-all'), 'factura does not break names at every letter');
+const facturaPrintCss = facturaCss.slice(facturaCss.indexOf('@media print {'));
+assert(facturaPrintCss.includes('html.printing-implant-factura .ifc-label-main'), 'print styles target service labels');
+assert(/html\.printing-implant-factura \.ifc-label-main,[\s\S]*?white-space:\s*normal/.test(facturaPrintCss), 'print service labels may wrap');
+assert(/html\.printing-implant-factura \.ifc-label-main,[\s\S]*?overflow-wrap:\s*break-word/.test(facturaPrintCss), 'print service labels wrap on word boundaries');
+assert(!/html\.printing-implant-factura \.ifc-label-main,[\s\S]{0,180}white-space:\s*nowrap/.test(facturaPrintCss), 'print service labels are not forced onto one line');
+assert(facturaPrintCss.includes('flex-shrink: 0'), 'print price/qty/total cells do not shrink');
+assert(/\.ifc-price,[\s\S]*?white-space:\s*nowrap/.test(facturaPrintCss), 'print price cells stay on one line');
 const printBlock = cssSrc.slice(cssSrc.indexOf('html.printing-implant-factura-overlay,'));
 assert(printBlock.includes('body > *:not(.implant-wizard-factura-overlay)'), 'print hides wizard chrome and other body children');
 assert(printBlock.includes('position: static !important'), 'printed factura stays in flow at the top of the page');

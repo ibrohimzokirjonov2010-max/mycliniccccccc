@@ -888,13 +888,31 @@
   html.printing-implant-factura .ifc-label,
   html.printing-implant-factura .ifc-label-text,
   html.printing-implant-factura .ifc-label-main,
+  html.printing-implant-factura .ifc-sublabel,
+  html.printing-implant-factura .ifc-sublabel small,
+  html.printing-implant-factura .ifc-family-title,
   html.printing-implant-factura .ifc-teeth span {
     min-width: 0;
   }
   html.printing-implant-factura .ifc-label-main,
+  html.printing-implant-factura .ifc-sublabel small,
+  html.printing-implant-factura .ifc-family-title {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
   html.printing-implant-factura .ifc-teeth span {
     white-space: nowrap;
     overflow-wrap: normal;
+  }
+  html.printing-implant-factura .ifc-price,
+  html.printing-implant-factura .ifc-box-qty,
+  html.printing-implant-factura .ifc-box-sum,
+  html.printing-implant-factura .ifc-num,
+  html.printing-implant-factura .ifc-op,
+  html.printing-implant-factura .ifc-unit {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   html.printing-implant-factura .ifc-bar {
     padding: 1.4mm 3.5mm;

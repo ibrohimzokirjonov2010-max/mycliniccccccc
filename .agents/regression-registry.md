@@ -13,6 +13,16 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant faktura — chop etishda PMMA yorlig‘i narxga yopishadi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Chop etishda o‘ng ustundagi `Vaqtinchalik koronka PMMA` / `Временная коронка PMMA` yorlig‘i o‘z narxi `265 000` ustiga chiqardi. Ekran va mobil kartalar to‘g‘ri edi.
+- **Sababi:** Print CSS `.ifc-label-main` ni `white-space: nowrap` qilib qo‘ygan, nom ustuni esa tor qolgan. Uzun yorliq bir qatorda sig‘may, narx katagiga oqib o‘tgan.
+- **Qanday tuzatildi:** Chop etishda nom ustuni `min-width: 0` va `overflow-wrap: break-word` bilan 2 qatorga o‘raladi. Narx, soni va jami kataklari `white-space: nowrap` va `flex-shrink: 0`.
+- **Qaytalamaslik choralari:** Print da `.ifc-label-main` ni yana `nowrap` qilmang. Narx kataklarini qisqartirmang. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
 ### Implant faktura — o‘ng ustundagi bezak ikonkalari
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
