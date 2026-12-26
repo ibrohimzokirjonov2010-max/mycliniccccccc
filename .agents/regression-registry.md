@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Uchrashuvdan yangi bemor saqlanganda oyna yopiladi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/pages/Appointments.jsx`](src/pages/Appointments.jsx)
+  - [`src/lib/appointmentAddPatient.test.js`](src/lib/appointmentAddPatient.test.js)
+- **Muammo Tavsifi:** Uchrashuvlar → Yangi uchrashuv → yashil «+» → Yangi bemor → Saqlash. Desktopda ikkala oyna yopilardi, yangi bemor uchrashuvda tanlanmasdi. Bemor bazaga yozilardi, lekin oqim uzilgani uchun yo'qolgandek ko'rinardi.
+- **Sababi:** `PatientModal` saqlagach `handleNewPatientSaved` ota `onSaved()` ni chaqirardi. Desktop `Appointments.handleSaved` buni uchrashuv saqlangan deb hisoblab `closeModal()` qilardi. Mobil `onSaved={loadData}` oynani yopmasdi. Create `clinic_id` ni sessiyadan yozadi; yozuv muvaffaqiyatsiz emas edi. Desktop bemorlar keshi 5 daqiqa yangilanmasdi.
+- **Qanday tuzatildi:** Bemor saqlanganda faqat uchrashuv formasiga tanlanadi, mahalliy ro'yxatga qo'shiladi va `['patients']` yangilanadi. Ota `onSaved` chaqirilmaydi. Ichki bemor oynasi yashirilganda appointment `onOpenChange` ota oynani yopmaydi.
+- **Qaytalamaslik choralari:** `handleNewPatientSaved` ichida `onSaved()` chaqirmang. `Appointments.handleSaved` ni bemor yaratishga ulamang. `node --test src/lib/appointmentAddPatient.test.js` o'tsin. Ichki dialog yopilganda appointment `open` ni false qilmang.
+
 ### Uchrashuv oynasidagi «Tanlangan» yorlig‘i
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

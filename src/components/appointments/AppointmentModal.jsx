@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { translate } from '@/i18n/translate';
 import { base44 } from '@/api/base44Client';
@@ -28,6 +29,7 @@ import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildAppointmentWritePayload } from '@/lib/appointmentWrite';
 import { createSubmitLock } from '@/lib/submitLock';
+import { QUERY_KEYS } from '@/lib/queryKeys';
 import { formatMoneyAmount } from '@/lib/utils';
 import { filterAppointmentServices } from '@/lib/appointmentServiceFilter';
 import {
@@ -181,6 +183,7 @@ export default function AppointmentModal({
   initialDoctors,
 }) {
   const { t, language } = useTranslation();
+  const queryClient = useQueryClient();
   const { workStartHour, workEndHour } = useClinic();
   const timeSlots = useMemo(() => buildClinicTimeSlots(workStartHour, workEndHour), [workStartHour, workEndHour]);
   const { user, isDoctor } = useAuth();
@@ -206,6 +209,7 @@ export default function AppointmentModal({
   const [saving, setSaving] = useState(false);
   const saveLockRef = useRef(createSubmitLock());
   const [showNewPatient, setShowNewPatient] = useState(false);
+  const [createdPatients, setCreatedPatients] = useState([]);
   const [error, setError] = useState('');
   const [busyInfo, setBusyInfo] = useState(null);
   const [localAppointments, setLocalAppointments] = useState([]);
@@ -215,6 +219,21 @@ export default function AppointmentModal({
   const [serviceCategory, setServiceCategory] = useState('');
   const [schedulePrompt, setSchedulePrompt] = useState('');
   const [scheduleOverride, setScheduleOverride] = useState(false);
+  const patientsForSelect = useMemo(() => {
+    const map = new Map();
+    [...createdPatients, ...(patients || [])].forEach((p) => {
+      if (p?.id == null || p.id === '') return;
+      const key = String(p.id);
+      if (!map.has(key)) map.set(key, p);
+    });
+    return Array.from(map.values());
+  }, [createdPatients, patients]);
+
+  useEffect(() => {
+    if (open) return;
+    setShowNewPatient(false);
+    setCreatedPatients([]);
+  }, [open]);
 
   // Fetch all appointments for conflict checking when the modal opens
   useEffect(() => {
@@ -709,18 +728,30 @@ export default function AppointmentModal({
     }
   };
 
+  const handleAppointmentDialogOpenChange = (next) => {
+    // Nested "Yangi bemor" hides this sheet (`open && !showNewPatient`).
+    // Radix reports that as closed; the parent appointment must stay open.
+    if (!next && showNewPatient) return;
+    if (!next) onClose();
+  };
+
   /**
-   * Handle new patient creation callback
+   * New patient from the appointment sheet. Parent `onSaved` means the
+   * appointment itself was stored — desktop Appointments closes the modal there.
    */
   const handleNewPatientSaved = (newPat) => {
     if (newPat && newPat.id) {
+      setCreatedPatients((prev) => {
+        if (prev.some((p) => String(p.id) === String(newPat.id))) return prev;
+        return [newPat, ...prev];
+      });
       setForm(prev => ({ 
         ...prev, 
         patient_id: newPat.id, 
         patient_name: newPat.full_name 
       }));
     }
-    onSaved(); // Refresh lists in parent
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.patients });
   };
 
   /**
@@ -872,7 +903,7 @@ export default function AppointmentModal({
 
   return (
     <>
-      <Dialog open={open && !showNewPatient} onOpenChange={onClose}>
+      <Dialog open={open && !showNewPatient} onOpenChange={handleAppointmentDialogOpenChange}>
         <DialogContent className="appointment-sheet dialog-shell-fluid w-[95vw] sm:max-w-xl max-h-[min(90vh,calc(var(--app-vvh,100lvh)-var(--app-safe-top)-var(--app-safe-bottom)-1.25rem))] p-0 rounded-[2.5rem] border-0 shadow-2xl bg-white flex flex-col overflow-hidden !gap-0">
           
           {/* Header */}
@@ -913,7 +944,7 @@ export default function AppointmentModal({
                 {t('appointments.patient')} <span className="text-red-500 font-black ml-0.5">*</span>
               </Label>
               <PatientSelect 
-                patients={patients}
+                patients={patientsForSelect}
                 value={form.patient_id}
                 initialName={form.patient_name}
                 onChange={(id, p) => {
