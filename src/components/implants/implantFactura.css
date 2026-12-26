@@ -198,6 +198,9 @@
   color: var(--ifc-muted);
   line-height: 1.3;
 }
+.ifc-money {
+  white-space: nowrap;
+}
 .ifc-jaw-wrap {
   min-width: 0;
 }
@@ -553,6 +556,9 @@
   overflow-wrap: normal;
   min-width: 0;
 }
+.ifc-sublabel-variant {
+  white-space: nowrap;
+}
 
 /* ── Eslatma ── */
 .ifc-note {
@@ -885,23 +891,44 @@
   html.printing-implant-factura .ifc-row.is-flat {
     grid-template-columns: minmax(0, 1fr) 1.3ch 11ch;
   }
-  html.printing-implant-factura .ifc-label,
-  html.printing-implant-factura .ifc-label-text,
-  html.printing-implant-factura .ifc-label-main,
-  html.printing-implant-factura .ifc-sublabel,
-  html.printing-implant-factura .ifc-sublabel small,
-  html.printing-implant-factura .ifc-family-title,
-  html.printing-implant-factura .ifc-teeth span {
-    min-width: 0;
-  }
-  html.printing-implant-factura .ifc-label-main,
-  html.printing-implant-factura .ifc-sublabel small,
-  html.printing-implant-factura .ifc-family-title {
-    white-space: normal;
-    overflow-wrap: break-word;
+  html.printing-implant-factura .implant-factura.ifc-sheet,
+  html.printing-implant-factura .implant-factura.ifc-sheet * {
+    overflow-wrap: normal;
     word-break: normal;
   }
+  html.printing-implant-factura .ifc-label,
+  html.printing-implant-factura .ifc-label-text,
+  html.printing-implant-factura .ifc-label-main {
+    min-width: 0;
+  }
+  html.printing-implant-factura .ifc-label-main {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  html.printing-implant-factura .ifc-family {
+    grid-template-columns: min-content minmax(0, 1fr);
+  }
+  html.printing-implant-factura .ifc-family-title {
+    min-width: min-content;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+  html.printing-implant-factura .ifc-sublabel,
+  html.printing-implant-factura .ifc-sublabel small,
+  html.printing-implant-factura .ifc-sublabel-name,
+  html.printing-implant-factura .ifc-sublabel-variant {
+    min-width: 0;
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+  html.printing-implant-factura .ifc-sublabel-variant {
+    display: block;
+    white-space: nowrap;
+  }
   html.printing-implant-factura .ifc-teeth span {
+    min-width: 0;
     white-space: nowrap;
     overflow-wrap: normal;
   }
@@ -909,6 +936,9 @@
   html.printing-implant-factura .ifc-box-qty,
   html.printing-implant-factura .ifc-box-sum,
   html.printing-implant-factura .ifc-num,
+  html.printing-implant-factura .ifc-money,
+  html.printing-implant-factura .ifc-overall-sum,
+  html.printing-implant-factura .ifc-total-box strong,
   html.printing-implant-factura .ifc-op,
   html.printing-implant-factura .ifc-unit {
     white-space: nowrap;

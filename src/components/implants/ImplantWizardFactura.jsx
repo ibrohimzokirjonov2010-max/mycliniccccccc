@@ -121,9 +121,28 @@ function digitsOf(value) {
   return digits === '' ? 0 : Number(digits);
 }
 
+function MoneyText({ value }) {
+  return <span className="ifc-money">{formatSom(value)}</span>;
+}
+
+function splitParenLabel(label) {
+  const match = String(label || '').match(/^(.*?)\s+(\([^)]+\))$/);
+  if (!match) return { name: label, variant: '' };
+  return { name: match[1], variant: match[2] };
+}
+
+function NowrapMoneyText({ text }) {
+  const parts = String(text || '').split(/(\d{1,3}(?: \d{3})+)/g);
+  return parts.map((part, index) => (
+    /^\d/.test(part)
+      ? <span key={`${part}-${index}`} className="ifc-money">{part}</span>
+      : part
+  ));
+}
+
 function MoneyCell({ value, onChange, label }) {
   if (!onChange) {
-    return <span className="ifc-num ifc-num-price">{Number(value) ? formatSom(value) : ''}</span>;
+    return <span className="ifc-num ifc-num-price">{Number(value) ? <MoneyText value={value} /> : ''}</span>;
   }
   return (
     <input
@@ -217,7 +236,7 @@ function Cells({ line, item, onEdit, label }) {
       </span>
       <span className="ifc-unit">{unit} =</span>
       <span className="ifc-box ifc-box-sum">
-        {filled ? <span className="ifc-num ifc-num-total">{formatSom(line.total)}</span> : null}
+        {filled ? <span className="ifc-num ifc-num-total"><MoneyText value={line.total} /></span> : null}
       </span>
     </>
   );
@@ -271,10 +290,16 @@ function FamilyBox({ item, onEdit }) {
           const label = paperServiceLabel(row.line);
           // A single generic zirconia line needs no sub-label: the box title already says it.
           const subLabel = label === item.label ? '' : label;
+          const parts = splitParenLabel(subLabel);
           return (
             <div key={row.line.id} className={`ifc-subrow${Number(row.line.total) > 0 ? ' is-filled' : ''}`} data-line-id={row.line.id}>
               <span className="ifc-sublabel">
-                {subLabel ? <small>{subLabel}</small> : null}
+                {subLabel ? (
+                  <small>
+                    <span className="ifc-sublabel-name">{parts.name}</span>
+                    {parts.variant ? <span className="ifc-sublabel-variant"> {parts.variant}</span> : null}
+                  </small>
+                ) : null}
               </span>
               <Cells line={row.line} item={row} onEdit={onEdit} label={label} />
             </div>
@@ -451,7 +476,7 @@ function TotalBox({ value }) {
       <strong>
         {Number(value) > 0 ? (
           <>
-            {formatSom(value)} <small>{paperCopy().som}</small>
+            <MoneyText value={value} /> <small>{paperCopy().som}</small>
           </>
         ) : null}
       </strong>
@@ -580,10 +605,10 @@ export default function ImplantWizardFactura({
               <p className="ifc-teeth-plain ifc-ink">{teeth.map((fdi) => `#${fdi}`).join(', ')}</p>
             )}
             <strong className="ifc-overall-sum ifc-ink">
-              {grandTotal > 0 ? formatSom(grandTotal) : ''} <small>{paper.som}</small>
+              {grandTotal > 0 ? <MoneyText value={grandTotal} /> : ''} <small>{paper.som}</small>
             </strong>
             <p className="ifc-overall-split">
-              {translate('remaining.implants.factura.stageSplit', { count: teeth.length, unit: paper.implants, stage1: formatSom(stage1Total), stage2: formatSom(stage2Total) })}
+              <NowrapMoneyText text={translate('remaining.implants.factura.stageSplit', { count: teeth.length, unit: paper.implants, stage1: formatSom(stage1Total), stage2: formatSom(stage2Total) })} />
             </p>
           </div>
         </div>

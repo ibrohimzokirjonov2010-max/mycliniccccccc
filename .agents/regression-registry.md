@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant faktura — chop etishda so‘z o‘rtasidan sinishi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Chop etishda `Sirkoniy koronka` ostidagi yorliqlar so‘z o‘rtasidan singan: `(standart` / `)`, `Цирконие` / `вая`, `(standar` / `d)`. Umumiy summa ham `4` / `900 000` bo‘lib ajralishi mumkin edi.
+- **Sababi:** Print CSS barcha yorliqlarga `overflow-wrap: break-word` qo‘ygan. `.ifc-family` sarlavhasi 68px da qotirilgan, ichki yorliq 7.5px. Pul summasi oddiy bo‘shliq bilan yozilgani uchun qator oxirida bo‘linardi.
+- **Qanday tuzatildi:** Print da so‘z ichida sindirish yo‘q. Faqat xizmat nomi bo‘sh joydan o‘raladi. Sirkoniy sarlavha `min-content` oladi. Qavs ichidagi daraja alohida qator. Pul summalari `ifc-money` va `nowrap`.
+- **Qaytalamaslik choralari:** Print da `overflow-wrap: break-word` yoki `word-break: break-all` qaytarmang. `.ifc-family` ni yana 68px qilib qotirmang. Pul summasini `nowrap` siz qoldirmang. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
 ### Implant faktura — chop etishda PMMA yorlig‘i narxga yopishadi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
