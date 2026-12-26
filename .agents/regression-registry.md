@@ -13,6 +13,16 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### save-staff — non-admin o'chirish va maxfiy maydonlar
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`api/auth.js`](api/auth.js)
+  - [`api/_lib/staffWriteGuard.js`](api/_lib/staffWriteGuard.js)
+- **Muammo:** Staff-granted non-admin `save-staff` orqali owner/adminni o'chira olardi va service role #154 jadval triggerini chetlab o'tardi.
+- **Sababi:** `deleteStaff` faqat `canManageStaff` ni tekshirardi. `supabaseAdmin()` yozuvida `jwt_user_id()` bo'sh.
+- **Qanday tuzatildi:** Non-admin owner/admin va o'zini o'chira olmaydi. Non-admin faqat name, full_name, phone, specialty, color, username, is_active ni o'zgartiradi. workingHours, notes, pay, role, page_access, clinic_id 403. Create da rol non-admin, pay e'tiborsiz.
+- **Qaytalamaslik choralari:** `save-staff` da non-admin uchun maxfiy maydon yozilmasin. `node --test src/lib/staffWriteGuard.test.js` o'tsin.
+
 ### Shifokor clinic-staff xatosi va faktura summasi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
@@ -25,6 +35,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** `User.list` xato tashlardi, sahifa uni ko'rsatmasdi. Summa katagi `whitespace-nowrap` siz edi.
 - **Qanday tuzatildi:** Shifokorga tarjima qilingan banner/toast. Fallback faqat o'z qatori (`user_data` yoki own-row SELECT), `workingHours` shu qatordan. Summalar `whitespace-nowrap`. `clinicStaff` tayyor `actor` oladi.
 - **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin klinika `users` listingini qaytarmang. Faqat o'z qatori. Faktura summalarini qatorga bo'lmang.
+
+### users SELECT — shifokor faqat o'z qatorini ko'radi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`supabase/migrations/20261226120000_users_select_self_or_admin.sql`](supabase/migrations/20261226120000_users_select_self_or_admin.sql)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** Klinika a'zosi barcha `users` qatorlarini o'qiy olardi. Staff-page grant SELECT ni kengaytirmasligi kerak, lekin xodimlar UI ishlashi kerak.
+- **Sababi:** `crm_users_select` faqat `clinic_id` ni tekshirardi. UPDATE/DELETE staff grant ga ruxsat beradi, SELECT esa yo'q.
+- **Qanday tuzatildi:** SELECT: platform admin, klinika admin/owner, yoki o'z qatori. Staff-granted listing `clinic-staff` orqali; `STAFF_GRANTED_SEES_PAY=false` pay maydonlarini yashiradi. Hamkasb yozuvlari `save-staff` orqali.
+- **Qaytalamaslik choralari:** Migratsiyani agent `db push` qilmasin. SELECT policy ga `staff_page_granted` qo'shilmasin. Rollback `20261118120400` dagi `crm_users_select` ni tiklaydi. `node --test src/lib/usersSelectRls.test.js` o'tsin.
 
 ### Hisob-faktura to'lov jadvali va shifokor users fallback
 - **Sana:** 2026-12-26
