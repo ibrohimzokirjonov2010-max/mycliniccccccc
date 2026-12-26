@@ -5,7 +5,7 @@
  *   Lower: 38→31 | 41→48
  * Primary (when the implant sits on a 51–85 tooth):
  *   Upper: 55→51 | 61→65
- *   Lower: 85→81 | 71→75
+ *   Lower: 75→71 | 81→85
  */
 import { ADULT_FDI_ARCS, CHILD_FDI_ARCS, flattenArcs } from './fdiNotation.js';
 

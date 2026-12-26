@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
 import { tashkentToday } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { ADULT_FDI_ARCS } from '@/lib/fdiNotation';
 
 /** Global open event: window.dispatchEvent(new Event(OPEN_QUICK_PATIENT_EVENT)) */
 export const OPEN_QUICK_PATIENT_EVENT = 'myclinic:open-tezkor';
@@ -24,12 +25,12 @@ export const openQuickPatient = () => {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(OPEN_QUICK_PATIENT_EVENT));
 };
 
-// Adult FDI rows in the same order as the approved mockup.
+// Adult FDI rows in the same order as Tish kartasi.
 const TOOTH_ROWS = [
-  [18, 17, 16, 15, 14, 13, 12, 11],
-  [21, 22, 23, 24, 25, 26, 27, 28],
-  [48, 47, 46, 45, 44, 43, 42, 41],
-  [31, 32, 33, 34, 35, 36, 37, 38],
+  ADULT_FDI_ARCS.upperRight,
+  ADULT_FDI_ARCS.upperLeft,
+  ADULT_FDI_ARCS.lowerLeft,
+  ADULT_FDI_ARCS.lowerRight,
 ];
 
 function useIsPhone() {

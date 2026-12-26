@@ -13,7 +13,18 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { cn, currencySuffix, formatCurrency, formatMoneyAmount, resolveDoctorId } from '@/lib/utils';
 import { clinicianDisplayName, isTreatingClinician } from '@/lib/treatingDoctor';
-import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight, internalIdToFdi } from '@/lib/fdiNotation';
+import {
+  ADULT_LOWER_ROW,
+  ADULT_UPPER_ROW,
+  CHILD_LOWER_ROW,
+  CHILD_UPPER_ROW,
+  fdiChartImageFlip,
+  fdiCrownDown,
+  fdiGridTemplate,
+  fdiLengthWeight,
+  fdiWidthWeight,
+  internalIdToFdi,
+} from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, matchIllustrationKind } from '@/utils/toothIllustration';
 import { compressClinicalImage } from '@/utils/imageUpload';
 import { displayServiceName, formatDoctorName } from '@/lib/displayText';
@@ -44,10 +55,10 @@ import {
 } from '@/lib/jawServices';
 import { tashkentToday } from '@/lib/clinicTime';
 
-const ADULT_UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-const ADULT_LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
-const CHILD_UPPER = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65];
-const CHILD_LOWER = [85, 84, 83, 82, 81, 71, 72, 73, 74, 75];
+const ADULT_UPPER = ADULT_UPPER_ROW;
+const ADULT_LOWER = ADULT_LOWER_ROW;
+const CHILD_UPPER = CHILD_UPPER_ROW;
+const CHILD_LOWER = CHILD_LOWER_ROW;
 
 const LEGEND = [
   { id: 'caries', color: '#E11D48' },
@@ -1235,8 +1246,8 @@ export default function ToothChartCard({
                     </div>
                     <div className="odonto-bite-line" aria-hidden="true" />
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-lower">
-                      <span className="odonto-side odonto-side-r">{t('toothChart.right')}</span>
-                      <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
+                      <span className="odonto-side odonto-side-r">{t('odontogram.left')}</span>
+                      <span className="odonto-side odonto-side-l">{t('toothChart.right')}</span>
                       <div className="odonto-jaw odonto-jaw-lower">
                         {renderHalf(lower.slice(0, splitAt(lower)), false)}
                         <div className="odonto-midline" aria-hidden="true" />
@@ -1641,7 +1652,7 @@ function ToothCell({ fdi, isUpper, entry, active, picked, dim, onClick }) {
             src={src}
             alt=""
             draggable={false}
-            className="relative z-[1] h-full w-full max-w-full min-w-0 object-contain"
+            className={cn('relative z-[1] h-full w-full max-w-full min-w-0 object-contain', fdiChartImageFlip(fdi) && 'tooth-art-mirror')}
             style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
           />
         )}
@@ -1709,7 +1720,7 @@ function SidePanel(props) {
                 <img
                   src={getToothIllustrationSrc(active, activeEntry?.illustration && activeEntry.illustration !== 'missing' ? activeEntry.illustration : (activeEntry?.kind === 'missing' ? 'missing' : (activeEntry?.kind || 'healthy')))}
                   alt=""
-                  className="h-[120px] w-[76px] object-contain"
+                  className={cn('h-[120px] w-[76px] object-contain', fdiChartImageFlip(active) && 'tooth-art-mirror')}
                   style={{ objectPosition: fdiCrownDown(active) ? 'center bottom' : 'center top' }}
                 />
               </div>
@@ -1882,7 +1893,7 @@ function SidePanel(props) {
           <img
             src={getToothIllustrationSrc(active, activeEntry?.illustration && activeEntry.illustration !== 'missing' ? activeEntry.illustration : (activeEntry?.kind === 'missing' ? 'missing' : (activeEntry?.kind || 'healthy')))}
             alt=""
-            className="h-16 w-11 shrink-0 object-contain"
+            className={cn('h-16 w-11 shrink-0 object-contain', fdiChartImageFlip(active) && 'tooth-art-mirror')}
             style={{ objectPosition: fdiCrownDown(active) ? 'center bottom' : 'center top' }}
           />
         )}

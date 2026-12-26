@@ -5,6 +5,7 @@
  *   Lower (quadrant 3 on screen-left, 31/71 at the midline): 38→31 | 41→48
  * Primary (child): 55→51 | 61→65  /  75→71 | 81→85
  * Selection APIs still use internal ids (ur1, ul3c, …).
+ * FDI numbers stored in the database stay unchanged.
  */
 
 const ADULT_Q = { ur: 1, ul: 2, ll: 3, lr: 4 };
@@ -23,6 +24,27 @@ export const CHILD_FDI_ARCS = {
   lowerLeft: [75, 74, 73, 72, 71],
   lowerRight: [81, 82, 83, 84, 85],
 };
+
+/** Flattened chart rows. Lower left-to-right: 38→31 | 41→48 (primary 75→71 | 81→85). */
+export const ADULT_UPPER_ROW = [...ADULT_FDI_ARCS.upperRight, ...ADULT_FDI_ARCS.upperLeft];
+export const ADULT_LOWER_ROW = [...ADULT_FDI_ARCS.lowerLeft, ...ADULT_FDI_ARCS.lowerRight];
+export const CHILD_UPPER_ROW = [...CHILD_FDI_ARCS.upperRight, ...CHILD_FDI_ARCS.upperLeft];
+export const CHILD_LOWER_ROW = [...CHILD_FDI_ARCS.lowerLeft, ...CHILD_FDI_ARCS.lowerRight];
+
+export function fdiChartRows(dentition = 'adult') {
+  if (dentition === 'child') {
+    return {
+      upper: CHILD_UPPER_ROW,
+      lower: CHILD_LOWER_ROW,
+      arcs: CHILD_FDI_ARCS,
+    };
+  }
+  return {
+    upper: ADULT_UPPER_ROW,
+    lower: ADULT_LOWER_ROW,
+    arcs: ADULT_FDI_ARCS,
+  };
+}
 
 const INTERNAL_ID_RE = /^(ur|ul|lr|ll)(\d+)(c)?$/i;
 
@@ -153,11 +175,17 @@ export function fdiMesialIsRight(fdi) {
 }
 
 /**
- * Lower PNGs are the original unmirrored files. The row order is 38–31 | 41–48.
- * Do not scaleX them.
+ * Lower PNGs were drawn for the previous screen side (Q4 on the left, Q3 on the right).
+ * After the lower-row swap, mirror them so roots still point distally.
  */
+export function fdiChartImageFlip(fdi) {
+  const q = Math.floor(Number(fdi) / 10);
+  return q === 3 || q === 4 || q === 7 || q === 8;
+}
+
+/** @deprecated Use fdiChartImageFlip(fdi). Lower art is mirrored after the row swap. */
 export function fdiLowerImageFlip() {
-  return false;
+  return true;
 }
 
 export function assertUniqueFdis(fdis, expectedCount) {

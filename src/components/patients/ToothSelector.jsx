@@ -1,5 +1,6 @@
 import RealisticTooth from './RealisticTooth';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW } from '@/lib/fdiNotation';
 
 /**
  * ToothSelector Component
@@ -15,9 +16,9 @@ import { useTranslation } from '@/i18n/LanguageContext';
 export default function ToothSelector({ selectedTeeth = [], onChange, multi = false }) {
   const { t } = useTranslation();
   // FDI top row: right → left (18→11, then 21→28)
-  const topRow = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
+  const topRow = ADULT_UPPER_ROW;
   // FDI bottom row: quadrant 3 then 4 (38→31 | 41→48)
-  const bottomRow = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+  const bottomRow = ADULT_LOWER_ROW;
 
   const handleToothClick = (toothNum) => {
     if (multi) {

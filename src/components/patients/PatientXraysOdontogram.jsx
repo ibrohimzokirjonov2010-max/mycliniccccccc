@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
-import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
+import { fdiChartImageFlip, fdiCrownDown, fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -253,7 +253,7 @@ export default function PatientXraysOdontogram({ patientId }) {
         <img
           src={getToothIllustrationSrc(fdi, 'healthy') || `/teeth/${src}.png`}
           alt={t('patientXrays.toothAlt', { n: fdi })}
-          className="tooth-illus w-full h-[94%] object-contain pointer-events-none"
+          className={`tooth-illus w-full h-[94%] object-contain pointer-events-none${fdiChartImageFlip(fdi) ? ' tooth-art-mirror' : ''}`}
           draggable={false}
           style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
         />
@@ -334,8 +334,8 @@ export default function PatientXraysOdontogram({ patientId }) {
                 </div>
                 <div className="odonto-bite-line" aria-hidden="true" />
                 <div className="odonto-jaw-band">
-                  <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
-                  <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
+                  <span className="odonto-side odonto-side-r">{t('odontogram.left')}</span>
+                  <span className="odonto-side odonto-side-l">{t('odontogram.right')}</span>
                   <div className="odonto-jaw odonto-jaw-lower">
                     {renderHalf(patientType === 'adult' ? LOWER_LEFT : LOWER_LEFT_CHILD)}
                     <div className="odonto-midline" aria-hidden="true" />
@@ -363,7 +363,7 @@ export default function PatientXraysOdontogram({ patientId }) {
               <img
                 src={getToothIllustrationSrc(activeTooth.fdi, 'healthy') || `/teeth/${activeTooth.src}.png`}
                 alt={t('patientXrays.toothAlt', { n: activeTooth.fdi })}
-                className="tooth-illus w-9 h-12 object-contain"
+                className={`tooth-illus w-9 h-12 object-contain${fdiChartImageFlip(activeTooth.fdi) ? ' tooth-art-mirror' : ''}`}
                 style={{ objectPosition: Number(activeTooth.fdi) <= 28 || (Number(activeTooth.fdi) >= 51 && Number(activeTooth.fdi) <= 65) ? 'center bottom' : 'center top' }}
               />
               <div>

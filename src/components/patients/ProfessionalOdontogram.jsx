@@ -13,6 +13,7 @@ import {
   CHILD_FDI_ARCS,
   assertUniqueFdis,
   flattenArcs,
+  fdiChartImageFlip,
   fdiGridTemplate,
   fdiLengthWeight,
   internalIdToFdiNumber,
@@ -198,10 +199,10 @@ const ToothColumn = memo(function ToothColumn({
   const occlusalSrc = withToothAssetVersion(`/teeth/cliniccards/${baseName}_crown.png`);
   const showOcclusalView = showOcclusal && !useIllustration;
 
-  // Designer PNGs are shown as stored (lower files are the original unmirrored art).
+  // Lower designer PNGs were drawn for the previous screen side; mirror after the row swap.
   // Cliniccards fallbacks still mirror by anatomical side.
   const isShared = baseName.includes('_');
-  const hFlip = useIllustration ? false : (isShared ? (side === 'left') : true);
+  const hFlip = useIllustration ? fdiChartImageFlip(fdiLabel) : (isShared ? (side === 'left') : true);
   const vFlip = useIllustration ? false : (isShared ? (!isUpper) : false);
 
   const lateralTransform = (() => {
@@ -1054,8 +1055,8 @@ function ProfessionalOdontogram({
               {chartView === 'teeth' && <div className="odonto-bite-line" aria-hidden="true" />}
               {chartView !== 'maxilla' && (
                 <div className="odonto-jaw-band">
-                  <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
-                  <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
+                  <span className="odonto-side odonto-side-r">{t('odontogram.left')}</span>
+                  <span className="odonto-side odonto-side-l">{t('odontogram.right')}</span>
                   <div className="odonto-jaw odonto-jaw-lower">
                     <div className="odonto-quad" data-label={`${lowerLeft[0]?.fdi}–${lowerLeft[lowerLeft.length - 1]?.fdi}`} style={{ gridTemplateColumns: fdiGridTemplate(lowerLeft.map((t) => t.fdi)) }}>
                       {renderRow(lowerLeft, false)}

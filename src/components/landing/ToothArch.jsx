@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW } from '@/lib/fdiNotation';
 
 /**
  * Tish qatori (jag) — line-art SVG, FDI raqamlari bilan.
@@ -6,8 +7,8 @@ import { memo, useMemo } from 'react';
  *
  * marks: { [fdi]: 'caries' | 'filling' | 'implant' | 'crown' | 'plan' } — rangli belgilash.
  */
-const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+const UPPER = ADULT_UPPER_ROW;
+const LOWER = ADULT_LOWER_ROW;
 
 // Tish kengligi (nisbiy) va chuqurligi (px) — oxirgi raqamga qarab
 const WIDTH = { 1: 0.82, 2: 0.74, 3: 0.92, 4: 0.95, 5: 0.98, 6: 1.28, 7: 1.2, 8: 1.1 };

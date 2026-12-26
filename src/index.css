@@ -669,6 +669,9 @@ img.tooth-illus {
   pointer-events: none;
   user-select: none;
 }
+img.tooth-art-mirror {
+  transform: scaleX(-1);
+}
 
 /* Touch-friendly controls on mobile.
    Keep min-height for usability, but do NOT force min-width on every button —

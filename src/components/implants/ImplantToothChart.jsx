@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
+import { fdiChartImageFlip, fdiCrownDown, fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { buildImplantChartStatuses } from '@/lib/implantChartStatuses';
 import {
@@ -76,7 +76,7 @@ function ImplantChartTooth({ fdi, isUpper, art, role, onSelect }) {
           src={getToothIllustrationSrc(fdi, art?.kind || 'healthy')}
           alt=""
           draggable={false}
-          className="h-[94%] w-full max-w-full min-w-0 object-contain pointer-events-none"
+          className={cn('h-[94%] w-full max-w-full min-w-0 object-contain pointer-events-none', fdiChartImageFlip(fdi) && 'tooth-art-mirror')}
           style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
         />
         {art?.kind === 'missing' && (
@@ -199,8 +199,8 @@ export default function ImplantToothChart({
               </div>
               <div className="odonto-bite-line" aria-hidden="true" />
               <div className="odonto-jaw-band">
-                <span className="odonto-side odonto-side-r">{t.right}</span>
-                <span className="odonto-side odonto-side-l">{t.left}</span>
+                <span className="odonto-side odonto-side-r">{t.left}</span>
+                <span className="odonto-side odonto-side-l">{t.right}</span>
                 <div className="odonto-jaw odonto-jaw-lower">
                   <ChartHalf fdis={arcs.lowerLeft} isUpper={false} statuses={statuses} roleFor={roleFor} onSelect={handleSelect} />
                   <div className="odonto-midline" aria-hidden="true" />

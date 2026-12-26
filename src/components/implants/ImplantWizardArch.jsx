@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import './implantWizard.css';
-import { fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight } from '@/lib/fdiNotation';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, fdiChartImageFlip, fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTranslation } from '@/i18n/LanguageContext';
 
 /** Same adult FDI order as the profile Tish kartasi. */
-const UPPER_FDI = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-const LOWER_FDI = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+const UPPER_FDI = ADULT_UPPER_ROW;
+const LOWER_FDI = ADULT_LOWER_ROW;
 
 /** Profile implant status color — dot on the drawing, no digit. */
 const IMPLANT_BADGE = '#64748B';
@@ -56,7 +56,7 @@ function WizardTooth({ fdi, selected, active, onClick, art }) {
           src={getToothIllustrationSrc(fdi, art?.kind || 'healthy')}
           alt=""
           draggable={false}
-          className="h-[94%] w-full max-w-full min-w-0 object-contain pointer-events-none"
+          className={cn('h-[94%] w-full max-w-full min-w-0 object-contain pointer-events-none', fdiChartImageFlip(fdi) && 'tooth-art-mirror')}
           style={{ objectPosition: crownDown ? 'center bottom' : 'center top' }}
         />
         {selected && (
@@ -127,7 +127,7 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
             return (
               <button key={n} type="button" data-fdi={n} data-chart-status={art.status} aria-pressed={sel} aria-label={`${n}-tish`} onClick={() => onToggle(String(n))}
                 className={cn('flex flex-col items-center rounded-lg min-h-[72px] pt-0.5', (sel || act) && 'bg-teal-50 ring-2 ring-[#0d9488]', art.marked && !sel && !act && 'ring-2 ring-indigo-400')}>
-                <img src={getToothIllustrationSrc(n, art.kind)} alt="" draggable={false} className="h-[52px] w-full object-contain pointer-events-none" style={{ objectPosition: upper ? 'center bottom' : 'center top' }} />
+                <img src={getToothIllustrationSrc(n, art.kind)} alt="" draggable={false} className={cn('h-[52px] w-full object-contain pointer-events-none', fdiChartImageFlip(n) && 'tooth-art-mirror')} style={{ objectPosition: upper ? 'center bottom' : 'center top' }} />
                 <span className={cn('mt-0.5 text-[13px] font-semibold tabular-nums', sel ? 'text-[#0d9488] font-extrabold' : art.marked ? 'text-indigo-700' : 'text-slate-700')}>{n}</span>
               </button>
             );
@@ -223,8 +223,8 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
               </div>
               <div className="odonto-bite-line" aria-hidden="true" />
               <div className="odonto-jaw-band">
-                <span className="odonto-side odonto-side-r">{t('remaining.implants.chart.right')}</span>
-                <span className="odonto-side odonto-side-l">{t('remaining.implants.chart.left')}</span>
+                <span className="odonto-side odonto-side-r">{t('remaining.implants.chart.left')}</span>
+                <span className="odonto-side odonto-side-l">{t('remaining.implants.chart.right')}</span>
                 <div className="odonto-jaw odonto-jaw-lower">
                   <Half fdis={LOWER_FDI.slice(0, splitAt(LOWER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                   <div className="odonto-midline" aria-hidden="true" />
