@@ -549,7 +549,11 @@ export const db = {
     },
 
     create: async (user) => {
-      if (user?.password) throw new Error(translate('remaining.api.passwordServerOnly'));
+      if (user?.password) {
+        const { status, data } = await crmAuthApi('save-staff', { auth: true, body: { user } });
+        if (status !== 200 || !data?.ok) throw new Error(translate('remaining.api.staffSaveFailed'));
+        return sanitizeUser(data.user || user);
+      }
       const actor = actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage);
       if (actor && !actor.platform && actor.role !== 'owner' && actor.role !== 'admin' && actor.role !== 'superadmin') {
         if (actorHasStaffGrant(actor)) {

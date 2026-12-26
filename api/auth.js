@@ -29,6 +29,14 @@ import { rememberPassword } from './_lib/passwordVault.js';
 import { credentialStepUp, ownCredentials, revealCredential, staffCredentials } from './_lib/credentials.js';
 import { canChangeOtherUserPassword } from '../src/lib/credentialAccess.js';
 import { mergeStaffNotes, projectStaffForActor, projectStaffListForActor } from '../src/lib/staffDirectory.js';
+import {
+  forceNonAdminCreateRole,
+  isManagerActor,
+  nonAdminSensitiveChange,
+  scheduleChangeAllowed,
+  staffDeleteDenied,
+  stripNonAdminCreateSecrets,
+} from './_lib/staffWriteGuard.js';
 import { shadowId } from './_lib/crmSession.js';
 
 /**
@@ -586,6 +594,8 @@ async function deleteStaff(sb, actor, body) {
   const { data: target } = await query.maybeSingle();
   if (!target) return [404, { ok: false, error: 'user_not_found' }];
   if (!actor.platform && norm(target.clinic_id) !== norm(actor.clinicId)) return [403, { ok: false, error: 'forbidden' }];
+  const deleteDenied = staffDeleteDenied(actor, target);
+  if (deleteDenied) return [403, { ok: false, error: deleteDenied }];
   const removed = await sb.from('users').delete().eq('id', target.id).eq('clinic_id', target.clinic_id);
   if (removed.error) return [500, { ok: false, error: 'db_error' }];
   return [200, { ok: true, user_id: target.id }];
@@ -596,7 +606,7 @@ async function saveStaff(sb, req, body) {
   if (!actor) return [401, { ok: false, error: 'unauthorized' }];
   if (body?.op === 'delete' || body?.delete === true) return deleteStaff(sb, actor, body);
   if (!canManageStaff(actor)) return [403, { ok: false, error: 'forbidden' }];
-  const input = body.user && typeof body.user === 'object' ? body.user : body;
+  let input = body.user && typeof body.user === 'object' ? body.user : body;
   const clinicId = actor.platform ? str(input.clinic_id || actor.clinicId, 80) : actor.clinicId;
   const requestedId = str(input.id, 80);
   let existing = null;
@@ -605,10 +615,15 @@ async function saveStaff(sb, req, body) {
     existing = data;
     if (existing && !actor.platform && norm(existing.clinic_id) !== norm(clinicId)) return [403, { ok: false, error: 'forbidden' }];
   }
+  if (!existing && !isManagerActor(actor)) input = stripNonAdminCreateSecrets(input);
+  if (existing && !isManagerActor(actor) && ['admin', 'owner'].includes(String(existing.role || '').toLowerCase())) {
+    return [403, { ok: false, error: 'forbidden' }];
+  }
 
   const username = str(input.username || existing?.username, 80);
   const name = str(input.name || input.full_name || existing?.name || existing?.full_name || username, 120);
-  const role = str(input.role || existing?.role || 'doctor', 40).toLowerCase();
+  let role = str(input.role || existing?.role || 'doctor', 40).toLowerCase();
+  if (!existing && !isManagerActor(actor)) role = forceNonAdminCreateRole(role);
   if (!clinicId || !username || !name) return [400, { ok: false, error: 'missing_fields' }];
   if (!['admin', 'owner', 'doctor', 'receptionist'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
   if ((role === 'admin' || role === 'owner') && !actor.admin && !actor.platform) return [403, { ok: false, error: 'forbidden' }];
@@ -621,7 +636,7 @@ async function saveStaff(sb, req, body) {
     const { data: clinic } = await sb.from('clinics').select('id,plan,logo').eq('id', clinicId).maybeSingle();
     if (clinic && !planAllows(accessPlan(clinic), 'doctor_accounts')) return [403, { ok: false, error: 'plan_required' }];
   }
-  const { data: staff } = await sb.from('users').select('id,username').eq('clinic_id', clinicId).limit(2000);
+  const { data: staff } = await sb.from('users').select('id,username,role').eq('clinic_id', clinicId).limit(2000);
   const taken = (staff || []).find((u) => String(u.username || '').toLowerCase() === username.toLowerCase() && u.id !== existing?.id);
   if (taken) return [409, { ok: false, error: 'username_taken' }];
 
@@ -634,13 +649,20 @@ async function saveStaff(sb, req, body) {
   };
   if (input.phone !== undefined || !existing) record.phone = str(input.phone ?? existing?.phone, 40) || null;
   if (input.specialty !== undefined || !existing) record.specialty = str(input.specialty ?? existing?.specialty, 80) || null;
-  if (input.commission_rate !== undefined && input.commission_rate !== null && input.commission_rate !== '') {
+  if (isManagerActor(actor) && input.commission_rate !== undefined && input.commission_rate !== null && input.commission_rate !== '') {
     record.commission_rate = Math.min(100, Math.max(0, Number(input.commission_rate) || 0));
   } else if (!existing) {
     record.commission_rate = 0;
   }
-  if (input.base_salary != null && input.base_salary !== '') record.base_salary = Number(input.base_salary) || 0;
+  if (isManagerActor(actor) && input.base_salary != null && input.base_salary !== '') record.base_salary = Number(input.base_salary) || 0;
   record.notes = mergeStaffNotes(existing?.notes || '', input);
+  if (existing && !isManagerActor(actor)) {
+    const fieldDenied = nonAdminSensitiveChange(existing, input, record.notes);
+    if (fieldDenied) return [403, { ok: false, error: fieldDenied }];
+    if (!scheduleChangeAllowed(actor, existing, staff || [], existing.notes, record.notes)) {
+      return [403, { ok: false, error: 'schedule_owner_set' }];
+    }
+  }
   if (password) record.password = await bcrypt.hash(password, 10);
   if (existing && password && String(existing.id) !== String(actor.userId) && !canChangeOtherUserPassword(actor, existing)) {
     return [403, { ok: false, error: 'forbidden' }];

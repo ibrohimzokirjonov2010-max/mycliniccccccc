@@ -97,6 +97,10 @@ async function saveStaffOnServer(user, op) {
       weak_password: translate('remaining.api.passwordMin'),
       username_taken: translate('staff.usernameTaken'),
       forbidden: translate('remaining.api.staffAddForbidden'),
+      staff_field_forbidden: translate('remaining.api.staffFieldForbidden'),
+      staff_delete_manager_forbidden: translate('remaining.api.staffDeleteManagerForbidden'),
+      staff_delete_self_forbidden: translate('remaining.api.staffDeleteSelfForbidden'),
+      schedule_owner_set: translate('remaining.api.scheduleOwnerSet'),
       unauthorized: translate('remaining.api.sessionExpired'),
       plan_required: translate('remaining.api.doctorPlanRequired'),
     };
@@ -2882,33 +2886,6 @@ export const base44 = {
       })();
 
       return RequestCache.set(cacheKey, promise);
-    },
-
-    // Save users
-    saveUsers: async (users) => {
-      if (!import.meta.env.VITE_SUPABASE_URL) {
-        localStorage.setItem('system_users', JSON.stringify(users));
-        console.log('✅ Users saved to localStorage:', users.length, 'users');
-        return;
-      }
-      
-      try {
-        // Update or insert each user
-        for (const user of users) {
-          const safe = { ...user };
-          delete safe.password;
-          const existing = await supabase.from('users').select('id').eq('id', safe.id).single();
-          if (existing.data) {
-            await db.users.update(safe.id, safe);
-          } else {
-            await db.users.create(safe);
-          }
-        }
-        console.log('✅ Users saved to Supabase:', users.length, 'users');
-      } catch (error) {
-        console.error('Error saving users to Supabase:', error);
-        localStorage.setItem('system_users', JSON.stringify(users));
-      }
     },
 
     // Add new user - saves to BOTH Supabase AND localStorage for reliable login

@@ -13,6 +13,16 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### save-staff — non-admin o'chirish va maxfiy maydonlar
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`api/auth.js`](api/auth.js)
+  - [`api/_lib/staffWriteGuard.js`](api/_lib/staffWriteGuard.js)
+- **Muammo:** Staff-granted non-admin `save-staff` orqali owner/adminni o'chira olardi va service role #154 jadval triggerini chetlab o'tardi.
+- **Sababi:** `deleteStaff` faqat `canManageStaff` ni tekshirardi. `supabaseAdmin()` yozuvida `jwt_user_id()` bo'sh.
+- **Qanday tuzatildi:** Non-admin owner/admin va o'zini o'chira olmaydi. Non-admin faqat name, full_name, phone, specialty, color, username, is_active ni o'zgartiradi. workingHours, notes, pay, role, page_access, clinic_id 403. Create da rol non-admin, pay e'tiborsiz.
+- **Qaytalamaslik choralari:** `save-staff` da non-admin uchun maxfiy maydon yozilmasin. `node --test src/lib/staffWriteGuard.test.js` o'tsin.
+
 ### Shifokor clinic-staff xatosi va faktura summasi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
