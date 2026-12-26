@@ -31,9 +31,12 @@ test('saving a patient from the appointment sheet does not close the appointment
   assert.match(appointments, /closeModal\(\)/);
   assert.match(appointments, /onSaved=\{handleSaved\}/);
   assert.match(mobile, /onSaved=\{loadData\}/);
+  assert.match(mobile, /doctorFilterReady/);
+  assert.match(mobile, /if \(doctorFilterReady\.current\) return prevSelectedDoctorId;/);
 
-  // Failed patient save stays on the patient sheet with the real error.
+  // Failed patient save stays on the patient sheet with the translated error.
   assert.match(patientModal, /setError\(patientSaveErrorMessage\(err\)/);
+  assert.match(patientModal, /Patient\.create\([\s\S]*\{ silent: true \}/);
   assert.match(patientModal, /if \(onSaved\) onSaved\(savedPatient\);\s*onClose\(\);/);
 
   // Create stamps the session clinic; a missing clinic_id is not the loss path.

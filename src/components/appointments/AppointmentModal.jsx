@@ -13,6 +13,7 @@ import { Calendar, X, Loader2 } from 'lucide-react';
 import PatientModal from '../patients/PatientModal';
 import PatientSelect from '../patients/PatientSelect';
 import { toast } from 'sonner';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { createPlanFromAppointmentServices, getAppointmentPlanId, withPlanIdInNotes } from '@/lib/appointmentPlan';
 import { appointmentNoteDisplay } from '@/lib/appointmentNotes';
 import { useAuth } from '@/lib/AuthContext';
@@ -71,7 +72,7 @@ const buildAppointmentPayload = (form) => buildAppointmentWritePayload({
 export const createAppointmentSafely = async (form) => {
   const payload = buildAppointmentPayload(form);
   try {
-    return await base44.entities.Appointment.create(payload);
+    return await base44.entities.Appointment.create(payload, { silent: true });
   } catch (firstError) {
     console.warn('Appointment.create failed, retrying with core columns only:', firstError);
     const { tooth_number, service_id, price, duration, plan_id, schedule_override, ...core } = payload;
@@ -88,7 +89,7 @@ export const createAppointmentSafely = async (form) => {
       notes: [core.notes, extra].filter(Boolean).join('\n'),
     };
     try {
-      return await base44.entities.Appointment.create(retryPayload);
+      return await base44.entities.Appointment.create(retryPayload, { silent: true });
     } catch (secondError) {
       console.error('Appointment.create retry failed:', secondError);
       throw secondError;
@@ -128,8 +129,8 @@ export const scheduleAppointmentNotifications = async (appointmentRecord, form) 
       status: 'scheduled',
       appointment_id: appointmentRecord.id,
     };
-    await notificationEntity.create({ ...base, message: morningMsg, scheduled_at: morningDate.toISOString(), type: 'appointment_morning' });
-    await notificationEntity.create({ ...base, message: reminderMsg, scheduled_at: reminderDate.toISOString(), type: 'appointment_2hr' });
+    await notificationEntity.create({ ...base, message: morningMsg, scheduled_at: morningDate.toISOString(), type: 'appointment_morning' }, { silent: true });
+    await notificationEntity.create({ ...base, message: reminderMsg, scheduled_at: reminderDate.toISOString(), type: 'appointment_2hr' }, { silent: true });
   } catch (notifErr) {
     console.error(translate('remaining.appointments.scheduleMessagesError'), notifErr);
   }
@@ -509,7 +510,7 @@ export default function AppointmentModal({
         total_debt: ledger.debt,
         total_paid: ledger.paid,
         last_visit: appointmentDate,
-      });
+      }, { silent: true });
     } catch (error) {
       console.error('Failed to update patient financials:', error);
     }
@@ -532,7 +533,7 @@ export default function AppointmentModal({
       method: '—',
       date: form.date,
       notes: t('common.automatic') + `: ${debtCategory}`,
-    });
+    }, { silent: true });
   };
 
   /**
@@ -640,7 +641,7 @@ export default function AppointmentModal({
         await base44.entities.Appointment.update(appointment.id, {
           ...buildAppointmentPayload({ ...form, time: bookingTime }),
           schedule_override: decision.override ? true : undefined,
-        });
+        }, { silent: true });
         
         // Handle status change to Completed
         if (form.status === 'Completed' && appointment.status !== 'Completed') {
@@ -698,11 +699,13 @@ export default function AppointmentModal({
         }
       }
       
+      toast.success(t('remaining.api.saved'));
       onSaved();
       onClose();
     } catch (error) {
-      const detail = String(error?.message || '').replace(/^Supabase DB Error \(\w+\):\s*/, '').slice(0, 140);
-      setError(detail ? `${t('common.errorSave')} (${detail})` : t('common.errorSave'));
+      const message = userFacingWriteError(error, t('common.saveFailedRetry'));
+      setError(message);
+      if (!error?.notified) toast.error(message);
       console.error('Save error:', error);
     } finally {
       setSaving(false);

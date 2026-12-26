@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Uchrashuv saqlash toastlari, bemor 500 xabari va mobil shifokor filtri
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/lib/appointmentPlan.js`](src/lib/appointmentPlan.js)
+  - [`src/lib/patientSave.js`](src/lib/patientSave.js)
+  - [`src/components/patients/PatientModal.jsx`](src/components/patients/PatientModal.jsx)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+- **Muammo Tavsifi:** 2 xizmatli uchrashuv saqlanganda bir nechta success toast chiqardi. Bemor 500 da xom `mock write failure` ko'rinardi. Mobil kalendar reloadida `Barcha` yoki tanlangan shifokor birinchi shifokorga qaytishi mumkin edi.
+- **Sababi:** Reja create, balans update va uchrashuv create har biri entity toast chiqarardi. `patientSaveErrorMessage` xom `error.message` qaytarardi. `loadData` har safar `selectedDoctorId` bo'sh bo'lsa birinchi shifokorni qo'yardi.
+- **Qanday tuzatildi:** Ikkinchi yozuvlar `{ silent: true }`. Chaqiruvchi bitta `Saqlandi` ko'rsatadi. Xato `userFacingWriteError`. Mobil reload faol chipni saqlaydi.
+- **Qaytalamaslik choralari:** Uchrashuv saqlashda ikkinchi yozuvdan entity toast chiqarmang. `patientSaveErrorMessage` xom server matnini qaytarmasin. `loadData` foydalanuvchi tanlagan `Barcha` ni birinchi shifokorga qaytarmasin.
+
 ### Uchrashuvdan yangi bemor saqlanganda oyna yopiladi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

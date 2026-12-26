@@ -49,6 +49,7 @@ export default function MobileAppointmentsV2() {
   const loadingTimerRef = useRef(null);
   const hasLoadedInitial = useRef(false);
   const loadGen = useRef(0);
+  const doctorFilterReady = useRef(false);
   const pendingIdsRef = useRef(new Set());
   const [pendingIds, setPendingIds] = useState(() => new Set());
   const [rebookDoctorId, setRebookDoctorId] = useState(null);
@@ -201,12 +202,18 @@ export default function MobileAppointmentsV2() {
         : users.filter(u => u.role === 'doctor' || u.role === 'admin');
       setDoctors(filteredDocs);
       
-      // Keep mobile view pinned to a real doctor selection
+      // First load pins a doctor. Later reloads keep the active chip, including Barcha.
       setSelectedDoctorId((prevSelectedDoctorId) => {
         if (isDoctor && user?.id) return user.id;
-        if (filteredDocs.length === 0) return null;
+        if (filteredDocs.length === 0) return prevSelectedDoctorId;
         const hasSelectedDoctor = filteredDocs.some((doc) => String(doc.id) === String(prevSelectedDoctorId));
-        return hasSelectedDoctor ? prevSelectedDoctorId : filteredDocs[0].id;
+        if (hasSelectedDoctor) {
+          doctorFilterReady.current = true;
+          return prevSelectedDoctorId;
+        }
+        if (doctorFilterReady.current) return prevSelectedDoctorId;
+        doctorFilterReady.current = true;
+        return filteredDocs[0].id;
       });
       hasLoadedInitial.current = true;
     } catch (error) {

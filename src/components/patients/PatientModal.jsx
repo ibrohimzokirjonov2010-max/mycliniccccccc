@@ -202,10 +202,10 @@ export default function PatientModal({ open, onClose, patient, onSaved }) {
 
       let savedPatient;
       if (patient) {
-        savedPatient = await base44.entities.Patient.update(patient.id, cleanForm);
+        savedPatient = await base44.entities.Patient.update(patient.id, cleanForm, { silent: true });
       } else {
         if (!patientSaveIdRef.current) patientSaveIdRef.current = createPatientSaveId();
-        savedPatient = await base44.entities.Patient.create({ ...cleanForm, id: patientSaveIdRef.current });
+        savedPatient = await base44.entities.Patient.create({ ...cleanForm, id: patientSaveIdRef.current }, { silent: true });
       }
       if (onSaved) onSaved(savedPatient);
       onClose();
