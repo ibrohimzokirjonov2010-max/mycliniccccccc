@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant faktura — RU chop etishda «коронка» narxga tegadi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** RU chop etishda sirkoniy qatorida `коронка` narxga yopishardi: `коронка1 200 000`. `keep-all` uzun `Циркониевая` so‘zini tor nom ustunidan narx ustuniga chiqarardi.
+- **Sababi:** Ichki yorliq `Циркониевая коронка` bir blokda edi va so‘z sig‘masa keyingi katakka oqib o‘tardi. Narx ustuni bilan oraliq 3px edi.
+- **Qanday tuzatildi:** Chop etishda nom `Циркониевая` va `коронка (стандарт)` alohida qator. Sub-row nom ustuni `minmax(0,1fr)`, narx `auto`, `padding-left: 4px`. Yorliq va narx oralig‘i kamida 4px. Pul `ifc-money` nowrap qoladi.
+- **Qaytalamaslik choralari:** Print da sirkoniy nomini yana bitta uzun qatorga qaytarmang. Yorliq va narx oralig‘ini 4px dan kam qilmang. So‘zni o‘rtasidan sindirmang. `node scripts/assert-implant-factura.mjs` 1280/375 × uz/ru/en da o‘tsin.
+
 ### Implant faktura — chop etishda so‘z o‘rtasidan sinishi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

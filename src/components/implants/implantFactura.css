@@ -556,8 +556,10 @@
   overflow-wrap: normal;
   min-width: 0;
 }
-.ifc-sublabel-variant {
-  white-space: nowrap;
+.ifc-sublabel-lead,
+.ifc-sublabel-rest {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 /* ── Eslatma ── */
@@ -882,10 +884,22 @@
   html.printing-implant-factura .ifc-row,
   html.printing-implant-factura .ifc-colhead {
     grid-template-columns: minmax(0, 1fr) 9.8ch 1.3ch 4.4ch 3.8ch 11ch;
+    column-gap: 4px;
     min-width: 0;
   }
   html.printing-implant-factura .ifc-subrow {
-    grid-template-columns: minmax(0, 1fr) 9.8ch 1.3ch 4.4ch 3.8ch 11ch;
+    grid-template-columns: minmax(0, 1fr) auto 1.3ch 4.4ch 3.8ch 11ch;
+    column-gap: 4px;
+    min-width: 0;
+  }
+  html.printing-implant-factura .ifc-subrow .ifc-sublabel,
+  html.printing-implant-factura .ifc-subrow .ifc-sublabel small {
+    min-width: 0;
+    max-width: 100%;
+  }
+  html.printing-implant-factura .ifc-subrow .ifc-price {
+    padding-left: 4px;
+    width: auto;
     min-width: 0;
   }
   html.printing-implant-factura .ifc-row.is-flat {
@@ -917,15 +931,19 @@
   }
   html.printing-implant-factura .ifc-sublabel,
   html.printing-implant-factura .ifc-sublabel small,
-  html.printing-implant-factura .ifc-sublabel-name,
-  html.printing-implant-factura .ifc-sublabel-variant {
+  html.printing-implant-factura .ifc-sublabel-lead,
+  html.printing-implant-factura .ifc-sublabel-rest {
     min-width: 0;
     overflow-wrap: normal;
-    word-break: keep-all;
+    word-break: normal;
+    white-space: normal;
   }
-  html.printing-implant-factura .ifc-sublabel-variant {
+  html.printing-implant-factura .ifc-sublabel small {
+    font-size: 7.5px;
+  }
+  html.printing-implant-factura .ifc-sublabel-lead,
+  html.printing-implant-factura .ifc-sublabel-rest {
     display: block;
-    white-space: nowrap;
   }
   html.printing-implant-factura .ifc-teeth span {
     min-width: 0;
@@ -955,7 +973,7 @@
     min-height: 5mm;
   }
   html.printing-implant-factura .ifc-subrow {
-    min-height: 9mm;
+    min-height: 11mm;
   }
   html.printing-implant-factura .ifc-rule-line {
     height: 10.4mm;

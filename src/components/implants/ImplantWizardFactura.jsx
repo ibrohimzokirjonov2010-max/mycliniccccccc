@@ -131,6 +131,18 @@ function splitParenLabel(label) {
   return { name: match[1], variant: match[2] };
 }
 
+function splitPrintSubLabel(label) {
+  const { name, variant } = splitParenLabel(label);
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length <= 1) {
+    return { lead: name || '', rest: variant };
+  }
+  return {
+    lead: words[0],
+    rest: [...words.slice(1), variant].filter(Boolean).join(' '),
+  };
+}
+
 function NowrapMoneyText({ text }) {
   const parts = String(text || '').split(/(\d{1,3}(?: \d{3})+)/g);
   return parts.map((part, index) => (
@@ -290,14 +302,14 @@ function FamilyBox({ item, onEdit }) {
           const label = paperServiceLabel(row.line);
           // A single generic zirconia line needs no sub-label: the box title already says it.
           const subLabel = label === item.label ? '' : label;
-          const parts = splitParenLabel(subLabel);
+          const parts = splitPrintSubLabel(subLabel);
           return (
             <div key={row.line.id} className={`ifc-subrow${Number(row.line.total) > 0 ? ' is-filled' : ''}`} data-line-id={row.line.id}>
               <span className="ifc-sublabel">
                 {subLabel ? (
                   <small>
-                    <span className="ifc-sublabel-name">{parts.name}</span>
-                    {parts.variant ? <span className="ifc-sublabel-variant"> {parts.variant}</span> : null}
+                    <span className="ifc-sublabel-lead">{parts.lead}</span>
+                    {parts.rest ? <span className="ifc-sublabel-rest"> {parts.rest}</span> : null}
                   </small>
                 ) : null}
               </span>

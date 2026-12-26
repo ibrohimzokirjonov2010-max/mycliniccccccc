@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -292,10 +293,15 @@ assert(/html\.printing-implant-factura \.ifc-label-main \{[\s\S]*?overflow-wrap:
 assert(!/html\.printing-implant-factura \.ifc-label-main \{[\s\S]{0,180}white-space:\s*nowrap/.test(facturaPrintCss), 'print service labels are not forced onto one line');
 assert(!facturaPrintCss.includes('overflow-wrap: break-word'), 'print does not break words mid-word');
 assert(!facturaPrintCss.includes('word-break: break-all'), 'print does not break words at every letter');
-assert(facturaPrintCss.includes('word-break: keep-all'), 'print zirconia labels keep whole words');
+assert(facturaPrintCss.includes('word-break: keep-all'), 'print zirconia heading keeps whole words');
 assert(facturaPrintCss.includes('grid-template-columns: min-content minmax(0, 1fr)'), 'print zirconia heading sizes to whole words');
 assert(!/ifc-family \{[\s\S]{0,80}grid-template-columns:\s*68px/.test(facturaPrintCss), 'print zirconia heading is not a fixed 68px column');
-assert(facturaPrintCss.includes('.ifc-sublabel-variant'), 'print puts the parenthesized zirconia variant on its own line');
+assert(facturaPrintCss.includes('.ifc-sublabel-lead'), 'print splits the zirconia name onto its own line');
+assert(facturaPrintCss.includes('.ifc-sublabel-rest'), 'print keeps the zirconia crown word with its variant');
+assert(facturaPrintCss.includes('grid-template-columns: minmax(0, 1fr) auto'), 'print zirconia price column sizes to the amount');
+assert(facturaPrintCss.includes('padding-left: 4px'), 'print zirconia price keeps at least 4px before the amount');
+assert(facturaPrintCss.includes('column-gap: 4px'), 'print label and price columns keep a 4px gap');
+assert(/ifc-sublabel small \{[\s\S]*?font-size:\s*7\.5px/.test(facturaPrintCss), 'print zirconia sub-label stays at least 7px');
 assert(facturaPrintCss.includes('.ifc-money'), 'print money amounts stay on one line');
 assert(facturaCss.includes('.ifc-money'), 'money amounts use a nowrap token');
 assert(facturaPrintCss.includes('flex-shrink: 0'), 'print price/qty/total cells do not shrink');
@@ -418,4 +424,132 @@ const abut = qtyDoc.stage1.find((line) => line.id === 'standard_abutment');
 assert(abut && abut.qty === 3 && abut.total === 900000, `abutment soni ${abut?.qty} ${abut?.total}`);
 assert(qtyDoc.stage1.find((line) => line.id === 'surgical_guide')?.total === 500000, 'plain service soni 1');
 
+await assertPrintLabelGaps();
+
 console.log('assert-implant-factura: ok');
+
+async function assertPrintLabelGaps() {
+  const { spawn } = await import('node:child_process');
+  const { chromium } = await import('playwright');
+  const previewHtml = path.join(here, '../factura-print-assert.html');
+  const previewJsx = path.join(here, '../src/devFacturaPrintAssert.jsx');
+  const port = 5177;
+  const base = `http://127.0.0.1:${port}`;
+  fs.writeFileSync(previewHtml, `<!DOCTYPE html><html><body><div id="root"></div><script type="module" src="/src/devFacturaPrintAssert.jsx"></script></body></html>`);
+  fs.writeFileSync(previewJsx, `import React from 'react';
+import ReactDOM from 'react-dom/client';
+import ImplantWizardFactura from '@/components/implants/ImplantWizardFactura.jsx';
+import { buildFacturaDocument } from '@/components/implants/implantFactura.js';
+import '@/index.css';
+const lang = new URLSearchParams(location.search).get('lang') || 'uz';
+localStorage.setItem('app_language', lang);
+const extras = [
+  { id: 'bone_graft', defaultPrice: 300000 },
+  { id: 'multi_unit', defaultPrice: 500000 },
+  { id: 'temp_crown', defaultPrice: 265000 },
+  { id: 'extraction', defaultPrice: 250000 },
+];
+const snapshot = buildFacturaDocument({
+  date: '2026-12-26',
+  patientName: 'Ali Valiyev',
+  clinicName: 'EvroDent',
+  selectedFdis: ['16', '26', '36', '46'],
+  brandLabel: 'Osstem',
+  implantUnitPrice: 1500000,
+  toothLines: [
+    { fdi: '16', brand: 'Osstem', diameter: '4.5', length: '10' },
+    { fdi: '26', brand: 'Straumann', diameter: '4.1', length: '10' },
+    { fdi: '36', brand: 'Nobel Biocare', diameter: '4.3', length: '11.5' },
+    { fdi: '46', brand: 'Megagen', diameter: '4.5', length: '10' },
+  ],
+  extraServicesList: extras,
+  selectedServiceIds: extras.map((row) => row.id),
+  extraServicePrices: Object.fromEntries(extras.map((row) => [row.id, row.defaultPrice])),
+  extractionFdis: ['36'],
+  edits: {
+    zircon_std: { qty: 1, unitPrice: 1200000 },
+    zircon_est: { qty: 1, unitPrice: 1500000 },
+    zircon_pre: { qty: 1, unitPrice: 2200000 },
+  },
+});
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <ImplantWizardFactura snapshot={snapshot} clinicName="EvroDent" catalogBrands={[{ name: 'Osstem' }, { name: 'Dentium' }, { name: 'Straumann' }, { name: 'Megagen' }, { name: 'Nobel Biocare' }]} showPrintButton={false} />
+);
+`);
+
+  const vite = spawn('npx', ['vite', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+    cwd: path.join(here, '..'),
+    stdio: 'ignore',
+  });
+  const waitForServer = async () => {
+    const start = Date.now();
+    while (Date.now() - start < 30000) {
+      try {
+        const res = await fetch(`${base}/factura-print-assert.html`);
+        if (res.ok) return;
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new Error('print assert vite server did not start');
+  };
+
+  let browser;
+  try {
+    await waitForServer();
+    browser = await chromium.launch({ headless: true });
+    const expectedWords = {
+      uz: ['Sirkoniy', 'koronka', 'standart', 'estetik', 'premium', 'Vaqtinchalik', 'PMMA'],
+      ru: ['Циркониевая', 'коронка', 'стандарт', 'эстетик', 'премиум', 'Временная', 'PMMA'],
+      en: ['Zirconia', 'crown', 'standard', 'esthetic', 'premium', 'Temporary', 'PMMA'],
+    };
+    for (const lang of ['uz', 'ru', 'en']) {
+      for (const width of [375, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 1800 } });
+        await page.goto(`${base}/factura-print-assert.html?lang=${lang}`, { waitUntil: 'networkidle' });
+        await page.waitForSelector('[data-testid="implant-wizard-factura"]');
+        await page.emulateMedia({ media: 'print' });
+        await page.evaluate(() => document.documentElement.classList.add('printing-implant-factura'));
+        const pdfPath = path.join('/tmp', `factura-print-assert-${lang}-${width}.pdf`);
+        await page.pdf({
+          path: pdfPath,
+          format: 'A4',
+          printBackground: true,
+          margin: { top: '8mm', bottom: '8mm', left: '8mm', right: '8mm' },
+        });
+        const pdf = fs.readFileSync(pdfPath);
+        const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+        assert(pages === 1, `${lang} ${width} print stays 1 page, got ${pages}`);
+        const text = spawnSyncText(pdfPath);
+        const flat = text.replace(/\s+/g, ' ');
+        for (const word of expectedWords[lang]) {
+          assert(flat.includes(word), `${lang} ${width} print keeps whole word ${word}`);
+        }
+        assert(!/коронка\d/.test(flat) && !/koronka\d/.test(flat) && !/crown\d/.test(flat), `${lang} ${width} print does not glue a crown label to its price`);
+        await page.setViewportSize({ width: 794, height: 1123 });
+        await page.emulateMedia({ media: 'print' });
+        await page.evaluate(() => document.documentElement.classList.add('printing-implant-factura'));
+        const gaps = await page.evaluate(() => [...document.querySelectorAll('.ifc-row:not(.ifc-colhead), .ifc-subrow')].flatMap((row) => {
+          const label = row.querySelector('.ifc-label-main, .ifc-sublabel small');
+          const price = row.querySelector('.ifc-price');
+          if (!label || !price) return [];
+          const rects = [...label.getClientRects()];
+          const right = Math.max(0, ...rects.map((rect) => rect.right));
+          return [{ text: label.textContent.trim(), gap: price.getBoundingClientRect().left - right }];
+        }));
+        for (const row of gaps) {
+          assert(row.gap >= 4, `${lang} ${width} print gap ${row.gap.toFixed(1)}px for ${row.text}`);
+        }
+        await page.close();
+      }
+    }
+  } finally {
+    if (browser) await browser.close();
+    vite.kill('SIGTERM');
+    fs.rmSync(previewHtml, { force: true });
+    fs.rmSync(previewJsx, { force: true });
+  }
+}
+
+function spawnSyncText(pdfPath) {
+  return execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8' });
+}
