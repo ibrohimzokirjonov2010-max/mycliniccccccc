@@ -669,6 +669,10 @@ class HybridEntityLoader {
   async count(conditions = {}) {
     await this._checkAccess();
     if (!this.useSupabase) return (await this.list()).length;
+    if (this.entityName === 'User') {
+      const rows = await this.filter(conditions, null, 5000);
+      return rows.length;
+    }
     try {
       const clinicId = this._getClinicId();
       const buildCount = () => {
@@ -1512,11 +1516,30 @@ class HybridEntityLoader {
           // Patient photos live on photo_url. Selecting "*" downloaded that
           // data URL on every name or balance edit.
           const preserveSelect = this.entityName === 'Patient' ? 'id,notes' : this._projection();
-          const { data: existingRecord, error: preReadError } = await supabase
-            .from(tableName)
-            .select(preserveSelect)
-            .eq('id', id)
-            .single();
+          let existingRecord = null;
+          let preReadError = null;
+          if (this.entityName === 'User') {
+            const ownRow = String(id) === String(currentStaffActor()?.userId || '');
+            if (staffActorIsManager() || ownRow) {
+              // Own-row SELECT still passes the self-or-admin policy and keeps notes
+              // so a doctor profile save does not wipe workingHours.
+              const ownRead = await supabase.from(tableName).select(preserveSelect).eq('id', id).single();
+              existingRecord = ownRead.data;
+              preReadError = ownRead.error;
+            } else {
+              const serverRows = await fetchServerClinicStaff();
+              existingRecord = (serverRows || []).find((row) => String(row.id) === String(id)) || null;
+              if (!existingRecord) preReadError = staffListUnavailableError();
+            }
+          } else {
+            const preRead = await supabase
+              .from(tableName)
+              .select(preserveSelect)
+              .eq('id', id)
+              .single();
+            existingRecord = preRead.data;
+            preReadError = preRead.error;
+          }
 
           if (!techPreReadOk(existingRecord, preReadError)) {
             const err = new Error("mavjud yozuv o'qilmadi"); // i18n-allow: raw schedule read error token

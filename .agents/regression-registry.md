@@ -26,6 +26,16 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Shifokorga tarjima qilingan banner/toast. Fallback faqat o'z qatori (`user_data` yoki own-row SELECT), `workingHours` shu qatordan. Summalar `whitespace-nowrap`. `clinicStaff` tayyor `actor` oladi.
 - **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin klinika `users` listingini qaytarmang. Faqat o'z qatori. Faktura summalarini qatorga bo'lmang.
 
+### users SELECT — shifokor faqat o'z qatorini ko'radi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`supabase/migrations/20261226120000_users_select_self_or_admin.sql`](supabase/migrations/20261226120000_users_select_self_or_admin.sql)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+- **Muammo:** Klinika a'zosi barcha `users` qatorlarini o'qiy olardi.
+- **Sababi:** `crm_users_select` faqat `clinic_id` ni tekshirardi.
+- **Qanday tuzatildi:** SELECT: platform admin, klinika admin/owner, yoki o'z qatori. User.count va begona qator pre-read `clinic-staff` orqali. Shifokor o'z yangilanishi o'z qatorini o'qiydi.
+- **Qaytalamaslik choralari:** Migratsiyani agent `db push` qilmasin. Rollback `20261118120400` dagi `crm_users_select` ni tiklaydi. `node --test src/lib/usersSelectRls.test.js` o'tsin.
+
 ### Hisob-faktura to'lov jadvali va shifokor users fallback
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
