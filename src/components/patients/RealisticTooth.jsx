@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import fdiChart from '@/assets/teeth/fdi-chart.png';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
+import { fdiChartImageFlip } from '@/lib/fdiNotation';
 import { useTranslation } from '@/i18n/LanguageContext';
 
 const TOP_ORDER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -48,9 +49,9 @@ const CUSTOM_TOOTH_SRC = {
   '48': '/teeth/kamron/pas_ong_8.png',
 };
 
-/** Lower PNGs stay unmirrored. The canvas atlas is a separate sprite and stays unflipped. */
-function mirrorLower() {
-  return false;
+/** Lower PNGs were drawn for the previous screen side; mirror after the row swap. */
+function mirrorLower(number) {
+  return fdiChartImageFlip(number);
 }
 
 const getToothType = (num) => {

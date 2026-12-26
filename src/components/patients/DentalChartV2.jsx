@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW } from '@/lib/fdiNotation';
 
 /**
  * Realistic Dental Chart V2
@@ -19,8 +20,8 @@ export default function DentalChartV2({
   const [expandedTooth, setExpandedTooth] = useState(null);
 
   // FDI tooth numbers
-  const upperTeeth = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-  const lowerTeeth = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+  const upperTeeth = ADULT_UPPER_ROW;
+  const lowerTeeth = ADULT_LOWER_ROW;
 
   // Tooth types for anatomical shapes - different for upper and lower
   const getToothType = (number) => {

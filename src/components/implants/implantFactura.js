@@ -2,7 +2,7 @@
 
 import { getServiceLabel, normalizeServiceId, looksLikeI18nKey } from './implantWizardLabels.js';
 import { translate } from '../../i18n/translate.js';
-import { toImplantFdi } from '../../lib/fdiNotation.js';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, toImplantFdi } from '../../lib/fdiNotation.js';
 import { canonicalImplantPrice } from '../../lib/implantRecord.js';
 
 export const IMPLANT_WIZARD_FACTURA_MARKER = 'implant-step3-factura-overlay-v2-0d9488';
@@ -12,8 +12,8 @@ export const FAKTURA_JSON_END = '[/FAKTURA_JSON]';
 export const FAKTURA_TEXT_START = '--- FAKTURA / DAVOLASH REJASI ---'; // i18n-allow: stored factura marker
 export const FAKTURA_TEXT_END = '--- /FAKTURA ---';
 
-export const UPPER_FDI = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-export const LOWER_FDI = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+export const UPPER_FDI = ADULT_UPPER_ROW;
+export const LOWER_FDI = ADULT_LOWER_ROW;
 
 const STAGE2_IDS = new Set([
   'zirkon_crown',
