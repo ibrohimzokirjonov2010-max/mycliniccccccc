@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant faktura — o‘ng ustundagi bezak ikonkalari
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Implant hisob-fakturasining o‘ng xizmat ustunida Multi unit oldida oltin abutment belgisi, Sirkoniy koronka (standart / estetik / premium) qatorlarida esa kichik toj belgilari turardi. Chapdagi brend vintlari qolishi kerak edi.
+- **Sababi:** `rightSlots` Multi unit ga `icon: 'unit'` bergan, `FamilyBox` esa har bir sirkoniy qatoriga `ImplantCrownIcon` chizgan.
+- **Qanday tuzatildi:** O‘ng ustundagi bezak ikonkalar olib tashlandi. Chap ustundagi Megagen, Osstem, Dentium, Straumann, Nobel Biocare vint belgilari qoldi. Yorliq, narx, soni va jami ustunlari o‘z joyida.
+- **Qaytalamaslik choralari:** Multi unit yoki sirkoniy qatorlariga `ifc-icon-unit` / `ifc-icon-mini` qaytarmang. Chap brend qatorlaridan `ifc-icon-screw` ni olib tashlamang. `Vaqtinchalik koronka PMMA` yorlig‘i narx yoki qo‘shni qator bilan ustma-ust tushmasin. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

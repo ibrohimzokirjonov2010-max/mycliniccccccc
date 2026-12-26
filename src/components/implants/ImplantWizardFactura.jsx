@@ -76,7 +76,7 @@ function paperCopy() {
 function rightSlots() {
   const paper = paperCopy();
   return [
-    { id: 'multi_unit', label: paper.multi, icon: 'unit' },
+    { id: 'multi_unit', label: paper.multi, icon: null },
     { id: 'temp_crown', label: paper.pmma, icon: null },
     { id: 'extraction', label: paper.extract, icon: null },
   ];
@@ -165,33 +165,8 @@ function ScrewIcon() {
   );
 }
 
-/** Gold multi-unit abutment. */
-function AbutmentIcon() {
-  return (
-    <svg className="ifc-icon ifc-icon-unit" viewBox="0 0 18 22" aria-hidden="true">
-      <path d="M4.2 2.6c1.4-1.2 3-1.6 4.8-1.6s3.4.4 4.8 1.6c1 .9 1.3 2.4.7 3.6l-1 2H4.5l-1-2c-.6-1.2-.3-2.7.7-3.6Z" fill="#d7b25a" stroke="#9c7a2c" strokeWidth="0.7" />
-      <path d="M5 8.2h8l-1.1 3.3H6.1L5 8.2Z" fill="#c49a3c" stroke="#9c7a2c" strokeWidth="0.6" />
-      <path d="M6.4 11.5h5.2l-.8 8.2c-.1.8-.8 1.3-1.8 1.3s-1.7-.5-1.8-1.3l-.8-8.2Z" fill="#8a8f99" />
-      <path d="M6.6 13.6l4.8.7M6.8 16l4.4.7M7 18.3l4 .6" stroke="#4b5060" strokeWidth="0.6" />
-    </svg>
-  );
-}
-
-/** Small crown-on-implant mark used in the zirconia box. */
-function ImplantCrownIcon() {
-  return (
-    <svg className="ifc-icon ifc-icon-mini" viewBox="0 0 14 18" aria-hidden="true">
-      <path d="M2.4 2.4C3.6 1.3 5.2 1 7 1s3.4.3 4.6 1.4c.9.9 1 2.2.5 3.3L11.4 7H2.6l-.7-1.3c-.5-1.1-.4-2.4.5-3.3Z" fill="#f4f1ea" stroke="#3f3a34" strokeWidth="0.8" />
-      <path d="M4.6 7h4.8l-.7 8.6c-.1.8-.8 1.4-1.7 1.4s-1.6-.6-1.7-1.4L4.6 7Z" fill="#3f3a34" />
-      <path d="M4.8 9.3l4.4.6M5 11.7l4 .6M5.2 14l3.6.5" stroke="#f4f1ea" strokeWidth="0.55" />
-    </svg>
-  );
-}
-
 function RowIcon({ name }) {
   if (name === 'screw') return <ScrewIcon />;
-  if (name === 'unit') return <AbutmentIcon />;
-  if (name === 'mini') return <ImplantCrownIcon />;
   return null;
 }
 
@@ -288,7 +263,7 @@ function FamilyBox({ item, onEdit }) {
       <div className="ifc-family-box">
         {item.rows.length === 0 ? (
           <div className="ifc-subrow is-blank">
-            <span className="ifc-sublabel"><ImplantCrownIcon /></span>
+            <span className="ifc-sublabel" />
             <Cells line={null} item={{}} label={item.label} />
           </div>
         ) : null}
@@ -299,7 +274,6 @@ function FamilyBox({ item, onEdit }) {
           return (
             <div key={row.line.id} className={`ifc-subrow${Number(row.line.total) > 0 ? ' is-filled' : ''}`} data-line-id={row.line.id}>
               <span className="ifc-sublabel">
-                <ImplantCrownIcon />
                 {subLabel ? <small>{subLabel}</small> : null}
               </span>
               <Cells line={row.line} item={row} onEdit={onEdit} label={label} />
@@ -459,7 +433,7 @@ export function partitionStage2(lines) {
   right.push({
     type: 'family',
     label: paperCopy().zircon,
-    rows: zircon.map((line) => ({ type: 'line', line, icon: 'mini' })),
+    rows: zircon.map((line) => ({ type: 'line', line, icon: null })),
   });
 
   all.forEach((line) => {

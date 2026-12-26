@@ -250,6 +250,12 @@ assert(facturaSrc.includes('Metallokeramika'), 'metal ceramic row');
 assert(facturaSrc.includes('Eslatma!'), 'eslatma footer');
 assert(facturaSrc.includes('data-factura-tooth'), 'arch marks selected teeth');
 assert(facturaSrc.includes("2–3 oydan so'ng"), 'stage 2 timing');
+assert(facturaSrc.includes('ifc-icon-screw'), 'left-column implant brand rows keep the screw icon');
+assert(!facturaSrc.includes('ifc-icon-unit'), 'right-column Multi unit row has no decorative abutment icon');
+assert(!facturaSrc.includes('ifc-icon-mini'), 'zirconia sub-rows have no decorative crown icons');
+assert(!facturaSrc.includes('AbutmentIcon'), 'decorative Multi unit icon component is gone');
+assert(!facturaSrc.includes('ImplantCrownIcon'), 'decorative zirconia crown icon component is gone');
+assert(facturaSrc.includes("{ id: 'multi_unit', label: paper.multi, icon: null }"), 'Multi unit slot has no icon');
 
 const cssSrc = fs.readFileSync(path.join(here, '../src/components/implants/implantWizard.css'), 'utf8');
 const overlayCss = cssSrc.slice(

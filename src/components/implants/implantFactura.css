@@ -424,14 +424,6 @@
   width: 12px;
   height: 22px;
 }
-.ifc-icon-unit {
-  width: 18px;
-  height: 22px;
-}
-.ifc-icon-mini {
-  width: 11px;
-  height: 14px;
-}
 .ifc-price {
   display: flex;
   justify-content: flex-end;
