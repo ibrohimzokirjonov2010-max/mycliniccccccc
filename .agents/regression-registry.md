@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Kalendar: ish vaqtidan tashqari uchrashuv setkada yo'qoladi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/calendarGridSlots.js`](src/lib/calendarGridSlots.js)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/components/appointments/CalendarView.jsx`](src/components/appointments/CalendarView.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/components/appointments/DayStageCard.jsx`](src/components/appointments/DayStageCard.jsx)
+- **Muammo Tavsifi:** Shanba ish vaqti 14:00 da tugasa, admin 15:00 ga yozgan uchrashuv qidiruvda bor edi, lekin mobil kun setkasida va desktop haftalik ko'rinishda chiqmasdi.
+- **Sababi:** Qatorlar faqat `slotsForDoctors` ish oynasidan chizilardi. 15:00 sloti yo'qligi uchun karta hech qayerga tushmasdi. Desktop kun setkasi soat oralig'ini uchrashuvgacha cho'zardi, lekin tashqari yorlig'i yo'q edi.
+- **Qanday tuzatildi:** Ish soatlari saqlanadi, so'ng kun/haftadagi eng erta va kech uchrashuv slotigacha qatorlar cho'ziladi. Tashqari qator va kartalar muted fon va `appointments.outsideWorkingHours` yorlig'ini oladi. Bo'sh tashqari slot yangidan band qilinmaydi.
+- **Qaytalamaslik choralari:** `slotsForDoctors` natijasini uchrashuvsiz qoldirmang. Bo'sh tashqari qatorga `free-slot` tugmasini qaytarmang. `node --test src/lib/calendarGridSlots.test.js` o'tsin. Ish vaqti qoidalari va #154 triggerini o'zgartirmang.
+
 ### Mobil kalendar: boshqa kunga saqlangan uchrashuv reloadgacha chiqmaydi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

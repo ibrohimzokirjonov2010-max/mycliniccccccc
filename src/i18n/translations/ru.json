@@ -1133,7 +1133,8 @@
     "visitCount": "{count}",
     "doctorDayOff": "выходной",
     "reminderScheduleFailed": "Приём сохранён, но напоминания не запланированы",
-    "financeUpdateFailed": "Приём сохранён, но финансы пациента не обновлены"
+    "financeUpdateFailed": "Приём сохранён, но финансы пациента не обновлены",
+    "outsideWorkingHours": "Вне рабочего времени"
   },
   "inventory": {
     "title": "Склад",

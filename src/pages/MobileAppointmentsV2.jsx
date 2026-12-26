@@ -26,6 +26,7 @@ import { isCancelledStatus } from '@/utils/clinicMetrics';
 import { useClinic } from '@/lib/ClinicContext';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { slotsForDoctors } from '@/lib/bookingHours';
+import { appointmentIsOutsideWorkingHours, extendSlotsForAppointments, slotIsOutsideWorkingHours } from '@/lib/calendarGridSlots';
 import { nextHourClock, slotRangeLabel } from '@/lib/staffSchedule';
 import { weekdayFullSundayFirst, weekdayShortMondayFirst, weekdayShortSundayFirst } from '@/lib/weekdayLabels';
 
@@ -405,13 +406,21 @@ export default function MobileAppointmentsV2() {
     [workStartHour, workEndHour],
   );
 
-  const WORKING_HOURS = useMemo(() => {
+  const workingHourSlots = useMemo(() => {
     const dateStr = toLocalDateStr(selectedDate);
     const visible = selectedDoctorId
       ? doctors.filter((doc) => String(doc.id) === String(selectedDoctorId))
       : doctors;
     return slotsForDoctors(visible, dateStr, clinicSlots);
   }, [clinicSlots, doctors, selectedDate, selectedDoctorId]);
+
+  const WORKING_HOURS = useMemo(() => {
+    const dateStr = toLocalDateStr(selectedDate);
+    return extendSlotsForAppointments(workingHourSlots, filteredAppointments, {
+      dates: dateStr,
+      includeCancelled: true,
+    });
+  }, [workingHourSlots, filteredAppointments, selectedDate]);
 
   const apptsBySlot = useMemo(() => {
     const map = {};
@@ -421,12 +430,12 @@ export default function MobileAppointmentsV2() {
       const duration = parseInt(a.duration) || 30;
       const aEndMin = aStartMin + duration;
 
-      // Calculate which slots this appt covers
+      // Hourly rows: 15:30 still belongs on the 15:00 slot.
       WORKING_HOURS.forEach(slot => {
         const [sh, sm] = slot.split(':').map(Number);
         const sMin = sh * 60 + sm;
         
-        const isStarting = aStartMin >= sMin && aStartMin < sMin + 30;
+        const isStarting = aStartMin >= sMin && aStartMin < sMin + 60;
         const isContinuing = aStartMin < sMin && aEndMin > sMin;
         
         if (isStarting || isContinuing) {
@@ -519,6 +528,8 @@ export default function MobileAppointmentsV2() {
           timeLabel={formatTime(app.time)}
           canPay={canPay}
           pending={pendingIds.has(app.id)}
+          outsideHours={appointmentIsOutsideWorkingHours(app, workingHourSlots)}
+          outsideHoursLabel={t('appointments.outsideWorkingHours')}
           onOpen={() => onCardClick?.(app)}
           onStatus={(status) => handleQuickStatus(app, status)}
           onTreat={() => {
@@ -696,10 +707,25 @@ export default function MobileAppointmentsV2() {
                     const slotAppts = apptsBySlot[hour] || [];
                     const isEmpty = slotAppts.length === 0;
                     const range = slotRangeLabel(hour, nextHourClock(hour));
+                    const outsideHours = slotIsOutsideWorkingHours(hour, workingHourSlots);
 
                     return (
-                      <div key={hour}>
+                      <div key={hour} data-outside-hours={outsideHours ? 'true' : 'false'}>
                         {isEmpty ? (
+                          outsideHours ? (
+                          <div className="day-appt-row mb-2" data-testid={`out-of-hours-slot-${hour}`}>
+                            <div className="day-time-col flex items-center justify-end gap-1">
+                              <span className="whitespace-nowrap text-[11px] font-extrabold text-slate-500 tabular-nums leading-none">{hour}</span>
+                              <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
+                            </div>
+                            <div className="flex-1 min-w-0 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-2.5 h-16 text-left">
+                              <span className="flex-1 min-w-0">
+                                <span className="block text-[12px] font-bold text-slate-500 leading-tight">{t('appointments.outsideWorkingHours')}</span>
+                                <span className="block text-[11px] text-slate-400 leading-tight tabular-nums">{range}</span>
+                              </span>
+                            </div>
+                          </div>
+                          ) : (
                           // Empty slot row
                           <div className="day-appt-row mb-2">
                             <div className="day-time-col flex items-center justify-end gap-1">
@@ -719,6 +745,7 @@ export default function MobileAppointmentsV2() {
                               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                             </button>
                           </div>
+                          )
                         ) : (
                           // Slot has appointments — render cards
                           <div className="pt-1 pb-2">

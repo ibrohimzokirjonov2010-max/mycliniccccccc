@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { AppointmentQuickView } from './DoctorDayGrid';
 import { tashkentToday } from '@/lib/clinicTime';
 import { slotsForDoctors } from '@/lib/bookingHours';
+import { appointmentIsOutsideWorkingHours, extendSlotsForAppointments, slotIsOutsideWorkingHours } from '@/lib/calendarGridSlots';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { useClinic } from '@/lib/ClinicContext';
 
@@ -94,10 +95,29 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
   }, [currentDate]);
 
   const todayStr = tashkentToday();
-  const timeSlots = useMemo(
-    () => slotsForDoctors(doctors, todayStr, buildClinicTimeSlots(workStartHour, workEndHour)),
-    [doctors, todayStr, workStartHour, workEndHour],
+  const clinicSlots = useMemo(
+    () => buildClinicTimeSlots(workStartHour, workEndHour),
+    [workStartHour, workEndHour],
   );
+  const workingHourSlots = useMemo(
+    () => slotsForDoctors(doctors, todayStr, clinicSlots),
+    [doctors, todayStr, clinicSlots],
+  );
+  const weekDateKeys = useMemo(
+    () => weekDays.map((day) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`),
+    [weekDays],
+  );
+  const timeSlots = useMemo(
+    () => extendSlotsForAppointments(workingHourSlots, appointments, { dates: weekDateKeys }),
+    [workingHourSlots, appointments, weekDateKeys],
+  );
+  const workingSlotsByDate = useMemo(() => {
+    const map = {};
+    weekDateKeys.forEach((dateKey) => {
+      map[dateKey] = slotsForDoctors(doctors, dateKey, clinicSlots);
+    });
+    return map;
+  }, [weekDateKeys, doctors, clinicSlots]);
 
   const apptsByDate = useMemo(() => {
     const normalize = (d) => {
@@ -167,10 +187,11 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
           <div className="grid grid-cols-[52px_repeat(7,1fr)]">
             {timeSlots.map(time => {
               // Desktop: har bir soat qatori kamida 64px
-                            const rowMin = "h-[56px] max-h-[56px] overflow-hidden";
+                            const rowOutsideHours = slotIsOutsideWorkingHours(time, workingHourSlots);
+              const rowMin = rowOutsideHours ? "h-[68px] max-h-[68px] overflow-hidden" : "h-[56px] max-h-[56px] overflow-hidden";
               return (
               <div key={time} className="contents group">
-                <div className={cn(rowMin, "py-2.5 lg:py-1 px-2 text-[9px] lg:text-[12px] font-black text-slate-500 border-r border-b border-slate-300 bg-white text-right tracking-tight whitespace-nowrap leading-none transition-colors group-hover:bg-slate-50")}>
+                <div className={cn(rowMin, "py-2.5 lg:py-1 px-2 text-[9px] lg:text-[12px] font-black border-r border-b border-slate-300 text-right tracking-tight whitespace-nowrap leading-none transition-colors", rowOutsideHours ? "bg-slate-100 text-slate-400" : "bg-white text-slate-500 group-hover:bg-slate-50")}>
                   {time}
                 </div>
                 {weekDays.map((day, dIdx) => {
@@ -178,27 +199,35 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
                   const appts = getSlotAppointments(day, time);
                   const isToday = dStr === todayStr;
                   const isEmpty = appts.length === 0;
+                  const dayWorkingSlots = workingSlotsByDate[dStr] || workingHourSlots;
+                  const outsideHours = slotIsOutsideWorkingHours(time, dayWorkingSlots);
+                  const canBookEmpty = isEmpty && workingHourSlots.includes(time);
 
                   return (
                     <div
                       key={dIdx}
-                      onClick={() => isEmpty && onSlotClick && onSlotClick(dStr, time)}
+                      onClick={() => canBookEmpty && onSlotClick && onSlotClick(dStr, time)}
+                      data-outside-hours={outsideHours ? 'true' : 'false'}
                       className={cn(
                         rowMin, "border-r border-b border-slate-300 transition-all relative",
-                        isEmpty && "hover:bg-slate-100/50 cursor-pointer",
-                        isToday && "bg-blue-50/20"
+                        canBookEmpty && "hover:bg-slate-100/50 cursor-pointer",
+                        outsideHours && "bg-slate-100",
+                        isToday && !outsideHours && "bg-blue-50/20"
                       )}
                     >
                       {appts.map(a => {
-                        const isStart = a.time === time;
+                        const [ah] = String(a.time || '00:00').split(':').map(Number);
+                        const slotHour = Number(String(time).slice(0, 2));
+                        const isStart = ah === slotHour;
                         const style = statusStyles[a.status] || statusStyles.Scheduled;
+                        const cardOutside = appointmentIsOutsideWorkingHours(a, dayWorkingSlots);
                         return (
                           <div
                             key={a.id}
                             onClick={(e) => handleAppointmentClick(e, a)}
                             className={cn(
                               "absolute inset-x-0.5 inset-y-0.5 rounded-lg border flex flex-col shadow-sm transition-all active:scale-[0.98] cursor-pointer overflow-hidden z-20",
-                              isStart ? `bg-white ${style.border}` : "bg-slate-50/80 border-slate-100 opacity-30 shadow-none pointer-events-none"
+                              isStart ? `${cardOutside ? 'bg-slate-100 border-slate-300' : `bg-white ${style.border}`}` : "bg-slate-50/80 border-slate-100 opacity-30 shadow-none pointer-events-none"
                             )}
                           >
                             {isStart && (
@@ -212,10 +241,13 @@ export default function CalendarView({ appointments = [], doctors = [], onSlotCl
                                   <div className="flex items-center gap-1">
                                     <Clock className="w-2 h-2 lg:w-3 lg:h-3 shrink-0 text-slate-300" />
                                     <span className={cn("text-[9px] lg:text-[13px] font-bold shrink-0", style.text)}>{a.time}</span>
-                                    {a.service_name && (
+                                    {a.service_name && !cardOutside && (
                                       <span className="text-[8px] lg:text-[12px] text-slate-400 truncate ml-0.5">· {a.tooth_number ? `${a.tooth_number}-tish: ` : ''}{a.service_name}</span>
                                     )}
                                   </div>
+                                  {cardOutside && (
+                                    <span className="text-[8px] lg:text-[10px] font-bold leading-tight text-slate-500" data-testid="out-of-hours-label">{t('appointments.outsideWorkingHours')}</span>
+                                  )}
                                 </div>
                               </>
                             )}
