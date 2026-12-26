@@ -1042,62 +1042,6 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
     }
   };
 
-  // Step 3 da chegirma o'zgarganda DB ni yangilash
-  const applyDiscountOnly = async (newDiscount) => {
-    const planToUpdate = savedPlanData || plan;
-    if (!planToUpdate?.id) return;
-    setSaving(true);
-    try {
-      const newDiscountAmount = Math.round((rawTotal * newDiscount) / 100);
-      const newFinalTotal = Math.max(0, rawTotal - newDiscountAmount);
-      
-      // Rejani yangilash
-      await base44.entities.TreatmentPlan.update(planToUpdate.id, {
-        total_price: newFinalTotal,
-        discount_percent: newDiscount,
-        discount_amount: newDiscountAmount,
-      });
-
-      // Debt payment ni yangilash
-      const existingPayments = await paymentsForPlan(patientId, planToUpdate.id);
-      const debtPayment = existingPayments.find(p => String(p.type || '').toLowerCase() === 'debt');
-      const discountPayment = existingPayments.find(p => String(p.type || '').toLowerCase() === 'discount');
-
-      if (newFinalTotal > 0 && debtPayment) {
-        await base44.entities.Payment.update(debtPayment.id, {
-          amount: newFinalTotal,
-          category: `Reja yangilandi${newDiscount > 0 ? ` (-${newDiscount}% chegirma)` : ''}`, // i18n-allow: stored status value
-          date: tashkentToday()
-        });
-      }
-      // Legacy discount payment ni o'chirish
-      if (discountPayment) {
-        await base44.entities.Payment.delete(discountPayment.id);
-      }
-
-      // Bemorning umumiy qarzini qayta hisoblash
-      const allPays = await base44.entities.Payment.filter({ patient_id: patientId }, 'date', 5000);
-      const totalDebts   = (allPays || []).filter(p => p.type?.toLowerCase() === 'debt').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalIncomes = (allPays || []).filter(p => p.type?.toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalRefunds = (allPays || []).filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalDiscounts = (allPays || []).filter(p => p.type?.toLowerCase() === 'discount').reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-      const finalDebt = Math.max(0, (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts));
-      await base44.entities.Patient.update(patientId, { total_debt: finalDebt, total_paid: totalIncomes }, { silent: true });
-
-      setDiscount(newDiscount);
-      setSavedPlanData(prev => prev ? { ...prev, total_price: newFinalTotal, discount_percent: newDiscount } : prev);
-      toast.success(newDiscount > 0
-        ? t('treatmentPlan.modal.toasts.discountUpdated', { percent: newDiscount })
-        : t('treatmentPlan.modal.toasts.discountRemoved'));
-      if (onSaved) onSaved();
-    } catch (e) {
-      console.error(e);
-      toast.error(t('treatmentPlan.modal.errors.discountSaveError'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const currentAllServices = useMemo(() => {
     return Object.entries(toothData || {}).flatMap(([tId, td]) =>
       (td.services || []).map(s => ({ ...s, tooth: tId === '' ? 'general' : tId }))
@@ -1891,6 +1835,17 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                   max-height: none !important;
                                   transform: none !important;
                                 }
+                                #treatment-plan-receipt {
+                                  padding-top: 0 !important;
+                                  padding-bottom: 0 !important;
+                                  min-height: 0 !important;
+                                }
+                                .invoice-print-end {
+                                  break-inside: avoid !important;
+                                  page-break-inside: avoid !important;
+                                }
+                                .invoice-print-signatures { padding-top: 10mm !important; }
+                                .invoice-print-footer { margin-top: 3mm !important; }
                               }
                             `}} />
                             )}
@@ -2026,7 +1981,9 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                 </div>
 
                                 {/* 4. TO'LOVLAR / MUDDATLI TO'LOV */}
-                                <div className="text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5 mt-5">
+                                {(isInstallment && Number(installmentAdvance) > 0) ? (
+                                <div className="invoice-print-payments">
+                                <div className="invoice-print-payments-heading text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5 mt-5">
                                     {t('receipt.payments')}
                                 </div>
                                 <div className="overflow-x-auto mb-6">
@@ -2070,6 +2027,8 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                         </tbody>
                                     </table>
                                 </div>
+                                </div>
+                                ) : null}
 
                                 {/* 5. MUDDATLI TO'LOV GRAFIGI (if installment) */}
                                 {isInstallment && (
@@ -2101,8 +2060,9 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                     </div>
                                 )}
 
-                                {/* 6. SIGNATURES */}
-                                <div className="flex justify-between items-start pt-14 pb-4">
+                                {/* 6–7. SIGNATURES + FOOTER */}
+                                <div className="invoice-print-end">
+                                <div className="invoice-print-signatures flex justify-between items-start pt-14 pb-4">
                                     <div className="w-[42%]">
                                         <div className="border-b border-slate-800 w-full mb-1.5" />
                                         <p className="text-[11px] font-bold text-slate-700">{t('receipt.patientSignature')}: {patientName}</p>
@@ -2113,9 +2073,9 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                     </div>
                                 </div>
 
-                                {/* 7. FOOTER NOTE */}
-                                <div className="text-center text-[10px] text-slate-400 font-medium mt-6">
+                                <div className="invoice-print-footer text-center text-[10px] text-slate-400 font-medium mt-6">
                                     {t('treatmentPlan.modal.documentFooter', { date: formatInvoiceDate(), clinic: clinicName })}
+                                </div>
                                 </div>
                             </div>
                         </div>

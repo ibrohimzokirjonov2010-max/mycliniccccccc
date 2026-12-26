@@ -12,6 +12,7 @@ import { clinicSessionAction, shouldAbandonSession } from '@/lib/authSession';
 import { AUTH_STORAGE_KEY, REMEMBER_FLAG_KEY, createAuthStorage } from '@/lib/sessionPersist';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
+import { actorFromBrowserStorage, projectStaffListForActor } from '@/lib/staffDirectory';
 import { dropMissingWriteColumn, missingColumnFromError } from './missingColumn';
 import { translate } from '../lib/appTranslate.js';
 
@@ -524,15 +525,27 @@ export const db = {
   // Users
   users: {
     getAll: async () => {
+      const actor = actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage);
+      if (!(actor?.platform || actor?.role === 'owner' || actor?.role === 'admin' || actor?.role === 'superadmin')) {
+        const err = new Error(translate('remaining.api.staffListUnavailable'));
+        err.code = 'staff_list_unavailable';
+        throw err;
+      }
       const { data, error } = await selectPublic('users', USER_PUBLIC_COLUMNS, (query) => query.order('id', { ascending: true }));
       if (error) { console.error('Error fetching users:', error); return []; }
-      return sanitizeUsers(data || []);
+      return projectStaffListForActor(sanitizeUsers(data || []), actor);
     },
 
     getByClinic: async (clinicId) => {
+      const actor = actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage);
+      if (!(actor?.platform || actor?.role === 'owner' || actor?.role === 'admin' || actor?.role === 'superadmin')) {
+        const err = new Error(translate('remaining.api.staffListUnavailable'));
+        err.code = 'staff_list_unavailable';
+        throw err;
+      }
       const { data, error } = await selectPublic('users', USER_PUBLIC_COLUMNS, (query) => query.eq('clinic_id', clinicId));
       if (error) { console.error('Error fetching users:', error); return []; }
-      return sanitizeUsers(data || []);
+      return projectStaffListForActor(sanitizeUsers(data || []), actor);
     },
 
     create: async (user) => {

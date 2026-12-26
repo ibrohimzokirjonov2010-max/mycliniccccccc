@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Search, ChevronLeft } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { base44 } from '@/api/base44Client';
+import { base44, isStaffListUnavailable } from '@/api/base44Client';
 import { supabase } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -136,6 +136,21 @@ export default function Appointments() {
     queryFn: () => base44.entities.User.list('name', 50),
     staleTime: 10 * 60 * 1000,
   });
+  const [staffListWarning, setStaffListWarning] = useState(false);
+  const staffListToastShown = useRef(false);
+
+  useEffect(() => {
+    const showStaffListWarning = () => {
+      setStaffListWarning(true);
+      if (!staffListToastShown.current) {
+        staffListToastShown.current = true;
+        toast.error(t('remaining.api.staffListUnavailableBooking'));
+      }
+    };
+    if (isStaffListUnavailable()) showStaffListWarning();
+    window.addEventListener('crm-staff-list-unavailable', showStaffListWarning);
+    return () => window.removeEventListener('crm-staff-list-unavailable', showStaffListWarning);
+  }, [t, rawUsers]);
 
   useEffect(() => {
     const refreshDoctors = () => {
@@ -450,6 +465,12 @@ export default function Appointments() {
         </motion.div>
         <HeaderAction onClick={() => openNewAppt('', '', null)} ariaLabel={t('appointments.addNew')} />
       </div>
+
+      {staffListWarning && (
+        <div role="status" className="mx-1 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900">
+          {t('remaining.api.staffListUnavailableBooking')}
+        </div>
+      )}
 
       {/* View Switcher & Date Navigation Unified Header */}
       <div className="bg-white rounded-[2rem] lg:rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-4 lg:mb-0">

@@ -13,6 +13,7 @@ import { prepareToothRecordWrite } from '@/lib/toothRecord';
 import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
 import { sanitizeUser, sanitizeUsers, scrubTechNotes } from '@/utils/password';
+import { actorFromBrowserStorage, isClinicManagerRole, projectStaffForActor, projectStaffListForActor } from '@/lib/staffDirectory';
 import { patientGenderForDb } from '@/lib/patientGender';
 import { markOncePricingDirty, normalizeOncePricedPlan, oncePricingChanged, staleEncodedOnceTotal } from '@/lib/toothPlanCharge';
 import {
@@ -59,6 +60,101 @@ function rememberAbsentColumn(tableName, error) {
   const column = missingColumnFromError(error);
   if (column) absentColumnSet(tableName).add(column);
   return column;
+}
+
+function currentStaffActor() {
+  return actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage);
+}
+
+function visibleStaffList(rows) {
+  return projectStaffListForActor(sanitizeUsers(rows || []), currentStaffActor());
+}
+
+function visibleStaffRow(row) {
+  if (!row) return row;
+  return projectStaffForActor(sanitizeUser(row), currentStaffActor());
+}
+
+function staffActorIsManager() {
+  const actor = currentStaffActor();
+  return !!(actor?.platform || isClinicManagerRole(actor?.role));
+}
+
+function staffListUnavailableError() {
+  const err = new Error(translate('remaining.api.staffListUnavailable'));
+  err.code = 'staff_list_unavailable';
+  return err;
+}
+
+async function fetchServerClinicStaff() {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const { status, data } = await crmAuthApi('clinic-staff', { auth: true, body: {} });
+      if (status === 200 && data?.ok && Array.isArray(data.users)) return data.users;
+      if (status === 401 || status === 403) break;
+    } catch { /* retry once, then the caller decides fallback vs error */ }
+  }
+  return null;
+}
+
+let staffListUnavailable = false;
+
+export function isStaffListUnavailable() {
+  return staffListUnavailable;
+}
+
+function notifyStaffListUnavailable() {
+  staffListUnavailable = true;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('crm-staff-list-unavailable'));
+  }
+}
+
+async function loadOwnStaffRow() {
+  const userId = currentStaffActor()?.userId;
+  if (!userId) return null;
+  let row = null;
+  if (import.meta.env?.VITE_SUPABASE_URL) {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select(USER_PUBLIC_COLUMNS.join(','))
+        .eq('id', userId)
+        .maybeSingle();
+      if (!error && data && String(data.id) === String(userId)) row = data;
+    } catch { /* own-row read is the RLS-safe fallback */ }
+  }
+  if (!row) {
+    try {
+      const cached = JSON.parse(localStorage.getItem('user_data') || 'null');
+      if (cached && String(cached.id) === String(userId)) row = cached;
+    } catch { /* session cache unavailable */ }
+  }
+  return row ? visibleStaffRow(row) : null;
+}
+
+async function clinicStaffRowsOrSelf() {
+  const serverRows = await fetchServerClinicStaff();
+  if (serverRows) {
+    staffListUnavailable = false;
+    return { rows: serverRows, selfOnly: false };
+  }
+  if (staffActorIsManager()) return { rows: null, selfOnly: false };
+  notifyStaffListUnavailable();
+  const self = await loadOwnStaffRow();
+  if (self) return { rows: [self], selfOnly: true };
+  throw staffListUnavailableError();
+}
+
+function sortStaffRows(rows, orderBy = 'name') {
+  const field = String(orderBy || 'name').replace(/^-/, '') || 'name';
+  const desc = String(orderBy || '').startsWith('-');
+  return [...rows].sort((a, b) => {
+    const left = a?.[field] || '';
+    const right = b?.[field] || '';
+    if (left === right) return 0;
+    return (left > right ? 1 : -1) * (desc ? -1 : 1);
+  });
 }
 
 // Plan configurations
@@ -519,7 +615,7 @@ class HybridEntityLoader {
       result.push(enriched);
     }
 
-    return this.entityName === 'User' ? sanitizeUsers(result.map(applyStaffOverride)) : result;
+    return this.entityName === 'User' ? visibleStaffList(result.map(applyStaffOverride)) : result;
   }
 
   _getDeepLocal(id) {
@@ -531,7 +627,7 @@ class HybridEntityLoader {
   _saveDeepLocal(record) {
     if (this.entityName === 'Service' || this.entityName === 'Note') return;
     const cacheKey = `${this.entityName.toLowerCase()}_full_data_${record.id}`;
-    StaticStore.set(cacheKey, this.entityName === 'User' ? sanitizeUser(record) : record);
+    StaticStore.set(cacheKey, this.entityName === 'User' ? visibleStaffRow(record) : record);
   }
 
   _getDeepLocalRecords(specificClinicId = null) {
@@ -639,6 +735,26 @@ class HybridEntityLoader {
     }
     if (this.entityName === 'ImplantBrand') {
       return this._localStorageList(orderBy, limit);
+    }
+    if (this.entityName === 'User') {
+      const staff = await clinicStaffRowsOrSelf();
+      const serverRows = staff.rows;
+      if (serverRows) {
+        const clinicId = this._getClinicId();
+        const merged = [...serverRows];
+        if (staff.selfOnly) {
+          return visibleStaffList(sortStaffRows(merged, orderBy).slice(offset, offset + limit).map(applyStaffOverride));
+        }
+        try {
+          const sysUsers = JSON.parse(localStorage.getItem('system_users') || '[]');
+          const mockUsers = JSON.parse(localStorage.getItem(`mock_db_${clinicId}_User`) || '[]');
+          [...sysUsers, ...mockUsers].forEach((lu) => {
+            if (String(lu.clinic_id) !== String(clinicId)) return;
+            if (!merged.find((mu) => String(mu.id) === String(lu.id))) merged.push(lu);
+          });
+        } catch { /* local staff cache unavailable */ }
+        return visibleStaffList(sortStaffRows(merged, orderBy).slice(offset, offset + limit).map(applyStaffOverride));
+      }
     }
     try {
       const clinicId = this._getClinicId();
@@ -819,16 +935,16 @@ class HybridEntityLoader {
               || (label && String(mu.name || mu.full_name || '').trim().toLowerCase() === label)
             ));
             if (String(lu.clinic_id) === String(clinicId) && !exists) {
-              merged.push(sanitizeUser(lu));
+              merged.push(lu);
             }
           });
         } catch (e) { /* ignore */ }
-        return sanitizeUsers(merged);
+        return visibleStaffList(merged);
       }
 
       return enriched;
     } catch (error) {
-      if (error?.code === 402) throw error;
+      if (error?.code === 402 || error?.code === 'staff_list_unavailable') throw error;
       // implant_brands may be absent on older Supabase schemas — local fallback is expected
       if (this.entityName === 'ImplantBrand') {
         console.warn(`[ImplantBrand] using local store (${error?.message || error})`);
@@ -914,6 +1030,17 @@ class HybridEntityLoader {
         if (key === 'clinic_id' || value == null) return true;
         return String(row?.[key] ?? '') === String(value);
       })).slice(offset, offset + limit);
+    }
+    if (this.entityName === 'User') {
+      const staff = await clinicStaffRowsOrSelf();
+      const serverRows = staff.rows;
+      if (serverRows) {
+        const filtered = serverRows.filter((row) => Object.entries(conditions || {}).every(([key, value]) => {
+          if (value == null) return true;
+          return String(row?.[key] ?? '') === String(value);
+        }));
+        return visibleStaffList(sortStaffRows(filtered, orderBy || 'name').slice(offset, offset + limit).map(applyStaffOverride));
+      }
     }
     try {
       const clinicId = conditions.clinic_id || this._getClinicId();
@@ -1013,16 +1140,16 @@ class HybridEntityLoader {
             if (String(lu.clinic_id) === String(clinicId) && !merged.find(mu => mu.id === lu.id)) {
               // Apply local filtering for role if present in conditions
               if (conditions.role && lu.role !== conditions.role) return;
-              merged.push(sanitizeUser(lu));
+              merged.push(lu);
             }
           });
         } catch (e) { /* ignore */ }
-        return sanitizeUsers(merged);
+        return visibleStaffList(merged);
       }
 
       return enriched;
     } catch (error) {
-      if (error?.code === 402) throw error;
+      if (error?.code === 402 || error?.code === 'staff_list_unavailable') throw error;
       console.error(`Error filtering ${this.entityName}:`, error);
       return this._localStorageFilter(conditions, orderBy, limit);
     }
@@ -1662,7 +1789,7 @@ class HybridEntityLoader {
     } else {
       data.sort((a, b) => (a[orderBy] || '') > (b[orderBy] || '') ? 1 : -1);
     }
-    return this.entityName === 'User' ? sanitizeUsers(data.slice(0, limit)) : data.slice(0, limit);
+    return this.entityName === 'User' ? visibleStaffList(data.slice(0, limit)) : data.slice(0, limit);
   }
 
   _localStorageFilter(conditions, orderBy = null, limit = 100) {
@@ -1689,7 +1816,7 @@ class HybridEntityLoader {
       }
     }
     
-    return this.entityName === 'User' ? sanitizeUsers(data.slice(0, limit)) : data.slice(0, limit);
+    return this.entityName === 'User' ? visibleStaffList(data.slice(0, limit)) : data.slice(0, limit);
   }
 
   _localStorageCreate(payload) {
@@ -2554,6 +2681,11 @@ export const base44 = {
     getUsers: async (clinicId) => {
       try {
         const normId = clinicId?.toLowerCase().replace(/-/g, '');
+        const serverRows = (await clinicStaffRowsOrSelf()).rows;
+        if (serverRows) {
+          const scoped = serverRows.filter((u) => u.clinic_id?.toLowerCase().replace(/-/g, '') === normId);
+          return visibleStaffList(scoped.map(applyStaffOverride));
+        }
         
         // 1. Fetch from all sources
         let supabaseUsers = [];
@@ -2587,14 +2719,15 @@ export const base44 = {
         
         // If still empty, return filtered DEFAULT_USERS
         if (enriched.length === 0) {
-          return sanitizeUsers(userLoader._enrich(DEFAULT_USERS.filter(u => u.clinic_id?.toLowerCase().replace(/-/g, '') === normId)));
+          return visibleStaffList(userLoader._enrich(DEFAULT_USERS.filter(u => u.clinic_id?.toLowerCase().replace(/-/g, '') === normId)));
         }
 
-        return sanitizeUsers(enriched);
+        return visibleStaffList(enriched);
       } catch (error) {
+        if (error?.code === 'staff_list_unavailable') throw error;
         console.error('Error in getUsers prioritization:', error);
         const userLoader = new HybridEntityLoader('User');
-        return sanitizeUsers(userLoader._enrich(DEFAULT_USERS.filter(u => u.clinic_id?.toLowerCase().replace(/-/g, '') === clinicId?.toLowerCase().replace(/-/g, ''))));
+        return visibleStaffList(userLoader._enrich(DEFAULT_USERS.filter(u => u.clinic_id?.toLowerCase().replace(/-/g, '') === clinicId?.toLowerCase().replace(/-/g, ''))));
       }
     },
 
@@ -2604,18 +2737,21 @@ export const base44 = {
         const stored = localStorage.getItem('system_users');
         if (!stored) {
           localStorage.setItem('system_users', JSON.stringify(DEFAULT_USERS));
-          return sanitizeUsers(DEFAULT_USERS);
+          return visibleStaffList(DEFAULT_USERS);
         }
-        return sanitizeUsers(JSON.parse(stored));
+        return visibleStaffList(JSON.parse(stored));
       }
+
+      const serverRows = (await clinicStaffRowsOrSelf()).rows;
+      if (serverRows) return visibleStaffList(serverRows);
       
       try {
         const users = await db.users.getAll();
-        return sanitizeUsers(users);
+        return visibleStaffList(users);
       } catch (error) {
         console.error('Error fetching users from Supabase:', error);
         const stored = localStorage.getItem('system_users');
-        return sanitizeUsers(stored ? JSON.parse(stored) : DEFAULT_USERS);
+        return visibleStaffList(stored ? JSON.parse(stored) : DEFAULT_USERS);
       }
     },
 
@@ -2624,9 +2760,17 @@ export const base44 = {
       if (!userId || !import.meta.env.VITE_SUPABASE_URL) return null;
       RequestCache.invalidate('User');
       try {
+        const serverRows = await fetchServerClinicStaff();
+        if (serverRows) {
+          const hit = serverRows.find((row) => String(row.id) === String(userId));
+          return hit ? visibleStaffRow(hit) : null;
+        }
+        if (!staffActorIsManager() && String(userId) !== String(currentStaffActor()?.userId || '')) {
+          throw staffListUnavailableError();
+        }
         const { data, error } = await supabase.from('users').select(USER_PUBLIC_COLUMNS.join(',')).eq('id', userId).maybeSingle();
         if (error || !data) return null;
-        return sanitizeUser(new HybridEntityLoader('User')._decodeNotes(data));
+        return visibleStaffRow(new HybridEntityLoader('User')._decodeNotes(data));
       } catch {
         return null;
       }
@@ -2647,11 +2791,19 @@ export const base44 = {
         // localStorage fallback
         const stored = localStorage.getItem('system_users');
         const users = stored ? JSON.parse(stored) : DEFAULT_USERS;
-        return sanitizeUser(users.find(u => u.id === userId) || null);
+        return visibleStaffRow(users.find(u => u.id === userId) || null);
       }
 
       const promise = (async () => {
         try {
+          const serverRows = await fetchServerClinicStaff();
+          if (serverRows) {
+            const hit = serverRows.find((row) => String(row.id) === String(userId));
+            return hit ? visibleStaffRow(applyStaffOverride(hit)) : null;
+          }
+          if (!staffActorIsManager() && String(userId) !== String(currentStaffActor()?.userId || '')) {
+            throw staffListUnavailableError();
+          }
           const { data, error } = await supabase
             .from('users')
             .select(USER_PUBLIC_COLUMNS.join(','))
@@ -2662,16 +2814,17 @@ export const base44 = {
             // Fallback: localStorage'dan qidirish
             const stored = localStorage.getItem('system_users');
             const users = stored ? JSON.parse(stored) : DEFAULT_USERS;
-            return sanitizeUser(users.find(u => u.id === userId) || null);
+            return visibleStaffRow(users.find(u => u.id === userId) || null);
           }
 
           // Tech fields ni decode qilib qaytarish — parolni UI/cache ga chiqarmaymiz
-          return sanitizeUser(applyStaffOverride(userLoader._decodeNotes(data)));
+          return visibleStaffRow(applyStaffOverride(userLoader._decodeNotes(data)));
         } catch (err) {
+          if (err?.code === 'staff_list_unavailable') throw err;
           console.error('[getUserById] Error:', err);
           const stored = localStorage.getItem('system_users');
           const users = stored ? JSON.parse(stored) : DEFAULT_USERS;
-          return sanitizeUser(users.find(u => u.id === userId) || null);
+          return visibleStaffRow(users.find(u => u.id === userId) || null);
         }
       })();
 

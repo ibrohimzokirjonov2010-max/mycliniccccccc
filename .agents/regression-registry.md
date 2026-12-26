@@ -13,6 +13,43 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Shifokor clinic-staff xatosi va faktura summasi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/pages/Appointments.jsx`](src/pages/Appointments.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** `clinic-staff` xatosi qabul sahifasida yutilardi va shifokor ro'yxati bo'sh qolardi. Uzun xizmat nomida summa `2 250 / 000 / so'm` bo'lib sinardi. `clinic-staff` `actorFrom` ni ikki marta chaqirardi.
+- **Sababi:** `User.list` xato tashlardi, sahifa uni ko'rsatmasdi. Summa katagi `whitespace-nowrap` siz edi.
+- **Qanday tuzatildi:** Shifokorga tarjima qilingan banner/toast. Fallback faqat o'z qatori (`user_data` yoki own-row SELECT), `workingHours` shu qatordan. Summalar `whitespace-nowrap`. `clinicStaff` tayyor `actor` oladi.
+- **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin klinika `users` listingini qaytarmang. Faqat o'z qatori. Faktura summalarini qatorga bo'lmang.
+
+### Hisob-faktura to'lov jadvali va shifokor users fallback
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** 6–8 qatorli hisob-faktura 2 sahifa chiqardi, chunki to'lov bo'lmasa ham TO'LOVLAR jadvali chizilardi. `clinic-staff` xato yoki 429 bo'lsa shifokor `users` ni to'g'ridan-to'g'ri o'qib notes va maosh olardi.
+- **Sababi:** `paid_amount === 0` da ham pending qator ko'rsatilardi. `fetchServerClinicStaff` null qaytarib supabase fallback ochardi. Rate limit IP bo'yicha edi.
+- **Qanday tuzatildi:** To'lov yo'q bo'lsa jadval yashirinadi. Shifokor listing fallback olib tashlandi, tarjima qilingan xato. Rate limit user id bo'yicha, IP uchun keng shift.
+- **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin `from('users')` listing qaytarmang. To'lovsiz fakturada TO'LOVLAR jadvalini qayta chiqarmang.
+
+### Shifokor users.notes va hisob-faktura footer sahifasi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/staffDirectory.js`](src/lib/staffDirectory.js)
+  - [`api/auth.js`](api/auth.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/invoices/invoicePaper.css`](src/components/invoices/invoicePaper.css)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+- **Muammo:** `getUsers` / `User.list` shifokorga `users.notes` ichidagi `[TECH_DATA]` ni qaytarardi. Hisob-faktura pastki izohi ba'zan yolg'iz 2-sahifaga tushardi. `applyDiscountOnly` chaqirilmasdi.
+- **Sababi:** Klinika a'zosi `users` qatorini to'liq o'qiydi. Chop etishda `@page` chekkasi va konteyner paddingi ustma-ust, imzo `pt-14` va footer `mt-6` varaqni oshirardi.
+- **Qanday tuzatildi:** `/api/auth?action=clinic-staff` rol bo'yicha javob beradi. Owner/admin avvalgidek. Shifokor `id`, `name`, `role`, `color`, `workingHours` oladi; o'z yozuvida `phone` va `page_access` ham bor. Xom `notes` yo'q. Chop etishda vertikal padding olib tashlandi, imzo+footer `break-inside: avoid`.
+- **Qaytalamaslik choralari:** Shifokor ro'yxatiga `notes`, maosh yoki vault qaytarmang. `node --test src/lib/staffDirectory.test.js` o'tsin. Yangi `api/` funksiya qo'shmang. RLS/migratsiya yozmang. Faktura footerini imzodan ajratib yubormang.
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
