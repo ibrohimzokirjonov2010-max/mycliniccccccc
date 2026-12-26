@@ -178,6 +178,37 @@ async function runDesktop(browser) {
   await context.close();
 }
 
+async function runMobileOtherDateAllDoctors(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'uz-UZ' });
+  const page = await context.newPage();
+  await mockNetwork(page);
+  await seed(page);
+  await page.goto(`${BASE}/appointments`, { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('mobile-cal-doctor-chips').waitFor({ timeout: 20000 });
+  await page.getByTestId('mobile-cal-doctor-chips').getByRole('button', { name: 'Barcha' }).click();
+  await page.getByRole('button', { name: /Yangi uchrashuv/i }).click();
+  const dateField = page.locator('[data-testid="appointment-schedule-card"] input[placeholder="kk.oo.yyyy"]');
+  await dateField.click();
+  await dateField.fill('28.12.2026');
+  await dateField.blur();
+  await fillAppointment(page);
+  await page.getByTestId('appointment-manual-time').fill('11:00');
+  await saveAppointment(page);
+  await page.getByText('Mavjud Bemor').first().waitFor({ timeout: 8000 });
+  const allChip = page.getByTestId('mobile-cal-doctor-chips').getByRole('button', { name: 'Barcha' });
+  const chipClass = await allChip.getAttribute('class');
+  const freeAt11 = await page.getByTestId('free-slot-11:00').count();
+  await page.screenshot({ path: `${ARTIFACTS}/iphone-375-other-date-barcha.png`, fullPage: true });
+  if (!chipClass || !chipClass.includes('bg-slate-900')) {
+    throw new Error('iphone other date Barcha: chip did not stay on Barcha');
+  }
+  if (freeAt11 > 0) {
+    throw new Error('iphone other date Barcha: 11:00 card missing without reload');
+  }
+  console.log(JSON.stringify({ name: 'iphone-375-other-date-barcha', visible: true, chip: 'Barcha', reloaded: false }));
+  await context.close();
+}
+
 async function runMobileOtherDate(browser) {
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'uz-UZ' });
   const page = await context.newPage();
@@ -200,6 +231,7 @@ async function runMobileOtherDate(browser) {
   const card = page.getByText('Mavjud Bemor').first();
   await card.scrollIntoViewIfNeeded();
   await card.waitFor({ timeout: 8000 });
+  const freeAt11 = await page.getByTestId('free-slot-11:00').count();
   await page.screenshot({ path: `${ARTIFACTS}/iphone-375-other-date-after-save.png`, fullPage: true });
   const body = await page.locator('body').innerText();
   if (!/28/.test(body) || !/DEKABR|dekabr/i.test(body)) {
@@ -208,7 +240,42 @@ async function runMobileOtherDate(browser) {
   if (!chipClass || !chipClass.includes('bg-slate-900')) {
     throw new Error('iphone other date: doctor chip did not switch to Dr Aliyev');
   }
-  console.log(JSON.stringify({ name: 'iphone-375-other-date', visible: true, doctor: 'Dr Aliyev' }));
+  if (freeAt11 > 0 || !/Mavjud Bemor/.test(body) || !/11:00/.test(body)) {
+    throw new Error(`iphone other date: 11:00 card missing without reload. freeAt11=${freeAt11} body=${body.slice(0, 500)}`);
+  }
+  await page.getByTestId('mobile-cal-doctor-chips').getByRole('button', { name: 'Barcha' }).click();
+  await page.getByText('Mavjud Bemor').first().waitFor({ timeout: 5000 });
+  const freeAt11All = await page.getByTestId('free-slot-11:00').count();
+  if (freeAt11All > 0) {
+    throw new Error('iphone other date: 11:00 card missing on Barcha without reload');
+  }
+  const reminders = await page.evaluate((clinicId) => {
+    try { return JSON.parse(localStorage.getItem(`mock_db_${clinicId}_ScheduledNotification`) || '[]'); } catch { return []; }
+  }, CLINIC_ID);
+  if (reminders.length < 1) {
+    throw new Error(`iphone other date: reminder write was not exercised: ${JSON.stringify(reminders)}`);
+  }
+  console.log(JSON.stringify({ name: 'iphone-375-other-date', visible: true, doctor: 'Dr Aliyev', reminders: reminders.length, reloaded: false }));
+  await context.close();
+}
+
+async function runMobileReminderFailure(browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'uz-UZ' });
+  const page = await context.newPage();
+  await mockNetwork(page);
+  await seed(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('__qa_fail_scheduled_notification', '1');
+  });
+  await page.goto(`${BASE}/appointments`, { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('mobile-cal-doctor-chips').waitFor({ timeout: 20000 });
+  await page.getByRole('button', { name: /Yangi uchrashuv/i }).click();
+  await fillAppointment(page);
+  await saveAppointment(page);
+  const warning = page.getByText('Uchrashuv saqlandi, lekin eslatmalar rejalashtirilmadi');
+  await warning.waitFor({ timeout: 8000 });
+  await page.screenshot({ path: `${ARTIFACTS}/iphone-375-reminder-warning.png`, fullPage: true });
+  console.log(JSON.stringify({ name: 'iphone-375-reminder-failure', warning: true }));
   await context.close();
 }
 
@@ -252,6 +319,8 @@ try {
   await runDesktop(browser);
   await runMobile(browser);
   await runMobileOtherDate(browser);
+  await runMobileOtherDateAllDoctors(browser);
+  await runMobileReminderFailure(browser);
   console.log('appointment follow-ups ok');
 } finally {
   await browser.close();

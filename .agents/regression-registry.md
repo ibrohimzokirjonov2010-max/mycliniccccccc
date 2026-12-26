@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil kalendar: boshqa kunga saqlangan uchrashuv reloadgacha chiqmaydi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/lib/mobileAppointmentReload.js`](src/lib/mobileAppointmentReload.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+- **Muammo Tavsifi:** 28.12 11:00 ga saqlangan uchrashuvdan keyin sarlavha yangi sanaga o'tardi, lekin karta to'liq reloadgacha ko'rinmasdi.
+- **Sababi:** Saqlash paytida boshlangan eski ro'yxat so'rovi keyinroq qaytib yangi natijani bosib ketishi yoki insert oldidan to'ldirilgan 3 daqiqalik kesh yangi qatorni yashirishi mumkin edi.
+- **Qanday tuzatildi:** Saqlangan uchrashuv darhol ro'yxatga qo'shiladi. `loadData` sana va shifokorni aniq oladi, eski so'rov `request id` bilan tashlanadi, yozuvdan keyin Appointment keshi qayta tozalanadi.
+- **Qaytalamaslik choralari:** Eski `loadData` javobi yangiroq so'rovdan keyin `setAppointments` qilmasin. Create/update dan keyin keshni insert oldidagi tozalash bilan cheklamang. `node --test src/lib/mobileAppointmentReload.test.js` o'tsin.
+
 ### Bemor saqlash toasti, eslatma ogohlantirishi va mobil sana o'tishi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

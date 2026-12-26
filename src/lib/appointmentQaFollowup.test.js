@@ -48,6 +48,8 @@ test('mobile save moves the calendar to the saved appointment date and doctor ch
   assert.match(modal, /onSaved\(savedAppointment\)/);
   assert.match(mobile, /onSaved=\{handleAppointmentSaved\}/);
   assert.match(mobile, /setSelectedDate\(next\)/);
-  assert.match(mobile, /setSelectedDoctorId\(saved\.doctor_id\)/);
-  assert.match(mobile, /await loadData\(\)/);
+  assert.match(mobile, /setSelectedDoctorId\(view\.doctorId\)/);
+  assert.match(mobile, /await loadData\(\{ date: view\.dateKey, doctorId: view\.doctorId, fresh: true \}\)/);
+  assert.match(mobile, /shouldApplyMobileLoad/);
+  assert.match(mobile, /mergeSavedAppointment/);
 });
