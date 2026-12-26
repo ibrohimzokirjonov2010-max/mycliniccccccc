@@ -20,6 +20,9 @@ test('a lost fetch becomes the Uzbek retry message', () => {
   assert.equal(patientSaveErrorMessage(wrapped), NETWORK_FAILURE_MESSAGE);
   assert.equal(isNetworkFailure({ code: '23505', message: 'duplicate key' }), false);
   assert.equal(isNetworkFailure({ code: 'PGRST204', message: 'Could not find the notes column' }), false);
+  const raw = Object.assign(new Error('mock write failure'), { code: 'save_failed' });
+  assert.equal(patientSaveErrorMessage(raw), 'Saqlanmadi, qayta urinib ko\'ring');
+  assert.doesNotMatch(patientSaveErrorMessage(raw), /mock write failure/);
 });
 
 test('retry reuses the same client id and does not insert a second patient', () => {

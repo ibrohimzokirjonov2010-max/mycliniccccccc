@@ -1107,7 +1107,16 @@ class HybridEntityLoader {
       return saved;
     }
     if (!this.useSupabase) {
+      if (
+        this.entityName === 'ScheduledNotification'
+        && typeof localStorage !== 'undefined'
+        && localStorage.getItem('__qa_fail_scheduled_notification') === '1'
+      ) {
+        throw new Error('mock reminder failure');
+      }
       const created = this._localStorageCreate(incoming);
+      RequestCache.invalidate(this.entityName);
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
       return this.entityName === 'User' ? sanitizeUser(created) : created;
     }
 
@@ -1292,6 +1301,9 @@ class HybridEntityLoader {
     console.log(`✅ Created ${this.entityName}:`, data.id);
     const enrichedRecord = { ...cleanPayload, ...record, ...data };
     this._saveDeepLocal(enrichedRecord);
+    // Invalidate again after the insert. A list started during the write can
+    // otherwise refill the 3-minute cache with the pre-insert rows.
+    RequestCache.invalidate(this.entityName);
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
 
     if (this.entityName === 'Lead') {
@@ -1332,6 +1344,8 @@ class HybridEntityLoader {
     if (this.entityName === 'Payment') incoming = sanitizePaymentWrite(incoming);
     if (!this.useSupabase) {
       const updated = this._localStorageUpdate(id, incoming);
+      RequestCache.invalidate(this.entityName);
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
       return this.entityName === 'User' ? sanitizeUser(updated) : updated;
     }
     
@@ -1484,6 +1498,7 @@ class HybridEntityLoader {
 
       console.log(`✅ Updated ${this.entityName}:`, id);
       this._saveDeepLocal({ ...cleanPayload, id, ...data });
+      RequestCache.invalidate(this.entityName);
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
       notifyEntityWrite('update', null, options);
       return this._enrich([{ ...data, id }])[0] || data;
@@ -2163,6 +2178,11 @@ initializeSystem();
 // System Admin (Owner) Storage
 const DEFAULT_CLINICS = [];
 
+export function invalidateEntityRequestCache(entityName) {
+  if (entityName) RequestCache.invalidate(entityName);
+  else RequestCache.flush();
+}
+
 export const base44 = {
   entities: {
     Patient: new HybridEntityLoader('Patient'),
@@ -2187,7 +2207,8 @@ export const base44 = {
     BotConfig: new HybridEntityLoader('BotConfig'),
     TelegramBooking: new HybridEntityLoader('TelegramBooking'),
     Case: new HybridEntityLoader('Case'),
-    CaseCategory: new HybridEntityLoader('CaseCategory')
+    CaseCategory: new HybridEntityLoader('CaseCategory'),
+    ScheduledNotification: new HybridEntityLoader('ScheduledNotification')
   },
   
   get: async (path, options = {}) => {

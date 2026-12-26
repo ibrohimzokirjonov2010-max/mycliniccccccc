@@ -1,3 +1,4 @@
+import { userFacingWriteError } from '../api/entityWrite.js';
 import { translate } from './appTranslate.js';
 
 /** Client id reused when a patient insert is retried after a lost response. */
@@ -39,8 +40,7 @@ export function networkFailureError(cause) {
 
 export function patientSaveErrorMessage(error) {
   if (isNetworkFailure(error)) return NETWORK_FAILURE_MESSAGE;
-  const message = String(error?.message || '').trim();
-  return message || translate('remaining.lib.genericError');
+  return userFacingWriteError(error, translate('common.saveFailedRetry'));
 }
 
 function escapeRegExp(value) {

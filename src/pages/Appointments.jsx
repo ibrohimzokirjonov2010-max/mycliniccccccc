@@ -336,9 +336,11 @@ export default function Appointments() {
     }
   };
 
-  // onSaved: modal saqlangandan keyin keshni yangilash
+  // onSaved: uchrashuv saqlangandan keyin keshni yangilash va oynani yopish.
+  // Yangi bemor shu callbackni chaqirmasligi kerak — aks holda uchrashuv oynasi yopiladi.
   const handleSaved = () => {
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.appointments });
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.patients });
     closeModal();
   };
 
@@ -658,6 +660,7 @@ export default function Appointments() {
                 {loading ? <div className="h-[600px] bg-slate-50 animate-pulse" /> : (
                   <CalendarView 
                     doctors={doctors}
+                    selectedDoctorId={selectedDoctorId}
                     currentDate={(() => {
                       const match = String(viewDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
                       if (!match) return new Date();

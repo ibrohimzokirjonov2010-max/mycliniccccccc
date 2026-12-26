@@ -1026,7 +1026,11 @@
     "searchService": "Search services",
     "multiService": "select more than one",
     "visitCount": "{count}",
-    "doctorDayOff": "day off"
+    "doctorDayOff": "day off",
+    "reminderScheduleFailed": "The appointment was saved, but reminders were not scheduled",
+    "financeUpdateFailed": "The appointment was saved, but the patient finances were not updated",
+    "outsideWorkingHours": "Outside working hours",
+    "outsideWorkingHoursShort": "Off-hours"
   },
   "inventory": {
     "title": "Inventory",

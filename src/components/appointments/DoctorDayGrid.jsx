@@ -627,6 +627,10 @@ export default function DoctorDayGrid({
   }, [visibleDoctors, gridData]);
 
   const clinicWindow = useMemo(() => ({ start: workStartHour, end: workEndHour }), [workStartHour, workEndHour]);
+  const workingHourBounds = useMemo(
+    () => doctorGridHours(visibleDoctors, selectedDate, workStartHour, workEndHour),
+    [visibleDoctors, selectedDate, workStartHour, workEndHour],
+  );
 
   const displayTimeSlots = useMemo(() => {
     const wide = buildClinicTimeSlots(workStartHour, workEndHour);
@@ -748,7 +752,7 @@ export default function DoctorDayGrid({
       )}
       <div ref={gridRef} data-testid="doctor-day-grid-scroll" className="flex-1 overflow-auto doc-grid-scroll scroll-smooth bg-white" style={gridMaxH ? { height: gridMaxH, maxHeight: gridMaxH } : undefined}>
         <div 
-          className="grid w-full min-w-[calc(56px_+_var(--doc-n)_*_210px)] lg:min-w-[calc(56px_+_var(--doc-n)_*_150px)] [grid-template-columns:56px_repeat(var(--doc-n),minmax(210px,1fr))] lg:[grid-template-columns:56px_repeat(var(--doc-n),minmax(150px,1fr))]"
+          className="grid w-full min-w-[calc(68px_+_var(--doc-n)_*_210px)] lg:min-w-[calc(68px_+_var(--doc-n)_*_150px)] [grid-template-columns:68px_repeat(var(--doc-n),minmax(210px,1fr))] lg:[grid-template-columns:68px_repeat(var(--doc-n),minmax(150px,1fr))]"
           style={{ '--doc-n': Math.max(visibleDoctors.length, 1) }}
         >
           {/* ══════════════════════════════════════════════
@@ -822,11 +826,27 @@ export default function DoctorDayGrid({
 
 
           <div className="sticky left-0 z-20 border-r border-slate-200 bg-white" style={{ height: hourRows.length * rowPx }}>
-            {hourRows.map((time, index) => (
-              <div key={time} data-hour={time} className="absolute left-0 right-0 border-b border-slate-200 px-1 pt-0.5 text-left text-[12px] font-bold text-slate-700" style={{ top: index * rowPx, height: rowPx }}>
+            {hourRows.map((time, index) => {
+              const hourNum = Number(String(time).slice(0, 2));
+              const outsideHours = hourNum < (Number(workingHourBounds.start) || 0)
+                || hourNum >= (Number(workingHourBounds.end) || 24);
+              return (
+              <div
+                key={time}
+                data-hour={time}
+                data-outside-hours={outsideHours ? 'true' : 'false'}
+                title={outsideHours ? t('appointments.outsideWorkingHours') : undefined}
+                aria-label={outsideHours ? `${time} ${t('appointments.outsideWorkingHours')}` : time}
+                className={cn('absolute left-0 right-0 overflow-hidden border-b border-slate-200 px-1 pt-0.5 text-left text-[12px] font-bold', outsideHours ? 'bg-slate-100 text-slate-500' : 'text-slate-700')}
+                style={{ top: index * rowPx, height: rowPx }}
+              >
                 <span>{time}</span>
+                {outsideHours && (
+                  <span className="mt-0.5 block whitespace-nowrap text-[9px] font-bold leading-none text-slate-500" data-testid="out-of-hours-label">{t('appointments.outsideWorkingHoursShort')}</span>
+                )}
               </div>
-            ))}
+              );
+            })}
             {isTodayView && nowHM && (
               <span data-testid="grid-now-pill" className="absolute right-0.5 z-10 rounded-md bg-[#1499AD] px-1 py-0.5 text-[10px] font-black tabular-nums text-white" style={{ top: nowBadgeTop({ now: nowHM, start: hourRows[0], rowPx }) }}>{nowHM}</span>
             )}
@@ -859,14 +879,30 @@ export default function DoctorDayGrid({
                 {cards.map((card) => {
                   const appointment = card.appointment;
                   const width = 100 / card.laneCount;
+                  const outsideHours = scheduleSlotKind(doc.workingHours, selectedDate, appointment.time, clinicWindow) !== 'ok';
                   return (
                     <div
                       key={appointment.id}
                       onClick={(e) => handleAppointmentClick(e, appointment)}
-                      className={cn('absolute z-30 overflow-hidden rounded-lg border px-1.5 py-1 cursor-pointer', statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled)}
+                      data-outside-hours={outsideHours ? 'true' : 'false'}
+                      data-testid="day-appt-card"
+                      title={outsideHours ? t('appointments.outsideWorkingHours') : undefined}
+                      className={cn('absolute z-30 overflow-hidden rounded-lg border px-1.5 py-0.5 cursor-pointer', outsideHours ? 'bg-slate-100 border-slate-300' : (statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled))}
                       style={{ top: card.top + 2, height: Math.max(22, card.height - 4), left: `calc(${card.lane * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                     >
-                      <span className="block truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
+                      <span className="flex min-w-0 items-center gap-1">
+                        <span className="min-w-0 flex-1 truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
+                        {outsideHours && (
+                          <span
+                            className="shrink-0 rounded bg-slate-200 px-1 text-[8px] font-black leading-none text-slate-600"
+                            title={t('appointments.outsideWorkingHours')}
+                            aria-label={t('appointments.outsideWorkingHours')}
+                            data-testid="out-of-hours-badge"
+                          >
+                            {t('appointments.outsideWorkingHoursShort')}
+                          </span>
+                        )}
+                      </span>
                       <span className="block truncate text-[10px] font-bold text-slate-500">{appointment.time}</span>
                     </div>
                   );
