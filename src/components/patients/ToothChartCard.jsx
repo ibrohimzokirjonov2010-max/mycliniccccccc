@@ -21,6 +21,7 @@ import {
   fdiChartImageFlip,
   fdiCrownDown,
   fdiGridTemplate,
+  fdiHalfTabLabel,
   fdiLengthWeight,
   fdiWidthWeight,
   internalIdToFdi,
@@ -1202,7 +1203,7 @@ export default function ToothChartCard({
                           archHalf === 'right' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                         )}
                       >
-                        {dentition === 'child' ? t('toothChart.archRightChild') : t('toothChart.archRightAdult')}
+                        {fdiHalfTabLabel(upper.slice(0, splitAt(upper)), lower.slice(0, splitAt(lower)))}
                       </button>
                       <button
                         type="button"
@@ -1218,13 +1219,11 @@ export default function ToothChartCard({
                           archHalf === 'left' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                         )}
                       >
-                        {dentition === 'child' ? t('toothChart.archLeftChild') : t('toothChart.archLeftAdult')}
+                        {fdiHalfTabLabel(upper.slice(splitAt(upper)), lower.slice(splitAt(lower)))}
                       </button>
                     </div>
                     <p className="odonto-scroll-hint">
-                      {dentition === 'child'
-                        ? t('toothChart.leftHalfHintChild')
-                        : t('toothChart.leftHalfHintAdult')}
+                      {t('toothChart.leftHalfHint', { tab: fdiHalfTabLabel(upper.slice(splitAt(upper)), lower.slice(splitAt(lower))) })}
                     </p>
                   </>
                 )}

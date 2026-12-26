@@ -10,7 +10,10 @@ import {
   CHILD_UPPER_ROW,
   fdiChartImageFlip,
   fdiChartRows,
+  fdiHalfTabLabel,
   fdiMesialIsRight,
+  fdiQuadrantLabelMeta,
+  fdiTeethSideMeta,
 } from './fdiNotation.js';
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
@@ -44,6 +47,29 @@ test('lower tooth art is mirrored and mesial faces the midline after the swap', 
   assert.equal(fdiMesialIsRight(46), false);
   const overlay = read('../components/patients/ToothSurfaceOverlay.jsx');
   assert.match(overlay, /screenLeftHalf = \[1, 3, 5, 7\]/);
+});
+
+test('quadrant maps to patient jaw and side for chart labels', () => {
+  assert.deepEqual(fdiQuadrantLabelMeta(1), { jaw: 'upper', side: 'right' });
+  assert.deepEqual(fdiQuadrantLabelMeta(2), { jaw: 'upper', side: 'left' });
+  assert.deepEqual(fdiQuadrantLabelMeta(3), { jaw: 'lower', side: 'left' });
+  assert.deepEqual(fdiQuadrantLabelMeta(4), { jaw: 'lower', side: 'right' });
+  assert.deepEqual(fdiQuadrantLabelMeta(5), { jaw: 'upper', side: 'right' });
+  assert.deepEqual(fdiQuadrantLabelMeta(6), { jaw: 'upper', side: 'left' });
+  assert.deepEqual(fdiQuadrantLabelMeta(7), { jaw: 'lower', side: 'left' });
+  assert.deepEqual(fdiQuadrantLabelMeta(8), { jaw: 'lower', side: 'right' });
+  assert.deepEqual(fdiTeethSideMeta([38, 37, 36, 35, 34, 33, 32, 31]), {
+    jaw: 'lower', side: 'left', from: '38', to: '31', range: '38–31',
+  });
+  assert.deepEqual(fdiTeethSideMeta([41, 42, 43, 44, 45, 46, 47, 48]), {
+    jaw: 'lower', side: 'right', from: '41', to: '48', range: '41–48',
+  });
+  assert.equal(fdiHalfTabLabel(ADULT_UPPER_ROW.slice(0, 8), ADULT_LOWER_ROW.slice(0, 8)), '18–11 / 38–31');
+  assert.equal(fdiHalfTabLabel(ADULT_UPPER_ROW.slice(8), ADULT_LOWER_ROW.slice(8)), '21–28 / 41–48');
+  const arch = read('../components/implants/ImplantWizardArch.jsx');
+  assert.match(arch, /fdiTeethSideMeta\(list\)/);
+  assert.match(arch, /fdiHalfTabLabel/);
+  assert.doesNotMatch(arch, /const side = right \? t\('remaining\.implants\.arch\.rightShort'\)/);
 });
 
 test('patient chart card reads the shared lower-row order and swaps lower side labels', () => {

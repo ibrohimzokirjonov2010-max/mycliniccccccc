@@ -188,6 +188,43 @@ export function fdiLowerImageFlip() {
   return true;
 }
 
+/**
+ * Patient side and jaw for an FDI quadrant.
+ * 1/5 upper right, 2/6 upper left, 3/7 lower left, 4/8 lower right.
+ */
+export function fdiQuadrantLabelMeta(quadrant) {
+  const q = Number(quadrant);
+  if (q === 1 || q === 5) return { jaw: 'upper', side: 'right' };
+  if (q === 2 || q === 6) return { jaw: 'upper', side: 'left' };
+  if (q === 3 || q === 7) return { jaw: 'lower', side: 'left' };
+  if (q === 4 || q === 8) return { jaw: 'lower', side: 'right' };
+  return { jaw: '', side: '' };
+}
+
+export function fdiRangeText(fdis) {
+  const list = (fdis || []).map(Number).filter((n) => Number.isFinite(n));
+  if (!list.length) return '';
+  return `${list[0]}–${list[list.length - 1]}`;
+}
+
+/** Side/jaw/range for the teeth actually shown in a chart half. */
+export function fdiTeethSideMeta(fdis) {
+  const list = (fdis || []).map(Number).filter((n) => Number.isFinite(n));
+  if (!list.length) return { jaw: '', side: '', from: '', to: '', range: '' };
+  const meta = fdiQuadrantLabelMeta(Math.floor(list[0] / 10));
+  return {
+    ...meta,
+    from: String(list[0]),
+    to: String(list[list.length - 1]),
+    range: fdiRangeText(list),
+  };
+}
+
+/** Truthful half-tab title covering both rows, e.g. "18–11 / 38–31". */
+export function fdiHalfTabLabel(upperFdis, lowerFdis) {
+  return [fdiRangeText(upperFdis), fdiRangeText(lowerFdis)].filter(Boolean).join(' / ');
+}
+
 export function assertUniqueFdis(fdis, expectedCount) {
   const nums = fdis.map(Number).filter((n) => Number.isFinite(n));
   const dupes = findDuplicateFdis(nums);

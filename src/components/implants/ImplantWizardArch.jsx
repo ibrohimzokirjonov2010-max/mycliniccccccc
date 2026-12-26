@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import './implantWizard.css';
-import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, fdiChartImageFlip, fdiCrownDown, fdiGridTemplate, fdiLengthWeight, fdiWidthWeight } from '@/lib/fdiNotation';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, fdiChartImageFlip, fdiCrownDown, fdiGridTemplate, fdiHalfTabLabel, fdiLengthWeight, fdiTeethSideMeta, fdiWidthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrc, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -116,17 +116,22 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
     const right = archHalf === 'right';
     const up = right ? UPPER_FDI.slice(0, 8) : UPPER_FDI.slice(8);
     const lo = right ? LOWER_FDI.slice(0, 8) : LOWER_FDI.slice(8);
-    const side = right ? t('remaining.implants.arch.rightShort') : t('remaining.implants.arch.leftShort');
-    const Row = ({ list, label, upper }) => (
+    const firstTab = fdiHalfTabLabel(UPPER_FDI.slice(0, 8), LOWER_FDI.slice(0, 8));
+    const secondTab = fdiHalfTabLabel(UPPER_FDI.slice(8), LOWER_FDI.slice(8));
+    const Row = ({ list, label, upper }) => {
+      const meta = fdiTeethSideMeta(list);
+      const side = meta.side === 'right' ? t('remaining.implants.arch.rightShort') : t('remaining.implants.arch.leftShort');
+      const caption = `${label} (${side}) ${meta.range}`;
+      return (
       <div className="flex items-stretch gap-1.5">
-        <div className="w-[58px] shrink-0 rounded-xl bg-emerald-50 text-emerald-800 text-[13px] font-semibold flex items-center justify-center text-center leading-tight px-1">{label}<br />({side})</div>
+        <div className="w-[78px] shrink-0 rounded-xl bg-emerald-50 text-emerald-800 text-[12px] font-semibold flex items-center justify-center text-center leading-tight px-1" data-testid={upper ? 'arch-row-label-upper' : 'arch-row-label-lower'}>{caption}</div>
         <div className="flex-1 min-w-0 grid grid-cols-8 gap-0.5 rounded-xl bg-slate-50 px-1 py-1.5">
           {list.map((n) => {
             const sel = selectedSet.has(String(n));
             const act = String(activeFdi || '') === String(n);
             const art = toothArt(n, toothStatuses);
             return (
-              <button key={n} type="button" data-fdi={n} data-testid={`implant-wizard-tooth-${n}`} data-chart-status={art.status} aria-pressed={sel} aria-label={`${n}-tish`} onClick={() => onToggle(String(n))}
+              <button key={n} type="button" data-fdi={n} data-testid={`implant-wizard-tooth-${n}`} data-chart-status={art.status} aria-pressed={sel} aria-label={`${n}`} onClick={() => onToggle(String(n))}
                 className={cn('flex flex-col items-center rounded-lg min-h-[72px] pt-0.5', (sel || act) && 'bg-teal-50 ring-2 ring-[#0d9488]', art.marked && !sel && !act && 'ring-2 ring-indigo-400')}>
                 <img src={getToothIllustrationSrc(n, art.kind)} alt="" draggable={false} className={cn('h-[52px] w-full object-contain pointer-events-none', fdiChartImageFlip(n) && 'tooth-art-mirror')} style={{ objectPosition: upper ? 'center bottom' : 'center top' }} />
                 <span className={cn('mt-0.5 text-[13px] font-semibold tabular-nums', sel ? 'text-[#0d9488] font-extrabold' : art.marked ? 'text-indigo-700' : 'text-slate-700')}>{n}</span>
@@ -135,16 +140,17 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
           })}
         </div>
       </div>
-    );
+      );
+    };
     return (
       <div className="implant-wizard-arch w-full select-none" data-testid="implant-wizard-arch" data-layout="phone-halves">
         <div className="mb-2 grid grid-cols-2 gap-2" data-testid="arch-half-tabs">
           <button type="button" data-testid="arch-half-right" onClick={() => setArchHalf('right')}
-            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>{t('remaining.implants.arch.rightTeeth')}</button>
+            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>{firstTab}</button>
           <button type="button" data-testid="arch-half-left" onClick={() => setArchHalf('left')}
-            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', !right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>{t('remaining.implants.arch.leftTeeth')}</button>
+            className={cn('h-11 rounded-xl text-[13px] font-bold px-1', !right ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600')}>{secondTab}</button>
         </div>
-        <p className="text-right text-[13px] font-semibold text-rose-500 mb-2">{right ? t('remaining.implants.arch.leftHint') : t('remaining.implants.arch.rightHint')}</p>
+        <p className="text-right text-[13px] font-semibold text-rose-500 mb-2">{right ? t('remaining.implants.arch.leftHint', { tab: secondTab }) : t('remaining.implants.arch.rightHint', { tab: firstTab })}</p>
         <div className="rounded-2xl border border-slate-200 p-2 space-y-2">
           <Row list={up} label={t('remaining.implants.arch.upper')} upper />
           <Row list={lo} label={t('remaining.implants.arch.lower')} />
@@ -176,7 +182,7 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
                     archHalf === 'right' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                   )}
                 >
-                  {t('remaining.implants.arch.rightShortRange')}
+                  {fdiHalfTabLabel(UPPER_FDI.slice(0, 8), LOWER_FDI.slice(0, 8))}
                 </button>
                 <button
                   type="button"
@@ -192,11 +198,11 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
                     archHalf === 'left' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700',
                   )}
                 >
-                  {t('remaining.implants.arch.leftShortRange')}
+                  {fdiHalfTabLabel(UPPER_FDI.slice(8), LOWER_FDI.slice(8))}
                 </button>
               </div>
               <p className="odonto-scroll-hint">
-                {scrollHint || t('remaining.implants.arch.scrollHint')}
+                {scrollHint || t('remaining.implants.arch.scrollHint', { tab: fdiHalfTabLabel(UPPER_FDI.slice(8), LOWER_FDI.slice(8)) })}
               </p>
             </>
           )}
