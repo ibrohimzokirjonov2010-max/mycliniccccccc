@@ -259,7 +259,7 @@ export function AppointmentQuickView({ appointment, onClose, onEdit, rect }) {
     try {
       toast.loading(t('remaining.appointments.patientPhotoUploading'), { id: "quick-patient-photo" });
       const compressed = await compressImage(file, { maxWidth: 500, maxHeight: 500, quality: 0.8 });
-      await base44.entities.Patient.update(a.patient_id, { photo_url: compressed, photo: compressed });
+      await base44.entities.Patient.update(a.patient_id, { photo_url: compressed, photo: compressed }, { silent: true });
       setCurrentPhoto(compressed);
       a.patient_photo = compressed;
       a.photo_url = compressed;

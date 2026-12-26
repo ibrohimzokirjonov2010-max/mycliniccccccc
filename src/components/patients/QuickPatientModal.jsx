@@ -14,7 +14,8 @@ import { readPhoneMaskChange, capitalizeName, capitalizeAsYouType, formatMoneyAm
 import { isTreatingClinician, clinicianDisplayName } from '@/lib/treatingDoctor';
 import { isLinkedPlanInternal } from '@/lib/paymentDebt';
 import { Switch } from '@/components/ui/switch';
-import { createPatientSaveId, patientSaveErrorMessage } from '@/lib/patientSave';
+import { createPatientSaveId } from '@/lib/patientSave';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { tashkentToday } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
 
@@ -173,7 +174,7 @@ export default function QuickPatientModal() {
         birth_date: null, important_info: '', comment: '', payer: '', discount_percent: 0,
         contact: '', main_treatment_provider: doctorId, card_number: '',
         registration_date: tashkentToday(), notes: '',
-      });
+      }, { silent: true });
       if (!patient?.id || patient?.error) throw new Error(patient?.error || t('patients.quick.createFailed'));
 
       if (withPlan && planRows.length > 0) {
@@ -193,7 +194,7 @@ export default function QuickPatientModal() {
           status: 'Planned', priority: 'Medium', total_price: planTotal,
           discount_amount: 0, discount_percent: 0, paid_amount: 0, notes: '',
           start_date: today, tooth_number: teethUsed.join(', '), services: consolidated, installment_plan: null,
-        });
+        }, { silent: true });
         if (!plan || plan.error) throw new Error(plan?.error || t('patients.quick.planCreateFailed'));
 
         if (planTotal > 0) {
@@ -201,7 +202,7 @@ export default function QuickPatientModal() {
             patient_id: patient.id, patient_name: patient.full_name || fullName, doctor_id: doctorId,
             type: 'Debt', category: displayCategory, amount: planTotal, method: '—', date: today,
             notes: `Linked to Plan: ${plan.id}`,
-          });
+          }, { silent: true });
           const allPays = await base44.entities.Payment.filter({ patient_id: patient.id }, '-date', 500);
           const sum = (type) => allPays.filter(p => p.type?.toLowerCase() === type).reduce((s, p) => s + (p.amount || 0), 0);
           const discount = allPays
@@ -211,7 +212,7 @@ export default function QuickPatientModal() {
           await base44.entities.Patient.update(patient.id, {
             total_paid: paid,
             total_debt: Math.max(0, sum('debt') - paid + sum('refund') - discount),
-          });
+          }, { silent: true });
         }
 
         // Same pending implant records as NewPatientFlow.
@@ -231,8 +232,11 @@ export default function QuickPatientModal() {
               incomplete_data: true, needs_fill: true, created_at: today,
               // i18n-allow: stored clinical status
               notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
-            });
-          } catch (e) { console.error('Quick patient implant create failed:', e); }
+            }, { silent: true });
+          } catch (e) {
+            console.error('Quick patient implant create failed:', e);
+            toast.warning(t('patients.quick.implantRecordFailed'));
+          }
         }
       }
 
@@ -242,7 +246,7 @@ export default function QuickPatientModal() {
       navigate(`/patients/${patient.id}`);
     } catch (error) {
       console.error('[Tezkor] create failed:', error);
-      if (!error?.notified) toast.error(patientSaveErrorMessage(error));
+      if (!error?.notified) toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
     } finally {
       setSaving(false);
     }

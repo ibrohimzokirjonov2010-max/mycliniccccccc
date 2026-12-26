@@ -80,7 +80,7 @@ export async function syncPatientBalance(patientId, cache) {
   // Summing every Debt row counted a Planned implant plan twice (1 270 000 vs 20 000).
   const patch = storedPatientBalance(payments, plans, patientId);
   const ledger = ledgerForPatient(payments, plans, patientId);
-  await base44.entities.Patient.update(patientId, patch);
+  await base44.entities.Patient.update(patientId, patch, cache?.silent ? { silent: true } : undefined);
   const done = (plans || []).reduce((count, plan) => count + (plan.services || []).filter(isDone).length, 0);
   const all = (plans || []).reduce((count, plan) => count + (plan.services || []).length, 0);
   const plansPrice = (plans || []).reduce((total, plan) => total + (Number(plan.total_price) || 0), 0);

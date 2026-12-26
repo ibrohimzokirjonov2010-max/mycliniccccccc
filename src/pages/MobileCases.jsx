@@ -133,7 +133,7 @@ export default function MobileCases() {
     try {
       const saved = await base44.entities.CaseCategory.create({
         name: trimmed
-      });
+      }, { silent: true });
 
       if (saved) {
         setCustomTags([...customTags, trimmed]);
@@ -142,7 +142,8 @@ export default function MobileCases() {
         toast.success(t('remaining.cases.categorySavedShort', { name: trimmed }));
       }
     } catch (e) {
-      console.warn(t('remaining.cases.categoryTempSaveShort'), e.message);
+      console.warn(t('remaining.cases.categoryTempSaveShort'), e);
+      toast.warning(t('remaining.cases.categoryTempSaveShort'));
       setCustomTags([...customTags, trimmed]);
       setActiveTag(trimmed);
       setIsTagModalOpen(false);
@@ -315,7 +316,7 @@ export default function MobileCases() {
                 clinic_id: clinicId
              };
 
-             const saved = await base44.entities.Case.create(caseToSave);
+             const saved = await base44.entities.Case.create(caseToSave, { silent: true });
              if (saved?.id && saved.server) {
                 const enriched = {
                   ...saved,

@@ -734,7 +734,7 @@ export default function SuperAdmin() {
       if (editingUser) {
         const payload = { ...userForm };
         delete payload.password;
-        await base44.auth.updateUser(editingUser.id, payload);
+        await base44.auth.updateUser(editingUser.id, payload, { silent: true });
         if (password && !devPreview) {
           const response = await adminApi('set-user-password', {
             method: 'POST',

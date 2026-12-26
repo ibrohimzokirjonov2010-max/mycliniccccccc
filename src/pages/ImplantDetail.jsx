@@ -509,7 +509,7 @@ export default function ImplantDetail() {
       await base44.entities.Implant.update(realImplantId, {
         xray_urls: nextUrls,
         stage_media: nextStageMedia,
-      });
+      }, { silent: true });
 
       toast.success(t('implants.detail.photoSaved', { slot: slotKey }));
       load();
@@ -536,7 +536,7 @@ export default function ImplantDetail() {
     try {
       await base44.entities.Implant.update(realImplantId, {
         timeline: updatedTimeline
-      });
+      }, { silent: true });
       setAddMilestoneOpen(false);
       toast.success(t('implants.detail.stageAdded'));
       load();
@@ -625,14 +625,17 @@ export default function ImplantDetail() {
         payload.tooth_data_map = nextToothDataMap;
       }
 
-      await base44.entities.Implant.update(realImplantId, payload);
+      await base44.entities.Implant.update(realImplantId, payload, { silent: true });
 
       toast.success(t('implants.detail.stageAdvanced', { tooth: toothFdi || activeTooth.id, stage: t(STEP_STATUS_KEY[step.id] || 'implants.status.placed') }), {
         icon: '🦷',
       });
       // Reja qatorlari holati implant bosqichiga mos yangilanadi (qarz summasi o'zgarmaydi).
       await autoSyncImplantPlan({ ...implant, ...payload, id: realImplantId })
-        .catch((planErr) => console.error('Implant plan status sync failed:', planErr));
+        .catch((planErr) => {
+          console.error('Implant plan status sync failed:', planErr);
+          toast.warning(t('remaining.implants.form.planSyncFailed'));
+        });
       load();
     } catch (err) {
       console.error(err);
@@ -691,9 +694,12 @@ export default function ImplantDetail() {
       await base44.entities.Implant.update(realImplantId, {
         services_list: updatedServices,
         timeline
-      });
+      }, { silent: true });
       syncImplantPlan({ ...implant, id: realImplantId, services_list: updatedServices }, { createPlan: false })
-        .catch((planErr) => console.error('Implant plan sync failed:', planErr));
+        .catch((planErr) => {
+          console.error('Implant plan sync failed:', planErr);
+          toast.warning(t('remaining.implants.form.planSyncFailed'));
+        });
       setServiceModalOpen(false);
       toast.success(t('implants.detail.serviceAdded'), {
         duration: 2500,
@@ -718,9 +724,12 @@ export default function ImplantDetail() {
     try {
       await base44.entities.Implant.update(realImplantId, {
         services_list: updatedServices
-      });
+      }, { silent: true });
       syncImplantPlan({ ...implant, id: realImplantId, services_list: updatedServices }, { createPlan: false })
-        .catch((planErr) => console.error('Implant plan sync failed:', planErr));
+        .catch((planErr) => {
+          console.error('Implant plan sync failed:', planErr);
+          toast.warning(t('remaining.implants.form.planSyncFailed'));
+        });
       toast.success(t('implants.detail.serviceDeleted'), {
         duration: 2500,
       });
@@ -747,7 +756,7 @@ export default function ImplantDetail() {
     if (toothKey) payload.tooth_data_map = nextMap;
     setImplant((prev) => (prev ? { ...prev, ...payload } : prev));
     try {
-      await base44.entities.Implant.update(realImplantId, payload);
+      await base44.entities.Implant.update(realImplantId, payload, { silent: true });
       toast.success(t('implants.detail.passportSaved'));
     } catch (err) {
       console.error(err);

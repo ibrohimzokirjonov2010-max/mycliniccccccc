@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { callerWriteErrorText, userFacingWriteError } from '@/api/entityWrite';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -210,7 +211,7 @@ export default function Settings() {
         image: compressed
       };
 
-      await base44.auth.updateUser(currentUser.id, updateData);
+      await base44.auth.updateUser(currentUser.id, updateData, { silent: true });
       
       const updatedUser = { ...currentUser, ...updateData };
       setCurrentUser(updatedUser);
@@ -240,7 +241,7 @@ export default function Settings() {
         image: ''
       };
 
-      await base44.auth.updateUser(currentUser.id, updateData);
+      await base44.auth.updateUser(currentUser.id, updateData, { silent: true });
       
       const updatedUser = { ...currentUser, ...updateData };
       setCurrentUser(updatedUser);
@@ -315,14 +316,14 @@ export default function Settings() {
       await base44.entities.User.update(doctor.id, {
         ...safeDoctor,
         workingHours: schedule
-      });
+      }, { silent: true });
       toast.success(t('settings.doctorHoursSaved', { name: doctor.name }));
       setEditingScheduleDoctorId(null);
       notifyScheduleSaved();
       await load();
     } catch (e) {
       console.error('Save schedule error:', e);
-      toast.error(t('settings.doctorHoursSaveError'));
+      toast.error(callerWriteErrorText(e, t('settings.doctorHoursSaveError')));
     } finally {
       setSaving(false);
     }
@@ -361,7 +362,7 @@ export default function Settings() {
         updatedFields.current_password = myProfileForm.currentPassword;
       }
 
-      await base44.auth.updateUser(currentUser.id, updatedFields);
+      await base44.auth.updateUser(currentUser.id, updatedFields, { silent: true });
       
       const updatedUser = { ...currentUser, ...updatedFields };
       delete updatedUser.password;
@@ -383,7 +384,7 @@ export default function Settings() {
       await load();
     } catch (err) {
       console.error('Error saving profile:', err);
-      toast.error(t('settings.genericError', { message: err.message || '' }));
+      toast.error(userFacingWriteError(err, t('common.saveFailedRetry')));
     } finally {
       setSavingMyProfile(false);
     }
@@ -411,14 +412,14 @@ export default function Settings() {
       await base44.entities.User.update(currentUser.id, {
         ...safeUser,
         workingHours: mySchedule
-      });
+      }, { silent: true });
       setSavedSchedule(mySchedule);
       notifyScheduleSaved();
       toast.success(t('settings.schedule.saved'));
       await load();
     } catch (err) {
       console.error('Error saving schedule:', err);
-      toast.error(t('settings.schedule.saveError'));
+      toast.error(callerWriteErrorText(err, t('settings.schedule.saveError')));
     } finally {
       setSavingMySchedule(false);
     }

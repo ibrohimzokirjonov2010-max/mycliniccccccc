@@ -239,9 +239,9 @@ export default function MobileLeadsV6() {
     setSaving(true);
     try {
       if (editingLead) {
-        await base44.entities.Lead.update(editingLead.id, payload);
+        await base44.entities.Lead.update(editingLead.id, payload, { silent: true });
       } else {
-        await base44.entities.Lead.create(payload);
+        await base44.entities.Lead.create(payload, { silent: true });
       }
       setShowAddModal(false);
       resetForm();
@@ -257,7 +257,7 @@ export default function MobileLeadsV6() {
   const updateStatus = async (leadId, newStatus) => {
     try {
       setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: newStatus } : l));
-      await base44.entities.Lead.update(leadId, { status: newStatus });
+      await base44.entities.Lead.update(leadId, { status: newStatus }, { silent: true });
       toast.success(t('remaining.leads.statusUpdated'));
       setShowStatusModal(false);
       loadLeads();

@@ -9,6 +9,7 @@ import {
   ShieldCheck, AlertCircle, Sparkles, ExternalLink
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { displayBrandName } from '@/lib/brand';
 import { supabase, crmAuthApi } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -294,7 +295,7 @@ export default function PublicClinicPage() {
         notes: t('remaining.public.onlineBookingNote')
       };
       
-      const newPatient = await base44.entities.Patient.create(patientData);
+      const newPatient = await base44.entities.Patient.create(patientData, { silent: true });
 
       // 2. Create a Lead (Lid)
       const leadData = {
@@ -307,7 +308,7 @@ export default function PublicClinicPage() {
         created_date: new Date().toISOString() // Standardized column name
       };
 
-      await base44.entities.Lead.create(leadData);
+      await base44.entities.Lead.create(leadData, { silent: true });
 
       // 3. Create a Pending Appointment linked to the patient
       const appointmentData = {
@@ -327,14 +328,14 @@ export default function PublicClinicPage() {
         created_date: new Date().toISOString()
       };
 
-      await base44.entities.Appointment.create(appointmentData);
+      await base44.entities.Appointment.create(appointmentData, { silent: true });
 
       console.log('✅ Booking completed with patient linking');
       setStep(4);
       toast.success(t('remaining.public.bookingAccepted'));
     } catch (err) {
       console.error('❌ Booking failed:', err);
-      toast.error(t('remaining.public.errorPrefix', { message: err.message || t('remaining.public.saveFailed') }));
+      toast.error(userFacingWriteError(err, t('remaining.public.saveFailed')));
       setSubmitting(false);
     }
   };

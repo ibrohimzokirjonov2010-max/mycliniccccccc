@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { landingError, landingT, readLandingLang, type LandingLang } from "@/lib/i18n";
+import { landingError, landingT, readLandingLang, writeLandingLang, type LandingLang } from "@/lib/i18n";
 
 const LandingI18nContext = createContext<{
   language: LandingLang;
@@ -10,21 +10,35 @@ const LandingI18nContext = createContext<{
   te: (code: string | undefined, fallback: string) => string;
 } | null>(null);
 
-export function LandingI18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<LandingLang>("uz");
+function initialLandingLang(fallback: LandingLang): LandingLang {
+  if (typeof document === "undefined") return fallback;
+  const fromHtml = document.documentElement.lang;
+  if (fromHtml === "ru" || fromHtml === "en" || fromHtml === "uz") return fromHtml;
+  return readLandingLang();
+}
+
+export function LandingI18nProvider({
+  children,
+  initialLang = "uz",
+}: {
+  children: ReactNode;
+  initialLang?: LandingLang;
+}) {
+  const [language, setLanguageState] = useState<LandingLang>(() => initialLandingLang(initialLang));
 
   useEffect(() => {
     const saved = readLandingLang();
     setLanguageState(saved);
     document.documentElement.lang = saved;
+    writeLandingLang(saved);
   }, []);
 
   const value = useMemo(() => ({
     language,
     setLanguage: (lang: LandingLang) => {
-      setLanguageState(lang);
-      try { localStorage.setItem("app_language", lang); } catch { /* ignore */ }
-      document.documentElement.lang = lang;
+      const next = writeLandingLang(lang);
+      setLanguageState(next);
+      document.documentElement.lang = next;
     },
     t: (key: string, vars?: Record<string, string | number>) => landingT(language, key, vars),
     te: (code: string | undefined, fallback: string) => landingError(language, code, fallback),

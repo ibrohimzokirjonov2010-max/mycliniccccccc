@@ -213,7 +213,7 @@ export default function MobilePatientsV2() {
                     type="button"
                     onClick={openQuickPatient}
                     data-testid="mobile-patients-tezkor"
-                    aria-label={t('patients.quick')}
+                    aria-label={t('patients.quick.title')}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-[15px] font-bold text-white shadow-sm shadow-orange-500/25 active:scale-[0.98]"
                   >
                     ⚡

@@ -24,6 +24,11 @@ test('register Google stays gated by role but a click explains the missing choic
   assert.equal(button.includes('disabled={disabled || needsRole}'), false);
 });
 
+test('login Google button uses the translated continue label', () => {
+  assert.match(button, /t\('signup\.google'\)/);
+  assert.equal(button.includes('Google bilan davom etish'), false);
+});
+
 test('a missing or blocked GSI iframe never leaves the Google button silent', () => {
   assert.match(button, /onClick=\{onFaceClick\}/);
   assert.equal(button.includes('onClick={sameWindow ? startRedirect : undefined}'), false);

@@ -148,7 +148,7 @@ export default function MobileLeadsV5() {
       // Optimistic UI
       setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: nextStatus } : l));
       
-      await base44.entities.Lead.update(lead.id, { status: nextStatus });
+      await base44.entities.Lead.update(lead.id, { status: nextStatus }, { silent: true });
       toast.success(t('remaining.leads.stageUpdated'), {
         description: t('remaining.leads.movedToStage', { name: lead.name || t('remaining.leads.clientFallback'), stage: statusConfig[nextStatus].label })
       });

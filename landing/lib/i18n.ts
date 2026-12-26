@@ -729,6 +729,10 @@ export function landingError(lang: LandingLang, code: string | undefined, fallba
   return translated === code ? landingT(lang, fallback) : translated;
 }
 
+export function normalizeLandingLang(value: string | null | undefined): LandingLang {
+  return value === "ru" || value === "en" || value === "uz" ? value : "uz";
+}
+
 export function readLandingLang(): LandingLang {
   try {
     const stored = localStorage.getItem("app_language");
@@ -736,5 +740,18 @@ export function readLandingLang(): LandingLang {
   } catch {
     /* ignore */
   }
+  try {
+    const match = document.cookie.match(/(?:^|; )app_language=(uz|ru|en)(?:;|$)/);
+    if (match) return match[1] as LandingLang;
+  } catch {
+    /* ignore */
+  }
   return "uz";
+}
+
+export function writeLandingLang(lang: LandingLang) {
+  const next = normalizeLandingLang(lang);
+  try { localStorage.setItem("app_language", next); } catch { /* ignore */ }
+  try { document.cookie = `app_language=${next}; path=/; max-age=31536000; samesite=lax`; } catch { /* ignore */ }
+  return next;
 }

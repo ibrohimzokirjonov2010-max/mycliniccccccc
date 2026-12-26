@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { LandingI18nProvider } from "@/components/i18n-provider";
-import { landingT } from "@/lib/i18n";
+import { landingT, normalizeLandingLang } from "@/lib/i18n";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -36,11 +37,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+const LANG_BOOT = `(function(){try{var l=localStorage.getItem("app_language");if(l!=="ru"&&l!=="en"&&l!=="uz"){var m=document.cookie.match(/(?:^|; )app_language=(uz|ru|en)(?:;|$)/);l=m?m[1]:"";}if(l==="ru"||l==="en"||l==="uz"){document.documentElement.lang=l;}}catch(e){}})();`;
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const jar = await cookies();
+  const lang = normalizeLandingLang(jar.get("app_language")?.value);
   return (
-    <html lang="uz" className={sans.variable}>
+    <html lang={lang} className={sans.variable}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT }} />
+      </head>
       <body className={`${sans.className} antialiased`}>
-        <LandingI18nProvider>{children}</LandingI18nProvider>
+        <LandingI18nProvider initialLang={lang}>{children}</LandingI18nProvider>
       </body>
     </html>
   );
