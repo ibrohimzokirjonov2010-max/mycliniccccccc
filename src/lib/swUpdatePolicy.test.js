@@ -120,6 +120,7 @@ test('the worker does not navigate clients and the page reloads in one place', (
   assert.match(notice, /label: UPDATE_READY_ACTION/);
   assert.equal(UPDATE_READY_TITLE, 'Yangi versiya tayyor');
   assert.equal(UPDATE_READY_ACTION, 'Yangilash');
+  assert.match(fs.readFileSync(new URL('./swUpdatePolicy.js', import.meta.url), 'utf8'), /remaining\.api\.updateReady/);
 });
 
 test('chunk reload stays once per build and does not share the app-update loop', () => {

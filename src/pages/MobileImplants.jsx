@@ -609,10 +609,13 @@ export default function MobileImplants() {
       item.id === implant.id ? { ...item, lifecycle_status: statusLabel } : item
     ));
     try {
-      await base44.entities.Implant.update(implant.id, { lifecycle_status: statusLabel });
+      await base44.entities.Implant.update(implant.id, { lifecycle_status: statusLabel }, { silent: true });
       toast.success(t('implants.statusUpdated'));
       await autoSyncImplantPlan({ ...implant, lifecycle_status: statusLabel })
-        .catch((planErr) => console.error('Implant plan status sync failed:', planErr));
+        .catch((planErr) => {
+          console.error('Implant plan status sync failed:', planErr);
+          toast.warning(t('remaining.implants.form.planSyncFailed'));
+        });
       setStatusSheet({ open: false, implant: null });
     } catch (e) {
       setImplants(oldImplants);

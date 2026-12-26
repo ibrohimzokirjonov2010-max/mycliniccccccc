@@ -276,6 +276,7 @@ export default function ImplantForm({
   relatedImplants = [],
   onSaved,
   knownPatientImplants,
+  startAtServices = false,
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -336,7 +337,7 @@ export default function ImplantForm({
   useEffect(() => {
     if (!open) setSaving(false);
   }, [open]);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(startAtServices ? 2 : 1);
   const [newPatientOpen, setNewPatientOpen] = useState(false);
   const isPhoneWizard = useIsMobile(768);
   const [localPatients, setLocalPatients] = useState(patients);
@@ -545,10 +546,37 @@ export default function ImplantForm({
     setPlanName(IMPLANT_PLAN_DEFAULT_NAME);
     setPlanNameTouched(false);
     setCreatePlan(true);
-    setStep(1);
+    setStep(startAtServices && !implant ? 2 : 1);
+    if (startAtServices && !implant) {
+      const patient = (patients || [])[0];
+      setForm((prev) => ({
+        ...prev,
+        patient_id: patient?.id || '',
+        patient_name: patient?.full_name || patient?.name || '',
+        patient_phone: patient?.phone || '',
+        tooth_numbers: ['16'],
+        doctor: prev.doctor || 'Preview Doctor',
+        firma: prev.firma || 'Osstem',
+        brend: prev.brend || 'Osstem',
+        price: prev.price || 1500000,
+        diameter: '4.0',
+        length: '10',
+      }));
+      setToothDataMap({
+        16: {
+          service_name: 'Implant',
+          price: 1500000,
+          firma: 'Osstem',
+          brend: 'Osstem',
+          diameter: '4.0',
+          length: '10',
+        },
+      });
+      setActiveFdi('16');
+    }
     setFormError('');
     setFacturaPreviewOpen(false);
-  }, [open, implant?.id, resetForm]);
+  }, [open, implant?.id, resetForm, startAtServices, patients]);
 
   useEffect(() => {
     if (wizardBodyRef.current) wizardBodyRef.current.scrollTop = 0;

@@ -154,7 +154,7 @@ export default function Leads() {
 
   // ─── Mutations ────────────────────────────────────────────────────────
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
+    mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data, { silent: true }),
     onMutate: async ({ id, data }) => {
       await queryClient.cancelQueries({ queryKey: ['leads'] });
       const previousLeads = queryClient.getQueryData(['leads']);
@@ -173,7 +173,7 @@ export default function Leads() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: (data) => editLead ? base44.entities.Lead.update(editLead.id, data) : base44.entities.Lead.create(data),
+    mutationFn: (data) => editLead ? base44.entities.Lead.update(editLead.id, data, { silent: true }) : base44.entities.Lead.create(data, { silent: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       setModalOpen(false);
@@ -201,8 +201,8 @@ export default function Leads() {
         clinic_id: userClinic,
         status: 'Active',
         notes: t('remaining.leads.convertedFromLeadsNote', { notes: targetLead.notes || '' })
-      });
-      await base44.entities.Lead.update(targetLead.id, { status: 'converted' });
+      }, { silent: true });
+      await base44.entities.Lead.update(targetLead.id, { status: 'converted' }, { silent: true });
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       toast.success(t('remaining.leads.convertSuccess'));
     } catch (err) {
@@ -477,7 +477,7 @@ export default function Leads() {
           };
           
           if (leadData.phone) {
-             await base44.entities.Lead.create(leadData);
+             await base44.entities.Lead.create(leadData, { silent: true });
              successCount++;
           }
         }

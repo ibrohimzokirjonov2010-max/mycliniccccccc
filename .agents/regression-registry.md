@@ -24,6 +24,67 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Bemor saqlanganda faqat uchrashuv formasiga tanlanadi, mahalliy ro'yxatga qo'shiladi va `['patients']` yangilanadi. Ota `onSaved` chaqirilmaydi. Ichki bemor oynasi yashirilganda appointment `onOpenChange` ota oynani yopmaydi.
 - **Qaytalamaslik choralari:** `handleNewPatientSaved` ichida `onSaved()` chaqirmang. `Appointments.handleSaved` ni bemor yaratishga ulamang. `node --test src/lib/appointmentAddPatient.test.js` o'tsin. Ichki dialog yopilganda appointment `open` ni false qilmang.
 
+### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/extraServiceCategories.js`](src/lib/extraServiceCategories.js)
+  - [`src/lib/extraServiceCategories.test.js`](src/lib/extraServiceCategories.test.js)
+  - [`src/components/implants/ExtraServicesManagerModal.jsx`](src/components/implants/ExtraServicesManagerModal.jsx)
+- **Muammo:** Bir brauzerda klinika B klinika A ning qo‘shimcha xizmat katalogi va maxsus toifalarini ko‘rardi va o‘chira olardi. `Ko'prik` va `Ko‘prik` alohida toifa deb qabul qilinardi.
+- **Sababi:** Katalog `clinic_extra_services_catalog_v2` umumiy kalitda edi. `listCustomExtraCategories` shu kalitdagi xizmatlardan toifa yig‘ardi. Taqqoslash apostrof variantlarini bir xil qilmasdi.
+- **Qanday tuzatildi:** Katalog `clinic_extra_services_catalog_v3:<clinicId>` ga o‘tdi. Eski v2 faqat joriy klinikaga bir marta ko‘chiriladi, marker qo‘yiladi, v2 o‘chirilmaydi. clinicId bo‘lmasa o‘qish/yozish yo‘q. Apostrof variantlari dublikat tekshiruvida bir xil.
+- **Qaytalamaslik choralari:** Katalog va toifa kalitini clinicId siz o‘qimang. v2 ni boshqa klinikaga qayta ko‘chirmang. `node --test src/lib/extraServiceCategories.test.js` o‘tsin.
+
+### Mobil to'lov, keys ogohlantirishi va tezkor bemor yorlig'i
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePaymentsV2.jsx`](src/pages/MobilePaymentsV2.jsx)
+  - [`src/pages/MobilePatientsV2.jsx`](src/pages/MobilePatientsV2.jsx)
+  - [`src/pages/Patients.jsx`](src/pages/Patients.jsx)
+  - [`src/i18n/translations/uz.json`](src/i18n/translations/uz.json)
+- **Muammo Tavsifi:** Mobil to'lov tarmoq xatosida umumiy saqlash xatosini ko'rsatardi. Keys ogohlantirishi ikki nuqta bilan tugardi. Tezkor bemor tugmasi `patients.quick` kalitini o'qirdi.
+- **Sababi:** Mobil to'lov `common.errorSave` ishlatardi. `patients.quick` obyekt, shuning uchun `t()` xom kalitni qaytarardi.
+- **Qanday tuzatildi:** Mobil to'lov `userFacingWriteError` orqali tarmoq xabarini ko'rsatadi. Ogohlantirish matnidan ikki nuqta olib tashlandi. Tugma `patients.quick.title` ni o'qiydi.
+- **Qaytalamaslik choralari:** `aria-label` va `title` faqat satr kalitini olsin. `node --test src/i18n/i18nCoverage.test.js` o'tsin.
+
+### Silent yozuv — ikkinchi saqlash xatosi ko'rinmay qolishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Payments.jsx`](src/pages/Payments.jsx)
+  - [`src/pages/MobilePaymentsV2.jsx`](src/pages/MobilePaymentsV2.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/QuickPatientModal.jsx`](src/components/patients/QuickPatientModal.jsx)
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+- **Muammo Tavsifi:** `{ silent: true }` dan keyin bemor balansi, davolash rejasi yoki implant yozuvi yiqilsa, foydalanuvchi faqat muvaffaqiyat toastini ko'rardi.
+- **Sababi:** Ikkinchi yozuv `.catch(() => {})` yoki faqat `console.error` bilan yutilardi. Entity qatlami jim edi.
+- **Qanday tuzatildi:** Asosiy yozuv saqlangach, ikkinchi yozuv xatosi tarjima qilingan ogohlantirish toastini chiqaradi. Xato matni faqat konsolda qoladi.
+- **Qaytalamaslik choralari:** `silent: true` yozuvining xatosini toast siz yutmang. `node --test src/api/entityWrite.test.js` o'tsin.
+
+### Staff huquqlari — tarmoq xatosida ham «Права сохранены»
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/settings/StaffRolesPanel.jsx`](src/components/settings/StaffRolesPanel.jsx)
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+- **Muammo Tavsifi:** 375 RU da Staff huquqini saqlash PATCH tarmoq xatosi bilan yiqilsa, xato toast va `Права сохранены` birga chiqardi.
+- **Sababi:** `auth.updateUser` yozuv xatosini yutib, lokal ma'lumotni qaytarardi. Panel buni muvaffaqiyat deb o'qirdi.
+- **Qanday tuzatildi:** `updateUser` xatoni qayta tashlaydi. Panel yozuvni kutadi, `assertWriteSucceeded` dan keyingina success toast chiqadi. Xato bo'lsa bitta error toast.
+- **Qaytalamaslik choralari:** `updateUser` xatosini yutmang. Success toastni `await` dan oldin qo'ymang. `node --test src/api/entityWrite.test.js` o'tsin.
+
+### Sozlamalar — ish jadvali saqlanganda ikkita toast
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/api/entityWrite.js`](src/api/entityWrite.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/pages/Staff.jsx`](src/pages/Staff.jsx)
+- **Muammo Tavsifi:** `Mening ish vaqtlarim` yoki rahbar xodim jadvalini saqlaganda muvaffaqiyat va xatoda ikkita toast chiqardi.
+- **Sababi:** `User.update` `notifyEntityWrite` orqali toast chiqarardi, sahifa esa o'z `toast.success` / `toast.error` ini ham ko'rsatardi.
+- **Qanday tuzatildi:** Chaqiruvchi o'zi toast ko'rsatsa `{ silent: true }` uzatiladi. Entity qatlami sukutda toast qiladi. Pre-read abort `Saqlanmadi: mavjud yozuv o'qilmadi` bir marta, yozuvsiz qoladi.
+- **Qaytalamaslik choralari:** Jadval saqlashda `silent: true` ni olib tashlamang. Entity toastini o'chirmang, agar chaqiruvchi toast qilmasa. `node --test src/api/entityWrite.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
+
 ### Uchrashuv oynasidagi «Tanlangan» yorlig‘i
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

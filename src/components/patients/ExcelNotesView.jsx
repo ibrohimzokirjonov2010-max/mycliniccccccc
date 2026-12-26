@@ -74,7 +74,7 @@ function ExcelNotesView({
         patient_id: patientId,
         content: newNoteText.trim(),
         type: newNoteCategory || 'general',
-      });
+      }, { silent: true });
       setNewNoteText('');
       toast.success(t('patientProfile.excelNotes.added'));
       await loadNotes();

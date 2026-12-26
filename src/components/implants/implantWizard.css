@@ -1680,9 +1680,12 @@
 @media print {
   .implant-wizard-dialog,
   .implant-wizard-factura-toolbar,
+  .implant-wizard-factura-toolbar *,
   .implant-wizard-factura-teaser,
+  .ifc-print,
   .no-print {
     display: none !important;
+    visibility: hidden !important;
   }
   .implant-wizard-print-root,
   .implant-wizard-print-root * {
@@ -2215,8 +2218,11 @@
     padding: 0 !important;
   }
   html.printing-implant-factura .implant-factura-print,
-  html.printing-implant-factura-overlay .implant-wizard-factura-toolbar {
+  html.printing-implant-factura-overlay .implant-wizard-factura-toolbar,
+  .implant-wizard-factura-toolbar,
+  .ifc-print {
     display: none !important;
+    visibility: hidden !important;
   }
   html.printing-implant-factura .implant-factura-input {
     border: none !important;

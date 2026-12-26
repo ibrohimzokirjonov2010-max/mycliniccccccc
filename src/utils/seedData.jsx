@@ -57,7 +57,7 @@ export const runSeeder = async () => {
       { name: 'Salyant seali', category: 'BOLALAR STOMATOLOGIYASI', duration: 30, price: 100000, is_active: true }, // i18n-allow: seed catalog value
       { name: 'Bolalar plombasi', category: 'BOLALAR STOMATOLOGIYASI', duration: 45, price: 200000, is_active: true }, // i18n-allow: seed catalog value
     ];
-    for (const s of services) await base44.entities.Service.create(s);
+    for (const s of services) await base44.entities.Service.create(s, { silent: true });
     const createdServices = await base44.entities.Service.list('-created_date', 100);
     toast.success(translate('remaining.seed.servicesCreated', { count: services.length }));
 
@@ -74,7 +74,7 @@ export const runSeeder = async () => {
     ];
     let createdPatients = [];
     for (const p of patients) {
-      const resp = await base44.entities.Patient.create(p);
+      const resp = await base44.entities.Patient.create(p, { silent: true });
       createdPatients.push(resp);
     }
     toast.success(translate('remaining.seed.patientsCreated', { count: patients.length }));
@@ -89,7 +89,7 @@ export const runSeeder = async () => {
       { patient_id: createdPatients[2]?.id, patient_name: 'Voxidov Sardor', date: yesterday, time: '11:00', duration: 30, status: 'No-Show', type: 'Checkup', service_name: 'Konsultatsiya', price: 0, notes: 'Kelmedi' }, // i18n-allow: seed catalog value
       { patient_id: createdPatients[6]?.id, patient_name: 'Ismoilov Bekzod', date: lastWeek, time: '10:00', duration: 120, status: 'Completed', type: 'Surgery', service_name: '8-raqamli tish olish', price: 500000, notes: '48-tish olingan' }, // i18n-allow: seed catalog value
     ];
-    for (const a of appointments) await base44.entities.Appointment.create(a);
+    for (const a of appointments) await base44.entities.Appointment.create(a, { silent: true });
     toast.success(translate('remaining.seed.appointmentsCreated', { count: appointments.length }));
 
     // ==================== 4. TO'LOVLAR (Payments) ====================
@@ -109,7 +109,7 @@ export const runSeeder = async () => {
       { patient_id: null, patient_name: '', date: yesterday, amount: 1200000, method: 'Transfer', type: 'Expense', category: 'Equipment', notes: 'Yangi apparat' }, // i18n-allow: seed catalog value
       { patient_id: null, patient_name: '', date: lastWeek, amount: 300000, method: 'Cash', type: 'Expense', category: 'Rent', notes: 'Ofis ijara' }, // i18n-allow: seed catalog value
     ];
-    for (const p of payments) await base44.entities.Payment.create(p);
+    for (const p of payments) await base44.entities.Payment.create(p, { silent: true });
     toast.success(translate('remaining.seed.paymentsCreated', { count: payments.length }));
 
     // ==================== 5. OMBOR (Inventory) ====================
@@ -133,7 +133,7 @@ export const runSeeder = async () => {
       { name: 'Bur (tungsten karbid)', sku: 'BR-001', category: 'Instruments', unit: 'To\'plam', quantity: 20, min_quantity: 10, price_per_unit: 150000, supplier: 'Komet', last_restock: '2023-10-12', status: 'In Stock' }, // i18n-allow: seed catalog value
       { name: 'Bur (almaz)', sku: 'BR-002', category: 'Instruments', unit: 'To\'plam', quantity: 5, min_quantity: 5, price_per_unit: 220000, supplier: 'Komet', last_restock: '2023-09-30', status: 'Low Stock' }, // i18n-allow: seed catalog value
     ];
-    for (const i of inventory) await base44.entities.Inventory.create(i);
+    for (const i of inventory) await base44.entities.Inventory.create(i, { silent: true });
     toast.success(translate('remaining.seed.inventoryCreated', { count: inventory.length }));
 
     // ==================== 6. LIDDLAR (Leads) ====================
@@ -145,7 +145,7 @@ export const runSeeder = async () => {
       { name: 'Xolmatov Sherzod', phone: '+998 91 222 33 44', source: 'Website', status: 'Contacted', interest: 'Otdelka', date: yesterday, notes: 'Tishlarni oqartirish narxi qiziqtiradi' }, // i18n-allow: seed catalog value
       { name: 'G\'aniyeva Dilnoza', phone: '+998 95 888 99 00', source: 'Call', status: 'Lost', interest: 'Protez', date: lastWeek, notes: 'Narx qimmat deb ketdi' }, // i18n-allow: seed catalog value
     ];
-    for (const l of leads) await base44.entities.Lead.create(l);
+    for (const l of leads) await base44.entities.Lead.create(l, { silent: true });
     toast.success(translate('remaining.seed.leadsCreated', { count: leads.length }));
 
     // ==================== 7. DAVOLASH REJALARI (Treatment Plans) ====================
@@ -155,7 +155,7 @@ export const runSeeder = async () => {
       { name: 'Ismoilov Bekzod — Kompleks davolash', patient_id: createdPatients[6]?.id, patient_name: 'Ismoilov Bekzod', status: 'In Progress', priority: 'Medium', tooth_number: '', services: [{name: 'Karies davolash (3 ta)', price: 750000}, {name: 'Kanal davolash', price: 600000}], total_price: 1350000, notes: '3 ta karies + 1 ta kanal', created_date: lastWeek }, // i18n-allow: seed catalog value
       { name: 'Saidova Zulfiya — Breketlar', patient_id: createdPatients[5]?.id, patient_name: 'Saidova Zulfiya', status: 'Planned', priority: 'Low', tooth_number: '', services: [{name: 'Breketlar (keramika)', price: 6500000}], total_price: 6500000, notes: 'Yuqori jag\' breketlar', created_date: today }, // i18n-allow: seed catalog value
     ];
-    for (const tp of treatmentPlans) await base44.entities.TreatmentPlan.create(tp);
+    for (const tp of treatmentPlans) await base44.entities.TreatmentPlan.create(tp, { silent: true });
     toast.success(translate('remaining.seed.plansCreated', { count: treatmentPlans.length }));
 
     // ==================== 8. TISH YOZUVLARI (Tooth Records) ====================
@@ -166,7 +166,7 @@ export const runSeeder = async () => {
       { patient_id: createdPatients[7]?.id, tooth_number: 11, status: 'Viniyr', condition: 'Davolangan', notes: 'E-max viniyr', date: today }, // i18n-allow: seed catalog value
       { patient_id: createdPatients[7]?.id, tooth_number: 21, status: 'Viniyr', condition: 'Davolangan', notes: 'E-max viniyr', date: today }, // i18n-allow: seed catalog value
     ];
-    for (const tr of toothRecords) await base44.entities.ToothRecord.create(tr);
+    for (const tr of toothRecords) await base44.entities.ToothRecord.create(tr, { silent: true });
     toast.success(translate('remaining.seed.toothRecordsCreated', { count: toothRecords.length }));
 
     // ==================== 9. ESLATMALAR (Recalls) ====================
@@ -175,7 +175,7 @@ export const runSeeder = async () => {
       { patient_id: createdPatients[6]?.id, patient_name: 'Ismoilov Bekzod', type: 'Treatment', date: addDaysKey(today, 3), time: '14:00', status: 'Scheduled', notes: 'Kanal davolashni davom ettirish', send_sms: true, send_telegram: true }, // i18n-allow: seed catalog value
       { patient_id: createdPatients[4]?.id, patient_name: 'Nazarov Dilshod', type: 'Consultation', date: addDaysKey(today, 14), time: '11:00', status: 'Pending', notes: 'Implant konsultatsiyasi', send_sms: false, send_telegram: true }, // i18n-allow: seed catalog value
     ];
-    for (const r of recalls) await base44.entities.Recall.create(r);
+    for (const r of recalls) await base44.entities.Recall.create(r, { silent: true });
     toast.success(translate('remaining.seed.recallsCreated', { count: recalls.length }));
 
     // ==================== 10. XARAJATLAR (Expenses) ====================
@@ -187,7 +187,7 @@ export const runSeeder = async () => {
       { category: 'Utilities', amount: 450000, date: yesterday, description: 'Elektr va suv', payment_method: 'Cash', vendor: 'Kommunallar', receipt_number: 'REC-005' }, // i18n-allow: seed catalog value
       { category: 'Other', amount: 150000, date: today, description: 'Choy va kofe', payment_method: 'Cash', vendor: 'Market', receipt_number: 'REC-006' }, // i18n-allow: seed catalog value
     ];
-    for (const e of expenses) await base44.entities.Expense.create(e);
+    for (const e of expenses) await base44.entities.Expense.create(e, { silent: true });
     toast.success(translate('remaining.seed.expensesCreated', { count: expenses.length }));
 
     // ==================== 11. XODIMLAR (Users) ====================
@@ -197,7 +197,7 @@ export const runSeeder = async () => {
       { full_name: 'Admin', email: 'admin@dental.uz', role: 'admin', specialization: '', phone: '+998 90 333 33 33', is_active: true }, // i18n-allow: seed catalog value
       { full_name: 'Sekretar', email: 'sekretar@dental.uz', role: 'receptionist', specialization: '', phone: '+998 90 444 44 44', is_active: true }, // i18n-allow: seed catalog value
     ];
-    for (const u of users) await base44.entities.User.create(u);
+    for (const u of users) await base44.entities.User.create(u, { silent: true });
     toast.success(translate('remaining.seed.staffCreated', { count: users.length }));
 
     toast.success(translate('remaining.seed.done'));

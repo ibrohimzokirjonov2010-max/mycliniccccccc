@@ -148,7 +148,7 @@ export default function WebsiteIntegrationSettings() {
           notes: testPayload.notes,
           source: "website_template",
           status: "scheduled"
-        });
+        }, { silent: true });
         resData = {
           success: true,
           appointment_id: newId,

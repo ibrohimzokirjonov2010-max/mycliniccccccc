@@ -1072,7 +1072,7 @@ export default function MobileTreatmentPlansV2() {
                       try {
                          const svcs = JSON.parse(JSON.stringify(selectedPlan.services || [])); let done = true;
                          svcs.forEach((item, i) => { if (item.items) item.items.forEach((s, sI) => { if (completedServices.includes(`${i}-${sI}`)) s.status = 'completed'; else { s.status = 'planned'; done = false; } }); else { if (completedServices.includes(`${i}`)) item.status = 'completed'; else { item.status = 'planned'; done = false; } } });
-                         await base44.entities.TreatmentPlan.update(selectedPlan.id, { services: svcs, status: done ? 'Completed' : 'In Progress' });
+                         await base44.entities.TreatmentPlan.update(selectedPlan.id, { services: svcs, status: done ? 'Completed' : 'In Progress' }, { silent: true });
                          toast.success(t('treatmentPlan.savedSuccess')); setShowDetailModal(false); loadData();
                       } catch (e) { toast.error(t('treatmentPlan.updateError')); }
                    }} className="flex-[2] h-10 bg-[#1499AD] text-white rounded-xl font-bold text-[9px] uppercase tracking-wider shadow-md active:scale-95 transition-all border-none">{t('common.update')}</Button>

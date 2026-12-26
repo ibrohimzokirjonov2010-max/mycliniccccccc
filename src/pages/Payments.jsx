@@ -47,6 +47,7 @@ import { getPlanPayRows, dedupePlansById, pickSelectedServices, allocateSelected
 import { namesFromPayment, noteForDisplay } from '@/lib/noteDisplay';
 import { formatPatientPayMethod, isSelectablePatientPayMethod } from '@/lib/patientPayMethods';
 import { toast } from 'sonner';
+import { userFacingWriteError } from '@/api/entityWrite';
 import '@/components/payments/paymentAddModal.css';
 
 const PAYMENT_ADD_MARKER = 'payment-add-teal-v5-single-center';
@@ -989,7 +990,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
     };
 
     try {
-      const savedPayment = await base44.entities.Payment.create(payload);
+      const savedPayment = await base44.entities.Payment.create(payload, { silent: true });
 
       // Optimistik update: ro'yxat TEPASIGA qo'y
       const newPayment = {
@@ -1028,7 +1029,10 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         base44.entities.Patient.update(savedPatientId, {
           total_paid: ledgerNow.paid,
           total_debt: qoldiq,
-        }).catch(() => {});
+        }, { silent: true }).catch((balanceErr) => {
+          console.error('Patient balance update error:', balanceErr);
+          toast.warning(t('payments.balanceUpdateFailed'));
+        });
       }
       setReceipt({
         payment: newPayment,
@@ -1111,22 +1115,26 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                 return base44.entities.TreatmentPlan.update(slice.id, {
                   paid_amount: slice.paid_amount,
                   ...(services ? { services } : {}),
-                });
+                }, { silent: true });
               }));
             } catch (planErr) {
               console.error('Plan update error:', planErr);
+              toast.warning(t('payments.planUpdateFailed'));
             }
           }
 
           invalidatePayments();
         } catch (bgErr) {
           console.error('Background update error:', bgErr);
+          toast.warning(t('payments.planUpdateFailed'));
         }
       });
 
     } catch (error) {
       console.error('Payment Save error:', error);
-      setFormError(error.message || t('common.errorSave'));
+      const saveError = userFacingWriteError(error, t('common.saveFailedRetry'));
+      setFormError(saveError);
+      toast.error(saveError);
       setSaving(false);
     }
   };
@@ -1173,7 +1181,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         await base44.entities.Patient.update(patientId, {
           total_paid: newPaid,
           total_debt: newDebt
-        });
+        }, { silent: true });
 
         // ✅ Mahalliy patients state ni FAQAT shu bemor uchun yangilaymiz
         setPatients(prev => prev.map(pt =>
@@ -1227,7 +1235,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
       if (oldLines.length > 0 && Math.abs(storedAmount) !== Math.abs(oldAmount)) {
         patch.paid_services = rescalePaidServices(oldLines, Math.abs(storedAmount));
       }
-      await base44.entities.Payment.update(sp.id, patch);
+      await base44.entities.Payment.update(sp.id, patch, { silent: true });
       const updated = { ...sp, ...patch };
 
       if (sp.patient_id) {
@@ -1240,14 +1248,14 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
           const { totals } = computePatientBalances(unionPayments(merged, [updated]), allPlans || []);
           const row = totals[sp.patient_id];
           if (row) {
-            await base44.entities.Patient.update(sp.patient_id, { total_paid: row.totalPaid, total_debt: row.currentDebt });
+            await base44.entities.Patient.update(sp.patient_id, { total_paid: row.totalPaid, total_debt: row.currentDebt }, { silent: true });
             setPatients((prev) => prev.map((pt) => (pt.id === sp.patient_id ? { ...pt, total_paid: row.totalPaid, total_debt: row.currentDebt } : pt)));
           }
           if (sp.plan_id && String(sp.type || 'income').toLowerCase() === 'income' && storedAmount !== oldAmount) {
             const linked = (allPlans || []).find((pl) => String(pl.id) === String(sp.plan_id));
             if (linked) {
               const paid = Math.max(0, (Number(linked.paid_amount) || 0) + (storedAmount - oldAmount));
-              await base44.entities.TreatmentPlan.update(linked.id, { paid_amount: paid });
+              await base44.entities.TreatmentPlan.update(linked.id, { paid_amount: paid }, { silent: true });
             }
           }
         } catch (recomputeError) {
@@ -1280,7 +1288,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
         toast.error(t('payments.doctorIdMissing'));
         return;
       }
-      await base44.entities.Payment.update(id, { doctor_id: docId });
+      await base44.entities.Payment.update(id, { doctor_id: docId }, { silent: true });
       toast.success(t('payments.doctorAssigned'));
       setEditPayment(null);
       invalidatePayments();
@@ -2190,7 +2198,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">{stat.label}</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-tight break-words">{stat.label}</span>
                 <span className="text-[8px] font-bold text-slate-300 uppercase">{stat.detail}</span>
               </div>
               <div className="text-base font-extrabold text-slate-900 tracking-tight truncate mt-0.5">
@@ -3243,7 +3251,7 @@ export default function Payments({ embeddedPay = null, embeddedDetail = null, on
                   return;
                 }
                 try {
-                  await base44.entities.Payment.update(editPayment.id, { doctor_id: selectedDoctorId });
+                  await base44.entities.Payment.update(editPayment.id, { doctor_id: selectedDoctorId }, { silent: true });
                   toast.success(t('payments.doctorAssignedCheck'));
                   setEditPayment(null);
                   invalidatePayments();

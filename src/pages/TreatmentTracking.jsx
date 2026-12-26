@@ -103,7 +103,7 @@ export default function TreatmentTracking() {
 
       // Optimistic update
       setPlans(prevPlans => prevPlans.map(p => p.id === id ? { ...p, status: newStatus } : p));
-      await base44.entities.TreatmentPlan.update(id, { status: newStatus });
+      await base44.entities.TreatmentPlan.update(id, { status: newStatus }, { silent: true });
       toast.success(t('treatmentTracking.statusUpdated'));
       load();
     } catch (err) {
@@ -144,7 +144,7 @@ export default function TreatmentTracking() {
       await base44.entities.TreatmentPlan.update(currentPlan.id, {
         services: currentServices,
         status: newPlanStatus
-      });
+      }, { silent: true });
       toast.success(newCompleted ? t('treatmentPlan.serviceMarkedDone') : t('treatmentTracking.serviceUnmarked'));
       load();
     } catch (err) {

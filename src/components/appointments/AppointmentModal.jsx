@@ -1002,7 +1002,7 @@ export default function AppointmentModal({
                   onChange={e => applyDate(e.target.value)}
                   className="h-11 w-full rounded-xl border-slate-200 bg-white px-3 font-bold text-sm"
                 />
-                <div className="flex items-center gap-1.5 min-w-0" data-testid="appointment-date-row">
+                <div className="flex items-stretch gap-1.5 min-w-0" data-testid="appointment-date-row">
                   {quickDateChips.map(chip => {
                     const active = normalizeToDateOnly(form.date) === chip.value;
                     return (
@@ -1010,7 +1010,7 @@ export default function AppointmentModal({
                         key={chip.label}
                         type="button"
                         onClick={() => applyDate(chip.value)}
-                        className={`h-10 min-w-0 flex-1 px-2 rounded-xl border text-[11px] font-black uppercase whitespace-nowrap overflow-hidden text-ellipsis transition-all active:scale-95 ${
+                        className={`min-h-10 min-w-0 flex-1 px-1.5 py-1 rounded-xl border text-[10px] leading-tight font-black text-center whitespace-normal break-words transition-all active:scale-95 ${
                           active
                             ? 'bg-[#1499AD] border-[#1499AD] text-white shadow-sm'
                             : 'bg-white border-slate-200 text-slate-500 hover:border-[#1499AD] hover:text-[#1499AD]'

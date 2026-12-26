@@ -3,7 +3,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Plus, Layers, Trash2, Edit2, X, 
   Search, Sparkles, DollarSign
@@ -13,6 +12,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 import { useTranslation } from '@/i18n/LanguageContext';
+import { ExtraServiceCategoryFilters, ExtraServiceCategorySelect } from './ExtraServiceCategoryControls';
+import {
+  ADD_EXTRA_CATEGORY_VALUE,
+  extraCategoryLabel,
+  getOrSeedExtraServiceCatalog,
+  listCustomExtraCategories,
+  writeExtraServiceCatalog,
+} from '@/lib/extraServiceCategories';
 
 export const DEFAULT_EXTRA_SERVICES = [
   // 1. Ortopediya & Karonkalar
@@ -46,27 +53,14 @@ export const DEFAULT_EXTRA_SERVICES = [
   { id: 'gingivoplasty', name: 'Gingivoplastika', price: 400000, category: 'Regeneratsiya', description: 'Milya konturini to\'g\'rilash va plastikasi', is_active: true } // i18n-allow: seed catalog value
 ];
 
-const CATEGORIES = ['Barchasi', 'Ortopediya', 'Komponent', 'Jarrohlik', 'Regeneratsiya', 'Boshqa']; // i18n-allow: stored catalog category ids
-
 const QUICK_PRICES = [100000, 200000, 300000, 500000, 800000, 1000000, 1200000, 1500000, 1800000, 2000000, 2500000, 3000000];
 
-const STORAGE_KEY = 'clinic_extra_services_catalog_v2';
-
 /**
- * Fetch or auto-seed extra services catalog
+ * Fetch or auto-seed extra services catalog for the current clinic only.
  */
 export async function getOrSeedExtraServices() {
   try {
-    const local = localStorage.getItem(STORAGE_KEY);
-    if (local) {
-      const parsed = JSON.parse(local);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-    // Default seed
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_EXTRA_SERVICES));
-    return DEFAULT_EXTRA_SERVICES;
+    return getOrSeedExtraServiceCatalog({ defaults: DEFAULT_EXTRA_SERVICES });
   } catch (e) {
     console.error('Error fetching extra services:', e);
     return DEFAULT_EXTRA_SERVICES;
@@ -80,6 +74,7 @@ export default function ExtraServicesManagerModal({
 }) {
   const { t } = useTranslation();
   const [services, setServices] = useState([]);
+  const [customCategories, setCustomCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Barchasi'); // i18n-allow: stored catalog category id
@@ -101,6 +96,7 @@ export default function ExtraServicesManagerModal({
     try {
       const list = await getOrSeedExtraServices();
       setServices(list);
+      setCustomCategories(listCustomExtraCategories({ services: list }));
     } catch (e) {
       console.error(e);
       toast.error(t('remaining.implants.extra.loadError'));
@@ -149,6 +145,10 @@ export default function ExtraServicesManagerModal({
       toast.warning(t('remaining.implants.extra.needPrice'));
       return;
     }
+    if (!formData.category || formData.category === ADD_EXTRA_CATEGORY_VALUE) {
+      toast.warning(t('remaining.implants.extra.categoryNeedName'));
+      return;
+    }
 
     setSaving(true);
     try {
@@ -178,8 +178,9 @@ export default function ExtraServicesManagerModal({
         toast.success(t('remaining.implants.extra.added', { name: newSvc.name, price: numPrice.toLocaleString(), currency: t('common.currency') }));
       }
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
+      writeExtraServiceCatalog(updatedList);
       setServices(updatedList);
+      setCustomCategories(listCustomExtraCategories({ services: updatedList }));
       setShowAddForm(false);
       setEditingService(null);
       setFormData({ name: '', price: 500000, category: 'Ortopediya', description: '', is_active: true });
@@ -196,8 +197,9 @@ export default function ExtraServicesManagerModal({
     if (!window.confirm(t('remaining.implants.extra.confirmDelete', { name: service.name }))) return;
     try {
       const updatedList = services.filter(s => s.id !== service.id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
+      writeExtraServiceCatalog(updatedList);
       setServices(updatedList);
+      setCustomCategories(listCustomExtraCategories({ services: updatedList }));
       toast.success(t('remaining.implants.extra.deleted', { name: service.name }));
       onServicesUpdated?.(updatedList);
     } catch (e) {
@@ -225,14 +227,14 @@ export default function ExtraServicesManagerModal({
       >
         {/* Header */}
         <DialogHeader className="shrink-0">
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-6 py-4 flex items-center justify-between text-white rounded-t-[2rem]">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-600/30 border border-indigo-400/30 backdrop-blur-sm flex items-center justify-center shadow-xs">
+          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-4 sm:px-6 py-4 flex items-center justify-between gap-2 text-white rounded-t-[2rem] min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="w-10 h-10 shrink-0 rounded-2xl bg-indigo-600/30 border border-indigo-400/30 backdrop-blur-sm flex items-center justify-center shadow-xs">
                 <Sparkles className="w-5 h-5 text-amber-300" />
               </div>
-              <div>
-                <DialogTitle className="text-base font-black text-white uppercase tracking-tight flex items-center gap-2">
-                  <span>{t('remaining.implants.extra.catalogTitle')}</span>
+              <div className="min-w-0">
+                <DialogTitle className="text-base font-black text-white uppercase tracking-tight flex min-w-0 items-center gap-2">
+                  <span className="truncate">{t('remaining.implants.extra.catalogTitle')}</span>
                   <span className="text-[10px] font-black bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full">
                     {t('remaining.implants.extra.serviceCount', { count: stats.total })}
                   </span>
@@ -243,7 +245,7 @@ export default function ExtraServicesManagerModal({
               </div>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Button
                 onClick={() => {
                   if (showAddForm && !editingService) {
@@ -254,7 +256,7 @@ export default function ExtraServicesManagerModal({
                     setShowAddForm(true);
                   }
                 }}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-9 px-3.5 text-xs font-black gap-1.5 shadow-md shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-9 max-w-[9.5rem] px-2.5 sm:max-w-none sm:px-3.5 text-xs font-black gap-1.5 shadow-md shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer"
               >
                 {showAddForm && !editingService ? (
                   <>
@@ -264,14 +266,14 @@ export default function ExtraServicesManagerModal({
                 ) : (
                   <>
                     <Plus className="w-4 h-4" />
-                    <span>{t('remaining.implants.extra.addNew')}</span>
+                    <span className="truncate">{t('remaining.implants.extra.addNew')}</span>
                   </>
                 )}
               </Button>
 
               <button 
                 onClick={onClose} 
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center active:scale-90 transition-all border-none cursor-pointer"
+                className="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center active:scale-90 transition-all border-none cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -280,7 +282,7 @@ export default function ExtraServicesManagerModal({
         </DialogHeader>
 
         {/* Body Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs no-scrollbar">
+        <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto p-5 space-y-4 text-xs no-scrollbar">
 
           {/* Quick KPI Cards */}
           <div className="grid grid-cols-3 gap-3">
@@ -344,26 +346,13 @@ export default function ExtraServicesManagerModal({
                   </div>
 
                   {/* 2. Kategoriya */}
-                  <div className="space-y-1">
-                    <Label className="text-[10px] font-black text-slate-700 uppercase tracking-wider block">
-                      {t('remaining.implants.extra.category')}
-                    </Label>
-                    <Select 
-                      value={formData.category} 
-                      onValueChange={val => setFormData(prev => ({ ...prev, category: val }))}
-                    >
-                      <SelectTrigger className="h-10 bg-white border-slate-200 rounded-xl font-bold text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl font-bold text-xs">
-                        <SelectItem value="Ortopediya">{t('remaining.implants.extra.cat.Ortopediya')}</SelectItem>
-                        <SelectItem value="Komponent">{t('remaining.implants.extra.cat.Komponent')}</SelectItem>
-                        <SelectItem value="Jarrohlik">{t('remaining.implants.extra.cat.Jarrohlik')}</SelectItem>
-                        <SelectItem value="Regeneratsiya">{t('remaining.implants.extra.cat.Regeneratsiya')}</SelectItem>
-                        <SelectItem value="Boshqa">{t('common.other')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <ExtraServiceCategorySelect
+                    value={formData.category}
+                    customCategories={customCategories}
+                    services={services}
+                    onChange={(val) => setFormData(prev => ({ ...prev, category: val }))}
+                    onCategoriesChanged={setCustomCategories}
+                  />
                 </div>
 
                 {/* 3. Narx kiritish */}
@@ -447,7 +436,7 @@ export default function ExtraServicesManagerModal({
           </AnimatePresence>
 
           {/* Search & Category Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+          <div className="flex min-w-0 max-w-full flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
             {/* Search */}
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -469,27 +458,22 @@ export default function ExtraServicesManagerModal({
             </div>
 
             {/* Categories */}
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none">
-              {CATEGORIES.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={cn(
-                    "px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap transition-all cursor-pointer",
-                    selectedCategory === cat
-                      ? "bg-slate-900 text-white shadow-xs"
-                      : "bg-white text-slate-600 hover:bg-slate-200/60 border border-slate-200/80"
-                  )}
-                >
-                  {t(`remaining.implants.extra.cat.${cat}`, cat)}
-                </button>
-              ))}
-            </div>
+            <ExtraServiceCategoryFilters
+              selectedCategory={selectedCategory}
+              customCategories={customCategories}
+              services={services}
+              onSelect={setSelectedCategory}
+              onCatalogChanged={(result) => {
+                setServices(result.services);
+                setCustomCategories(result.categories || listCustomExtraCategories({ services: result.services }));
+                onServicesUpdated?.(result.services);
+              }}
+            />
           </div>
 
           {/* ─── SERVICES LIST / DATA GRID ─── */}
           <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
-            <div className="overflow-x-auto">
+            <div className="max-w-full min-w-0 overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-100/80 border-b border-slate-200 text-[11px] font-black text-slate-600 uppercase tracking-wider">
@@ -536,7 +520,7 @@ export default function ExtraServicesManagerModal({
                               svc.category === 'Regeneratsiya' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                               "bg-slate-100 text-slate-700 border-slate-200"
                             )}>
-                              {t(`remaining.implants.extra.cat.${svc.category || 'Ortopediya'}`, svc.category || 'Ortopediya')}
+                              {extraCategoryLabel(svc.category || 'Ortopediya', t)}
                             </span>
                           </td>
 
