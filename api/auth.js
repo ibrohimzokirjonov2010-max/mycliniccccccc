@@ -28,6 +28,7 @@ import { cancelOrResumeSubscription } from './_lib/cancelSubscription.js';
 import { rememberPassword } from './_lib/passwordVault.js';
 import { credentialStepUp, ownCredentials, revealCredential, staffCredentials } from './_lib/credentials.js';
 import { canChangeOtherUserPassword } from '../src/lib/credentialAccess.js';
+import { projectStaffListForActor } from '../src/lib/staffDirectory.js';
 import { shadowId } from './_lib/crmSession.js';
 
 /**
@@ -476,6 +477,19 @@ function missingColumn(error) {
 
 const STAFF_PROTECTED = new Set(['id', 'password', 'clinic_id', 'role', 'username']);
 
+const STAFF_LIST_COLS = 'id,clinic_id,username,name,full_name,phone,specialty,role,commission_rate,base_salary,notes,created_at,updated_date';
+
+async function clinicStaff(sb, req) {
+  const actor = await actorFrom(req, sb);
+  if (!actor) return [401, { ok: false, error: 'unauthorized' }];
+  if (!actor.platform && !actor.clinicId) return [403, { ok: false, error: 'forbidden' }];
+  let query = sb.from('users').select(STAFF_LIST_COLS).limit(2000);
+  if (!actor.platform) query = query.eq('clinic_id', actor.clinicId);
+  const { data, error } = await query;
+  if (error) return [500, { ok: false, error: 'db_error' }];
+  return [200, { ok: true, users: projectStaffListForActor(data || [], actor) }];
+}
+
 async function actorFrom(req, sb) {
   const session = await readSession(sb, req);
   if (!session) return null;
@@ -622,7 +636,7 @@ export default async function handler(req, res) {
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
   // Landing registration is server-to-server, so many clinics share one egress IP.
   // Keep a per-phone / per-token cap, and a higher IP cap, instead of 5 per IP.
-  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
+  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8, 'clinic-staff': 40 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;
@@ -679,6 +693,7 @@ export default async function handler(req, res) {
     else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
     else if (action === 'own-credentials') out = await ownCredentials(sb, await actorFrom(req, sb));
     else if (action === 'staff-credentials') out = await staffCredentials(sb, await actorFrom(req, sb));
+    else if (action === 'clinic-staff') out = await clinicStaff(sb, req);
     else if (action === 'credentials-step-up') out = await credentialStepUp(sb, await actorFrom(req, sb), bodyOf(req));
     else if (action === 'reveal-credential') out = await revealCredential(sb, await actorFrom(req, sb), bodyOf(req));
     else if (action === 'cancel-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'cancel');

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Printer, Download, X } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import InvoiceBrandMark from '@/components/invoices/InvoiceBrandMark';
+import '@/components/invoices/invoicePaper.css';
 import './newPatientReceipt.css';
 
 const FALLBACK_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
@@ -308,7 +309,7 @@ function ReceiptPaper({
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-6 mt-6 pb-1">
+        <div className="invoice-print-end grid grid-cols-2 gap-6 mt-6 pb-1">
           <div className="flex flex-col items-center">
             <div className="w-full border-b border-slate-300 mb-1.5 h-7" />
             <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest text-center leading-normal">{t('patients.wizard.doctorSignature')}</p>

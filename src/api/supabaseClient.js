@@ -12,6 +12,7 @@ import { clinicSessionAction, shouldAbandonSession } from '@/lib/authSession';
 import { AUTH_STORAGE_KEY, REMEMBER_FLAG_KEY, createAuthStorage } from '@/lib/sessionPersist';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
+import { actorFromBrowserStorage, projectStaffListForActor } from '@/lib/staffDirectory';
 import { dropMissingWriteColumn, missingColumnFromError } from './missingColumn';
 import { translate } from '../lib/appTranslate.js';
 
@@ -526,13 +527,13 @@ export const db = {
     getAll: async () => {
       const { data, error } = await selectPublic('users', USER_PUBLIC_COLUMNS, (query) => query.order('id', { ascending: true }));
       if (error) { console.error('Error fetching users:', error); return []; }
-      return sanitizeUsers(data || []);
+      return projectStaffListForActor(sanitizeUsers(data || []), actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage));
     },
 
     getByClinic: async (clinicId) => {
       const { data, error } = await selectPublic('users', USER_PUBLIC_COLUMNS, (query) => query.eq('clinic_id', clinicId));
       if (error) { console.error('Error fetching users:', error); return []; }
-      return sanitizeUsers(data || []);
+      return projectStaffListForActor(sanitizeUsers(data || []), actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage));
     },
 
     create: async (user) => {

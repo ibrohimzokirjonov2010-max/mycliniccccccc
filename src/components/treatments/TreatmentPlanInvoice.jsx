@@ -274,6 +274,21 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
+            #plan-invoice-print-container {
+              padding-top: 0 !important;
+              padding-bottom: 0 !important;
+              min-height: 0 !important;
+            }
+            .invoice-print-end {
+              break-inside: avoid !important;
+              page-break-inside: avoid !important;
+            }
+            .invoice-print-signatures {
+              padding-top: 10mm !important;
+            }
+            .invoice-print-footer {
+              margin-top: 3mm !important;
+            }
           }
         `}} />
 
@@ -537,8 +552,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               </div>
             )}
 
-            {/* 6. SIGNATURES */}
-            <div className="flex justify-between items-start pt-14 pb-4">
+            {/* 6–7. SIGNATURES + FOOTER: stay with the last rows when the sheet overflows */}
+            <div className="invoice-print-end">
+            <div className="invoice-print-signatures flex justify-between items-start pt-14 pb-4">
               <div className="w-[42%]">
                 <div className="border-b border-slate-800 w-full mb-1.5" />
                 <p className="text-[11px] font-bold text-slate-700">
@@ -553,9 +569,9 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               </div>
             </div>
 
-            {/* 7. FOOTER NOTE */}
-            <div className="text-center text-[10px] text-slate-400 font-medium mt-6">
+            <div className="invoice-print-footer text-center text-[10px] text-slate-400 font-medium mt-6">
               {t('treatmentPlan.invoiceFooter', { date: dateFormatted, clinic: clinicName })}
+            </div>
             </div>
 
           </div>

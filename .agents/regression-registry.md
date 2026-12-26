@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Shifokor users.notes va hisob-faktura footer sahifasi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/staffDirectory.js`](src/lib/staffDirectory.js)
+  - [`api/auth.js`](api/auth.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/invoices/invoicePaper.css`](src/components/invoices/invoicePaper.css)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+- **Muammo:** `getUsers` / `User.list` shifokorga `users.notes` ichidagi `[TECH_DATA]` ni qaytarardi. Hisob-faktura pastki izohi ba'zan yolg'iz 2-sahifaga tushardi. `applyDiscountOnly` chaqirilmasdi.
+- **Sababi:** Klinika a'zosi `users` qatorini to'liq o'qiydi. Chop etishda `@page` chekkasi va konteyner paddingi ustma-ust, imzo `pt-14` va footer `mt-6` varaqni oshirardi.
+- **Qanday tuzatildi:** `/api/auth?action=clinic-staff` rol bo'yicha javob beradi. Owner/admin avvalgidek. Shifokor `id`, `name`, `role`, `color`, `workingHours` oladi; o'z yozuvida `phone` va `page_access` ham bor. Xom `notes` yo'q. Chop etishda vertikal padding olib tashlandi, imzo+footer `break-inside: avoid`.
+- **Qaytalamaslik choralari:** Shifokor ro'yxatiga `notes`, maosh yoki vault qaytarmang. `node --test src/lib/staffDirectory.test.js` o'tsin. Yangi `api/` funksiya qo'shmang. RLS/migratsiya yozmang. Faktura footerini imzodan ajratib yubormang.
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

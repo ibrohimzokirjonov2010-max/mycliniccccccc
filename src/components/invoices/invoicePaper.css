@@ -27,3 +27,37 @@
   display: block;
   overflow: visible;
 }
+
+/* Print: @page already supplies the sheet margin. Extra container padding plus
+   the signature block used to push only the footer onto a second page. */
+@media print {
+  #plan-invoice-print-container,
+  #treatment-plan-receipt,
+  #new-patient-receipt {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  .invoice-print-end {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .invoice-print-end .invoice-print-signatures {
+    padding-top: 10mm !important;
+    padding-bottom: 4mm !important;
+  }
+
+  .invoice-print-end .invoice-print-footer {
+    margin-top: 3mm !important;
+  }
+
+  #plan-invoice-dialog-content .no-print,
+  .new-patient-receipt-toolbar,
+  .new-patient-receipt-toolbar * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
