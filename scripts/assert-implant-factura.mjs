@@ -298,9 +298,12 @@ assert(facturaPrintCss.includes('grid-template-columns: min-content minmax(0, 1f
 assert(!/ifc-family \{[\s\S]{0,80}grid-template-columns:\s*68px/.test(facturaPrintCss), 'print zirconia heading is not a fixed 68px column');
 assert(facturaPrintCss.includes('.ifc-sublabel-lead'), 'print splits the zirconia name onto its own line');
 assert(facturaPrintCss.includes('.ifc-sublabel-rest'), 'print keeps the zirconia crown word with its variant');
-assert(facturaPrintCss.includes('grid-template-columns: minmax(0, 1fr) auto'), 'print zirconia price column sizes to the amount');
+assert(facturaPrintCss.includes('display: flex !important'), 'print zirconia sub-row uses the flex container');
+assert(facturaPrintCss.includes('flex: 1 1 0'), 'print zirconia label can shrink without covering the price');
+assert(facturaPrintCss.includes('flex: 0 0 auto'), 'print zirconia price stays at its content width');
 assert(facturaPrintCss.includes('padding-left: 4px'), 'print zirconia price keeps at least 4px before the amount');
-assert(facturaPrintCss.includes('column-gap: 4px'), 'print label and price columns keep a 4px gap');
+assert(facturaPrintCss.includes('gap: 4px'), 'print zirconia sub-row keeps a 4px gap');
+assert(facturaPrintCss.includes('width: 194mm'), 'print sheet keeps A4 content width on narrow viewports');
 assert(/ifc-sublabel small \{[\s\S]*?font-size:\s*7\.5px/.test(facturaPrintCss), 'print zirconia sub-label stays at least 7px');
 assert(facturaPrintCss.includes('.ifc-money'), 'print money amounts stay on one line');
 assert(facturaCss.includes('.ifc-money'), 'money amounts use a nowrap token');
@@ -524,10 +527,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         for (const word of expectedWords[lang]) {
           assert(flat.includes(word), `${lang} ${width} print keeps whole word ${word}`);
         }
-        assert(!/коронка\d/.test(flat) && !/koronka\d/.test(flat) && !/crown\d/.test(flat), `${lang} ${width} print does not glue a crown label to its price`);
-        await page.setViewportSize({ width: 794, height: 1123 });
-        await page.emulateMedia({ media: 'print' });
-        await page.evaluate(() => document.documentElement.classList.add('printing-implant-factura'));
+        assertPdfGlyphGap(pdfPath, `${lang} ${width}`, expectedWords[lang]);
         const gaps = await page.evaluate(() => [...document.querySelectorAll('.ifc-row:not(.ifc-colhead), .ifc-subrow')].flatMap((row) => {
           const label = row.querySelector('.ifc-label-main, .ifc-sublabel small');
           const price = row.querySelector('.ifc-price');
@@ -552,4 +552,29 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
 function spawnSyncText(pdfPath) {
   return execFileSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8' });
+}
+
+function assertPdfGlyphGap(pdfPath, label, labelWords) {
+  const bbox = execFileSync('pdftotext', ['-bbox-layout', pdfPath, '-'], { encoding: 'utf8' });
+  const words = [...bbox.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)]
+    .map((match) => ({
+      x0: Number(match[1]),
+      y0: Number(match[2]),
+      x1: Number(match[3]),
+      y1: Number(match[4]),
+      text: match[5],
+    }));
+  const labels = new Set(labelWords);
+  for (const word of words) {
+    const bare = word.text.replace(/[()]/g, '');
+    if (!labels.has(word.text) && !labels.has(bare) && !/[A-Za-zА-Яа-яЁё)]$/.test(word.text)) continue;
+    if (!labels.has(word.text) && !labels.has(bare)) continue;
+    const cy = (word.y0 + word.y1) / 2;
+    const next = words
+      .filter((other) => other !== word && Math.abs(((other.y0 + other.y1) / 2) - cy) < 4 && other.x0 >= word.x1 - 0.2)
+      .sort((a, b) => a.x0 - b.x0)[0];
+    if (next && /^\d/.test(next.text)) {
+      assert(next.x0 - word.x1 >= 2, `${label} print glyph gap ${(next.x0 - word.x1).toFixed(2)}pt between ${word.text} and ${next.text}`);
+    }
+  }
 }

@@ -20,5 +20,8 @@ jobs:
       - run: npm run assert:i18n-scan
       - run: node scripts/assert-jsx-defined.mjs
       - run: node scripts/assert-payload-columns.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: node scripts/assert-implant-factura.mjs
       - run: npm test
       - run: npm run build

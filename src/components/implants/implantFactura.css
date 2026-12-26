@@ -858,25 +858,32 @@
 }
 
 @media print {
+  html.printing-implant-factura,
+  html.printing-implant-factura body {
+    width: 210mm;
+    min-width: 210mm;
+  }
   html.printing-implant-factura .implant-factura.ifc-sheet {
     --ifc-pad: 0px;
+    width: 194mm;
+    max-width: none;
     border: 0 !important;
     border-radius: 0 !important;
     padding: 0 !important;
     background: #fff !important;
     overflow: visible !important;
   }
-  html.printing-implant-factura .ifc-head {
-    display: flex;
-    flex-direction: row;
-  }
   html.printing-implant-factura .ifc-formula {
-    display: grid;
-    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    display: grid !important;
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr) !important;
   }
   html.printing-implant-factura .ifc-cols {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  }
+  html.printing-implant-factura .ifc-head {
+    display: flex;
+    flex-direction: row !important;
   }
   html.printing-implant-factura .ifc-col {
     overflow: visible;
@@ -888,19 +895,34 @@
     min-width: 0;
   }
   html.printing-implant-factura .ifc-subrow {
-    grid-template-columns: minmax(0, 1fr) auto 1.3ch 4.4ch 3.8ch 11ch;
-    column-gap: 4px;
+    display: flex !important;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
     min-width: 0;
   }
-  html.printing-implant-factura .ifc-subrow .ifc-sublabel,
+  html.printing-implant-factura .ifc-subrow .ifc-sublabel {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
   html.printing-implant-factura .ifc-subrow .ifc-sublabel small {
+    display: block;
     min-width: 0;
     max-width: 100%;
   }
+  html.printing-implant-factura .ifc-subrow .ifc-price,
+  html.printing-implant-factura .ifc-subrow .ifc-op,
+  html.printing-implant-factura .ifc-subrow .ifc-box-qty,
+  html.printing-implant-factura .ifc-subrow .ifc-unit,
+  html.printing-implant-factura .ifc-subrow .ifc-box-sum {
+    flex: 0 0 auto;
+  }
   html.printing-implant-factura .ifc-subrow .ifc-price {
+    margin-left: auto;
     padding-left: 4px;
     width: auto;
-    min-width: 0;
+    min-width: max-content;
   }
   html.printing-implant-factura .ifc-row.is-flat {
     grid-template-columns: minmax(0, 1fr) 1.3ch 11ch;

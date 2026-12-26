@@ -21,8 +21,8 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
   - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
 - **Muammo Tavsifi:** RU chop etishda sirkoniy qatorida `коронка` narxga yopishardi: `коронка1 200 000`. `keep-all` uzun `Циркониевая` so‘zini tor nom ustunidan narx ustuniga chiqarardi.
 - **Sababi:** Ichki yorliq `Циркониевая коронка` bir blokda edi va so‘z sig‘masa keyingi katakka oqib o‘tardi. Narx ustuni bilan oraliq 3px edi.
-- **Qanday tuzatildi:** Chop etishda nom `Циркониевая` va `коронка (стандарт)` alohida qator. Sub-row nom ustuni `minmax(0,1fr)`, narx `auto`, `padding-left: 4px`. Yorliq va narx oralig‘i kamida 4px. Pul `ifc-money` nowrap qoladi.
-- **Qaytalamaslik choralari:** Print da sirkoniy nomini yana bitta uzun qatorga qaytarmang. Yorliq va narx oralig‘ini 4px dan kam qilmang. So‘zni o‘rtasidan sindirmang. `node scripts/assert-implant-factura.mjs` 1280/375 × uz/ru/en da o‘tsin.
+- **Qanday tuzatildi:** Chop etish varag‘i 375px da ham A4 kengligida qoladi. Sub-row `flex`: yorliq `flex: 1 1 0`, narx `flex: 0 0 auto`, `padding-left: 4px`. Nom `Циркониевая` va `коронка (стандарт)` so‘z chegarasida o‘raladi. Pul `ifc-money` nowrap qoladi.
+- **Qaytalamaslik choralari:** Print sub-row ni yana tor gridga qaytarmang. 375px print da nom ustunini 0 qilmang. Yorliq va narx oralig‘ini 4px dan kam qilmang. `node scripts/assert-implant-factura.mjs` 6 ta PDF da `pdftotext -layout` va glyph oralig‘ini tekshiradi.
 
 ### Implant faktura — chop etishda so‘z o‘rtasidan sinishi
 - **Sana:** 2026-12-26
