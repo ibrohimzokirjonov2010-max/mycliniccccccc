@@ -28,7 +28,7 @@ import { cancelOrResumeSubscription } from './_lib/cancelSubscription.js';
 import { rememberPassword } from './_lib/passwordVault.js';
 import { credentialStepUp, ownCredentials, revealCredential, staffCredentials } from './_lib/credentials.js';
 import { canChangeOtherUserPassword } from '../src/lib/credentialAccess.js';
-import { projectStaffListForActor } from '../src/lib/staffDirectory.js';
+import { mergeStaffNotes, projectStaffForActor, projectStaffListForActor } from '../src/lib/staffDirectory.js';
 import { shadowId } from './_lib/crmSession.js';
 
 /**
@@ -478,6 +478,12 @@ function missingColumn(error) {
 const STAFF_PROTECTED = new Set(['id', 'password', 'clinic_id', 'role', 'username']);
 
 const STAFF_LIST_COLS = 'id,clinic_id,username,name,full_name,phone,specialty,role,commission_rate,base_salary,notes,created_at,updated_date';
+// Pending CEO decision. Staff-page grants do not receive pay fields while this is false.
+const STAFF_GRANTED_SEES_PAY = false;
+
+function staffProjectionActor(actor) {
+  return { ...actor, seesPay: STAFF_GRANTED_SEES_PAY };
+}
 
 async function clinicStaff(sb, actor) {
   if (!actor) return [401, { ok: false, error: 'unauthorized' }];
@@ -486,7 +492,7 @@ async function clinicStaff(sb, actor) {
   if (!actor.platform) query = query.eq('clinic_id', actor.clinicId);
   const { data, error } = await query;
   if (error) return [500, { ok: false, error: 'db_error' }];
-  return [200, { ok: true, users: projectStaffListForActor(data || [], actor) }];
+  return [200, { ok: true, users: projectStaffListForActor(data || [], staffProjectionActor(actor)) }];
 }
 
 async function actorFrom(req, sb) {
@@ -565,47 +571,76 @@ async function changePassword(sb, req, body) {
   return [200, { ok: true, user_id: target.id }];
 }
 
+function staffWriteUser(actor, row) {
+  const safe = sanitizeUser(row);
+  if (actor.platform || actor.admin) return safe;
+  return projectStaffForActor(safe, staffProjectionActor(actor));
+}
+
+async function deleteStaff(sb, actor, body) {
+  if (!canManageStaff(actor)) return [403, { ok: false, error: 'forbidden' }];
+  const userId = str(body.user_id || body.id || body.user?.id, 80);
+  if (!userId) return [400, { ok: false, error: 'missing_fields' }];
+  let query = sb.from('users').select('id,clinic_id,role').eq('id', userId);
+  if (!actor.platform) query = query.eq('clinic_id', actor.clinicId);
+  const { data: target } = await query.maybeSingle();
+  if (!target) return [404, { ok: false, error: 'user_not_found' }];
+  if (!actor.platform && norm(target.clinic_id) !== norm(actor.clinicId)) return [403, { ok: false, error: 'forbidden' }];
+  const removed = await sb.from('users').delete().eq('id', target.id).eq('clinic_id', target.clinic_id);
+  if (removed.error) return [500, { ok: false, error: 'db_error' }];
+  return [200, { ok: true, user_id: target.id }];
+}
+
 async function saveStaff(sb, req, body) {
   const actor = await actorFrom(req, sb);
   if (!actor) return [401, { ok: false, error: 'unauthorized' }];
+  if (body?.op === 'delete' || body?.delete === true) return deleteStaff(sb, actor, body);
   if (!canManageStaff(actor)) return [403, { ok: false, error: 'forbidden' }];
   const input = body.user && typeof body.user === 'object' ? body.user : body;
   const clinicId = actor.platform ? str(input.clinic_id || actor.clinicId, 80) : actor.clinicId;
-  const username = str(input.username, 80);
-  const name = str(input.name || input.full_name || username, 120);
-  const role = str(input.role || 'doctor', 40).toLowerCase();
-  if (!clinicId || !username || !name) return [400, { ok: false, error: 'missing_fields' }];
-  if (!['admin', 'owner', 'doctor', 'receptionist'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
-  if ((role === 'admin' || role === 'owner') && !actor.admin && !actor.platform) return [403, { ok: false, error: 'forbidden' }];
-  const password = input.password ? String(input.password) : '';
-  if (password && passwordError(password, { requireDigit: signupV3Enabled() })) return [400, { ok: false, error: 'weak_password' }];
-  if (role === 'doctor') {
-    const { data: clinic } = await sb.from('clinics').select('id,plan,logo').eq('id', clinicId).maybeSingle();
-    if (clinic && !planAllows(accessPlan(clinic), 'doctor_accounts')) return [403, { ok: false, error: 'plan_required' }];
-  }
   const requestedId = str(input.id, 80);
   let existing = null;
   if (requestedId) {
-    const { data } = await sb.from('users').select('id,clinic_id,username,role').eq('id', requestedId).maybeSingle();
+    const { data } = await sb.from('users').select(STAFF_LIST_COLS).eq('id', requestedId).maybeSingle();
     existing = data;
     if (existing && !actor.platform && norm(existing.clinic_id) !== norm(clinicId)) return [403, { ok: false, error: 'forbidden' }];
+  }
+
+  const username = str(input.username || existing?.username, 80);
+  const name = str(input.name || input.full_name || existing?.name || existing?.full_name || username, 120);
+  const role = str(input.role || existing?.role || 'doctor', 40).toLowerCase();
+  if (!clinicId || !username || !name) return [400, { ok: false, error: 'missing_fields' }];
+  if (!['admin', 'owner', 'doctor', 'receptionist'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
+  if ((role === 'admin' || role === 'owner') && !actor.admin && !actor.platform) return [403, { ok: false, error: 'forbidden' }];
+  if (existing && String(existing.role || '').toLowerCase() !== role && (String(existing.role || '').toLowerCase() === 'admin' || String(existing.role || '').toLowerCase() === 'owner') && !actor.admin && !actor.platform) {
+    return [403, { ok: false, error: 'forbidden' }];
+  }
+  const password = input.password ? String(input.password) : '';
+  if (password && passwordError(password, { requireDigit: signupV3Enabled() })) return [400, { ok: false, error: 'weak_password' }];
+  if (!existing && role === 'doctor') {
+    const { data: clinic } = await sb.from('clinics').select('id,plan,logo').eq('id', clinicId).maybeSingle();
+    if (clinic && !planAllows(accessPlan(clinic), 'doctor_accounts')) return [403, { ok: false, error: 'plan_required' }];
   }
   const { data: staff } = await sb.from('users').select('id,username').eq('clinic_id', clinicId).limit(2000);
   const taken = (staff || []).find((u) => String(u.username || '').toLowerCase() === username.toLowerCase() && u.id !== existing?.id);
   if (taken) return [409, { ok: false, error: 'username_taken' }];
 
   const record = {
-    clinic_id: clinicId,
+    clinic_id: existing ? existing.clinic_id : clinicId,
     username,
     role,
     name,
     full_name: str(input.full_name || name, 120),
-    phone: str(input.phone, 40) || null,
-    specialty: str(input.specialty, 80) || null,
-    commission_rate: Math.min(100, Math.max(0, Number(input.commission_rate) || 0)),
   };
-  if (typeof input.notes === 'string') record.notes = scrubTechNotes(input.notes);
+  if (input.phone !== undefined || !existing) record.phone = str(input.phone ?? existing?.phone, 40) || null;
+  if (input.specialty !== undefined || !existing) record.specialty = str(input.specialty ?? existing?.specialty, 80) || null;
+  if (input.commission_rate !== undefined && input.commission_rate !== null && input.commission_rate !== '') {
+    record.commission_rate = Math.min(100, Math.max(0, Number(input.commission_rate) || 0));
+  } else if (!existing) {
+    record.commission_rate = 0;
+  }
   if (input.base_salary != null && input.base_salary !== '') record.base_salary = Number(input.base_salary) || 0;
+  record.notes = mergeStaffNotes(existing?.notes || '', input);
   if (password) record.password = await bcrypt.hash(password, 10);
   if (existing && password && String(existing.id) !== String(actor.userId) && !canChangeOtherUserPassword(actor, existing)) {
     return [403, { ok: false, error: 'forbidden' }];
@@ -618,7 +653,7 @@ async function saveStaff(sb, req, body) {
     const error = await writeUserRow(sb, record, null);
     if (error) return [error.code === '23505' ? 409 : 500, { ok: false, error: error.code === '23505' ? 'username_taken' : 'db_error' }];
     await rememberPassword(sb, { userId: record.id, clinicId, password });
-    return [200, { ok: true, user: sanitizeUser({ ...record, password: undefined }) }];
+    return [200, { ok: true, user: staffWriteUser(actor, { ...record, password: undefined }) }];
   }
 
   const error = await writeUserRow(sb, record, existing.id);
@@ -627,7 +662,7 @@ async function saveStaff(sb, req, body) {
     await rememberPassword(sb, { userId: existing.id, clinicId, password });
     if (String(existing.id) !== String(actor.userId)) await revokeOtherSessions(sb, existing.id);
   }
-  return [200, { ok: true, user: sanitizeUser({ ...record, id: existing.id, password: undefined }) }];
+  return [200, { ok: true, user: staffWriteUser(actor, { ...existing, ...record, id: existing.id, password: undefined }) }];
 }
 
 export default async function handler(req, res) {

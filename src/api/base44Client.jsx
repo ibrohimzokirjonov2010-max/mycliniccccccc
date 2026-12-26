@@ -13,7 +13,7 @@ import { prepareToothRecordWrite } from '@/lib/toothRecord';
 import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
 import { sanitizeUser, sanitizeUsers, scrubTechNotes } from '@/utils/password';
-import { actorFromBrowserStorage, isClinicManagerRole, projectStaffForActor, projectStaffListForActor } from '@/lib/staffDirectory';
+import { actorFromBrowserStorage, actorHasStaffGrant, isClinicManagerRole, projectStaffForActor, projectStaffListForActor } from '@/lib/staffDirectory';
 import { patientGenderForDb } from '@/lib/patientGender';
 import { markOncePricingDirty, normalizeOncePricedPlan, oncePricingChanged, staleEncodedOnceTotal } from '@/lib/toothPlanCharge';
 import {
@@ -78,6 +78,31 @@ function visibleStaffRow(row) {
 function staffActorIsManager() {
   const actor = currentStaffActor();
   return !!(actor?.platform || isClinicManagerRole(actor?.role));
+}
+
+function staffGrantedWritesViaServer(targetId) {
+  const actor = currentStaffActor();
+  if (!actor || actor.platform || isClinicManagerRole(actor.role) || !actorHasStaffGrant(actor)) return false;
+  if (targetId && String(targetId) === String(actor.userId || '')) return false;
+  return true;
+}
+
+async function saveStaffOnServer(user, op) {
+  const { status, data } = await crmAuthApi('save-staff', {
+    auth: true,
+    body: op === 'delete' ? { op: 'delete', user_id: user } : { user },
+  });
+  if (status !== 200 || !data?.ok) {
+    const known = {
+      weak_password: translate('remaining.api.passwordMin'),
+      username_taken: translate('staff.usernameTaken'),
+      forbidden: translate('remaining.api.staffAddForbidden'),
+      unauthorized: translate('remaining.api.sessionExpired'),
+      plan_required: translate('remaining.api.doctorPlanRequired'),
+    };
+    throw new Error(known[data?.error] || translate('remaining.api.staffSaveFailed'));
+  }
+  return data.user || null;
 }
 
 function staffListUnavailableError() {
@@ -1196,20 +1221,10 @@ class HybridEntityLoader {
 
   async create(payload, options) {
     await this._checkAccess();
-    if (this.entityName === 'User' && payload?.password) {
+    if (this.entityName === 'User' && (payload?.password || staffGrantedWritesViaServer())) {
       const encoded = this._encodeNotes({ ...payload, clinic_id: payload.clinic_id || this._getClinicId() });
-      const { status, data } = await crmAuthApi('save-staff', { auth: true, body: { user: encoded } });
-      if (status !== 200 || !data?.ok) {
-        const known = {
-          weak_password: translate('remaining.api.passwordMin'),
-          username_taken: translate('staff.usernameTaken'),
-          forbidden: translate('remaining.api.staffAddForbidden'),
-          unauthorized: translate('remaining.api.sessionExpired'),
-          plan_required: translate('remaining.api.doctorPlanRequired'),
-        };
-        throw new Error(known[data?.error] || translate('remaining.api.staffSaveFailed'));
-      }
-      return sanitizeUser(this._decodeNotes(data.user || encoded));
+      const saved = await saveStaffOnServer(encoded);
+      return sanitizeUser(this._decodeNotes(saved || encoded));
     }
     if (this.entityName === 'ImplantBrand') {
       const row = { id: payload?.id || `brand_${Date.now()}`, ...payload, clinic_id: this._getClinicId(), is_active: true };
@@ -1623,6 +1638,15 @@ class HybridEntityLoader {
       });
       if (this.entityName === 'Payment') recordToUpdate = sanitizePaymentWrite(recordToUpdate);
 
+      if (this.entityName === 'User' && staffGrantedWritesViaServer(id)) {
+        const saved = await saveStaffOnServer({ ...cleanPayload, id });
+        const row = saved || { ...cleanPayload, id };
+        this._saveDeepLocal({ ...cleanPayload, id, ...row });
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
+        notifyEntityWrite('update', null, options);
+        return visibleStaffRow(this._decodeNotes(row));
+      }
+
       const { data, error } = await supabase
         .from(tableName)
         .update(recordToUpdate)
@@ -1661,6 +1685,12 @@ class HybridEntityLoader {
     if (!this.useSupabase) return this._localStorageDelete(id);
     
     try {
+      if (this.entityName === 'User' && staffGrantedWritesViaServer(id)) {
+        await saveStaffOnServer(id, 'delete');
+        const result = this._localStorageDelete(id);
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('crm-data-updated'));
+        return result;
+      }
       if (this.useSupabase) {
         const { error } = await supabase
           .from(this._getTableName())

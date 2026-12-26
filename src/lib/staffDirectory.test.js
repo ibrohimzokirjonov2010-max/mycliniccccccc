@@ -179,6 +179,26 @@ test('invoice print keeps the footer with the last rows', async () => {
   assert.match(css, /break-after:\s*avoid/);
 });
 
+test('staff-granted listing keeps UI fields and hides pay by default', () => {
+  const actor = {
+    userId: 'rec-1',
+    role: 'receptionist',
+    notes: '[TECH_DATA]{"page_access":{"staff":true}}[END_TECH]',
+  };
+  const colleague = projectStaffForActor(otherDoctor, actor);
+  assert.equal(colleague.username, 'aziza');
+  assert.equal(colleague.phone, '+998901112233');
+  assert.deepEqual(colleague.page_access, { payments: true, staff: true });
+  assert.deepEqual(colleague.workingHours, hours);
+  assert.equal(colleague.notes, undefined);
+  assert.equal(colleague.commission_rate, undefined);
+  assert.equal(colleague.base_salary, undefined);
+  assert.equal(colleague.telegram_chat_id, undefined);
+  const paid = projectStaffForActor(otherDoctor, { ...actor, seesPay: true });
+  assert.equal(paid.commission_rate, 30);
+  assert.equal(typeof paid.notes, 'string');
+});
+
 test('unsigned listing returns only public doctor fields', () => {
   const projected = projectStaffForActor(doctorRow, null);
   assert.deepEqual(Object.keys(projected).sort(), ['clinic_id', 'full_name', 'id', 'name', 'role', 'specialty'].sort());

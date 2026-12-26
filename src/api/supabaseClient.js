@@ -12,7 +12,7 @@ import { clinicSessionAction, shouldAbandonSession } from '@/lib/authSession';
 import { AUTH_STORAGE_KEY, REMEMBER_FLAG_KEY, createAuthStorage } from '@/lib/sessionPersist';
 import { safeLocalStorage as localStorage } from '@/utils/safeStorage';
 import { sanitizeUser, sanitizeUsers } from '@/utils/password';
-import { actorFromBrowserStorage, projectStaffListForActor } from '@/lib/staffDirectory';
+import { actorFromBrowserStorage, actorHasStaffGrant, projectStaffListForActor } from '@/lib/staffDirectory';
 import { dropMissingWriteColumn, missingColumnFromError } from './missingColumn';
 import { translate } from '../lib/appTranslate.js';
 
@@ -550,6 +550,14 @@ export const db = {
 
     create: async (user) => {
       if (user?.password) throw new Error(translate('remaining.api.passwordServerOnly'));
+      const actor = actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage);
+      if (actor && !actor.platform && actor.role !== 'owner' && actor.role !== 'admin' && actor.role !== 'superadmin') {
+        if (actorHasStaffGrant(actor)) {
+          const { status, data } = await crmAuthApi('save-staff', { auth: true, body: { user } });
+          if (status !== 200 || !data?.ok) throw new Error(translate('remaining.api.staffSaveFailed'));
+          return sanitizeUser(data.user || user);
+        }
+      }
       const MAX_RETRIES = 3;
       let record = {
         ...user,
@@ -576,6 +584,14 @@ export const db = {
 
     update: async (id, updates) => {
       if (updates?.password) throw new Error(translate('remaining.api.passwordServerOnly'));
+      const actor = actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage);
+      if (actor && String(id) !== String(actor.userId || '') && !actor.platform && actor.role !== 'owner' && actor.role !== 'admin' && actor.role !== 'superadmin') {
+        if (actorHasStaffGrant(actor)) {
+          const { status, data } = await crmAuthApi('save-staff', { auth: true, body: { user: { ...updates, id } } });
+          if (status !== 200 || !data?.ok) throw new Error(translate('remaining.api.staffSaveFailed'));
+          return sanitizeUser(data.user || { ...updates, id });
+        }
+      }
       const MAX_RETRIES = 3;
       let record = { ...updates };
       delete record.password;
@@ -597,6 +613,14 @@ export const db = {
     },
 
     delete: async (id) => {
+      const actor = actorFromBrowserStorage(typeof localStorage === 'undefined' ? null : localStorage);
+      if (actor && !actor.platform && actor.role !== 'owner' && actor.role !== 'admin' && actor.role !== 'superadmin') {
+        if (actorHasStaffGrant(actor)) {
+          const { status, data } = await crmAuthApi('save-staff', { auth: true, body: { op: 'delete', user_id: id } });
+          if (status !== 200 || !data?.ok) throw new Error(translate('remaining.api.staffSaveFailed'));
+          return true;
+        }
+      }
       const { error } = await supabase.from('users').delete().eq('id', id);
       if (error) { console.error('Error deleting user:', error); throw error; }
       return true;

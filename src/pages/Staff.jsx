@@ -685,8 +685,10 @@ export default function Staff() {
         phone: applyPhoneMask(editStaffForm.phone || ''),
         specialty: editStaffForm.specialty?.trim() || 'Stomatolog',
         role: editStaffForm.role || 'doctor',
-        commission_rate: Number(editStaffForm.commission || 0),
       };
+      if (editingStaff?.commission_rate != null || editingStaff?.commission != null || authUser?.role === 'admin' || authUser?.role === 'owner') {
+        updatedData.commission_rate = Number(editStaffForm.commission || 0);
+      }
       if (editStaffForm.password && editStaffForm.password.trim()) {
         if (editStaffForm.password.trim().length < 8) {
           toast.error(t('settings.staff.errorMinPassword'));

@@ -2,6 +2,8 @@
 -- Platform admin keeps every row.
 -- A clinic admin/owner keeps every row in their clinic.
 -- Any other signed-in clinic role may read only their own row.
+-- Staff-page grants do not widen SELECT. Those users list colleagues through
+-- /api/auth?action=clinic-staff and write colleagues through save-staff.
 -- INSERT/UPDATE/DELETE policies are unchanged.
 -- The #154 schedule trigger reads users through SECURITY DEFINER helpers,
 -- so it does not depend on the caller's SELECT visibility.

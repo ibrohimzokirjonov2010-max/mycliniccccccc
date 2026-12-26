@@ -31,10 +31,11 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Tuzatilgan Fayllar:**
   - [`supabase/migrations/20261226120000_users_select_self_or_admin.sql`](supabase/migrations/20261226120000_users_select_self_or_admin.sql)
   - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
-- **Muammo:** Klinika a'zosi barcha `users` qatorlarini o'qiy olardi.
-- **Sababi:** `crm_users_select` faqat `clinic_id` ni tekshirardi.
-- **Qanday tuzatildi:** SELECT: platform admin, klinika admin/owner, yoki o'z qatori. User.count va begona qator pre-read `clinic-staff` orqali. Shifokor o'z yangilanishi o'z qatorini o'qiydi.
-- **Qaytalamaslik choralari:** Migratsiyani agent `db push` qilmasin. Rollback `20261118120400` dagi `crm_users_select` ni tiklaydi. `node --test src/lib/usersSelectRls.test.js` o'tsin.
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** Klinika a'zosi barcha `users` qatorlarini o'qiy olardi. Staff-page grant SELECT ni kengaytirmasligi kerak, lekin xodimlar UI ishlashi kerak.
+- **Sababi:** `crm_users_select` faqat `clinic_id` ni tekshirardi. UPDATE/DELETE staff grant ga ruxsat beradi, SELECT esa yo'q.
+- **Qanday tuzatildi:** SELECT: platform admin, klinika admin/owner, yoki o'z qatori. Staff-granted listing `clinic-staff` orqali; `STAFF_GRANTED_SEES_PAY=false` pay maydonlarini yashiradi. Hamkasb yozuvlari `save-staff` orqali.
+- **Qaytalamaslik choralari:** Migratsiyani agent `db push` qilmasin. SELECT policy ga `staff_page_granted` qo'shilmasin. Rollback `20261118120400` dagi `crm_users_select` ni tiklaydi. `node --test src/lib/usersSelectRls.test.js` o'tsin.
 
 ### Hisob-faktura to'lov jadvali va shifokor users fallback
 - **Sana:** 2026-12-26
