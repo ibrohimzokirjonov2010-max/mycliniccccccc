@@ -51,7 +51,8 @@ import {
 import { tashkentToday } from '@/lib/clinicTime';
 import { clinicDateError, patientDatePayload, serializeDateOnly } from '@/lib/clinicDate';
 import { planAdvanceDecision, withTimeout } from '@/lib/wizardPlanAdvance';
-import { createPatientSaveId, NETWORK_FAILURE_MESSAGE, patientSaveErrorMessage } from '@/lib/patientSave';
+import { createPatientSaveId, NETWORK_FAILURE_MESSAGE } from '@/lib/patientSave';
+import { userFacingWriteError } from '@/api/entityWrite';
 
 function WizardSaveError({ message, onRetry, prefix, className }) {
   const { t } = useTranslation();
@@ -1086,10 +1087,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           : {}),
       };
 
-      const patient = await base44.entities.Patient.create(payload);
+      const patient = await base44.entities.Patient.create(payload, { silent: true });
       if (patient?.error) {
-        setSavingError(patient.error);
-        toast.error(`${t('common.error')}: ${patient.error}`);
+        setSavingError(t('common.saveFailedRetry'));
+        toast.error(t('common.saveFailedRetry'));
         return null;
       }
       
@@ -1102,9 +1103,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
             source: patientForm.contact,
             status: 'converted',
             notes: t('patients.wizard.registeredLog', { source: patientForm.contact }),
-          });
+          }, { silent: true });
         } catch (leadError) {
           console.error('Failed to create lead:', leadError);
+          toast.warning(t('patients.wizard.leadRecordFailed'));
         }
       }
       
@@ -1112,7 +1114,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       return patient;
     } catch (error) {
       console.error('Failed to create patient:', error);
-      const message = patientSaveErrorMessage(error);
+      const message = userFacingWriteError(error, t('common.saveFailedRetry'));
       setSavingError(message);
       if (!error?.notified) toast.error(message);
       return null;
@@ -1150,8 +1152,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     try {
       patientRecord = createdPatient?.id ? createdPatient : await withTimeout(persistPatient(), 12000, t('patients.wizard.patient'));
     } catch (error) {
-      setSavingError(error.message || String(error));
-      toast.error(error.message || t('patients.wizard.saveTimeout'));
+      setSavingError(userFacingWriteError(error, t('patients.wizard.saveTimeout')));
+      toast.error(userFacingWriteError(error, t('patients.wizard.saveTimeout')));
       setSaving(false);
       planSaveLockRef.current.release();
       return;
@@ -1251,7 +1253,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           monthly_amount: Math.round((installmentTotal - installmentAdvance) / installmentMonths),
           service_ids: consolidatedServices.map(s => s.service_id)
         } : null
-      }), 12000, t('patients.wizard.plan'));
+      }, { silent: true }), 12000, t('patients.wizard.plan'));
 
       if (!plan || plan.error) {
         throw new Error(plan?.error || t('patients.wizard.planCreateFailed'));
@@ -1275,7 +1277,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           method: '—',
           date: today,
           notes: linkedContext,
-        }));
+        }, { silent: true }));
         totalDebt += planFinalPrice;
       }
 
@@ -1290,7 +1292,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           method: 'Cash',
           date: today,
           notes: linkedContext,
-        }));
+        }, { silent: true }));
       }
       if (paymentWrites.length) await Promise.all(paymentWrites);
 
@@ -1300,7 +1302,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
         await base44.entities.Patient.update(patientRecord.id, {
           total_paid: advance,
           total_debt: Math.max(0, totalDebt - advance),
-        });
+        }, { silent: true });
         toast.success(t('patients.wizard.planCreatedWithDebt', { amount: formatMoneyAmount(totalDebt) }));
       } else {
         toast.success(t('patients.wizard.planCreated'));
@@ -1355,7 +1357,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
 
       // Avtomatik ravishda Implant bo'limida kiritish kutilayotgan yozuvlarni yaratish
       if (implantEntries.length > 0) {
-        await Promise.all(implantEntries.map((entry) => base44.entities.Implant.create({
+        const implantResults = await Promise.all(implantEntries.map((entry) => base44.entities.Implant.create({
           patient_id: patientRecord.id,
           patient_name: patientRecord.full_name,
           patient_phone: patientRecord.phone || '',
@@ -1374,9 +1376,13 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           created_at: today,
           // i18n-allow: stored clinical status
           notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
-        }).catch((impErr) => {
+        }, { silent: true }).then(() => true).catch((impErr) => {
           console.error('Failed to create linked implant in NewPatientFlow:', impErr);
+          return false;
         })));
+        if (implantResults.some((ok) => !ok)) {
+          toast.warning(t('patients.wizard.implantRecordFailed'));
+        }
       }
       
       const assignedDoctorName = selectedDoc?.name || selectedDoc?.full_name || lastPlan?.doctor_name || '';
@@ -1406,10 +1412,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       onSaved?.();
     } catch (error) {
       console.error('[NewPatientFlow] ' + t('patients.wizard.saveError') + ':', error);
-      const message = patientSaveErrorMessage(error);
+      const message = userFacingWriteError(error, t('common.saveFailedRetry'));
       setSavingError(message);
       if (!error?.notified) {
-        toast.error(message === NETWORK_FAILURE_MESSAGE ? message : `${t('patients.wizard.saveError')}: ${message}`);
+        toast.error(message);
       }
     } finally {
       setSaving(false);
@@ -1508,7 +1514,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
             category: label,
             // i18n-allow: stored clinical status
             notes: `Avtomatik chegirma: ${label}`
-          });
+          }, { silent: true });
         }
       } else if (discountAmount > 0) {
         const pay = await base44.entities.Payment.create({
@@ -1521,7 +1527,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           date: new Date().toISOString(),
           // i18n-allow: stored clinical status
           notes: `Avtomatik chegirma: ${label}`
-        });
+        }, { silent: true });
         if (pay && pay.id) {
           setDiscountPaymentId(pay.id);
         }
@@ -1564,7 +1570,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 total_price: discountedPlanTotal,
                 discount_amount: roundedDiscountAmt,
                 discount_percent: planDiscountPct
-            });
+            }, { silent: true });
         }
 
         setCreatedPlan(prev => {
@@ -1615,7 +1621,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       await base44.entities.Patient.update(createdPatient.id, {
         total_paid: paid, 
         total_debt: Math.max(0, debt + discount - paid - refund),
-      });
+      }, { silent: true });
       
       if (onSaved) onSaved();
       

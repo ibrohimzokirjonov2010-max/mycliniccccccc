@@ -171,7 +171,7 @@ export default function ImplantBrandsModal({
           country: formData.country?.trim() || '',
           model: formData.model?.trim() || '',
           notes: formData.notes?.trim() || ''
-        });
+        }, { silent: true });
         toast.success(t('remaining.implants.brands.updated'));
       } else {
         // Create new brand
@@ -184,7 +184,7 @@ export default function ImplantBrandsModal({
           notes: formData.notes?.trim() || '',
           created_date: new Date().toISOString(),
           is_active: true
-        });
+        }, { silent: true });
         toast.success(t('remaining.implants.brands.added', { name: formData.name, count: initStock }));
       }
 
@@ -216,7 +216,7 @@ export default function ImplantBrandsModal({
 
       await base44.entities.ImplantBrand.update(stockModal.brand.id, {
         added_stock: newAdded
-      });
+      }, { silent: true });
 
       toast.success(t('remaining.implants.brands.stockAdded', { name: stockModal.brand.name, count: addAmt }));
       setStockModal({ open: false, brand: null, amount: 20 });

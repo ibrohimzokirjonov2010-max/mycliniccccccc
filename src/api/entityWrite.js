@@ -36,13 +36,88 @@ export function rejectPostgrestError(error) {
   return err;
 }
 
-export function notifyEntityWrite(kind, error) {
-  const message = entityWriteMessage(kind, error);
-  if (error && typeof error === 'object') error.notified = true;
-  if (typeof window === 'undefined') return message;
-  if (error) toast.error(message);
+/** Caller already shows its own toast. Entity layer must stay quiet. */
+export function writeFeedbackSilent(options) {
+  return Boolean(options && typeof options === 'object' && options.silent);
+}
+
+let toastSink = null;
+
+/** Test hook. Production uses sonner. */
+export function setEntityWriteToastSink(sink) {
+  toastSink = typeof sink === 'function' ? sink : null;
+}
+
+function emitWriteToast(kind, message) {
+  if (toastSink) {
+    toastSink(kind, message);
+    return;
+  }
+  if (typeof window === 'undefined') return;
+  if (kind === 'error') toast.error(message);
   else toast.success(message);
+}
+
+export function notifyEntityWrite(kind, error, options) {
+  const message = entityWriteMessage(kind, error);
+  const silent = writeFeedbackSilent(options);
+  if (error && typeof error === 'object' && !silent) error.notified = true;
+  if (silent) return message;
+  emitWriteToast(error ? 'error' : 'success', message);
   return message;
+}
+
+/** A write that returns an error object is not a successful save. */
+export function writeReturnedError(result) {
+  if (!result || typeof result !== 'object') return false;
+  if (result.error) return true;
+  if (result.ok === false) return true;
+  return false;
+}
+
+export function assertWriteSucceeded(result, message) {
+  if (writeReturnedError(result)) {
+    const err = new Error(String(result.error || result.message || message || translate('remaining.api.saveFailed')));
+    err.code = result.code || 'save_failed';
+    throw err;
+  }
+  return result;
+}
+
+/** Pre-read abort keeps the single prefixed message. Other errors use the caller fallback. */
+export function callerWriteErrorText(error, fallback) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  if (code === 'preread_failed' || /mavjud yozuv/.test(message)) {
+    return entityWriteMessage('update', error);
+  }
+  return fallback;
+}
+
+/**
+ * Toast text for a caller-handled write. Network, pre-read abort, and linked-record
+ * failures keep their mapped copy. Raw server text stays in the console.
+ */
+export function userFacingWriteError(error, fallback) {
+  if (isNetworkFailure(error)) return NETWORK_FAILURE_MESSAGE;
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  if (code === 'preread_failed' || /mavjud yozuv/.test(message)) {
+    return entityWriteMessage('update', error);
+  }
+  if (
+    code === '23503'
+    || /Bog['‘]langan/.test(message)
+    || message.includes(translate('remaining.api.deleteLinkedBlocked'))
+    || message.includes(translate('remaining.api.saveLinkedBlocked'))
+  ) {
+    return translate('remaining.api.saveLinkedBlocked');
+  }
+  if (code === '42501' || /permission denied/i.test(message)) return translate('remaining.api.saveNoPermission');
+  if (code === '23505') return translate('remaining.api.saveDuplicate');
+  const column = error?.column || missingColumnFromError(error);
+  if (column) return translate('remaining.api.missingColumn', { column });
+  return fallback || translate('common.saveFailedRetry');
 }
 
 /** Blank required inputs. The value is the Uzbek inline message. */

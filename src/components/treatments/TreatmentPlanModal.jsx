@@ -905,12 +905,12 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         currentPlan = await base44.entities.TreatmentPlan.update(plan.id, {
           ...payload,
           name: proposedName
-        });
+        }, { silent: true });
       } else {
         currentPlan = await base44.entities.TreatmentPlan.create({ 
           ...payload, 
           name: proposedName
-        });
+        }, { silent: true });
       }
       
       // --- PROFESSIONAL LINKED DEBT LOGIC ---
@@ -932,7 +932,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
             doctor_id: doctorId,
             category: `Reja yangilandi: ${scopeLabel}${discount > 0 ? ` (-${discount}% chegirma)` : ''}`, // i18n-allow: stored status value
             date: tashkentToday()
-          });
+          }, { silent: true });
         } else {
           // Create new linked debt with discounted price
           await base44.entities.Payment.create({
@@ -945,7 +945,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
             method: '—',
             date: tashkentToday(),
             notes: linkedContext
-          });
+          }, { silent: true });
         }
       } else if (debtPayment) {
         // If total is now 0, remove the debt
@@ -967,22 +967,22 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
             method: 'Cash',
             date: tashkentToday(),
             notes: linkedContext
-          });
+          }, { silent: true });
           
           currentPlan.paid_amount = (Number(currentPlan.paid_amount) || 0) + installmentAdvance;
           await base44.entities.TreatmentPlan.update(currentPlan.id, {
             paid_amount: currentPlan.paid_amount
-          });
+          }, { silent: true });
         } else if (advancePayment.amount !== installmentAdvance) {
           await base44.entities.Payment.update(advancePayment.id, {
             amount: installmentAdvance
-          });
+          }, { silent: true });
           
           const delta = installmentAdvance - advancePayment.amount;
           currentPlan.paid_amount = (Number(currentPlan.paid_amount) || 0) + delta;
           await base44.entities.TreatmentPlan.update(currentPlan.id, {
             paid_amount: currentPlan.paid_amount
-          });
+          }, { silent: true });
         }
       } else if (advancePayment) {
         await base44.entities.Payment.delete(advancePayment.id);
@@ -990,7 +990,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
         currentPlan.paid_amount = Math.max(0, (Number(currentPlan.paid_amount) || 0) - delta);
         await base44.entities.TreatmentPlan.update(currentPlan.id, {
           paid_amount: currentPlan.paid_amount
-        });
+        }, { silent: true });
       }
 
       // 2. Manage Discount
@@ -1018,7 +1018,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       await base44.entities.Patient.update(patientId, {
         total_paid: finalPaid,
         total_debt: finalDebt,
-      });
+      }, { silent: true });
 
       setSavedPlanData(currentPlan);
 
@@ -1083,7 +1083,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
       const totalRefunds = (allPays || []).filter(p => p.type?.toLowerCase() === 'refund').reduce((s, p) => s + (Number(p.amount) || 0), 0);
       const totalDiscounts = (allPays || []).filter(p => p.type?.toLowerCase() === 'discount').reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
       const finalDebt = Math.max(0, (totalDebts + totalRefunds) - (totalIncomes + totalDiscounts));
-      await base44.entities.Patient.update(patientId, { total_debt: finalDebt, total_paid: totalIncomes });
+      await base44.entities.Patient.update(patientId, { total_debt: finalDebt, total_paid: totalIncomes }, { silent: true });
 
       setDiscount(newDiscount);
       setSavedPlanData(prev => prev ? { ...prev, total_price: newFinalTotal, discount_percent: newDiscount } : prev);

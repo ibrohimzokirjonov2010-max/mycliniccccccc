@@ -677,8 +677,8 @@ export default function ToothChartCard({
       treatment: serviceName,
       notes: ['[finding]', surfaceNote].filter(Boolean).join(' '),
     };
-    if (existing?.id) await base44.entities.ToothRecord.update(existing.id, payload);
-    else await base44.entities.ToothRecord.create(payload);
+    if (existing?.id) await base44.entities.ToothRecord.update(existing.id, payload, { silent: true });
+    else await base44.entities.ToothRecord.create(payload, { silent: true });
   };
 
   const markFindings = async (fdis, serviceName, kindHint) => {
@@ -762,7 +762,7 @@ export default function ToothChartCard({
         // i18n-allow: stored clinical status
         notes: `Davolash rejasi: ${toothLabel.join(', ')}`,
         installment_plan: null,
-      });
+      }, { silent: true });
       if (planTotal > 0 && plan?.id) {
         const debt = await base44.entities.Payment.create({
           patient_id: patient.id,
@@ -775,14 +775,20 @@ export default function ToothChartCard({
           method: '—',
           date: tashkentToday(),
           notes: `Linked to Plan: ${plan.id}`,
-        });
+        }, { silent: true });
         await syncPatientBalance(patient.id, {
           payments: [...(payments || []), debt].filter(Boolean),
           plans: [...(plans || []), plan].filter(Boolean),
+          silent: true,
         });
       }
       if (opts.removeRecordId) {
-        try { await base44.entities.ToothRecord.delete(opts.removeRecordId); } catch (err) { console.error(err); }
+        try {
+          await base44.entities.ToothRecord.delete(opts.removeRecordId);
+        } catch (err) {
+          console.error(err);
+          toast.warning(t('toothChart.recordRemoveFailed'));
+        }
       }
       toast.success(opts.completed ? t('toothChart.planCompletedToast', { name: plan?.name || planName }) : t('toothChart.planCreated', { name: plan?.name || planName }));
       setNoteOpen(false);
@@ -967,7 +973,7 @@ export default function ToothChartCard({
       await base44.entities.TreatmentPlan.update(plan.id, {
         services,
         status: allDone || services.length === 0 ? 'completed' : plan.status,
-      });
+      }, { silent: true });
       toast.success(t('common.completed'));
       if (onReload) await onReload();
     } catch (err) {
@@ -991,7 +997,7 @@ export default function ToothChartCard({
         tooth_number: String(active),
         xray_type: 'xray',
         date: tashkentToday(),
-      });
+      }, { silent: true });
       toast.success(t('toothChart.xrayUploaded'));
       await loadXrays();
     } catch (err) {
@@ -1018,7 +1024,7 @@ export default function ToothChartCard({
         notes: [text, surfaceNote].filter(Boolean).join('. '),
         status: 'planned',
         doctor: doctorFields().doctor_name,
-      });
+      }, { silent: true });
       toast.success(t('toothChart.recordAdded'));
       setNoteOpen(false);
       setNoteText('');

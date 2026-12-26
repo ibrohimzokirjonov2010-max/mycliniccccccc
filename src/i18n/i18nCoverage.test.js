@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import uz from './translations/uz.json' with { type: 'json' };
 import ru from './translations/ru.json' with { type: 'json' };
@@ -53,6 +55,17 @@ test('Russian dictionary does not keep CEO-reported Uzbek UI labels', () => {
     typeof value === 'string' && CEO_UZBEK.includes(value)
   ));
   assert.deepEqual(leftovers, []);
+});
+
+test('mobile settings add-staff chip is translated', () => {
+  const mobile = readFileSync(new URL('../pages/MobileSettings.jsx', import.meta.url), 'utf8');
+  assert.equal(mobile.includes('+ Yangi'), false);
+  assert.match(mobile, /settings\.addStaffShort/);
+  assert.equal(uz.settings.addStaffShort, '+ Yangi');
+  assert.equal(ru.settings.addStaffShort, '+ Новый');
+  assert.equal(en.settings.addStaffShort, '+ New');
+  assert.equal(ru.signup.google, 'Продолжить с Google');
+  assert.equal(en.signup.google, 'Continue with Google');
 });
 
 test('main mobile screens no longer hard-code the CEO Uzbek labels', () => {
@@ -135,6 +148,40 @@ test('ru and en do not copy non-brand Uzbek dictionary values', () => {
   assert.deepEqual(copied, []);
   assert.equal(en.common.selected, 'Selected');
   assert.equal(ru.common.selected, 'Выбрано');
+});
+
+test('aria-label and title never render a raw translation key', () => {
+  const flats = { uz: flatten(uz), ru: flatten(ru), en: flatten(en) };
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const files = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(jsx|js)$/.test(name) && !name.endsWith('.test.js')) files.push(path);
+    }
+  };
+  walk(root);
+  const attr = /(?:aria-label|ariaLabel|title)=\{t\(\s*['"]([^'"]+)['"]/g;
+  const bad = [];
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8');
+    for (const match of src.matchAll(attr)) {
+      const key = match[1];
+      for (const lang of ['uz', 'ru', 'en']) {
+        const value = flats[lang][key];
+        if (typeof value !== 'string' || value === key) {
+          bad.push(`${file.slice(root.length + 1)} ${lang} ${key}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
+  assert.equal(flats.ru['patients.quick.title'], 'Быстрое добавление пациента');
+  assert.equal(flats.en['patients.quick.title'], 'Quick add patient');
+  const mobilePatients = readFileSync(new URL('../pages/MobilePatientsV2.jsx', import.meta.url), 'utf8');
+  assert.match(mobilePatients, /aria-label=\{t\('patients\.quick\.title'\)\}/);
+  assert.doesNotMatch(mobilePatients, /aria-label=\{t\('patients\.quick'\)\}/);
 });
 
 test('language switcher lists Uzbek, Russian, and English', () => {

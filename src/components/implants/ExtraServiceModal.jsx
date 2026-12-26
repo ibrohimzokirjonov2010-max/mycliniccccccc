@@ -271,10 +271,10 @@ export default function ExtraServiceModal({
 
       let savedRecord = null;
       if (serviceItem?.id) {
-        savedRecord = await base44.entities.Implant.update(serviceItem.id, payload);
+        savedRecord = await base44.entities.Implant.update(serviceItem.id, payload, { silent: true });
         toast.success(t('remaining.implants.extra.updated'));
       } else {
-        savedRecord = await base44.entities.Implant.create(payload);
+        savedRecord = await base44.entities.Implant.create(payload, { silent: true });
         toast.success(t('remaining.implants.extra.saved'));
       }
 

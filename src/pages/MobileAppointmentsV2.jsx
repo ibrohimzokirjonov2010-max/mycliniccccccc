@@ -433,7 +433,7 @@ export default function MobileAppointmentsV2() {
     loadGen.current += 1;
     setAppointments((rows) => applyStatusOptimistic(rows, app.id, status));
     try {
-      await base44.entities.Appointment.update(app.id, { status });
+      await base44.entities.Appointment.update(app.id, { status }, { silent: true });
       try {
         await syncLinkedPlanForAppointmentStatus(app, status);
         if (status === 'No-Show') toast.success(t('appointments.noShowPlan', { name: app.patient_name || t('appointments.patientFallback') }));

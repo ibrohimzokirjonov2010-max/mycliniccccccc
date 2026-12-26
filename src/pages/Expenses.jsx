@@ -443,10 +443,10 @@ export default function Expenses() {
         custom_category: (form.custom_category || '').trim()
       };
       if (editingExpense) {
-        await base44.entities.Expense.update(editingExpense.id, payload);
+        await base44.entities.Expense.update(editingExpense.id, payload, { silent: true });
         toast.success(t('expenses.updated'));
       } else {
-        await base44.entities.Expense.create(payload);
+        await base44.entities.Expense.create(payload, { silent: true });
         toast.success(t('expenses.saved'));
       }
       setModalOpen(false);

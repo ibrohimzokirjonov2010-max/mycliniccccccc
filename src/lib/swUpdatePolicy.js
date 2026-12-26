@@ -5,8 +5,10 @@
  * it must not navigate clients (that was the second reload).
  */
 
-export const UPDATE_READY_TITLE = 'Yangi versiya tayyor';
-export const UPDATE_READY_ACTION = 'Yangilash';
+import { translate } from './appTranslate.js';
+
+export const UPDATE_READY_TITLE = translate('remaining.api.updateReady');
+export const UPDATE_READY_ACTION = translate('remaining.api.updateAction');
 
 /** Tab stays in the background at least this long before an idle reload. */
 export const HIDDEN_IDLE_MS = 30_000;

@@ -31,6 +31,7 @@ function WizardTooth({ fdi, selected, active, onClick, art }) {
       type="button"
       onClick={() => onClick(String(fdi))}
       data-fdi={fdi}
+      data-testid={`implant-wizard-tooth-${fdi}`}
       data-chart-status={art?.status || 'healthy'}
       aria-pressed={selected}
       aria-current={active ? 'true' : undefined}
@@ -125,7 +126,7 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
             const act = String(activeFdi || '') === String(n);
             const art = toothArt(n, toothStatuses);
             return (
-              <button key={n} type="button" data-fdi={n} data-chart-status={art.status} aria-pressed={sel} aria-label={`${n}-tish`} onClick={() => onToggle(String(n))}
+              <button key={n} type="button" data-fdi={n} data-testid={`implant-wizard-tooth-${n}`} data-chart-status={art.status} aria-pressed={sel} aria-label={`${n}-tish`} onClick={() => onToggle(String(n))}
                 className={cn('flex flex-col items-center rounded-lg min-h-[72px] pt-0.5', (sel || act) && 'bg-teal-50 ring-2 ring-[#0d9488]', art.marked && !sel && !act && 'ring-2 ring-indigo-400')}>
                 <img src={getToothIllustrationSrc(n, art.kind)} alt="" draggable={false} className={cn('h-[52px] w-full object-contain pointer-events-none', fdiChartImageFlip(n) && 'tooth-art-mirror')} style={{ objectPosition: upper ? 'center bottom' : 'center top' }} />
                 <span className={cn('mt-0.5 text-[13px] font-semibold tabular-nums', sel ? 'text-[#0d9488] font-extrabold' : art.marked ? 'text-indigo-700' : 'text-slate-700')}>{n}</span>

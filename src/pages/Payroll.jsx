@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
+import { userFacingWriteError } from '@/api/entityWrite';
 import { compressImage } from '@/utils/imageUpload';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -258,7 +259,7 @@ export default function Payroll() {
       toast.loading(t('payroll.photoUpdating'), { id: "doctor-avatar-update" });
       const compressed = await compressImage(file, { maxWidth: 400, maxHeight: 400, quality: 0.8 });
       
-      await base44.entities.User.update(doctorId, { avatar_url: compressed });
+      await base44.entities.User.update(doctorId, { avatar_url: compressed }, { silent: true });
       setDoctors(prev => prev.map(d => String(d.id) === String(doctorId) ? { ...d, avatar_url: compressed } : d));
       toast.success(t('payroll.photoSaved'), { id: "doctor-avatar-update" });
     } catch (err) {
@@ -348,7 +349,7 @@ export default function Payroll() {
         base_salary: baseSalaryVal,
         commission_rate: commissionRateVal,
         avatar_url: avatarVal
-      });
+      }, { silent: true });
 
       const optimisticDoctor = {
         id: newUser?.id || ('usr-temp-' + Date.now()),
@@ -396,10 +397,10 @@ export default function Payroll() {
     } catch (error) {
       console.error('Failed to add doctor:', error);
       const msg = error?.message || '';
-      if (msg.includes('23505')) {
+      if (msg.includes('23505') || error?.code === '23505') {
         toast.error(t('payroll.usernameTaken'));
       } else {
-        toast.error(t('payroll.addError', { message: msg || t('common.unknown') }));
+        toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
       }
     } finally {
       setAddingDoctor(false);
@@ -1786,11 +1787,12 @@ export default function Payroll() {
                           notes: marker,
                           date: tashkentToday(),
                           method: payForm.method || 'cash',
-                        });
+                        }, { silent: true });
                       }
                     } catch (error) {
                       console.error(error);
                       toast.error(t('payroll.expenseFailed'));
+                      return;
                     }
                     handlePrintPayoutSlip(payModalDoctor);
                     toast.success(t('payroll.payConfirmed', { name }));

@@ -645,7 +645,7 @@ export default function Services() {
         await Promise.all(missingServices.map(svc => base44.entities.Service.create({
           ...svc,
           category: normalizeCategory(svc.category)
-        })));
+        }, { silent: true })));
       }
       toast.success(t('services.templatesLoaded'));
     } catch (e) { 
