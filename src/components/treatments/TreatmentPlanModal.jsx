@@ -1981,7 +1981,9 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                 </div>
 
                                 {/* 4. TO'LOVLAR / MUDDATLI TO'LOV */}
-                                <div className="text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5 mt-5">
+                                {(isInstallment && Number(installmentAdvance) > 0) ? (
+                                <div className="invoice-print-payments">
+                                <div className="invoice-print-payments-heading text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5 mt-5">
                                     {t('receipt.payments')}
                                 </div>
                                 <div className="overflow-x-auto mb-6">
@@ -2025,6 +2027,8 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                                         </tbody>
                                     </table>
                                 </div>
+                                </div>
+                                ) : null}
 
                                 {/* 5. MUDDATLI TO'LOV GRAFIGI (if installment) */}
                                 {isInstallment && (

@@ -40,9 +40,24 @@
     height: auto !important;
   }
 
-  .invoice-print-end {
+  .invoice-print-close,
+  .invoice-print-end,
+  .invoice-print-payments {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .invoice-print-payments-heading {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  #plan-invoice-print-container th,
+  #plan-invoice-print-container td,
+  #treatment-plan-receipt th,
+  #treatment-plan-receipt td {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
   }
 
   .invoice-print-end .invoice-print-signatures {

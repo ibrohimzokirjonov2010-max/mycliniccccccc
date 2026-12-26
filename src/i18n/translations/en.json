@@ -7269,6 +7269,7 @@
       "sessionExpired": "Session expired. Please sign in again",
       "doctorPlanRequired": "A PRO plan is required for a doctor account",
       "staffSaveFailed": "Staff member was not saved",
+      "staffListUnavailable": "The staff list could not be loaded. Please try again.",
       "caseSaveNoServer": "The case was not saved on the server. The server is not connected.",
       "passwordChangeForbidden": "You do not have permission to change this password",
       "passwordSaveFailed": "Password was not saved",

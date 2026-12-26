@@ -191,15 +191,10 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
       ];
     }
 
-    return [
-      {
-        date: dateFormatted,
-        method: t('common.pending'),
-        status: t('treatmentPlan.unpaid'),
-        amount: 0
-      }
-    ];
+    return [];
   })();
+
+  const hasPaymentHistory = paymentRows.length > 0 || totalPaidSum > 0;
 
   const handlePrint = () => {
     window.print();
@@ -279,6 +274,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               padding-bottom: 0 !important;
               min-height: 0 !important;
             }
+            .invoice-print-close,
             .invoice-print-end {
               break-inside: avoid !important;
               page-break-inside: avoid !important;
@@ -288,6 +284,19 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
             }
             .invoice-print-footer {
               margin-top: 3mm !important;
+            }
+            .invoice-print-payments {
+              break-inside: avoid !important;
+              page-break-inside: avoid !important;
+            }
+            .invoice-print-payments-heading {
+              break-after: avoid !important;
+              page-break-after: avoid !important;
+            }
+            #plan-invoice-print-container th,
+            #plan-invoice-print-container td {
+              padding-top: 6px !important;
+              padding-bottom: 6px !important;
             }
           }
         `}} />
@@ -478,8 +487,11 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
               </table>
             </div>
 
-            {/* 4. TO'LOVLAR */}
-            <div className="text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5 mt-5">
+            {/* 4–7. Payments (when present), signatures, and footer stay together */}
+            <div className="invoice-print-close">
+            {hasPaymentHistory && (
+            <div className="invoice-print-payments">
+            <div className="invoice-print-payments-heading text-[11px] font-black text-[#0284c7] uppercase tracking-wider mb-2.5 mt-5">
               {t('receipt.payments')}
             </div>
             <div className="overflow-x-auto mb-6">
@@ -522,6 +534,8 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
                 </tbody>
               </table>
             </div>
+            </div>
+            )}
 
             {/* 5. MUDDATLI TO'LOV GRAFIGI (if installment exists) */}
             {plan.installment_plan && (
@@ -571,6 +585,7 @@ export default function TreatmentPlanInvoice({ open, onClose, plan }) {
 
             <div className="invoice-print-footer text-center text-[10px] text-slate-400 font-medium mt-6">
               {t('treatmentPlan.invoiceFooter', { date: dateFormatted, clinic: clinicName })}
+            </div>
             </div>
             </div>
 

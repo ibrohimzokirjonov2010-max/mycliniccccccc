@@ -131,8 +131,21 @@ test('clinic staff listing is served by the existing auth function', async () =>
   const client = fs.readFileSync(new URL('../../src/api/base44Client.jsx', import.meta.url), 'utf8');
   assert.match(auth, /action === 'clinic-staff'/);
   assert.match(auth, /projectStaffListForActor/);
+  assert.match(auth, /auth_clinic_staff_user/);
+  assert.match(auth, /subject: String\(actor\.userId/);
   assert.match(client, /crmAuthApi\('clinic-staff'/);
+  assert.match(client, /requireClinicStaffRows/);
+  assert.match(client, /staff_list_unavailable/);
   assert.equal(auth.includes('password_vault'), false);
+});
+
+test('non-admin clinic-staff failure does not fall back to a raw users select', async () => {
+  const fs = await import('node:fs');
+  const client = fs.readFileSync(new URL('../../src/api/base44Client.jsx', import.meta.url), 'utf8');
+  const helper = client.slice(client.indexOf('function requireClinicStaffRows'), client.indexOf('function sortStaffRows'));
+  assert.match(helper, /staffActorIsManager/);
+  assert.match(helper, /throw staffListUnavailableError/);
+  assert.match(client, /if \(error\?\.code === 402 \|\| error\?\.code === 'staff_list_unavailable'\) throw error/);
 });
 
 test('invoice print keeps the footer with the last rows', async () => {
@@ -143,7 +156,11 @@ test('invoice print keeps the footer with the last rows', async () => {
   assert.match(css, /break-inside:\s*avoid/);
   assert.match(invoice, /invoice-print-end/);
   assert.match(invoice, /invoice-print-footer/);
+  assert.match(invoice, /invoice-print-payments/);
+  assert.match(invoice, /hasPaymentHistory/);
   assert.match(invoice, /no-print/);
+  assert.match(css, /invoice-print-payments-heading/);
+  assert.match(css, /break-after:\s*avoid/);
 });
 
 test('unsigned listing returns only public doctor fields', () => {

@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Hisob-faktura to'lov jadvali va shifokor users fallback
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** 6–8 qatorli hisob-faktura 2 sahifa chiqardi, chunki to'lov bo'lmasa ham TO'LOVLAR jadvali chizilardi. `clinic-staff` xato yoki 429 bo'lsa shifokor `users` ni to'g'ridan-to'g'ri o'qib notes va maosh olardi.
+- **Sababi:** `paid_amount === 0` da ham pending qator ko'rsatilardi. `fetchServerClinicStaff` null qaytarib supabase fallback ochardi. Rate limit IP bo'yicha edi.
+- **Qanday tuzatildi:** To'lov yo'q bo'lsa jadval yashirinadi. Shifokor listing fallback olib tashlandi, tarjima qilingan xato. Rate limit user id bo'yicha, IP uchun keng shift.
+- **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin `from('users')` listing qaytarmang. To'lovsiz fakturada TO'LOVLAR jadvalini qayta chiqarmang.
+
 ### Shifokor users.notes va hisob-faktura footer sahifasi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

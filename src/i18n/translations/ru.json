@@ -7269,6 +7269,7 @@
       "sessionExpired": "Сессия истекла. Войдите снова",
       "doctorPlanRequired": "Для учётной записи врача нужен тариф PRO",
       "staffSaveFailed": "Сотрудник не сохранён",
+      "staffListUnavailable": "Не удалось загрузить список сотрудников. Попробуйте ещё раз.",
       "caseSaveNoServer": "Кейс не сохранён на сервере. Сервер не подключён.",
       "passwordChangeForbidden": "Нет прав на изменение этого пароля",
       "passwordSaveFailed": "Пароль не сохранён",

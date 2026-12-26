@@ -7269,6 +7269,7 @@
       "sessionExpired": "Sessiya tugagan. Qayta kiring",
       "doctorPlanRequired": "Shifokor hisobi uchun PRO tarif kerak",
       "staffSaveFailed": "Xodim saqlanmadi",
+      "staffListUnavailable": "Xodimlar ro'yxati yuklanmadi. Qayta urinib ko'ring.",
       "caseSaveNoServer": "Keys serverga saqlanmadi. Server ulanmagan.",
       "passwordChangeForbidden": "Bu parolni o'zgartirish uchun ruxsat yo'q",
       "passwordSaveFailed": "Parol saqlanmadi",

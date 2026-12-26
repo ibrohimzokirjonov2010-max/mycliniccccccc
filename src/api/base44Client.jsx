@@ -13,7 +13,7 @@ import { prepareToothRecordWrite } from '@/lib/toothRecord';
 import { normalizeInventoryRead, prepareInventoryWrite } from '@/lib/inventoryPrice';
 import { sendTelegramMessage, formatLeadMessage } from './telegramBot';
 import { sanitizeUser, sanitizeUsers, scrubTechNotes } from '@/utils/password';
-import { actorFromBrowserStorage, projectStaffForActor, projectStaffListForActor } from '@/lib/staffDirectory';
+import { actorFromBrowserStorage, isClinicManagerRole, projectStaffForActor, projectStaffListForActor } from '@/lib/staffDirectory';
 import { patientGenderForDb } from '@/lib/patientGender';
 import { markOncePricingDirty, normalizeOncePricedPlan, oncePricingChanged, staleEncodedOnceTotal } from '@/lib/toothPlanCharge';
 import {
@@ -75,12 +75,32 @@ function visibleStaffRow(row) {
   return projectStaffForActor(sanitizeUser(row), currentStaffActor());
 }
 
+function staffActorIsManager() {
+  const actor = currentStaffActor();
+  return !!(actor?.platform || isClinicManagerRole(actor?.role));
+}
+
+function staffListUnavailableError() {
+  const err = new Error(translate('remaining.api.staffListUnavailable'));
+  err.code = 'staff_list_unavailable';
+  return err;
+}
+
 async function fetchServerClinicStaff() {
-  try {
-    const { status, data } = await crmAuthApi('clinic-staff', { auth: true, body: {} });
-    if (status === 200 && data?.ok && Array.isArray(data.users)) return data.users;
-  } catch { /* existing clinic read remains the fallback */ }
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const { status, data } = await crmAuthApi('clinic-staff', { auth: true, body: {} });
+      if (status === 200 && data?.ok && Array.isArray(data.users)) return data.users;
+      if (status === 401 || status === 403) break;
+    } catch { /* retry once, then the caller decides fallback vs error */ }
+  }
   return null;
+}
+
+function requireClinicStaffRows(serverRows) {
+  if (serverRows) return serverRows;
+  if (staffActorIsManager()) return null;
+  throw staffListUnavailableError();
 }
 
 function sortStaffRows(rows, orderBy = 'name') {
@@ -674,7 +694,7 @@ class HybridEntityLoader {
       return this._localStorageList(orderBy, limit);
     }
     if (this.entityName === 'User') {
-      const serverRows = await fetchServerClinicStaff();
+      const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
       if (serverRows) {
         const clinicId = this._getClinicId();
         const merged = [...serverRows];
@@ -877,7 +897,7 @@ class HybridEntityLoader {
 
       return enriched;
     } catch (error) {
-      if (error?.code === 402) throw error;
+      if (error?.code === 402 || error?.code === 'staff_list_unavailable') throw error;
       // implant_brands may be absent on older Supabase schemas — local fallback is expected
       if (this.entityName === 'ImplantBrand') {
         console.warn(`[ImplantBrand] using local store (${error?.message || error})`);
@@ -965,7 +985,7 @@ class HybridEntityLoader {
       })).slice(offset, offset + limit);
     }
     if (this.entityName === 'User') {
-      const serverRows = await fetchServerClinicStaff();
+      const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
       if (serverRows) {
         const filtered = serverRows.filter((row) => Object.entries(conditions || {}).every(([key, value]) => {
           if (value == null) return true;
@@ -1081,7 +1101,7 @@ class HybridEntityLoader {
 
       return enriched;
     } catch (error) {
-      if (error?.code === 402) throw error;
+      if (error?.code === 402 || error?.code === 'staff_list_unavailable') throw error;
       console.error(`Error filtering ${this.entityName}:`, error);
       return this._localStorageFilter(conditions, orderBy, limit);
     }
@@ -2613,7 +2633,7 @@ export const base44 = {
     getUsers: async (clinicId) => {
       try {
         const normId = clinicId?.toLowerCase().replace(/-/g, '');
-        const serverRows = await fetchServerClinicStaff();
+        const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
         if (serverRows) {
           const scoped = serverRows.filter((u) => u.clinic_id?.toLowerCase().replace(/-/g, '') === normId);
           return visibleStaffList(scoped.map(applyStaffOverride));
@@ -2656,6 +2676,7 @@ export const base44 = {
 
         return visibleStaffList(enriched);
       } catch (error) {
+        if (error?.code === 'staff_list_unavailable') throw error;
         console.error('Error in getUsers prioritization:', error);
         const userLoader = new HybridEntityLoader('User');
         return visibleStaffList(userLoader._enrich(DEFAULT_USERS.filter(u => u.clinic_id?.toLowerCase().replace(/-/g, '') === clinicId?.toLowerCase().replace(/-/g, ''))));
@@ -2673,7 +2694,7 @@ export const base44 = {
         return visibleStaffList(JSON.parse(stored));
       }
 
-      const serverRows = await fetchServerClinicStaff();
+      const serverRows = requireClinicStaffRows(await fetchServerClinicStaff());
       if (serverRows) return visibleStaffList(serverRows);
       
       try {
@@ -2695,6 +2716,9 @@ export const base44 = {
         if (serverRows) {
           const hit = serverRows.find((row) => String(row.id) === String(userId));
           return hit ? visibleStaffRow(hit) : null;
+        }
+        if (!staffActorIsManager() && String(userId) !== String(currentStaffActor()?.userId || '')) {
+          throw staffListUnavailableError();
         }
         const { data, error } = await supabase.from('users').select(USER_PUBLIC_COLUMNS.join(',')).eq('id', userId).maybeSingle();
         if (error || !data) return null;
@@ -2729,6 +2753,9 @@ export const base44 = {
             const hit = serverRows.find((row) => String(row.id) === String(userId));
             return hit ? visibleStaffRow(applyStaffOverride(hit)) : null;
           }
+          if (!staffActorIsManager() && String(userId) !== String(currentStaffActor()?.userId || '')) {
+            throw staffListUnavailableError();
+          }
           const { data, error } = await supabase
             .from('users')
             .select(USER_PUBLIC_COLUMNS.join(','))
@@ -2745,6 +2772,7 @@ export const base44 = {
           // Tech fields ni decode qilib qaytarish — parolni UI/cache ga chiqarmaymiz
           return visibleStaffRow(applyStaffOverride(userLoader._decodeNotes(data)));
         } catch (err) {
+          if (err?.code === 'staff_list_unavailable') throw err;
           console.error('[getUserById] Error:', err);
           const stored = localStorage.getItem('system_users');
           const users = stored ? JSON.parse(stored) : DEFAULT_USERS;

@@ -636,7 +636,7 @@ export default async function handler(req, res) {
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
   // Landing registration is server-to-server, so many clinics share one egress IP.
   // Keep a per-phone / per-token cap, and a higher IP cap, instead of 5 per IP.
-  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8, 'clinic-staff': 40 };
+  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8, 'clinic-staff': 240 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;
@@ -693,7 +693,31 @@ export default async function handler(req, res) {
     else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
     else if (action === 'own-credentials') out = await ownCredentials(sb, await actorFrom(req, sb));
     else if (action === 'staff-credentials') out = await staffCredentials(sb, await actorFrom(req, sb));
-    else if (action === 'clinic-staff') out = await clinicStaff(sb, req);
+    else if (action === 'clinic-staff') {
+      const actor = await actorFrom(req, sb);
+      if (!actor) out = [401, { ok: false, error: 'unauthorized' }];
+      else {
+        const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'ip').split(',')[0].trim();
+        const userLimited = await consumeDbLimit(sb, {
+          bucket: 'auth_clinic_staff_user',
+          subject: String(actor.userId || '').slice(0, 200),
+          limit: 80,
+          windowSeconds: 10 * 60,
+        });
+        const ipLimited = await consumeDbLimit(sb, {
+          bucket: 'auth_clinic_staff_ip',
+          subject: ip.slice(0, 200),
+          limit: 240,
+          windowSeconds: 10 * 60,
+        });
+        if ((userLimited && userLimited.unavailable !== true && userLimited.ok === false)
+          || (ipLimited && ipLimited.unavailable !== true && ipLimited.ok === false)) {
+          out = [429, { ok: false, error: 'too_many_requests' }];
+        } else {
+          out = await clinicStaff(sb, req);
+        }
+      }
+    }
     else if (action === 'credentials-step-up') out = await credentialStepUp(sb, await actorFrom(req, sb), bodyOf(req));
     else if (action === 'reveal-credential') out = await revealCredential(sb, await actorFrom(req, sb), bodyOf(req));
     else if (action === 'cancel-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'cancel');
