@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
+- **Sana:** 2026-12-25
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/extraServiceCategories.js`](src/lib/extraServiceCategories.js)
+  - [`src/lib/extraServiceCategories.test.js`](src/lib/extraServiceCategories.test.js)
+  - [`src/components/implants/ExtraServicesManagerModal.jsx`](src/components/implants/ExtraServicesManagerModal.jsx)
+- **Muammo:** Bir brauzerda klinika B klinika A ning qo‘shimcha xizmat katalogi va maxsus toifalarini ko‘rardi va o‘chira olardi. `Ko'prik` va `Ko‘prik` alohida toifa deb qabul qilinardi.
+- **Sababi:** Katalog `clinic_extra_services_catalog_v2` umumiy kalitda edi. `listCustomExtraCategories` shu kalitdagi xizmatlardan toifa yig‘ardi. Taqqoslash apostrof variantlarini bir xil qilmasdi.
+- **Qanday tuzatildi:** Katalog `clinic_extra_services_catalog_v3:<clinicId>` ga o‘tdi. Eski v2 faqat joriy klinikaga bir marta ko‘chiriladi, marker qo‘yiladi, v2 o‘chirilmaydi. clinicId bo‘lmasa o‘qish/yozish yo‘q. Apostrof variantlari dublikat tekshiruvida bir xil.
+- **Qaytalamaslik choralari:** Katalog va toifa kalitini clinicId siz o‘qimang. v2 ni boshqa klinikaga qayta ko‘chirmang. `node --test src/lib/extraServiceCategories.test.js` o‘tsin.
+
 ### Mobil to'lov, keys ogohlantirishi va tezkor bemor yorlig'i
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
