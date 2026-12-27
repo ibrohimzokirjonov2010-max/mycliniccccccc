@@ -118,7 +118,7 @@ function staffListUnavailableError() {
 async function fetchServerClinicStaff() {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const { status, data } = await crmAuthApi('clinic-staff', { auth: true, body: {} });
+      const { status, data } = await crmAuthApi('clinic-staff', { method: 'GET', auth: true });
       if (status === 200 && data?.ok && Array.isArray(data.users)) return data.users;
       if (status === 401 || status === 403) break;
     } catch { /* retry once, then the caller decides fallback vs error */ }

@@ -774,7 +774,7 @@ export default function DoctorDayGrid({
               ══════════════════════════════════════════════ */}
           <div className="contents">
             {/* Top-Left Corner Cell: Sticky Top & Sticky Left */}
-            <div className="sticky top-0 left-0 z-40 bg-white border-r border-b border-slate-200 flex flex-col items-center justify-center py-2.5 lg:py-1.5">
+            <div className="doc-grid-sticky-corner sticky top-0 left-0 z-50 border-r border-b border-slate-200 flex flex-col items-center justify-center py-2.5 lg:py-1.5">
               <Clock className="w-4 h-4 lg:w-3.5 lg:h-3.5 stroke-[2.25] text-slate-500" />
               <span className="text-[8px] lg:text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-0.5 lg:leading-none">{t('common.time')}</span>
             </div>
@@ -788,9 +788,10 @@ export default function DoctorDayGrid({
                 <div 
                   key={`hdr-${doc.id}`} 
                   className={cn(
-                    "sticky top-0 z-30 min-w-0 py-2.5 px-3 lg:py-2 lg:px-2 border-r border-b border-slate-200 last:border-r-0 flex items-center justify-between gap-2 lg:gap-1.5 group relative overflow-hidden transition-colors border-t-4 lg:border-t-[3px] bg-white"
+                    "doc-grid-sticky-doctor sticky top-0 z-40 min-w-0 py-2.5 px-3 lg:py-2 lg:px-2 border-r border-b border-slate-200 last:border-r-0 flex items-center justify-between gap-2 lg:gap-1.5 group relative border-t-4 lg:border-t-[3px]"
                   )}
                   style={{ borderTopColor: palette.primary }}
+                  data-testid="day-grid-doctor-header"
                   title={`${doc.name || ''}${doc.specialty ? ' — ' + doc.specialty : ''}`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:gap-1.5">
@@ -839,7 +840,7 @@ export default function DoctorDayGrid({
           </div>
 
 
-          <div className="sticky left-0 z-20 border-r border-slate-200 bg-white" style={{ height: hourRows.length * rowPx }}>
+          <div className="doc-grid-sticky-time sticky left-0 z-20 border-r border-slate-200" style={{ height: hourRows.length * rowPx }}>
             {hourRows.map((time, index) => {
               const hourNum = Number(String(time).slice(0, 2));
               const outsideHours = hourNum < (Number(workingHourBounds.start) || 0)
@@ -907,7 +908,7 @@ export default function DoctorDayGrid({
                       onClick={(e) => handleAppointmentClick(e, appointment)}
                       title={outsideHours ? t('appointments.outsideWorkingHours') : undefined}
                       className={cn(
-                        'absolute z-30 cursor-pointer overflow-hidden rounded-lg border',
+                        'absolute z-10 cursor-pointer overflow-hidden rounded-lg border',
                         compact ? 'flex items-center px-1.5 py-0' : 'px-1.5 py-1',
                         outsideHours ? 'bg-slate-100 border-slate-300' : (statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled),
                       )}

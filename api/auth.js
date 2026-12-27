@@ -52,7 +52,7 @@ import { shadowId } from './_lib/crmSession.js';
  *   GET  /api/auth?action=public-slots&clinic_id=..    -> { appointments }      (faqat band vaqtlar)
  *   POST /api/auth?action=public-book { clinic_id, doctor_id, name, phone, notes, date, time }
  *   POST /api/auth?action=delete-account   Authorization: Bearer <session>  { confirm: true }
- *   GET  /api/auth?action=clinic-staff     Authorization: Bearer <session>  -> { staff } scoped to the actor clinic
+ *   GET|POST /api/auth?action=clinic-staff Authorization: Bearer <session>  -> { staff } scoped to the actor clinic
  * session = Supabase Auth sessiyasi (Supabase ES256 bilan imzolagan), app_metadata.clinic_id bilan.
  * Parollar/hashlar hech qachon javobga qo'shilmaydi.
  */
@@ -700,10 +700,12 @@ async function saveStaff(sb, req, body) {
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
   const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup', 'clinic-staff'].includes(action);
+  // Cached clinic-staff bundles still POST during rollout; GET is the current read.
+  const method = action === 'clinic-staff' ? ['GET', 'POST'] : (isGet ? 'GET' : 'POST');
   // Landing registration is server-to-server, so many clinics share one egress IP.
   // Keep a per-phone / per-token cap, and a higher IP cap, instead of 5 per IP.
   const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8, 'clinic-staff': 240 };
-  if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
+  if (!guard(req, res, { method, limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;
       const code = status === 429 ? 'too_many_requests' : status === 403 ? 'forbidden_origin' : status === 405 ? 'method_not_allowed' : 'rejected';
