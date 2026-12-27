@@ -29,6 +29,7 @@ import { getTashkentDate } from '@/lib/telegramReminderService';
 import { formatCurrency, cn } from '@/lib/utils';
 import { formatClinicDateWithWeekday } from '@/lib/clinicTime';
 import { QUERY_KEYS } from '@/lib/queryKeys';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 import StatusBadge from '@/components/ui/StatusBadge';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/button';
@@ -102,7 +103,7 @@ export default function ChairsideToday() {
     queryKey: QUERY_KEYS.doctors,
     queryFn: async () => {
       const users = await base44.entities.User.list('name', 50);
-      return (users || []).filter((u) => u.role === 'doctor' || u.role === 'admin');
+      return (users || []).filter((u) => appearsOnSchedule(u));
     },
     enabled: !!isAdmin,
     staleTime: 5 * 60_000,

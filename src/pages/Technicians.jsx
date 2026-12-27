@@ -34,6 +34,7 @@ import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import ProfessionalOdontogram from '@/components/patients/ProfessionalOdontogram';
 import { motion, AnimatePresence } from 'framer-motion';
 import { tashkentToday } from '@/lib/clinicTime';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 
 const statusConfig = {
   Draft: { labelKey: 'technicians.status.Draft', color: 'bg-slate-100 text-slate-600 border-slate-200', icon: Clock },
@@ -113,7 +114,7 @@ export default function Technicians() {
       setJobs(jobsData);
       setTechnicians(techsData);
       setPatients(patientsData);
-      setDoctors(staffData.filter(u => u.role === 'doctor' || u.role === 'admin'));
+      setDoctors(staffData.filter(u => appearsOnSchedule(u)));
     } catch (e) {
       console.error(e);
     } finally {

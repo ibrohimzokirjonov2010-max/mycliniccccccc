@@ -48,4 +48,7 @@ test('staff roles use stacked cards on a phone and keep the desktop table', () =
   const mobile = read('../pages/MobileSettings.jsx');
   assert.match(mobile, /StaffRolesPanel/);
   assert.match(mobile, /BranchSettings/);
+  assert.match(mobile, /ClinicWorkDaysSelector/);
+  assert.match(panel, /assistant/);
+  assert.match(panel, /show_on_schedule/);
 });

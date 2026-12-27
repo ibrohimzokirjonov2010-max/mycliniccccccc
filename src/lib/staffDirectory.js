@@ -14,6 +14,7 @@ const USER_TECH_FIELDS = [
   'role',
   'workingHours',
   'page_access',
+  'show_on_schedule',
   'avatar_url',
   'photo_url',
   'photo',
@@ -35,6 +36,7 @@ const DOCTOR_LIST_FIELDS = [
   'color',
   'workingHours',
   'is_active',
+  'show_on_schedule',
 ];
 
 const DOCTOR_OWN_FIELDS = [
@@ -44,6 +46,7 @@ const DOCTOR_OWN_FIELDS = [
   'page_access',
   'avatar_url',
   'photo_url',
+  'show_on_schedule',
 ];
 
 const PUBLIC_LIST_FIELDS = ['id', 'clinic_id', 'name', 'full_name', 'role', 'specialty'];
@@ -111,6 +114,11 @@ export function projectStaffForActor(record, actor) {
   if (projected.workingHours == null) {
     const hours = workingHoursOf(record) || workingHoursOf(decoded);
     if (hours != null) projected.workingHours = hours;
+  }
+  if (projected.show_on_schedule == null) {
+    const parsed = parseTech(record?.notes) || parseTech(decoded?.notes);
+    const flag = decoded?.show_on_schedule ?? parsed?.data?.show_on_schedule;
+    if (flag !== undefined) projected.show_on_schedule = flag;
   }
   delete projected.notes;
   delete projected.password;

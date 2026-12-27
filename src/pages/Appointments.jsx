@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { HeaderAction } from '@/components/layout/PageHeader';
 import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateWithWeekday, tashkentToday, weekdayName } from '@/lib/clinicTime';
 import { isTestStaff } from '@/lib/doctorScope';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { useAuth } from '@/lib/AuthContext';
 import { isClinicManager } from '@/lib/leadAccess';
@@ -229,7 +230,7 @@ export default function Appointments() {
   // Doctors derived from users
   const doctors = useMemo(() => {
     let list = (rawUsers || []).filter(u => {
-      if (u.role !== 'doctor' && u.role !== 'admin') return false;
+      if (!appearsOnSchedule(u)) return false;
       if (!u.name) return false;
       const hasAppointments = appointments.some(a => String(a.doctor_id) === String(u.id) || (a.doctor_name && a.doctor_name === u.name));
       // The day grid used to drop every TEST doctor. The header still counted

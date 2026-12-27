@@ -27,6 +27,7 @@ import { useClinic } from '@/lib/ClinicContext';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
 import { slotsForDoctors } from '@/lib/bookingHours';
 import { appointmentIsOutsideWorkingHours, extendSlotsForAppointments, slotIsOutsideWorkingHours } from '@/lib/calendarGridSlots';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 import { nextHourClock, slotRangeLabel } from '@/lib/staffSchedule';
 import { weekdayFullSundayFirst, weekdayShortMondayFirst, weekdayShortSundayFirst } from '@/lib/weekdayLabels';
 
@@ -42,7 +43,7 @@ export default function MobileAppointmentsV2() {
   const daysShort = weekdayShortSundayFirst(language);
   const daysLong = weekdayFullSundayFirst(language);
   const { user, isDoctor } = useAuth();
-  const { workStartHour, workEndHour } = useClinic();
+  const { workStartHour, workEndHour, workDays } = useClinic();
   const [appointments, setAppointments] = useState([]);
   const [patients, setPatients] = useState([]);
   const [services, setServices] = useState([]);
@@ -202,7 +203,7 @@ export default function MobileAppointmentsV2() {
       setServices(servs);
       const filteredDocs = isDoctor && user?.id
         ? users.filter(u => String(u.id) === String(user.id) || u.name === user.name)
-        : users.filter(u => u.role === 'doctor' || u.role === 'admin');
+        : users.filter(u => appearsOnSchedule(u));
       setDoctors(filteredDocs);
       
       // First load pins a doctor. Later reloads keep the active chip, including Barcha.

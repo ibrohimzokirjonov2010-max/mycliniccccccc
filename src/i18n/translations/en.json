@@ -1598,6 +1598,7 @@
       "phone": "Phone Number",
       "availableDoctors": "Available Doctors ({count})",
       "doctor": "Doctor",
+      "showOnSchedule": "Show as doctor on the schedule",
       "shareLabel": "{rate}% share",
       "passwordLabel": "Password: {pass}",
       "noDoctorsYet": "No doctors added yet",
@@ -1936,6 +1937,9 @@
     "addressPh": "Clinic address...",
     "workHours": "Working hours",
     "workHoursHint": "The calendar is shown in this range",
+    "weekDays": "Working days",
+    "daysOffHint": "Unselected days are days off",
+    "lastDayHint": "Keep at least one working day",
     "chairs": "Number of chairs / cabinets",
     "clinicSavedDetail": "Clinic details saved!",
     "photoSavedDesktop": "Profile photo saved successfully!",
@@ -3858,7 +3862,8 @@
     "roles": {
       "doctor": "Doctor",
       "admin": "Administrator",
-      "receptionist": "Receptionist"
+      "receptionist": "Receptionist",
+      "assistant": "Assistant"
     },
     "stats": {
       "total": "Total Staff",
@@ -7550,6 +7555,7 @@
       "doctorDayOff": "The doctor is off on this day. Please choose another day.",
       "doctorHoursOutside": "Working hours are {start}–{end}. {time} is outside this window.",
       "clinicSundayClosed": "The clinic is closed on Sunday. Please choose Mon–Sat.",
+      "clinicDayClosed": "The clinic is closed on this day. Please choose a working day.",
       "clinicHoursOutside": "Clinic hours are {start}–{end}. {time} is outside this window.",
       "phoneRequired": "Enter a phone number",
       "phoneDigitsOnly": "The phone number must contain digits only",

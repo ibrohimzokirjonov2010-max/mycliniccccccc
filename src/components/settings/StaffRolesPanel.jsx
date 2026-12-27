@@ -6,8 +6,10 @@ import { assertWriteSucceeded, userFacingWriteError } from '@/api/entityWrite';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { PAGE_ACCESS, readPageAccess } from '@/lib/pageAccess';
 import { formatDoctorName } from '@/lib/displayText';
+import { STAFF_ROLES, defaultPageAccessForRole } from '@/lib/staffRoles';
+import { appearsOnSchedule, canToggleScheduleVisibility } from '@/lib/scheduleDoctors';
 
-const ROLES = ['admin', 'doctor', 'receptionist'];
+const ROLES = STAFF_ROLES;
 
 /**
  * Admin editor for staff role and page permissions.
@@ -43,7 +45,13 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
       aria-label={t('staff.role')}
       disabled={busyId === user.id || self}
       value={user.role || 'doctor'}
-      onChange={(event) => save(user, { role: event.target.value, page_access: access })}
+      onChange={(event) => {
+        const role = event.target.value;
+        const nextAccess = role === 'assistant' && Object.keys(access || {}).length === 0
+          ? defaultPageAccessForRole('assistant')
+          : access;
+        save(user, { role, page_access: nextAccess });
+      }}
       className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold md:h-8 md:w-auto md:rounded-lg md:px-2"
     >
       {ROLES.map((role) => (
@@ -51,6 +59,24 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
       ))}
     </select>
   );
+
+  const scheduleToggle = (user) => {
+    if (!canToggleScheduleVisibility(user)) return null;
+    const on = appearsOnSchedule(user);
+    return (
+      <button
+        type="button"
+        data-testid="show-on-schedule"
+        disabled={busyId === user.id}
+        onClick={() => save(user, { show_on_schedule: !on })}
+        className={on
+          ? 'min-h-9 rounded-full bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-700 md:min-h-0 md:px-2 md:py-1 md:text-[10px]'
+          : 'min-h-9 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-500 md:min-h-0 md:px-2 md:py-1 md:text-[10px]'}
+      >
+        {t('settings.staff.showOnSchedule')}
+      </button>
+    );
+  };
 
   const pageToggles = (user, access) => (
     <div className="flex flex-wrap gap-1.5">
@@ -99,6 +125,7 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('staff.role')}</p>
                 {roleSelect(user, access, self)}
               </div>
+              {scheduleToggle(user)}
               <div className="space-y-1.5">
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('settings.roles.pages')}</p>
                 {pageToggles(user, access)}
@@ -117,6 +144,7 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
             <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-black uppercase tracking-wider text-slate-500">
               <th className="px-3 py-2">{t('staff.full_name')}</th>
               <th className="px-3 py-2">{t('staff.role')}</th>
+              <th className="px-3 py-2">{t('settings.staff.showOnSchedule')}</th>
               <th className="px-3 py-2">{t('settings.roles.pages')}</th>
             </tr>
           </thead>
@@ -129,6 +157,9 @@ export default function StaffRolesPanel({ users = [], currentUserId, onChanged }
                   <td className="px-3 py-2 font-bold text-slate-800">{staffName(user)}</td>
                   <td className="px-3 py-2">
                     {roleSelect(user, access, self)}
+                  </td>
+                  <td className="px-3 py-2">
+                    {scheduleToggle(user) || <span className="text-slate-300">—</span>}
                   </td>
                   <td className="px-3 py-2">
                     {pageToggles(user, access)}

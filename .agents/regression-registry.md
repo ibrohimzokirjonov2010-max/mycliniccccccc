@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Sozlamalar ish kunlari, jadval ko‘rinishi va assistent roli
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/lib/clinicHours.js`](src/lib/clinicHours.js)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/scheduleDoctors.js`](src/lib/scheduleDoctors.js)
+  - [`src/lib/roleNav.js`](src/lib/roleNav.js)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo Tavsifi:** Klinika sozlamalarida faqat ish soatlari bor edi, hafta kunlari yo‘q edi. Egası/admin har doim jadval ustunida chiqardi. Assistent roli yo‘q edi.
+- **Sababi:** Kalendar yakshanbani qattiq yopiq deb olardi. Shifokor ustuni `role === 'doctor' || role === 'admin'` edi. `save-staff` faqat admin/doctor/receptionist qabul qilardi.
+- **Qanday tuzatildi:** Ish kunlari `clinics.working_hours` matnida saqlanadi, default Du–Sha. Jadval `show_on_schedule` ni `users.notes` `[TECH_DATA]` dan o‘qiydi. Assistent default faqat bemor va qabul sahifalarini ochadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/scheduleDoctors.test.js src/lib/settingsUiP2.test.js` o‘tsin. Yangi `api/` funksiya qo‘shmang. Prod DB migratsiya qilmang. Receptionistni shifokor ustuniga qo‘ymang. Assistentga to‘lov/xodim/hisobotni sukut bo‘yicha ochmang.
+
 ### Uchrashuvlar — kalendar tili, qisqa kartalar va dam olgan shifokor ustunlari
 - **Sana:** 2026-12-27
 - **Tuzatilgan Fayllar:**
@@ -203,7 +218,6 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** `PatientModal` saqlagach `handleNewPatientSaved` ota `onSaved()` ni chaqirardi. Desktop `Appointments.handleSaved` buni uchrashuv saqlangan deb hisoblab `closeModal()` qilardi. Mobil `onSaved={loadData}` oynani yopmasdi. Create `clinic_id` ni sessiyadan yozadi; yozuv muvaffaqiyatsiz emas edi. Desktop bemorlar keshi 5 daqiqa yangilanmasdi.
 - **Qanday tuzatildi:** Bemor saqlanganda faqat uchrashuv formasiga tanlanadi, mahalliy ro'yxatga qo'shiladi va `['patients']` yangilanadi. Ota `onSaved` chaqirilmaydi. Ichki bemor oynasi yashirilganda appointment `onOpenChange` ota oynani yopmaydi.
 - **Qaytalamaslik choralari:** `handleNewPatientSaved` ichida `onSaved()` chaqirmang. `Appointments.handleSaved` ni bemor yaratishga ulamang. `node --test src/lib/appointmentAddPatient.test.js` o'tsin. Ichki dialog yopilganda appointment `open` ni false qilmang.
-
 
 
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi

@@ -383,6 +383,23 @@ export function calendarWindowFromSchedule(schedule) {
   return { start, end };
 }
 
+/** Settings save: keep the chosen weekdays and rewrite the shared clock. */
+export function workingHoursForClinicSave({ workingHours, days, startHour, endHour } = {}) {
+  const clocked = rewriteWorkingHoursClock(workingHours, startHour, endHour);
+  const parsed = parsePublicWorkingHours(clocked);
+  const openDays = uniqueSortedDays(days?.length ? days : parsed.days);
+  const start = Number.parseInt(startHour, 10);
+  let end = Number.parseInt(endHour, 10);
+  if (end === 0) end = 24;
+  const open = Number.isFinite(start) ? `${String(Math.min(23, Math.max(0, start))).padStart(2, '0')}:00` : parsed.open;
+  const close = end === 24 ? '00:00' : `${String(Number.isFinite(end) ? Math.min(23, Math.max(1, end)) : 18).padStart(2, '0')}:00`;
+  return formatPublicWorkingHours({
+    days: openDays.length ? openDays : DEFAULT_OPEN_DAYS,
+    open,
+    close,
+  });
+}
+
 /**
  * When the calendar tab changes whole hours, keep the saved open days and
  * rewrite only the clock. Unusual legacy sentences stay untouched.

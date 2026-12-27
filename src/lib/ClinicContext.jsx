@@ -25,6 +25,7 @@ const ClinicContext = createContext({
   clinicSubtitle: '',
   workStartHour: 9,
   workEndHour: 18,
+  workDays: [1, 2, 3, 4, 5, 6],
   chairsCount: 1,
   isLoading: true,
   refresh: () => {},
@@ -35,6 +36,7 @@ const pickExtras = (clinic) => {
   return {
     workStartHour: hours.start,
     workEndHour: hours.end,
+    workDays: hours.days,
     clinicHoursLabel: hours.label,
     chairsCount: Math.max(1, Number.parseInt(clinic?.chairs_count, 10) || 1),
   };
@@ -90,6 +92,7 @@ export function ClinicProvider({ children }) {
             subtitle: clinic.subtitle || '',
             calendar_start_hour: clinic.calendar_start_hour ?? null,
             calendar_end_hour: clinic.calendar_end_hour ?? null,
+            working_hours: clinic.working_hours ?? null,
             chairs_count: clinic.chairs_count ?? null,
           }));
         } catch { /* localStorage unavailable */ }

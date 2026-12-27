@@ -44,10 +44,11 @@ import {
   scheduleWindowError,
   schedulesEqual,
 } from '@/lib/staffSchedule';
-import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
+import { scheduleFromClinic, workingHoursForClinicSave } from '@/lib/publicWorkingHours';
+import ClinicWorkDaysSelector from '@/components/settings/ClinicWorkDaysSelector';
+import { appearsOnSchedule, canToggleScheduleVisibility } from '@/lib/scheduleDoctors';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { firstSettingsTab } from '@/lib/settingsTabs';
-import { weekdayFullMondayFirst } from '@/lib/weekdayLabels';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -172,7 +173,12 @@ export default function Settings() {
         name: clinicNameSaveValue(storedClinicNameRef.current, clinic?.name, { touched: clinicNameTouchedRef.current }),
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
-        working_hours: rewriteWorkingHoursClock(clinic.working_hours, hours.start, hours.end),
+        working_hours: workingHoursForClinicSave({
+          workingHours: clinic.working_hours,
+          days: scheduleFromClinic(clinic).days,
+          startHour: hours.start,
+          endHour: hours.end,
+        }),
         chairs_count: Number.isFinite(chairs) && chairs > 0 ? chairs : 1,
         ...(addressDraft !== null ? { address: addressDraft } : {}),
       });
@@ -781,7 +787,8 @@ export default function Settings() {
                         <span className="text-[10px] text-slate-400 font-normal">{t('settings.workHoursHint')}</span>
                       </div>
                     </div>
-                    <div className="col-span-7 p-2 flex items-center gap-2">
+                    <div className="col-span-7 p-2 space-y-2">
+                      <div className="flex items-center gap-2">
                       <select
                         aria-label={t('settings.workStart')}
                         value={normalizeWorkHours(clinic?.calendar_start_hour, clinic?.calendar_end_hour).start}
@@ -803,6 +810,24 @@ export default function Settings() {
                           <option key={h} value={h}>{h === 24 ? '00:00' : `${String(h).padStart(2, '0')}:00`}</option>
                         ))}
                       </select>
+                      </div>
+                      <ClinicWorkDaysSelector
+                        days={scheduleFromClinic(clinic).days}
+                        language={language}
+                        t={t}
+                        onChange={(days) => {
+                          const hours = normalizeWorkHours(clinic?.calendar_start_hour, clinic?.calendar_end_hour);
+                          setClinic({
+                            ...clinic,
+                            working_hours: workingHoursForClinicSave({
+                              workingHours: clinic?.working_hours,
+                              days,
+                              startHour: hours.start,
+                              endHour: hours.end,
+                            }),
+                          });
+                        }}
+                      />
                     </div>
                   </div>
 
@@ -1144,7 +1169,7 @@ export default function Settings() {
                   <h3 className="text-base font-black text-slate-900 tracking-tight">{currentUser?.name || currentUser?.full_name || t('common.username')}</h3>
                   <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                     <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded border border-emerald-200">
-                      {currentUser?.role === 'doctor' || isDoctor ? t('staff.roles.doctor') : t('staff.roles.admin')}
+                      {currentUser?.role === 'doctor' || isDoctor ? t('staff.roles.doctor') : currentUser?.role === 'assistant' ? t('staff.roles.assistant') : currentUser?.role === 'receptionist' ? t('staff.roles.receptionist') : t('staff.roles.admin')}
                     </span>
                     {currentUser?.specialty && (
                       <span className="text-[10px] font-semibold text-slate-600 px-2 py-0.5 bg-slate-100 rounded border border-slate-200">
@@ -1167,6 +1192,27 @@ export default function Settings() {
             </div>
 
             <div className="p-4 space-y-3 border-b border-slate-200">
+              {canToggleScheduleVisibility(currentUser) && (
+                <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" data-testid="owner-show-on-schedule">
+                  <span className="text-xs font-bold text-slate-700">{t('settings.staff.showOnSchedule')}</span>
+                  <input
+                    type="checkbox"
+                    checked={appearsOnSchedule(currentUser)}
+                    onChange={async (event) => {
+                      const next = event.target.checked;
+                      try {
+                        await base44.auth.updateUser(currentUser.id, { show_on_schedule: next }, { silent: true });
+                        const updatedUser = { ...currentUser, show_on_schedule: next };
+                        setCurrentUser(updatedUser);
+                        if (setAuthData) setAuthData(updatedUser);
+                        toast.success(t('settings.roles.saved'));
+                      } catch (error) {
+                        toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
+                      }
+                    }}
+                  />
+                </label>
+              )}
               <OwnCredentialsCard username={currentUser?.username} />
               {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
                 <StaffCredentialsPanel />

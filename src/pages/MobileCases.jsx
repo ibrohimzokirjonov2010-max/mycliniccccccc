@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { HeaderAction, PageHeader } from '@/components/layout/PageHeader';
 import { tashkentToday } from '@/lib/clinicTime';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 
 export default function MobileCases() {
   const { t } = useTranslation();
@@ -48,7 +49,7 @@ export default function MobileCases() {
           base44.entities.User.list('name', 50).catch(() => [])
         ]);
         setDbPatients(pts || []);
-        setDbDoctors((docs || []).filter(u => u.role === 'doctor' || u.role === 'admin'));
+        setDbDoctors((docs || []).filter(u => appearsOnSchedule(u)));
 
         // Fetch Cases
         try {

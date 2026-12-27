@@ -514,7 +514,7 @@ export default function DoctorDayGrid({
   allowScheduleOverride = false,
 }) {
   const { t } = useTranslation();
-  const { workStartHour, workEndHour } = useClinic();
+  const { workStartHour, workEndHour, workDays } = useClinic();
   const selectedDate = /^\d{4}-\d{2}-\d{2}/.test(String(viewDate || '')) ? String(viewDate).slice(0, 10) : tashkentToday();
   const visibleDoctors = useMemo(
     () => doctorsVisibleOnSchedule(doctors, selectedDate, appointments),
@@ -628,7 +628,7 @@ export default function DoctorDayGrid({
     return counts;
   }, [visibleDoctors, gridData]);
 
-  const clinicWindow = useMemo(() => ({ start: workStartHour, end: workEndHour }), [workStartHour, workEndHour]);
+  const clinicWindow = useMemo(() => ({ start: workStartHour, end: workEndHour, days: workDays }), [workStartHour, workEndHour, workDays]);
   const workingHourBounds = useMemo(
     () => doctorGridHours(visibleDoctors, selectedDate, workStartHour, workEndHour),
     [visibleDoctors, selectedDate, workStartHour, workEndHour],

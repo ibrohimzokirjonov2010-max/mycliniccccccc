@@ -11,7 +11,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { isPageBlocked } from '@/lib/pageAccess';
-import { doctorMaySeeNav } from '@/lib/roleNav';
+import { doctorMaySeeNav, staffMaySeeNav } from '@/lib/roleNav';
 import { CLINIC_SESSION_EVENT, isPathLocked } from '@/lib/clinicPlan';
 import { useClinicPlan } from '@/hooks/useFeature';
 import { useClinic } from '@/lib/ClinicContext';
@@ -229,8 +229,8 @@ export default function NativeMobileLayout({ children }) {
     let items = MENU_ITEMS_GEN(t);
     
     // Role based filtering
-    if (isDoctor) {
-      items = items.filter(item => doctorMaySeeNav(user, item.path));
+    if (isDoctor || user?.role === 'assistant') {
+      items = items.filter(item => staffMaySeeNav(user, item.path));
     }
 
     items = items.filter(item => !isPageBlocked(user, item.path));
@@ -250,7 +250,7 @@ export default function NativeMobileLayout({ children }) {
     { path: '/patients', icon: Users, label: t('navigation.patients'), color: '#1499AD' },
     { path: '/appointments', icon: Calendar, label: t('appointments.calendar'), color: '#1499AD' },
     { path: '/payments', icon: Wallet, label: t('navigation.payments'), color: '#1499AD' },
-  ].filter((tab) => doctorMaySeeNav(user, tab.path) && !isPageBlocked(user, tab.path)), [t, user]);
+  ].filter((tab) => staffMaySeeNav(user, tab.path) && !isPageBlocked(user, tab.path)), [t, user]);
 
   const quickActions = useMemo(() => [
     { path: '/patients', icon: Users, label: t('patients.addNew'), color: '#3b82f6', state: { openAddModal: true } },
@@ -547,7 +547,7 @@ export default function NativeMobileLayout({ children }) {
                   </div>
                   <div className="min-w-0">
                     <p className="text-[15px] font-extrabold text-[#0b1f44] whitespace-normal break-words leading-tight">{displayUserName(user, 'User')}</p>
-                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.08em] leading-tight mt-0.5">{user?.role === 'doctor' ? t('navigation.soloDoctor') : t('staff.roles.admin')}</p>
+                    <p className="text-[12px] font-bold text-slate-400 uppercase tracking-[0.08em] leading-tight mt-0.5">{user?.role === 'doctor' ? t('navigation.soloDoctor') : user?.role === 'assistant' ? t('staff.roles.assistant') : user?.role === 'receptionist' ? t('staff.roles.receptionist') : t('staff.roles.admin')}</p>
                     <p className="text-[12px] font-semibold text-slate-600 truncate mt-1 leading-tight">{clinicName}</p>
                     <p className="text-[11px] text-slate-400 leading-tight mt-0.5">{t('navigation.systemName')}</p>
                   </div>

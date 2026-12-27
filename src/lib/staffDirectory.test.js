@@ -101,6 +101,17 @@ test('doctor listing hides notes and internal staff data, keeps calendar fields'
   assert.equal(JSON.stringify(colleague).includes('Ichki izoh'), false);
 });
 
+test('doctor listing keeps show_on_schedule without exposing raw notes', () => {
+  const hiddenOwner = {
+    ...ownerRow,
+    notes: `[TECH_DATA]${JSON.stringify({ show_on_schedule: false, workingHours: hours })}[END_TECH]`,
+  };
+  const projected = projectStaffForActor(hiddenOwner, { userId: 'doc-1', role: 'doctor' });
+  assert.equal(projected.notes, undefined);
+  assert.equal(projected.show_on_schedule, false);
+  assert.equal(JSON.stringify(projected).includes('[TECH_DATA]'), false);
+});
+
 test('doctor receives own profile fields without raw notes', () => {
   const own = projectStaffForActor(doctorRow, { userId: 'doc-1', role: 'doctor' });
   assert.equal(own.notes, undefined);

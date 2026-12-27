@@ -49,9 +49,16 @@ export function pageKeyForPath(pathname) {
 }
 
 export function isPageBlocked(user, pathname) {
-  if (!user || user.role === 'admin') return false;
+  if (!user || user.role === 'admin' || user.role === 'owner') return false;
   const key = pageKeyForPath(pathname);
-  return !!key && readPageAccess(user)[key] === false;
+  if (!key) return false;
+  const flag = readPageAccess(user)[key];
+  if (flag === false) return true;
+  if (flag === true) return false;
+  if (user.role === 'assistant') {
+    return key !== 'patients' && key !== 'appointments';
+  }
+  return false;
 }
 
 export function isPageGranted(user, pathname) {

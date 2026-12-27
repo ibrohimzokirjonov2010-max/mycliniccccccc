@@ -12,6 +12,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { weekdayShortMondayFirst, weekdayFull } from '@/lib/weekdayLabels';
 import { useAuth } from '@/lib/AuthContext';
 import { resolveTreatingDoctor } from '@/lib/treatingDoctor';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 import { tashkentToday, addDaysKey, formatClinicDate } from '@/lib/clinicTime';
 import { getPatientTelegramChatId, sendTelegramMessage } from '@/lib/telegramReminderService';
 import { createAppointmentSafely, scheduleAppointmentNotifications } from '@/components/appointments/AppointmentModal';
@@ -172,7 +173,7 @@ export default function MobileVisitFlow() {
       ]);
       setAppt(a); setPatient(p || null); setPlans(pl || []);
       setCatalog((svc || []).filter((s) => s.is_active !== false));
-      setDoctors((users || []).filter((u) => u.role === 'doctor' || u.role === 'admin'));
+      setDoctors((users || []).filter((u) => appearsOnSchedule(u)));
       setHasXray(!!base44.entities.Xray && Array.isArray(xr));
       if (p?.id !== LOCKED && !['In Progress', 'Completed'].includes(a.status)) {
         await base44.entities.Appointment.update(a.id, { status: 'In Progress' });
