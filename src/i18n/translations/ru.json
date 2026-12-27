@@ -1149,7 +1149,13 @@
     "outsideWorkingHours": "Вне рабочего времени",
     "outsideWorkingHoursShort": "Вне граф.",
     "noDoctorsWorking": "В этот день нет работающих врачей",
-    "noDoctorsWorkingHint": "Выберите другую дату или проверьте график врачей."
+    "noDoctorsWorkingHint": "Выберите другую дату или проверьте график врачей.",
+    "patientSearchPlaceholder": "Поиск по имени или телефону...",
+    "searchServicePlaceholder": "Поиск услуги...",
+    "verifyBeforeSave": "Перед подтверждением времени проверьте пациента и врача.",
+    "servicesSelected": "Выбрано услуг: {count}",
+    "servicesTotal": "Итого: {amount} сум",
+    "doctorFallbackRole": "Врач"
   },
   "inventory": {
     "title": "Склад",

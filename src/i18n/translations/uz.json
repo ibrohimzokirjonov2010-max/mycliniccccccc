@@ -1149,7 +1149,13 @@
     "outsideWorkingHours": "Ish vaqtidan tashqari",
     "outsideWorkingHoursShort": "Tashqari",
     "noDoctorsWorking": "Bu sanada ishlayotgan shifokor yo'q",
-    "noDoctorsWorkingHint": "Boshqa sanani tanlang yoki shifokor ish jadvalini tekshiring."
+    "noDoctorsWorkingHint": "Boshqa sanani tanlang yoki shifokor ish jadvalini tekshiring.",
+    "patientSearchPlaceholder": "Ism yoki telefon orqali qidirish...",
+    "searchServicePlaceholder": "Xizmat qidirish...",
+    "verifyBeforeSave": "Uchrashuv vaqtini tasdiqlashdan oldin bemor va shifokorni tekshiring.",
+    "servicesSelected": "{count} ta xizmat tanlandi",
+    "servicesTotal": "Jami: {amount} so'm",
+    "doctorFallbackRole": "Shifokor"
   },
   "inventory": {
     "title": "Ombor",
