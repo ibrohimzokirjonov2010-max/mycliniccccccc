@@ -13,6 +13,53 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil kalendar: boshqa kunga saqlangan uchrashuv reloadgacha chiqmaydi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/lib/mobileAppointmentReload.js`](src/lib/mobileAppointmentReload.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+- **Muammo Tavsifi:** 28.12 11:00 ga saqlangan uchrashuvdan keyin sarlavha yangi sanaga o'tardi, lekin karta to'liq reloadgacha ko'rinmasdi.
+- **Sababi:** Saqlash paytida boshlangan eski ro'yxat so'rovi keyinroq qaytib yangi natijani bosib ketishi yoki insert oldidan to'ldirilgan 3 daqiqalik kesh yangi qatorni yashirishi mumkin edi.
+- **Qanday tuzatildi:** Saqlangan uchrashuv darhol ro'yxatga qo'shiladi. `loadData` sana va shifokorni aniq oladi, eski so'rov `request id` bilan tashlanadi, yozuvdan keyin Appointment keshi qayta tozalanadi.
+- **Qaytalamaslik choralari:** Eski `loadData` javobi yangiroq so'rovdan keyin `setAppointments` qilmasin. Create/update dan keyin keshni insert oldidagi tozalash bilan cheklamang. `node --test src/lib/mobileAppointmentReload.test.js` o'tsin.
+
+### Bemor saqlash toasti, eslatma ogohlantirishi va mobil sana o'tishi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/PatientModal.jsx`](src/components/patients/PatientModal.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/lib/appointmentQaFollowup.test.js`](src/lib/appointmentQaFollowup.test.js)
+- **Muammo Tavsifi:** PatientModal `{ silent: true }` dan keyin bemor qo'shilganda toast chiqmasdi. Eslatma va moliya xatosi faqat konsolda qolardi. Boshqa kunga saqlangan mobil uchrashuv joriy kun ro'yxatida ko'rinmasdi.
+- **Sababi:** Entity toast o'chirilgan, chaqiruvchi success toast qo'ymagan. Silent follow-up catch faqat `console.error`. Mobil `onSaved` faqat `loadData` qilardi, sanani o'zgartirmasdi.
+- **Qanday tuzatildi:** PatientModal bitta `Saqlandi` ko'rsatadi. Eslatma va moliya xatosi tarjima qilingan warning. Reja xatosi uchrashuv POST dan oldin saqlashni to'xtatadi. Mobil saqlashdan keyin uchrashuv sanasi va kerak bo'lsa shifokor chipiga o'tadi.
+- **Qaytalamaslik choralari:** PatientModal success toastini olib tashlamang. Callerlar yana toast qo'shmasin. Silent follow-up xatosini toast siz yutmang. `node --test src/lib/appointmentQaFollowup.test.js` o'tsin.
+
+### Uchrashuv saqlash toastlari, bemor 500 xabari va mobil shifokor filtri
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/lib/appointmentPlan.js`](src/lib/appointmentPlan.js)
+  - [`src/lib/patientSave.js`](src/lib/patientSave.js)
+  - [`src/components/patients/PatientModal.jsx`](src/components/patients/PatientModal.jsx)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+- **Muammo Tavsifi:** 2 xizmatli uchrashuv saqlanganda bir nechta success toast chiqardi. Bemor 500 da xom `mock write failure` ko'rinardi. Mobil kalendar reloadida `Barcha` yoki tanlangan shifokor birinchi shifokorga qaytishi mumkin edi.
+- **Sababi:** Reja create, balans update va uchrashuv create har biri entity toast chiqarardi. `patientSaveErrorMessage` xom `error.message` qaytarardi. `loadData` har safar `selectedDoctorId` bo'sh bo'lsa birinchi shifokorni qo'yardi.
+- **Qanday tuzatildi:** Ikkinchi yozuvlar `{ silent: true }`. Chaqiruvchi bitta `Saqlandi` ko'rsatadi. Xato `userFacingWriteError`. Mobil reload faol chipni saqlaydi.
+- **Qaytalamaslik choralari:** Uchrashuv saqlashda ikkinchi yozuvdan entity toast chiqarmang. `patientSaveErrorMessage` xom server matnini qaytarmasin. `loadData` foydalanuvchi tanlagan `Barcha` ni birinchi shifokorga qaytarmasin.
+
+### Uchrashuvdan yangi bemor saqlanganda oyna yopiladi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/pages/Appointments.jsx`](src/pages/Appointments.jsx)
+  - [`src/lib/appointmentAddPatient.test.js`](src/lib/appointmentAddPatient.test.js)
+- **Muammo Tavsifi:** Uchrashuvlar → Yangi uchrashuv → yashil «+» → Yangi bemor → Saqlash. Desktopda ikkala oyna yopilardi, yangi bemor uchrashuvda tanlanmasdi. Bemor bazaga yozilardi, lekin oqim uzilgani uchun yo'qolgandek ko'rinardi.
+- **Sababi:** `PatientModal` saqlagach `handleNewPatientSaved` ota `onSaved()` ni chaqirardi. Desktop `Appointments.handleSaved` buni uchrashuv saqlangan deb hisoblab `closeModal()` qilardi. Mobil `onSaved={loadData}` oynani yopmasdi. Create `clinic_id` ni sessiyadan yozadi; yozuv muvaffaqiyatsiz emas edi. Desktop bemorlar keshi 5 daqiqa yangilanmasdi.
+- **Qanday tuzatildi:** Bemor saqlanganda faqat uchrashuv formasiga tanlanadi, mahalliy ro'yxatga qo'shiladi va `['patients']` yangilanadi. Ota `onSaved` chaqirilmaydi. Ichki bemor oynasi yashirilganda appointment `onOpenChange` ota oynani yopmaydi.
+- **Qaytalamaslik choralari:** `handleNewPatientSaved` ichida `onSaved()` chaqirmang. `Appointments.handleSaved` ni bemor yaratishga ulamang. `node --test src/lib/appointmentAddPatient.test.js` o'tsin. Ichki dialog yopilganda appointment `open` ni false qilmang.
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**
@@ -72,6 +119,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** `User.update` `notifyEntityWrite` orqali toast chiqarardi, sahifa esa o'z `toast.success` / `toast.error` ini ham ko'rsatardi.
 - **Qanday tuzatildi:** Chaqiruvchi o'zi toast ko'rsatsa `{ silent: true }` uzatiladi. Entity qatlami sukutda toast qiladi. Pre-read abort `Saqlanmadi: mavjud yozuv o'qilmadi` bir marta, yozuvsiz qoladi.
 - **Qaytalamaslik choralari:** Jadval saqlashda `silent: true` ni olib tashlamang. Entity toastini o'chirmang, agar chaqiruvchi toast qilmasa. `node --test src/api/entityWrite.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 
 ### Uchrashuv oynasidagi «Tanlangan» yorlig‘i
 - **Sana:** 2026-12-25

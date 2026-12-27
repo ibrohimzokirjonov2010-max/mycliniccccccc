@@ -336,9 +336,11 @@ export default function Appointments() {
     }
   };
 
-  // onSaved: modal saqlangandan keyin keshni yangilash
+  // onSaved: uchrashuv saqlangandan keyin keshni yangilash va oynani yopish.
+  // Yangi bemor shu callbackni chaqirmasligi kerak — aks holda uchrashuv oynasi yopiladi.
   const handleSaved = () => {
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.appointments });
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.patients });
     closeModal();
   };
 

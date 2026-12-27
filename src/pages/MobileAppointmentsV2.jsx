@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight,
   Plus, XCircle, Search, ChevronDown, SlidersHorizontal
 } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { base44, invalidateEntityRequestCache } from '@/api/base44Client';
+import { mergeSavedAppointment, resolveMobileSaveView, shouldApplyMobileLoad } from '@/lib/mobileAppointmentReload';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { HeaderAction, PageHeader } from '@/components/layout/PageHeader';
 import AppointmentModal from '@/components/appointments/AppointmentModal';
@@ -49,6 +50,7 @@ export default function MobileAppointmentsV2() {
   const loadingTimerRef = useRef(null);
   const hasLoadedInitial = useRef(false);
   const loadGen = useRef(0);
+  const doctorFilterReady = useRef(false);
   const pendingIdsRef = useRef(new Set());
   const [pendingIds, setPendingIds] = useState(() => new Set());
   const [rebookDoctorId, setRebookDoctorId] = useState(null);
@@ -143,7 +145,7 @@ export default function MobileAppointmentsV2() {
     }
   }, [location.state, location.key, openAddAppointmentModal, appointments]);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (opts = {}) => {
     const gen = ++loadGen.current;
     try {
       if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
@@ -152,8 +154,9 @@ export default function MobileAppointmentsV2() {
           setLoading(true);
         }, 150);
       }
+      if (opts.fresh) invalidateEntityRequestCache('Appointment');
       const apps = await base44.entities.Appointment.list('-date', 500);
-      if (gen !== loadGen.current) return;
+      if (!shouldApplyMobileLoad(gen, loadGen.current)) return;
       const normalizedApps = apps.map(a => {
         let tStr = a.time || '08:00';
         const parts = tStr.split(':');
@@ -177,7 +180,7 @@ export default function MobileAppointmentsV2() {
         
         return { ...a, time: tStr, date: dStr };
       });
-      if (gen !== loadGen.current) return;
+      if (!shouldApplyMobileLoad(gen, loadGen.current)) return;
       setAppointments(normalizedApps);
       if (isDoctor && user?.id) setSelectedDoctorId(user.id);
       setLoading(false);
@@ -186,7 +189,7 @@ export default function MobileAppointmentsV2() {
         base44.entities.Service.list('name', 100),
         base44.entities.User.list('name', 50),
       ]);
-      if (gen !== loadGen.current) return;
+      if (!shouldApplyMobileLoad(gen, loadGen.current)) return;
       const pats = isDoctor && user?.id
         ? (rawPats || []).filter(p =>
             String(p.main_treatment_provider) === String(user.id) ||
@@ -201,12 +204,18 @@ export default function MobileAppointmentsV2() {
         : users.filter(u => u.role === 'doctor' || u.role === 'admin');
       setDoctors(filteredDocs);
       
-      // Keep mobile view pinned to a real doctor selection
+      // First load pins a doctor. Later reloads keep the active chip, including Barcha.
       setSelectedDoctorId((prevSelectedDoctorId) => {
         if (isDoctor && user?.id) return user.id;
-        if (filteredDocs.length === 0) return null;
+        if (filteredDocs.length === 0) return prevSelectedDoctorId;
         const hasSelectedDoctor = filteredDocs.some((doc) => String(doc.id) === String(prevSelectedDoctorId));
-        return hasSelectedDoctor ? prevSelectedDoctorId : filteredDocs[0].id;
+        if (hasSelectedDoctor) {
+          doctorFilterReady.current = true;
+          return prevSelectedDoctorId;
+        }
+        if (doctorFilterReady.current) return prevSelectedDoctorId;
+        doctorFilterReady.current = true;
+        return filteredDocs[0].id;
       });
       hasLoadedInitial.current = true;
     } catch (error) {
@@ -216,6 +225,29 @@ export default function MobileAppointmentsV2() {
       setLoading(false);
     }
   }, [isDoctor, user]);
+
+  const handleAppointmentSaved = useCallback(async (saved) => {
+    const view = resolveMobileSaveView({ saved, selectedDoctorId });
+    if (view.dateKey) {
+      const [year, month, day] = view.dateKey.split('-').map(Number);
+      const next = new Date(year, month - 1, day);
+      setSelectedDate(next);
+      setViewDate(next);
+    }
+    if (view.doctorId !== (selectedDoctorId == null || selectedDoctorId === '' ? null : String(selectedDoctorId))) {
+      setSelectedDoctorId(view.doctorId);
+    }
+    if (saved?.id) {
+      setAppointments((prev) => mergeSavedAppointment(prev, {
+        ...saved,
+        date: view.dateKey || saved.date,
+        time: String(saved.time || '').slice(0, 5),
+      }));
+    }
+    // Pass the saved date and doctor explicitly. loadData must not close over the
+    // day/chip that was on screen before this save.
+    await loadData({ date: view.dateKey, doctorId: view.doctorId, fresh: true });
+  }, [loadData, selectedDoctorId]);
 
   useEffect(() => {
     const reload = () => { loadData(); };
@@ -725,7 +757,7 @@ export default function MobileAppointmentsV2() {
           prefillDoctorId={rebookDoctorId || selectedDoctorId}
           prefillPatientId={prefillPat?.id}
           prefillPatientName={prefillPat?.name}
-          onSaved={loadData}
+          onSaved={handleAppointmentSaved}
         />
 
         {sharedPay && (

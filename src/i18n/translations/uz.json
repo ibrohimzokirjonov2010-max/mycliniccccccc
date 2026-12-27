@@ -1131,7 +1131,9 @@
     "searchService": "Xizmat qidirish",
     "multiService": "bir nechta",
     "visitCount": "{count} ta",
-    "doctorDayOff": "dam"
+    "doctorDayOff": "dam",
+    "reminderScheduleFailed": "Uchrashuv saqlandi, lekin eslatmalar rejalashtirilmadi",
+    "financeUpdateFailed": "Uchrashuv saqlandi, lekin bemor moliyasi yangilanmadi"
   },
   "inventory": {
     "title": "Ombor",
