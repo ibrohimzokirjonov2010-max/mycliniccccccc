@@ -7,8 +7,9 @@ export function send(res, status, body) {
 }
 
 export function guard(req, res, { method = 'POST', limit = 0 } = {}) {
-  if (req.method !== method) {
-    res.setHeader('Allow', method);
+  const allowed = (Array.isArray(method) ? method : [method]).map((value) => String(value || '').toUpperCase());
+  if (!allowed.includes(String(req.method || '').toUpperCase())) {
+    res.setHeader('Allow', allowed.join(', '));
     send(res, 405, { ok: false, error: 'method_not_allowed' });
     return false;
   }

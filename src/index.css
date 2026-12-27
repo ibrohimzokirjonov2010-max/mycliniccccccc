@@ -1433,6 +1433,28 @@ body:has([data-testid="tooth-sheet"]) .mobile-liquid-dock-wrap {
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 #f8fafc;
 }
+/* Sticky doctor headers stay opaque above cards and hour lines while the grid scrolls. */
+.doc-grid-sticky-corner,
+.doc-grid-sticky-doctor,
+.doc-grid-sticky-time {
+  background-color: #ffffff;
+  isolation: isolate;
+}
+.doc-grid-sticky-corner {
+  z-index: 50;
+  color: #64748b;
+}
+.doc-grid-sticky-doctor {
+  z-index: 40;
+  color: #0f172a;
+  box-shadow: 0 1px 0 #e2e8f0;
+}
+.doc-grid-sticky-doctor h4 {
+  color: #0f172a;
+}
+.doc-grid-sticky-time {
+  z-index: 20;
+}
 .doc-grid-scroll::-webkit-scrollbar { height: 10px; width: 8px; }
 .doc-grid-scroll::-webkit-scrollbar-track { background: #f8fafc; }
 .doc-grid-scroll::-webkit-scrollbar-thumb {

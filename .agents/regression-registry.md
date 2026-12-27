@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### clinic-staff 405 va Jadval sticky shifokor sarlavhasi
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`api/auth.js`](api/auth.js)
+  - [`api/_lib/http.js`](api/_lib/http.js)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/index.css`](src/index.css)
+- **Muammo:** Non-admin/doctor hisobida `/appointments` shifokor ustunlari yo'qolardi: `POST /api/auth?action=clinic-staff` 405 qaytarardi. Desktop Jadvalda vertikal skrollda shifokor ismi/mutaxassisligi oqarib ketardi yoki kartalar ostida qolardi.
+- **Sababi:** Backend `clinic-staff` ni faqat GET qilib qo'ygan, frontend `crmAuthApi` esa default POST yuborgan. Sticky sarlavha `z-30` edi, qabul kartalari ham `z-30`; `overflow-hidden` sticky paint ni kesardi.
+- **Qanday tuzatildi:** Frontend GET yuboradi, body yo'q. Backend `clinic-staff` GET va POST ni qabul qiladi, DELETE/PUT 405. Auth, klinika scope va maydon proyeksiyasi o'zgarmagan. Sticky sarlavha opaque oq fon, `z-40`/`z-50`, kartalar `z-10`.
+- **Qaytalamaslik choralari:** `clinic-staff` ni yana faqat POST qilmang. GET so'rovga body qo'shmang. Sticky sarlavhani karta `z-index` idan pastga tushirmang. `node --test src/lib/clinicStaffMethod.test.js src/lib/dayGridStickyHeader.test.js src/lib/staffDirectory.test.js` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### save-staff — non-admin o'chirish va maxfiy maydonlar
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**

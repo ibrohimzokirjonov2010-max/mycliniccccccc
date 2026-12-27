@@ -145,6 +145,8 @@ test('clinic staff listing is served by the existing auth function', async () =>
   assert.match(auth, /auth_clinic_staff_user/);
   assert.match(auth, /subject: String\(actor\.userId/);
   assert.match(client, /crmAuthApi\('clinic-staff'/);
+  assert.match(client, /crmAuthApi\('clinic-staff', \{ method: 'GET', auth: true \}\)/);
+  assert.doesNotMatch(client, /crmAuthApi\('clinic-staff', \{ auth: true, body:/);
   assert.match(client, /clinicStaffRowsOrSelf/);
   assert.match(client, /staff_list_unavailable/);
   assert.match(auth, /clinicStaff\(sb, actor\)/);
