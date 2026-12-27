@@ -198,8 +198,9 @@ test('partial payment and implant follow-up failures show a warning toast', () =
   );
   assert.match(wizard, /patients\.wizard\.implantRecordFailed/);
   assert.match(wizard, /toast\.warning\(t\('patients\.wizard\.implantRecordFailed'\)\)/);
-  assert.match(quick, /Implant\.create\([\s\S]*\{ silent: true \}/);
-  assert.match(quick, /toast\.warning\(t\('patients\.quick\.implantRecordFailed'\)\)/);
+  assert.match(quick, /NewPatientFlow/);
+  assert.match(wizard, /Implant\.create\([\s\S]*\{ silent: true \}/);
+  assert.match(wizard, /toast\.warning\(t\('patients\.quick\.implantRecordFailed'\)\)/);
   assert.equal(translate('payments.balanceUpdateFailed'), "To'lov saqlandi, lekin bemor balansi yangilanmadi");
   assert.equal(translate('payments.planUpdateFailed'), "To'lov saqlandi, lekin davolash rejasi yangilanmadi");
   assert.equal(translate('patients.wizard.implantRecordFailed'), "Bemor saqlandi, lekin implant yozuvi yaratilmadi");
