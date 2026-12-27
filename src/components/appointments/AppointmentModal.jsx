@@ -25,6 +25,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildAppointmentWritePayload } from '@/lib/appointmentWrite';
 import { createSubmitLock } from '@/lib/submitLock';
@@ -181,7 +182,7 @@ export default function AppointmentModal({
   initialDoctors,
 }) {
   const { t, language } = useTranslation();
-  const { workStartHour, workEndHour } = useClinic();
+  const { workStartHour, workEndHour, workDays } = useClinic();
   const timeSlots = useMemo(() => buildClinicTimeSlots(workStartHour, workEndHour), [workStartHour, workEndHour]);
   const { user, isDoctor } = useAuth();
   const [doctors, setDoctors] = useState([]);
@@ -267,7 +268,7 @@ export default function AppointmentModal({
     async function fetchDoctors() {
       try {
         const allUsers = await base44.entities.User.list('name', 50);
-        const docs = allUsers.filter(u => u.role === 'doctor' || u.role === 'admin');
+        const docs = allUsers.filter(u => appearsOnSchedule(u));
         setDoctors(docs);
       } catch (e) {
         console.error("Failed to fetch doctors:", e);
@@ -589,7 +590,7 @@ export default function AppointmentModal({
 
     const selectedDoctor = doctors.find((doc) => String(doc.id) === String(form.doctor_id));
     const manager = isClinicManager(user);
-    const clinicWindow = { start: workStartHour, end: workEndHour };
+    const clinicWindow = { start: workStartHour, end: workEndHour, days: workDays };
     const decision = canBookSlot({
       workingHours: selectedDoctor?.workingHours,
       date: form.date,
@@ -1034,7 +1035,7 @@ export default function AppointmentModal({
 
             {(() => {
               const selDoc = doctors.find((d) => String(d.id) === String(form.doctor_id));
-              const hoursWarning = bookingTimeWarning(selDoc?.workingHours, form.date, form.time, { start: workStartHour, end: workEndHour });
+              const hoursWarning = bookingTimeWarning(selDoc?.workingHours, form.date, form.time, { start: workStartHour, end: workEndHour, days: workDays });
               const dayOff = selDoc && isDoctorOffOn(selDoc, form.date);
               if (!hoursWarning && !dayOff) return null;
               const manager = isClinicManager(user);
@@ -1079,7 +1080,7 @@ export default function AppointmentModal({
                       && normalizeToDateOnly(appointment.date) === normalizeToDateOnly(form.date)
                       && normalizeAppointmentTime(appointment.time) === slotTime;
                     const slotDoctor = doctors.find((d) => String(d.id) === String(form.doctor_id));
-                    const offSchedule = scheduleSlotKind(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour }) !== 'ok';
+                    const offSchedule = scheduleSlotKind(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour, days: workDays }) !== 'ok';
 
                     // Band slotlar faqat tanlangan shifokor uchun hisoblanadi (shifokor tanlanmasa — hammasi bo'sh).
                     const busyAppt = form.doctor_id && appointmentsToUse?.find(a => {
@@ -1111,7 +1112,7 @@ export default function AppointmentModal({
                               return;
                             }
                             if (offSchedule && !isClinicManager(user)) {
-                              const msg = bookingTimeWarning(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour });
+                              const msg = bookingTimeWarning(slotDoctor?.workingHours, form.date, slotTime, { start: workStartHour, end: workEndHour, days: workDays });
                               toast.error(msg || 'Bu vaqt ish jadvalidan tashqarida');
                               setError(msg);
                               return;

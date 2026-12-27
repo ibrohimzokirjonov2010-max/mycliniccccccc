@@ -47,7 +47,9 @@ import {
   scheduleWindowError,
   schedulesEqual,
 } from '@/lib/staffSchedule';
-import { rewriteWorkingHoursClock } from '@/lib/publicWorkingHours';
+import { scheduleFromClinic, workingHoursForClinicSave } from '@/lib/publicWorkingHours';
+import ClinicWorkDaysSelector from '@/components/settings/ClinicWorkDaysSelector';
+import { appearsOnSchedule, canToggleScheduleVisibility } from '@/lib/scheduleDoctors';
 import { applyPhoneMask, readPhoneMaskChange } from '@/lib/utils';
 import { commissionRateLabel } from '@/lib/clinicFinance';
 import { canRevealClinicKey } from '@/lib/mobileAudit';
@@ -65,7 +67,7 @@ const defaultSchedule = {
 };
 
 export default function MobileSettings() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const navigate = useNavigate();
   const { user: authUser, isDoctor, isAdmin, setAuthData, logout } = useAuth();
   // Owner is not isAdmin (AuthContext keeps isAdmin as role === 'admin').
@@ -248,7 +250,12 @@ export default function MobileSettings() {
         name: clinicNameSaveValue(storedClinicNameRef.current, clinicData.name, { touched: clinicNameTouchedRef.current }),
         calendar_start_hour: hours.start,
         calendar_end_hour: hours.end,
-        working_hours: rewriteWorkingHoursClock(clinicData.working_hours, hours.start, hours.end),
+        working_hours: workingHoursForClinicSave({
+          workingHours: clinicData.working_hours,
+          days: scheduleFromClinic(clinicData).days,
+          startHour: hours.start,
+          endHour: hours.end,
+        }),
         chairs_count: Number.isFinite(chairs) && chairs > 0 ? chairs : 1,
       }));
       if (refreshClinic) await refreshClinic();
@@ -564,6 +571,27 @@ export default function MobileSettings() {
             <ChevronRight className="w-5 h-5 text-slate-300" />
           </div>
 
+          {canToggleScheduleVisibility(currentUser) && (
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" data-testid="owner-show-on-schedule">
+              <span className="text-[13px] font-bold text-slate-700">{t('settings.staff.showOnSchedule')}</span>
+              <input
+                type="checkbox"
+                checked={appearsOnSchedule(currentUser)}
+                onChange={async (event) => {
+                  const next = event.target.checked;
+                  try {
+                    await base44.auth.updateUser(currentUser.id, { show_on_schedule: next }, { silent: true });
+                    const updatedUser = { ...currentUser, show_on_schedule: next };
+                    setCurrentUser(updatedUser);
+                    if (setAuthData) setAuthData(updatedUser);
+                    toast.success(t('settings.roles.saved'));
+                  } catch (error) {
+                    toast.error(userFacingWriteError(error, t('common.saveFailedRetry')));
+                  }
+                }}
+              />
+            </label>
+          )}
           <OwnCredentialsCard username={currentUser?.username || authUser?.username} />
           {(isAdmin || currentUser?.role === 'owner' || currentUser?.role === 'admin' || authUser?.role === 'owner') && (
             <StaffCredentialsPanel />
@@ -758,6 +786,24 @@ export default function MobileSettings() {
                           {Array.from({ length: 24 }, (_, i) => i + 1).map(h => <option key={h} value={h}>{h === 24 ? '00:00' : `${String(h).padStart(2, '0')}:00`}</option>)}
                         </select>
                       </div>
+                      <ClinicWorkDaysSelector
+                        days={scheduleFromClinic(clinicData).days}
+                        language={language}
+                        t={t}
+                        compact
+                        onChange={(days) => {
+                          const hours = normalizeWorkHours(clinicData.calendar_start_hour, clinicData.calendar_end_hour);
+                          setClinicData({
+                            ...clinicData,
+                            working_hours: workingHoursForClinicSave({
+                              workingHours: clinicData.working_hours,
+                              days,
+                              startHour: hours.start,
+                              endHour: hours.end,
+                            }),
+                          });
+                        }}
+                      />
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('settings.chairsCount')}</Label>

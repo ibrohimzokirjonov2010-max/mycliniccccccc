@@ -218,6 +218,16 @@ const ROLE_ACCESS_KEYS = {
     ['inventory', true],
     ['staff', false],
   ],
+  assistant: [
+    ['patients', true],
+    ['payments', false],
+    ['debts', false],
+    ['appointments', true],
+    ['reports', false],
+    ['expenses', false],
+    ['inventory', false],
+    ['staff', false],
+  ],
 };
 
 export const ROLE_ACCESS = ROLE_ACCESS_KEYS;
@@ -232,6 +242,7 @@ export function roleLabel(role, language = 'uz') {
     doctor: 'common.doctor',
     admin: 'staff.roles.admin',
     receptionist: 'staff.roles.receptionist',
+    assistant: 'staff.roles.assistant',
   };
   const key = map[role] || map.doctor;
   return translate(key, undefined, language);

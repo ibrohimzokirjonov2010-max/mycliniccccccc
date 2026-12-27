@@ -13,6 +13,7 @@ import TelegramImageCropper from '@/components/ui/TelegramImageCropper';
 import { mediaStorage } from '@/utils/mediaStorage';
 import { HeaderAction, PageFrame, PageHeader, PageSkeleton } from '@/components/layout/PageHeader';
 import { tashkentToday } from '@/lib/clinicTime';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 
 export default function Cases() {
   const { t, language } = useTranslation();
@@ -41,7 +42,7 @@ export default function Cases() {
           base44.entities.User.list('name', 50).catch(() => [])
         ]);
         setDbPatients(pts || []);
-        setDbDoctors((docs || []).filter(u => u.role === 'doctor' || u.role === 'admin'));
+        setDbDoctors((docs || []).filter(u => appearsOnSchedule(u)));
 
         // Fetch Cases
         try {

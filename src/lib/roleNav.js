@@ -3,6 +3,9 @@ import { isPageGranted, readPageAccess } from './pageAccess.js';
 /** Pages a doctor may open when no explicit page_access flag is stored. */
 export const DOCTOR_OPEN_PAGES = new Set(['patients', 'appointments', 'inventory']);
 
+/** Least-privilege pages for an assistant when no explicit page_access flag is stored. */
+export const ASSISTANT_OPEN_PAGES = new Set(['patients', 'appointments']);
+
 /** Clinic-wide pages. A missing flag does not open these for non-admins. */
 export const ADMIN_ONLY_PAGES = new Set(['expenses', 'reports', 'staff', 'payroll']);
 
@@ -32,6 +35,26 @@ export function doctorMaySeeNav(user, path) {
   return isPageGranted(user, path);
 }
 
+const ASSISTANT_NAV_PATHS = new Set([
+  '/chairside',
+  '/patients',
+  '/appointments',
+  '/settings',
+]);
+
+export function assistantMaySeeNav(user, path) {
+  if (!user || user.role !== 'assistant') return true;
+  if (ASSISTANT_NAV_PATHS.has(path)) return true;
+  return isPageGranted(user, path);
+}
+
+export function staffMaySeeNav(user, path) {
+  if (!user) return true;
+  if (user.role === 'doctor') return doctorMaySeeNav(user, path);
+  if (user.role === 'assistant') return assistantMaySeeNav(user, path);
+  return true;
+}
+
 /**
  * Route result for a signed-in page.
  * `login` — no session. `denied` — show the no-access page. `allow` — render it.
@@ -47,6 +70,11 @@ export function accessDecision({ user, pageKey }) {
 
   if (user.role === 'doctor') {
     if (pageKey && DOCTOR_OPEN_PAGES.has(pageKey)) return 'allow';
+    return 'denied';
+  }
+
+  if (user.role === 'assistant') {
+    if (pageKey && ASSISTANT_OPEN_PAGES.has(pageKey)) return 'allow';
     return 'denied';
   }
 

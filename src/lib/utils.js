@@ -386,5 +386,7 @@ export function displayUserName(user, fallback = translate('remaining.lib.userFa
   const role = String(user?.role || '').toLowerCase();
   if (role === 'admin' || role === 'owner') return translate('staff.roles.admin');
   if (role === 'doctor') return translate('common.doctor');
+  if (role === 'assistant') return translate('staff.roles.assistant');
+  if (role === 'receptionist') return translate('staff.roles.receptionist');
   return fallback;
 }

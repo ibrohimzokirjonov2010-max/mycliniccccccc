@@ -1,5 +1,6 @@
 import { patientBelongsToDoctor } from './recallList.js';
 import { isTestName } from './testRecords.js';
+import { appearsOnSchedule } from './scheduleDoctors.js';
 
 export function clinicianName(person) {
   return String(person?.full_name || person?.name || person?.doctor_name || person?.doctor || '').replace(/\s+/g, ' ').trim();
@@ -27,7 +28,7 @@ export function doctorSeesClinicalRow(row, doctor, patient) {
 }
 
 export function doctorsForImplantForm(doctors, user) {
-  const list = (doctors || []).filter((person) => person && (person.role === 'doctor' || person.role === 'admin'));
+  const list = (doctors || []).filter((person) => person && appearsOnSchedule(person));
   const role = String(user?.role || '').toLowerCase();
   if (role !== 'doctor') return list;
   const mine = list.filter((person) => (

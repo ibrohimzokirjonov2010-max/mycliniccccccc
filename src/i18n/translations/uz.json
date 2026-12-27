@@ -1685,6 +1685,7 @@
       "phone": "Telefon raqami",
       "availableDoctors": "Mavjud shifokorlar ({count} ta)",
       "doctor": "Shifokor",
+      "showOnSchedule": "Jadvalda shifokor sifatida ko'rinsin",
       "shareLabel": "{rate}% ulush",
       "passwordLabel": "Parol: {pass}",
       "noDoctorsYet": "Hali shifokorlar qo'shilmagan",
@@ -2023,6 +2024,9 @@
     "addressPh": "Klinika manzili...",
     "workHours": "Ish vaqti",
     "workHoursHint": "Kalendar shu oraliqda ko'rsatiladi",
+    "weekDays": "Hafta kunlari",
+    "daysOffHint": "Tanlanmagan kunlar dam olish kuni",
+    "lastDayHint": "Kamida bitta ish kuni qolishi kerak",
     "chairs": "Kreslolar / kabinetlar soni",
     "clinicSavedDetail": "Klinika ma'lumotlari saqlandi!",
     "photoSavedDesktop": "Profil rasmi muvaffaqiyatli saqlandi!",
@@ -3944,7 +3948,8 @@
     "roles": {
       "doctor": "Shifokor",
       "admin": "Administrator",
-      "receptionist": "Qabulxona"
+      "receptionist": "Qabulxona",
+      "assistant": "Assistent"
     },
     "stats": {
       "total": "Jami Xodimlar",
@@ -7529,6 +7534,7 @@
       "doctorDayOff": "Shifokor bu kuni dam oladi. Boshqa kunni tanlang.",
       "doctorHoursOutside": "Ish vaqti {start}–{end}. {time} bu oraliqda emas.",
       "clinicSundayClosed": "Klinika yakshanba yopiq. Du–Sha kunlarini tanlang.",
+      "clinicDayClosed": "Klinika bu kuni yopiq. Ish kunini tanlang.",
       "clinicHoursOutside": "Klinika ish vaqti {start}–{end}. {time} bu oraliqda emas.",
       "phoneRequired": "Telefon raqamini kiriting",
       "phoneDigitsOnly": "Telefon faqat raqamlardan iborat bo‘lsin",

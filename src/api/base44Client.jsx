@@ -309,6 +309,7 @@ class HybridEntityLoader {
         'role',
         'workingHours',
         'page_access',
+        'show_on_schedule',
         'avatar_url',
         'photo_url',
         'photo',

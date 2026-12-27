@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Sozlamalar ish kunlari, jadval ko‘rinishi va assistent roli
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/lib/clinicHours.js`](src/lib/clinicHours.js)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/scheduleDoctors.js`](src/lib/scheduleDoctors.js)
+  - [`src/lib/roleNav.js`](src/lib/roleNav.js)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo Tavsifi:** Klinika sozlamalarida faqat ish soatlari bor edi, hafta kunlari yo‘q edi. Egası/admin har doim jadval ustunida chiqardi. Assistent roli yo‘q edi.
+- **Sababi:** Kalendar yakshanbani qattiq yopiq deb olardi. Shifokor ustuni `role === 'doctor' || role === 'admin'` edi. `save-staff` faqat admin/doctor/receptionist qabul qilardi.
+- **Qanday tuzatildi:** Ish kunlari `clinics.working_hours` matnida saqlanadi, default Du–Sha. Jadval `show_on_schedule` ni `users.notes` `[TECH_DATA]` dan o‘qiydi. Assistent default faqat bemor va qabul sahifalarini ochadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/scheduleDoctors.test.js src/lib/settingsUiP2.test.js` o‘tsin. Yangi `api/` funksiya qo‘shmang. Prod DB migratsiya qilmang. Receptionistni shifokor ustuniga qo‘ymang. Assistentga to‘lov/xodim/hisobotni sukut bo‘yicha ochmang.
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

@@ -17,10 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
-import { resolveClinicHours } from '@/lib/clinicHours';
+import { clinicIsOpenOnJsDay, resolveClinicHours } from '@/lib/clinicHours';
 import { displayPublicWorkingHours } from '@/lib/publicWorkingHours';
 import { tashkentToday } from '@/lib/clinicTime';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 
 // ─── Official Authentic Telegram Vector Icon ────────────────────────────────
 function TelegramOfficialIcon({ className = "w-10 h-10" }) {
@@ -95,10 +96,7 @@ export default function PublicClinicPage() {
         const srv = await crmAuthApi('public-clinic', { method: 'GET', query: { slug: slug || '' } });
         if (srv.status === 200 && srv.data?.clinic) {
           setClinic(srv.data.clinic);
-          setDoctors((srv.data.doctors || []).filter(u =>
-            u.role?.toLowerCase().includes('doctor') ||
-            u.role?.toLowerCase() === 'admin'
-          ));
+          setDoctors((srv.data.doctors || []).filter((u) => appearsOnSchedule(u)));
           return;
         }
         if (srv.status === 404 && srv.data?.error === 'clinic_not_found') return;
@@ -113,10 +111,7 @@ export default function PublicClinicPage() {
           setClinic(found);
           // Fetch clinic doctors using the FOUND clinic's canonical ID
           const clinicUsers = await base44.auth.getUsers(found.id);
-          setDoctors(clinicUsers.filter(u => 
-            u.role?.toLowerCase().includes('doctor') || 
-            u.role?.toLowerCase() === 'admin'
-          ));
+          setDoctors(clinicUsers.filter((u) => appearsOnSchedule(u)));
         }
       } catch (err) {
         console.error('Failed to load clinic:', err);
@@ -207,6 +202,11 @@ export default function PublicClinicPage() {
       const clinicHours = resolveClinicHours(clinic);
       const startHour = clinicHours.start;
       const endHour = clinicHours.end === 24 ? 24 : clinicHours.end;
+      const jsDay = new Date(`${normUiDate}T12:00:00Z`).getUTCDay();
+      if (!clinicIsOpenOnJsDay(clinicHours, jsDay)) {
+        setAvailableSlots([]);
+        return;
+      }
 
       // 3. Generate 30-min slots
       const slots = [];
