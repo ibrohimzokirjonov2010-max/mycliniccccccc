@@ -13,6 +13,30 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Desktop haftalik: tashqari yorliq kesiladi, kartalar ustma-ust
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/CalendarView.jsx`](src/components/appointments/CalendarView.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/lib/calendarGridSlots.js`](src/lib/calendarGridSlots.js)
+- **Muammo Tavsifi:** Desktop vaqt ustunida `Ish vaqtidan` kesilardi. Haftalikda Aliyev 15:00 kartasi barcha shifokorlar oynasi tufayli belgilanmasdi. Barchasida bir vaqtdagi ikki karta ustma-ust tushardi.
+- **Sababi:** To'liq yorliq 56px ustunga sig'masdi. Qator soyasi `slotsForDoctors` birlashmasidan olinardi. Haftalik kartalar `inset-x` bilan bir katakda ustma-ust chizilardi.
+- **Qanday tuzatildi:** Vaqt ustuni `Tashqari` / `Вне граф.` / `Off-hours`, to'liq matn `title`/`aria-label`. Karta o'z shifokori soatiga qarab belgilanadi. Bir katakdagi kartalar yonma-yon bo'linadi.
+- **Qaytalamaslik choralari:** Haftalik kartani barcha shifokorlar oynasiga qarab belgilamang. Bir katakdagi kartalarni ustma-ust qo'ymang. `node --test src/lib/calendarGridSlots.test.js` o'tsin.
+
+### Kalendar: ish vaqtidan tashqari uchrashuv setkada yo'qoladi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/calendarGridSlots.js`](src/lib/calendarGridSlots.js)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/components/appointments/CalendarView.jsx`](src/components/appointments/CalendarView.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/components/appointments/DayStageCard.jsx`](src/components/appointments/DayStageCard.jsx)
+- **Muammo Tavsifi:** Shanba ish vaqti 14:00 da tugasa, admin 15:00 ga yozgan uchrashuv qidiruvda bor edi, lekin mobil kun setkasida va desktop haftalik ko'rinishda chiqmasdi.
+- **Sababi:** Qatorlar faqat `slotsForDoctors` ish oynasidan chizilardi. 15:00 sloti yo'qligi uchun karta hech qayerga tushmasdi. Desktop kun setkasi soat oralig'ini uchrashuvgacha cho'zardi, lekin tashqari yorlig'i yo'q edi.
+- **Qanday tuzatildi:** Ish soatlari saqlanadi, so'ng kun/haftadagi eng erta va kech uchrashuv slotigacha qatorlar cho'ziladi. Tashqari qator va kartalar muted fon va `appointments.outsideWorkingHours` yorlig'ini oladi. Bo'sh tashqari slot yangidan band qilinmaydi.
+- **Qaytalamaslik choralari:** `slotsForDoctors` natijasini uchrashuvsiz qoldirmang. Bo'sh tashqari qatorga `free-slot` tugmasini qaytarmang. `node --test src/lib/calendarGridSlots.test.js` o'tsin. Ish vaqti qoidalari va #154 triggerini o'zgartirmang.
+
 ### Shifokor clinic-staff xatosi va faktura summasi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
@@ -117,6 +141,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** `rightSlots` Multi unit ga `icon: 'unit'` bergan, `FamilyBox` esa har bir sirkoniy qatoriga `ImplantCrownIcon` chizgan.
 - **Qanday tuzatildi:** O‘ng ustundagi bezak ikonkalar olib tashlandi. Chap ustundagi Megagen, Osstem, Dentium, Straumann, Nobel Biocare vint belgilari qoldi. Yorliq, narx, soni va jami ustunlari o‘z joyida.
 - **Qaytalamaslik choralari:** Multi unit yoki sirkoniy qatorlariga `ifc-icon-unit` / `ifc-icon-mini` qaytarmang. Chap brend qatorlaridan `ifc-icon-screw` ni olib tashlamang. `Vaqtinchalik koronka PMMA` yorlig‘i narx yoki qo‘shni qator bilan ustma-ust tushmasin. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
 
 ### Mobil kalendar: boshqa kunga saqlangan uchrashuv reloadgacha chiqmaydi
 - **Sana:** 2026-12-26

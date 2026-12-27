@@ -41,6 +41,8 @@ export default function DayStageCard({
   timeLabel = '',
   canPay = false,
   pending = false,
+  outsideHours = false,
+  outsideHoursLabel = '',
   onOpen,
   onStatus,
   onTreat,
@@ -67,14 +69,17 @@ export default function DayStageCard({
   };
 
   return (
-    <div className="day-appt-row mb-2" data-testid="day-stage-card" data-stage={status}>
+    <div className="day-appt-row mb-2" data-testid="day-stage-card" data-stage={status} data-outside-hours={outsideHours ? 'true' : 'false'}>
       <div className="day-time-col flex items-center justify-end gap-1 pt-3" data-testid="day-time-col">
-        <span className={`whitespace-nowrap tabular-nums leading-none ${isContinuing ? 'text-[13px] font-semibold text-slate-400' : 'text-[13px] font-extrabold text-slate-900'}`}>
+        <span className={`whitespace-nowrap tabular-nums leading-none ${isContinuing ? 'text-[13px] font-semibold text-slate-400' : `text-[13px] font-extrabold ${outsideHours ? 'text-slate-500' : 'text-slate-900'}`}`}>
           {isContinuing ? displayTime : timeLabel}
         </span>
         <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[status] || DOT.Scheduled}`} />
       </div>
-      <div className={`relative min-w-0 flex-1 rounded-2xl border px-2.5 py-2 ${APPOINTMENT_STATUS_CARD_CLASS[status] || APPOINTMENT_STATUS_CARD_CLASS.Scheduled}`}>
+      <div className={`relative min-w-0 flex-1 rounded-2xl border px-2.5 py-2 ${outsideHours ? 'bg-slate-100 border-slate-200' : (APPOINTMENT_STATUS_CARD_CLASS[status] || APPOINTMENT_STATUS_CARD_CLASS.Scheduled)}`}>
+        {outsideHours && outsideHoursLabel ? (
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500" data-testid="out-of-hours-label">{outsideHoursLabel}</p>
+        ) : null}
         <div className="flex min-w-0 items-start gap-1.5">
           <button type="button" onClick={onOpen} className="compact-hit min-h-0 min-w-0 flex-1 border-0 bg-transparent p-0 text-left">
             <h3 className="truncate text-[15px] font-extrabold leading-tight text-slate-900">

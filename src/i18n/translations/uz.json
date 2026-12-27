@@ -1145,7 +1145,9 @@
     "visitCount": "{count} ta",
     "doctorDayOff": "dam",
     "reminderScheduleFailed": "Uchrashuv saqlandi, lekin eslatmalar rejalashtirilmadi",
-    "financeUpdateFailed": "Uchrashuv saqlandi, lekin bemor moliyasi yangilanmadi"
+    "financeUpdateFailed": "Uchrashuv saqlandi, lekin bemor moliyasi yangilanmadi",
+    "outsideWorkingHours": "Ish vaqtidan tashqari",
+    "outsideWorkingHoursShort": "Tashqari"
   },
   "inventory": {
     "title": "Ombor",
