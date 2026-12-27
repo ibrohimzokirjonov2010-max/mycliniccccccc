@@ -1441,10 +1441,15 @@ body:has([data-testid="tooth-sheet"]) .mobile-liquid-dock-wrap {
   isolation: isolate;
 }
 .doc-grid-sticky-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
   z-index: 50;
   color: #64748b;
 }
 .doc-grid-sticky-doctor {
+  position: sticky;
+  top: 0;
   z-index: 40;
   color: #0f172a;
   box-shadow: 0 1px 0 #e2e8f0;
