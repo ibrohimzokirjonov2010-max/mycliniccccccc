@@ -1026,7 +1026,9 @@
     "searchService": "Search services",
     "multiService": "select more than one",
     "visitCount": "{count}",
-    "doctorDayOff": "day off"
+    "doctorDayOff": "day off",
+    "noDoctorsWorking": "No doctors are working on this date",
+    "noDoctorsWorkingHint": "Choose another date or check the doctors' schedules."
   },
   "inventory": {
     "title": "Inventory",

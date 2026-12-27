@@ -1131,7 +1131,9 @@
     "searchService": "Поиск услуги",
     "multiService": "можно несколько",
     "visitCount": "{count}",
-    "doctorDayOff": "выходной"
+    "doctorDayOff": "выходной",
+    "noDoctorsWorking": "В этот день нет работающих врачей",
+    "noDoctorsWorkingHint": "Выберите другую дату или проверьте график врачей."
   },
   "inventory": {
     "title": "Склад",

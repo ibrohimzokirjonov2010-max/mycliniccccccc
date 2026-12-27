@@ -13,6 +13,21 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Uchrashuvlar — kalendar tili, qisqa kartalar va dam olgan shifokor ustunlari
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/components/ui/calendar.jsx`](src/components/ui/calendar.jsx)
+  - [`src/lib/weekdayLabels.js`](src/lib/weekdayLabels.js)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/dayGridLayout.js`](src/lib/dayGridLayout.js)
+  - [`src/pages/Appointments.jsx`](src/pages/Appointments.jsx)
+- **Muammo Tavsifi:** `/appointments` sana tanlash oynasi inglizcha `December 2026` va `Su Mo Tu` ko'rsatardi. 30 daqiqalik kartada vaqt qatori kesilardi. Sidebar ochiq 1280px da oxirgi shifokor ustuni nishoni qirqilardi. Dam olgan shifokorlar kulrang ustun bo'lib turardi.
+- **Sababi:** `Calendar` `react-day-picker` ning standart ingliz formatidan foydalanardi. Soat qatori 56px, 30 daqiqalik karta ~24px, ichida ikki qator matn bor edi. Ustun sarlavhasida ism, mutaxassislik va nishon bir qatorga sig'masdi. Setka `workingHours.active === false` shifokorlarni yashirmasdi.
+- **Qanday tuzatildi:** Kalendar ilova tilidagi oy va dushanbadan boshlangan kunlarni chiqaradi. Qisqa kartalar ism va vaqtni bitta qatorda ko'rsatadi. Ustunlar 1280–1440 da 3–4 shifokorga sig'adi, ko'p shifokorda gorizontal skroll qoladi. Dam olgan shifokor yashirinadi; shu kuni qabuli bo'lsa ustun qoladi. Hech kim ishlamasa bo'sh holat chiqadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/calendarLocale.test.js src/lib/doctorsVisibleOnSchedule.test.js src/lib/dayGridLayout.test.js` o'tsin. Kalendarni ingliz `December` / `Su Mo` ga qaytarmang. 30 daqiqalik kartaga ikki qator matnni qaytarmang. Qabuli bor dam olgan shifokor ustunini yashirmang.
+
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

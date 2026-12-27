@@ -1131,7 +1131,9 @@
     "searchService": "Xizmat qidirish",
     "multiService": "bir nechta",
     "visitCount": "{count} ta",
-    "doctorDayOff": "dam"
+    "doctorDayOff": "dam",
+    "noDoctorsWorking": "Bu sanada ishlayotgan shifokor yo'q",
+    "noDoctorsWorkingHint": "Boshqa sanani tanlang yoki shifokor ish jadvalini tekshiring."
   },
   "inventory": {
     "title": "Ombor",

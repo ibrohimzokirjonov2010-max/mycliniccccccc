@@ -13,8 +13,8 @@ import { toast } from 'sonner';
 import AppointmentConfirmationBadge from './AppointmentConfirmationBadge';
 import { APPOINTMENT_STATUS_CARD_CLASS, QUICK_STATUS_ACTIONS, appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appointmentStatus';
 import { buildClinicTimeSlots } from '@/lib/clinicHours';
-import { HOUR_ROW_PX, hourLabels, layoutDayCards, minutesOf, nowBadgeTop } from '@/lib/dayGridLayout';
-import { doctorGridHours, scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
+import { HOUR_ROW_PX, hourLabels, isCompactDayCard, layoutDayCards, minutesOf, nowBadgeTop } from '@/lib/dayGridLayout';
+import { doctorGridHours, doctorsVisibleOnSchedule, scheduleSlotKind, slotsForDoctors } from '@/lib/bookingHours';
 import { appointmentWall } from '@/lib/appointmentWall';
 import { addDaysKey, tashkentToday } from '@/lib/clinicTime';
 import { isTestName } from '@/lib/testRecords';
@@ -515,7 +515,11 @@ export default function DoctorDayGrid({
 }) {
   const { t } = useTranslation();
   const { workStartHour, workEndHour } = useClinic();
-  const visibleDoctors = useMemo(() => (doctors || []).filter(Boolean), [doctors]);
+  const selectedDate = /^\d{4}-\d{2}-\d{2}/.test(String(viewDate || '')) ? String(viewDate).slice(0, 10) : tashkentToday();
+  const visibleDoctors = useMemo(
+    () => doctorsVisibleOnSchedule(doctors, selectedDate, appointments),
+    [doctors, selectedDate, appointments],
+  );
   const gridRef = useRef(null);
   const { sendTest, loadingId } = useTestReminder();
 
@@ -597,8 +601,6 @@ export default function DoctorDayGrid({
     return () => window.removeEventListener('test-reminder-sent', handler);
   }, []);
   
-  const selectedDate = /^\d{4}-\d{2}-\d{2}/.test(String(viewDate || '')) ? String(viewDate).slice(0, 10) : tashkentToday();
-
   const gridData = useMemo(() => {
     const data = {};
     visibleDoctors.forEach(doc => {
@@ -709,8 +711,20 @@ export default function DoctorDayGrid({
     setQuickView({ appointment, rect });
   };
 
+  if (!visibleDoctors.length) {
+    return (
+      <div
+        data-testid="day-grid-empty"
+        className="flex min-h-[280px] flex-col items-center justify-center gap-2 bg-white px-6 py-16 text-center"
+      >
+        <p className="text-sm font-black text-slate-800">{t('appointments.noDoctorsWorking')}</p>
+        <p className="max-w-sm text-xs font-medium text-slate-500">{t('appointments.noDoctorsWorkingHint')}</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col h-full bg-white overflow-hidden min-h-[600px] lg:min-h-[280px] relative">
+    <div className="flex h-full min-w-0 flex-col overflow-hidden bg-white min-h-[600px] lg:min-h-[280px] relative">
       {/* Test reminder toast */}
       {testToast && (
         <div className={cn(
@@ -746,9 +760,9 @@ export default function DoctorDayGrid({
           <ChevronRight className="w-4 h-4" />
         </button>
       )}
-      <div ref={gridRef} data-testid="doctor-day-grid-scroll" className="flex-1 overflow-auto doc-grid-scroll scroll-smooth bg-white" style={gridMaxH ? { height: gridMaxH, maxHeight: gridMaxH } : undefined}>
+      <div ref={gridRef} data-testid="doctor-day-grid-scroll" className="min-w-0 flex-1 overflow-auto doc-grid-scroll scroll-smooth bg-white" style={gridMaxH ? { height: gridMaxH, maxHeight: gridMaxH } : undefined}>
         <div 
-          className="grid w-full min-w-[calc(56px_+_var(--doc-n)_*_210px)] lg:min-w-[calc(56px_+_var(--doc-n)_*_150px)] [grid-template-columns:56px_repeat(var(--doc-n),minmax(210px,1fr))] lg:[grid-template-columns:56px_repeat(var(--doc-n),minmax(150px,1fr))]"
+          className="grid w-full min-w-[calc(56px_+_var(--doc-n)_*_168px)] lg:min-w-[calc(56px_+_var(--doc-n)_*_132px)] [grid-template-columns:56px_repeat(var(--doc-n),minmax(168px,1fr))] lg:[grid-template-columns:56px_repeat(var(--doc-n),minmax(132px,1fr))]"
           style={{ '--doc-n': Math.max(visibleDoctors.length, 1) }}
         >
           {/* ══════════════════════════════════════════════
@@ -770,12 +784,12 @@ export default function DoctorDayGrid({
                 <div 
                   key={`hdr-${doc.id}`} 
                   className={cn(
-                    "sticky top-0 z-30 py-2.5 px-3 lg:py-2 lg:px-2.5 border-r border-b border-slate-200 last:border-r-0 flex items-center justify-between gap-2.5 lg:gap-2 group relative overflow-hidden transition-colors border-t-4 lg:border-t-[3px] bg-white"
+                    "sticky top-0 z-30 min-w-0 py-2.5 px-3 lg:py-2 lg:px-2 border-r border-b border-slate-200 last:border-r-0 flex items-center justify-between gap-2 lg:gap-1.5 group relative overflow-hidden transition-colors border-t-4 lg:border-t-[3px] bg-white"
                   )}
                   style={{ borderTopColor: palette.primary }}
                   title={`${doc.name || ''}${doc.specialty ? ' — ' + doc.specialty : ''}`}
                 >
-                  <div className="flex items-center gap-2.5 lg:gap-1.5 min-w-0">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:gap-1.5">
                     {/* Doctor Avatar / Photo */}
                     <div 
                       className="w-9 h-9 lg:w-8 lg:h-8 rounded-xl lg:rounded-full border-2 lg:border flex items-center justify-center overflow-hidden shrink-0 bg-white"
@@ -794,11 +808,11 @@ export default function DoctorDayGrid({
                       )}
                     </div>
 
-                    <div className="min-w-0 text-left lg:flex lg:items-baseline lg:gap-1">
-                      <h4 className="text-xs lg:text-[11px] font-black text-slate-900 tracking-tight leading-tight uppercase break-words lg:max-w-full lg:min-w-0 lg:shrink-0">
+                    <div className="min-w-0 flex-1 text-left">
+                      <h4 className="truncate text-xs font-black uppercase leading-tight tracking-tight text-slate-900 lg:text-[11px]">
                         {doc.name}
                       </h4>
-                      <p className="text-[9px] lg:text-[8px] font-bold uppercase tracking-wider truncate max-w-[130px] lg:max-w-none lg:min-w-0 lg:shrink" style={{ color: palette.primary }}>
+                      <p className="truncate text-[9px] font-bold uppercase tracking-wider lg:text-[8px]" style={{ color: palette.primary }}>
                         {doc.specialty || t('staff.roles.doctor')}
                       </p>
                     </div>
@@ -859,15 +873,33 @@ export default function DoctorDayGrid({
                 {cards.map((card) => {
                   const appointment = card.appointment;
                   const width = 100 / card.laneCount;
+                  const cardHeight = Math.max(22, card.height - 4);
+                  const duration = Math.max(15, Number(appointment.duration) || 30);
+                  const compact = duration <= 30 || isCompactDayCard(cardHeight);
                   return (
                     <div
                       key={appointment.id}
+                      data-testid="appointment-card"
+                      data-compact={compact ? 'true' : 'false'}
                       onClick={(e) => handleAppointmentClick(e, appointment)}
-                      className={cn('absolute z-30 overflow-hidden rounded-lg border px-1.5 py-1 cursor-pointer', statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled)}
-                      style={{ top: card.top + 2, height: Math.max(22, card.height - 4), left: `calc(${card.lane * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
+                      className={cn(
+                        'absolute z-30 cursor-pointer overflow-hidden rounded-lg border',
+                        compact ? 'flex items-center px-1.5 py-0' : 'px-1.5 py-1',
+                        statusColors[normalizeAppointmentStatus(appointment.status)] || statusColors.Scheduled,
+                      )}
+                      style={{ top: card.top + 2, height: cardHeight, left: `calc(${card.lane * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                     >
-                      <span className="block truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
-                      <span className="block truncate text-[10px] font-bold text-slate-500">{appointment.time}</span>
+                      {compact ? (
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="min-w-0 truncate text-[11px] font-black uppercase leading-none text-slate-900">{appointment.patient_name}</span>
+                          <span className="shrink-0 text-[10px] font-bold leading-none text-slate-500">{appointment.time}</span>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="block truncate text-[12px] font-black uppercase leading-tight text-slate-900">{appointment.patient_name}</span>
+                          <span className="block truncate text-[10px] font-bold text-slate-500">{appointment.time}</span>
+                        </>
+                      )}
                     </div>
                   );
                 })}
