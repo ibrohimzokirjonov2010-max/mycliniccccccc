@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant qo‘shimcha xizmat — standart toifalar qulflangan va qo‘shaloq plus
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/extraServiceCategories.js`](src/lib/extraServiceCategories.js)
+  - [`src/lib/extraServiceCategories.test.js`](src/lib/extraServiceCategories.test.js)
+  - [`src/components/implants/ExtraServiceCategoryControls.jsx`](src/components/implants/ExtraServiceCategoryControls.jsx)
+  - [`src/components/implants/ExtraServicesManagerModal.jsx`](src/components/implants/ExtraServicesManagerModal.jsx)
+  - [`src/components/implants/ExtraServicesSection.jsx`](src/components/implants/ExtraServicesSection.jsx)
+- **Muammo Tavsifi:** `Ortopediya`, `Komponent`, `Jarrohlik`, `Regeneratsiya`, `Boshqa` toifalarini o‘zgartirib yoki o‘chirib bo‘lmasdi. Katalog tugmasi `+ + Yangi xizmat qo'shish` ko‘rinardi. `Ortopediya` filtri ba’zan 17 ta xizmat bo‘lsa ham bo‘sh chiqardi.
+- **Sababi:** Rename/delete faqat maxsus toifalar uchun ochiq edi. Built-in ro‘yxat har yuklashda qayta qo‘shilardi. Tugma ikonkasidagi `Plus` va tarjimadagi `+` birga chiqardi. Filtr `s.category !== selectedCategory` bilan aniq solishtirardi, `Orthopedics` / `Ортопедия` kabi nomlar mos kelmasdi.
+- **Qanday tuzatildi:** Klinika istalgan toifani rename/delete qiladi. v2 holat `{ version, categories, aliases }` `clinic_extra_service_categories_v1:<clinicId>` da saqlanadi, o‘chirilgan defaultlar qayta tiklanmaydi. Xizmatlar rename da yangi nomga o‘tadi, delete da qolgan fallback toifaga o‘tadi. Oxirgi toifa o‘chirilmaydi. uz/ru/en aliaslar normalizatsiya qilinadi. `addNew` tarjimasidan `+` olib tashlandi, tugmada bitta `Plus` ikonkasi qoldi.
+- **Qaytalamaslik choralari:** Built-in toifani qulflamang. O‘chirilgan defaultni keyingi load da qayta qo‘shmang. Katalog kalitini clinicId siz o‘qimang. `addNew` ga `+` qaytarmang, chunki tugmada `Plus` ikonkasi bor. `node --test src/lib/extraServiceCategories.test.js` o‘tsin.
+
 ### Implant faktura — RU chop etishda «коронка» narxga tegadi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
