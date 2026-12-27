@@ -230,8 +230,8 @@ export default function ImplantWizardArch({ selectedFdis = [], activeFdi = '', o
               </div>
               <div className="odonto-bite-line" aria-hidden="true" />
               <div className="odonto-jaw-band">
-                <span className="odonto-side odonto-side-r">{t('remaining.implants.chart.left')}</span>
-                <span className="odonto-side odonto-side-l">{t('remaining.implants.chart.right')}</span>
+                <span className="odonto-side odonto-side-r">{t('remaining.implants.chart.right')}</span>
+                <span className="odonto-side odonto-side-l">{t('remaining.implants.chart.left')}</span>
                 <div className="odonto-jaw odonto-jaw-lower">
                   <Half fdis={LOWER_FDI.slice(0, splitAt(LOWER_FDI))} phone={phone} selectedSet={selectedSet} activeFdi={activeFdi} onToggle={onToggle} toothStatuses={toothStatuses} />
                   <div className="odonto-midline" aria-hidden="true" />

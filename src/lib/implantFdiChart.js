@@ -2,10 +2,10 @@
  * Orderly 32-tooth FDI layout for the Implant detail "Tish joyi (FDI)" chart.
  * Same viewing order as Bemor profili → Tish kartasi:
  *   Upper: 18→11 | 21→28
- *   Lower: 38→31 | 41→48
+ *   Lower: 48→41 | 31→38
  * Primary (when the implant sits on a 51–85 tooth):
  *   Upper: 55→51 | 61→65
- *   Lower: 75→71 | 81→85
+ *   Lower: 85→81 | 71→75
  */
 import { ADULT_FDI_ARCS, CHILD_FDI_ARCS, flattenArcs } from './fdiNotation.js';
 

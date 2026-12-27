@@ -15,15 +15,15 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 test('adult implant chart lists all 32 teeth in Tish kartasi FDI order', () => {
   assert.deepEqual(IMPLANT_CHART_ADULT_UPPER, [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]);
-  assert.deepEqual(IMPLANT_CHART_ADULT_LOWER, [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48]);
+  assert.deepEqual(IMPLANT_CHART_ADULT_LOWER, [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]);
   const fdis = implantChartFdis('adult');
   assert.equal(fdis.length, 32);
   assert.equal(new Set(fdis).size, 32);
   const arcs = implantChartArcs('adult');
   assert.deepEqual(arcs.upperRight, [18, 17, 16, 15, 14, 13, 12, 11]);
   assert.deepEqual(arcs.upperLeft, [21, 22, 23, 24, 25, 26, 27, 28]);
-  assert.deepEqual(arcs.lowerLeft, [38, 37, 36, 35, 34, 33, 32, 31]);
-  assert.deepEqual(arcs.lowerRight, [41, 42, 43, 44, 45, 46, 47, 48]);
+  assert.deepEqual(arcs.lowerLeft, [48, 47, 46, 45, 44, 43, 42, 41]);
+  assert.deepEqual(arcs.lowerRight, [31, 32, 33, 34, 35, 36, 37, 38]);
 });
 
 test('primary implant chart keeps 20 deciduous teeth in profile order', () => {
@@ -32,8 +32,8 @@ test('primary implant chart keeps 20 deciduous teeth in profile order', () => {
   const fdis = implantChartFdis('child');
   assert.equal(fdis.length, 20);
   assert.deepEqual(implantChartArcs('child').upperRight, [55, 54, 53, 52, 51]);
-  assert.deepEqual(implantChartArcs('child').lowerLeft, [75, 74, 73, 72, 71]);
-  assert.deepEqual(implantChartArcs('child').lowerRight, [81, 82, 83, 84, 85]);
+  assert.deepEqual(implantChartArcs('child').lowerLeft, [85, 84, 83, 82, 81]);
+  assert.deepEqual(implantChartArcs('child').lowerRight, [71, 72, 73, 74, 75]);
 });
 
 test('clicking a case tooth or another case tab tooth selects that implant', () => {

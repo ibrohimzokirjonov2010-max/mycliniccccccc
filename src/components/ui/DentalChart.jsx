@@ -25,13 +25,13 @@ export const TOOTH_STATUS = {
 // ── FDI Dental Numbering ─────────────────────────────────────────────────────
 // Upper Right: 18,17,16,15,14,13,12,11
 // Upper Left:  21,22,23,24,25,26,27,28
-// Lower Left:  38→31 on screen-left (31 at the midline)
-// Lower Right: 41→48 on screen-right (41 at the midline)
+// Lower Left:  48→41 on screen-left (41 at the midline)
+// Lower Right: 31→38 on screen-right (31 at the midline)
 
 const UPPER_RIGHT = [18, 17, 16, 15, 14, 13, 12, 11];
 const UPPER_LEFT  = [21, 22, 23, 24, 25, 26, 27, 28];
-const LOWER_LEFT  = [38, 37, 36, 35, 34, 33, 32, 31];
-const LOWER_RIGHT = [41, 42, 43, 44, 45, 46, 47, 48];
+const LOWER_LEFT  = [48, 47, 46, 45, 44, 43, 42, 41];
+const LOWER_RIGHT = [31, 32, 33, 34, 35, 36, 37, 38];
 
 // Tooth type determination for shape
 const getToothType = (num) => {
@@ -496,7 +496,7 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
           {/* ═══ LOWER JAW ═══ */}
           <div>
             <div className="flex justify-center gap-1">
-              {/* Lower left quadrant: 38→31, 31 at the midline */}
+              {/* Lower left quadrant: 48→41, 41 at the midline */}
               <div className="flex gap-0.5 items-start">
                 {renderRow(LOWER_LEFT, false)}
               </div>
@@ -504,7 +504,7 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
               {/* Midline */}
               <div className="w-px bg-gradient-to-b from-transparent via-blue-200 to-transparent mx-0.5 self-stretch" />
 
-              {/* Lower right quadrant, 41 at the midline */}
+              {/* Lower right quadrant, 31 at the midline */}
               <div className="flex gap-0.5 items-start">
                 {renderRow(LOWER_RIGHT, false)}
               </div>

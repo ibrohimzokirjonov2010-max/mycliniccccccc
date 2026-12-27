@@ -15,7 +15,7 @@ import {
  * Read-only "Tish joyi (FDI)" chart for the Implant detail page.
  *
  * Uses the same orderly 32-tooth FDI cross as Bemor profili → Tish kartasi
- * (upper 18→11 | 21→28, lower 38→31 | 41→48). Both arches stay visible.
+ * (upper 18→11 | 21→28, lower 48→41 | 31→38). Both arches stay visible.
  * Implant teeth keep the teal highlight and "#18" badge; clicking a case
  * tooth (or another case tab tooth) inspects that implant. Nothing here
  * writes to the database.
@@ -199,8 +199,8 @@ export default function ImplantToothChart({
               </div>
               <div className="odonto-bite-line" aria-hidden="true" />
               <div className="odonto-jaw-band">
-                <span className="odonto-side odonto-side-r">{t.left}</span>
-                <span className="odonto-side odonto-side-l">{t.right}</span>
+                <span className="odonto-side odonto-side-r">{t.right}</span>
+                <span className="odonto-side odonto-side-l">{t.left}</span>
                 <div className="odonto-jaw odonto-jaw-lower">
                   <ChartHalf fdis={arcs.lowerLeft} isUpper={false} statuses={statuses} roleFor={roleFor} onSelect={handleSelect} />
                   <div className="odonto-midline" aria-hidden="true" />

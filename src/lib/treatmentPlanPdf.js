@@ -177,7 +177,7 @@ function buildHtml(d) {
     const on = d.planned.has(fdi);
     const img = d.toothImgs[fdi] ? `<img src="${d.toothImgs[fdi]}" style="height:56px;max-width:27px;object-fit:contain;display:block;margin:0 auto"/>` : '';
     const num = `<div style="font-size:9.5px;color:${on ? TEAL : '#475569'};font-weight:${on ? 800 : 500};text-align:center;height:14px">${fdi}</div>`;
-    return `<td style="width:28.5px;padding:0;vertical-align:${upper ? 'bottom' : 'top'};${fdi === 21 || fdi === 41 ? 'border-left:1px solid #cbd5e1;' : ''}">${upper ? num + img : img + num}</td>`;
+    return `<td style="width:28.5px;padding:0;vertical-align:${upper ? 'bottom' : 'top'};${fdi === 21 || fdi === 31 ? 'border-left:1px solid #cbd5e1;' : ''}">${upper ? num + img : img + num}</td>`;
   };
   const chart = `<table style="border-collapse:collapse"><tr><td style="font-size:11px;color:#334155;width:42px;vertical-align:middle">${translate('treatmentPlanPdf.upperJawBreak')}</td>${UPPER.map((f) => toothCell(f, true)).join('')}</tr>
     <tr><td style="height:8px"></td></tr>
