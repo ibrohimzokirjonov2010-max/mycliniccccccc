@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Search, ChevronLeft } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { base44 } from '@/api/base44Client';
+import { base44, isStaffListUnavailable } from '@/api/base44Client';
 import { supabase } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { HeaderAction } from '@/components/layout/PageHeader';
 import { addDaysKey, dateKeyOf, formatClinicDate, formatClinicDateWithWeekday, tashkentToday, weekdayName } from '@/lib/clinicTime';
 import { isTestStaff } from '@/lib/doctorScope';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 import { QUERY_KEYS } from '@/lib/queryKeys';
 import { useAuth } from '@/lib/AuthContext';
 import { isClinicManager } from '@/lib/leadAccess';
@@ -136,6 +137,21 @@ export default function Appointments() {
     queryFn: () => base44.entities.User.list('name', 50),
     staleTime: 10 * 60 * 1000,
   });
+  const [staffListWarning, setStaffListWarning] = useState(false);
+  const staffListToastShown = useRef(false);
+
+  useEffect(() => {
+    const showStaffListWarning = () => {
+      setStaffListWarning(true);
+      if (!staffListToastShown.current) {
+        staffListToastShown.current = true;
+        toast.error(t('remaining.api.staffListUnavailableBooking'));
+      }
+    };
+    if (isStaffListUnavailable()) showStaffListWarning();
+    window.addEventListener('crm-staff-list-unavailable', showStaffListWarning);
+    return () => window.removeEventListener('crm-staff-list-unavailable', showStaffListWarning);
+  }, [t, rawUsers]);
 
   useEffect(() => {
     const refreshDoctors = () => {
@@ -214,7 +230,7 @@ export default function Appointments() {
   // Doctors derived from users
   const doctors = useMemo(() => {
     let list = (rawUsers || []).filter(u => {
-      if (u.role !== 'doctor' && u.role !== 'admin') return false;
+      if (!appearsOnSchedule(u)) return false;
       if (!u.name) return false;
       const hasAppointments = appointments.some(a => String(a.doctor_id) === String(u.id) || (a.doctor_name && a.doctor_name === u.name));
       // The day grid used to drop every TEST doctor. The header still counted
@@ -431,7 +447,7 @@ export default function Appointments() {
   }, [filteredAppointments, viewDate, debouncedSearch]);
 
   return (
-    <div className="space-y-3 lg:space-y-2 pb-3 lg:pb-2">
+    <div className="min-w-0 space-y-3 pb-3 lg:space-y-2 lg:pb-2">
       <div className="flex min-w-0 items-center justify-between gap-2 px-1">
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
@@ -452,6 +468,12 @@ export default function Appointments() {
         </motion.div>
         <HeaderAction onClick={() => openNewAppt('', '', null)} ariaLabel={t('appointments.addNew')} />
       </div>
+
+      {staffListWarning && (
+        <div role="status" className="mx-1 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900">
+          {t('remaining.api.staffListUnavailableBooking')}
+        </div>
+      )}
 
       {/* View Switcher & Date Navigation Unified Header */}
       <div className="bg-white rounded-[2rem] lg:rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-4 lg:mb-0">
@@ -617,7 +639,7 @@ export default function Appointments() {
         )}
       </AnimatePresence>
 
-      <div className="bg-white rounded-[2.5rem] lg:rounded-2xl border border-slate-100 shadow-xl shadow-slate-200/40 overflow-hidden">
+      <div className="min-w-0 overflow-hidden rounded-[2.5rem] border border-slate-100 bg-white shadow-xl shadow-slate-200/40 lg:rounded-2xl">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           {/* Interior page headers are now handled by the unified dashboard header */}
 
@@ -660,6 +682,7 @@ export default function Appointments() {
                 {loading ? <div className="h-[600px] bg-slate-50 animate-pulse" /> : (
                   <CalendarView 
                     doctors={doctors}
+                    selectedDoctorId={selectedDoctorId}
                     currentDate={(() => {
                       const match = String(viewDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
                       if (!match) return new Date();

@@ -28,6 +28,9 @@ import { cancelOrResumeSubscription } from './_lib/cancelSubscription.js';
 import { rememberPassword } from './_lib/passwordVault.js';
 import { credentialStepUp, ownCredentials, revealCredential, staffCredentials } from './_lib/credentials.js';
 import { canChangeOtherUserPassword } from '../src/lib/credentialAccess.js';
+import { projectStaffListForActor } from '../src/lib/staffDirectory.js';
+import { appearsOnSchedule } from '../src/lib/scheduleDoctors.js';
+import { defaultPageAccessForRole } from '../src/lib/staffRoles.js';
 import { shadowId } from './_lib/crmSession.js';
 
 /**
@@ -41,6 +44,7 @@ import { shadowId } from './_lib/crmSession.js';
  *   GET  /api/auth?action=public-slots&clinic_id=..    -> { appointments }      (faqat band vaqtlar)
  *   POST /api/auth?action=public-book { clinic_id, doctor_id, name, phone, notes, date, time }
  *   POST /api/auth?action=delete-account   Authorization: Bearer <session>  { confirm: true }
+ *   GET  /api/auth?action=clinic-staff     Authorization: Bearer <session>  -> { staff } scoped to the actor clinic
  * session = Supabase Auth sessiyasi (Supabase ES256 bilan imzolagan), app_metadata.clinic_id bilan.
  * Parollar/hashlar hech qachon javobga qo'shilmaydi.
  */
@@ -308,8 +312,31 @@ async function publicClinic(sb, q) {
   if (packed?.is_public === false || packed?.is_public === 'false' || packed?.is_public === 0) {
     return [404, { ok: false, error: 'clinic_not_found' }];
   }
-  const { data: users } = await sb.from('users').select('id,name,full_name,role,specialty,clinic_id').eq('clinic_id', clinic.id).limit(500);
-  return [200, { ok: true, clinic: packed, doctors: users || [] }];
+  const { data: users } = await sb.from('users').select('id,name,full_name,role,specialty,clinic_id,notes').eq('clinic_id', clinic.id).limit(500);
+  const doctors = (users || [])
+    .filter((row) => appearsOnSchedule(row))
+    .map(({ notes, ...row }) => row);
+  return [200, { ok: true, clinic: packed, doctors }];
+}
+
+function mergeStaffTech(notes, patch) {
+  const raw = typeof notes === 'string' ? notes : '';
+  let tech = {};
+  let rest = raw;
+  if (raw.startsWith('[TECH_DATA]')) {
+    const end = raw.indexOf('[END_TECH]');
+    if (end !== -1) {
+      try { tech = JSON.parse(raw.slice(11, end)) || {}; } catch { tech = {}; }
+      rest = raw.slice(end + 10).replace(/^\n/, '');
+    }
+  } else if (raw) {
+    rest = raw;
+  }
+  const next = { ...tech, ...patch };
+  Object.keys(next).forEach((key) => {
+    if (next[key] === undefined) delete next[key];
+  });
+  return scrubTechNotes(`[TECH_DATA]${JSON.stringify(next)}[END_TECH]${rest ? `\n${rest}` : ''}`);
 }
 
 async function publicSlots(sb, q) {
@@ -476,6 +503,18 @@ function missingColumn(error) {
 
 const STAFF_PROTECTED = new Set(['id', 'password', 'clinic_id', 'role', 'username']);
 
+const STAFF_LIST_COLS = 'id,clinic_id,username,name,full_name,phone,specialty,role,commission_rate,base_salary,notes,created_at,updated_date';
+
+async function clinicStaff(sb, actor) {
+  if (!actor) return [401, { ok: false, error: 'unauthorized' }];
+  if (!actor.platform && !actor.clinicId) return [403, { ok: false, error: 'forbidden' }];
+  let query = sb.from('users').select(STAFF_LIST_COLS).limit(2000);
+  if (!actor.platform) query = query.eq('clinic_id', actor.clinicId);
+  const { data, error } = await query;
+  if (error) return [500, { ok: false, error: 'db_error' }];
+  return [200, { ok: true, users: projectStaffListForActor(data || [], actor) }];
+}
+
 async function actorFrom(req, sb) {
   const session = await readSession(sb, req);
   if (!session) return null;
@@ -562,7 +601,7 @@ async function saveStaff(sb, req, body) {
   const name = str(input.name || input.full_name || username, 120);
   const role = str(input.role || 'doctor', 40).toLowerCase();
   if (!clinicId || !username || !name) return [400, { ok: false, error: 'missing_fields' }];
-  if (!['admin', 'owner', 'doctor', 'receptionist'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
+  if (!['admin', 'owner', 'doctor', 'receptionist', 'assistant'].includes(role)) return [400, { ok: false, error: 'bad_role' }];
   if ((role === 'admin' || role === 'owner') && !actor.admin && !actor.platform) return [403, { ok: false, error: 'forbidden' }];
   const password = input.password ? String(input.password) : '';
   if (password && passwordError(password, { requireDigit: signupV3Enabled() })) return [400, { ok: false, error: 'weak_password' }];
@@ -573,7 +612,7 @@ async function saveStaff(sb, req, body) {
   const requestedId = str(input.id, 80);
   let existing = null;
   if (requestedId) {
-    const { data } = await sb.from('users').select('id,clinic_id,username,role').eq('id', requestedId).maybeSingle();
+    const { data } = await sb.from('users').select('id,clinic_id,username,role,notes').eq('id', requestedId).maybeSingle();
     existing = data;
     if (existing && !actor.platform && norm(existing.clinic_id) !== norm(clinicId)) return [403, { ok: false, error: 'forbidden' }];
   }
@@ -591,7 +630,14 @@ async function saveStaff(sb, req, body) {
     specialty: str(input.specialty, 80) || null,
     commission_rate: Math.min(100, Math.max(0, Number(input.commission_rate) || 0)),
   };
-  if (typeof input.notes === 'string') record.notes = scrubTechNotes(input.notes);
+  const incomingNotes = typeof input.notes === 'string' ? scrubTechNotes(input.notes) : (existing?.notes || '');
+  const techPatch = {};
+  if (typeof input.show_on_schedule === 'boolean') techPatch.show_on_schedule = input.show_on_schedule;
+  if (input.page_access && typeof input.page_access === 'object') techPatch.page_access = input.page_access;
+  else if (!existing && defaultPageAccessForRole(role)) techPatch.page_access = defaultPageAccessForRole(role);
+  if (typeof input.notes === 'string' || Object.keys(techPatch).length) {
+    record.notes = mergeStaffTech(incomingNotes, techPatch);
+  }
   if (input.base_salary != null && input.base_salary !== '') record.base_salary = Number(input.base_salary) || 0;
   if (password) record.password = await bcrypt.hash(password, 10);
   if (existing && password && String(existing.id) !== String(actor.userId) && !canChangeOtherUserPassword(actor, existing)) {
@@ -619,10 +665,10 @@ async function saveStaff(sb, req, body) {
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '');
-  const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup'].includes(action);
+  const isGet = ['clinic-available', 'login-available', 'public-clinic', 'public-slots', 'clinic-lookup', 'clinic-staff'].includes(action);
   // Landing registration is server-to-server, so many clinics share one egress IP.
   // Keep a per-phone / per-token cap, and a higher IP cap, instead of 5 per IP.
-  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8 };
+  const limits = { login: 20, register: 40, 'public-book': 10, 'doctor-register': 5, handoff: 20, 'save-staff': 30, 'change-password': 10, 'delete-account': 5, 'google-auth': 20, 'google-complete': 5, reissue: 20, 'reveal-clinic-key': 8, 'own-credentials': 20, 'staff-credentials': 10, 'reveal-credential': 20, 'credentials-step-up': 8, 'login-available': 20, 'signup-session': 40, 'clinic-lookup': 30, 'cancel-subscription': 8, 'resume-subscription': 8, 'clinic-staff': 240 };
   if (!guard(req, res, { method: isGet ? 'GET' : 'POST', limit: limits[action] || 0 })) {
     if (action === 'signup-session') {
       const status = res.statusCode;
@@ -679,6 +725,31 @@ export default async function handler(req, res) {
     else if (action === 'reveal-clinic-key') out = await revealClinicKey(sb, req, bodyOf(req));
     else if (action === 'own-credentials') out = await ownCredentials(sb, await actorFrom(req, sb));
     else if (action === 'staff-credentials') out = await staffCredentials(sb, await actorFrom(req, sb));
+    else if (action === 'clinic-staff') {
+      const actor = await actorFrom(req, sb);
+      if (!actor) out = [401, { ok: false, error: 'unauthorized' }];
+      else {
+        const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'ip').split(',')[0].trim();
+        const userLimited = await consumeDbLimit(sb, {
+          bucket: 'auth_clinic_staff_user',
+          subject: String(actor.userId || '').slice(0, 200),
+          limit: 80,
+          windowSeconds: 10 * 60,
+        });
+        const ipLimited = await consumeDbLimit(sb, {
+          bucket: 'auth_clinic_staff_ip',
+          subject: ip.slice(0, 200),
+          limit: 240,
+          windowSeconds: 10 * 60,
+        });
+        if ((userLimited && userLimited.unavailable !== true && userLimited.ok === false)
+          || (ipLimited && ipLimited.unavailable !== true && ipLimited.ok === false)) {
+          out = [429, { ok: false, error: 'too_many_requests' }];
+        } else {
+          out = await clinicStaff(sb, actor);
+        }
+      }
+    }
     else if (action === 'credentials-step-up') out = await credentialStepUp(sb, await actorFrom(req, sb), bodyOf(req));
     else if (action === 'reveal-credential') out = await revealCredential(sb, await actorFrom(req, sb), bodyOf(req));
     else if (action === 'cancel-subscription') out = await cancelOrResumeSubscription(sb, await actorFrom(req, sb), 'cancel');

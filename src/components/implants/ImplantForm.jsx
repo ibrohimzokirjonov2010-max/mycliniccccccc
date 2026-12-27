@@ -22,6 +22,7 @@ import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { useAuth } from '@/lib/AuthContext';
 import { tashkentToday } from '@/lib/clinicTime';
 import { clinicianName, doctorsForImplantForm } from '@/lib/doctorScope';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 import { useClinic } from '@/lib/ClinicContext';
 import { getOrSeedExtraServices, DEFAULT_EXTRA_SERVICES } from './ExtraServicesManagerModal';
 import { DEFAULT_IMPLANT_BRANDS, listImplantBrandsReadOnly } from './ImplantBrandsModal';
@@ -399,7 +400,7 @@ export default function ImplantForm({
         let docList = [];
         const allUsers = await base44.entities.User.list('name', 100);
         if (Array.isArray(allUsers) && allUsers.length > 0) {
-          docList = allUsers.filter((u) => u.role === 'doctor' || u.role === 'admin' || !u.role);
+          docList = allUsers.filter((u) => appearsOnSchedule(u) || !u.role);
         }
         const local = JSON.parse(localStorage.getItem('system_users') || '[]');
         if (Array.isArray(local) && local.length > 0) {

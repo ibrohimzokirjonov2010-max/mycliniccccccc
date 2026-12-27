@@ -36,6 +36,8 @@ import { QUERY_KEYS } from '@/lib/queryKeys';
 import { staffFieldErrors } from '@/lib/staffValidation';
 import { setStaffOverride, clearStaffOverride } from '@/lib/staffOverrides';
 import { PAGE_ACCESS, PAGE_KEY_BY_LABEL, readPageAccess } from '@/lib/pageAccess';
+import { defaultPageAccessForRole } from '@/lib/staffRoles';
+import { appearsOnSchedule, canToggleScheduleVisibility } from '@/lib/scheduleDoctors';
 import { formatDoctorName } from '@/lib/displayText';
 import { notifyScheduleSaved } from '@/lib/staffSchedule';
 import { FINANCE_LIST_LIMIT, commissionShare, earnsCommission } from '@/lib/clinicFinance';
@@ -241,12 +243,12 @@ export default function Staff() {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const [newStaff, setNewStaff] = useState({
-    full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30,
+    full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30, show_on_schedule: true,
   });
   const [staffErrors, setStaffErrors] = useState({});
   const [editingStaff, setEditingStaff] = useState(null);
   const [editStaffForm, setEditStaffForm] = useState({
-    full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30,
+    full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30, show_on_schedule: true,
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [focusRole, setFocusRole] = useState(false);
@@ -513,6 +515,8 @@ export default function Staff() {
         role: newStaff.role,
         commission_rate: Number(newStaff.commission || 0),
         clinic_id: clinicId,
+        ...(canToggleScheduleVisibility({ role: newStaff.role }) ? { show_on_schedule: newStaff.show_on_schedule !== false } : {}),
+        ...(defaultPageAccessForRole(newStaff.role) ? { page_access: defaultPageAccessForRole(newStaff.role) } : {}),
       });
       toast.success(t('staff.addSuccessDetail'));
       setIsModalOpen(false);
@@ -523,7 +527,7 @@ export default function Staff() {
         username: cleanUsername,
         password: newStaff.password,
       });
-      setNewStaff({ full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30 });
+      setNewStaff({ full_name: '', username: '', password: '', phone: '', specialty: 'Stomatolog', role: 'doctor', commission: 30, show_on_schedule: true });
       await loadData();
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.doctors });
       queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -555,6 +559,7 @@ export default function Staff() {
       specialty: user.specialty || 'Stomatolog',
       role: user.role || 'doctor',
       commission: user.commission_rate ?? user.commission ?? 30,
+      show_on_schedule: appearsOnSchedule(user),
     });
     setFocusRole(!!opts.focusRole);
     setIsEditModalOpen(true);
@@ -686,6 +691,7 @@ export default function Staff() {
         specialty: editStaffForm.specialty?.trim() || 'Stomatolog',
         role: editStaffForm.role || 'doctor',
         commission_rate: Number(editStaffForm.commission || 0),
+        ...(canToggleScheduleVisibility({ role: editStaffForm.role }) ? { show_on_schedule: editStaffForm.show_on_schedule !== false } : {}),
       };
       if (editStaffForm.password && editStaffForm.password.trim()) {
         if (editStaffForm.password.trim().length < 8) {
@@ -1111,10 +1117,17 @@ export default function Staff() {
                   <option value="doctor">{t('staff.roles.doctor')}</option>
                   <option value="admin">{t('staff.roles.admin')}</option>
                   <option value="receptionist">{t('staff.roles.receptionist')}</option>
+                  <option value="assistant">{t('staff.roles.assistant')}</option>
                 </select>
               ) })}
               {F({ icon: Percent, label: t('staff.commission_rate'), children: <input type="number" inputMode="numeric" value={newStaff.commission} onChange={(e) => setNewStaff({ ...newStaff, commission: e.target.value })} onWheel={(e) => e.target.blur()} className={inp} /> })}
             </div>
+            {canToggleScheduleVisibility({ role: newStaff.role }) && (
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                <span className="text-[13px] font-semibold text-slate-700">{t('settings.staff.showOnSchedule')}</span>
+                <Switch checked={newStaff.show_on_schedule !== false} onCheckedChange={(next) => setNewStaff({ ...newStaff, show_on_schedule: next })} />
+              </label>
+            )}
             <button type="submit" className="w-full h-14 rounded-2xl bg-[#0d9488] text-white text-[16px] font-bold mt-1">{t('common.save')}</button>
           </form>
         </DialogContent>
@@ -1164,6 +1177,7 @@ export default function Staff() {
                 <option value="doctor">{t('staff.roles.doctor')}</option>
                 <option value="admin">{t('staff.roles.admin')}</option>
                 <option value="receptionist">{t('staff.roles.receptionist')}</option>
+                <option value="assistant">{t('staff.roles.assistant')}</option>
               </select>
             </div>
             <div className="space-y-2">
@@ -1171,6 +1185,12 @@ export default function Staff() {
               <Input type="number" value={newStaff.commission} onChange={(e) => setNewStaff({ ...newStaff, commission: e.target.value })} onWheel={(e) => e.target.blur()} className="rounded-xl" />
             </div>
           </div>
+          {canToggleScheduleVisibility({ role: newStaff.role }) && (
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <span className="text-sm font-semibold text-slate-700">{t('settings.staff.showOnSchedule')}</span>
+              <Switch checked={newStaff.show_on_schedule !== false} onCheckedChange={(next) => setNewStaff({ ...newStaff, show_on_schedule: next })} />
+            </label>
+          )}
           <DialogFooter className="pt-4">
             <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-12 font-bold">{t('common.save')}</Button>
           </DialogFooter>
@@ -1248,6 +1268,7 @@ export default function Staff() {
                   <option value="doctor">{t('staff.roles.doctor')}</option>
                   <option value="admin">{t('staff.roles.admin')}</option>
                   <option value="receptionist">{t('staff.roles.receptionist')}</option>
+                  <option value="assistant">{t('staff.roles.assistant')}</option>
                 </select>
               </div>
               <div className="space-y-1.5">
@@ -1255,6 +1276,12 @@ export default function Staff() {
                 <Input type="number" value={editStaffForm.commission} onChange={(e) => setEditStaffForm({ ...editStaffForm, commission: e.target.value })} onWheel={(e) => e.target.blur()} className="rounded-xl h-11" />
               </div>
             </div>
+            {canToggleScheduleVisibility({ role: editStaffForm.role }) && (
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                <span className="text-sm font-semibold text-slate-700">{t('settings.staff.showOnSchedule')}</span>
+                <Switch checked={editStaffForm.show_on_schedule !== false} onCheckedChange={(next) => setEditStaffForm({ ...editStaffForm, show_on_schedule: next })} />
+              </label>
+            )}
             <DialogFooter className="pt-2 flex gap-2">
               <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)} className="h-11 rounded-xl">{t('common.cancel')}</Button>
               <Button type="submit" className="h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">{t('common.save') || 'Saqlash'}</Button>
@@ -1443,8 +1470,9 @@ function StaffCard({ card, phone, compact, lead, selected, language, presenceLab
 function RoleBadge({ role, language }) {
   const admin = role === 'admin';
   const reception = role === 'receptionist';
+  const assistant = role === 'assistant';
   return (
-    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide', admin ? 'bg-amber-50 text-amber-700' : reception ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700')}>
+    <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide', admin ? 'bg-amber-50 text-amber-700' : reception ? 'bg-violet-50 text-violet-700' : assistant ? 'bg-teal-50 text-teal-700' : 'bg-blue-50 text-blue-700')}>
       {roleLabel(role, language)}
     </span>
   );

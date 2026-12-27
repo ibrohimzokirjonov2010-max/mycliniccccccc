@@ -13,6 +13,165 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Sozlamalar ish kunlari, jadval ko‘rinishi va assistent roli
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/Settings.jsx`](src/pages/Settings.jsx)
+  - [`src/pages/MobileSettings.jsx`](src/pages/MobileSettings.jsx)
+  - [`src/lib/clinicHours.js`](src/lib/clinicHours.js)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/scheduleDoctors.js`](src/lib/scheduleDoctors.js)
+  - [`src/lib/roleNav.js`](src/lib/roleNav.js)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo Tavsifi:** Klinika sozlamalarida faqat ish soatlari bor edi, hafta kunlari yo‘q edi. Egası/admin har doim jadval ustunida chiqardi. Assistent roli yo‘q edi.
+- **Sababi:** Kalendar yakshanbani qattiq yopiq deb olardi. Shifokor ustuni `role === 'doctor' || role === 'admin'` edi. `save-staff` faqat admin/doctor/receptionist qabul qilardi.
+- **Qanday tuzatildi:** Ish kunlari `clinics.working_hours` matnida saqlanadi, default Du–Sha. Jadval `show_on_schedule` ni `users.notes` `[TECH_DATA]` dan o‘qiydi. Assistent default faqat bemor va qabul sahifalarini ochadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/scheduleDoctors.test.js src/lib/settingsUiP2.test.js` o‘tsin. Yangi `api/` funksiya qo‘shmang. Prod DB migratsiya qilmang. Receptionistni shifokor ustuniga qo‘ymang. Assistentga to‘lov/xodim/hisobotni sukut bo‘yicha ochmang.
+
+### Uchrashuvlar — kalendar tili, qisqa kartalar va dam olgan shifokor ustunlari
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/components/ui/calendar.jsx`](src/components/ui/calendar.jsx)
+  - [`src/lib/weekdayLabels.js`](src/lib/weekdayLabels.js)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/lib/bookingHours.js`](src/lib/bookingHours.js)
+  - [`src/lib/dayGridLayout.js`](src/lib/dayGridLayout.js)
+  - [`src/pages/Appointments.jsx`](src/pages/Appointments.jsx)
+- **Muammo Tavsifi:** `/appointments` sana tanlash oynasi inglizcha `December 2026` va `Su Mo Tu` ko'rsatardi. 30 daqiqalik kartada vaqt qatori kesilardi. Sidebar ochiq 1280px da oxirgi shifokor ustuni nishoni qirqilardi. Dam olgan shifokorlar kulrang ustun bo'lib turardi.
+- **Sababi:** `Calendar` `react-day-picker` ning standart ingliz formatidan foydalanardi. Soat qatori 56px, 30 daqiqalik karta ~24px, ichida ikki qator matn bor edi. Ustun sarlavhasida ism, mutaxassislik va nishon bir qatorga sig'masdi. Setka `workingHours.active === false` shifokorlarni yashirmasdi.
+- **Qanday tuzatildi:** Kalendar ilova tilidagi oy va dushanbadan boshlangan kunlarni chiqaradi. Qisqa kartalar ism va vaqtni bitta qatorda ko'rsatadi. Ustunlar 1280–1440 da 3–4 shifokorga sig'adi, ko'p shifokorda gorizontal skroll qoladi. Dam olgan shifokor yashirinadi; shu kuni qabuli bo'lsa ustun qoladi. Hech kim ishlamasa bo'sh holat chiqadi.
+- **Qaytalamaslik choralari:** `node --test src/lib/calendarLocale.test.js src/lib/doctorsVisibleOnSchedule.test.js src/lib/dayGridLayout.test.js` o'tsin. Kalendarni ingliz `December` / `Su Mo` ga qaytarmang. 30 daqiqalik kartaga ikki qator matnni qaytarmang. Qabuli bor dam olgan shifokor ustunini yashirmang.
+
+### Desktop haftalik: tashqari yorliq kesiladi, kartalar ustma-ust
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/CalendarView.jsx`](src/components/appointments/CalendarView.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/lib/calendarGridSlots.js`](src/lib/calendarGridSlots.js)
+- **Muammo Tavsifi:** Desktop vaqt ustunida `Ish vaqtidan` kesilardi. Haftalikda Aliyev 15:00 kartasi barcha shifokorlar oynasi tufayli belgilanmasdi. Barchasida bir vaqtdagi ikki karta ustma-ust tushardi.
+- **Sababi:** To'liq yorliq 56px ustunga sig'masdi. Qator soyasi `slotsForDoctors` birlashmasidan olinardi. Haftalik kartalar `inset-x` bilan bir katakda ustma-ust chizilardi.
+- **Qanday tuzatildi:** Vaqt ustuni `Tashqari` / `Вне граф.` / `Off-hours`, to'liq matn `title`/`aria-label`. Karta o'z shifokori soatiga qarab belgilanadi. Bir katakdagi kartalar yonma-yon bo'linadi.
+- **Qaytalamaslik choralari:** Haftalik kartani barcha shifokorlar oynasiga qarab belgilamang. Bir katakdagi kartalarni ustma-ust qo'ymang. `node --test src/lib/calendarGridSlots.test.js` o'tsin.
+
+### Kalendar: ish vaqtidan tashqari uchrashuv setkada yo'qoladi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/calendarGridSlots.js`](src/lib/calendarGridSlots.js)
+  - [`src/pages/MobileAppointmentsV2.jsx`](src/pages/MobileAppointmentsV2.jsx)
+  - [`src/components/appointments/CalendarView.jsx`](src/components/appointments/CalendarView.jsx)
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/components/appointments/DayStageCard.jsx`](src/components/appointments/DayStageCard.jsx)
+- **Muammo Tavsifi:** Shanba ish vaqti 14:00 da tugasa, admin 15:00 ga yozgan uchrashuv qidiruvda bor edi, lekin mobil kun setkasida va desktop haftalik ko'rinishda chiqmasdi.
+- **Sababi:** Qatorlar faqat `slotsForDoctors` ish oynasidan chizilardi. 15:00 sloti yo'qligi uchun karta hech qayerga tushmasdi. Desktop kun setkasi soat oralig'ini uchrashuvgacha cho'zardi, lekin tashqari yorlig'i yo'q edi.
+- **Qanday tuzatildi:** Ish soatlari saqlanadi, so'ng kun/haftadagi eng erta va kech uchrashuv slotigacha qatorlar cho'ziladi. Tashqari qator va kartalar muted fon va `appointments.outsideWorkingHours` yorlig'ini oladi. Bo'sh tashqari slot yangidan band qilinmaydi.
+- **Qaytalamaslik choralari:** `slotsForDoctors` natijasini uchrashuvsiz qoldirmang. Bo'sh tashqari qatorga `free-slot` tugmasini qaytarmang. `node --test src/lib/calendarGridSlots.test.js` o'tsin. Ish vaqti qoidalari va #154 triggerini o'zgartirmang.
+
+### Shifokor clinic-staff xatosi va faktura summasi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/pages/Appointments.jsx`](src/pages/Appointments.jsx)
+  - [`src/components/appointments/AppointmentModal.jsx`](src/components/appointments/AppointmentModal.jsx)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** `clinic-staff` xatosi qabul sahifasida yutilardi va shifokor ro'yxati bo'sh qolardi. Uzun xizmat nomida summa `2 250 / 000 / so'm` bo'lib sinardi. `clinic-staff` `actorFrom` ni ikki marta chaqirardi.
+- **Sababi:** `User.list` xato tashlardi, sahifa uni ko'rsatmasdi. Summa katagi `whitespace-nowrap` siz edi.
+- **Qanday tuzatildi:** Shifokorga tarjima qilingan banner/toast. Fallback faqat o'z qatori (`user_data` yoki own-row SELECT), `workingHours` shu qatordan. Summalar `whitespace-nowrap`. `clinicStaff` tayyor `actor` oladi.
+- **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin klinika `users` listingini qaytarmang. Faqat o'z qatori. Faktura summalarini qatorga bo'lmang.
+
+### Hisob-faktura to'lov jadvali va shifokor users fallback
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`api/auth.js`](api/auth.js)
+- **Muammo:** 6–8 qatorli hisob-faktura 2 sahifa chiqardi, chunki to'lov bo'lmasa ham TO'LOVLAR jadvali chizilardi. `clinic-staff` xato yoki 429 bo'lsa shifokor `users` ni to'g'ridan-to'g'ri o'qib notes va maosh olardi.
+- **Sababi:** `paid_amount === 0` da ham pending qator ko'rsatilardi. `fetchServerClinicStaff` null qaytarib supabase fallback ochardi. Rate limit IP bo'yicha edi.
+- **Qanday tuzatildi:** To'lov yo'q bo'lsa jadval yashirinadi. Shifokor listing fallback olib tashlandi, tarjima qilingan xato. Rate limit user id bo'yicha, IP uchun keng shift.
+- **Qaytalamaslik choralari:** Shifokorga `clinic-staff` xatosidan keyin `from('users')` listing qaytarmang. To'lovsiz fakturada TO'LOVLAR jadvalini qayta chiqarmang.
+
+### Shifokor users.notes va hisob-faktura footer sahifasi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/staffDirectory.js`](src/lib/staffDirectory.js)
+  - [`api/auth.js`](api/auth.js)
+  - [`src/api/base44Client.jsx`](src/api/base44Client.jsx)
+  - [`src/components/invoices/invoicePaper.css`](src/components/invoices/invoicePaper.css)
+  - [`src/components/treatments/TreatmentPlanInvoice.jsx`](src/components/treatments/TreatmentPlanInvoice.jsx)
+- **Muammo:** `getUsers` / `User.list` shifokorga `users.notes` ichidagi `[TECH_DATA]` ni qaytarardi. Hisob-faktura pastki izohi ba'zan yolg'iz 2-sahifaga tushardi. `applyDiscountOnly` chaqirilmasdi.
+- **Sababi:** Klinika a'zosi `users` qatorini to'liq o'qiydi. Chop etishda `@page` chekkasi va konteyner paddingi ustma-ust, imzo `pt-14` va footer `mt-6` varaqni oshirardi.
+- **Qanday tuzatildi:** `/api/auth?action=clinic-staff` rol bo'yicha javob beradi. Owner/admin avvalgidek. Shifokor `id`, `name`, `role`, `color`, `workingHours` oladi; o'z yozuvida `phone` va `page_access` ham bor. Xom `notes` yo'q. Chop etishda vertikal padding olib tashlandi, imzo+footer `break-inside: avoid`.
+- **Qaytalamaslik choralari:** Shifokor ro'yxatiga `notes`, maosh yoki vault qaytarmang. `node --test src/lib/staffDirectory.test.js` o'tsin. Yangi `api/` funksiya qo'shmang. RLS/migratsiya yozmang. Faktura footerini imzodan ajratib yubormang.
+
+### Tezkor — kichik modal o‘rniga to‘liq ro‘yxat va walk-in to‘lov
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/QuickPatientModal.jsx`](src/components/patients/QuickPatientModal.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/WalkInIntakeSections.jsx`](src/components/patients/WalkInIntakeSections.jsx)
+  - [`src/lib/walkInBilling.js`](src/lib/walkInBilling.js)
+- **Muammo Tavsifi:** TEZKOR faqat ism, familiya va telefon so‘raydigan kichik oynani ochardi. Walk-in bemorga to‘liq karta, xizmat va qisman to‘lov kerak edi.
+- **Sababi:** Tezkor oqim `QuickPatientModal` ichida alohida qisqa forma edi.
+- **Qanday tuzatildi:** TEZKOR `NewPatientFlow` ni `isWalkIn` rejimida ochadi. Birinchi qadamda xizmat qidiruvi va to‘lov/qarz bo‘limi bor. Saqlashda reja, `Debt` va ixtiyoriy `Income` yoziladi, balans `syncPatientBalance` bilan yangilanadi. Bemorlar sahifasidagi oddiy `Yangi bemor` oqimi `isWalkIn` siz qoladi.
+- **Qaytalamaslik choralari:** Bemorlar sahifasidagi `NewPatientFlow` ga `isWalkIn` bermang. Walk-in qarzini reja ustiga ikkinchi marta qo‘shmang. `node --test src/lib/walkInBilling.test.js` o‘tsin.
+
+### Implant qo‘shimcha xizmat — standart toifalar qulflangan va qo‘shaloq plus
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/extraServiceCategories.js`](src/lib/extraServiceCategories.js)
+  - [`src/lib/extraServiceCategories.test.js`](src/lib/extraServiceCategories.test.js)
+  - [`src/components/implants/ExtraServiceCategoryControls.jsx`](src/components/implants/ExtraServiceCategoryControls.jsx)
+  - [`src/components/implants/ExtraServicesManagerModal.jsx`](src/components/implants/ExtraServicesManagerModal.jsx)
+  - [`src/components/implants/ExtraServicesSection.jsx`](src/components/implants/ExtraServicesSection.jsx)
+- **Muammo Tavsifi:** `Ortopediya`, `Komponent`, `Jarrohlik`, `Regeneratsiya`, `Boshqa` toifalarini o‘zgartirib yoki o‘chirib bo‘lmasdi. Katalog tugmasi `+ + Yangi xizmat qo'shish` ko‘rinardi. `Ortopediya` filtri ba’zan 17 ta xizmat bo‘lsa ham bo‘sh chiqardi.
+- **Sababi:** Rename/delete faqat maxsus toifalar uchun ochiq edi. Built-in ro‘yxat har yuklashda qayta qo‘shilardi. Tugma ikonkasidagi `Plus` va tarjimadagi `+` birga chiqardi. Filtr `s.category !== selectedCategory` bilan aniq solishtirardi, `Orthopedics` / `Ортопедия` kabi nomlar mos kelmasdi.
+- **Qanday tuzatildi:** Klinika istalgan toifani rename/delete qiladi. v2 holat `{ version, categories, aliases }` `clinic_extra_service_categories_v1:<clinicId>` da saqlanadi, o‘chirilgan defaultlar qayta tiklanmaydi. Xizmatlar rename da yangi nomga o‘tadi, delete da qolgan fallback toifaga o‘tadi. Oxirgi toifa o‘chirilmaydi. uz/ru/en aliaslar normalizatsiya qilinadi. `addNew` tarjimasidan `+` olib tashlandi, tugmada bitta `Plus` ikonkasi qoldi.
+- **Qaytalamaslik choralari:** Built-in toifani qulflamang. O‘chirilgan defaultni keyingi load da qayta qo‘shmang. Katalog kalitini clinicId siz o‘qimang. `addNew` ga `+` qaytarmang, chunki tugmada `Plus` ikonkasi bor. `node --test src/lib/extraServiceCategories.test.js` o‘tsin.
+
+### Implant faktura — RU chop etishda «коронка» narxga tegadi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** RU chop etishda sirkoniy qatorida `коронка` narxga yopishardi: `коронка1 200 000`. `keep-all` uzun `Циркониевая` so‘zini tor nom ustunidan narx ustuniga chiqarardi.
+- **Sababi:** Ichki yorliq `Циркониевая коронка` bir blokda edi va so‘z sig‘masa keyingi katakka oqib o‘tardi. Narx ustuni bilan oraliq 3px edi.
+- **Qanday tuzatildi:** Chop etish varag‘i 375px da ham A4 kengligida qoladi. Sub-row `flex`: yorliq `flex: 1 1 0`, narx `flex: 0 0 auto`, `padding-left: 4px`. Nom `Циркониевая` va `коронка (стандарт)` so‘z chegarasida o‘raladi. Pul `ifc-money` nowrap qoladi.
+- **Qaytalamaslik choralari:** Print sub-row ni yana tor gridga qaytarmang. 375px print da nom ustunini 0 qilmang. Yorliq va narx oralig‘ini 4px dan kam qilmang. `node scripts/assert-implant-factura.mjs` 6 ta PDF da `pdftotext -layout` va glyph oralig‘ini tekshiradi.
+
+### Implant faktura — chop etishda so‘z o‘rtasidan sinishi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Chop etishda `Sirkoniy koronka` ostidagi yorliqlar so‘z o‘rtasidan singan: `(standart` / `)`, `Цирконие` / `вая`, `(standar` / `d)`. Umumiy summa ham `4` / `900 000` bo‘lib ajralishi mumkin edi.
+- **Sababi:** Print CSS barcha yorliqlarga `overflow-wrap: break-word` qo‘ygan. `.ifc-family` sarlavhasi 68px da qotirilgan, ichki yorliq 7.5px. Pul summasi oddiy bo‘shliq bilan yozilgani uchun qator oxirida bo‘linardi.
+- **Qanday tuzatildi:** Print da so‘z ichida sindirish yo‘q. Faqat xizmat nomi bo‘sh joydan o‘raladi. Sirkoniy sarlavha `min-content` oladi. Qavs ichidagi daraja alohida qator. Pul summalari `ifc-money` va `nowrap`.
+- **Qaytalamaslik choralari:** Print da `overflow-wrap: break-word` yoki `word-break: break-all` qaytarmang. `.ifc-family` ni yana 68px qilib qotirmang. Pul summasini `nowrap` siz qoldirmang. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
+### Implant faktura — chop etishda PMMA yorlig‘i narxga yopishadi
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Chop etishda o‘ng ustundagi `Vaqtinchalik koronka PMMA` / `Временная коронка PMMA` yorlig‘i o‘z narxi `265 000` ustiga chiqardi. Ekran va mobil kartalar to‘g‘ri edi.
+- **Sababi:** Print CSS `.ifc-label-main` ni `white-space: nowrap` qilib qo‘ygan, nom ustuni esa tor qolgan. Uzun yorliq bir qatorda sig‘may, narx katagiga oqib o‘tgan.
+- **Qanday tuzatildi:** Chop etishda nom ustuni `min-width: 0` va `overflow-wrap: break-word` bilan 2 qatorga o‘raladi. Narx, soni va jami kataklari `white-space: nowrap` va `flex-shrink: 0`.
+- **Qaytalamaslik choralari:** Print da `.ifc-label-main` ni yana `nowrap` qilmang. Narx kataklarini qisqartirmang. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
+### Implant faktura — o‘ng ustundagi bezak ikonkalari
+- **Sana:** 2026-12-26
+- **Tuzatilgan Fayllar:**
+  - [`src/components/implants/ImplantWizardFactura.jsx`](src/components/implants/ImplantWizardFactura.jsx)
+  - [`src/components/implants/implantFactura.css`](src/components/implants/implantFactura.css)
+  - [`scripts/assert-implant-factura.mjs`](scripts/assert-implant-factura.mjs)
+- **Muammo Tavsifi:** Implant hisob-fakturasining o‘ng xizmat ustunida Multi unit oldida oltin abutment belgisi, Sirkoniy koronka (standart / estetik / premium) qatorlarida esa kichik toj belgilari turardi. Chapdagi brend vintlari qolishi kerak edi.
+- **Sababi:** `rightSlots` Multi unit ga `icon: 'unit'` bergan, `FamilyBox` esa har bir sirkoniy qatoriga `ImplantCrownIcon` chizgan.
+- **Qanday tuzatildi:** O‘ng ustundagi bezak ikonkalar olib tashlandi. Chap ustundagi Megagen, Osstem, Dentium, Straumann, Nobel Biocare vint belgilari qoldi. Yorliq, narx, soni va jami ustunlari o‘z joyida.
+- **Qaytalamaslik choralari:** Multi unit yoki sirkoniy qatorlariga `ifc-icon-unit` / `ifc-icon-mini` qaytarmang. Chap brend qatorlaridan `ifc-icon-screw` ni olib tashlamang. `Vaqtinchalik koronka PMMA` yorlig‘i narx yoki qo‘shni qator bilan ustma-ust tushmasin. Chop etish 1 sahifada qolsin. `node scripts/assert-implant-factura.mjs` o‘tsin.
+
+
 ### Mobil kalendar: boshqa kunga saqlangan uchrashuv reloadgacha chiqmaydi
 - **Sana:** 2026-12-26
 - **Tuzatilgan Fayllar:**
@@ -59,6 +218,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Sababi:** `PatientModal` saqlagach `handleNewPatientSaved` ota `onSaved()` ni chaqirardi. Desktop `Appointments.handleSaved` buni uchrashuv saqlangan deb hisoblab `closeModal()` qilardi. Mobil `onSaved={loadData}` oynani yopmasdi. Create `clinic_id` ni sessiyadan yozadi; yozuv muvaffaqiyatsiz emas edi. Desktop bemorlar keshi 5 daqiqa yangilanmasdi.
 - **Qanday tuzatildi:** Bemor saqlanganda faqat uchrashuv formasiga tanlanadi, mahalliy ro'yxatga qo'shiladi va `['patients']` yangilanadi. Ota `onSaved` chaqirilmaydi. Ichki bemor oynasi yashirilganda appointment `onOpenChange` ota oynani yopmaydi.
 - **Qaytalamaslik choralari:** `handleNewPatientSaved` ichida `onSaved()` chaqirmang. `Appointments.handleSaved` ni bemor yaratishga ulamang. `node --test src/lib/appointmentAddPatient.test.js` o'tsin. Ichki dialog yopilganda appointment `open` ni false qilmang.
+
 
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25

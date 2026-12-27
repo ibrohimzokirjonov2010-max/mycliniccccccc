@@ -198,8 +198,9 @@ test('partial payment and implant follow-up failures show a warning toast', () =
   );
   assert.match(wizard, /patients\.wizard\.implantRecordFailed/);
   assert.match(wizard, /toast\.warning\(t\('patients\.wizard\.implantRecordFailed'\)\)/);
-  assert.match(quick, /Implant\.create\([\s\S]*\{ silent: true \}/);
-  assert.match(quick, /toast\.warning\(t\('patients\.quick\.implantRecordFailed'\)\)/);
+  assert.match(quick, /NewPatientFlow/);
+  assert.match(wizard, /Implant\.create\([\s\S]*\{ silent: true \}/);
+  assert.match(wizard, /toast\.warning\(t\('patients\.quick\.implantRecordFailed'\)\)/);
   assert.equal(translate('payments.balanceUpdateFailed'), "To'lov saqlandi, lekin bemor balansi yangilanmadi");
   assert.equal(translate('payments.planUpdateFailed'), "To'lov saqlandi, lekin davolash rejasi yangilanmadi");
   assert.equal(translate('patients.wizard.implantRecordFailed'), "Bemor saqlandi, lekin implant yozuvi yaratilmadi");
@@ -221,7 +222,8 @@ test('staff, profile, and category saves show one translated toast', () => {
   assert.match(mobile, /userFacingWriteError\(err, t\('common\.saveFailedRetry'\)\)/);
   assert.match(cases, /CaseCategory\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
   assert.match(mobileCases, /CaseCategory\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
-  assert.match(planModal, /total_paid: totalIncomes \}, \{ silent: true \}/);
+  assert.match(planModal, /\{ silent: true \}/);
+  assert.doesNotMatch(planModal, /applyDiscountOnly/);
   assert.match(payroll, /Expense\.create\(\{[\s\S]*\}, \{ silent: true \}\)/);
   assert.match(payroll, /toast\.error\(t\('payroll\.expenseFailed'\)\);\s*return;/);
 });

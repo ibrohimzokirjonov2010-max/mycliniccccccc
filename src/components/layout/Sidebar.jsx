@@ -13,7 +13,7 @@ import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isPageBlocked } from '@/lib/pageAccess';
-import { doctorMaySeeNav } from '@/lib/roleNav';
+import { staffMaySeeNav } from '@/lib/roleNav';
 import { useClinicPlan } from '@/hooks/useFeature';
 import { isPathLocked } from '@/lib/clinicPlan';
 import { prefetchModuleData } from '@/utils/prefetcher';
@@ -112,8 +112,8 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
       return items.filter(item => ['/chairside', '/', '/patients', '/appointments'].includes(item.path));
     }
 
-    if (isDoctor) {
-      items = items.filter(item => doctorMaySeeNav(user, item.path));
+    if (isDoctor || user.role === 'assistant') {
+      items = items.filter(item => staffMaySeeNav(user, item.path));
     }
 
     items = items.filter(item => !isPageBlocked(user, item.path));
@@ -312,7 +312,7 @@ export default memo(function Sidebar({ collapsed, onToggle, mobileOpen, onMobile
                 <p className="text-xs font-black text-slate-900 lg:text-white truncate tracking-tight leading-none uppercase">{displayUserName(user)}</p>
                 <div className="flex items-center gap-1.5 mt-1.5">
                   <span className="text-xs font-bold text-[#1499AD] lg:text-emerald-300 tracking-wider uppercase bg-sky-100 lg:bg-emerald-500/20 px-2 py-0.5 rounded-md border border-sky-200 lg:border-emerald-500/30">
-                    {user?.role === 'doctor' ? t('staff.roles.doctor') : t('staff.roles.admin')}
+                    {user?.role === 'doctor' ? t('staff.roles.doctor') : user?.role === 'assistant' ? t('staff.roles.assistant') : user?.role === 'receptionist' ? t('staff.roles.receptionist') : t('staff.roles.admin')}
                   </span>
                 </div>
               </div>

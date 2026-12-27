@@ -1,7 +1,7 @@
 /** Doctor schedule check that does not pull the app formatter, so node tests can import it. */
 
 import { appointmentWall } from './appointmentWall.js';
-import { normalizeWorkHours } from './clinicHours.js';
+import { clinicIsOpenOnJsDay, normalizeWorkHours } from './clinicHours.js';
 import { translate } from './appTranslate.js';
 import {
   displayEndClock,
@@ -77,14 +77,14 @@ function doctorScheduleWarning(workingHours, dateStr, timeStr) {
   return doctorScheduleResult(workingHours, dateStr, timeStr).warning;
 }
 
-/** Clinic window: Sunday closed, Mon–Sat start–end. No stored hours means 09:00–18:00. */
+/** Clinic window: saved open days, start–end. No stored days means Mon–Sat 09:00–18:00. */
 function clinicScheduleResult(clinic, dateStr, timeStr) {
   if (!clinic) return { kind: 'ok', warning: '' };
   const hours = normalizeWorkHours(clinic.start, clinic.end);
   const wall = appointmentWall(dateStr, timeStr);
   if (!wall.day) return { kind: 'ok', warning: '' };
   const day = new Date(`${wall.day}T12:00:00Z`).getUTCDay();
-  if (day === 0) return { kind: 'off', warning: translate('remaining.lib.clinicSundayClosed') };
+  if (!clinicIsOpenOnJsDay(clinic, day)) return { kind: 'off', warning: translate('remaining.lib.clinicDayClosed') };
   if (!wall.time) return { kind: 'ok', warning: '' };
   const slot = minutes(wall.time);
   const start = hours.start * 60;
@@ -181,6 +181,35 @@ export function doctorGridHours(doctors, dateStr, clinicStart, clinicEnd) {
 /** 'ok' | 'off' | 'outside'. Unknown schedule is 'ok' so clinics without hours keep booking. */
 export function scheduleSlotKind(workingHours, dateStr, timeStr, clinic) {
   return bookingTimeResult(workingHours, dateStr, timeStr, clinic).kind;
+}
+
+/** True when the doctor is marked off for that weekday. Unknown hours stay visible. */
+export function isDoctorOffOnDate(workingHours, dateStr) {
+  return doctorScheduleResult(workingHours, dateStr, '').kind === 'off';
+}
+
+function appointmentBelongsToDoctor(appointment, doctor) {
+  if (!appointment || !doctor) return false;
+  if (appointment.doctor_id && doctor.id && String(appointment.doctor_id) === String(doctor.id)) return true;
+  const doctorName = String(doctor.name || doctor.full_name || '').trim().toLowerCase();
+  const appointmentName = String(appointment.doctor_name || '').trim().toLowerCase();
+  return doctorName.length > 1 && appointmentName === doctorName;
+}
+
+/**
+ * Day-grid columns: hide doctors who are off, unless they already have a visit
+ * that day so existing appointments never disappear.
+ */
+export function doctorsVisibleOnSchedule(doctors, dateStr, appointments = []) {
+  return (doctors || []).filter(Boolean).filter((doctor) => {
+    const hours = doctor.workingHours || doctor.working_hours;
+    if (!isDoctorOffOnDate(hours, dateStr)) return true;
+    return (appointments || []).some((appointment) => {
+      if (!appointment || appointment.status === 'Cancelled') return false;
+      if (appointmentWall(appointment.date, appointment.time).day !== String(dateStr || '').slice(0, 10)) return false;
+      return appointmentBelongsToDoctor(appointment, doctor);
+    });
+  });
 }
 
 export function canBookSlot({ workingHours, date, time, clinic, isManager = false, override = false } = {}) {

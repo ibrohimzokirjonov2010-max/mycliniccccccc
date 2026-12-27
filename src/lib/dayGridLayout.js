@@ -1,6 +1,13 @@
 /** Fixed hour row for the day and week grids. Cards must not change this. */
 export const HOUR_ROW_PX = 56;
 
+/** Short visits cannot fit a stacked name + time without clipping. */
+export const COMPACT_CARD_MAX_PX = 40;
+
+export function isCompactDayCard(heightPx) {
+  return Number(heightPx) < COMPACT_CARD_MAX_PX;
+}
+
 export function hourLabels(startHour, endHour) {
   const start = Math.max(0, Math.min(23, Number(startHour) || 0));
   const end = Math.max(start + 1, Math.min(24, Number(endHour) || start + 1));

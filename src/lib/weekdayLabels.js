@@ -48,6 +48,32 @@ export function weekdayShort(date, language = 'uz') {
   return weekdayShortSundayFirst(language)[day] || '';
 }
 
+const CALENDAR_MONTHS = {
+  uz: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'],
+  ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+
+/** Monday-first clinic calendars for uz, ru, and en. */
+export function calendarWeekStartsOn() {
+  return 1;
+}
+
+export function calendarMonthNames(language = 'uz') {
+  return CALENDAR_MONTHS[langOf(language)];
+}
+
+export function calendarCaption(date, language = 'uz') {
+  const value = date instanceof Date ? date : new Date(date);
+  const months = calendarMonthNames(language);
+  return `${months[value.getMonth()]} ${value.getFullYear()}`;
+}
+
+export function calendarWeekdayName(date, language = 'uz') {
+  const value = date instanceof Date ? date : new Date(date);
+  return weekdayShort(value, language);
+}
+
 export function weekdayFull(date, language = 'uz') {
   const day = date instanceof Date ? date.getDay() : Number(date);
   return weekdayFullSundayFirst(language)[day] || '';

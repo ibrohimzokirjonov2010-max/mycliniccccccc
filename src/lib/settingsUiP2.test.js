@@ -26,6 +26,8 @@ test('settings opens on clinic info and keeps logout out of the tab list', () =>
   ]);
   assert.equal(SETTINGS_TAB_ORDER.includes('logout'), false);
   const settings = read('../pages/Settings.jsx');
+  assert.match(settings, /ClinicWorkDaysSelector/);
+  assert.match(settings, /workingHoursForClinicSave/);
   assert.match(settings, /firstSettingsTab\(isAdmin\)/);
   assert.match(settings, /data-testid="settings-logout"/);
   assert.doesNotMatch(settings, /value="logout"/);
@@ -85,7 +87,7 @@ test('clinic page first save keeps Du–Ju / Du–Sha and treats a missing flag 
 
 test('mobile calendar hours follow the clinic window used on desktop', () => {
   const hours = resolveClinicHours({ calendar_start_hour: 8, calendar_end_hour: 19 });
-  assert.deepEqual(hours, { start: 8, end: 19, label: 'Du–Sha: 08:00–19:00', source: 'calendar' });
+  assert.deepEqual(hours, { start: 8, end: 19, days: [1, 2, 3, 4, 5, 6], label: 'Du–Sha: 08:00–19:00', source: 'calendar' });
   assert.deepEqual(buildClinicTimeSlots(8, 19), [
     '08:00', '09:00', '10:00', '11:00', '12:00', '13:00',
     '14:00', '15:00', '16:00', '17:00', '18:00',

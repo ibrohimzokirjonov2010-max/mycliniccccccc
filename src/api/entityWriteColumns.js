@@ -37,7 +37,7 @@ export const ENTITY_WRITE_COLUMNS = {
 /** Packed into notes on purpose. They are not table columns and are not retried. */
 export const NOTE_ONLY_FIELDS = {
   User: [
-    'workingHours', 'page_access', 'avatar_url', 'photo_url', 'photo', 'avatar',
+    'workingHours', 'page_access', 'show_on_schedule', 'avatar_url', 'photo_url', 'photo', 'avatar',
     'image', 'salary_type', 'is_active', 'color', 'telegram_chat_id',
   ],
   Implant: ['narxi', 'stage_items', 'stage_media'],

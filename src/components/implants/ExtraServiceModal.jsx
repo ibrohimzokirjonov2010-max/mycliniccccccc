@@ -21,6 +21,7 @@ import { autoSyncImplantPlan } from '@/lib/implantPlan';
 import { cn } from '@/lib/utils';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { tashkentToday } from '@/lib/clinicTime';
+import { appearsOnSchedule } from '@/lib/scheduleDoctors';
 
 // Preset Extra Services with Categories and Default Prices
 export const PRESET_EXTRA_SERVICES = [
@@ -108,7 +109,7 @@ export default function ExtraServiceModal({
         let docList = [];
         const allUsers = await base44.entities.User.list('name', 100).catch(() => []);
         if (Array.isArray(allUsers) && allUsers.length > 0) {
-          docList = allUsers.filter(u => u.role === 'doctor' || u.role === 'admin' || !u.role);
+          docList = allUsers.filter(u => appearsOnSchedule(u) || !u.role);
         }
         const local = JSON.parse(localStorage.getItem('system_users') || '[]');
         if (Array.isArray(local) && local.length > 0) {

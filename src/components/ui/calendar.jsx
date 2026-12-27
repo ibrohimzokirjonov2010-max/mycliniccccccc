@@ -5,9 +5,19 @@ import {
   ChevronRightIcon,
 } from "lucide-react"
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
+import { enUS, ru, uz } from "date-fns/locale";
 
 import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "@/components/ui/button"
+import LanguageContext from "@/i18n/LanguageContext"
+import {
+  calendarCaption,
+  calendarMonthNames,
+  calendarWeekStartsOn,
+  calendarWeekdayName,
+} from "@/lib/weekdayLabels"
+
+const DATE_FNS_LOCALES = { uz, ru, en: enUS };
 
 function Calendar({
   className,
@@ -17,13 +27,23 @@ function Calendar({
   buttonVariant = "ghost",
   formatters,
   components,
+  locale,
+  weekStartsOn,
   ...props
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const languageCtx = React.useContext(LanguageContext)
+  const language = languageCtx?.language === "ru" || languageCtx?.language === "en"
+    ? languageCtx.language
+    : "uz"
+  const resolvedLocale = locale || DATE_FNS_LOCALES[language] || uz
+  const resolvedWeekStartsOn = weekStartsOn ?? calendarWeekStartsOn()
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      locale={resolvedLocale}
+      weekStartsOn={resolvedWeekStartsOn}
       className={cn(
         "bg-background group/calendar p-3 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
@@ -32,8 +52,9 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+        formatCaption: (date) => calendarCaption(date, language),
+        formatMonthDropdown: (date) => calendarMonthNames(language)[date.getMonth()],
+        formatWeekdayName: (date) => calendarWeekdayName(date, language),
         ...formatters,
       }}
       classNames={{
@@ -103,7 +124,7 @@ function Calendar({
       }}
       components={{
         Root: ({ className, rootRef, ...props }) => {
-          return (<div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />);
+          return (<div data-slot="calendar" data-testid="appointments-calendar" data-lang={language} ref={rootRef} className={cn(className)} {...props} />);
         },
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
