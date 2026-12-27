@@ -17,8 +17,13 @@ import { getOrSeedExtraServices } from './ExtraServicesManagerModal';
 import { ExtraServiceCategoryFilters, ExtraServiceCategorySelect } from './ExtraServiceCategoryControls';
 import {
   ADD_EXTRA_CATEGORY_VALUE,
+  defaultAssignableExtraCategory,
+  extraCategoryKey,
   extraCategoryLabel,
+  extraServiceMatchesCategory,
+  isAllExtraCategory,
   listCustomExtraCategories,
+  readClinicExtraCategoryState,
   writeExtraServiceCatalog,
 } from '@/lib/extraServiceCategories';
 
@@ -48,7 +53,7 @@ export default function ExtraServicesSection({
   const [formData, setFormData] = useState({
     name: '',
     price: 500000,
-    category: 'Ortopediya',
+    category: 'Ortopediya', // i18n-allow: stored catalog category id
     description: '',
     is_active: true
   });
@@ -57,8 +62,15 @@ export default function ExtraServicesSection({
     setLoading(true);
     try {
       const list = await getOrSeedExtraServices();
+      const categories = listCustomExtraCategories({ services: list });
       setServices(list);
-      setCustomCategories(listCustomExtraCategories({ services: list }));
+      setCustomCategories(categories);
+      setFormData((prev) => ({
+        ...prev,
+        category: categories.some((name) => extraCategoryKey(name) === extraCategoryKey(prev.category))
+          ? prev.category
+          : defaultAssignableExtraCategory(categories),
+      }));
     } catch (e) {
       console.error(e);
       toast.error(t('remaining.implants.extra.loadError'));
@@ -72,18 +84,20 @@ export default function ExtraServicesSection({
   }, [loadServices]);
 
   const filteredServices = useMemo(() => {
+    const clinicState = readClinicExtraCategoryState();
     return services.filter(s => {
-      if (selectedCategory !== 'Barchasi' && s.category !== selectedCategory) return false; // i18n-allow: stored catalog category id
+      if (!isAllExtraCategory(selectedCategory) && !extraServiceMatchesCategory(s, selectedCategory, clinicState)) return false;
       if (search) {
         const q = search.toLowerCase();
         const nameMatch = (s.name || '').toLowerCase().includes(q);
         const descMatch = (s.description || '').toLowerCase().includes(q);
-        const catMatch = (s.category || '').toLowerCase().includes(q);
+        const catMatch = (s.category || '').toLowerCase().includes(q)
+          || extraCategoryLabel(s.category, t).toLowerCase().includes(q);
         if (!nameMatch && !descMatch && !catMatch) return false;
       }
       return true;
     });
-  }, [services, selectedCategory, search]);
+  }, [services, selectedCategory, search, t]);
 
   const stats = useMemo(() => {
     const total = services.length;
@@ -117,7 +131,7 @@ export default function ExtraServicesSection({
           ...s,
           name: formData.name.trim(),
           price: numPrice,
-          category: formData.category || 'Ortopediya',
+          category: formData.category || defaultAssignableExtraCategory(customCategories),
           description: formData.description?.trim() || '',
           is_active: formData.is_active !== false
         } : s);
@@ -128,7 +142,7 @@ export default function ExtraServicesSection({
           id: 'extra_' + Date.now(),
           name: formData.name.trim(),
           price: numPrice,
-          category: formData.category || 'Ortopediya',
+          category: formData.category || defaultAssignableExtraCategory(customCategories),
           description: formData.description?.trim() || '',
           is_active: true
         };
@@ -141,7 +155,7 @@ export default function ExtraServicesSection({
       setCustomCategories(listCustomExtraCategories({ services: updatedList }));
       setShowAddForm(false);
       setEditingService(null);
-      setFormData({ name: '', price: 500000, category: 'Ortopediya', description: '', is_active: true });
+      setFormData({ name: '', price: 500000, category: defaultAssignableExtraCategory(customCategories), description: '', is_active: true });
       onServicesUpdated?.(updatedList);
     } catch (err) {
       console.error(err);
@@ -171,7 +185,7 @@ export default function ExtraServicesSection({
     setFormData({
       name: svc.name || '',
       price: Number(svc.price) || 0,
-      category: svc.category || 'Ortopediya',
+      category: svc.category || defaultAssignableExtraCategory(customCategories),
       description: svc.description || '',
       is_active: svc.is_active !== false
     });
@@ -245,7 +259,7 @@ export default function ExtraServicesSection({
                   setShowAddForm(false);
                 } else {
                   setEditingService(null);
-                  setFormData({ name: '', price: 500000, category: 'Ortopediya', description: '', is_active: true });
+                  setFormData({ name: '', price: 500000, category: defaultAssignableExtraCategory(customCategories), description: '', is_active: true });
                   setShowAddForm(true);
                 }
               }}
@@ -517,10 +531,10 @@ export default function ExtraServicesSection({
                           <td className="py-3 px-3 text-center border-r border-slate-200/70">
                             <span className={cn(
                               "px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border",
-                              svc.category === 'Ortopediya' ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
-                              svc.category === 'Komponent' ? "bg-purple-50 text-purple-700 border-purple-200" :
-                              svc.category === 'Jarrohlik' ? "bg-sky-50 text-sky-700 border-sky-200" :
-                              svc.category === 'Regeneratsiya' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                              extraCategoryKey(svc.category) === extraCategoryKey('Ortopediya') ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
+                              extraCategoryKey(svc.category) === extraCategoryKey('Komponent') ? "bg-purple-50 text-purple-700 border-purple-200" :
+                              extraCategoryKey(svc.category) === extraCategoryKey('Jarrohlik') ? "bg-sky-50 text-sky-700 border-sky-200" :
+                              extraCategoryKey(svc.category) === extraCategoryKey('Regeneratsiya') ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                               "bg-slate-100 text-slate-700 border-slate-200"
                             )}>
                               {extraCategoryLabel(svc.category || 'Ortopediya', t)}
@@ -572,10 +586,11 @@ export default function ExtraServicesSection({
                             onClick={() => {
                               setShowAddForm(true);
                               setEditingService(null);
-                              setFormData({ name: '', price: 500000, category: 'Ortopediya', description: '', is_active: true });
+                              setFormData({ name: '', price: 500000, category: defaultAssignableExtraCategory(customCategories), description: '', is_active: true });
                             }}
-                            className="bg-indigo-600 text-white rounded-xl text-xs font-black h-9 mt-1 cursor-pointer"
+                            className="bg-indigo-600 text-white rounded-xl text-xs font-black h-9 mt-1 cursor-pointer gap-1.5"
                           >
+                            <Plus className="w-3.5 h-3.5" />
                             {t('remaining.implants.extra.addNew')}
                           </Button>
                         </div>

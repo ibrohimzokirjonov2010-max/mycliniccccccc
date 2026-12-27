@@ -9,21 +9,26 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import {
   ADD_EXTRA_CATEGORY_VALUE,
   ALL_EXTRA_CATEGORY,
-  BUILTIN_EXTRA_CATEGORIES,
   MAX_EXTRA_CATEGORY_LENGTH,
   addCustomExtraCategory,
   countServicesInExtraCategory,
+  defaultAssignableExtraCategory,
   deleteCustomExtraCategory,
   extraCategoryLabel,
-  isCustomExtraCategory,
+  extraCategoryKey,
+  fallbackExtraCategoryAfterDelete,
+  isAllExtraCategory,
+  isEditableExtraCategory,
   listExtraCategoryFilters,
   listExtraCategorySelectOptions,
+  readClinicExtraCategoryState,
   renameCustomExtraCategory,
 } from '@/lib/extraServiceCategories';
 
 function categoryErrorMessage(t, error) {
   if (error === 'tooLong') return t('remaining.implants.extra.categoryTooLong', { max: MAX_EXTRA_CATEGORY_LENGTH });
   if (error === 'duplicate') return t('remaining.implants.extra.categoryDuplicate');
+  if (error === 'last') return t('remaining.implants.extra.categoryLastLocked');
   if (error === 'builtin') return t('remaining.implants.extra.categoryBuiltinLocked');
   return t('remaining.implants.extra.categoryNeedName');
 }
@@ -51,12 +56,14 @@ export function ExtraServiceCategorySelect({
   }, [value, pickedCategory]);
   const options = useMemo(() => {
     const listed = listExtraCategorySelectOptions(mergedCustom);
-    if (currentValue && !listed.includes(currentValue) && currentValue !== ADD_EXTRA_CATEGORY_VALUE) {
+    if (currentValue && !listed.some((cat) => extraCategoryKey(cat) === extraCategoryKey(currentValue)) && currentValue !== ADD_EXTRA_CATEGORY_VALUE) {
       return [...listed, currentValue];
     }
     return listed;
   }, [mergedCustom, currentValue]);
-  const selectValue = options.includes(currentValue) ? currentValue : (currentValue || BUILTIN_EXTRA_CATEGORIES[0]);
+  const selectValue = options.find((cat) => extraCategoryKey(cat) === extraCategoryKey(currentValue))
+    || currentValue
+    || defaultAssignableExtraCategory(options);
 
   const saveNewCategory = () => {
     const result = addCustomExtraCategory(draft, { services });
@@ -162,7 +169,8 @@ export function ExtraServiceCategoryFilters({
   const [renaming, setRenaming] = useState('');
   const [renameDraft, setRenameDraft] = useState('');
   const chips = useMemo(() => listExtraCategoryFilters(customCategories), [customCategories]);
-  const selectedIsCustom = isCustomExtraCategory(selectedCategory, customCategories);
+  const selectedIsEditable = isEditableExtraCategory(selectedCategory, customCategories);
+  const clinicState = readClinicExtraCategoryState();
 
   const startRename = () => {
     setRenaming(selectedCategory);
@@ -183,10 +191,13 @@ export function ExtraServiceCategoryFilters({
   };
 
   const removeSelected = () => {
-    const used = countServicesInExtraCategory(services, selectedCategory);
+    const used = countServicesInExtraCategory(services, selectedCategory, clinicState);
+    const fallback = fallbackExtraCategoryAfterDelete(selectedCategory, customCategories);
+    const fallbackLabel = extraCategoryLabel(fallback, t);
+    const selectedLabel = extraCategoryLabel(selectedCategory, t);
     const message = used > 0
-      ? t('remaining.implants.extra.categoryDeleteMove', { name: selectedCategory, count: used })
-      : t('remaining.implants.extra.categoryDeleteConfirm', { name: selectedCategory });
+      ? t('remaining.implants.extra.categoryDeleteMove', { name: selectedLabel, count: used, fallback: fallbackLabel })
+      : t('remaining.implants.extra.categoryDeleteConfirm', { name: selectedLabel });
     if (!window.confirm(message)) return;
     const result = deleteCustomExtraCategory(selectedCategory, { services });
     if (!result.ok) {
@@ -203,6 +214,9 @@ export function ExtraServiceCategoryFilters({
       <div className="flex w-full min-w-0 max-w-full items-center gap-1.5 flex-wrap pb-1 sm:pb-0">
         {chips.map((cat) => {
           const label = extraCategoryLabel(cat, t);
+          const selected = isAllExtraCategory(cat)
+            ? isAllExtraCategory(selectedCategory)
+            : extraCategoryKey(selectedCategory) === extraCategoryKey(cat);
           return (
             <button
               key={cat}
@@ -213,7 +227,7 @@ export function ExtraServiceCategoryFilters({
               onClick={() => onSelect?.(cat)}
               className={cn(
                 'max-w-full min-w-0 truncate px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
-                selectedCategory === cat
+                selected
                   ? 'bg-slate-900 text-white shadow-xs font-black ring-1 ring-slate-800'
                   : 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/80 border border-slate-200/60',
               )}
@@ -224,7 +238,7 @@ export function ExtraServiceCategoryFilters({
         })}
       </div>
 
-      {selectedIsCustom && (
+      {selectedIsEditable && (
         <div className="flex items-center gap-1.5 flex-wrap">
           {renaming === selectedCategory ? (
             <>
@@ -270,7 +284,8 @@ export function ExtraServiceCategoryFilters({
               <button
                 type="button"
                 onClick={removeSelected}
-                className="h-8 px-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                disabled={(customCategories || []).length <= 1}
+                className="h-8 px-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Trash2 className="w-3 h-3" />
                 {t('remaining.implants.extra.deleteCategory')}
