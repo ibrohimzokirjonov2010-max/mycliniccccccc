@@ -788,7 +788,7 @@ export default function DoctorDayGrid({
                 <div 
                   key={`hdr-${doc.id}`} 
                   className={cn(
-                    "doc-grid-sticky-doctor sticky top-0 z-40 min-w-0 py-2.5 px-3 lg:py-2 lg:px-2 border-r border-b border-slate-200 last:border-r-0 flex items-center justify-between gap-2 lg:gap-1.5 group relative border-t-4 lg:border-t-[3px]"
+                    "doc-grid-sticky-doctor sticky top-0 z-40 min-w-0 py-2.5 px-3 lg:py-2 lg:px-2 border-r border-b border-slate-200 last:border-r-0 flex items-center justify-between gap-2 lg:gap-1.5 group border-t-4 lg:border-t-[3px]"
                   )}
                   style={{ borderTopColor: palette.primary }}
                   data-testid="day-grid-doctor-header"

@@ -13,6 +13,17 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Desktop Jadval — shifokor sarlavhasi vertikal skrollda yopishmaydi
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/components/appointments/DoctorDayGrid.jsx`](src/components/appointments/DoctorDayGrid.jsx)
+  - [`src/index.css`](src/index.css)
+  - [`src/lib/dayGridStickyHeader.test.js`](src/lib/dayGridStickyHeader.test.js)
+- **Muammo Tavsifi:** Desktop `/appointments` Jadvalda vertikal skrollda `VAQT` burchagi joyida qolardi, shifokor ustun sarlavhalari esa yuqoriga chiqib ketardi va yonida oq bo'shliq qolardi.
+- **Sababi:** Sarlavha `className` ida `sticky` dan keyin `relative` bor edi. `cn()` `tailwind-merge` orqali `sticky` ni olib tashlardi, element `position: relative` bo'lib qolardi.
+- **Qanday tuzatildi:** Shifokor sarlavhasidan `relative` olib tashlandi, `sticky top-0` qoldirildi. CSS ham `.doc-grid-sticky-doctor` uchun `position: sticky; top: 0` beradi.
+- **Qaytalamaslik choralari:** `doc-grid-sticky-doctor` classiga `relative` qaytarmang. `cn()`/`twMerge` `sticky` ni saqlashi kerak. `node --test src/lib/dayGridStickyHeader.test.js` o'tsin.
+
 ### clinic-staff 405 va Jadval sticky shifokor sarlavhasi
 - **Sana:** 2026-12-27
 - **Tuzatilgan Fayllar:**
