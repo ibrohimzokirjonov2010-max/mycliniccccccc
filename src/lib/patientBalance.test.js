@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ledgerForPatient, storedPatientBalance } from './paymentDebt.js';
 
-test('a planned implant debt row is not added on top of the ledger', () => {
+test('a planned implant plan is debt, and its Debt row is not added again', () => {
   const patientId = 'patient-akxmeoac6';
   const plans = [
     {
@@ -34,10 +34,10 @@ test('a planned implant debt row is not added on top of the ledger', () => {
   const debtSum = payments.reduce((sum, row) => sum + row.amount, 0);
   assert.equal(debtSum, 1270000);
   const ledger = ledgerForPatient(payments, plans, patientId);
-  assert.equal(ledger.debt, 20000);
+  assert.equal(ledger.debt, 1270000);
   assert.equal(ledger.paid, 0);
   assert.deepEqual(storedPatientBalance(payments, plans, patientId), {
     total_paid: 0,
-    total_debt: 20000,
+    total_debt: 1270000,
   });
 });

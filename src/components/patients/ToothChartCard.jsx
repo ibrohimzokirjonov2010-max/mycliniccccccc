@@ -31,6 +31,12 @@ import { compressClinicalImage } from '@/utils/imageUpload';
 import { displayServiceName, formatDoctorName } from '@/lib/displayText';
 import { implantStatusLabel, normalizeImplantStatus } from '@/lib/implantStatus';
 import { toothGroupBilling, toothGroupCharge, withOncePricing } from '@/lib/toothPlanCharge';
+import {
+  caseLevelOpenPlanSum,
+  chartServiceIsDone,
+  flattenPlanServices,
+  isChartDoneStatus,
+} from '@/lib/toothChartPlanSum';
 import { isPlanLocked, PLAN_LOCKED_ADD_PROMPT } from '@/lib/planLock';
 import { dentitionSwitchSelection, dentitionToothWarning } from '@/lib/dentitionGuard';
 import { planDraftError } from '@/lib/planDraft';
@@ -119,16 +125,11 @@ function legendOf(kind) {
 }
 
 function isDoneStatus(status) {
-  const s = String(status || '').toLowerCase().trim();
-  // i18n-allow: stored clinical status
-  return s === 'completed' || s === 'bajarildi' || s === 'bajarilgan' || s === 'paid' || s === 'done' || s === 'yakunlangan' || s === 'yakunlandi';
+  return isChartDoneStatus(status);
 }
 
 function serviceIsDone(svc, plan) {
-  if (svc?.completed === true) return true;
-  if (isDoneStatus(svc?.status) || isDoneStatus(svc?.payment_status)) return true;
-  if (svc?.status || svc?.payment_status) return false;
-  return isDoneStatus(plan?.status);
+  return chartServiceIsDone(svc, plan);
 }
 
 function tokenToFdi(raw) {
@@ -138,53 +139,6 @@ function tokenToFdi(raw) {
   if (internal) return internal;
   const digits = text.replace(/[^\d]/g, '');
   return digits.length >= 2 ? digits : '';
-}
-
-function flattenPlanServices(plan) {
-  const raw = Array.isArray(plan?.services) ? plan.services : [];
-  const rows = [];
-  if (!raw.length) {
-    if (plan?.tooth_number || plan?.name) {
-      rows.push({
-        service_name: plan.name || plan.title || '',
-        status: plan.status,
-        price: plan.total_price,
-        tooth_number: plan.tooth_number,
-        notes: plan.notes,
-        category: plan.category,
-        path: null,
-      });
-    }
-    return rows;
-  }
-  raw.forEach((item, parent) => {
-    if (item && Array.isArray(item.items)) {
-      item.items.forEach((svc, itemIndex) => {
-        rows.push({
-          ...svc,
-          service_name: svc.service_name || svc.name || item.service_name || plan.name,
-          tooth_number: svc.tooth_number || svc.tooth_id || svc.tooth || item.tooth_number || item.tooth_id || item.tooth || plan.tooth_number,
-          status: svc.status || item.status,
-          payment_status: svc.payment_status || item.payment_status,
-          price: svc.price ?? item.price,
-          notes: svc.notes || item.notes || '',
-          category: svc.category || item.category || plan.category,
-          path: { parent, item: itemIndex },
-        });
-      });
-      return;
-    }
-    if (!item) return;
-    rows.push({
-      ...item,
-      service_name: item.service_name || item.name || plan.name,
-      tooth_number: item.tooth_number || item.tooth_id || item.tooth || plan.tooth_number,
-      category: item.category || plan.category,
-      notes: item.notes || '',
-      path: { parent, item: null },
-    });
-  });
-  return rows;
 }
 
 function parseSurfaces(text) {
@@ -342,7 +296,7 @@ function collectEntries(plans, implants, toothRecords, t, language) {
         });
         return;
       }
-      add(svc.tooth_number || plan.tooth_number, entry);
+      add(svc.tooth_number, entry);
     });
   });
 
@@ -541,6 +495,7 @@ export default function ToothChartCard({
         });
       }
     });
+    plannedSum += caseLevelOpenPlanSum(pricedPlans);
     const dateKey = (value) => {
       const raw = String(value || '');
       const iso = raw.match(/(\d{4})-(\d{2})-(\d{2})/);
@@ -559,7 +514,7 @@ export default function ToothChartCard({
       .sort();
     const lastVisit = dates.length ? dates[dates.length - 1] : null;
     return { done, planned, plannedSum, lastVisit };
-  }, [byTooth, appointments, plans, patient?.last_visit, upper, lower]);
+  }, [byTooth, appointments, plans, pricedPlans, patient?.last_visit, upper, lower]);
 
   const plannedItem = useMemo(() => {
     const pool = [];

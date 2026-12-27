@@ -1,6 +1,5 @@
 import { withOncePricing } from './toothPlanCharge.js';
 import { allocatePaymentsToPlans } from './planPaymentAllocation.js';
-import { isImplantPlan } from './implantPlanModel.js';
 
 /**
  * Debt rule — the only balance the card, plans tab, payment dialog,
@@ -11,8 +10,10 @@ import { isImplantPlan } from './implantPlanModel.js';
  *        + refunds
  *        − discounts that are not already inside the plan price
  *
- * Accepted plan: not cancelled, rejected, or draft. A plan created from an
- * appointment counts only after the visit has started (in progress / completed).
+ * Accepted plan: not cancelled, rejected, or draft. A planned implant plan
+ * counts as soon as it is saved, the same as any other planned treatment plan.
+ * A plan created from an appointment counts only after the visit has started
+ * (in progress / completed).
  *
  * Allocated payment: an Income that is not an unallocated deposit.
  * A deposit (advance / "Oldindan to'lov" / "Avans") stays in `deposit`
@@ -34,13 +35,6 @@ export function isAcceptedPlan(plan) {
   if (CANCELLED_PLAN.has(status)) return false;
   const fromAppointment = String(plan.notes || '').includes('Uchrashuv orqali yaratilgan'); // i18n-allow: stored plan note marker
   if (fromAppointment && !STARTED_PLAN.has(status)) return false;
-  if (isImplantPlan(plan) && !STARTED_PLAN.has(status)) {
-    const startedLine = (plan.services || []).some((svc) => {
-      const line = String(svc?.status || '').trim().toLowerCase();
-      return svc?.completed === true || STARTED_PLAN.has(line);
-    });
-    if (!startedLine) return false;
-  }
   return true;
 }
 
@@ -209,7 +203,8 @@ export function ledgerForPatient(payments, plans, patientId) {
 
 /**
  * The only numbers a later save may write onto patients.total_debt / total_paid.
- * A Planned implant's linked Debt row is not added on top of this ledger.
+ * A linked Debt row is not added on top of this ledger. The accepted plan total
+ * is already the bill, including a planned implant plan.
  */
 export function storedPatientBalance(payments, plans, patientId) {
   const ledger = ledgerForPatient(payments, plans, patientId);

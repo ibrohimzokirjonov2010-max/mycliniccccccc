@@ -13,6 +13,23 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Implant rejasi Qarzdorlikka yozilmaydi va REJA SUMMASI ikki marta hisoblanadi
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/paymentDebt.js`](src/lib/paymentDebt.js)
+  - [`src/lib/visitFlow.js`](src/lib/visitFlow.js)
+  - [`src/lib/treatmentDelete.js`](src/lib/treatmentDelete.js)
+  - [`src/lib/toothChartPlanSum.js`](src/lib/toothChartPlanSum.js)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/lib/implantPlanDebt.test.js`](src/lib/implantPlanDebt.test.js)
+  - [`src/lib/patientBalance.test.js`](src/lib/patientBalance.test.js)
+  - [`src/lib/patientListDebt.test.js`](src/lib/patientListDebt.test.js)
+  - [`src/lib/retest0712.test.js`](src/lib/retest0712.test.js)
+- **Muammo Tavsifi:** Implant saqlangach `Implantlar` rejasi va Debt qatori yozilardi, lekin bemor kartasidagi `Qarzdorlik` planned implantni hisoblamasdi. `REJA SUMMASI` esa tishsiz implant xizmatlarini rejadagi har bir tishga qayta qo'shib 36 950 000 ko'rsatardi. Tashrif to'lovi `patients.total_debt` ni Debt qatorlari yig'indisiga yozib ledgerdan ajratardi.
+- **Sababi:** `isAcceptedPlan` planned implant rejasini faqat biror qator boshlanganda qabul qilardi. `flattenPlanServices` bo'sh tishni `plan.tooth_number` (`18, 27`) ga meros qilib, case-level narxni ikki tishga yoyar edi. `visitFlow.currentPatientDebt` barcha Debt qatorlarini jamlar edi.
+- **Qanday tuzatildi:** Planned implant rejasi boshqa planned davolash rejasi kabi darhol qarzga kiradi. Bekor/draft va boshlanmagan uchrashuv rejasi qoidalari saqlangan. Debt qatori reja ustiga qo'shilmaydi. Tishsiz implant xizmati `REJA SUMMASI` da bir marta hisoblanadi. Tashrif qarzi `ledgerForPatient` / `storedPatientBalance` bilan yoziladi.
+- **Qaytalamaslik choralari:** Planned implantni yana `isAcceptedPlan` dan chiqarmang. Debt qatorini reja summasiga qo'shmang. Bo'sh tishli xizmatga `plan.tooth_number` ni qaytarmang. `visitFlow` da Debt qatorlari yig'indisiga qaytmang. `node --test src/lib/implantPlanDebt.test.js src/lib/patientBalance.test.js src/lib/patientListDebt.test.js src/lib/retest0712.test.js` o'tsin. Ko'rish effektida `Patient.update` qaytarmang.
+
 ### Desktop Jadval — shifokor sarlavhasi vertikal skrollda yopishmaydi
 - **Sana:** 2026-12-27
 - **Tuzatilgan Fayllar:**
