@@ -30,7 +30,7 @@ export const TOOTH_STATUS = {
 
 const UPPER_RIGHT = [18, 17, 16, 15, 14, 13, 12, 11];
 const UPPER_LEFT  = [21, 22, 23, 24, 25, 26, 27, 28];
-const LOWER_LEFT  = [31, 32, 33, 34, 35, 36, 37, 38];
+const LOWER_LEFT  = [38, 37, 36, 35, 34, 33, 32, 31];
 const LOWER_RIGHT = [41, 42, 43, 44, 45, 46, 47, 48];
 
 // Tooth type determination for shape
@@ -496,9 +496,9 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
           {/* ═══ LOWER JAW ═══ */}
           <div>
             <div className="flex justify-center gap-1">
-              {/* Lower left quadrant, mirrored so 31 meets the midline */}
+              {/* Lower left quadrant: 38→31, 31 at the midline */}
               <div className="flex gap-0.5 items-start">
-                {renderRow(LOWER_LEFT, false, true)}
+                {renderRow(LOWER_LEFT, false)}
               </div>
 
               {/* Midline */}
@@ -532,7 +532,7 @@ export default function DentalChart({ teethData = {}, onStatusChange, readOnly =
 export function MiniDentalChart({ teethData = {}, className }) {
   const { t } = useTranslation();
   const getStatus = (num) => teethData[num] || 'healthy';
-  const allTeeth = [...UPPER_RIGHT, ...UPPER_LEFT, ...LOWER_LEFT.slice().reverse(), ...LOWER_RIGHT];
+  const allTeeth = [...UPPER_RIGHT, ...UPPER_LEFT, ...LOWER_LEFT, ...LOWER_RIGHT];
 
   return (
     <div className={cn('flex flex-wrap gap-0.5 max-w-[200px]', className)}>

@@ -32,6 +32,7 @@ test('primary implant chart keeps 20 deciduous teeth in profile order', () => {
   const fdis = implantChartFdis('child');
   assert.equal(fdis.length, 20);
   assert.deepEqual(implantChartArcs('child').upperRight, [55, 54, 53, 52, 51]);
+  assert.deepEqual(implantChartArcs('child').lowerLeft, [75, 74, 73, 72, 71]);
   assert.deepEqual(implantChartArcs('child').lowerRight, [81, 82, 83, 84, 85]);
 });
 

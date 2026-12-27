@@ -23,7 +23,8 @@ export function crownTintKind(name) {
 export function surfaceLayout(fdi) {
   const q = Math.floor(Number(fdi) / 10);
   const upper = [1, 2, 5, 6].includes(q);
-  const screenLeftHalf = [1, 4, 5, 8].includes(q);
+  // Lower row is 38–31 | 41–48, so Q3/Q7 sit on the viewer's left.
+  const screenLeftHalf = [1, 3, 5, 7].includes(q);
   return {
     top: upper ? 'V' : 'L',
     bottom: upper ? 'L' : 'V',

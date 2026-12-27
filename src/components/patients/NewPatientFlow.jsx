@@ -35,6 +35,7 @@ import { resolveAssignedDoctorName, isTreatingClinician, clinicianDisplayName } 
 import { normalizePatientGender, patientGenderForDb } from '@/lib/patientGender';
 import JawChoice from '@/components/patients/JawChoice';
 import { getToothIllustrationSrc } from '@/utils/toothIllustration';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, fdiChartImageFlip } from '@/lib/fdiNotation';
 import { CrownTint, crownTintKind } from '@/components/patients/ToothSurfaceOverlay';
 import {
   applyJawChoice,
@@ -2190,10 +2191,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
 
         {/* STEP 2: Treatment Plan */}
         {step === 2 && (() => {
-            const UPPER_RIGHT = ['18', '17', '16', '15', '14', '13', '12', '11'];
-            const UPPER_LEFT  = ['21', '22', '23', '24', '25', '26', '27', '28'];
-            const LOWER_LEFT  = ['38', '37', '36', '35', '34', '33', '32', '31'];
-            const LOWER_RIGHT = ['41', '42', '43', '44', '45', '46', '47', '48'];
+            const UPPER_RIGHT = ADULT_UPPER_ROW.slice(0, 8).map(String);
+            const UPPER_LEFT  = ADULT_UPPER_ROW.slice(8).map(String);
+            const LOWER_LEFT  = ADULT_LOWER_ROW.slice(0, 8).map(String);
+            const LOWER_RIGHT = ADULT_LOWER_ROW.slice(8).map(String);
 
             const upperRight = UPPER_RIGHT;
             const upperLeft  = UPPER_LEFT;
@@ -2255,7 +2256,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     src={getToothIllustrationSrc(fdi, 'healthy')}
                     alt=""
                     draggable={false}
-                    className="h-full w-full object-contain pointer-events-none"
+                    className={cn('h-full w-full object-contain pointer-events-none', fdiChartImageFlip(fdi) && 'tooth-art-mirror')}
                   />
                   <CrownTint kind={wizardTintKind(internalId)} crownDown={[1, 2, 5, 6].includes(Math.floor(Number(fdi) / 10))} />
                   {mark && (
@@ -2297,8 +2298,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     <div className="odonto-bite-line" aria-hidden="true" />
                     <div className="odonto-jaw-band">
                       <div className="flex justify-between px-1 pt-1 text-[10px] font-black tracking-wide text-rose-600">
-                        <span>{t('patients.wizard.sideRight')}</span>
                         <span>{t('patients.wizard.sideLeft')}</span>
+                        <span>{t('patients.wizard.sideRight')}</span>
                       </div>
                       <div className="odonto-jaw odonto-jaw-lower">
                         <div className="odonto-quad" style={{ gridTemplateColumns: quadTemplate() }}>
@@ -2530,7 +2531,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                         className={cn('wizard-tooth-hit relative flex min-w-0 min-h-[72px] flex-col items-center justify-end rounded-lg border-2 px-px pt-0.5 pb-0.5 touch-manipulation',
                           isActive ? 'border-emerald-500 bg-emerald-50' : jawMarked ? 'border-pink-300 bg-pink-50/50' : isSelected ? 'border-emerald-300 bg-emerald-50/40' : 'border-transparent bg-transparent')}>
                         <span className="relative block h-[48px] w-full">
-                          <img src={getToothIllustrationSrc(fdi, 'healthy')} alt="" draggable={false} className={cn('h-[48px] w-full object-contain pointer-events-none', lower && 'rotate-180')} />
+                          <img src={getToothIllustrationSrc(fdi, 'healthy')} alt="" draggable={false} className="h-[48px] w-full object-contain pointer-events-none" style={{ transform: [lower ? 'rotate(180deg)' : '', fdiChartImageFlip(fdi) ? 'scaleX(-1)' : ''].filter(Boolean).join(' ') || undefined }} />
                           <CrownTint kind={wizardTintKind(internalId)} crownDown={!lower} />
                         </span>
                         <span className={cn('text-[13px] font-semibold leading-none mt-1 tabular-nums', isActive || isSelected ? 'text-emerald-600 font-bold' : 'text-slate-700')}>{fdi}</span>
@@ -2566,10 +2567,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                         <h3 className="flex-1 text-[15px] font-bold text-slate-900">{t('services.modals.toothSelection')}</h3>
                         <span className="text-[13px] font-medium text-slate-400">{t('patients.wizard.swipeHint')}</span>
                       </div>
-                      {/* One swipeable strip: upper 18–11 | 21–28, lower 48–41 | 31–38 (aligned columns) */}
+                      {/* One swipeable strip: upper 18–11 | 21–28, lower 38–31 | 41–48 (aligned columns) */}
                       <div className="overflow-x-auto no-scrollbar snap-x snap-mandatory rounded-xl bg-slate-50 touch-pan-x overscroll-x-contain" data-testid="wizard-tooth-strip">
                         <div className="flex w-max px-1 py-1">
-                          {[[18, 48], [17, 47], [16, 46], [15, 45], [14, 44], [13, 43], [12, 42], [11, 41], [21, 31], [22, 32], [23, 33], [24, 34], [25, 35], [26, 36], [27, 37], [28, 38]].map(([up, low]) => (
+                          {ADULT_UPPER_ROW.map((up, i) => [up, ADULT_LOWER_ROW[i]]).map(([up, low]) => (
                             <div key={up} className={cn('w-[44px] shrink-0 snap-start flex flex-col gap-1', up === 21 && 'border-l-2 border-rose-300 ml-0.5 pl-0.5')}>
                               <PhoneTooth fdi={up} />
                               <div className="h-px bg-slate-200 mx-0.5" />

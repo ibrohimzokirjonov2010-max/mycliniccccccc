@@ -23,6 +23,7 @@ import PatientSelect from '../patients/PatientSelect';
 import { cn, getServiceStatusLabel, getTreatmentTypeLabel, getServiceCategoryLabel, formatPhone  , formatCurrency } from '@/lib/utils';
 import { formatMoneyDigits } from '@/lib/currencyLabel';
 import { getToothIllustrationSrc, pickIllustrationKindFromServices } from '@/utils/toothIllustration';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, fdiChartImageFlip } from '@/lib/fdiNotation';
 import { paymentsForPlan } from '@/lib/treatmentDelete';
 import { isPlanLocked } from '@/lib/planLock';
 import { offerNextAppointment } from '@/lib/nextAppointment';
@@ -1258,10 +1259,10 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                 )}
 
                 {step === 2 && (() => {
-                    const UPPER_RIGHT = ['18', '17', '16', '15', '14', '13', '12', '11'];
-                    const UPPER_LEFT  = ['21', '22', '23', '24', '25', '26', '27', '28'];
-                    const LOWER_LEFT  = ['38', '37', '36', '35', '34', '33', '32', '31'];
-                    const LOWER_RIGHT = ['41', '42', '43', '44', '45', '46', '47', '48'];
+                    const UPPER_RIGHT = ADULT_UPPER_ROW.slice(0, 8).map(String);
+                    const UPPER_LEFT  = ADULT_UPPER_ROW.slice(8).map(String);
+                    const LOWER_LEFT  = ADULT_LOWER_ROW.slice(0, 8).map(String);
+                    const LOWER_RIGHT = ADULT_LOWER_ROW.slice(8).map(String);
 
                     const upperRight = UPPER_RIGHT;
                     const upperLeft  = UPPER_LEFT;
@@ -1312,7 +1313,7 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                             src={getToothIllustrationSrc(fdi, 'healthy')}
                             alt=""
                             draggable={false}
-                            className="h-full w-full object-contain pointer-events-none"
+                            className={cn('h-full w-full object-contain pointer-events-none', fdiChartImageFlip(fdi) && 'tooth-art-mirror')}
                           />
                           {mark && (
                             <span aria-hidden="true" className="absolute bottom-0.5 left-0.5 right-0.5 h-[3px] rounded-full" style={{ background: mark }} />
@@ -1584,11 +1585,11 @@ export default function TreatmentPlanModal({ open, onClose, plan, patients, serv
                             {/* PASTKI JAG' */}
                             <div className="flex items-center justify-between w-full">
                               <div className="flex flex-1 justify-end gap-[3px]">
-                                {LOWER_RIGHT.map(num => <ToothBtn key={num} fdi={num} />)}
+                                {LOWER_LEFT.map(num => <ToothBtn key={num} fdi={num} />)}
                               </div>
                               <div className="w-[2px] h-8 bg-sky-500 rounded-full mx-1 shrink-0" />
                               <div className="flex flex-1 justify-start gap-[3px]">
-                                {LOWER_LEFT.map(num => <ToothBtn key={num} fdi={num} />)}
+                                {LOWER_RIGHT.map(num => <ToothBtn key={num} fdi={num} />)}
                               </div>
                             </div>
 

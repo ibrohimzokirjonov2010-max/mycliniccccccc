@@ -6,15 +6,15 @@
  */
 import { createJsPdf } from '@/lib/loadJsPdf';
 import { base44 } from '@/api/base44Client';
-import { internalIdToFdi } from '@/lib/fdiNotation';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, fdiChartImageFlip, internalIdToFdi } from '@/lib/fdiNotation';
 import { formatDoctorName } from '@/lib/displayText';
 import { planAllocatedPaid } from '@/lib/treatmentDelete';
 import { displayBrandName } from '@/lib/brand';
 import { translate } from '@/i18n/translate';
 
 const TEAL = '#0d9488';
-const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+const UPPER = ADULT_UPPER_ROW;
+const LOWER = ADULT_LOWER_ROW;
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/\u00a0|\u202f|,/g, ' ');
@@ -98,7 +98,13 @@ async function toothDataUrl(fdi, tint) {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth; c.height = img.naturalHeight;
   const ctx = c.getContext('2d');
+  ctx.save();
+  if (fdiChartImageFlip(fdi)) {
+    ctx.translate(c.width, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.drawImage(img, 0, 0);
+  ctx.restore();
   if (tint) {
     ctx.globalCompositeOperation = 'source-atop';
     ctx.globalAlpha = tint.alpha;
@@ -171,7 +177,7 @@ function buildHtml(d) {
     const on = d.planned.has(fdi);
     const img = d.toothImgs[fdi] ? `<img src="${d.toothImgs[fdi]}" style="height:56px;max-width:27px;object-fit:contain;display:block;margin:0 auto"/>` : '';
     const num = `<div style="font-size:9.5px;color:${on ? TEAL : '#475569'};font-weight:${on ? 800 : 500};text-align:center;height:14px">${fdi}</div>`;
-    return `<td style="width:28.5px;padding:0;vertical-align:${upper ? 'bottom' : 'top'};${fdi === 21 || fdi === 31 ? 'border-left:1px solid #cbd5e1;' : ''}">${upper ? num + img : img + num}</td>`;
+    return `<td style="width:28.5px;padding:0;vertical-align:${upper ? 'bottom' : 'top'};${fdi === 21 || fdi === 41 ? 'border-left:1px solid #cbd5e1;' : ''}">${upper ? num + img : img + num}</td>`;
   };
   const chart = `<table style="border-collapse:collapse"><tr><td style="font-size:11px;color:#334155;width:42px;vertical-align:middle">${translate('treatmentPlanPdf.upperJawBreak')}</td>${UPPER.map((f) => toothCell(f, true)).join('')}</tr>
     <tr><td style="height:8px"></td></tr>

@@ -1,11 +1,11 @@
 import { memo, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
+import { ADULT_LOWER_ROW, ADULT_UPPER_ROW, fdiChartImageFlip, fdiGridTemplate, fdiLengthWeight } from '@/lib/fdiNotation';
 import { getToothIllustrationSrcFromStatus, resolveToothIllustrationKind } from '@/utils/toothIllustration';
 import { useTranslation } from '@/i18n/LanguageContext';
 
-export const FDI_UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-export const FDI_LOWER = [38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+export const FDI_UPPER = ADULT_UPPER_ROW;
+export const FDI_LOWER = ADULT_LOWER_ROW;
 
 export function fdiToInternalId(fdi) {
   const n = parseInt(fdi, 10);
@@ -77,7 +77,7 @@ const ToothCell = memo(function ToothCell({ fdi, selected, toothStatus, onSelect
             src={imgSrc}
             alt=""
             draggable={false}
-            className="tooth-illus w-full h-full object-contain pointer-events-none"
+            className={cn('tooth-illus w-full h-full object-contain pointer-events-none', fdiChartImageFlip(fdi) && 'tooth-art-mirror')}
             style={{ objectPosition: isUpper ? 'center bottom' : 'center top' }}
           />
         )}
@@ -151,8 +151,8 @@ export default function MobileCompactOdontogram({
           </div>
           <div className="odonto-bite-line" aria-hidden="true" />
           <div className="odonto-jaw-band">
-            <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
-            <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
+            <span className="odonto-side odonto-side-r">{t('odontogram.left')}</span>
+            <span className="odonto-side odonto-side-l">{t('odontogram.right')}</span>
             <div className="odonto-jaw odonto-jaw-lower">
               {renderHalf(FDI_LOWER.slice(0, 8), false)}
               <div className="odonto-midline" aria-hidden="true" />
