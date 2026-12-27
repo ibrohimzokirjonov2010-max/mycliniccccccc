@@ -1042,7 +1042,9 @@
     "reminderScheduleFailed": "The appointment was saved, but reminders were not scheduled",
     "financeUpdateFailed": "The appointment was saved, but the patient finances were not updated",
     "outsideWorkingHours": "Outside working hours",
-    "outsideWorkingHoursShort": "Off-hours"
+    "outsideWorkingHoursShort": "Off-hours",
+    "noDoctorsWorking": "No doctors are working on this date",
+    "noDoctorsWorkingHint": "Choose another date or check the doctors' schedules."
   },
   "inventory": {
     "title": "Inventory",

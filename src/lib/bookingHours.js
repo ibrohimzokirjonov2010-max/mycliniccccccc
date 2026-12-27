@@ -183,6 +183,35 @@ export function scheduleSlotKind(workingHours, dateStr, timeStr, clinic) {
   return bookingTimeResult(workingHours, dateStr, timeStr, clinic).kind;
 }
 
+/** True when the doctor is marked off for that weekday. Unknown hours stay visible. */
+export function isDoctorOffOnDate(workingHours, dateStr) {
+  return doctorScheduleResult(workingHours, dateStr, '').kind === 'off';
+}
+
+function appointmentBelongsToDoctor(appointment, doctor) {
+  if (!appointment || !doctor) return false;
+  if (appointment.doctor_id && doctor.id && String(appointment.doctor_id) === String(doctor.id)) return true;
+  const doctorName = String(doctor.name || doctor.full_name || '').trim().toLowerCase();
+  const appointmentName = String(appointment.doctor_name || '').trim().toLowerCase();
+  return doctorName.length > 1 && appointmentName === doctorName;
+}
+
+/**
+ * Day-grid columns: hide doctors who are off, unless they already have a visit
+ * that day so existing appointments never disappear.
+ */
+export function doctorsVisibleOnSchedule(doctors, dateStr, appointments = []) {
+  return (doctors || []).filter(Boolean).filter((doctor) => {
+    const hours = doctor.workingHours || doctor.working_hours;
+    if (!isDoctorOffOnDate(hours, dateStr)) return true;
+    return (appointments || []).some((appointment) => {
+      if (!appointment || appointment.status === 'Cancelled') return false;
+      if (appointmentWall(appointment.date, appointment.time).day !== String(dateStr || '').slice(0, 10)) return false;
+      return appointmentBelongsToDoctor(appointment, doctor);
+    });
+  });
+}
+
 export function canBookSlot({ workingHours, date, time, clinic, isManager = false, override = false } = {}) {
   const { kind, warning } = bookingTimeResult(workingHours, date, time, clinic);
   if (!warning) return { ok: true, kind, warning: '' };

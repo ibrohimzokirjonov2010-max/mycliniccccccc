@@ -113,6 +113,9 @@ test('ru and en keep the same placeholders as uz and no empty count units', () =
   assert.equal(uz.appointments.doctorDayOff, 'dam');
   assert.equal(ru.appointments.doctorDayOff, 'выходной');
   assert.equal(en.appointments.doctorDayOff, 'day off');
+  assert.equal(uz.appointments.noDoctorsWorking, "Bu sanada ishlayotgan shifokor yo'q");
+  assert.equal(ru.appointments.noDoctorsWorking, 'В этот день нет работающих врачей');
+  assert.equal(en.appointments.noDoctorsWorking, 'No doctors are working on this date');
 });
 
 const BRAND_OR_SHARED = [

@@ -446,7 +446,7 @@ export default function Appointments() {
   }, [filteredAppointments, viewDate, debouncedSearch]);
 
   return (
-    <div className="space-y-3 lg:space-y-2 pb-3 lg:pb-2">
+    <div className="min-w-0 space-y-3 pb-3 lg:space-y-2 lg:pb-2">
       <div className="flex min-w-0 items-center justify-between gap-2 px-1">
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
@@ -638,7 +638,7 @@ export default function Appointments() {
         )}
       </AnimatePresence>
 
-      <div className="bg-white rounded-[2.5rem] lg:rounded-2xl border border-slate-100 shadow-xl shadow-slate-200/40 overflow-hidden">
+      <div className="min-w-0 overflow-hidden rounded-[2.5rem] border border-slate-100 bg-white shadow-xl shadow-slate-200/40 lg:rounded-2xl">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           {/* Interior page headers are now handled by the unified dashboard header */}
 
