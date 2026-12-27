@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Tezkor — kichik modal o‘rniga to‘liq ro‘yxat va walk-in to‘lov
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/QuickPatientModal.jsx`](src/components/patients/QuickPatientModal.jsx)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/WalkInIntakeSections.jsx`](src/components/patients/WalkInIntakeSections.jsx)
+  - [`src/lib/walkInBilling.js`](src/lib/walkInBilling.js)
+- **Muammo Tavsifi:** TEZKOR faqat ism, familiya va telefon so‘raydigan kichik oynani ochardi. Walk-in bemorga to‘liq karta, xizmat va qisman to‘lov kerak edi.
+- **Sababi:** Tezkor oqim `QuickPatientModal` ichida alohida qisqa forma edi.
+- **Qanday tuzatildi:** TEZKOR `NewPatientFlow` ni `isWalkIn` rejimida ochadi. Birinchi qadamda xizmat qidiruvi va to‘lov/qarz bo‘limi bor. Saqlashda reja, `Debt` va ixtiyoriy `Income` yoziladi, balans `syncPatientBalance` bilan yangilanadi. Bemorlar sahifasidagi oddiy `Yangi bemor` oqimi `isWalkIn` siz qoladi.
+- **Qaytalamaslik choralari:** Bemorlar sahifasidagi `NewPatientFlow` ga `isWalkIn` bermang. Walk-in qarzini reja ustiga ikkinchi marta qo‘shmang. `node --test src/lib/walkInBilling.test.js` o‘tsin.
+
 ### Implant qo‘shimcha xizmat katalogi klinikalar o‘rtasida aralashib ketishi
 - **Sana:** 2026-12-25
 - **Tuzatilgan Fayllar:**

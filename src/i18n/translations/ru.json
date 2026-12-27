@@ -875,7 +875,19 @@
       "planCreateFailed": "Ошибка при создании плана",
       "created": "Пациент создан",
       "createdWithPlan": "Пациент и план созданы",
-      "implantRecordFailed": "Пациент сохранён, но запись импланта не создана"
+      "implantRecordFailed": "Пациент сохранён, но запись импланта не создана",
+      "walkInSubtitle": "Срочный приём — полная регистрация, услуги и оплата",
+      "servicesTitle": "Срочные услуги",
+      "servicesSearch": "Поиск услуги…",
+      "servicesNoMatch": "Подходящая услуга не найдена",
+      "removeService": "Убрать услугу",
+      "paymentTitle": "Срочная оплата и долг",
+      "paidNow": "Оплачивается сейчас",
+      "payMethod": "Способ оплаты",
+      "remainingDebt": "Будет записано в долг",
+      "paidExceedsTotal": "Сумма оплаты не должна превышать стоимость услуг",
+      "paidInvalid": "Введите корректную сумму оплаты",
+      "billingFailed": "Пациент сохранён, но услуги и оплата не записаны"
     },
     "doctorChip": "Врач: {name}",
     "duplicate": {

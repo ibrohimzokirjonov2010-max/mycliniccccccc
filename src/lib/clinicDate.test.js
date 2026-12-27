@@ -125,7 +125,8 @@ test('patient create and edit forms keep registration and birth dates on the ISO
   assert.doesNotMatch(flow, /todayDisplayDate/);
   assert.match(flow, /id="new_patient_registration_date"/);
   assert.match(flow, /patientDatePayload/);
-  assert.match(quick, /registration_date: tashkentToday\(\)/);
+  assert.match(quick, /NewPatientFlow/);
+  assert.match(quick, /isWalkIn/);
   assert.doesNotMatch(quick, /todayDisplayDate/);
   assert.match(modal, /serializeDateOnly/);
   assert.match(field, /toIsoDateOnly/);

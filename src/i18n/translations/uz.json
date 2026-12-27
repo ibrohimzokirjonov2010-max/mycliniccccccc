@@ -875,7 +875,19 @@
       "planCreateFailed": "Reja yaratishda xatolik yuz berdi",
       "created": "Bemor yaratildi",
       "createdWithPlan": "Bemor va reja yaratildi",
-      "implantRecordFailed": "Bemor saqlandi, lekin implant yozuvi yaratilmadi"
+      "implantRecordFailed": "Bemor saqlandi, lekin implant yozuvi yaratilmadi",
+      "walkInSubtitle": "Tezkor qabul — to'liq ro'yxat, xizmat va to'lov",
+      "servicesTitle": "Tezkor xizmatlar",
+      "servicesSearch": "Xizmat qidirish…",
+      "servicesNoMatch": "Mos xizmat topilmadi",
+      "removeService": "Xizmatni olib tashlash",
+      "paymentTitle": "Tezkor to'lov va qarz",
+      "paidNow": "To'lanayotgan summa",
+      "payMethod": "To'lov usuli",
+      "remainingDebt": "Qarzga yoziladi",
+      "paidExceedsTotal": "To'lov summasi jami xizmatlardan oshmasligi kerak",
+      "paidInvalid": "To'lov summasini to'g'ri kiriting",
+      "billingFailed": "Bemor saqlandi, lekin xizmat va to'lov yozilmadi"
     },
     "doctorChip": "Shifokor: {name}",
     "duplicate": {

@@ -770,7 +770,19 @@
       "planCreateFailed": "Failed to create the plan",
       "created": "Patient created",
       "createdWithPlan": "Patient and plan created",
-      "implantRecordFailed": "Patient saved, but the implant record was not created"
+      "implantRecordFailed": "Patient saved, but the implant record was not created",
+      "walkInSubtitle": "Walk-in intake — full registration, services, and payment",
+      "servicesTitle": "Quick services",
+      "servicesSearch": "Search services…",
+      "servicesNoMatch": "No matching service",
+      "removeService": "Remove service",
+      "paymentTitle": "Quick payment and debt",
+      "paidNow": "Amount paid now",
+      "payMethod": "Payment method",
+      "remainingDebt": "Recorded as debt",
+      "paidExceedsTotal": "Payment cannot exceed the service total",
+      "paidInvalid": "Enter a valid payment amount",
+      "billingFailed": "Patient saved, but services and payment were not recorded"
     },
     "doctorChip": "Doctor: {name}",
     "duplicate": {

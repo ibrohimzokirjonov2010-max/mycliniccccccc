@@ -52,6 +52,9 @@ import { clinicDateError, patientDatePayload, serializeDateOnly } from '@/lib/cl
 import { planAdvanceDecision, withTimeout } from '@/lib/wizardPlanAdvance';
 import { createPatientSaveId, NETWORK_FAILURE_MESSAGE } from '@/lib/patientSave';
 import { userFacingWriteError } from '@/api/entityWrite';
+import WalkInIntakeSections from '@/components/patients/WalkInIntakeSections';
+import { parseWalkInPaidAmount, walkInServicesTotal } from '@/lib/walkInBilling';
+import { syncPatientBalance } from '@/lib/treatmentDelete';
 
 function WizardSaveError({ message, onRetry, prefix, className }) {
   const { t } = useTranslation();
@@ -357,7 +360,8 @@ const EditableSelect = ({ value, onChange, placeholder, options, type = "text", 
   );
 };
 
-export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) {
+export default function NewPatientFlow({ open, onClose, onSaved, prefillData, isWalkIn = false, mode }) {
+  const walkIn = Boolean(isWalkIn || mode === 'quick');
   const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -379,7 +383,14 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
   const fallbackReceiptNoRef = useRef(String(Date.now()).slice(-6));
   const patientSaveIdRef = useRef('');
   const planSaveLockRef = useRef(createSubmitLock());
+  const patientSaveLockRef = useRef(createSubmitLock());
   const wizardWasOpenRef = useRef(false);
+  const walkInBilledRef = useRef(false);
+  const [walkInSelected, setWalkInSelected] = useState([]);
+  const [walkInPaidRaw, setWalkInPaidRaw] = useState('');
+  const [walkInPaidTouched, setWalkInPaidTouched] = useState(false);
+  const [walkInMethod, setWalkInMethod] = useState('Cash');
+  const walkInTotal = walkInServicesTotal(walkInSelected);
 
   useEffect(() => {
     if (step === 2 && mobileTeethScrollRef.current) {
@@ -653,6 +664,11 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
       setDiscountPaymentId(null);
       setShowCustomDiscount(false);
       setCustomDiscountAmount('');
+      setWalkInSelected([]);
+      setWalkInPaidRaw('');
+      setWalkInPaidTouched(false);
+      setWalkInMethod('Cash');
+      walkInBilledRef.current = false;
       
       // Load doctors (same staff source as appointments/payments)
       base44.entities.User.list('name', 100)
@@ -1120,25 +1136,185 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
     }
   }, [createdPatient, patientForm, validatePatientFields, normalizedFirstName, normalizedLastName, normalizedPatientName, normalizedPatientPhone, t]);
 
+  const persistWalkInBilling = useCallback(async (patientRecord) => {
+    if (!walkIn || walkInSelected.length === 0 || walkInBilledRef.current || createdPlan?.id) {
+      if (createdPlan?.id) walkInBilledRef.current = true;
+      return true;
+    }
+    const parsed = parseWalkInPaidAmount(walkInPaidRaw, walkInTotal);
+    if (!parsed.ok) {
+      toast.error(parsed.reason === 'exceeds' ? t('patients.quick.paidExceedsTotal') : t('patients.quick.paidInvalid'));
+      return false;
+    }
+    const today = new Date().toISOString();
+    const doctorId = patientForm.main_treatment_provider || '';
+    const selectedDoc = doctors.find((d) => d.id === doctorId);
+    const stamp = Date.now();
+    const consolidated = walkInSelected.map((service, index) => ({
+      service_id: service.id || `svc_walkin_${index}_${stamp}`,
+      service_name: service.name,
+      price: Number(service.price) || 0,
+      tooth_number: '',
+    }));
+    const names = consolidated.map((row) => row.service_name).filter(Boolean);
+    const displayCategory = names.length > 2
+      ? `${names.slice(0, 2).join(', ')} +& ${names.length - 2} ta`
+      : (names.join(', ') || t('patients.wizard.treatmentPlan'));
+    const paid = parsed.paid;
+
+    try {
+      const plan = await base44.entities.TreatmentPlan.create({
+        name: displayCategory,
+        patient_id: patientRecord.id,
+        patient_name: patientRecord.full_name,
+        doctor_id: doctorId,
+        doctor_name: clinicianDisplayName(selectedDoc),
+        status: 'Planned',
+        priority: 'Medium',
+        total_price: walkInTotal,
+        discount_amount: 0,
+        discount_percent: 0,
+        paid_amount: paid,
+        notes: '',
+        start_date: today,
+        tooth_number: '',
+        services: consolidated,
+        installment_plan: null,
+      }, { silent: true });
+      if (!plan || plan.error) throw new Error(plan?.error || t('patients.quick.planCreateFailed'));
+
+      const linkedContext = `Linked to Plan: ${plan.id}`;
+      if (walkInTotal > 0) {
+        await base44.entities.Payment.create({
+          patient_id: patientRecord.id,
+          patient_name: patientRecord.full_name,
+          doctor_id: doctorId,
+          type: 'Debt',
+          category: displayCategory,
+          amount: walkInTotal,
+          method: '—',
+          date: today,
+          notes: linkedContext,
+        }, { silent: true });
+      }
+      if (paid > 0) {
+        await base44.entities.Payment.create({
+          patient_id: patientRecord.id,
+          patient_name: patientRecord.full_name,
+          doctor_id: doctorId,
+          type: 'Income',
+          category: displayCategory,
+          amount: paid,
+          method: walkInMethod || 'Cash',
+          date: today,
+          notes: linkedContext,
+        }, { silent: true });
+      }
+
+      try {
+        await syncPatientBalance(patientRecord.id, { silent: true });
+      } catch (balanceError) {
+        console.error('Walk-in balance sync failed:', balanceError);
+        toast.warning(t('payments.balanceUpdateFailed'));
+      }
+
+      for (const row of consolidated) {
+        const name = String(row.service_name || '').toLowerCase();
+        const svc = walkInSelected.find((item) => item.id === row.service_id);
+        if (!name.includes('implant') && !String(svc?.category || '').toLowerCase().includes('implant')) continue;
+        try {
+          await base44.entities.Implant.create({
+            patient_id: patientRecord.id,
+            patient_name: patientRecord.full_name,
+            patient_phone: patientRecord.phone || '',
+            doctor: clinicianDisplayName(selectedDoc),
+            doctor_id: doctorId,
+            tooth_numbers: [],
+            tooth_number: '',
+            // i18n-allow: stored clinical status
+            service_name: row.service_name || "Implantat o'rnatish",
+            price: row.price || 4000000,
+            narxi: row.price || 4000000,
+            lifecycle_status: 'planned',
+            placement_date: today.split('T')[0],
+            incomplete_data: true,
+            needs_fill: true,
+            created_at: today,
+            // i18n-allow: stored clinical status
+            notes: "Yangi bemor rejasi orqali yaratilgan — texnik ma'lumotlar kiritilishi kutilmoqda",
+          }, { silent: true });
+        } catch (implantError) {
+          console.error('Walk-in implant create failed:', implantError);
+          toast.warning(t('patients.quick.implantRecordFailed'));
+        }
+      }
+
+      walkInBilledRef.current = true;
+      setCreatedPlan({ ...plan, total_price: walkInTotal, services: consolidated });
+      return true;
+    } catch (error) {
+      console.error('[NewPatientFlow] walk-in billing failed:', error);
+      const message = userFacingWriteError(error, t('patients.quick.billingFailed'));
+      setSavingError(message);
+      if (!error?.notified) toast.error(message);
+      return false;
+    }
+  }, [walkIn, walkInSelected, walkInPaidRaw, walkInTotal, walkInMethod, patientForm.main_treatment_provider, doctors, createdPlan?.id, t]);
+
   const handleSavePatient = useCallback(async () => {
+    if (!patientSaveLockRef.current.tryAcquire()) return;
+    if (saving) {
+      patientSaveLockRef.current.release();
+      return;
+    }
+    if (walkIn && walkInSelected.length > 0) {
+      const parsed = parseWalkInPaidAmount(walkInPaidRaw, walkInTotal);
+      if (!parsed.ok) {
+        toast.error(parsed.reason === 'exceeds' ? t('patients.quick.paidExceedsTotal') : t('patients.quick.paidInvalid'));
+        patientSaveLockRef.current.release();
+        return;
+      }
+    }
     setSaving(true);
     setSavingError(null);
     try {
       const patient = await persistPatient();
       if (!patient) return;
+      if (walkIn && walkInSelected.length > 0) {
+        const billed = await persistWalkInBilling(patient);
+        if (!billed) return;
+        onSaved?.(patient);
+        toast.success(t('patients.quick.createdWithPlan'));
+        setStep(4);
+        return;
+      }
       onSaved?.(patient);
       toast.success(t('patients.wizard.saveSuccess'));
       setStep(2);
     } finally {
       setSaving(false);
+      patientSaveLockRef.current.release();
     }
-  }, [persistPatient, onSaved, t]);
+  }, [saving, persistPatient, persistWalkInBilling, onSaved, t, walkIn, walkInSelected.length, walkInPaidRaw, walkInTotal]);
+
+  useEffect(() => {
+    if (!walkIn) return;
+    if (!walkInPaidTouched) setWalkInPaidRaw(walkInTotal > 0 ? String(walkInTotal) : '');
+    else {
+      const parsed = parseWalkInPaidAmount(walkInPaidRaw, walkInTotal);
+      if (parsed.reason === 'exceeds') setWalkInPaidRaw(String(walkInTotal));
+    }
+  }, [walkIn, walkInTotal, walkInPaidTouched]);
 
   /**
    * Save treatment plan (Step 2)
    * Davolash rejasini yaratadi, to'lovni (qarz) qo'shadi va bemor statistikani yangilaydi
    */
   const handleSavePlan = useCallback(async () => {
+    if (walkInBilledRef.current) {
+      setStep(4);
+      return;
+    }
     if (!planSaveLockRef.current.tryAcquire()) return;
     if (!patientForm.main_treatment_provider) {
       toast.error(t('patients.wizard.errorDoctorRequired'));
@@ -1653,6 +1829,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
           "md:!h-[min(900px,calc(100dvh-32px))] md:!max-h-[calc(100dvh-32px)] md:!min-h-0"
         )}
         data-new-patient-shell={step === 2 ? "reja-notebook-fluid-v1" : "default"}
+        data-testid={walkIn ? 'tezkor-modal' : 'new-patient-flow'}
+        data-walk-in={walkIn ? '1' : '0'}
         onPointerDownOutside={(e) => { e.preventDefault(); }}
         onFocusOutside={(e) => { if (receiptOpen) e.preventDefault(); }}
         onInteractOutside={(e) => { e.preventDefault(); }}
@@ -1686,7 +1864,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                 <DialogTitle className={cn("text-base font-black text-white tracking-tight truncate", isPhone && step === 1 ? "text-[18px] font-bold normal-case" : "uppercase")}>
                   {isPhone && step === 1 ? t('patients.addNew') : t('patients.addNew')}
                 </DialogTitle>
-                <DialogDescription className={cn("wizard-subtitle text-white/80 mt-0.5", isPhone && step === 1 ? "text-[12.5px] font-medium" : "text-[9px] font-bold uppercase tracking-widest")}>{t('patients.wizard.registrationTitle')}</DialogDescription>
+                <DialogDescription className={cn("wizard-subtitle text-white/80 mt-0.5", isPhone && step === 1 ? "text-[12.5px] font-medium" : "text-[9px] font-bold uppercase tracking-widest")}>{walkIn ? t('patients.quick.walkInSubtitle') : t('patients.wizard.registrationTitle')}</DialogDescription>
               </div>
             </div>
             <div className="wizard-stepper-inline items-center justify-center gap-0 shrink-0">
@@ -1905,6 +2083,19 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                     </WizField>
                   </div>
                 </details>
+                {walkIn && (
+                  <WalkInIntakeSections
+                    compact
+                    services={services}
+                    selected={walkInSelected}
+                    onAdd={(service) => setWalkInSelected((prev) => (prev.some((row) => row.id === service.id) ? prev : [...prev, service]))}
+                    onRemove={(id) => setWalkInSelected((prev) => prev.filter((row) => row.id !== id))}
+                    paidRaw={walkInPaidRaw}
+                    onPaidRawChange={(value) => { setWalkInPaidTouched(true); setWalkInPaidRaw(value); }}
+                    method={walkInMethod}
+                    onMethodChange={setWalkInMethod}
+                  />
+                )}
               </div>
 
               <div className="shrink-0 bg-white border-t border-slate-100 px-3 pt-3 space-y-2" style={{ paddingBottom: 'calc(12px + var(--app-safe-bottom))' }}>
@@ -2149,6 +2340,20 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData }) 
                   </div>
 
                 </div>
+                {walkIn && (
+                  <div className="mt-4">
+                    <WalkInIntakeSections
+                      services={services}
+                      selected={walkInSelected}
+                      onAdd={(service) => setWalkInSelected((prev) => (prev.some((row) => row.id === service.id) ? prev : [...prev, service]))}
+                      onRemove={(id) => setWalkInSelected((prev) => prev.filter((row) => row.id !== id))}
+                      paidRaw={walkInPaidRaw}
+                      onPaidRawChange={(value) => { setWalkInPaidTouched(true); setWalkInPaidRaw(value); }}
+                      method={walkInMethod}
+                      onMethodChange={setWalkInMethod}
+                    />
+                  </div>
+                )}
               </div>
 
 
