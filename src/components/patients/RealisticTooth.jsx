@@ -49,7 +49,7 @@ const CUSTOM_TOOTH_SRC = {
   '48': '/teeth/kamron/pas_ong_8.png',
 };
 
-/** Lower PNGs stay unmirrored in FDI order facing the patient. */
+/** Lower PNGs are mirrored so roots point distally in FDI order. */
 function mirrorLower(number) {
   return fdiChartImageFlip(number);
 }

@@ -174,16 +174,19 @@ export function fdiMesialIsRight(fdi) {
 }
 
 /**
- * Lower PNGs are drawn for FDI facing the patient (Q4 on the left, Q3 on the right).
- * Do not scaleX them.
+ * Lower designer PNGs were drawn for the swapped screen sides
+ * (Q3 art faces left, Q4 art faces right). FDI order is 48–41 | 31–38,
+ * so mirror lower art and keep roots pointing distally, away from the midline.
+ * Upper PNGs already match 18–11 | 21–28 and stay unflipped.
  */
-export function fdiChartImageFlip() {
-  return false;
+export function fdiChartImageFlip(fdi) {
+  const q = Math.floor(Number(fdi) / 10);
+  return q === 3 || q === 4 || q === 7 || q === 8;
 }
 
-/** @deprecated Use fdiChartImageFlip(fdi). Lower art stays unmirrored in FDI order. */
+/** @deprecated Use fdiChartImageFlip(fdi). Lower art is mirrored in FDI order. */
 export function fdiLowerImageFlip() {
-  return false;
+  return true;
 }
 
 /**
