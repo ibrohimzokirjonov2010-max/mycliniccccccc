@@ -16,7 +16,7 @@ import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForP
 import { clinicLedgerKpis, lastPaymentDateLabel, paymentDebtValue, paymentServiceCount } from '@/lib/paymentsBoardStats';
 import {
   PaymentListCard, PaymentsEmpty, PaymentsFilterPills,
-  PaymentsFooter, PaymentsHero, PaymentsKpiRow, PaymentsSearchRow,
+  PaymentsFooter, PaymentsKpiRow, PaymentsSearchRow,
 } from '@/components/payments/PaymentsBoard';
 import { Input } from '@/components/ui/input';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
@@ -890,7 +890,6 @@ export default function MobilePaymentsV2() {
     <PullToRefresh onRefresh={loadData}>
       <div className="min-h-screen bg-[#F4F7F9] pt-2">
         <div className="payments-board px-4 pt-2" style={{ paddingBottom: 'calc(148px + env(safe-area-inset-bottom, 0px))' }}>
-          <PaymentsHero title={t('payments.title')} subtitle={t('payments.heroSubtitle')} />
           <PaymentsKpiRow
             total={(stats.totalRevenue || 0) + clinicLedgerKpis(patientCurrentTotals).debt}
             paid={stats.totalRevenue || 0}

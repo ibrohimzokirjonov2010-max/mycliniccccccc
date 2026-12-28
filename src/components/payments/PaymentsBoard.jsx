@@ -7,42 +7,6 @@ import { formatMoneyDigits, currencySuffix } from '@/lib/currencyLabel';
 import { patientInitials } from '@/lib/paymentsBoardStats';
 import '@/components/payments/paymentsPage.css';
 
-function HeroArt() {
-  return (
-    <svg className="payments-hero-art" viewBox="0 0 128 88" fill="none" aria-hidden="true">
-      <rect x="58" y="18" width="58" height="46" rx="10" fill="#1499AD" />
-      <rect x="64" y="24" width="46" height="16" rx="4" fill="#EAF7F9" />
-      <rect x="64" y="44" width="10" height="8" rx="2" fill="#7ED0D8" />
-      <rect x="77" y="44" width="10" height="8" rx="2" fill="#7ED0D8" />
-      <rect x="90" y="44" width="10" height="8" rx="2" fill="#7ED0D8" />
-      <rect x="103" y="44" width="7" height="8" rx="2" fill="#F0FAFB" />
-      <path d="M78 18V12.5C78 10.6 79.6 9 81.5 9H92.5C94.4 9 96 10.6 96 12.5V18" stroke="#0E7A8A" strokeWidth="3" />
-      <rect x="86" y="4" width="28" height="34" rx="3" fill="#F8FCFD" stroke="#D5EEF1" />
-      <path d="M92 14H108" stroke="#1499AD" strokeWidth="2" strokeLinecap="round" />
-      <path d="M92 20H104" stroke="#9AD4DC" strokeWidth="2" strokeLinecap="round" />
-      <path d="M92 26H106" stroke="#9AD4DC" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="108" cy="62" r="14" fill="#10B981" />
-      <path d="M102.5 62.2L106.2 66L114 57.8" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-export function PaymentsHero({ title, subtitle }) {
-  return (
-    <section className="payments-hero">
-      <div className="payments-hero-glow" />
-      <div className="payments-hero-icon">
-        <Wallet className="w-6 h-6" />
-      </div>
-      <div className="payments-hero-copy">
-        <h1 className="payments-hero-title">{title}</h1>
-        <p className="payments-hero-sub">{subtitle}</p>
-      </div>
-      <HeroArt />
-    </section>
-  );
-}
-
 function KpiCard({ tone, icon: Icon, value, label, loading }) {
   return (
     <article className="payments-kpi">

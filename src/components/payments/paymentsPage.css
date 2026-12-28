@@ -22,21 +22,6 @@
   padding-bottom: 8px;
 }
 
-.payments-hero {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px 16px 16px 14px;
-  border-radius: 22px;
-  background:
-    linear-gradient(135deg, #f4fcfd 0%, #e7f6f8 52%, #f7fbfc 100%);
-  border: 1px solid rgba(20, 153, 173, 0.12);
-  box-shadow: 0 10px 28px -22px rgba(14, 122, 138, 0.55);
-}
-
 .payments-hero-icon {
   width: 48px;
   height: 48px;
@@ -47,50 +32,6 @@
   color: #ffffff;
   background: linear-gradient(145deg, #1ba0b0 0%, #1499ad 48%, #0e7a8a 100%);
   box-shadow: 0 10px 22px -12px rgba(14, 122, 138, 0.7);
-}
-
-.payments-hero-copy {
-  min-width: 0;
-  flex: 1;
-  z-index: 1;
-}
-
-.payments-hero-title {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--pay-ink);
-}
-
-.payments-hero-sub {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #5b7c84;
-  line-height: 1.3;
-}
-
-.payments-hero-art {
-  position: relative;
-  width: 78px;
-  height: 64px;
-  flex-shrink: 0;
-  z-index: 1;
-}
-
-.payments-hero-glow {
-  pointer-events: none;
-  position: absolute;
-  top: -36px;
-  right: -24px;
-  width: 140px;
-  height: 140px;
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 30% 30%, rgba(20, 153, 173, 0.22), transparent 62%),
-    radial-gradient(circle at 78% 70%, rgba(45, 212, 191, 0.18), transparent 58%);
 }
 
 .payments-kpi-row {
@@ -524,9 +465,6 @@
 }
 
 @media (max-width: 430px) {
-  .payments-hero { padding: 14px 12px; gap: 10px; }
-  .payments-hero-art { width: 64px; height: 54px; }
-  .payments-hero-title { font-size: 20px; }
   .payments-hero-icon { width: 42px; height: 42px; border-radius: 14px; }
   .payments-card { padding: 11px 8px 11px 10px; gap: 8px; }
   .payments-card-avatar { width: 40px; height: 40px; font-size: 12px; }
@@ -541,11 +479,7 @@
 
 @media (min-width: 1024px) {
   .payments-board { gap: 16px; }
-  .payments-hero { padding: 20px 22px; border-radius: 24px; }
   .payments-hero-icon { width: 56px; height: 56px; border-radius: 18px; }
-  .payments-hero-title { font-size: 28px; }
-  .payments-hero-sub { font-size: 14px; }
-  .payments-hero-art { width: 128px; height: 88px; }
   .payments-kpi { padding: 14px 16px; border-radius: 20px; }
   .payments-kpi-value { flex-direction: row; align-items: baseline; gap: 6px; }
   .payments-kpi-value span { font-size: 22px; }
