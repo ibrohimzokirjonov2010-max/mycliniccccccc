@@ -1044,7 +1044,13 @@
     "outsideWorkingHours": "Outside working hours",
     "outsideWorkingHoursShort": "Off-hours",
     "noDoctorsWorking": "No doctors are working on this date",
-    "noDoctorsWorkingHint": "Choose another date or check the doctors' schedules."
+    "noDoctorsWorkingHint": "Choose another date or check the doctors' schedules.",
+    "patientSearchPlaceholder": "Search by name or phone...",
+    "searchServicePlaceholder": "Search services...",
+    "verifyBeforeSave": "Check the patient and doctor before confirming the appointment time.",
+    "servicesSelected": "{count} services selected",
+    "servicesTotal": "Total: {amount} UZS",
+    "doctorFallbackRole": "Doctor"
   },
   "inventory": {
     "title": "Inventory",

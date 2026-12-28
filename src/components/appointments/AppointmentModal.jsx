@@ -9,7 +9,10 @@ import { Input } from '@/components/ui/input';
 import { ClinicDateField } from '@/components/ui/ClinicDateField';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Calendar, X, Loader2 } from 'lucide-react';
+import {
+  Calendar, X, Loader2, User, Stethoscope, Clock, Search, Check, ChevronLeft,
+  ChevronDown, ChevronUp, Info, Sparkles, Shield, Scissors, Crown, Baby, Smile,
+} from 'lucide-react';
 import PatientModal from '../patients/PatientModal';
 import PatientSelect from '../patients/PatientSelect';
 import { toast } from 'sonner';
@@ -32,7 +35,7 @@ import { appointmentStatusLabel, normalizeAppointmentStatus } from '@/lib/appoin
 import { buildAppointmentWritePayload } from '@/lib/appointmentWrite';
 import { createSubmitLock } from '@/lib/submitLock';
 import { QUERY_KEYS } from '@/lib/queryKeys';
-import { formatMoneyAmount } from '@/lib/utils';
+import { displayDoctorName, formatMoneyAmount } from '@/lib/utils';
 import { filterAppointmentServices } from '@/lib/appointmentServiceFilter';
 import {
   PAST_TIME_WARNING,
@@ -164,6 +167,32 @@ function isDoctorOffOn(doc, dateStr) {
   return isScheduledOn(parseWorkingHours(doc.workingHours), weekday) === false;
 }
 
+function doctorPhoto(doc) {
+  return doc?.photo_url || doc?.avatar_url || doc?.photo || doc?.avatar || '';
+}
+
+function doctorInitials(name) {
+  return String(name || '')
+    .replace(/^(?:dr\.?\s*)+/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+}
+
+function serviceCategoryIcon(category) {
+  const n = String(category || '').toLowerCase();
+  if (n.includes('xirurg') || n.includes('implant')) return Scissors;
+  if (n.includes('ortoped') || n.includes('restavr')) return Crown;
+  if (n.includes('ortodont')) return Smile;
+  if (n.includes('gigien') || n.includes('profilakt')) return Shield;
+  if (n.includes('estetik')) return Sparkles;
+  if (n.includes('bola')) return Baby;
+  return Stethoscope;
+}
+
 export default function AppointmentModal({ 
   open, 
   onClose, 
@@ -221,6 +250,7 @@ export default function AppointmentModal({
   const [showToothPicker, setShowToothPicker] = useState(false);
   const [serviceQuery, setServiceQuery] = useState('');
   const [serviceCategory, setServiceCategory] = useState('');
+  const [collapsedServiceCats, setCollapsedServiceCats] = useState({});
   const [schedulePrompt, setSchedulePrompt] = useState('');
   const [scheduleOverride, setScheduleOverride] = useState(false);
   const patientsForSelect = useMemo(() => {
@@ -385,6 +415,7 @@ export default function AppointmentModal({
     setShowToothPicker(false);
     setServiceQuery('');
     setServiceCategory('');
+    setCollapsedServiceCats({});
   }, [open, appointmentId]);
 
   // Late-arriving data (async doctors list / auth user / prefilled patient) fills ONLY empty
@@ -898,6 +929,16 @@ export default function AppointmentModal({
     [services, serviceQuery, serviceCategory],
   );
 
+  const selectedDoctor = doctors.find((d) => String(d.id) === String(isDoctor && user?.id ? user.id : form.doctor_id));
+  const selectedDoctorName = displayDoctorName(selectedDoctor?.name || form.doctor_name || user?.name || '');
+  const selectedDoctorRole = selectedDoctor?.role;
+  const selectedDoctorMeta = selectedDoctor?.specialty
+    || (selectedDoctorRole === 'admin' ? t('staff.roles.admin')
+      : selectedDoctorRole === 'assistant' ? t('staff.roles.assistant')
+        : selectedDoctorRole === 'receptionist' ? t('staff.roles.receptionist')
+          : t('appointments.doctorFallbackRole'));
+  const selectedDoctorPhoto = doctorPhoto(selectedDoctor);
+
   const renderToothButton = (num) => {
     const numStr = String(num);
     const selectedTeeth = form.tooth_number 
@@ -936,31 +977,34 @@ export default function AppointmentModal({
   return (
     <>
       <Dialog open={open && !showNewPatient} onOpenChange={handleAppointmentDialogOpenChange}>
-        <DialogContent className="appointment-sheet dialog-shell-fluid w-[95vw] sm:max-w-xl max-h-[min(90vh,calc(var(--app-vvh,100lvh)-var(--app-safe-top)-var(--app-safe-bottom)-1.25rem))] p-0 rounded-[2.5rem] border-0 shadow-2xl bg-white flex flex-col overflow-hidden !gap-0">
+        <DialogContent className="appointment-sheet dialog-shell-fluid w-[95vw] sm:max-w-xl max-h-[min(90vh,calc(var(--app-vvh,100lvh)-var(--app-safe-top)-var(--app-safe-bottom)-1.25rem))] p-0 rounded-[1.75rem] border-0 shadow-2xl bg-white flex flex-col overflow-hidden !gap-0">
           
           {/* Header */}
-          <div className="appointment-sheet-header bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 px-5 sm:px-6 py-4 flex items-center justify-between shrink-0 rounded-t-[2.5rem]">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-sm">
-                <Calendar className="w-5 h-5 stroke-[2.5]" />
+          <div className="appointment-sheet-header px-5 sm:px-6 pt-5 pb-3 flex items-start justify-between shrink-0">
+            <div className="appointment-sheet-accent" aria-hidden="true" />
+            <div className="relative z-[1] flex items-center gap-3 min-w-0">
+              <div className="appointment-sheet-icon shrink-0">
+                <Calendar className="w-5 h-5 stroke-[2.4]" />
               </div>
-              <div>
-                <DialogTitle className="text-base font-black text-white uppercase tracking-tight">
+              <div className="min-w-0">
+                <DialogTitle className="text-[20px] font-extrabold text-slate-900 tracking-tight leading-tight">
                   {appointment ? t('appointments.editAppointment') : t('appointments.addNew')}
                 </DialogTitle>
-                <DialogDescription className="text-[9px] font-bold text-white/80 uppercase tracking-widest mt-0.5">{t('appointments.infoTitle')}</DialogDescription>
+                <DialogDescription className="text-[13px] font-medium text-slate-400 mt-0.5">{t('appointments.infoTitle')}</DialogDescription>
               </div>
             </div>
             <button 
+              type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-sm transition-all active:scale-95"
+              aria-label={t('common.close')}
+              className="relative z-[1] w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-all active:scale-95 shrink-0"
             >
-              <X className="w-4.5 h-4.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
           
           {/* Scrollable form body. Header and footer stay fixed; patient scrolls with the fields. */}
-          <div className="appointment-sheet-body px-4 sm:px-5 pt-4 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar">
+          <div className="appointment-sheet-body px-4 sm:px-5 pt-2 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar">
             {staffListWarning && (
               <div role="status" className="text-xs font-bold p-3 rounded-xl bg-amber-50 border border-amber-100 text-amber-900">
                 {t('remaining.api.staffListUnavailableBooking')}
@@ -976,14 +1020,18 @@ export default function AppointmentModal({
                 </p>
               </div>
             )}
-            <div className="space-y-1 min-w-0">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
-                {t('appointments.patient')} <span className="text-red-500 font-black ml-0.5">*</span>
+            <div className="space-y-2 min-w-0">
+              <Label className="appointment-field-label">
+                <User />
+                {t('appointments.patient')} <span className="appointment-required">*</span>
               </Label>
               <PatientSelect 
                 patients={patientsForSelect}
                 value={form.patient_id}
                 initialName={form.patient_name}
+                placeholder={t('appointments.patientSearchPlaceholder')}
+                inputClassName="appointment-search-input h-11"
+                buttonClassName="appointment-add-patient"
                 onChange={(id, p) => {
                   // Do NOT overwrite doctor if user already selected a doctor or clicked on a doctor's slot
                   const currentDocId = form.doctor_id || prefillDoctorId;
@@ -1003,9 +1051,10 @@ export default function AppointmentModal({
               />
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
-                {t('appointments.doctor')} <span className="text-red-500 font-black ml-0.5">*</span>
+            <div className="space-y-2">
+              <Label className="appointment-field-label">
+                <Stethoscope />
+                {t('appointments.doctor')} <span className="appointment-required">*</span>
               </Label>
               <Select 
                 disabled={isDoctor}
@@ -1016,30 +1065,53 @@ export default function AppointmentModal({
                   setBusyInfo(null);
                 }}
               >
-                <SelectTrigger className={`h-11 rounded-xl border-slate-200 bg-slate-50 font-bold text-sm transition-all ${
+                <SelectTrigger className={`appointment-doctor-trigger font-bold text-sm transition-all ${
                   showValidation && !form.doctor_id ? 'border-red-500 ring-2 ring-red-100' : ''
                 }`}>
-                  <SelectValue placeholder={t('appointments.doctor')} />
+                  {selectedDoctor || selectedDoctorName ? (
+                    <span className="flex items-center gap-3 min-w-0 text-left">
+                      <span className="w-10 h-10 rounded-full overflow-hidden bg-[#e8f7f8] text-[#0e7a8a] flex items-center justify-center text-xs font-extrabold shrink-0 border border-[#d5eef0]">
+                        {selectedDoctorPhoto ? (
+                          <img src={selectedDoctorPhoto} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          doctorInitials(selectedDoctorName) || <Stethoscope className="w-4 h-4" />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-extrabold text-slate-900 truncate">{selectedDoctorName || t('appointments.doctor')}</span>
+                        <span className="block text-[12px] font-medium text-slate-400 truncate">
+                          {selectedDoctorMeta}{selectedDoctor && isDoctorOffOn(selectedDoctor, form.date) ? ` · ${t('appointments.doctorDayOff')}` : ''}
+                        </span>
+                      </span>
+                    </span>
+                  ) : (
+                    <SelectValue placeholder={t('appointments.doctor')} />
+                  )}
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-slate-100">
                   {doctors.map(d => (
-                    <SelectItem key={String(d.id)} value={String(d.id)} className="rounded-lg font-bold">{d.name}{isDoctorOffOn(d, form.date) ? ` · ${t('appointments.doctorDayOff')}` : ''}</SelectItem>
+                    <SelectItem key={String(d.id)} value={String(d.id)} className="rounded-lg font-bold">{displayDoctorName(d.name) || d.name}{isDoctorOffOn(d, form.date) ? ` · ${t('appointments.doctorDayOff')}` : ''}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 space-y-3" data-testid="appointment-schedule-card">
-              <div className="space-y-1.5 min-w-0">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
-                  {t('appointments.date')} *
+            <div className="space-y-4" data-testid="appointment-schedule-card">
+              <div className="space-y-2 min-w-0">
+                <Label className="appointment-field-label">
+                  <Calendar />
+                  {t('appointments.date')} <span className="appointment-required">*</span>
                 </Label>
-                <ClinicDateField
-                  value={form.date}
-                  onChange={e => applyDate(e.target.value)}
-                  className="h-11 w-full rounded-xl border-slate-200 bg-white px-3 font-bold text-sm"
-                />
-                <div className="flex items-stretch gap-1.5 min-w-0" data-testid="appointment-date-row">
+                <div className="appointment-date-wrap">
+                  <Calendar className="appointment-date-icon w-4 h-4" />
+                  <ClinicDateField
+                    value={form.date}
+                    onChange={e => applyDate(e.target.value)}
+                    className="appointment-date-field h-11 w-full font-bold text-sm"
+                  />
+                  <ChevronDown className="appointment-date-chevron w-4 h-4" />
+                </div>
+                <div className="flex items-stretch gap-2 min-w-0" data-testid="appointment-date-row">
                   {quickDateChips.map(chip => {
                     const active = normalizeToDateOnly(form.date) === chip.value;
                     return (
@@ -1047,12 +1119,13 @@ export default function AppointmentModal({
                         key={chip.label}
                         type="button"
                         onClick={() => applyDate(chip.value)}
-                        className={`min-h-10 min-w-0 flex-1 px-1.5 py-1 rounded-xl border text-[10px] leading-tight font-black text-center whitespace-normal break-words transition-all active:scale-95 ${
+                        className={`appointment-date-chip min-h-10 min-w-0 flex-1 px-2 py-1.5 rounded-full border text-[12px] leading-tight font-bold text-center whitespace-normal break-words inline-flex items-center justify-center gap-1.5 ${
                           active
-                            ? 'bg-[#1499AD] border-[#1499AD] text-white shadow-sm'
+                            ? 'is-active'
                             : 'bg-white border-slate-200 text-slate-500 hover:border-[#1499AD] hover:text-[#1499AD]'
                         }`}
                       >
+                        <Calendar className="w-3.5 h-3.5 shrink-0" />
                         {chip.label}
                       </button>
                     );
@@ -1060,12 +1133,13 @@ export default function AppointmentModal({
                 </div>
               </div>
 
-              <div className="space-y-1.5 min-w-0">
+              <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
-                    {t('appointments.time')} *
+                  <Label className="appointment-field-label">
+                    <Clock />
+                    {t('appointments.time')} <span className="appointment-required">*</span>
                   </Label>
-                  <span className="text-[10px] font-bold text-slate-400">{t('appointments.manualTimeHint')}</span>
+                  <span className="appointment-hint-pill">{t('appointments.manualTimeHint')}</span>
                 </div>
                 <input
                   type="text"
@@ -1078,7 +1152,7 @@ export default function AppointmentModal({
                   value={form.time || ''}
                   onChange={(e) => applyManualTime(formatManualTimeTyping(e.target.value))}
                   onBlur={(e) => applyManualTime(e.target.value, { snap: true })}
-                  className={`appointment-manual-time h-11 w-full rounded-xl border bg-white px-3 font-bold text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#1499AD]/30 ${
+                  className={`appointment-manual-time h-11 w-full border bg-white px-4 font-bold text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#1499AD]/30 ${
                     busyInfo?.isPast || (showValidation && !form.time) ? 'border-amber-300 ring-2 ring-amber-100' : 'border-slate-200'
                   }`}
                 />
@@ -1119,11 +1193,8 @@ export default function AppointmentModal({
 
             {/* Time Grid - clinic hour chips. Manual VAQT accepts 10-minute marks. */}
             {form.date && (
-              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm" data-testid="appointment-slots">
-                <div className="mb-2 min-w-0 space-y-1.5">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    {t('appointments.timeGrid')}
-                  </Label>
+              <div className="space-y-2" data-testid="appointment-slots">
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-[#1499AD]" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendSelected')}</span></div>
                     <div className="flex items-center gap-0.5"><div className="w-1.5 h-1.5 rounded-full bg-rose-300" /><span className="text-[9px] font-bold text-slate-400 uppercase">{t('appointments.legendBusy')}</span></div>
@@ -1138,7 +1209,7 @@ export default function AppointmentModal({
                   </div>
                 )}
 
-                <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
+                <div className="grid grid-cols-4 gap-2">
                   {timeSlots.map(slotTime => {
                     const slotStart = getEffectiveMinutes(slotTime);
                     const isSelected = form.time === slotTime;
@@ -1203,19 +1274,20 @@ export default function AppointmentModal({
                               setBusyInfo(null);
                             }
                           }}
-                          className={`compact-hit py-1.5 rounded-xl text-[11px] font-black transition-all border min-h-0 ${
+                          className={`appointment-time-slot compact-hit ${
                             isPastSlot && !keepHistorical
-                                ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-pointer'
+                                ? 'is-past cursor-pointer'
                                 : offSchedule
-                                ? 'bg-slate-200 border-slate-200 text-slate-400 cursor-not-allowed'
+                                ? 'is-off cursor-not-allowed'
                                 : busyAppt
-                                ? 'bg-rose-50 border-rose-100 text-rose-500 hover:bg-rose-100/50 hover:border-rose-300 active:scale-95 cursor-pointer shadow-sm shadow-rose-100'
+                                ? 'is-busy cursor-pointer'
                                 : isSelected
-                                  ? 'bg-[#1499AD] border-[#1499AD] text-white shadow-md'
-                                  : 'bg-white border-slate-200 text-slate-600 hover:border-[#1499AD] hover:text-[#1499AD] active:scale-95'
+                                  ? 'is-selected'
+                                  : 'hover:border-[#1499AD] hover:text-[#1499AD]'
                           }`}
                         >
                           {slotTime}
+                          {isSelected ? <Check className="w-3.5 h-3.5" /> : null}
                         </button>
                       );
                     })}
@@ -1234,65 +1306,93 @@ export default function AppointmentModal({
             )}
 
             {/* Service Selection (multi) and Price. The list flows in the sheet scroll. */}
-            <div className="space-y-2 min-w-0" data-testid="appointment-services-multi">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.service')} ({t('appointments.multiService')})</Label>
-              <input
-                type="search"
-                value={serviceQuery}
-                onChange={(e) => setServiceQuery(e.target.value)}
-                placeholder={t('appointments.searchService')}
-                data-testid="appointment-service-search"
-                className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold outline-none"
-              />
+            <div className="space-y-3 min-w-0" data-testid="appointment-services-multi">
+              <Label className="appointment-field-label">
+                <Sparkles />
+                {t('appointments.service')} ({t('appointments.multiService')})
+              </Label>
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input
+                  type="search"
+                  value={serviceQuery}
+                  onChange={(e) => setServiceQuery(e.target.value)}
+                  placeholder={t('appointments.searchServicePlaceholder')}
+                  data-testid="appointment-service-search"
+                  className="appointment-search-input w-full h-11 border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm font-semibold outline-none"
+                />
+              </div>
               {serviceView.categories.length > 0 && (
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setServiceCategory('')}
-                    className={`compact-hit min-h-0 h-7 px-2 rounded-full border text-[10px] font-black ${serviceCategory ? 'bg-white border-slate-200 text-slate-500' : 'bg-[#1499AD] border-[#1499AD] text-white'}`}
+                    className={`appointment-cat-chip compact-hit min-h-0 h-9 px-3 rounded-full border text-[12px] font-bold inline-flex items-center gap-1.5 ${serviceCategory ? 'bg-white border-slate-200 text-slate-600' : 'is-active'}`}
                   >
+                    {!serviceCategory ? <Check className="w-3.5 h-3.5" /> : null}
                     {t('appointments.allServices')}
                   </button>
-                  {serviceView.categories.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setServiceCategory(cat)}
-                      className={`compact-hit min-h-0 h-7 max-w-full px-2 rounded-full border text-[10px] font-black truncate ${serviceCategory === cat ? 'bg-[#1499AD] border-[#1499AD] text-white' : 'bg-white border-slate-200 text-slate-500'}`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+                  {serviceView.categories.map((cat) => {
+                    const CatIcon = serviceCategoryIcon(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setServiceCategory(cat)}
+                        className={`appointment-cat-chip compact-hit min-h-0 h-9 max-w-full px-3 rounded-full border text-[12px] font-bold inline-flex items-center gap-1.5 ${serviceCategory === cat ? 'is-active' : 'bg-white border-slate-200 text-slate-600'}`}
+                      >
+                        <CatIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{cat}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
-              <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-2 space-y-1 min-w-0">
+              <div className="space-y-2 min-w-0">
                 {serviceView.groups.length === 0 ? (
-                  <p className="px-2 py-2 text-[11px] font-bold text-slate-400">{t('implants.wizard.noServiceMatch')}</p>
-                ) : serviceView.groups.map(([cat, items]) => (
-                  <div key={cat}>
-                    <div className="px-2 py-1 text-[9px] font-black text-slate-400 uppercase tracking-widest">{cat}</div>
-                    {items.map((s) => {
-                      const on = selectedServices.some((x) => String(x.id) === String(s.id));
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => toggleSelectedService(s)}
-                          className={`compact-hit min-h-0 w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs font-bold transition-colors ${on ? 'bg-[#1499AD] text-white' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-100'}`}
-                        >
-                          <span className="truncate">{s.name}</span>
-                          <span className={`shrink-0 tabular-nums ${on ? 'text-white/90' : 'text-slate-400'}`}>{formatMoneyAmount(s.price)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
+                  <p className="px-2 py-2 text-[12px] font-bold text-slate-400">{t('implants.wizard.noServiceMatch')}</p>
+                ) : serviceView.groups.map(([cat, items]) => {
+                  const CatIcon = serviceCategoryIcon(cat);
+                  const collapsed = !serviceQuery && !!collapsedServiceCats[cat];
+                  return (
+                    <div key={cat} className="appointment-service-card">
+                      <button
+                        type="button"
+                        className="appointment-service-card-head"
+                        onClick={() => setCollapsedServiceCats((prev) => ({ ...prev, [cat]: !prev[cat] }))}
+                      >
+                        <span className="w-7 h-7 rounded-lg bg-white text-[#1499AD] flex items-center justify-center shrink-0 border border-[#d5eef0]">
+                          <CatIcon className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-left">{cat}</span>
+                        {collapsed ? <ChevronDown className="w-4 h-4 text-slate-400" /> : <ChevronUp className="w-4 h-4 text-[#1499AD]" />}
+                      </button>
+                      {!collapsed && items.map((s) => {
+                        const on = selectedServices.some((x) => String(x.id) === String(s.id));
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => toggleSelectedService(s)}
+                            className="appointment-service-row compact-hit min-h-0"
+                          >
+                            <span className={`appointment-check ${on ? 'is-on' : ''}`}>
+                              {on ? <Check className="w-3 h-3" /> : null}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-700">{s.name}</span>
+                            <span className="shrink-0 tabular-nums text-[13px] font-extrabold text-[#0e7a8a]">{formatMoneyAmount(s.price)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.price')}</Label>
+                <Label className="appointment-field-label">{t('appointments.price')}</Label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1305,16 +1405,16 @@ export default function AppointmentModal({
                   onKeyDown={e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault(); }}
                   onWheel={e => e.target.blur()}
                   placeholder="0"
-                  className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold outline-none"
+                  className="w-full h-11 rounded-2xl border border-slate-200 bg-[#f6fafb] px-3 text-xs font-bold outline-none"
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.duration')} (min)</Label>
+                <Label className="appointment-field-label">{t('appointments.duration')} (min)</Label>
                 <Select 
                   value={String(form.duration)} 
                   onValueChange={v => setForm(prev => ({ ...prev, duration: Number(v) }))}
                 >
-                  <SelectTrigger className="h-10 rounded-xl border-slate-200 bg-slate-50 font-bold text-xs">
+                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-[#f6fafb] font-bold text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-slate-100">
@@ -1325,12 +1425,12 @@ export default function AppointmentModal({
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.status')}</Label>
+                <Label className="appointment-field-label">{t('appointments.status')}</Label>
                 <Select 
                   value={form.status} 
                   onValueChange={v => setForm(prev => ({ ...prev, status: v }))}
                 >
-                  <SelectTrigger className="h-10 rounded-xl border-slate-200 bg-slate-50 font-bold text-xs">
+                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-[#f6fafb] font-bold text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="z-[220] rounded-xl border-slate-100">
@@ -1345,7 +1445,7 @@ export default function AppointmentModal({
             {/* Tooth Selection */}
             <div className="space-y-1">
               <div className="flex items-center justify-between ml-1">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <Label className="appointment-field-label">
                   {t('appointments.toothNumber')}
                 </Label>
                 <button
@@ -1360,7 +1460,7 @@ export default function AppointmentModal({
                 placeholder={t('appointments.toothNumberPlaceholder')}
                 value={form.tooth_number || ''}
                 onChange={e => setForm(prev => ({ ...prev, tooth_number: e.target.value }))}
-                className="h-10 rounded-xl border-slate-100 bg-slate-50 font-bold text-xs px-4"
+                className="h-11 rounded-2xl border-slate-200 bg-[#f6fafb] font-bold text-xs px-4"
               />
             </div>
 
@@ -1391,20 +1491,32 @@ export default function AppointmentModal({
 
             {/* Notes */}
             <div className="space-y-1">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('appointments.notes')}</Label>
+              <Label className="appointment-field-label">{t('appointments.notes')}</Label>
               <Input
                 placeholder={t('appointments.notes') + "..."}
                 value={form.notes}
                 onChange={e => setForm(prev => ({ ...prev, notes: e.target.value }))}
-                className="h-10 rounded-xl border-slate-100 bg-slate-50 font-medium text-xs px-4"
+                className="h-11 rounded-2xl border-slate-200 bg-[#f6fafb] font-medium text-xs px-4"
               />
+            </div>
+
+            <div className="appointment-info-banner">
+              <span className="appointment-info-banner-icon" aria-hidden="true">
+                <Info className="w-3 h-3" />
+              </span>
+              <p>{t('appointments.verifyBeforeSave')}</p>
             </div>
           </div>
 
-          <div className="appointment-sheet-summary px-4 sm:px-5 py-2 bg-white border-t border-slate-100 shrink-0" data-testid="appointment-service-summary">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 truncate">{t('common.selected')}</span>
-              <span className="text-[10px] font-black text-slate-500 shrink-0 tabular-nums">{selectedServices.length} {t('common.countUnit')} · {formatMoneyAmount(form.price)} {t('common.currency')}</span>
+          <div className="appointment-sheet-summary px-4 sm:px-5 py-2 bg-white shrink-0" data-testid="appointment-service-summary">
+            <div className="appointment-summary-bar">
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <span className={`appointment-check ${selectedServices.length ? 'is-on' : ''}`}>
+                  {selectedServices.length ? <Check className="w-3 h-3" /> : null}
+                </span>
+                <span className="truncate">{t('appointments.servicesSelected', { count: selectedServices.length })}</span>
+              </span>
+              <span className="shrink-0 tabular-nums">{t('appointments.servicesTotal', { amount: formatMoneyAmount(form.price) })}</span>
             </div>
             {selectedServices.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1">
@@ -1413,7 +1525,7 @@ export default function AppointmentModal({
                     key={s.id}
                     type="button"
                     onClick={() => toggleSelectedService(s)}
-                    className="compact-hit min-h-0 inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-full bg-[#1499AD]/10 text-[#0f766e] text-[10px] font-black border border-[#1499AD]/20"
+                    className="compact-hit min-h-0 inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-full bg-[#1499AD]/10 text-[#0e7a8a] text-[10px] font-black border border-[#1499AD]/20"
                   >
                     <span className="truncate">{s.name}</span>
                     <span className="opacity-60 shrink-0">×</span>
@@ -1424,44 +1536,45 @@ export default function AppointmentModal({
           </div>
 
           {/* Footer */}
-          <div className="appointment-sheet-footer px-4 sm:px-6 pt-3 pb-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0 sm:rounded-b-[2.5rem]">
-            <div>
+          <div className="appointment-sheet-footer px-4 sm:px-6 pt-2 pb-4 bg-white flex items-center justify-between gap-3 shrink-0 sm:rounded-b-[1.75rem]">
+            <div className="flex items-center gap-2 min-w-0">
               {appointment && (
                 <Button 
                   variant="destructive" 
                   size="sm" 
                   onClick={handleDelete}
-                  className="h-10 rounded-xl font-black uppercase text-[10px] tracking-wider px-4"
+                  className="h-10 rounded-full font-black text-[11px] px-3"
                 >
                   {t('common.delete')}
                 </Button>
               )}
-            </div>
-            <div className="flex gap-2">
-              <Button 
-                variant="ghost" 
+              <button
+                type="button"
                 onClick={onClose}
-                className="h-10 rounded-xl font-black uppercase text-[10px] tracking-wider text-slate-400 hover:bg-slate-100/50 px-4"
+                className="appointment-cancel-btn"
               >
+                <ChevronLeft className="w-4 h-4" />
                 {t('common.cancel')}
-              </Button>
-              <Button 
-                onClick={handleSave} 
-                disabled={saving || !!conflict} 
-                className={`h-10 px-6 rounded-xl font-black uppercase text-xs tracking-wider border-none relative overflow-hidden shadow-md ${
-                  conflict 
-                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed shadow-none' 
-                    : 'bg-slate-950 hover:bg-slate-900 text-white'
-                }`}
-              >
-                {saving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {t('common.loading')}
-                  </>
-                ) : conflict ? t('appointments.busy') : t('common.save')}
-              </Button>
+              </button>
             </div>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving || !!conflict}
+              className="appointment-save-btn"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {t('common.loading')}
+                </>
+              ) : conflict ? t('appointments.busy') : (
+                <>
+                  <Check className="w-4 h-4" />
+                  {t('common.save')}
+                </>
+              )}
+            </button>
           </div>
         </DialogContent>
       </Dialog>

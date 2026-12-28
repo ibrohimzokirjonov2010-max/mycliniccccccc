@@ -7,7 +7,7 @@ import DoctorDayGrid from '@/components/appointments/DoctorDayGrid';
 import '@/components/appointments/appointmentSheet.css';
 import { useTranslation } from '@/i18n/LanguageContext';
 
-const DOCTORS = [{ id: 'd1', name: 'TEST Mobil Doktor' }];
+const DOCTORS = [{ id: 'd1', name: 'Dr Ulugbek', specialty: 'Stomatolog' }]; // i18n-allow: preview fixture
 
 const SERVICES = [
   { id: 's1', name: 'Kanal davolash (3 kanal)', price: 400000, category: 'TERAPIYA( ENDO +PLOMBA)' }, // i18n-allow: seed catalog value
@@ -16,6 +16,9 @@ const SERVICES = [
   { id: 's4', name: 'Plomba (1 sirt)', price: 180000, category: 'TERAPIYA( ENDO +PLOMBA)' }, // i18n-allow: seed catalog value
   { id: 's5', name: 'Tish tozalash', price: 150000, category: 'GIGIENA VA PROFILAKTIKA' }, // i18n-allow: seed catalog value
   { id: 's6', name: "Tish sug'urish (oddiy)", price: 200000, category: 'XIRURGIYA' }, // i18n-allow: seed catalog value
+  { id: 's7', name: 'Fotopolimer plomba (estetik)', price: 250000, category: 'TERAPIYA( ENDO +PLOMBA)' }, // i18n-allow: seed catalog value
+  { id: 's8', name: 'Badiiy restavratsiya (1 ta tish)', price: 450000, category: 'RESTAVRATSIYA' }, // i18n-allow: seed catalog value
+  { id: 's9', name: 'Tish anatomiyasini tiklash', price: 500000, category: 'RESTAVRATSIYA' }, // i18n-allow: seed catalog value
 ];
 
 const STAGES = [
