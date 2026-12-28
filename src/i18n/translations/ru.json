@@ -1032,17 +1032,7 @@
     "emptyNone": "Пациенты ещё не зарегистрированы. Добавьте первого пациента в систему.",
     "rowNumber": "Порядковый номер",
     "deleteConfirmAll": "Вы действительно хотите удалить этого пациента и все связанные с ним данные?",
-    "clearDoctorFilter": "Снять фильтр по врачу",
-    "listManageSubtitle": "Список пациентов и управление",
-    "filterPill": "Фильтр",
-    "allWithCount": "Все ({count})",
-    "statusActivePatient": "Активный пациент",
-    "statusNewPatient": "Новый пациент",
-    "statusInTreatment": "На лечении",
-    "statusWaiting": "Ожидает",
-    "sortByName": "По имени",
-    "sortByDebt": "По долгу",
-    "sortByCreated": "По дате регистрации"
+    "clearDoctorFilter": "Снять фильтр по врачу"
   },
   "appointments": {
     "title": "Приемы",
