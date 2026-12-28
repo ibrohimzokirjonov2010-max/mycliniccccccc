@@ -39,7 +39,7 @@ export function getPlanPayRows(plans, payments) {
     const total = num(plan.total_price);
     const ledger = ledgerById?.get(String(plan.id));
     // Only plans that count toward debt are payable. Appointment plans still
-    // planned, and implants that are not placed yet, stay off this list.
+    // planned stay off this list. A planned implant plan is payable.
     if (!ledger?.accepted) continue;
     const paid = ledger.paid;
     const remaining = ledger.debt;

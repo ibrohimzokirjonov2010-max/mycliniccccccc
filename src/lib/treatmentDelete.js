@@ -77,7 +77,7 @@ export async function syncPatientBalance(patientId, cache) {
       base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50),
     ]);
   // One formula with the profile, the payment dialog, and Qarzlar.
-  // Summing every Debt row counted a Planned implant plan twice (1 270 000 vs 20 000).
+  // Summing every Debt row counts an accepted plan twice, including a planned implant plan.
   const patch = storedPatientBalance(payments, plans, patientId);
   const ledger = ledgerForPatient(payments, plans, patientId);
   await base44.entities.Patient.update(patientId, patch, cache?.silent ? { silent: true } : undefined);

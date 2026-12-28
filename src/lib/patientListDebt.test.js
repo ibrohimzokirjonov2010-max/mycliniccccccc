@@ -51,7 +51,7 @@ test('stale stored total_debt does not win over a completed ledger', () => {
   assert.equal(summarizeListDebt([patient], debtById).debtorCount, 0);
 });
 
-test('a planned implant is not added on top of the started plan debt', () => {
+test('a planned implant is included with the started plan debt, without adding Debt rows twice', () => {
   const patientId = 'patient-akxmeoac6';
   const plans = [
     {
@@ -75,8 +75,8 @@ test('a planned implant is not added on top of the started plan debt', () => {
     { id: 'd2', patient_id: patientId, type: 'Debt', amount: 20000, notes: 'Linked to Plan: plan-small' },
   ];
   const pair = listDebtMatchesDetail(payments, plans, patientId);
-  assert.equal(pair.detailDebt, 20000);
-  assert.equal(pair.listDebt, 20000);
+  assert.equal(pair.detailDebt, 1270000);
+  assert.equal(pair.listDebt, 1270000);
 });
 
 test('list formatting keeps the exact sum and hides a zero debt', () => {
