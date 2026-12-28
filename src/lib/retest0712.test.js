@@ -204,7 +204,7 @@ test('00:30 and 04:59 Tashkent stay on that calendar day', () => {
   assert.equal(formatClinicDate('2026-12-08'), '08.12.2026');
 });
 
-test('a planned implant and an unstarted visit plan are not payable debt', () => {
+test('a planned implant is payable debt and an unstarted visit plan is not', () => {
   const visit = plans[1];
   assert.equal(isAcceptedPlan(visit), false);
   assert.equal(getPlanPayRows([visit], history).length, 0);
@@ -217,7 +217,9 @@ test('a planned implant and an unstarted visit plan are not payable debt', () =>
     notes: '[implant:imp-1] Implant rejasi',
     services: [{ service_name: 'Implant', price: 1800000, status: 'planned', implant_id: 'imp-1' }],
   };
-  assert.equal(isAcceptedPlan(implant), false);
+  assert.equal(isAcceptedPlan(implant), true);
   const started = { ...implant, status: 'in_progress', services: [{ ...implant.services[0], status: 'completed', completed: true }] };
   assert.equal(isAcceptedPlan(started), true);
+  const cancelled = { ...implant, status: 'cancelled' };
+  assert.equal(isAcceptedPlan(cancelled), false);
 });

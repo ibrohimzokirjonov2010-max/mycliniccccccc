@@ -1,6 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
-import { isLinkedPlanInternal } from '@/lib/paymentDebt';
+import { ledgerForPatient, storedPatientBalance } from '@/lib/paymentDebt';
 import { isDoneStatus } from '@/lib/planGroups';
 import { tashkentToday } from '@/lib/clinicTime';
 import { commissionRateOf, commissionRateSpecified } from '@/lib/clinicFinance';
@@ -110,43 +110,31 @@ export async function createDonePlan({ patient, doctor, lines }) {
   return plan;
 }
 
-/** Current debt, same formula as MobilePaymentsV2.handleAddPayment. */
+/** Current debt, same ledger as the patient card, Qarzlar, and payment dialog. */
 export async function currentPatientDebt(patientId) {
   const [plans, pays] = await Promise.all([
     base44.entities.TreatmentPlan.filter({ patient_id: patientId }, '-created_date', 50),
     base44.entities.Payment.filter({ patient_id: patientId }, '-date', 500),
   ]);
-  const sum = (t) => (pays || []).filter((p) => p.type?.toLowerCase() === t).reduce((s, p) => s + (Number(p.amount) || 0), 0);
-  const inc = sum('income'); const debts = sum('debt'); const ref = sum('refund');
-  // Plan-linked discount rows (wizard "Avtomatik chegirma", "Reja:") are already inside the discounted Debt rows.
-  const disc = (pays || []).filter((p) => p.type?.toLowerCase() === 'discount' && !isLinkedPlanInternal(p, 'discount')).reduce((s, p) => s + Math.abs(Number(p.amount) || 0), 0);
-  let net;
-  if (debts > 0) net = inc + disc - debts - ref;
-  else if ((plans || []).length) net = inc + disc - (plans || []).reduce((s, p) => s + (Number(p.total_price) || 0), 0);
-  else net = inc - ref;
-  return { debt: net < 0 ? Math.abs(net) : 0, plans: plans || [] };
+  const ledger = ledgerForPatient(pays || [], plans || [], patientId);
+  return { debt: ledger.debt, paid: ledger.paid, plans: plans || [], payments: pays || [] };
 }
 
-/** Patient totals with the same debt rule as currentPatientDebt (no double-counted plan discounts). */
+/** Patient totals with the same ledger as the patient card. Debt rows are not added on top of plans. */
 export async function syncVisitPatientTotals(patientId) {
   if (!patientId || patientId === LOCKED_PATIENT) return;
-  const { debt } = await currentPatientDebt(patientId);
-  const pays = await base44.entities.Payment.filter({ patient_id: patientId }, '-date', 500);
-  const paid = (pays || []).filter((p) => p.type?.toLowerCase() === 'income').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-  await base44.entities.Patient.update(patientId, { total_paid: paid, total_debt: debt });
+  const { plans, payments } = await currentPatientDebt(patientId);
+  await base44.entities.Patient.update(patientId, storedPatientBalance(payments, plans, patientId));
 }
 
 /** Income save, mirroring MobilePaymentsV2.handleAddPayment (allocation + patient totals). */
 export async function saveVisitIncome({ patient, doctor, amount, method, category, notes, planId }) {
   if (!patient?.id || patient.id === LOCKED_PATIENT) throw new Error('locked');
-  const { debt, plans } = await currentPatientDebt(patient.id);
+  const { debt, plans, payments } = await currentPatientDebt(patient.id);
   if (debt <= 0) throw new Error('no-debt');
   const value = Math.min(Number(amount) || 0, debt);
   if (value <= 0) throw new Error('amount');
-  const [pt] = await base44.entities.Patient.filter({ id: patient.id });
-  const newPaid = (Number(pt?.total_paid) || 0) + value;
-  const newDebt = Math.max(0, debt - value);
-  await base44.entities.Payment.create({
+  const created = await base44.entities.Payment.create({
     patient_id: patient.id,
     patient_name: patient.full_name || '',
     doctor_id: doctor?.id || null,
@@ -158,12 +146,19 @@ export async function saveVisitIncome({ patient, doctor, amount, method, categor
     date: todayIso(),
     notes: notes || '',
     receipt_url: null,
-    debt_amount: newDebt,
+    debt_amount: Math.max(0, debt - value),
   });
   try {
     const slices = allocateInvoicePayment(plans, value, planId || '');
     for (const slice of slices) await base44.entities.TreatmentPlan.update(slice.id, { paid_amount: slice.paid_amount });
   } catch (err) { console.error('allocation failed', err); }
-  await base44.entities.Patient.update(patient.id, { total_paid: newPaid, total_debt: newDebt });
-  return { paid: value, debtAfter: newDebt };
+  const saved = {
+    patient_id: patient.id,
+    type: 'Income',
+    amount: value,
+    ...(created && typeof created === 'object' ? created : {}),
+  };
+  const balance = storedPatientBalance([...(payments || []), saved], plans, patient.id);
+  await base44.entities.Patient.update(patient.id, balance);
+  return { paid: value, debtAfter: balance.total_debt };
 }
