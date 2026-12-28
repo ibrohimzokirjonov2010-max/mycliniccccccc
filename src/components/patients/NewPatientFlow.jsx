@@ -2765,7 +2765,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                         className={cn('wizard-tooth-hit relative flex min-w-0 min-h-[72px] flex-col items-center justify-end rounded-lg border-2 px-px pt-0.5 pb-0.5 touch-manipulation',
                           isActive ? 'border-emerald-500 bg-emerald-50' : jawMarked ? 'border-pink-300 bg-pink-50/50' : isSelected ? 'border-emerald-300 bg-emerald-50/40' : 'border-transparent bg-transparent')}>
                         <span className="relative block h-[48px] w-full">
-                          <img src={getToothIllustrationSrc(fdi, 'healthy')} alt="" draggable={false} className="h-[48px] w-full object-contain pointer-events-none" style={{ transform: [lower ? 'rotate(180deg)' : '', fdiChartImageFlip(fdi) ? 'scaleX(-1)' : ''].filter(Boolean).join(' ') || undefined }} />
+                          <img src={getToothIllustrationSrc(fdi, 'healthy')} alt="" draggable={false} className="h-[48px] w-full object-contain pointer-events-none" style={{ transform: lower ? 'rotate(180deg)' : (fdiChartImageFlip(fdi) ? 'scaleX(-1)' : undefined) }} />
                           <CrownTint kind={wizardTintKind(internalId)} crownDown={!lower} />
                         </span>
                         <span className={cn('text-[13px] font-semibold leading-none mt-1 tabular-nums', isActive || isSelected ? 'text-emerald-600 font-bold' : 'text-slate-700')}>{fdi}</span>

@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Tish kartasi pastki tish rasmlari teskari
+- **Sana:** 2026-12-28
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/fdiNotation.js`](src/lib/fdiNotation.js)
+  - [`src/lib/fdiNotation.test.js`](src/lib/fdiNotation.test.js)
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/ProfessionalOdontogram.jsx`](src/components/patients/ProfessionalOdontogram.jsx)
+  - [`src/components/patients/RealisticTooth.jsx`](src/components/patients/RealisticTooth.jsx)
+- **Muammo Tavsifi:** PR #176 pastki FDI tartibini `48–41 | 31–38` ga qaytargach, pastki tish rasmlari eski tomonga qaragan holda qoldi. 48/47/46 ildizlari o'rta chiziqqa, 36/37/38 ildizlari ham o'rta chiziqqa qaragan edi.
+- **Sababi:** Pastki Dizyner PNG lar Q3 chapda, Q4 o'ngda turgan eski swap tartibi uchun chizilgan. Tartib tiklangach `fdiChartImageFlip` o'chirilgan, shuning uchun rasmlar gorizontal teskari chiqqan.
+- **Qanday tuzatildi:** `fdiChartImageFlip` pastki kvadrantlar (3/4/7/8) uchun yana `scaleX(-1)` beradi. FDI raqamlari, `O'ng`/`CHAP`, bosish va saqlangan tish id lari o'zgarmagan. Faqat tish rasmi oynalanadi. Telefon wizard pastki tishlari `rotate(180deg)` bilan allaqachon gorizontal oynalanadi, shuning uchun ularga qo'shimcha `scaleX` qo'yilmagan.
+- **Qaytalamaslik choralari:** Pastki qatorni `38→31 | 41→48` ga qaytarmang. Pastki PNG larni oynasiz qoldirmang — 48/47/46 ildizi chapga, 36/37/38 ildizi o'ngga qarashi kerak. Yuqori PNG larni oynalamang. Telefon `rotate(180deg)` ustiga pastki `scaleX(-1)` qo'shmang. `node --test src/lib/fdiNotation.test.js src/lib/implantFdiChart.test.js` va `node scripts/assert-odontogram-fdi.mjs` o'tsin.
+
 ### Tezkor — REJA/YAKUN olib tashlandi, Xizmat + Summa bitta Saqlash
 - **Sana:** 2026-12-28
 - **Tuzatilgan Fayllar:**
@@ -53,7 +66,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Muammo Tavsifi:** Tish kartasi pastki jag'ida bemorning o'ng tomoni chapda turishi kerak edi. PR #160 dan keyin pastki qator `38→31 | 41→48` bo'lib, 11 ostida 31, 21 ostida 41 chiqardi. `O'ng` / `CHAP` yorliqlari ham pastki jag'da almashgan edi.
 - **Sababi:** Pastki kvadrantlar molyarlar chetda tursin deb almashtirilgan, lekin FDI "bemorga qaragan" tartib saqlanmagan. Pastki PNG lar `scaleX(-1)` qilingan.
 - **Qanday tuzatildi:** Umumiy tartib `src/lib/fdiNotation.js` da: yuqori `18→11 | 21→28`, pastki `48→41 | 31→38`; sut tishlari `55→51 | 61→65` / `85→81 | 71→75`. Pastki `O'ng` chapda, `CHAP` o'ngda. Ichki id (`lr1`, `ll8`) va bazadagi FDI raqamlari o'zgarmagan. Pastki rasmlar yana oynasiz.
-- **Qaytalamaslik choralari:** Pastki qatorni `38→31 | 41→48` ga qaytarmang. 11 ostida 41, 21 ostida 31 tursin. Dizyner PNG ga `scaleX(-1)` qo'ymang. `node --test src/lib/fdiNotation.test.js src/lib/implantFdiChart.test.js` va `node scripts/assert-odontogram-fdi.mjs` o'tsin. Yangi `api/` funksiya qo'shmang.
+- **Qaytalamaslik choralari:** Pastki qatorni `38→31 | 41→48` ga qaytarmang. 11 ostida 41, 21 ostida 31 tursin. Pastki Dizyner PNG larni `fdiChartImageFlip` orqali oynalang; yuqori PNG larni oynalamang. `node --test src/lib/fdiNotation.test.js src/lib/implantFdiChart.test.js` va `node scripts/assert-odontogram-fdi.mjs` o'tsin. Yangi `api/` funksiya qo'shmang.
 
 ### Desktop Jadval — shifokor sarlavhasi vertikal skrollda yopishmaydi
 - **Sana:** 2026-12-27
@@ -1852,7 +1865,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Muammo Tavsifi:** Odontogramma karta ichida sig'masdi: `max-content` + `zoom` va 34px minimal kenglik ~390px da gorizontal tortuvchi ochardi. Telefon 8+8 qatori 11 va 21 ni yonma-yon qo'ymagan. Implant rasmi kulrang xira bo'lib ketardi. Telefonda implant jadvalidagi tishlar chartga tushmasdi.
 - **Sababi:** Tish ustunlari `minWidth` bilan qisqarmasdi. `overflow-x: hidden` + `overflow-y: visible` brauzerda `overflow-x: auto` bo'lib slider beradi. Mobil qatorlar to'liq yoy emas edi.
 - **Qanday tuzatildi:** Chart karta kengligining 100% i: yuqori 18→11 | 21→28, pastki 48→41 | 31→38. Tor kartada har kvadrant 8 tishli qator. Holat PNG lari (`endo`, `caries`, `plomba`, `implant`, `missing`, `healthy`) o'z joyida. Sog'lom tish `/teeth/healthy/{fdi}.png` (ivory). Implant xira filtrsiz. Telefon charti `implantRecordFdis` dan implantlarni oladi.
-- **Qaytalamaslik choralari:** `width: max-content`, `zoom` va `minWidth: 900` qaytarmang. `.odontogram-tooth` ga 34px min-width ni fit-tooth ustida qayta qo'ymang. FDI ni qo'lda yozmang. Dizyner PNG ga `scaleX(-1)` qo'ymang. Implant rasmini grayscale qilmang. `node scripts/assert-odontogram-fdi.mjs` o'tsin.
+- **Qaytalamaslik choralari:** `width: max-content`, `zoom` va `minWidth: 900` qaytarmang. `.odontogram-tooth` ga 34px min-width ni fit-tooth ustida qayta qo'ymang. FDI ni qo'lda yozmang. Yuqori Dizyner PNG ga `scaleX(-1)` qo'ymang; pastki rasmlar `fdiChartImageFlip` bilan oynalanadi. Implant rasmini grayscale qilmang. `node scripts/assert-odontogram-fdi.mjs` o'tsin.
 
 ### 👤 Bemor qo'shish — hisob-faktura butun oynani egallashi
 - **Sana:** 2026-09-22
@@ -1984,7 +1997,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
   - [`vite.config.js`](vite.config.js)
 - **Muammo Tavsifi:** 900px chart `scale` + `marginBottom` manfiy edi: 390px da kesilardi va keyingi blok ustiga chiqardi. Mobil qator 16 ta tishni yashirin scroll qilardi. PNG lar 30 kun CacheFirst.
 - **Qanday tuzatildi:** `zoom` layout o'lchamini kichraytiradi, manfiy margin yo'q. Mobil 8+8 qator. PNG URL `?v=20260922a`, SW `/teeth/` uchun StaleWhileRevalidate.
-- **Qaytalamaslik choralari:** `minWidth: 900` va manfiy `marginBottom` qaytarmang. FDI ni qo'lda yozmang. Dizyner PNG ga `scaleX(-1)` qo'ymang. `node scripts/assert-odontogram-fdi.mjs` o'tsin. `navigateFallback: 'index.html'` va activate-reload qolsin.
+- **Qaytalamaslik choralari:** `minWidth: 900` va manfiy `marginBottom` qaytarmang. FDI ni qo'lda yozmang. Yuqori Dizyner PNG ga `scaleX(-1)` qo'ymang; pastki rasmlar `fdiChartImageFlip` bilan oynalanadi. `node scripts/assert-odontogram-fdi.mjs` o'tsin. `navigateFallback: 'index.html'` va activate-reload qolsin.
 
 ### 📦 PWA — yangi deploy ochiq oynani yangilaydi
 - **Sana:** 2026-09-22
@@ -2196,7 +2209,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Muammo Tavsifi:** Chairside odontogrammada kattalar yorliqlari takrorlangan: yuqori o'ng 17,16,15,14,12,12,11 (13 yo'q); yuqori chap 21,22,22,24 (23 yo'q). Har bir FDI bir marta chiqishi kerak: 18→11 | 21→28 / 48→41 | 31→38.
 - **Sababi:** Lateral ustun `w: 36` + `flex-shrink` + oq fonli `px-1.5` yorliq qo'shni tishni yopib qo'ygan; hover `scale(1.06)` ham ustunlarni ustma-ust tushirgan. `fdi` maydoni parallel array edi (id dan mustaqil).
 - **Qanday tuzatildi:** FDI yorliq `internalIdToFdiNumber(id)` dan olinadi. Lateral min-width 42px, `flex-shrink: 0`, yorliq `overflow: hidden`. Hover scale o'rniga yengil translate. Unique 32/20 FDI `assertUniqueFdis` bilan tekshiriladi.
-- **Qaytalamaslik choralari:** Odontogramma yorlig'ida `fdi` ni qo'lda yozmang — faqat internal id (`ur3` → 13). Lateral/incisor ustunini 36px dan tor qilmang. `whileHover={{ scale }}` ni qo'shnilar ustiga chiqadigan qilib qo'ymang. `node scripts/assert-odontogram-fdi.mjs` unique arc larni saqlasin. Dizyner PNG larni `scaleX(-1)` qilmang. Tish tanlash API (`ur1`, `tooth_number`) ni o'zgartirmang.
+- **Qaytalamaslik choralari:** Odontogramma yorlig'ida `fdi` ni qo'lda yozmang — faqat internal id (`ur3` → 13). Lateral/incisor ustunini 36px dan tor qilmang. `whileHover={{ scale }}` ni qo'shnilar ustiga chiqadigan qilib qo'ymang. `node scripts/assert-odontogram-fdi.mjs` unique arc larni saqlasin. Yuqori Dizyner PNG larni `scaleX(-1)` qilmang; pastki rasmlar `fdiChartImageFlip` bilan oynalanadi. Tish tanlash API (`ur1`, `tooth_number`) ni o'zgartirmang.
 
 ### 🦷 Odontogramma — missing / Yo‘q Dizyner PNG
 - **Sana:** 2026-09-21
@@ -2217,7 +2230,7 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Muammo Tavsifi:** Chairside/odontogramma cliniccards PNG yo'llariga qaram edi, fayllar repo da yo'q edi. ENDO xizmati tanlanganda tish rasmi o'zgarmasdi.
 - **Sababi:** `/teeth/cliniccards/*_root.png` assetlari yo'q; holat faqat SVG overlay bilan ko'rsatilgan.
 - **Qanday tuzatildi:** Dizyner Tish to'plamlari `public/teeth/{endo,caries,implant,plomba,shtift,breket,metal-keramika,sirkon}/{fdi}.png` ga qo'yildi. ENDO (kanal davolash / ENDODONTIYA) tanlanganda shu FDI uchun `endo` rasmi chiqadi. `TERAPIYA (ENDO + PLOMBA)` kategoriyasi yolg'iz endo deb olinmaydi.
-- **Qaytalamaslik choralari:** FDI-nomli Dizyner PNG larni `scaleX(-1)` qilmang — 11–48 allaqachon to'g'ri tomon. `TERAPIYA (ENDO + PLOMBA)` ni `ENDODONTIYA` bilan adashtirmang. PWA precache ga `public/teeth/**` ni qo'shmang (≈27MB). Tish tanlash/saqlash API (`tooth_number`, internal `ur1` id) ni o'zgartirmang.
+- **Qaytalamaslik choralari:** Yuqori FDI-nomli Dizyner PNG larni `scaleX(-1)` qilmang. Pastki 31–48 / 71–85 rasmlar `fdiChartImageFlip` bilan oynalanadi. `TERAPIYA (ENDO + PLOMBA)` ni `ENDODONTIYA` bilan adashtirmang. PWA precache ga `public/teeth/**` ni qo'shmang (≈27MB). Tish tanlash/saqlash API (`tooth_number`, internal `ur1` id) ni o'zgartirmang.
 
 ### 🦷 Yangi implant Step 2 — live bundle eski UI ni ko'rsatgan
 - **Sana:** 2026-09-21

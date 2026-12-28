@@ -38,15 +38,25 @@ test('primary chart rows keep upper order and put lower molars at the edges', ()
   assert.deepEqual(fdiChartRows('child').lower, CHILD_LOWER_ROW);
 });
 
-test('lower tooth art stays unmirrored and mesial faces the midline in FDI order', () => {
-  assert.equal(fdiChartImageFlip(36), false);
-  assert.equal(fdiChartImageFlip(46), false);
-  assert.equal(fdiChartImageFlip(75), false);
+test('lower tooth art is mirrored so roots point distally in FDI order', () => {
+  assert.equal(fdiChartImageFlip(36), true);
+  assert.equal(fdiChartImageFlip(46), true);
+  assert.equal(fdiChartImageFlip(48), true);
+  assert.equal(fdiChartImageFlip(38), true);
+  assert.equal(fdiChartImageFlip(75), true);
+  assert.equal(fdiChartImageFlip(85), true);
   assert.equal(fdiChartImageFlip(16), false);
+  assert.equal(fdiChartImageFlip(26), false);
+  assert.equal(fdiChartImageFlip(55), false);
   assert.equal(fdiMesialIsRight(36), false);
   assert.equal(fdiMesialIsRight(46), true);
   const overlay = read('../components/patients/ToothSurfaceOverlay.jsx');
   assert.match(overlay, /screenLeftHalf = \[1, 4, 5, 8\]/);
+  const chart = read('../components/patients/ToothChartCard.jsx');
+  assert.match(chart, /fdiChartImageFlip\(fdi\) && 'tooth-art-mirror'/);
+  const flow = read('../components/patients/NewPatientFlow.jsx');
+  assert.match(flow, /transform: lower \? 'rotate\(180deg\)'/);
+  assert.doesNotMatch(flow, /lower \? 'rotate\(180deg\)' : '', fdiChartImageFlip\(fdi\) \? 'scaleX\(-1\)'/);
 });
 
 test('quadrant maps to patient jaw and side for chart labels', () => {

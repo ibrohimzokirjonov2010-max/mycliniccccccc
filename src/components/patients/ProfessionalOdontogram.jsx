@@ -199,7 +199,7 @@ const ToothColumn = memo(function ToothColumn({
   const occlusalSrc = withToothAssetVersion(`/teeth/cliniccards/${baseName}_crown.png`);
   const showOcclusalView = showOcclusal && !useIllustration;
 
-  // Lower designer PNGs are already oriented for FDI facing the patient.
+  // Lower designer PNGs are mirrored so roots point distally in FDI order.
   // Cliniccards fallbacks still mirror by anatomical side.
   const isShared = baseName.includes('_');
   const hFlip = useIllustration ? fdiChartImageFlip(fdiLabel) : (isShared ? (side === 'left') : true);
