@@ -102,6 +102,9 @@ const PatientProfilePreview = import.meta.env.DEV
 const TreatmentPlansPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/TreatmentPlansPreview'))
   : null;
+const PaymentsPreview = import.meta.env.DEV
+  ? lazy(() => import('./pages/PaymentsPreview'))
+  : null;
 const I18nMobilePreview = import.meta.env.DEV
   ? lazy(() => import('./pages/I18nMobilePreview'))
   : null;
@@ -279,6 +282,9 @@ const AuthenticatedApp = memo(() => {
           )}
           {import.meta.env.DEV && TreatmentPlansPreview && (
             <Route path="/dev/treatment-plans" element={<TreatmentPlansPreview />} />
+          )}
+          {import.meta.env.DEV && PaymentsPreview && (
+            <Route path="/dev/payments" element={<PaymentsPreview />} />
           )}
           {import.meta.env.DEV && I18nMobilePreview && (
             <Route path="/dev/i18n-mobile" element={<I18nMobilePreview />} />

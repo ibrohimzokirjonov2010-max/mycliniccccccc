@@ -6,6 +6,8 @@ import {
   clampWalkInPaidInput,
   filterWalkInServices,
   findExactWalkInService,
+  formatWalkInAmountDisplay,
+  nextWalkInAmountInput,
   parseWalkInChargeAmount,
   parseWalkInPaidAmount,
   resolveWalkInQuickCharge,
@@ -41,6 +43,54 @@ test('walk-in totals, partial pay, zero pay, and invalid amounts', () => {
   assert.equal(walkInDebt(180000, 50000), 130000);
   assert.equal(clampWalkInPaidInput('999999', 180000), '180000');
   assert.equal(clampWalkInPaidInput('nope', 180000), '');
+});
+
+function typeAmount(start, chunk) {
+  let value = start;
+  let caret = String(start || '').length;
+  for (const ch of chunk) {
+    const incoming = `${value.slice(0, caret)}${ch}${value.slice(caret)}`;
+    const next = nextWalkInAmountInput(value, incoming, caret + ch.length, 'insertText');
+    value = next.value;
+    caret = next.caret;
+  }
+  return value;
+}
+
+function backspaceAmount(start) {
+  const steps = [];
+  let value = start;
+  for (let i = 0; i < 24 && value; i += 1) {
+    const incoming = value.slice(0, -1);
+    const next = nextWalkInAmountInput(value, incoming, incoming.length, 'deleteContentBackward');
+    value = next.value;
+    steps.push(value);
+  }
+  return steps;
+}
+
+test('walk-in SUMMA groups thousands live and keeps the saved integer', () => {
+  assert.equal(formatWalkInAmountDisplay(''), '');
+  assert.equal(formatWalkInAmountDisplay('0'), '');
+  assert.equal(formatWalkInAmountDisplay('000'), '');
+  assert.equal(formatWalkInAmountDisplay('100000'), '100 000');
+  assert.equal(formatWalkInAmountDisplay('1250000'), '1 250 000');
+  assert.equal(formatWalkInAmountDisplay('80 000'), '80 000');
+  assert.equal(typeAmount('', '100000'), '100 000');
+  assert.equal(typeAmount('', '1250000'), '1 250 000');
+  assert.equal(typeAmount('', '0'), '');
+  assert.equal(typeAmount('', '0100'), '100');
+  assert.deepEqual(backspaceAmount('100 000'), ['10 000', '1 000', '100', '10', '1', '']);
+  const spaceBackspace = nextWalkInAmountInput('100 000', '100000', 3, 'deleteContentBackward');
+  assert.equal(spaceBackspace.value, '10 000');
+  const pasted = nextWalkInAmountInput('', '100000', 6, 'insertFromPaste');
+  assert.equal(pasted.value, '100 000');
+  assert.equal(parseWalkInChargeAmount(pasted.value).amount, 100000);
+  assert.equal(resolveWalkInQuickCharge({
+    serviceName: 'Anesteziya',
+    amountRaw: '100 000',
+    method: 'Cash',
+  }).amount, 100000);
 });
 
 test('quick Xizmat + Summa is optional, editable, and defaults to a paid cash visit', () => {
@@ -124,6 +174,9 @@ test('Tezkor opens a single registration screen and keeps the Patients page wiza
   assert.match(flow, /if \(walkIn\) \{\s*setStep\(1\);\s*onClose\?\.\(\);/s);
   assert.match(intake, /walkin-service-search/);
   assert.match(intake, /walkin-paid-amount/);
+  assert.match(intake, /formatWalkInAmountDisplay/);
+  assert.match(intake, /nextWalkInAmountInput/);
+  assert.match(intake, /border border-slate-200/);
   assert.match(intake, /createPortal/);
 
   assert.match(patients, /<NewPatientFlow/);

@@ -24,12 +24,14 @@ import { LanguageProvider } from '@/i18n/LanguageContext';
 import { AuthProvider } from '@/lib/AuthContext';
 import WalkInIntakeSections from '@/components/patients/WalkInIntakeSections';
 import NewPatientFlow from '@/components/patients/NewPatientFlow';
+import { formatWalkInAmountDisplay } from '@/lib/walkInBilling';
 import '@/index.css';
 
 const catalog = [
   { id: 's1', name: 'Konsultatsiya', price: 100000 },
   { id: 's2', name: 'Rentgen', price: 80000 },
   { id: 's3', name: 'Plomba', price: 250000 },
+  { id: 's4', name: 'Anesteziya', price: 100000 },
 ];
 
 function WalkInDemo() {
@@ -48,7 +50,10 @@ function WalkInDemo() {
         onMethodChange={setMethod}
         onPickService={(service, opts) => {
           setServiceName(service.name);
-          if (!opts?.keepAmount) setAmountRaw(String(service.price || ''));
+          if (!opts?.keepAmount) {
+            const price = Number(service.price) || 0;
+            setAmountRaw(price > 0 ? formatWalkInAmountDisplay(price) : '');
+          }
         }}
       />
     </div>
@@ -77,6 +82,22 @@ createRoot(document.getElementById('root')).render(
 `);
 }
 
+async function assertAmountFieldChrome(page) {
+  const amount = page.getByTestId('walkin-paid-amount');
+  const chrome = await amount.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      borderTopWidth: style.borderTopWidth,
+      borderTopStyle: style.borderTopStyle,
+      borderRadius: style.borderRadius,
+      height: style.height,
+    };
+  });
+  if (parseFloat(chrome.borderTopWidth) < 1 || chrome.borderTopStyle === 'none') {
+    throw new Error(`SUMMA should have a visible input border, got ${JSON.stringify(chrome)}`);
+  }
+}
+
 async function assertNoClip(page, testId) {
   const box = await page.getByTestId(testId).boundingBox();
   if (!box) throw new Error(`${testId} has no box`);
@@ -100,9 +121,12 @@ async function exerciseDemo(page) {
     const value = document.querySelector('[data-testid="walkin-paid-amount"]')?.value || '';
     return value.replace(/\s/g, '') === '80000';
   });
+  if ((await amount.inputValue()) !== '80 000') throw new Error('catalog amount should show thousands separators');
+  await assertAmountFieldChrome(page);
   await assertNoClip(page, 'walkin-paid-amount');
   await amount.fill('65000');
-  if ((await amount.inputValue()).replace(/\s/g, '') !== '65000') throw new Error('amount should stay editable');
+  await page.waitForFunction(() => document.querySelector('[data-testid="walkin-paid-amount"]')?.value === '65 000');
+  if ((await amount.inputValue()) !== '65 000') throw new Error('typed amount should stay editable and grouped');
   await search.fill('Konsultatsiya maxsus');
   await page.getByTestId('walkin-service-suggest').waitFor();
   await search.blur();
@@ -132,6 +156,7 @@ async function exerciseFlow(page, mode) {
     localStorage.setItem(`mock_db_${clinic}_Service`, JSON.stringify([
       { id: 's1', name: 'Konsultatsiya', price: 100000, is_active: true, clinic_id: clinic },
       { id: 's2', name: 'Rentgen', price: 80000, is_active: true, clinic_id: clinic },
+      { id: 's4', name: 'Anesteziya', price: 100000, is_active: true, clinic_id: clinic },
     ]));
     localStorage.setItem(`mock_db_${clinic}_User`, JSON.stringify([
       { id: 'doc-1', name: 'Test Doctor', full_name: 'Test Doctor', role: 'doctor', clinic_id: clinic },
@@ -148,17 +173,31 @@ async function exerciseFlow(page, mode) {
   if (mode === 'walkin') {
     const search = page.getByTestId('walkin-service-search');
     await search.scrollIntoViewIfNeeded();
-    await search.fill('kons');
-    const option = page.getByTestId('walkin-service-option').filter({ hasText: 'Konsultatsiya' });
+    await search.fill('anes');
+    const option = page.getByTestId('walkin-service-option').filter({ hasText: 'Anesteziya' });
     await option.waitFor({ timeout: 8000 });
     await assertNoClip(page, 'walkin-service-suggest');
     await option.click();
     await page.waitForFunction(() => {
       const value = document.querySelector('[data-testid="walkin-paid-amount"]')?.value || '';
-      return value.replace(/\s/g, '') === '100000';
+      return value === '100 000';
     });
+    await assertAmountFieldChrome(page);
     await assertNoClip(page, 'walkin-paid-amount');
+    await page.getByTestId('walkin-paid-amount').click();
+    await page.getByTestId('walkin-paid-amount').fill('');
+    await page.getByTestId('walkin-paid-amount').pressSequentially('100000');
+    if ((await page.getByTestId('walkin-paid-amount').inputValue()) !== '100 000') {
+      throw new Error('live typing should group SUMMA as 100 000');
+    }
     await page.getByTestId('walkin-paid-amount').fill('90000');
+    await page.waitForFunction(() => {
+      const value = document.querySelector('[data-testid="walkin-paid-amount"]')?.value || '';
+      return value.replace(/\s/g, '') === '90000';
+    });
+    if ((await page.getByTestId('walkin-paid-amount').inputValue()) !== '90 000') {
+      throw new Error('edited amount should stay grouped as 90 000');
+    }
     await fillPatient(page);
     const save = page.getByRole('button', { name: /Saqlash/ }).last();
     await save.click();
@@ -185,11 +224,48 @@ async function exerciseFlow(page, mode) {
   }
 }
 
+async function captureSummaShot(page, label) {
+  const artifacts = '/opt/cursor/artifacts';
+  mkdirSync(artifacts, { recursive: true });
+  const intake = page.getByTestId('walkin-intake');
+  await intake.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: `${artifacts}/walkin-summa-${label}.png`,
+    fullPage: false,
+  });
+  await intake.screenshot({
+    path: `${artifacts}/walkin-summa-${label}-fields.png`,
+  });
+}
+
 async function runViewport(browser, viewport, label) {
   const page = await browser.newPage({ viewport });
   page.setDefaultTimeout(15000);
   await exerciseDemo(page);
   await exerciseFlow(page, 'walkin');
+  if (label === 'desktop') {
+    await page.goto('http://localhost:5199/scripts/.walkin-e2e/index.html?flow=walkin', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('dialog').waitFor({ timeout: 15000 });
+    const search = page.getByTestId('walkin-service-search');
+    await search.scrollIntoViewIfNeeded();
+    await search.fill('anes');
+    const option = page.getByTestId('walkin-service-option').filter({ hasText: 'Anesteziya' });
+    await option.waitFor({ timeout: 8000 });
+    await option.click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="walkin-paid-amount"]')?.value === '100 000');
+    await captureSummaShot(page, 'desktop');
+  } else {
+    await page.goto('http://localhost:5199/scripts/.walkin-e2e/index.html?flow=walkin', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('dialog').waitFor({ timeout: 15000 });
+    const search = page.getByTestId('walkin-service-search');
+    await search.scrollIntoViewIfNeeded();
+    await search.fill('anes');
+    const option = page.getByTestId('walkin-service-option').filter({ hasText: 'Anesteziya' });
+    await option.waitFor({ timeout: 8000 });
+    await option.click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="walkin-paid-amount"]')?.value === '100 000');
+    await captureSummaShot(page, 'mobile-375');
+  }
   await exerciseFlow(page, 'full');
   await page.close();
   console.log(`walk-in playwright ${label} ok`);

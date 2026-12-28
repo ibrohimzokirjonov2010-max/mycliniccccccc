@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRestorableState } from '@/hooks/useRestorableState';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  ArrowUpRight, ArrowDownRight, Wallet, TrendingDown,
-  Search, FileText, Stethoscope, X, User, Receipt, Eye, Download, CalendarDays, ChevronRight
+  ArrowUpRight, ArrowDownRight, TrendingDown,
+  FileText, Stethoscope, X, User, Receipt, Eye, Download
 } from 'lucide-react';
 import TreatmentPlanInvoice from '@/components/treatments/TreatmentPlanInvoice';
 import { base44 } from '@/api/base44Client';
@@ -12,8 +11,13 @@ import { userFacingWriteError } from '@/api/entityWrite';
 import { compressImage, validateImage } from '@/utils/imageUpload';
 import { formatCurrency, resolveDoctorId, getTreatmentTypeLabel } from '@/lib/utils';
 import { paymentStamp, formatClinicDateTime, tashkentToday } from '@/lib/clinicTime';
-import { commissionRateOf, commissionRateSpecified, paymentDayKey, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
+import { commissionRateOf, commissionRateSpecified, paymentDayKey, paymentMatchesSearch, sumIncomeInMonth, sumIncomeOnDay } from '@/lib/clinicFinance';
 import { computePatientBalances, unionPayments, isLinkedPlanInternal, ledgerForPatient, paymentDetailFigures } from '@/lib/paymentDebt';
+import { clinicLedgerKpis, lastPaymentDateLabel, paymentDebtValue, paymentServiceCount } from '@/lib/paymentsBoardStats';
+import {
+  PaymentListCard, PaymentsEmpty, PaymentsFilterPills,
+  PaymentsFooter, PaymentsKpiRow, PaymentsSearchRow,
+} from '@/components/payments/PaymentsBoard';
 import { Input } from '@/components/ui/input';
 import { ClinicDateTimeField } from '@/components/ui/ClinicDateField';
 import { allocateInvoicePayment } from '@/lib/invoiceAllocation';
@@ -31,6 +35,7 @@ import { HeaderAction } from '@/components/layout/PageHeader';
 import MobilePayView from '@/components/payments/MobilePayView';
 import { formatPatientPayMethod } from '@/lib/patientPayMethods';
 import '@/components/payments/paymentAddModal.css';
+import '@/components/payments/paymentsPage.css';
 
 const PAYMENT_ADD_MARKER = 'payment-add-teal-v5-single-center';
 const PAYMENT_QUICK_AMOUNTS = [50000, 100000, 500000, 1000000];
@@ -411,15 +416,20 @@ export default function MobilePaymentsV2() {
   }, [loadData]);
 
   // Filter payments
-  const filteredPayments = payments.filter(p => {
-    const t = String(p.type || 'Income').toLowerCase();
+  const listedPayments = payments.filter(p => {
+    const type = String(p.type || 'Income').toLowerCase();
     // Desktop only allows income, expense, and refund in displayPayments
-    if (!(t === 'income' || t === 'expense' || t === 'refund')) return false;
+    return type === 'income' || type === 'expense' || type === 'refund';
+  });
 
-    const matchesSearch = (p.patient_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         (p.category || '').toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesType = filterType === 'all' || p.type === filterType;
-    return matchesSearch && matchesType;
+  const filteredPayments = listedPayments.filter(p => {
+    const matchesSearch = paymentMatchesSearch(p, searchQuery);
+    if (!matchesSearch) return false;
+    if (filterType === 'paid') return paymentDebtValue(p, patientBalances, patients) <= 0;
+    if (filterType === 'hasDebt') return paymentDebtValue(p, patientBalances, patients) > 0;
+    if (filterType === 'today') return paymentDayKey(p) === tashkentToday();
+    if (filterType === 'Income') return p.type === 'Income';
+    return true;
   });
 
   const selectedPatient = useMemo(
@@ -469,9 +479,9 @@ export default function MobilePaymentsV2() {
       color: '#f59e0b'
     },
     'Discount': { 
-      bg: 'bg-purple-50', 
-      border: 'border-purple-200',
-      text: 'text-purple-700',
+      bg: 'bg-teal-50', 
+      border: 'border-teal-200',
+      text: 'text-teal-700',
       icon: TrendingDown,
       label: t('status.Discount'),
       color: '#a855f7'
@@ -828,104 +838,37 @@ export default function MobilePaymentsV2() {
     }
   };
 
+  const paymentWhenLabel = (payment) => {
+    const stamp = paymentStamp(payment);
+    if (!stamp.date || stamp.date === '—') return '';
+    return stamp.time ? `${stamp.date} • ${stamp.time}` : stamp.date;
+  };
+
+  const paymentServiceLine = (payment) => {
+    const c = payment.category || payment.service_name || '';
+    const cleaned = c.includes(' — ') ? c.split(' — ').slice(1).join(' — ') : c;
+    const generic = ['treatment', 'income', 'expense', 'debt', 'discount', 'refund', ''];
+    const raw = generic.includes(cleaned.toLowerCase())
+      ? (noteForDisplay(payment.notes) || cleaned)
+      : formatCategory(cleaned, t, language);
+    const name = !raw || raw === '—' ? t('payments.serviceMissing') : raw;
+    return t('payments.serviceWithCount', { name, count: paymentServiceCount(payment) });
+  };
+
   // Payment Card (compact)
-  const PaymentCard = ({ payment, index }) => {
-    const style = getTypeStyle(payment.type);
-    const TypeIcon = style.icon;
-
-    // Date + time formatted as "25.05 14:30"
-    const dateTime = (() => {
-      const stamp = paymentStamp(payment);
-      if (!stamp.date || stamp.date === '—') return '';
-      return stamp.time ? `${stamp.date} ${stamp.time}` : stamp.date;
-    })();
-
-    // Resolve the best display label for this payment's service/category
-    const category = (() => {
-      const c = payment.category || '';
-      // Strip patient name prefix if present (old format: "Name — Service")
-      const cleaned = c.includes(' — ') ? c.split(' — ').slice(1).join(' — ') : c;
-      // If category is a generic placeholder, try extracting from notes
-      const generic = ['treatment', 'income', 'expense', 'debt', 'discount', 'refund', ''];
-      if (generic.includes(cleaned.toLowerCase())) {
-        return noteForDisplay(payment.notes);
-      }
-      return formatCategory(cleaned, t, language);
-    })();
-
+  const PaymentCard = ({ payment }) => {
+    const debtVal = paymentDebtValue(payment, patientBalances, patients);
     return (
-      <motion.div
-        onClick={() => setSelectedPayment(payment)}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: searchQuery ? 0 : Math.min(index, 6) * 0.02, duration: 0.18 }}
-        className="bg-white rounded-2xl px-3 py-2.5 mb-2 border border-slate-200/70 shadow-[0_1px_4px_rgba(0,0,0,0.04)] active:scale-[0.98] transition-transform content-visibility-auto"
-      >
-        <div className="flex items-center gap-2.5">
-          {/* Colored icon */}
-          <div className={`w-11 h-11 rounded-full ${style.bg} ${style.text} flex items-center justify-center flex-shrink-0 text-[14px] font-bold`}>
-            {String(payment.patient_name || '').trim() ? String(payment.patient_name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : <TypeIcon className="w-4 h-4" />}
-          </div>
-
-          {/* Left info block */}
-          <div className="flex-1 min-w-0 space-y-0.5">
-
-            {/* Row 1: patient name + type badge + Chek badge */}
-            <div className="flex items-start gap-1.5">
-              <span className="flex-1 wrap-words text-[15px] font-bold text-slate-900 leading-snug min-w-0">
-                {payment.patient_name || '—'}
-              </span>
-              {(payment.receipt_url || payment.receipt_image || payment.check_image) && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPreviewReceiptUrl(payment.receipt_url || payment.receipt_image || payment.check_image);
-                  }}
-                  className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black tracking-wide bg-blue-100 text-blue-700 hover:bg-blue-200 flex items-center gap-0.5 shadow-xs active:scale-90 transition-transform"
-                >
-                  <Receipt className="w-2.5 h-2.5" /> {t('receipt.title')}
-                </button>
-              )}
-            </div>
-
-            <span className={`inline-block px-2 py-0.5 rounded-md text-[12px] font-semibold ${style.bg} ${style.text}`}>{style.label}</span>
-
-            {/* Row 2: service / category */}
-            {category ? (
-              <div className="flex items-center gap-1">
-                <span className="wrap-words text-[13px] font-medium text-slate-500 leading-tight">
-                  {category}
-                </span>
-              </div>
-            ) : null}
-
-            {/* Row 3: date + time */}
-            {dateTime ? (
-              <div className="flex items-center gap-1">
-                <span className="text-[13px] text-slate-400 leading-none font-medium inline-flex items-center gap-1">
-                  <CalendarDays className="w-3.5 h-3.5" />{dateTime}
-                </span>
-              </div>
-            ) : null}
-          </div>
-          <div className="text-right shrink-0 ml-1">
-            {(() => {
-              const pat = patients.find(pt => pt.id === payment.patient_id);
-              const bal = patientBalances[payment.id];
-              const qarz = bal ? bal.debtAtTime : (payment.debt_amount !== undefined && payment.debt_amount !== null ? Number(payment.debt_amount) : Number(pat?.total_debt || 0));
-              return (
-                <>
-                  <p className={`text-[16px] font-extrabold leading-none whitespace-nowrap ${Number(payment.amount || 0) < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    {formatCurrency(payment.amount || 0)}
-                  </p>
-                </>
-              );
-            })()}
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
-        </div>
-      </motion.div>
+      <PaymentListCard
+        name={payment.patient_name || '—'}
+        service={paymentServiceLine(payment)}
+        when={paymentWhenLabel(payment)}
+        amount={payment.amount || 0}
+        debt={debtVal}
+        paidLabel={t('payments.statusPaid')}
+        debtorLabel={t('payments.statusDebtor')}
+        onOpen={() => setSelectedPayment(payment)}
+      />
     );
   };
 
@@ -945,97 +888,67 @@ export default function MobilePaymentsV2() {
 
   return (
     <PullToRefresh onRefresh={loadData}>
-      <div className="min-h-screen bg-slate-50 pt-2">
-        {/* Premium Header — not sticky under fixed app chrome (avoids summary sliding under logo row) */}
-        <div className="bg-white border-b border-slate-100 relative z-10">
-          <div className="px-5 pt-3 pb-4">
-            {/* Title Row */}
-            <div className="mb-5 flex min-w-0 items-center justify-between gap-2">
-              <div className="min-w-0">
-                <h1 className="truncate text-2xl font-bold text-slate-900">{t('payments.title')}</h1>
-                <p className="mt-0.5 truncate text-sm text-slate-500">{t('payments.subtitle')}</p>
-              </div>
-              <HeaderAction onClick={() => setShowAddModal(true)} ariaLabel={t('payments.addPayment')} />
-            </div>
-
-            {/* Financial Overview Cards */}
-            <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.totalIncome')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.totalRevenue || 0)}</p>
-              </div>
-              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.thisMonth')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.monthRevenue || 0)}</p>
-              </div>
-              <div className="min-w-0 min-h-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
-                <p className="text-[10px] font-bold uppercase leading-tight text-slate-500 break-words">{t('payments.todayIncome')}</p>
-                <p className="mt-1 break-words text-[13px] font-extrabold leading-tight text-slate-900">{formatCurrency(stats.todayRevenue || 0)}</p>
-              </div>
-            </div>
-            
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-              <input
-                type="text"
-                placeholder={t('payments.searchHint')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-12 pl-12 pr-4 rounded-xl border-0 bg-slate-100 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:bg-white transition-all"
+      <div className="min-h-screen bg-[#F4F7F9] pt-2">
+        <div className="payments-board px-4 pt-2" style={{ paddingBottom: 'calc(148px + env(safe-area-inset-bottom, 0px))' }}>
+          <PaymentsKpiRow
+            total={(stats.totalRevenue || 0) + clinicLedgerKpis(patientCurrentTotals).debt}
+            paid={stats.totalRevenue || 0}
+            debt={clinicLedgerKpis(patientCurrentTotals).debt}
+            labels={{
+              total: t('payments.kpiTotal'),
+              paid: t('payments.kpiPaid'),
+              debt: t('payments.kpiDebt'),
+            }}
+          />
+          <PaymentsSearchRow
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={t('payments.searchPatientOrPay')}
+            action={(
+              <HeaderAction
+                className="payments-add-btn"
+                label={t('payments.addShort')}
+                ariaLabel={t('payments.addPayment')}
+                onClick={() => setShowAddModal(true)}
               />
-            </div>
-            
-            {/* Filter Pills */}
-            <div className="flex gap-2 mt-4 overflow-x-auto scrollbar-hide pb-1">
-              {[
-                { key: 'all', label: t('services.sidebar.all') },
-                { key: 'Income', label: t('payments.income') },
-              ].map((filter) => (
-                <button
-                  key={filter.key}
-                  onClick={() => setFilterType(filter.key)}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
-                    filterType === filter.key
-                      ? 'bg-slate-900 text-white shadow-md'
-                      : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                  }`}
-                >
-                  {filter.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Payments List */}
-        <div className="p-4" style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}>
+            )}
+          />
+          <PaymentsFilterPills
+            activeId={filterType}
+            onChange={setFilterType}
+            items={[
+              { id: 'all', label: `${t('common.all')} (${listedPayments.length})` },
+              { id: 'paid', label: t('payments.filterPaid') },
+              { id: 'hasDebt', label: t('payments.filterDebtors') },
+              { id: 'today', label: t('appointments.today'), icon: 'calendar' },
+            ]}
+          />
           {loading ? (
             <>
               <SkeletonCard />
               <SkeletonCard />
               <SkeletonCard />
-              <SkeletonCard />
             </>
           ) : filteredPayments.length > 0 ? (
-            <AnimatePresence mode="popLayout">
-              {filteredPayments.map((payment, index) => (
-                <PaymentCard key={payment.id} payment={payment} index={index} />
+            <div className="payments-list">
+              {filteredPayments.map((payment) => (
+                <PaymentCard key={payment.id} payment={payment} />
               ))}
-            </AnimatePresence>
-          ) : (
-            <div className="text-center py-16">
-              <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
-                <Wallet className="w-10 h-10 text-slate-300" />
-              </div>
-              <p className="text-slate-600 font-semibold text-lg">{t('payments.noPayments')}</p>
-              <p className="text-sm text-slate-400 mt-1">{t('common.noData')}</p>
             </div>
+          ) : (
+            <PaymentsEmpty title={t('payments.noPayments')} hint={t('common.noData')} />
+          )}
+          {filteredPayments.length > 0 && (
+            <PaymentsFooter
+              countLabel={t('payments.footerCount', { count: filteredPayments.length })}
+              lastLabel={(() => {
+                const date = lastPaymentDateLabel(filteredPayments, paymentStamp);
+                return date ? t('payments.lastPayment', { date }) : '';
+              })()}
+              total={filteredPayments.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)}
+            />
           )}
         </div>
-
-        {/* Bottom spacing */}
-        <div className="h-8" />
 
         {/* Add Payment — mobile "To'lov qilish" screen */}
         <MobilePayView
@@ -1201,7 +1114,7 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                 Income:   'from-emerald-500 to-teal-600',
                 Debt:     'from-rose-500 to-pink-600',
                 Expense:  'from-slate-600 to-slate-800',
-                Discount: 'from-purple-500 to-violet-600',
+                Discount: 'from-[#1499AD] to-[#0E7A8A]',
                 Refund:   'from-amber-500 to-orange-600',
               };
               const grad = gradientMap[sp.type] || gradientMap.Income;
@@ -1257,8 +1170,8 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                         {doc && (
                           <div className="flex items-center justify-between px-4 py-2.5">
                             <div className="flex items-center gap-2">
-                              <div className="w-6 h-6 rounded-lg bg-purple-100 flex items-center justify-center shrink-0">
-                                <Stethoscope className="w-3.5 h-3.5 text-purple-600" />
+                              <div className="w-6 h-6 rounded-lg bg-teal-50 flex items-center justify-center shrink-0">
+                                <Stethoscope className="w-3.5 h-3.5 text-[#1499AD]" />
                               </div>
                               <span className="text-[11px] text-slate-500 font-semibold">{t('common.doctor')}</span>
                             </div>
@@ -1283,9 +1196,9 @@ onClose={() => { setShowPlanInvoiceModal(false); setSelectedPlanForInvoice(null)
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">{t('payments.planOriginalPrice')}</p>
                             <p className="text-[12px] font-[900] text-slate-800 break-words">{origPrice == null ? '…' : formatCurrency(origPrice)}</p>
                           </div>
-                          <div className="rounded-2xl bg-purple-50/60 border border-purple-100 p-3">
-                            <p className="text-[8px] font-black text-purple-500 uppercase tracking-widest mb-1">{t('payments.discountApplied')}</p>
-                            <p className="text-[12px] font-[900] text-purple-700">{discPct}% ({discAmt.toLocaleString('ru-RU')} UZS)</p>
+                          <div className="rounded-2xl bg-teal-50/60 border border-teal-100 p-3">
+                            <p className="text-[8px] font-black text-[#0E7A8A] uppercase tracking-widest mb-1">{t('payments.discountApplied')}</p>
+                            <p className="text-[12px] font-[900] text-[#0E7A8A]">{discPct}% ({discAmt.toLocaleString('ru-RU')} UZS)</p>
                           </div>
                           <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-3">
                             <p className="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1">{t('payments.totalAfterDiscount')}</p>

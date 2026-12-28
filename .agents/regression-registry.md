@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Tezkor SUMMA — ramkasiz maydon va ajratilmagan nollar
+- **Sana:** 2026-12-28
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/WalkInIntakeSections.jsx`](src/components/patients/WalkInIntakeSections.jsx)
+  - [`src/lib/walkInBilling.js`](src/lib/walkInBilling.js)
+  - [`src/lib/walkInBilling.test.js`](src/lib/walkInBilling.test.js)
+  - [`scripts/assert-walkin-tezkor.mjs`](scripts/assert-walkin-tezkor.mjs)
+- **Muammo Tavsifi:** TEZKOR «Yangi bemor qo'shish» oynasida `XIZMAT` ramkali input edi, `SUMMA` esa chegarasiz `100000` ko'rinardi. Mingliklar bo'sh joy bilan ajralmasdi.
+- **Sababi:** Desktop Summa oddiy `<input>` edi va classda `border` yo'q edi. Katalog narxi ba'zan formatlansa ham, yozish paytida guruhlash yo'q edi.
+- **Qanday tuzatildi:** Summa Xizmat bilan bir xil yumaloq ramkali input oldi. Qiymat katalogdan va yozishda `100 000` kabi bo'sh joy bilan chiqadi. Saqlanadigan summa butun sonligicha qoladi. Bo'sh/nol holatda placeholder `0` ko'rinadi.
+- **Qaytalamaslik choralari:** Desktop Summa classidan `border border-slate-200` ni olib tashlamang. `formatWalkInAmountDisplay` / `nextWalkInAmountInput` ni chetlab o'tmang. `node --test src/lib/walkInBilling.test.js` o'tsin.
+
 ### Tezkor — REJA/YAKUN olib tashlandi, Xizmat + Summa bitta Saqlash
 - **Sana:** 2026-12-28
 - **Tuzatilgan Fayllar:**

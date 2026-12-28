@@ -7,7 +7,10 @@ import {
   WALK_IN_PAY_METHODS,
   filterWalkInServices,
   findExactWalkInService,
+  formatWalkInAmountDisplay,
+  nextWalkInAmountInput,
   parseWalkInChargeAmount,
+  restoreWalkInAmountCaret,
 } from '@/lib/walkInBilling';
 
 function dropdownBox(anchor) {
@@ -48,6 +51,8 @@ export default function WalkInIntakeSections({
   const [box, setBox] = useState(null);
   const blurTimer = useRef(null);
   const inputRef = useRef(null);
+  const amountInputRef = useRef(null);
+  const pendingAmountCaret = useRef(null);
   const payRef = useRef(null);
   const nameRef = useRef(serviceName);
   const amountRef = useRef(amountRaw);
@@ -57,7 +62,8 @@ export default function WalkInIntakeSections({
     () => filterWalkInServices(services, serviceName),
     [services, serviceName],
   );
-  const parsed = parseWalkInChargeAmount(amountRaw);
+  const amountDisplay = formatWalkInAmountDisplay(amountRaw);
+  const parsed = parseWalkInChargeAmount(amountDisplay);
   const showPay = parsed.ok && parsed.amount > 0;
   const query = String(serviceName || '').trim();
   const showSuggest = open && (query.length > 0 || services.length > 0);
@@ -77,6 +83,13 @@ export default function WalkInIntakeSections({
   }, [showSuggest, serviceName, suggestions.length]);
 
   useEffect(() => () => { if (blurTimer.current) clearTimeout(blurTimer.current); }, []);
+
+  useLayoutEffect(() => {
+    if (pendingAmountCaret.current == null || !amountInputRef.current) return;
+    const caret = pendingAmountCaret.current;
+    pendingAmountCaret.current = null;
+    restoreWalkInAmountCaret(amountInputRef.current, caret);
+  }, [amountDisplay]);
 
   useEffect(() => {
     if (!showPay) return;
@@ -102,12 +115,21 @@ export default function WalkInIntakeSections({
     if (exact) onPickService?.(exact, { keepAmount: Boolean(String(amountRef.current || '').trim()) });
   };
 
-  const fieldClass = compact
-    ? 'wiz-input'
-    : 'h-9 rounded-lg text-sm border-slate-200 focus:border-slate-400 focus:ring-0 w-full';
+  const amountFieldClass = compact
+    ? 'wiz-input !pl-3 !pr-12'
+    : 'flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 pr-12 text-sm outline-none focus:border-slate-400';
   const labelClass = compact
     ? 'wiz-label'
     : 'text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block';
+
+  const changeAmount = (event) => {
+    const incoming = event.target.value;
+    const caret = typeof event.target.selectionStart === 'number' ? event.target.selectionStart : incoming.length;
+    const inputType = event.nativeEvent?.inputType || '';
+    const next = nextWalkInAmountInput(amountDisplay, incoming, caret, inputType);
+    pendingAmountCaret.current = next.caret;
+    onAmountRawChange?.(next.value);
+  };
 
   return (
     <div className={cn(compact ? 'space-y-3' : 'mt-1')} data-testid="walkin-intake" data-walk-in-simple="1">
@@ -141,18 +163,28 @@ export default function WalkInIntakeSections({
         </div>
         <div className="min-w-0">
           <p className={labelClass}>{t('patients.quick.amountLabel')}</p>
-          <input
-            data-testid="walkin-paid-amount"
-            inputMode="decimal"
-            value={amountRaw}
-            onChange={(e) => onAmountRawChange?.(e.target.value)}
-            placeholder={t('patients.quick.amountPlaceholder')}
-            className={cn(
-              compact ? 'wiz-input !pl-3' : fieldClass,
-              'tabular-nums font-semibold',
-              parsed.ok ? '' : 'border-rose-400',
-            )}
-          />
+          <div className="relative">
+            <input
+              ref={amountInputRef}
+              data-testid="walkin-paid-amount"
+              inputMode="numeric"
+              autoComplete="off"
+              value={amountDisplay}
+              onChange={changeAmount}
+              placeholder={t('patients.quick.amountPlaceholder')}
+              className={cn(
+                amountFieldClass,
+                'tabular-nums font-semibold',
+                parsed.ok ? '' : 'border-rose-400',
+              )}
+            />
+            <span
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400"
+              data-testid="walkin-amount-currency"
+            >
+              {t('common.currency')}
+            </span>
+          </div>
           {!parsed.ok && (
             <p className="mt-1 text-[11px] font-bold text-rose-600" data-testid="walkin-paid-error">
               {t('patients.quick.amountInvalid')}
