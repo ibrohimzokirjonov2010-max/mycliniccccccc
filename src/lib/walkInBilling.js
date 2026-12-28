@@ -43,6 +43,113 @@ function normalizeAmountText(raw) {
   return String(raw ?? '').trim().replace(/\s/g, '').replace(',', '.');
 }
 
+const WALK_IN_AMOUNT_MAX_DIGITS = 10;
+
+function amountDigits(raw) {
+  return String(raw ?? '').replace(/\D/g, '');
+}
+
+function significantAmountDigits(raw) {
+  const digits = amountDigits(raw).replace(/^0+/, '');
+  return digits.slice(0, WALK_IN_AMOUNT_MAX_DIGITS);
+}
+
+function firstDiffIndex(previous, next) {
+  const limit = Math.min(previous.length, next.length);
+  for (let i = 0; i < limit; i += 1) {
+    if (previous[i] !== next[i]) return i;
+  }
+  return limit;
+}
+
+function removeDigitAt(digits, index) {
+  if (index < 0 || index >= digits.length) return digits;
+  return digits.slice(0, index) + digits.slice(index + 1);
+}
+
+function caretFromDigitCount(formatted, digitCount) {
+  const value = String(formatted ?? '');
+  if (digitCount <= 0) return 0;
+  let seen = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    if (!/\d/.test(value[i])) continue;
+    seen += 1;
+    if (seen >= digitCount) {
+      const next = i + 1;
+      return value[next] === ' ' ? next + 1 : next;
+    }
+  }
+  return value.length;
+}
+
+/**
+ * Display a walk-in charge with space thousands separators.
+ * Empty and all-zero values stay empty so the placeholder `0` can show.
+ */
+export function formatWalkInAmountDisplay(raw) {
+  const digits = significantAmountDigits(raw);
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+/**
+ * Apply one edit to the SUMMA field. Non-digits are stripped, thousands are
+ * grouped with spaces, and backspace/delete on a grouping space also removes
+ * the neighbouring digit so the caret does not stick.
+ */
+export function nextWalkInAmountInput(previous, next, caret = String(next ?? '').length, inputType = '') {
+  const prev = String(previous ?? '');
+  const raw = String(next ?? '');
+  const pos = Math.max(0, Math.min(Number(caret) || 0, raw.length));
+
+  if (!raw.trim() || !amountDigits(raw)) return { value: '', caret: 0 };
+
+  let workingDigits = significantAmountDigits(raw);
+  const prevDigits = amountDigits(prev);
+  const nextDigits = amountDigits(raw);
+  const shorter = raw.length < prev.length;
+
+  if (shorter && prevDigits === nextDigits && prevDigits.length > 0) {
+    const diff = firstDiffIndex(prev, raw);
+    const removed = prev[diff] || '';
+    if (removed && /\D/.test(removed)) {
+      const forward = inputType === 'deleteContentForward';
+      const digitIndex = forward
+        ? amountDigits(raw.slice(0, pos)).length
+        : amountDigits(raw.slice(0, pos)).length - 1;
+      workingDigits = significantAmountDigits(removeDigitAt(nextDigits, digitIndex));
+    }
+  }
+
+  const value = formatWalkInAmountDisplay(workingDigits);
+  if (!value) return { value: '', caret: 0 };
+
+  if (inputType === 'insertFromPaste' || inputType === 'insertFromDrop') {
+    return { value, caret: value.length };
+  }
+
+  const digitsBefore = amountDigits(raw.slice(0, pos));
+  const significantBefore = digitsBefore.replace(/^0+/, '');
+  let digitCount = significantBefore.length;
+  if (workingDigits !== significantAmountDigits(raw) && inputType !== 'deleteContentForward') {
+    digitCount = Math.max(0, digitCount - 1);
+  }
+  return { value, caret: caretFromDigitCount(value, digitCount) };
+}
+
+export function restoreWalkInAmountCaret(element, caret) {
+  if (!element || typeof element.setSelectionRange !== 'function') return;
+  const apply = () => {
+    try {
+      element.setSelectionRange(caret, caret);
+    } catch {
+      /* ignore unsupported input types */
+    }
+  };
+  apply();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+}
+
 /**
  * Parse a typed charge. Empty means 0 (no quick service).
  * Rejects negatives and non-numeric text. Amount is the billed total.
