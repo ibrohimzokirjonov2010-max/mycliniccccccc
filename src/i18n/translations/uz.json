@@ -1032,7 +1032,17 @@
     "emptyNone": "Hali birorta bemor ro'yxatga olinmagan. Birinchi bemorni tizimga qo'shing.",
     "rowNumber": "Tartib raqami",
     "deleteConfirmAll": "Haqiqatan ham bu bemorni va unga tegishli barcha ma'lumotlarni o'chirmoqchimisiz?",
-    "clearDoctorFilter": "Shifokor filtrini olib tashlash"
+    "clearDoctorFilter": "Shifokor filtrini olib tashlash",
+    "listManageSubtitle": "Bemorlar ro'yxati va boshqaruv",
+    "filterPill": "Filtr",
+    "allWithCount": "Barchasi ({count})",
+    "statusActivePatient": "Faol bemor",
+    "statusNewPatient": "Yangi bemor",
+    "statusInTreatment": "Davolanishda",
+    "statusWaiting": "Kutmoqda",
+    "sortByName": "Ism bo'yicha",
+    "sortByDebt": "Qarz bo'yicha",
+    "sortByCreated": "Ro'yxat sanasi"
   },
   "appointments": {
     "title": "Uchrashuvlar",

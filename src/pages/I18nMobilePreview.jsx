@@ -22,6 +22,7 @@ function seedPreviewStore() {
   localStorage.setItem('clinic_id', CLINIC_ID);
   localStorage.setItem('current_clinic_id', CLINIC_ID);
   localStorage.setItem('clinic_plan', 'premium');
+  localStorage.setItem('crm_billing_token', 'preview-token');
   localStorage.setItem('user_data', JSON.stringify(user));
   localStorage.setItem('user_id', user.id);
   localStorage.setItem('user_role', 'admin');

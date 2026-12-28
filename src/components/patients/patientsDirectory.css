@@ -1,0 +1,200 @@
+.patients-directory {
+  --pd-brand: #1499ad;
+  --pd-brand-dark: #0e7a8a;
+  --pd-brand-mid: #1ba0b0;
+  --pd-soft: #eaf7f9;
+  --pd-tint: #f0fafb;
+  --pd-ink: #0f172a;
+  --pd-muted: #64748b;
+  --pd-line: #e8eef2;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.patients-directory-search-row {
+  min-width: 0;
+}
+
+.patients-directory-search {
+  height: 3rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.patients-directory-search:focus {
+  border-color: #1499ad;
+  box-shadow: 0 0 0 3px rgba(20, 153, 173, 0.12);
+  outline: none;
+}
+
+.patients-directory-pills {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.patients-directory-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.patients-directory-pill {
+  flex: 0 0 auto;
+  height: 2.35rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.patients-directory-pill.is-active {
+  background: #1499ad;
+  border-color: #1499ad;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -12px rgba(20, 153, 173, 0.9);
+}
+
+.patients-directory-card {
+  width: 100%;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 1.25rem;
+  box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.28);
+  padding: 0.85rem 0.8rem;
+}
+
+.patients-directory-card:hover {
+  border-color: rgba(20, 153, 173, 0.28);
+}
+
+.patients-directory-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.patients-directory-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.patients-directory-divider {
+  width: 1px;
+  align-self: stretch;
+  background: #e8eef2;
+  flex-shrink: 0;
+}
+
+.patients-directory-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.patients-directory-status .dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.patients-directory-status.is-active {
+  background: #ecfdf5;
+  color: #047857;
+}
+.patients-directory-status.is-active .dot { background: #10b981; }
+
+.patients-directory-status.is-new {
+  background: #eaf7f9;
+  color: #0e7a8a;
+}
+.patients-directory-status.is-new .dot { background: #1499ad; }
+
+.patients-directory-status.is-treatment {
+  background: #fffbeb;
+  color: #b45309;
+}
+.patients-directory-status.is-treatment .dot { background: #f59e0b; }
+
+.patients-directory-status.is-waiting,
+.patients-directory-status.is-inactive {
+  background: #f1f5f9;
+  color: #475569;
+}
+.patients-directory-status.is-waiting .dot,
+.patients-directory-status.is-inactive .dot { background: #94a3b8; }
+
+.patients-directory-filter-panel {
+  border-radius: 1.15rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .patients-directory-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+
+  .patients-directory-card-meta {
+    justify-content: space-between;
+    padding-top: 0.5rem;
+    border-top: 1px solid #eef3f6;
+  }
+
+  .patients-directory-divider {
+    display: none;
+  }
+
+  .patients-directory-card-meta .text-right,
+  .patients-directory-card-meta p {
+    text-align: left;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 430px) {
+  .patients-directory-search-row {
+    flex-wrap: wrap;
+  }
+
+  .patients-directory-search-row > label {
+    flex: 1 1 100%;
+  }
+
+  .patients-directory-search-row > div {
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .patients-directory-card {
+    padding: 1rem 1.05rem;
+  }
+}
