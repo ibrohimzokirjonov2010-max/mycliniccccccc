@@ -13,6 +13,18 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Tezkor — REJA/YAKUN olib tashlandi, Xizmat + Summa bitta Saqlash
+- **Sana:** 2026-12-28
+- **Tuzatilgan Fayllar:**
+  - [`src/components/patients/NewPatientFlow.jsx`](src/components/patients/NewPatientFlow.jsx)
+  - [`src/components/patients/WalkInIntakeSections.jsx`](src/components/patients/WalkInIntakeSections.jsx)
+  - [`src/lib/walkInBilling.js`](src/lib/walkInBilling.js)
+  - [`src/components/patients/QuickPatientModal.jsx`](src/components/patients/QuickPatientModal.jsx)
+- **Muammo Tavsifi:** TEZKOR «Yangi bemor qo'shish» oynasida BEMOR → REJA → YAKUN qadamlari turardi. Walk-in qabul uchun xizmat qidiruvi va summa birinchi oynada, bitta Saqlash bilan yopilishi kerak edi.
+- **Sababi:** Tezkor oqim to'liq `NewPatientFlow` sehrgarini ochardi. Xizmat chiplari va alohida to'lov/qarz bloki bir bosishlik qabulni uzaytirardi.
+- **Qanday tuzatildi:** Walk-in rejimida stepper yashirin. Ixtiyoriy Xizmat combobox va tahrirlanadigan Summa qo'shildi. Katalogdan tanlansa narx to'ldiriladi, qo'lda o'zgartirish mumkin. Saqlash bemorni yozadi; xizmat va summa bo'lsa yakunlangan reja, `Debt`, default `Cash` `Income` va `syncPatientBalance`. Bemorlar sahifasidagi sehrgar o'zgarmagan.
+- **Qaytalamaslik choralari:** Bemorlar sahifasidagi `NewPatientFlow` ga `isWalkIn` bermang. Walk-in qarzini reja ustiga ikkinchi marta qo'shmang. Tezkor oynaga REJA/YAKUN stepperini qaytarmang. `node --test src/lib/walkInBilling.test.js` o'tsin.
+
 ### Implant rejasi Qarzdorlikka yozilmaydi va REJA SUMMASI ikki marta hisoblanadi
 - **Sana:** 2026-12-27
 - **Tuzatilgan Fayllar:**

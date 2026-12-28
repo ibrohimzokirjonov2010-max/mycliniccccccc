@@ -1,184 +1,216 @@
-import { useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Search } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { cn, formatMoneyAmount } from '@/lib/utils';
 import {
   WALK_IN_PAY_METHODS,
   filterWalkInServices,
-  parseWalkInPaidAmount,
-  walkInDebt,
-  walkInServicesTotal,
+  findExactWalkInService,
+  parseWalkInChargeAmount,
 } from '@/lib/walkInBilling';
+
+function dropdownBox(anchor) {
+  if (!anchor || typeof window === 'undefined') return null;
+  const rect = anchor.getBoundingClientRect();
+  const gap = 4;
+  const maxH = 208;
+  const spaceBelow = window.innerHeight - rect.bottom - gap;
+  const spaceAbove = rect.top - gap;
+  const openUp = spaceBelow < 140 && spaceAbove > spaceBelow;
+  const height = Math.min(maxH, Math.max(96, openUp ? spaceAbove : spaceBelow));
+  return {
+    position: 'fixed',
+    left: Math.max(8, rect.left),
+    width: Math.min(rect.width, window.innerWidth - 16),
+    zIndex: 420,
+    pointerEvents: 'auto',
+    maxHeight: height,
+    ...(openUp
+      ? { bottom: window.innerHeight - rect.top + gap }
+      : { top: rect.bottom + gap }),
+  };
+}
 
 export default function WalkInIntakeSections({
   services = [],
-  selected = [],
-  onAdd,
-  onRemove,
-  paidRaw,
-  onPaidRawChange,
-  method,
+  serviceName = '',
+  onServiceNameChange,
+  amountRaw = '',
+  onAmountRawChange,
+  method = 'Cash',
   onMethodChange,
+  onPickService,
   compact = false,
 }) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [box, setBox] = useState(null);
   const blurTimer = useRef(null);
-  const selectedIds = useMemo(() => selected.map((row) => row.id), [selected]);
+  const inputRef = useRef(null);
+  const payRef = useRef(null);
+  const nameRef = useRef(serviceName);
+  const amountRef = useRef(amountRaw);
+  nameRef.current = serviceName;
+  amountRef.current = amountRaw;
   const suggestions = useMemo(
-    () => filterWalkInServices(services, query, selectedIds),
-    [services, query, selectedIds],
+    () => filterWalkInServices(services, serviceName),
+    [services, serviceName],
   );
-  const total = walkInServicesTotal(selected);
-  const parsed = parseWalkInPaidAmount(paidRaw, total);
-  const paid = parsed.ok ? parsed.paid : 0;
-  const debt = walkInDebt(total, paid);
-  const showPay = selected.length > 0;
+  const parsed = parseWalkInChargeAmount(amountRaw);
+  const showPay = parsed.ok && parsed.amount > 0;
+  const query = String(serviceName || '').trim();
+  const showSuggest = open && (query.length > 0 || services.length > 0);
 
-  const pick = (service) => {
-    onAdd?.(service);
-    setQuery('');
-    setOpen(true);
+  const place = () => setBox(dropdownBox(inputRef.current));
+
+  useLayoutEffect(() => {
+    if (!showSuggest) return undefined;
+    place();
+    const onWin = () => place();
+    window.addEventListener('resize', onWin);
+    window.addEventListener('scroll', onWin, true);
+    return () => {
+      window.removeEventListener('resize', onWin);
+      window.removeEventListener('scroll', onWin, true);
+    };
+  }, [showSuggest, serviceName, suggestions.length]);
+
+  useEffect(() => () => { if (blurTimer.current) clearTimeout(blurTimer.current); }, []);
+
+  useEffect(() => {
+    if (!showPay) return;
+    payRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [showPay]);
+
+  const clearBlurTimer = () => {
+    if (blurTimer.current) {
+      clearTimeout(blurTimer.current);
+      blurTimer.current = null;
+    }
   };
 
-  return (
-    <div className={cn('space-y-3', compact ? '' : 'mt-1')} data-testid="walkin-intake">
-      <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5" data-testid="walkin-services">
-        <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-2">
-          {t('patients.quick.servicesTitle')}
-        </p>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-          <input
-            data-testid="walkin-service-search"
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
-            onFocus={() => setOpen(true)}
-            onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 120); }}
-            placeholder={t('patients.quick.servicesSearch')}
-            className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-900 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-            autoComplete="off"
-          />
-          {open && (
-            <div
-              className="absolute left-0 right-0 top-[calc(100%+4px)] z-[230] max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
-              data-testid="walkin-service-suggest"
-              onMouseDown={(e) => e.preventDefault()}
-            >
-              {suggestions.length === 0 ? (
-                <p className="px-3 py-2.5 text-[12px] font-medium text-slate-400">
-                  {services.length === 0 ? t('patients.quick.priceListEmpty') : t('patients.quick.servicesNoMatch')}
-                </p>
-              ) : suggestions.map((service) => (
-                <button
-                  key={service.id}
-                  type="button"
-                  data-testid="walkin-service-option"
-                  data-service-name={service.name}
-                  onClick={() => pick(service)}
-                  className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-emerald-50"
-                >
-                  <span className="truncate text-[13px] font-bold text-slate-800">{service.name}</span>
-                  <span className="shrink-0 text-[12px] font-black tabular-nums text-emerald-700">
-                    {formatMoneyAmount(Number(service.price) || 0)} {t('common.currency')}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {selected.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-2.5" data-testid="walkin-service-chips">
-            {selected.map((service) => (
-              <span
-                key={service.id}
-                data-testid="walkin-service-chip"
-                className="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-[12px] font-bold text-emerald-800"
-              >
-                <span className="truncate">{service.name}</span>
-                <span className="tabular-nums text-emerald-700">{formatMoneyAmount(Number(service.price) || 0)}</span>
-                <button
-                  type="button"
-                  data-testid="walkin-service-remove"
-                  aria-label={t('patients.quick.removeService')}
-                  onClick={() => onRemove?.(service.id)}
-                  className="w-4 h-4 rounded-full flex items-center justify-center text-emerald-700 hover:bg-emerald-100"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </section>
+  const pick = (service) => {
+    clearBlurTimer();
+    onPickService?.(service);
+    setOpen(false);
+  };
 
-      {showPay && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-3.5" data-testid="walkin-payment">
-          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-2">
-            {t('patients.quick.paymentTitle')}
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="block">
-              <span className="block text-[11px] font-bold text-slate-500 mb-1">{t('patients.quick.paidNow')}</span>
-              <input
-                data-testid="walkin-paid-amount"
-                inputMode="decimal"
-                value={paidRaw}
-                onChange={(e) => onPaidRawChange?.(e.target.value)}
-                className={cn(
-                  'w-full h-11 px-3 rounded-xl border bg-slate-50 text-[14px] font-black tabular-nums text-slate-900 outline-none focus:bg-white focus:ring-2',
-                  parsed.ok ? 'border-slate-200 focus:border-emerald-400 focus:ring-emerald-100' : 'border-rose-300 focus:border-rose-400 focus:ring-rose-100',
-                )}
-              />
-            </label>
-            <div>
-              <span className="block text-[11px] font-bold text-slate-500 mb-1">{t('patients.quick.payMethod')}</span>
-              <div className="flex flex-wrap gap-1.5" data-testid="walkin-pay-methods">
-                {WALK_IN_PAY_METHODS.map((item) => {
-                  const on = method === item.value;
-                  return (
-                    <button
-                      key={item.value}
-                      type="button"
-                      data-testid={`walkin-pay-${item.value}`}
-                      onClick={() => onMethodChange?.(item.value)}
-                      className={cn(
-                        'px-2.5 py-1.5 rounded-full border text-[11px] font-bold transition-colors',
-                        on ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100',
-                      )}
-                    >
-                      {on ? '✓ ' : ''}{t(item.labelKey)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+  const commitTypedName = () => {
+    const typed = inputRef.current?.value ?? nameRef.current;
+    const exact = findExactWalkInService(services, typed);
+    if (exact) onPickService?.(exact, { keepAmount: Boolean(String(amountRef.current || '').trim()) });
+  };
+
+  const fieldClass = compact
+    ? 'wiz-input'
+    : 'h-9 rounded-lg text-sm border-slate-200 focus:border-slate-400 focus:ring-0 w-full';
+  const labelClass = compact
+    ? 'wiz-label'
+    : 'text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block';
+
+  return (
+    <div className={cn(compact ? 'space-y-3' : 'mt-1')} data-testid="walkin-intake" data-walk-in-simple="1">
+      <div className={cn('grid gap-3', compact ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2')}>
+        <div className="min-w-0">
+          <p className={labelClass}>{t('common.service')}</p>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <input
+              ref={inputRef}
+              data-testid="walkin-service-search"
+              value={serviceName}
+              onChange={(e) => { clearBlurTimer(); onServiceNameChange?.(e.target.value); setOpen(true); }}
+              onFocus={() => { clearBlurTimer(); setOpen(true); place(); }}
+              onBlur={() => {
+                clearBlurTimer();
+                blurTimer.current = setTimeout(() => {
+                  setOpen(false);
+                  commitTypedName();
+                }, 120);
+              }}
+              placeholder={t('patients.quick.servicePlaceholder')}
+              className={cn(
+                compact
+                  ? 'wiz-input'
+                  : 'flex h-9 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none focus:border-slate-400',
+              )}
+              autoComplete="off"
+            />
           </div>
+        </div>
+        <div className="min-w-0">
+          <p className={labelClass}>{t('patients.quick.amountLabel')}</p>
+          <input
+            data-testid="walkin-paid-amount"
+            inputMode="decimal"
+            value={amountRaw}
+            onChange={(e) => onAmountRawChange?.(e.target.value)}
+            placeholder={t('patients.quick.amountPlaceholder')}
+            className={cn(
+              compact ? 'wiz-input !pl-3' : fieldClass,
+              'tabular-nums font-semibold',
+              parsed.ok ? '' : 'border-rose-400',
+            )}
+          />
           {!parsed.ok && (
-            <p className="mt-2 text-[12px] font-bold text-rose-600" data-testid="walkin-paid-error">
-              {parsed.reason === 'exceeds' ? t('patients.quick.paidExceedsTotal') : t('patients.quick.paidInvalid')}
+            <p className="mt-1 text-[11px] font-bold text-rose-600" data-testid="walkin-paid-error">
+              {t('patients.quick.amountInvalid')}
             </p>
           )}
-          <div className="mt-3 grid grid-cols-3 gap-2" data-testid="walkin-pay-summary">
-            <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('common.total')}</p>
-              <p className="text-[13px] font-black tabular-nums text-slate-900">{formatMoneyAmount(total)}</p>
-            </div>
-            <div className="rounded-xl bg-emerald-50 px-2.5 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">{t('patients.quick.paidNow')}</p>
-              <p className="text-[13px] font-black tabular-nums text-emerald-800">{formatMoneyAmount(paid)}</p>
-            </div>
-            <div className={cn('rounded-xl px-2.5 py-2', debt > 0 ? 'bg-amber-50' : 'bg-slate-50')}>
-              <p className={cn('text-[10px] font-bold uppercase tracking-wider', debt > 0 ? 'text-amber-600' : 'text-slate-400')}>
-                {t('patients.quick.remainingDebt')}
-              </p>
-              <p className={cn('text-[13px] font-black tabular-nums', debt > 0 ? 'text-amber-800' : 'text-slate-700')}>
-                {formatMoneyAmount(debt)}
-              </p>
-            </div>
-          </div>
-        </section>
+        </div>
+      </div>
+
+      {showPay && (
+        <div ref={payRef} className="mt-2 mb-1 flex flex-wrap gap-1.5" data-testid="walkin-pay-methods">
+          {WALK_IN_PAY_METHODS.map((item) => {
+            const on = method === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                data-testid={`walkin-pay-${item.value}`}
+                onClick={() => onMethodChange?.(item.value)}
+                className={cn(
+                  'px-2.5 py-1 rounded-full border text-[11px] font-bold transition-colors',
+                  on ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100',
+                )}
+              >
+                {t(item.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {showSuggest && box && typeof document !== 'undefined' && createPortal(
+        <div
+          className="overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
+          style={box}
+          data-testid="walkin-service-suggest"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {suggestions.length === 0 ? (
+            <p className="px-3 py-2.5 text-[12px] font-medium text-slate-400">
+              {services.length === 0 ? t('patients.quick.priceListEmpty') : t('patients.quick.servicesNoMatch')}
+            </p>
+          ) : suggestions.map((service) => (
+            <button
+              key={service.id}
+              type="button"
+              data-testid="walkin-service-option"
+              data-service-name={service.name}
+              onClick={() => pick(service)}
+              className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-emerald-50"
+            >
+              <span className="truncate text-[13px] font-bold text-slate-800">{service.name}</span>
+              <span className="shrink-0 text-[12px] font-black tabular-nums text-emerald-700">
+                {formatMoneyAmount(Number(service.price) || 0)} {t('common.currency')}
+              </span>
+            </button>
+          ))}
+        </div>,
+        document.body,
       )}
     </div>
   );

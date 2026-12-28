@@ -5,7 +5,10 @@ import { computePatientBalances } from './paymentDebt.js';
 import {
   clampWalkInPaidInput,
   filterWalkInServices,
+  findExactWalkInService,
+  parseWalkInChargeAmount,
   parseWalkInPaidAmount,
+  resolveWalkInQuickCharge,
   walkInDebt,
   walkInServicesTotal,
 } from './walkInBilling.js';
@@ -21,8 +24,10 @@ const catalog = [
 test('walk-in search matches partial service names and hides already selected rows', () => {
   assert.deepEqual(filterWalkInServices(catalog, 'k').map((row) => row.name), ['Konsultatsiya']);
   assert.deepEqual(filterWalkInServices(catalog, 'kons').map((row) => row.name), ['Konsultatsiya']);
+  assert.deepEqual(filterWalkInServices(catalog, 'r').map((row) => row.name), ['Rentgen']);
   assert.deepEqual(filterWalkInServices(catalog, 'rent').map((row) => row.name), ['Rentgen']);
   assert.deepEqual(filterWalkInServices(catalog, 'rent', ['s2']).map((row) => row.name), []);
+  assert.equal(findExactWalkInService(catalog, 'konsultatsiya')?.id, 's1');
 });
 
 test('walk-in totals, partial pay, zero pay, and invalid amounts', () => {
@@ -38,6 +43,35 @@ test('walk-in totals, partial pay, zero pay, and invalid amounts', () => {
   assert.equal(clampWalkInPaidInput('nope', 180000), '');
 });
 
+test('quick Xizmat + Summa is optional, editable, and defaults to a paid cash visit', () => {
+  assert.deepEqual(parseWalkInChargeAmount(''), { ok: true, amount: 0, empty: true });
+  assert.deepEqual(parseWalkInChargeAmount('200 000'), { ok: true, amount: 200000, empty: false });
+  assert.equal(parseWalkInChargeAmount('abc').ok, false);
+
+  assert.deepEqual(resolveWalkInQuickCharge({}), {
+    ok: true, bill: false, name: '', amount: 0, paid: 0, method: 'Cash',
+  });
+  assert.equal(resolveWalkInQuickCharge({ serviceName: 'Konsultatsiya' }).reason, 'needAmount');
+  assert.equal(resolveWalkInQuickCharge({ amountRaw: '100000' }).reason, 'needService');
+
+  const cash = resolveWalkInQuickCharge({
+    serviceName: 'Konsultatsiya',
+    amountRaw: '80 000',
+    method: 'Cash',
+  });
+  assert.equal(cash.bill, true);
+  assert.equal(cash.amount, 80000);
+  assert.equal(cash.paid, 80000);
+
+  const debt = resolveWalkInQuickCharge({
+    serviceName: 'Rentgen',
+    amountRaw: '80000',
+    method: 'Debt',
+  });
+  assert.equal(debt.paid, 0);
+  assert.equal(debt.amount, 80000);
+});
+
 test('plan total plus income leaves the unpaid remainder on the clinic ledger', () => {
   const plans = [{ id: 'plan-1', patient_id: 'p1', status: 'Planned', total_price: 180000, services: [] }];
   const payments = [
@@ -49,9 +83,27 @@ test('plan total plus income leaves the unpaid remainder on the clinic ledger', 
   assert.equal(totals.p1.totalPaid, 50000);
 });
 
-test('Tezkor opens the full registration flow and keeps the Patients page wizard unchanged', () => {
+test('completed walk-in cash payment clears debt on the same ledger', () => {
+  const plans = [{
+    id: 'plan-1',
+    patient_id: 'p1',
+    status: 'completed',
+    total_price: 100000,
+    services: [{ service_name: 'Konsultatsiya', price: 100000, completed: true, status: 'completed' }],
+  }];
+  const payments = [
+    { id: 'd1', patient_id: 'p1', type: 'Debt', amount: 100000, notes: 'Linked to Plan: plan-1', plan_id: 'plan-1' },
+    { id: 'i1', patient_id: 'p1', type: 'Income', amount: 100000, notes: 'Linked to Plan: plan-1', plan_id: 'plan-1' },
+  ];
+  const { totals } = computePatientBalances(payments, plans);
+  assert.equal(totals.p1.currentDebt, 0);
+  assert.equal(totals.p1.totalPaid, 100000);
+});
+
+test('Tezkor opens a single registration screen and keeps the Patients page wizard unchanged', () => {
   const host = read('../components/patients/QuickPatientModal.jsx');
   const flow = read('../components/patients/NewPatientFlow.jsx');
+  const intake = read('../components/patients/WalkInIntakeSections.jsx');
   const patients = read('../pages/Patients.jsx');
   const sidebar = read('../components/layout/Sidebar.jsx');
   const mobile = read('../components/layout/NativeMobileLayout.jsx');
@@ -67,6 +119,12 @@ test('Tezkor opens the full registration flow and keeps the Patients page wizard
   assert.match(flow, /type: 'Debt'/);
   assert.match(flow, /type: 'Income'/);
   assert.match(flow, /patientSaveLockRef/);
+  assert.match(flow, /!walkIn && <div className="wizard-stepper-full/);
+  assert.match(flow, /status: 'completed'/);
+  assert.match(flow, /if \(walkIn\) \{\s*setStep\(1\);\s*onClose\?\.\(\);/s);
+  assert.match(intake, /walkin-service-search/);
+  assert.match(intake, /walkin-paid-amount/);
+  assert.match(intake, /createPortal/);
 
   assert.match(patients, /<NewPatientFlow/);
   assert.doesNotMatch(patients, /isWalkIn/);

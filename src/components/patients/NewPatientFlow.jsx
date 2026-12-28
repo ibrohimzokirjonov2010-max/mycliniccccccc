@@ -54,7 +54,7 @@ import { planAdvanceDecision, withTimeout } from '@/lib/wizardPlanAdvance';
 import { createPatientSaveId, NETWORK_FAILURE_MESSAGE } from '@/lib/patientSave';
 import { userFacingWriteError } from '@/api/entityWrite';
 import WalkInIntakeSections from '@/components/patients/WalkInIntakeSections';
-import { parseWalkInPaidAmount, walkInServicesTotal } from '@/lib/walkInBilling';
+import { findExactWalkInService, resolveWalkInQuickCharge } from '@/lib/walkInBilling';
 import { syncPatientBalance } from '@/lib/treatmentDelete';
 
 function WizardSaveError({ message, onRetry, prefix, className }) {
@@ -387,11 +387,15 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
   const patientSaveLockRef = useRef(createSubmitLock());
   const wizardWasOpenRef = useRef(false);
   const walkInBilledRef = useRef(false);
-  const [walkInSelected, setWalkInSelected] = useState([]);
-  const [walkInPaidRaw, setWalkInPaidRaw] = useState('');
-  const [walkInPaidTouched, setWalkInPaidTouched] = useState(false);
+  const [walkInServiceName, setWalkInServiceName] = useState('');
+  const [walkInServiceId, setWalkInServiceId] = useState('');
+  const [walkInAmountRaw, setWalkInAmountRaw] = useState('');
   const [walkInMethod, setWalkInMethod] = useState('Cash');
-  const walkInTotal = walkInServicesTotal(walkInSelected);
+  const walkInCharge = useMemo(() => resolveWalkInQuickCharge({
+    serviceName: walkInServiceName,
+    amountRaw: walkInAmountRaw,
+    method: walkInMethod,
+  }), [walkInServiceName, walkInAmountRaw, walkInMethod]);
 
   useEffect(() => {
     if (step === 2 && mobileTeethScrollRef.current) {
@@ -665,9 +669,9 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
       setDiscountPaymentId(null);
       setShowCustomDiscount(false);
       setCustomDiscountAmount('');
-      setWalkInSelected([]);
-      setWalkInPaidRaw('');
-      setWalkInPaidTouched(false);
+      setWalkInServiceName('');
+      setWalkInServiceId('');
+      setWalkInAmountRaw('');
       setWalkInMethod('Cash');
       walkInBilledRef.current = false;
       
@@ -1138,30 +1142,35 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
   }, [createdPatient, patientForm, validatePatientFields, normalizedFirstName, normalizedLastName, normalizedPatientName, normalizedPatientPhone, t]);
 
   const persistWalkInBilling = useCallback(async (patientRecord) => {
-    if (!walkIn || walkInSelected.length === 0 || walkInBilledRef.current || createdPlan?.id) {
+    if (!walkInCharge.ok) {
+      toast.error(walkInCharge.reason === 'needService'
+        ? t('patients.quick.needService')
+        : walkInCharge.reason === 'needAmount'
+          ? t('patients.quick.needAmount')
+          : t('patients.quick.amountInvalid'));
+      return false;
+    }
+    if (!walkIn || !walkInCharge.bill || walkInBilledRef.current || createdPlan?.id) {
       if (createdPlan?.id) walkInBilledRef.current = true;
       return true;
-    }
-    const parsed = parseWalkInPaidAmount(walkInPaidRaw, walkInTotal);
-    if (!parsed.ok) {
-      toast.error(parsed.reason === 'exceeds' ? t('patients.quick.paidExceedsTotal') : t('patients.quick.paidInvalid'));
-      return false;
     }
     const today = new Date().toISOString();
     const doctorId = patientForm.main_treatment_provider || '';
     const selectedDoc = doctors.find((d) => d.id === doctorId);
     const stamp = Date.now();
-    const consolidated = walkInSelected.map((service, index) => ({
-      service_id: service.id || `svc_walkin_${index}_${stamp}`,
-      service_name: service.name,
-      price: Number(service.price) || 0,
+    const catalogHit = services.find((row) => String(row.id) === String(walkInServiceId))
+      || findExactWalkInService(services, walkInCharge.name);
+    const consolidated = [{
+      service_id: catalogHit?.id || walkInServiceId || `svc_walkin_0_${stamp}`,
+      service_name: walkInCharge.name,
+      price: walkInCharge.amount,
       tooth_number: '',
-    }));
-    const names = consolidated.map((row) => row.service_name).filter(Boolean);
-    const displayCategory = names.length > 2
-      ? `${names.slice(0, 2).join(', ')} +& ${names.length - 2} ta`
-      : (names.join(', ') || t('patients.wizard.treatmentPlan'));
-    const paid = parsed.paid;
+      status: 'completed',
+      completed: true,
+    }];
+    const displayCategory = walkInCharge.name || t('patients.wizard.treatmentPlan');
+    const paid = walkInCharge.paid;
+    const walkInTotal = walkInCharge.amount;
 
     try {
       const plan = await base44.entities.TreatmentPlan.create({
@@ -1170,7 +1179,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
         patient_name: patientRecord.full_name,
         doctor_id: doctorId,
         doctor_name: clinicianDisplayName(selectedDoc),
-        status: 'Planned',
+        status: 'completed',
         priority: 'Medium',
         total_price: walkInTotal,
         discount_amount: 0,
@@ -1206,7 +1215,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
           type: 'Income',
           category: displayCategory,
           amount: paid,
-          method: walkInMethod || 'Cash',
+          method: walkInCharge.method === 'Card' ? 'Card' : 'Cash',
           date: today,
           notes: linkedContext,
         }, { silent: true });
@@ -1221,7 +1230,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
 
       for (const row of consolidated) {
         const name = String(row.service_name || '').toLowerCase();
-        const svc = walkInSelected.find((item) => item.id === row.service_id);
+        const svc = catalogHit;
         if (!name.includes('implant') && !String(svc?.category || '').toLowerCase().includes('implant')) continue;
         try {
           await base44.entities.Implant.create({
@@ -1260,7 +1269,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
       if (!error?.notified) toast.error(message);
       return false;
     }
-  }, [walkIn, walkInSelected, walkInPaidRaw, walkInTotal, walkInMethod, patientForm.main_treatment_provider, doctors, createdPlan?.id, t]);
+  }, [walkIn, walkInCharge, walkInServiceId, services, patientForm.main_treatment_provider, doctors, createdPlan?.id, t]);
 
   const handleSavePatient = useCallback(async () => {
     if (!patientSaveLockRef.current.tryAcquire()) return;
@@ -1268,44 +1277,62 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
       patientSaveLockRef.current.release();
       return;
     }
-    if (walkIn && walkInSelected.length > 0) {
-      const parsed = parseWalkInPaidAmount(walkInPaidRaw, walkInTotal);
-      if (!parsed.ok) {
-        toast.error(parsed.reason === 'exceeds' ? t('patients.quick.paidExceedsTotal') : t('patients.quick.paidInvalid'));
-        patientSaveLockRef.current.release();
-        return;
-      }
+    if (walkIn && !walkInCharge.ok) {
+      toast.error(walkInCharge.reason === 'needService'
+        ? t('patients.quick.needService')
+        : walkInCharge.reason === 'needAmount'
+          ? t('patients.quick.needAmount')
+          : t('patients.quick.amountInvalid'));
+      patientSaveLockRef.current.release();
+      return;
     }
     setSaving(true);
     setSavingError(null);
     try {
       const patient = await persistPatient();
       if (!patient) return;
-      if (walkIn && walkInSelected.length > 0) {
+      if (walkIn && walkInCharge.bill) {
         const billed = await persistWalkInBilling(patient);
         if (!billed) return;
         onSaved?.(patient);
         toast.success(t('patients.quick.createdWithPlan'));
-        setStep(4);
+        setStep(1);
+        onClose?.();
         return;
       }
       onSaved?.(patient);
       toast.success(t('patients.wizard.saveSuccess'));
+      if (walkIn) {
+        setStep(1);
+        onClose?.();
+        return;
+      }
       setStep(2);
     } finally {
       setSaving(false);
       patientSaveLockRef.current.release();
     }
-  }, [saving, persistPatient, persistWalkInBilling, onSaved, t, walkIn, walkInSelected.length, walkInPaidRaw, walkInTotal]);
+  }, [saving, persistPatient, persistWalkInBilling, onSaved, onClose, t, walkIn, walkInCharge]);
 
-  useEffect(() => {
-    if (!walkIn) return;
-    if (!walkInPaidTouched) setWalkInPaidRaw(walkInTotal > 0 ? String(walkInTotal) : '');
-    else {
-      const parsed = parseWalkInPaidAmount(walkInPaidRaw, walkInTotal);
-      if (parsed.reason === 'exceeds') setWalkInPaidRaw(String(walkInTotal));
+  const pickWalkInService = useCallback((service, opts = {}) => {
+    if (!service) return;
+    setWalkInServiceName(service.name || '');
+    setWalkInServiceId(service.id || '');
+    if (!opts.keepAmount) {
+      const price = Number(service.price) || 0;
+      setWalkInAmountRaw(price > 0 ? formatMoneyAmount(price) : '');
     }
-  }, [walkIn, walkInTotal, walkInPaidTouched]);
+  }, []);
+
+  const changeWalkInServiceName = useCallback((value) => {
+    setWalkInServiceName(value);
+    const exact = findExactWalkInService(services, value);
+    setWalkInServiceId(exact?.id || '');
+    if (exact && !String(walkInAmountRaw || '').trim()) {
+      const price = Number(exact.price) || 0;
+      if (price > 0) setWalkInAmountRaw(formatMoneyAmount(price));
+    }
+  }, [services, walkInAmountRaw]);
 
   /**
    * Save treatment plan (Step 2)
@@ -1865,10 +1892,10 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                 <DialogTitle className={cn("text-base font-black text-white tracking-tight truncate", isPhone && step === 1 ? "text-[18px] font-bold normal-case" : "uppercase")}>
                   {isPhone && step === 1 ? t('patients.addNew') : t('patients.addNew')}
                 </DialogTitle>
-                <DialogDescription className={cn("wizard-subtitle text-white/80 mt-0.5", isPhone && step === 1 ? "text-[12.5px] font-medium" : "text-[9px] font-bold uppercase tracking-widest")}>{walkIn ? t('patients.quick.walkInSubtitle') : t('patients.wizard.registrationTitle')}</DialogDescription>
+                <DialogDescription className={cn("wizard-subtitle text-white/80 mt-0.5", isPhone && step === 1 ? "text-[12.5px] font-medium" : "text-[9px] font-bold uppercase tracking-widest")}>{t('patients.wizard.registrationTitle')}</DialogDescription>
               </div>
             </div>
-            <div className="wizard-stepper-inline items-center justify-center gap-0 shrink-0">
+            {!walkIn && <div className="wizard-stepper-inline items-center justify-center gap-0 shrink-0">
               {STEPS.map((s, i) => {
                 const Icon = s.icon;
                 const done = step > s.id || (step === 4 && s.id === 3);
@@ -1898,7 +1925,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                   </div>
                 );
               })}
-            </div>
+            </div>}
             <button 
               onClick={handleClose}
               className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-sm transition-all active:scale-95 border-none cursor-pointer shrink-0"
@@ -1908,7 +1935,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
          </div>
 
          {/* Stepper — full row on taller screens and phones */}
-         <div className="wizard-stepper-full bg-white border-b border-slate-100 px-4 py-3.5 shrink-0 z-10 shadow-sm no-print">
+         {!walkIn && <div className="wizard-stepper-full bg-white border-b border-slate-100 px-4 py-3.5 shrink-0 z-10 shadow-sm no-print">
            <div className="flex items-center justify-center gap-0">
              {STEPS.map((s, i) => {
                const Icon = s.icon;
@@ -1944,7 +1971,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                );
              })}
            </div>
-         </div>
+         </div>}
 
         <div className="flex-1 min-h-0 overflow-hidden bg-white sm:bg-slate-50/50 flex flex-col">
 
@@ -2085,17 +2112,19 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                   </div>
                 </details>
                 {walkIn && (
-                  <WalkInIntakeSections
-                    compact
-                    services={services}
-                    selected={walkInSelected}
-                    onAdd={(service) => setWalkInSelected((prev) => (prev.some((row) => row.id === service.id) ? prev : [...prev, service]))}
-                    onRemove={(id) => setWalkInSelected((prev) => prev.filter((row) => row.id !== id))}
-                    paidRaw={walkInPaidRaw}
-                    onPaidRawChange={(value) => { setWalkInPaidTouched(true); setWalkInPaidRaw(value); }}
-                    method={walkInMethod}
-                    onMethodChange={setWalkInMethod}
-                  />
+                  <section className="bg-white rounded-[20px] border border-slate-100 shadow-[0_2px_10px_rgba(15,23,42,0.04)] p-4">
+                    <WalkInIntakeSections
+                      compact
+                      services={services}
+                      serviceName={walkInServiceName}
+                      onServiceNameChange={changeWalkInServiceName}
+                      amountRaw={walkInAmountRaw}
+                      onAmountRawChange={setWalkInAmountRaw}
+                      method={walkInMethod}
+                      onMethodChange={setWalkInMethod}
+                      onPickService={pickWalkInService}
+                    />
+                  </section>
                 )}
               </div>
 
@@ -2107,7 +2136,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                   </button>
                   <button type="button" onClick={handleSavePatient} disabled={saving} data-testid="wizard-step1-next"
                     className="h-12 rounded-xl text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-700 disabled:opacity-50">
-                    {saving ? t('common.saving') : <>{t('patients.wizard.nextStep')} <ArrowRight className="w-4 h-4" /></>}
+                    {saving ? t('common.saving') : walkIn ? <>{t('common.save')} <Check className="w-4 h-4" /></> : <>{t('patients.wizard.nextStep')} <ArrowRight className="w-4 h-4" /></>}
                   </button>
                 </div>
               </div>
@@ -2345,13 +2374,13 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                   <div className="mt-4">
                     <WalkInIntakeSections
                       services={services}
-                      selected={walkInSelected}
-                      onAdd={(service) => setWalkInSelected((prev) => (prev.some((row) => row.id === service.id) ? prev : [...prev, service]))}
-                      onRemove={(id) => setWalkInSelected((prev) => prev.filter((row) => row.id !== id))}
-                      paidRaw={walkInPaidRaw}
-                      onPaidRawChange={(value) => { setWalkInPaidTouched(true); setWalkInPaidRaw(value); }}
+                      serviceName={walkInServiceName}
+                      onServiceNameChange={changeWalkInServiceName}
+                      amountRaw={walkInAmountRaw}
+                      onAmountRawChange={setWalkInAmountRaw}
                       method={walkInMethod}
                       onMethodChange={setWalkInMethod}
+                      onPickService={pickWalkInService}
                     />
                   </div>
                 )}
@@ -2395,7 +2424,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
           )}
 
         {/* STEP 2: Treatment Plan */}
-        {step === 2 && (() => {
+        {!walkIn && step === 2 && (() => {
             const UPPER_RIGHT = ADULT_UPPER_ROW.slice(0, 8).map(String);
             const UPPER_LEFT  = ADULT_UPPER_ROW.slice(8).map(String);
             const LOWER_LEFT  = ADULT_LOWER_ROW.slice(0, 8).map(String);
@@ -2981,7 +3010,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
               </div>
             );
           })()}
-        {step === 3 && (
+        {!walkIn && step === 3 && (
           <div className="flex flex-col h-full min-h-0">
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center text-center p-6 sm:p-10">
             <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mb-6 shadow-inner">
@@ -3066,7 +3095,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
           </div>
         )}
 
-        {step === 4 && isPhone && (() => {
+        {!walkIn && step === 4 && isPhone && (() => {
           const link = getTelegramDeepLink(createdPatient?.id);
           const pid = createdPatient?.id;
           const tel = String(createdPatient?.phone || '').replace(/\D/g, '');
@@ -3189,7 +3218,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
           );
         })()}
         {/* STEP 4: compact hisob-faktura. Full paper opens in NewPatientReceiptOverlay. */}
-        {step === 4 && !isPhone && (
+        {!walkIn && step === 4 && !isPhone && (
           <div className="flex-1 overflow-y-auto w-full p-3 sm:p-4 bg-slate-50/50" data-new-patient-receipt="compact-v1">
             <div className="max-w-lg mx-auto space-y-3">
               <div className="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 flex items-center gap-3">
