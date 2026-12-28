@@ -2476,8 +2476,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
             const WIZARD_QUADS = [
               { id: 'ur', title: t('patients.wizard.quadUpperRight'), teeth: upperRight },
               { id: 'ul', title: t('patients.wizard.quadUpperLeft'), teeth: upperLeft },
-              { id: 'll', title: t('patients.wizard.quadLowerLeft'), teeth: lowerLeft },
-              { id: 'lr', title: t('patients.wizard.quadLowerRight'), teeth: lowerRight },
+              { id: 'lr', title: t('patients.wizard.quadLowerRight'), teeth: lowerLeft },
+              { id: 'll', title: t('patients.wizard.quadLowerLeft'), teeth: lowerRight },
             ];
             const activeQuad = WIZARD_QUADS.find((quad) => quad.id === wizardQuad) || WIZARD_QUADS[0];
 
@@ -2503,8 +2503,8 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                     <div className="odonto-bite-line" aria-hidden="true" />
                     <div className="odonto-jaw-band">
                       <div className="flex justify-between px-1 pt-1 text-[10px] font-black tracking-wide text-rose-600">
-                        <span>{t('patients.wizard.sideLeft')}</span>
                         <span>{t('patients.wizard.sideRight')}</span>
+                        <span>{t('patients.wizard.sideLeft')}</span>
                       </div>
                       <div className="odonto-jaw odonto-jaw-lower">
                         <div className="odonto-quad" style={{ gridTemplateColumns: quadTemplate() }}>
@@ -2772,7 +2772,7 @@ export default function NewPatientFlow({ open, onClose, onSaved, prefillData, is
                         <h3 className="flex-1 text-[15px] font-bold text-slate-900">{t('services.modals.toothSelection')}</h3>
                         <span className="text-[13px] font-medium text-slate-400">{t('patients.wizard.swipeHint')}</span>
                       </div>
-                      {/* One swipeable strip: upper 18–11 | 21–28, lower 38–31 | 41–48 (aligned columns) */}
+                      {/* One swipeable strip: upper 18–11 | 21–28, lower 48–41 | 31–38 (aligned columns) */}
                       <div className="overflow-x-auto no-scrollbar snap-x snap-mandatory rounded-xl bg-slate-50 touch-pan-x overscroll-x-contain" data-testid="wizard-tooth-strip">
                         <div className="flex w-max px-1 py-1">
                           {ADULT_UPPER_ROW.map((up, i) => [up, ADULT_LOWER_ROW[i]]).map(([up, low]) => (

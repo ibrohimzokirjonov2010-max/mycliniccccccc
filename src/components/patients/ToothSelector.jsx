@@ -17,7 +17,7 @@ export default function ToothSelector({ selectedTeeth = [], onChange, multi = fa
   const { t } = useTranslation();
   // FDI top row: right → left (18→11, then 21→28)
   const topRow = ADULT_UPPER_ROW;
-  // FDI bottom row: quadrant 3 then 4 (38→31 | 41→48)
+  // FDI bottom row: 48→41 | 31→38
   const bottomRow = ADULT_LOWER_ROW;
 
   const handleToothClick = (toothNum) => {

@@ -1206,8 +1206,8 @@ export default function ToothChartCard({
                     </div>
                     <div className="odonto-bite-line" aria-hidden="true" />
                     <div className="odonto-jaw-band odonto-jaw-scroll" data-testid="jaw-scroll-lower">
-                      <span className="odonto-side odonto-side-r">{t('odontogram.left')}</span>
-                      <span className="odonto-side odonto-side-l">{t('toothChart.right')}</span>
+                      <span className="odonto-side odonto-side-r">{t('toothChart.right')}</span>
+                      <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
                       <div className="odonto-jaw odonto-jaw-lower">
                         {renderHalf(lower.slice(0, splitAt(lower)), false)}
                         <div className="odonto-midline" aria-hidden="true" />

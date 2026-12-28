@@ -383,7 +383,7 @@
   line-height: 1.1 !important;
 }
 
-/* FDI arch: upper 18→11 | 21→28, lower 38→31 | 41→48.
+/* FDI arch: upper 18→11 | 21→28, lower 48→41 | 31→38.
    One horizontal scroller on narrow screens. Jaws meet at the bite line. */
 .odonto-fit-frame {
   container-type: inline-size;

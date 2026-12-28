@@ -30,6 +30,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 - **Qanday tuzatildi:** Planned implant rejasi boshqa planned davolash rejasi kabi darhol qarzga kiradi. Bekor/draft va boshlanmagan uchrashuv rejasi qoidalari saqlangan. Debt qatori reja ustiga qo'shilmaydi. Tishsiz implant xizmati `REJA SUMMASI` da bir marta hisoblanadi. Tashrif qarzi `ledgerForPatient` / `storedPatientBalance` bilan yoziladi.
 - **Qaytalamaslik choralari:** Planned implantni yana `isAcceptedPlan` dan chiqarmang. Debt qatorini reja summasiga qo'shmang. Bo'sh tishli xizmatga `plan.tooth_number` ni qaytarmang. `visitFlow` da Debt qatorlari yig'indisiga qaytmang. `node --test src/lib/implantPlanDebt.test.js src/lib/patientBalance.test.js src/lib/patientListDebt.test.js src/lib/retest0712.test.js` o'tsin. Ko'rish effektida `Patient.update` qaytarmang.
 
+### Tish kartasi pastki qator FDI tartibi teskari
+- **Sana:** 2026-12-27
+- **Tuzatilgan Fayllar:**
+  - [`src/lib/fdiNotation.js`](src/lib/fdiNotation.js)
+  - [`src/components/patients/ToothChartCard.jsx`](src/components/patients/ToothChartCard.jsx)
+  - [`src/components/patients/ProfessionalOdontogram.jsx`](src/components/patients/ProfessionalOdontogram.jsx)
+  - [`src/lib/treatmentPlanPdf.js`](src/lib/treatmentPlanPdf.js)
+  - [`src/lib/fdiNotation.test.js`](src/lib/fdiNotation.test.js)
+- **Muammo Tavsifi:** Tish kartasi pastki jag'ida bemorning o'ng tomoni chapda turishi kerak edi. PR #160 dan keyin pastki qator `38→31 | 41→48` bo'lib, 11 ostida 31, 21 ostida 41 chiqardi. `O'ng` / `CHAP` yorliqlari ham pastki jag'da almashgan edi.
+- **Sababi:** Pastki kvadrantlar molyarlar chetda tursin deb almashtirilgan, lekin FDI "bemorga qaragan" tartib saqlanmagan. Pastki PNG lar `scaleX(-1)` qilingan.
+- **Qanday tuzatildi:** Umumiy tartib `src/lib/fdiNotation.js` da: yuqori `18→11 | 21→28`, pastki `48→41 | 31→38`; sut tishlari `55→51 | 61→65` / `85→81 | 71→75`. Pastki `O'ng` chapda, `CHAP` o'ngda. Ichki id (`lr1`, `ll8`) va bazadagi FDI raqamlari o'zgarmagan. Pastki rasmlar yana oynasiz.
+- **Qaytalamaslik choralari:** Pastki qatorni `38→31 | 41→48` ga qaytarmang. 11 ostida 41, 21 ostida 31 tursin. Dizyner PNG ga `scaleX(-1)` qo'ymang. `node --test src/lib/fdiNotation.test.js src/lib/implantFdiChart.test.js` va `node scripts/assert-odontogram-fdi.mjs` o'tsin. Yangi `api/` funksiya qo'shmang.
+
 ### Desktop Jadval — shifokor sarlavhasi vertikal skrollda yopishmaydi
 - **Sana:** 2026-12-27
 - **Tuzatilgan Fayllar:**

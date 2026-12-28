@@ -101,7 +101,7 @@ const ToothCell = memo(function ToothCell({ fdi, selected, toothStatus, onSelect
 
 /**
  * Profile mini chart. Same FDI cross as the desktop card
- * (18→11 | 21→28 over 38→31 | 41→48).
+ * (18→11 | 21→28 over 48→41 | 31→38).
  */
 export default function MobileCompactOdontogram({
   selectedFdi,
@@ -151,8 +151,8 @@ export default function MobileCompactOdontogram({
           </div>
           <div className="odonto-bite-line" aria-hidden="true" />
           <div className="odonto-jaw-band">
-            <span className="odonto-side odonto-side-r">{t('odontogram.left')}</span>
-            <span className="odonto-side odonto-side-l">{t('odontogram.right')}</span>
+            <span className="odonto-side odonto-side-r">{t('odontogram.right')}</span>
+            <span className="odonto-side odonto-side-l">{t('odontogram.left')}</span>
             <div className="odonto-jaw odonto-jaw-lower">
               {renderHalf(FDI_LOWER.slice(0, 8), false)}
               <div className="odonto-midline" aria-hidden="true" />
