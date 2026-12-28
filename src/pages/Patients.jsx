@@ -6,16 +6,17 @@ import { useRestorableState } from '@/hooks/useRestorableState';
 import { roleSessionKey, shouldResetRoleFilters } from '@/lib/roleFilters';
 import { patientMatchesDoctorFilter } from '@/utils/doctorMatch';
 import { 
-  Search, Edit2, Trash2, Users, UserPlus,
-  TrendingUp, Clock, ArrowUpDown, ArrowUp, ArrowDown, Copy, Check, 
-  Phone, Eye, X
+  Edit2, Trash2, Users, Copy, Check, 
+  X
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { HeaderAction } from '@/components/layout/PageHeader';
 import EmptyState from '../components/ui/EmptyState';
 import { openQuickPatient } from '../components/patients/QuickPatientModal';
-import PersonAvatar from '@/components/ui/PersonAvatar';
+import PatientsDirectoryChrome from '@/components/patients/PatientsDirectoryChrome';
+import PatientDirectoryCard from '@/components/patients/PatientDirectoryCard';
+import { patientMatchesQuery, resolvePatientListStatus } from '@/lib/patientListStatus';
 const PatientModal = lazyWithRetry(() => import('../components/patients/PatientModal'), 'chunk_patient_modal');
 const NewPatientFlow = lazyWithRetry(() => import('../components/patients/NewPatientFlow'), 'chunk_new_patient_flow');
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -30,10 +31,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
-import { formatCurrency, formatDate, formatPhone } from '@/lib/utils';
+import { formatDate, formatPhone } from '@/lib/utils';
 import { buildVisitIndex, isActiveTreatmentPatient, isNewPatient, lastVisitKey } from '@/lib/patientVisits';
 import { tashkentToday } from '@/lib/clinicTime';
 import {
+  formatPatientListDebt,
   ledgerDebtByPatient,
   listAllEntityRows,
   listDebtForPatient,
@@ -62,8 +64,8 @@ export default function Patients() {
   const [activeFilter, setActiveFilter] = useRestorableState('activeFilter', 'all'); // 'all' | 'debtors' | 'nodebt' | 'new' | 'active'
   const [sortField, setSortField] = useRestorableState('sortField', 'created_at');
   const [sortOrder, setSortOrder] = useRestorableState('sortOrder', 'desc'); // 'asc' | 'desc'
-  const [density, setDensity] = useState(() => localStorage.getItem('patients_table_density') || 'compact'); // 'compact' | 'comfortable'
   const [copiedId, setCopiedId] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
@@ -100,12 +102,6 @@ export default function Patients() {
     }
   }, [location.state]);
 
-  // Save density preference
-  const toggleDensity = (newDensity) => {
-    setDensity(newDensity);
-    localStorage.setItem('patients_table_density', newDensity);
-  };
-
   // ─── Search Debouncing ──────────────────────────────────────────────────
   useEffect(() => {
     if (search === debouncedSearch) return undefined;
@@ -127,8 +123,7 @@ export default function Patients() {
         const everyone = await base44.entities.Patient.list('-created_date', 1000).catch(() => []);
         let mine = (everyone || []).filter((p) => patientMatchesDoctorFilter(p, doctorFilter));
         if (debouncedSearch) {
-          const q = debouncedSearch.toLowerCase();
-          mine = mine.filter((p) => p.full_name?.toLowerCase().includes(q) || p.phone?.includes(q));
+          mine = mine.filter((p) => patientMatchesQuery(p, debouncedSearch));
         }
         return mine;
       }
@@ -141,8 +136,7 @@ export default function Patients() {
           String(p.created_by_id) === String(user.id)
         );
         if (debouncedSearch) {
-          const q = debouncedSearch.toLowerCase();
-          return list.filter(p => p.full_name?.toLowerCase().includes(q) || p.phone?.includes(q));
+          return list.filter(p => patientMatchesQuery(p, debouncedSearch));
         }
         return list.slice(offset, offset + PAGE_SIZE);
       }
@@ -157,7 +151,7 @@ export default function Patients() {
     staleTime: 30000,
   });
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats } = useQuery({
     queryKey: ['patients-stats', isDoctor, user?.id],
     enabled: !!user && !isLoading,
     queryFn: async () => {
@@ -320,6 +314,10 @@ export default function Patients() {
   const filteredPatients = useMemo(() => {
     let list = [...allPatients];
 
+    if (debouncedSearch) {
+      list = list.filter((p) => patientMatchesQuery(p, debouncedSearch));
+    }
+
     // Status filter
     if (activeFilter === 'debtors') {
       list = list.filter(p => debtOf(p) > 0);
@@ -356,8 +354,8 @@ export default function Patients() {
           valB = (b.address || b.region || '').toLowerCase();
           return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
         case 'last_visit':
-          valA = a.last_visit ? new Date(a.last_visit).getTime() : 0;
-          valB = b.last_visit ? new Date(b.last_visit).getTime() : 0;
+          valA = lastVisitKey(a, visits) ? new Date(lastVisitKey(a, visits)).getTime() : 0;
+          valB = lastVisitKey(b, visits) ? new Date(lastVisitKey(b, visits)).getTime() : 0;
           return sortOrder === 'asc' ? valA - valB : valB - valA;
         case 'created_at':
         default:
@@ -368,24 +366,7 @@ export default function Patients() {
     });
 
     return list;
-  }, [allPatients, activeFilter, sortField, sortOrder, stats?.debtById]);
-
-  const showAddressColumn = useMemo(() => {
-    return filteredPatients.some(p => {
-      const addr = String(p.address || p.region || '').trim().toLowerCase();
-      return addr && addr !== 'null' && addr !== 'undefined' && addr !== '—';
-    });
-  }, [filteredPatients]);
-
-  // Excel Summary Stats
-  const tableSummary = useMemo(() => {
-    const totalCount = filteredPatients.length;
-    const sumDebt = filteredPatients.reduce((sum, p) => sum + debtOf(p), 0);
-    const sumPaid = filteredPatients.reduce((sum, p) => sum + (Number(p.total_paid) || 0), 0);
-    const debtorCount = filteredPatients.filter(p => debtOf(p) > 0).length;
-    const avgPaid = totalCount > 0 ? Math.round(sumPaid / totalCount) : 0;
-    return { totalCount, sumDebt, sumPaid, debtorCount, avgPaid };
-  }, [filteredPatients, stats?.debtById]);
+  }, [allPatients, activeFilter, sortField, sortOrder, stats?.debtById, debouncedSearch, visits]);
 
   // Handle Sort Header Click
   const handleSort = (field) => {
@@ -469,155 +450,110 @@ export default function Patients() {
     if (deleteId) deleteMutation.mutate(deleteId);
   };
 
+  const allCount = stats?.total || allPatients.length;
+  const recentActive = sortField === 'last_visit' && sortOrder === 'desc';
+  const filterActive = activeFilter !== 'all';
+
   return (
     <div className="space-y-3 pb-8">
-      {/* ─── Top Header & Primary Action ───────────────────────────── */}
-      <div className="flex min-w-0 flex-row items-center justify-between gap-2 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <motion.div initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} className="flex min-w-0 flex-1 items-center gap-3.5">
-          <div className="w-10 h-10 shrink-0 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-md ring-2 ring-slate-900/10">
-            <Users className="w-5 h-5 text-[#1499AD]" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-black text-slate-900 tracking-tight">{t('patients.title')}</h1>
-            <div className="flex min-w-0 items-center gap-2 mt-0.5">
-              <span className="truncate text-[11px] font-bold text-slate-500">
-                {stats?.total || allPatients.length} {t('patients.database')}
-              </span>
-              <span className="w-1 h-1 shrink-0 rounded-full bg-slate-300" />
-              <span className="shrink-0 text-[11px] font-bold text-rose-600">
-                {stats?.debtors || 0} {t('patients.debtorsOnly')}
-              </span>
-            </div>
-          </div>
-        </motion.div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
+      <PatientsDirectoryChrome
+        t={t}
+        search={search}
+        onSearch={setSearch}
+        allCount={allCount}
+        allActive={activeFilter === 'all'}
+        recentActive={recentActive}
+        filterActive={filterActive}
+        filtersOpen={filtersOpen}
+        onSelectAll={() => { setActiveFilter('all'); setSortField('created_at'); setSortOrder('desc'); }}
+        onSelectRecent={() => { setSortField('last_visit'); setSortOrder('desc'); }}
+        onToggleFilters={() => setFiltersOpen((open) => !open)}
+        doctorChip={doctorFilter ? (
           <button
             type="button"
-            onClick={openQuickPatient}
-            data-testid="patients-tezkor"
-            aria-label={t('patients.quick.title')}
-            className="inline-flex h-10 items-center gap-1 rounded-xl border-none bg-gradient-to-r from-amber-400 to-orange-500 px-3 text-[13px] font-bold text-white shadow-sm shadow-orange-500/20 max-[359px]:w-10 max-[359px]:px-0"
+            onClick={() => { setDoctorFilter(null); setPage(0); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#EAF7F9] text-[#0E7A8A] border border-[#1499AD]/20 hover:bg-[#d8f1f4] whitespace-nowrap cursor-pointer"
+            title={t('patients.clearDoctorFilter')}
           >
-            <span aria-hidden>⚡</span>
-            <span className="max-[359px]:sr-only">{t('patients.quick.title')}</span>
+            {t('patients.doctorChip', { name: doctorFilter.name })}
+            <X className="w-3.5 h-3.5" />
           </button>
-          <HeaderAction onClick={() => setFlowOpen(true)} ariaLabel={t('patients.addNew')} />
-        </div>
-      </div>
-
-      {/* ─── Compact KPI Summary Cards ─────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        {[
-          { label: t('patients.totalPatients'), value: stats?.total || allPatients.length, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-100', icon: Users },
-          { label: t('patients.newPatients'), value: stats?.new || 0, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-100', icon: UserPlus },
-          { label: t('patients.activeTreatment'), value: stats?.active || 0, color: 'text-[#1499AD]', bg: 'bg-cyan-50 border-cyan-100', icon: Clock },
-          { label: t('patients.totalDebt'), value: formatCurrency(stats?.debt || 0), color: 'text-rose-600', bg: 'bg-rose-50 border-rose-100', icon: TrendingUp }
-        ].map((stat, i) => (
-          <motion.div 
-            key={i} 
-            initial={{ opacity: 0, y: 8 }} 
-            animate={{ opacity: 1, y: 0 }} 
-            transition={{ delay: i * 0.04 }}
-            className={`bg-white rounded-xl p-3 border ${stat.bg} shadow-xs flex items-center gap-3`}
-          >
-            <div className={`w-8 h-8 rounded-lg ${stat.bg} ${stat.color} flex items-center justify-center shrink-0`}>
-              <stat.icon className="w-4 h-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">{stat.label}</p>
-              <div className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
-                {statsLoading && !stats ? <span className="inline-block h-5 w-16 rounded bg-slate-200 animate-pulse" /> : stat.value}
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* ─── Excel Spreadsheet Controls Bar ────────────────────────── */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          
-          {/* Search Box */}
-          <div className="relative flex-1 group">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#1499AD] transition-colors" />
-            <input 
-              type="text" 
-              placeholder={t('patients.searchNamePhoneId')} 
-              value={search} 
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-9 pl-9 pr-8 bg-slate-50 hover:bg-white focus:bg-white rounded-xl border border-slate-200 focus:border-[#1499AD] font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#1499AD]/10 transition-all outline-none"
-            />
-            {search && (
-              <button 
-                onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {doctorFilter && (
+        ) : null}
+        actions={(
+          <>
             <button
               type="button"
-              onClick={() => { setDoctorFilter(null); setPage(0); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 whitespace-nowrap cursor-pointer"
-              title={t('patients.clearDoctorFilter')}
+              onClick={openQuickPatient}
+              data-testid="patients-tezkor"
+              aria-label={t('patients.quick.title')}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border-none bg-gradient-to-r from-amber-400 to-orange-500 text-[15px] font-bold text-white shadow-sm shadow-orange-500/20"
             >
-              {t('patients.doctorChip', { name: doctorFilter.name })}
-              <X className="w-3.5 h-3.5" />
+              <span aria-hidden>⚡</span>
             </button>
-          )}
-
-          {/* Quick Filter Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
-            {[
-              { id: 'all', label: t('patients.allPatients'), count: stats?.total || allPatients.length },
-              { id: 'debtors', label: t('patients.debtorsOnly'), count: stats?.debtors || 0, badgeColor: 'bg-rose-500 text-white' },
-              { id: 'nodebt', label: t('patients.noDebt') },
-              { id: 'new', label: t('patients.new'), count: stats?.new || 0 },
-              { id: 'active', label: t('patients.active'), count: stats?.active || 0 }
-            ].map((tab) => {
-              const isActive = activeFilter === tab.id;
-              return (
+            <HeaderAction
+              onClick={() => setFlowOpen(true)}
+              ariaLabel={t('patients.addNew')}
+              className="h-10 rounded-full px-4"
+            />
+          </>
+        )}
+        filterPanel={(
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'all', label: t('patients.allPatients') },
+                { id: 'debtors', label: t('patients.debtorsOnly') },
+                { id: 'nodebt', label: t('patients.noDebt') },
+                { id: 'new', label: t('patients.new') },
+                { id: 'active', label: t('patients.active') },
+              ].map((tab) => (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveFilter(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                    isActive 
-                      ? 'bg-slate-900 text-white shadow-xs font-black' 
-                      : 'bg-slate-100/70 text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
-                  }`}
+                  className={`patients-directory-pill ${activeFilter === tab.id ? 'is-active' : ''}`}
                 >
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${
-                      isActive 
-                        ? (tab.badgeColor || 'bg-white/20 text-white') 
-                        : (tab.badgeColor || 'bg-slate-200 text-slate-600')
-                    }`}>
-                      {tab.count}
-                    </span>
-                  )}
+                  {tab.label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'full_name', label: t('patients.sortByName') },
+                { id: 'last_visit', label: t('patients.lastVisit') },
+                { id: 'total_debt', label: t('patients.sortByDebt') },
+                { id: 'created_at', label: t('patients.sortByCreated') },
+              ].map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => handleSort(option.id)}
+                  className={`patients-directory-pill ${sortField === option.id ? 'is-active' : ''}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                className="patients-directory-pill"
+              >
+                {t('patients.exportExcel')}
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+      >
 
-      {/* ─── Excel Spreadsheet Grid Table ──────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <AnimatePresence mode="popLayout" initial={false}>
           {isLoading && allPatients.length === 0 ? (
-            <div className="p-6 space-y-2">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                <div key={i} className="h-10 bg-slate-100/70 rounded-lg animate-pulse" />
+            <div className="space-y-2">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="h-[88px] rounded-[1.25rem] bg-white border border-slate-100 animate-pulse" />
               ))}
             </div>
           ) : filteredPatients.length === 0 ? (
-            <div className="py-12 text-center">
+            <div className="py-12 text-center bg-white rounded-[1.25rem] border border-slate-100">
               <EmptyState 
                 icon={Users}
                 variant="blue"
@@ -634,263 +570,59 @@ export default function Patients() {
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left select-text min-w-[920px]">
-                {/* ─── Excel Table Header ────────────────── */}
-                <thead>
-                  <tr className="bg-slate-100/95 border-b border-slate-300/80 text-slate-800 text-[11px] font-black uppercase tracking-wider sticky top-0 z-10 backdrop-blur-xs">
-                    
-                    {/* № Col */}
-                    <th 
-                      onClick={() => handleSort('created_at')}
-                      className="w-12 px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
-                      title={t('patients.rowNumber')}
-                    >
-                      <div className="flex items-center justify-center gap-1 font-mono">
-                        <span>№</span>
-                        {sortField === 'created_at' && (
-                          sortOrder === 'asc' ? <ArrowUp className="w-2.5 h-2.5 text-[#1499AD]" /> : <ArrowDown className="w-2.5 h-2.5 text-[#1499AD]" />
-                        )}
-                      </div>
-                    </th>
-
-                    {/* Patient Full Name */}
-                    <th 
-                      onClick={() => handleSort('full_name')}
-                      className="min-w-[200px] px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none"
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span>{t('debts.patientCol')}</span>
-                        {sortField === 'full_name' ? (
-                          sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
-                        ) : (
-                          <ArrowUpDown className="w-3 h-3 opacity-30" />
-                        )}
-                      </div>
-                    </th>
-
-                    {/* Phone (Single line guaranteed) */}
-                    <th 
-                      onClick={() => handleSort('phone')}
-                      className="w-52 min-w-[200px] px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span>{t('common.phone')}</span>
-                        {sortField === 'phone' ? (
-                          sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
-                        ) : (
-                          <ArrowUpDown className="w-3 h-3 opacity-30" />
-                        )}
-                      </div>
-                    </th>
-
-                    {/* Address / Region (Single line guaranteed) */}
-                    {showAddressColumn && (
-                      <th 
-                        onClick={() => handleSort('address')}
-                        className="min-w-[180px] px-3.5 py-2.5 border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
-                      >
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span>{t('common.address')}</span>
-                          {sortField === 'address' && (
-                            sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
-                          )}
-                        </div>
-                      </th>
+            <div className="space-y-2.5">
+              {filteredPatients.map((p) => {
+                const debtAmount = debtOf(p);
+                const lastVisit = lastVisitKey(p, visits);
+                return (
+                  <PatientDirectoryCard
+                    key={p.id}
+                    t={t}
+                    name={p.full_name || t('chairside.unknownPatient')}
+                    phone={p.phone ? formatPhoneSingleLine(p.phone) : t('patients.noPhoneShort')}
+                    photo={p.photo_url || p.photo}
+                    statusKey={resolvePatientListStatus(p, { isNew: isNewPatient(p, visits) })}
+                    debtText={debtAmount > 0 ? formatPatientListDebt(debtAmount) : ''}
+                    lastVisit={lastVisit ? formatDate(lastVisit) : '—'}
+                    onOpen={() => { prefetchPatientProfileChunk(); navigate(`/patients/${p.id}`); }}
+                    onCall={p.phone ? () => { window.open(`tel:${p.phone}`, '_self'); } : undefined}
+                    actions={(
+                      <>
+                        {p.phone ? (
+                          <button
+                            type="button"
+                            onClick={(e) => handleCopyPhone(e, p.phone, p.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                            title={t('patients.copyPhone')}
+                          >
+                            {copiedId === p.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => { setEditPatient(p); setModalOpen(true); }}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-50"
+                          title={t('patients.editPatient')}
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteId(p.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50"
+                          title={t('patients.deletePatient')}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
                     )}
-
-                    {/* Total Debt */}
-                    <th 
-                      onClick={() => handleSort('total_debt')}
-                      className="w-36 min-w-[130px] px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-rose-50/40 select-none whitespace-nowrap"
-                    >
-                      <div className="flex items-center justify-end gap-1.5 text-rose-600">
-                        <span>{t('patients.totalDebt')}</span>
-                        {sortField === 'total_debt' ? (
-                          sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
-                        ) : (
-                          <ArrowUpDown className="w-3 h-3 opacity-40" />
-                        )}
-                      </div>
-                    </th>
-
-                    {/* Total Paid */}
-                    <th 
-                      onClick={() => handleSort('total_paid')}
-                      className="w-36 min-w-[130px] px-3.5 py-2.5 text-right border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors bg-emerald-50/40 select-none whitespace-nowrap"
-                    >
-                      <div className="flex items-center justify-end gap-1.5 text-emerald-700">
-                        <span>{t('patients.totalPaid')}</span>
-                        {sortField === 'total_paid' ? (
-                          sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
-                        ) : (
-                          <ArrowUpDown className="w-3 h-3 opacity-40" />
-                        )}
-                      </div>
-                    </th>
-
-                    {/* Last Visit */}
-                    <th 
-                      onClick={() => handleSort('last_visit')}
-                      className="w-32 min-w-[110px] px-3 py-2.5 text-center border-r border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-colors select-none whitespace-nowrap"
-                    >
-                      <div className="flex items-center justify-center gap-1.5">
-                        <span>{t('patients.lastVisit')}</span>
-                        {sortField === 'last_visit' && (
-                          sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-[#1499AD]" /> : <ArrowDown className="w-3 h-3 text-[#1499AD]" />
-                        )}
-                      </div>
-                    </th>
-
-                    {/* Actions */}
-                    <th className="sticky right-0 z-20 w-28 min-w-[112px] px-3 py-2.5 text-center text-slate-500 whitespace-nowrap select-none bg-slate-100 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.18)]">
-                      {t('common.actions')}
-                    </th>
-
-                  </tr>
-                </thead>
-
-                {/* ─── Excel Table Body ────────────────── */}
-                <tbody className="divide-y divide-slate-200/70 text-xs">
-                  {filteredPatients.map((p, idx) => {
-                    const debtAmount = debtOf(p);
-                    const paidAmount = Number(p.total_paid) || 0;
-                    const isDebtor = debtAmount > 0;
-                    const isCompact = density === 'compact';
-
-                    return (
-                      <tr
-                        key={p.id}
-                        onClick={() => { prefetchPatientProfileChunk(); navigate(`/patients/${p.id}`); }}
-                        className={`group hover:bg-[#1499AD]/10 hover:shadow-xs transition-colors cursor-pointer ${
-                          idx % 2 === 1 ? 'bg-slate-50/30' : 'bg-white'
-                        }`}
-                      >
-                        {/* № Cell */}
-                        <td className={`text-center font-mono font-bold text-slate-400 border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-2 px-2' : 'py-3.5 px-3'}`}>
-                          {idx + 1}
-                        </td>
-
-                        {/* Patient Name Cell */}
-                        <td className={`border-r border-slate-200/70 ${isCompact ? 'py-1.5 px-3' : 'py-3 px-3.5'}`}>
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            {/* Avatar */}
-                            <PersonAvatar name={p.full_name} src={p.photo_url || p.photo} className="h-7 w-7 rounded-lg text-[11px]" />
-
-                            {/* Name & Debtor badge */}
-                            <div className="min-w-0 flex-1">
-                              <span className="font-extrabold text-slate-900 group-hover:text-[#1499AD] transition-colors truncate block">
-                                {p.full_name || t('chairside.unknownPatient')}
-                              </span>
-                              {isDebtor && (
-                                <span className="inline-block mt-0.5 text-[9px] font-black text-rose-600 bg-rose-50 px-1 py-0.2 rounded border border-rose-100">
-                                  {t('patients.debtor')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Phone Cell (Always 1 Single Line) */}
-                        <td className={`border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-3' : 'py-3 px-3.5'}`}>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-slate-800 font-mono text-[12px] tabular-nums whitespace-nowrap select-all tracking-tight">
-                              {formatPhoneSingleLine(p.phone)}
-                            </span>
-                            {p.phone && (
-                              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                                <button
-                                  onClick={(e) => handleCopyPhone(e, p.phone, p.id)}
-                                  className="p-1 text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 rounded transition-all"
-                                  title={t('patients.copyPhone')}
-                                >
-                                  {copiedId === p.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                                </button>
-                                <a
-                                  href={`tel:${p.phone}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-all"
-                                  title={t('patients.callPatient')}
-                                >
-                                  <Phone className="w-3 h-3" />
-                                </a>
-                              </div>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* Address Cell (Always 1 Single Line) */}
-                        {showAddressColumn && (
-                          <td className={`border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-3' : 'py-3 px-3.5'}`}>
-                            <span 
-                              className="text-slate-700 font-semibold text-xs whitespace-nowrap block truncate max-w-[280px]" 
-                              title={p.address || p.region || ''}
-                            >
-                              {p.address || p.region || '—'}
-                            </span>
-                          </td>
-                        )}
-
-                        {/* Total Debt Cell */}
-                        <td className={`text-right border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-3' : 'py-3 px-3.5'}`}>
-                          <span className={`font-mono font-bold tabular-nums ${isDebtor ? 'text-rose-600' : 'text-slate-400'}`}>
-                            {formatCurrency(debtAmount)}
-                          </span>
-                        </td>
-
-                        {/* Total Paid Cell */}
-                        <td className={`text-right border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-3' : 'py-3 px-3.5'}`}>
-                          <span className={`font-mono font-bold tabular-nums ${paidAmount > 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
-                            {formatCurrency(paidAmount)}
-                          </span>
-                        </td>
-
-                        {/* Last Visit Cell */}
-                        <td className={`text-center text-slate-500 font-medium border-r border-slate-200/70 whitespace-nowrap ${isCompact ? 'py-1.5 px-2' : 'py-3 px-2'}`}>
-                          {lastVisitKey(p, visits) ? (
-                            <span className="font-mono text-[11px]">{formatDate(lastVisitKey(p, visits))}</span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
-                        </td>
-
-                        {/* Actions Cell */}
-                        <td className={`sticky right-0 z-10 text-center whitespace-nowrap bg-white group-hover:bg-[#e7f6f8] shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.12)] ${isCompact ? 'py-1 px-2' : 'py-2 px-2'}`}>
-                          <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
-                            <button 
-                              onClick={() => { prefetchPatientProfileChunk(); navigate(`/patients/${p.id}`); }}
-                              className="p-1 rounded-lg text-slate-400 hover:text-[#1499AD] hover:bg-[#1499AD]/10 transition-all"
-                              title={t('patients.viewProfile')}
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button 
-                              onClick={() => { setEditPatient(p); setModalOpen(true); }}
-                              className="p-1 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition-all"
-                              title={t('patients.editPatient')}
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button 
-                              onClick={() => setDeleteId(p.id)}
-                              className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
-                              title={t('patients.deletePatient')}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                  />
+                );
+              })}
             </div>
           )}
         </AnimatePresence>
 
-        {/* Sentinel for Infinite Scrolling */}
         <div ref={loaderRef} className="py-2 flex justify-center min-h-[1px]">
           {hasMore && (
             <div className="flex items-center gap-2 text-xs font-bold text-slate-400 py-2">
@@ -903,7 +635,7 @@ export default function Patients() {
             </div>
           )}
         </div>
-      </div>
+      </PatientsDirectoryChrome>
 
       {/* ─── Modals & Dialogs ──────────────────────────────────────── */}
       <Suspense fallback={<div className="sr-only">{t('common.loading')}</div>}>

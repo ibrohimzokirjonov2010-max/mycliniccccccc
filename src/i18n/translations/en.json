@@ -927,7 +927,17 @@
     "emptyNone": "No patients have been registered yet. Add the first patient to the system.",
     "rowNumber": "Row number",
     "deleteConfirmAll": "Are you sure you want to delete this patient and all related records?",
-    "clearDoctorFilter": "Clear doctor filter"
+    "clearDoctorFilter": "Clear doctor filter",
+    "listManageSubtitle": "Patient list and management",
+    "filterPill": "Filter",
+    "allWithCount": "All ({count})",
+    "statusActivePatient": "Active patient",
+    "statusNewPatient": "New patient",
+    "statusInTreatment": "In treatment",
+    "statusWaiting": "Waiting",
+    "sortByName": "By name",
+    "sortByDebt": "By debt",
+    "sortByCreated": "By registration date"
   },
   "appointments": {
     "title": "Appointments",

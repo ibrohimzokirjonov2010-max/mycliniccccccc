@@ -994,7 +994,7 @@ class HybridEntityLoader {
 
   _getSearchFields() {
     switch(this.entityName) {
-      case 'Patient': return ['full_name', 'notes', 'phone'];
+      case 'Patient': return ['full_name', 'notes', 'phone', 'id'];
       case 'Lead': return ['name', 'notes', 'phone'];
       case 'Appointment': return ['patient_name', 'doctor_name', 'service_name', 'notes'];
       case 'Payment': return ['patient_name', 'category', 'notes'];
