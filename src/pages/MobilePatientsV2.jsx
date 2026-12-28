@@ -157,7 +157,7 @@ export default function MobilePatientsV2() {
 
   return (
     <PullToRefresh onRefresh={loadPatients}>
-      <div className="min-h-screen bg-[#F4F7F9] pb-4">
+      <div className="min-h-screen bg-[#F4F7F9] pb-2 pt-1">
         <PatientsDirectoryChrome
           t={t}
           search={searchQuery}
@@ -171,12 +171,12 @@ export default function MobilePatientsV2() {
           onSelectRecent={() => setSortRecent(true)}
           onToggleFilters={() => setFiltersOpen((open) => !open)}
           doctorChip={doctorFilter ? (
-            <div className="flex items-center justify-between gap-2 bg-[#EAF7F9] border border-[#1499AD]/20 rounded-2xl px-4 py-2.5">
-              <span className="text-[13px] font-black text-[#0E7A8A] truncate">{t('patients.doctorChip', { name: doctorFilter.name })}</span>
+            <div className="flex items-center justify-between gap-2 bg-[#EAF7F9] border border-[#1499AD]/20 rounded-xl px-3 py-1.5">
+              <span className="text-[12px] font-black text-[#0E7A8A] truncate">{t('patients.doctorChip', { name: doctorFilter.name })}</span>
               <button
                 type="button"
                 onClick={() => setDoctorFilter(null)}
-                className="shrink-0 inline-flex items-center gap-1 h-9 px-3 bg-white rounded-lg text-[13px] font-bold text-slate-500 border border-slate-100 shadow-sm"
+                className="compact-hit shrink-0 inline-flex items-center gap-1 h-8 px-2.5 bg-white rounded-lg text-[12px] font-bold text-slate-500 border border-slate-100 shadow-sm"
               >
                 <X className="w-3.5 h-3.5" /> {t('common.clear')}
               </button>
@@ -189,14 +189,14 @@ export default function MobilePatientsV2() {
                 onClick={openQuickPatient}
                 data-testid="mobile-patients-tezkor"
                 aria-label={t('patients.quick.title')}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-[15px] font-bold text-white shadow-sm shadow-orange-500/25 active:scale-[0.98]"
+                className="compact-hit inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-[14px] font-bold text-white shadow-sm shadow-orange-500/25 active:scale-[0.98]"
               >
                 ⚡
               </button>
               <HeaderAction
                 onClick={() => setShowFlow(true)}
                 ariaLabel={t('patients.addNew')}
-                className="h-10 rounded-full px-3.5"
+                className="compact-hit h-[38px] min-h-[38px] max-h-[38px] rounded-full px-2.5 text-[13px]"
               />
             </>
           )}
@@ -214,7 +214,7 @@ export default function MobilePatientsV2() {
                   type="button"
                   aria-label={filter.id === 'Debt' ? t('patients.debtorsOnlyAria') : undefined}
                   onClick={() => setFilterStatus(filter.id)}
-                  className={`patients-directory-pill ${filterStatus === filter.id ? 'is-active' : ''}`}
+                  className={`compact-hit patients-directory-pill ${filterStatus === filter.id ? 'is-active' : ''}`}
                 >
                   {filter.label}
                 </button>
@@ -223,14 +223,14 @@ export default function MobilePatientsV2() {
           )}
         >
           {loading ? (
-            <div className="space-y-2.5">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-[92px] rounded-[1.25rem] bg-white border border-slate-100 animate-pulse" />
+            <div className="space-y-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-[100px] rounded-[14px] bg-white border border-slate-100 animate-pulse" />
               ))}
             </div>
           ) : filteredPatients.length > 0 ? (
             <AnimatePresence mode="popLayout">
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {filteredPatients.map((patient, index) => {
                   const lastVisit = lastVisitKey(patient, visitIndex);
                   const hasDebt = patient.total_debt > 0;
@@ -257,7 +257,7 @@ export default function MobilePatientsV2() {
                           } else toast.error(t('patients.noPhoneShort'));
                         }}
                         actions={(
-                          <button aria-label={t('patients.pay')} onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }} className="h-8 w-8 rounded-lg bg-white border border-slate-200 text-slate-700 grid place-items-center"><Wallet className="w-3.5 h-3.5" /></button>
+                          <button aria-label={t('patients.pay')} onClick={(e) => { e.stopPropagation(); navigate('/payments', { state: { openAddModal: true, prefillPatient: patient.id, prefillPatientName: patient.full_name, prefillAmount: hasDebt ? patient.total_debt : undefined, prefillDoctor: patient.main_treatment_provider || '' } }); }} className="compact-hit h-8 w-8 rounded-lg bg-white border border-slate-200 text-slate-700 grid place-items-center"><Wallet className="w-3.5 h-3.5" /></button>
                         )}
                       />
                     </motion.div>
@@ -276,7 +276,7 @@ export default function MobilePatientsV2() {
           )}
         </PatientsDirectoryChrome>
 
-        <div className="h-8" />
+        <div className="h-4" />
 
         <NewPatientFlow 
           open={showFlow} 

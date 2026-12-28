@@ -13,6 +13,19 @@ Ushbu fayl loyihada yuz bergan va muvaffaqiyatli tuzatilgan har qanday xatolik (
 
 <!-- Yangi xatoliklarni ro'yxatning tepasiga (quyidagi qismga) qo'shing -->
 
+### Mobil Bemorlar — qidiruv ikkinchi qatorga tushib kartalar katta qolishi
+- **Sana:** 2026-12-28
+- **Tuzatilgan Fayllar:**
+  - [`src/pages/MobilePatientsV2.jsx`](src/pages/MobilePatientsV2.jsx)
+  - [`src/components/patients/PatientsDirectoryChrome.jsx`](src/components/patients/PatientsDirectoryChrome.jsx)
+  - [`src/components/patients/PatientDirectoryCard.jsx`](src/components/patients/PatientDirectoryCard.jsx)
+  - [`src/components/patients/patientsDirectory.css`](src/components/patients/patientsDirectory.css)
+  - [`src/lib/patientsDirectoryUi.test.js`](src/lib/patientsDirectoryUi.test.js)
+- **Muammo Tavsifi:** PR #178 dan keyin telefon Bemorlar sahifasida qidiruv to'liq kenglikda, Tezkor va `+ Yangi` esa yarim bo'sh ikkinchi qatorda turardi. Kartalar 48px avatar, ikki qatorli oxirgi tashrif va katta padding bilan 2–3 bemorni ko'rsatardi.
+- **Sababi:** `@media (max-width: 430px)` qidiruv qatorini `flex-wrap` qilib, labelni `flex: 1 1 100%` qilgan. Karta meta bloki mobilida pastga tushib, tashrif yorlig'i va sana alohida qatorlarda chiqardi.
+- **Qanday tuzatildi:** Qidiruv, Tezkor va `+ Yangi` bitta 38px qatorda. Filtr pillari 30px. Kartalar ~100px: 38px avatar, kesilgan ism, ixcham holat/qarz nishonlari, oxirgi tashrif bitta qatorda. Desktop `Patients.jsx` o'zgarmagan. Hero banner va `Jami bemor` qatori qaytarilmagan.
+- **Qaytalamaslik choralari:** 430px da qidiruv qatorini wrap qilmang. Mobil kartaga 48px avatar yoki ikki qatorli oxirgi tashrifni qaytarmang. Desktop `Patients.jsx` ni o'zgartirmang. `node --test src/lib/patientsDirectoryUi.test.js src/lib/patientListDebt.test.js` o'tsin.
+
 ### Tish kartasi pastki tish rasmlari teskari
 - **Sana:** 2026-12-28
 - **Tuzatilgan Fayllar:**
