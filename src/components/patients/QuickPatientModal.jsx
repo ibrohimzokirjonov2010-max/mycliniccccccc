@@ -8,7 +8,7 @@ export const openQuickPatient = () => {
 };
 
 /**
- * Tezkor — opens the full Yangi bemor qo'shish wizard in walk-in mode.
+ * Tezkor — opens the single-screen Yangi bemor qo'shish form in walk-in mode.
  * Patients page "Yangi bemor" still mounts NewPatientFlow without isWalkIn.
  */
 export default function QuickPatientModal() {

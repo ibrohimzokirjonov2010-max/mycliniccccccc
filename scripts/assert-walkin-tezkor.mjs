@@ -24,7 +24,6 @@ import { LanguageProvider } from '@/i18n/LanguageContext';
 import { AuthProvider } from '@/lib/AuthContext';
 import WalkInIntakeSections from '@/components/patients/WalkInIntakeSections';
 import NewPatientFlow from '@/components/patients/NewPatientFlow';
-import { walkInServicesTotal } from '@/lib/walkInBilling';
 import '@/index.css';
 
 const catalog = [
@@ -34,25 +33,23 @@ const catalog = [
 ];
 
 function WalkInDemo() {
-  const [selected, setSelected] = useState([]);
-  const [paidRaw, setPaidRaw] = useState('');
-  const [touched, setTouched] = useState(false);
+  const [serviceName, setServiceName] = useState('');
+  const [amountRaw, setAmountRaw] = useState('');
   const [method, setMethod] = useState('Cash');
-  const total = walkInServicesTotal(selected);
-  React.useEffect(() => {
-    if (!touched) setPaidRaw(total > 0 ? String(total) : '');
-  }, [total, touched]);
   return (
-    <div className="p-4 max-w-xl mx-auto">
+    <div className="p-4 max-w-xl mx-auto new-patient-dialog">
       <WalkInIntakeSections
         services={catalog}
-        selected={selected}
-        onAdd={(service) => setSelected((prev) => prev.some((row) => row.id === service.id) ? prev : [...prev, service])}
-        onRemove={(id) => setSelected((prev) => prev.filter((row) => row.id !== id))}
-        paidRaw={paidRaw}
-        onPaidRawChange={(value) => { setTouched(true); setPaidRaw(value); }}
+        serviceName={serviceName}
+        onServiceNameChange={setServiceName}
+        amountRaw={amountRaw}
+        onAmountRawChange={setAmountRaw}
         method={method}
         onMethodChange={setMethod}
+        onPickService={(service, opts) => {
+          setServiceName(service.name);
+          if (!opts?.keepAmount) setAmountRaw(String(service.price || ''));
+        }}
       />
     </div>
   );
@@ -64,7 +61,7 @@ function Harness() {
     return (
       <AuthProvider>
         <MemoryRouter>
-          <NewPatientFlow open isWalkIn={mode === 'walkin'} onClose={() => {}} />
+          <NewPatientFlow open isWalkIn={mode === 'walkin'} onClose={() => { window.__walkInClosed = true; }} />
         </MemoryRouter>
       </AuthProvider>
     );
@@ -80,26 +77,51 @@ createRoot(document.getElementById('root')).render(
 `);
 }
 
+async function assertNoClip(page, testId) {
+  const box = await page.getByTestId(testId).boundingBox();
+  if (!box) throw new Error(`${testId} has no box`);
+  const viewport = page.viewportSize();
+  if (box.x < -1 || box.y < -1) throw new Error(`${testId} starts outside the viewport`);
+  if (box.x + box.width > viewport.width + 1) throw new Error(`${testId} overflows horizontally`);
+  if (box.y + Math.min(box.height, 40) > viewport.height + 1) throw new Error(`${testId} overflows vertically`);
+}
+
 async function exerciseDemo(page) {
-  await page.goto('http://127.0.0.1:5199/scripts/.walkin-e2e/index.html', { waitUntil: 'networkidle' });
-  await page.getByTestId('walkin-service-search').fill('kons');
-  await page.getByTestId('walkin-service-option').filter({ hasText: 'Konsultatsiya' }).click();
-  await page.getByTestId('walkin-service-search').fill('rent');
-  await page.getByTestId('walkin-service-option').filter({ hasText: 'Rentgen' }).click();
-  const chips = page.getByTestId('walkin-service-chip');
-  if (await chips.count() !== 2) throw new Error('expected two selected service chips');
-  const paid = page.getByTestId('walkin-paid-amount');
-  await paid.waitFor();
-  await page.waitForFunction(() => document.querySelector('[data-testid="walkin-paid-amount"]')?.value === '180000');
-  await paid.fill('50000');
-  const summary = await page.getByTestId('walkin-pay-summary').innerText();
-  if (!summary.includes('130')) throw new Error('remaining debt should update after a partial payment: ' + summary);
-  await paid.fill('999999');
-  if (!(await page.getByTestId('walkin-paid-error').count())) throw new Error('overpay should show a validation error');
-  await paid.fill('abc');
-  if (!(await page.getByTestId('walkin-paid-error').count())) throw new Error('non-numeric pay should show a validation error');
-  await page.getByTestId('walkin-service-remove').first().click();
-  if (await chips.count() !== 1) throw new Error('chip remove failed');
+  await page.goto('http://localhost:5199/scripts/.walkin-e2e/index.html', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('walkin-service-search').waitFor({ timeout: 20000 });
+  const search = page.getByTestId('walkin-service-search');
+  await search.fill('r');
+  const rentgen = page.getByTestId('walkin-service-option').filter({ hasText: 'Rentgen' });
+  await rentgen.waitFor();
+  await assertNoClip(page, 'walkin-service-suggest');
+  await rentgen.click();
+  const amount = page.getByTestId('walkin-paid-amount');
+  await page.waitForFunction(() => {
+    const value = document.querySelector('[data-testid="walkin-paid-amount"]')?.value || '';
+    return value.replace(/\s/g, '') === '80000';
+  });
+  await assertNoClip(page, 'walkin-paid-amount');
+  await amount.fill('65000');
+  if ((await amount.inputValue()).replace(/\s/g, '') !== '65000') throw new Error('amount should stay editable');
+  await search.fill('Konsultatsiya maxsus');
+  await page.getByTestId('walkin-service-suggest').waitFor();
+  await search.blur();
+  if ((await search.inputValue()) !== 'Konsultatsiya maxsus') throw new Error('custom service name should stay');
+}
+
+async function fillPatient(page) {
+  const last = page.locator('[data-patient-last-name], input[placeholder="Familiya"]').first();
+  const first = page.locator('[data-patient-first-name], input[placeholder="Ismi"]').first();
+  await last.fill('Karimov');
+  await first.fill('Ali');
+  const phone = page.locator('[data-patient-phone], input[placeholder="+998 (__) ___-__-__"]').first();
+  await phone.click();
+  await phone.fill('901234567');
+  if (await page.locator('[data-patient-gender]').count()) {
+    await page.locator('[data-patient-gender] button').first().click();
+  }
+  await page.locator('[data-patient-doctor-field] button').first().click();
+  await page.getByRole('option', { name: 'Test Doctor' }).click();
 }
 
 async function exerciseFlow(page, mode) {
@@ -115,61 +137,51 @@ async function exerciseFlow(page, mode) {
       { id: 'doc-1', name: 'Test Doctor', full_name: 'Test Doctor', role: 'doctor', clinic_id: clinic },
     ]));
   });
-  await page.goto(`http://127.0.0.1:5199/scripts/.walkin-e2e/index.html?flow=${mode}`, { waitUntil: 'networkidle' });
+  await page.goto(`http://localhost:5199/scripts/.walkin-e2e/index.html?flow=${mode}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('dialog').waitFor({ timeout: 15000 });
   const walkIn = await page.getByTestId('walkin-intake').count();
+  const stepper = await page.locator('.wizard-stepper-full, .wizard-stepper-inline').count();
   if (mode === 'walkin' && walkIn < 1) throw new Error('TEZKOR flow should show walk-in sections');
+  if (mode === 'walkin' && stepper !== 0) throw new Error('TEZKOR flow should hide the REJA/YAKUN stepper');
   if (mode === 'full' && walkIn !== 0) throw new Error('Patients page flow should stay free of walk-in sections');
+  if (mode === 'full' && stepper < 1) throw new Error('Patients page flow should keep the wizard stepper');
   if (mode === 'walkin') {
     const search = page.getByTestId('walkin-service-search');
     await search.scrollIntoViewIfNeeded();
     await search.fill('kons');
     const option = page.getByTestId('walkin-service-option').filter({ hasText: 'Konsultatsiya' });
     await option.waitFor({ timeout: 8000 });
+    await assertNoClip(page, 'walkin-service-suggest');
     await option.click();
-    await search.fill('rent');
-    await page.getByTestId('walkin-service-option').filter({ hasText: 'Rentgen' }).click();
-    if (!(await page.getByTestId('walkin-payment').count())) throw new Error('payment section should appear after selecting a service');
-    await page.waitForFunction(() => document.querySelector('[data-testid="walkin-paid-amount"]')?.value === '180000');
-    await saveWalkInPatient(page);
-  }
-}
-
-async function saveWalkInPatient(page) {
-  const last = page.locator('[data-patient-last-name], input[placeholder="Familiya"]').first();
-  const first = page.locator('[data-patient-first-name], input[placeholder="Ismi"]').first();
-  await last.fill('Karimov');
-  await first.fill('Ali');
-  const phone = page.locator('[data-patient-phone], input[placeholder="+998 (__) ___-__-__"]').first();
-  await phone.click();
-  await phone.fill('901234567');
-  if (await page.locator('[data-patient-gender]').count()) {
-    await page.locator('[data-patient-gender] button').first().click();
-  }
-  await page.locator('[data-patient-doctor-field] button').first().click();
-  await page.getByRole('option', { name: 'Test Doctor' }).click();
-  await page.getByTestId('walkin-paid-amount').fill('50000');
-  const save = page.getByRole('button', { name: /Saqlash|Keyingi bosqich/ }).last();
-  await save.click();
-  await save.click({ trial: true }).catch(() => {});
-  await page.getByText('Karimov Ali').first().waitFor({ timeout: 12000 });
-  const ledger = await page.evaluate(() => {
-    const clinic = 'default_clinic';
-    const patients = JSON.parse(localStorage.getItem(`mock_db_${clinic}_Patient`) || '[]');
-    const payments = JSON.parse(localStorage.getItem(`mock_db_${clinic}_Payment`) || '[]');
-    const plans = JSON.parse(localStorage.getItem(`mock_db_${clinic}_TreatmentPlan`) || '[]');
-    const patient = patients.find((row) => String(row.last_name || '').includes('Karimov'));
-    return { patient, payments, plans };
-  });
-  if (!ledger.patient?.id) throw new Error('walk-in save did not create a patient');
-  const debt = ledger.payments.find((row) => row.type === 'Debt' && row.patient_id === ledger.patient.id);
-  const income = ledger.payments.find((row) => row.type === 'Income' && row.patient_id === ledger.patient.id);
-  if (!debt || Number(debt.amount) !== 180000) throw new Error('walk-in save should write a Debt row for the service total');
-  if (!income || Number(income.amount) !== 50000) throw new Error('walk-in save should write an Income row for the paid amount');
-  if (Number(ledger.patient.total_debt) !== 130000) throw new Error(`stored debt drifted: ${ledger.patient.total_debt}`);
-  if (Number(ledger.patient.total_paid) !== 50000) throw new Error(`stored paid drifted: ${ledger.patient.total_paid}`);
-  if (!ledger.plans.some((row) => row.patient_id === ledger.patient.id && Number(row.total_price) === 180000)) {
-    throw new Error('walk-in save should create a treatment plan for the selected services');
+    await page.waitForFunction(() => {
+      const value = document.querySelector('[data-testid="walkin-paid-amount"]')?.value || '';
+      return value.replace(/\s/g, '') === '100000';
+    });
+    await assertNoClip(page, 'walkin-paid-amount');
+    await page.getByTestId('walkin-paid-amount').fill('90000');
+    await fillPatient(page);
+    const save = page.getByRole('button', { name: /Saqlash/ }).last();
+    await save.click();
+    await page.waitForFunction(() => window.__walkInClosed === true, null, { timeout: 12000 });
+    const ledger = await page.evaluate(() => {
+      const clinic = 'default_clinic';
+      const patients = JSON.parse(localStorage.getItem(`mock_db_${clinic}_Patient`) || '[]');
+      const payments = JSON.parse(localStorage.getItem(`mock_db_${clinic}_Payment`) || '[]');
+      const plans = JSON.parse(localStorage.getItem(`mock_db_${clinic}_TreatmentPlan`) || '[]');
+      const patient = patients.find((row) => String(row.last_name || '').includes('Karimov'));
+      return { patient, payments, plans };
+    });
+    if (!ledger.patient?.id) throw new Error('walk-in save did not create a patient');
+    const debt = ledger.payments.find((row) => row.type === 'Debt' && row.patient_id === ledger.patient.id);
+    const income = ledger.payments.find((row) => row.type === 'Income' && row.patient_id === ledger.patient.id);
+    if (!debt || Number(debt.amount) !== 90000) throw new Error('walk-in save should write a Debt row for the edited amount');
+    if (!income || Number(income.amount) !== 90000) throw new Error('walk-in save should write a Cash Income row for the full amount');
+    if (String(income.method || '') !== 'Cash') throw new Error('walk-in default payment method should be Cash');
+    if (Number(ledger.patient.total_debt) !== 0) throw new Error(`stored debt drifted: ${ledger.patient.total_debt}`);
+    if (Number(ledger.patient.total_paid) !== 90000) throw new Error(`stored paid drifted: ${ledger.patient.total_paid}`);
+    const plan = ledger.plans.find((row) => row.patient_id === ledger.patient.id && Number(row.total_price) === 90000);
+    if (!plan) throw new Error('walk-in save should create a treatment plan for the selected service');
+    if (String(plan.status || '').toLowerCase() !== 'completed') throw new Error('walk-in plan should be completed');
   }
 }
 
